@@ -1341,9 +1341,9 @@ The steps, in turn:
    starts. What no copy holds is placed again by its holder, each file the plan listed: the model provider's key (`secrets/model-key`) and
    the release's, and the files the settings' list left out -- the place's writing credentials where the restored installation makes copies
    (section 9), the mail server's where it sends alerts. Beside the installation it was copied from, a restore takes names, a port and
-   certificates of its own (section 4) under an authority of its own, made there and given to its watch too, where it is on (section 11),
-   its issuer's client of the core sent back to the core's callback at them (section 1), and its copies stay off until it is the
-   installation: the component `copies`, or `copies-to-folder`, out of its kustomization, and the Secret of the place's writing
+   certificates of its own (section 4) under an authority of its own, its name its own, made there and given to its watch too, where it is
+   on (section 11), its issuer's client of the core sent back to the core's callback at them (section 1), and its copies stay off until it
+   is the installation: the component `copies`, or `copies-to-folder`, out of its kustomization, and the Secret of the place's writing
    credentials with it.
 4. **The masker's custody**: a new masker's secrets document -- a ceremony's, or, on TEST material, the provisioning's, into a folder
    of its own (section 4) -- given the lost masker's K_wrap ring from the backup the folder holds, by the recovery key's holder, on
@@ -1506,16 +1506,17 @@ theirs, `store_refused`, `store_unreachable`, `store_slow`, `source_failed`, `se
 What the watch asks over https it verifies as a client does, and no setting turns that off: the front, the masker's edge, the issuer, and
 any other address it is given so. The certificate is within its dates; its chain ends at an authority the watch trusts, Node's own or one
 it is given (below); the name asked is among its names -- `CORE_HOST` and `EDGE_HOST` at the front, `EDGE_HOST` at the edge, and, at the
-issuer and wherever no name is given, the address's own host. One refused turns the part's health red, and its certificate's check
-whatever days it has left (`front.certificate` is `CORE_HOST`'s, `edge.certificate` `EDGE_HOST`'s). Both say why, one reason at a time,
-so that one put right may uncover another; the certificate's end stands beside `certificate_name` alone, as no other refusal hands it. It
-is put right in the installation's folder, then `kubectl apply -k` (section 7); the issuer's, where the issuer runs:
+issuer and wherever no name is given, the address's own host. One refused turns red each check that reads it: at the front, the edge and
+the issuer the part's health and, whatever days it has left, its certificate's (`front.certificate` is `CORE_HOST`'s, `edge.certificate`
+`EDGE_HOST`'s). Each says why, one reason at a time, so that one put right may uncover another; the certificate's end stands beside
+`certificate_name` alone, as no other refusal hands it. It is put right in the installation's folder, then `kubectl apply -k` (section 7);
+the issuer's, where the issuer runs:
 
 | Reason | What it says | What to do |
 |---|---|---|
 | `certificate_expired` | it, or a certificate above it in its chain, is past its end | it, or the one above it, renewed; where both are within their dates, the clock of the watch's node, ahead |
 | `certificate_not_yet_valid` | it, or one above it, is before its beginning | the clock of the watch's node, behind; else a certificate made again, its beginning past |
-| `certificate_authority` | its chain ends at no authority the watch trusts, one of the same name and another key among them, or comes without its intermediate | the chain complete in its file, leaf first, every intermediate after it (section 1); or an authority of the installation's own given to the watch, one made again in the place of the one before (below) |
+| `certificate_authority` | its chain ends at no authority the watch trusts, one of the same name and another key among them, or comes without its intermediate | the chain complete in its file, leaf first, every intermediate after it (section 1); or an authority of the installation's own given to the watch, one made again in the place of the one before (below); both right already, the certificate made again |
 | `certificate_name` | the name asked is none of its names | a certificate for that name; or the name put right where the installation says it, `front.env` or the issuer's address in `core.env` |
 | `certificate_refused` | anything else in it does not hold: its key, its use, an extension | a certificate made again by its authority, for a server's use |
 
