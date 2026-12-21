@@ -1,0 +1,408 @@
+{
+ "class": "negative-sum-signs",
+ "row": "A negative sum whose minus follows its currency's sign is read by no rule",
+ "cases": [
+  {
+   "id": "negative-sum-signs-dollar-hyphen",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$-1,234.50"
+    }
+   ],
+   "note": "\"$-1,234.50\", byte for byte; Python's f\"${x:,.2f}\" writes it too"
+  },
+  {
+   "id": "negative-sum-signs-euro-hyphen",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac-1234.50"
+    }
+   ],
+   "note": "the euro sign before -1234.50: ICU's it-CH, byte for byte"
+  },
+  {
+   "id": "negative-sum-signs-pound-hyphen",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3-1234.50"
+    }
+   ],
+   "note": "the pound sign before -1234.50: ICU's it-CH, byte for byte"
+  },
+  {
+   "id": "negative-sum-signs-usd-minus",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "USD \u22121,234.50"
+    }
+   ],
+   "note": "\"USD\", a space, the minus sign U+2212 and \"1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-usd-minus-glued",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "USD\u22121,234.50"
+    }
+   ],
+   "note": "\"USD\" right before U+2212 and \"1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-dollar-minus",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$\u22121,234.50"
+    }
+   ],
+   "note": "\"$\" before U+2212 and \"1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-usd-en-dash",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "USD \u20131,234.50"
+    }
+   ],
+   "note": "\"USD\" before an en dash and \"1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-balance-minus",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u22121,234.50"
+    }
+   ],
+   "note": "\"Balance:\" with U+2212 before \"1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-tsv-cell",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    "\t",
+    {
+     "c": "Description"
+    },
+    "\t",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-07"
+    },
+    "\tRefund reversal\t",
+    {
+     "e": "AMOUNT",
+     "t": "$-1,234.50"
+    }
+   ],
+   "note": "a TSV cell's \"$-1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-statement-total",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "$-2,214.50"
+    }
+   ],
+   "note": "a statement's \"Total: $-2,214.50\", byte for byte"
+  },
+  {
+   "id": "negative-sum-signs-it-ch-usd",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "USD-1234.50"
+    }
+   ],
+   "note": "ICU's it-CH for USD, the code before its hyphen"
+  },
+  {
+   "id": "negative-sum-signs-luy-usd",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "US$-\u00a01,234.50"
+    }
+   ],
+   "note": "ICU's luy for USD: US$, a hyphen and a no-break space"
+  },
+  {
+   "id": "negative-sum-signs-ar-eg-bare",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u061c-\u200f\u0661\u066c\u0662\u0663\u0664\u066b\u0665\u0660\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's ar-EG writing for USD alone, U+061C before its hyphen"
+  },
+  {
+   "id": "negative-sum-signs-ar-latn-bare",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u200f\u200e-1,234.50\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's ar writing with Latin digits for USD alone, a right-to-left and a left-to-right mark before its hyphen"
+  },
+  {
+   "id": "negative-sum-signs-sd-bare",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u061c-\u0661\u066c\u0662\u0663\u0664.\u0665\u0660\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's sd writing for USD alone, U+061C before its hyphen"
+  },
+  {
+   "id": "negative-sum-signs-minus-first",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "-$1,234.50"
+    }
+   ],
+   "note": "positive control: \"-$1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-usd-space-hyphen",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "USD -1,234.50"
+    }
+   ],
+   "note": "positive control: \"USD -1,234.50\""
+  },
+  {
+   "id": "negative-sum-signs-crlf",
+   "layout": "crlf",
+   "parts": [
+    "Account summary\r\n",
+    {
+     "c": "Balance"
+    },
+    ":\r\n",
+    {
+     "e": "AMOUNT",
+     "t": "\u22121,234.50"
+    },
+    "\r\nOverdraft fees may apply."
+   ],
+   "note": "CRLF between the label and the U+2212 sum, and around them"
+  },
+  {
+   "id": "negative-sum-signs-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Closing balance"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "USD\t\u22121,234.50"
+    }
+   ],
+   "note": "a tab after the label and one inside the sum, between its code and its sign"
+  },
+  {
+   "id": "negative-sum-signs-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "USD\u00a0\u22121,234.50"
+    }
+   ],
+   "note": "a no-break space inside the sum, between its code and its sign"
+  },
+  {
+   "id": "negative-sum-signs-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": \u200b",
+    {
+     "e": "AMOUNT",
+     "t": "$-2,214.50"
+    }
+   ],
+   "note": "a zero-width space right before the sum"
+  },
+  {
+   "id": "negative-sum-signs-ar-eg",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u061c-\u200f\u0661\u066c\u0662\u0663\u0664\u066b\u0665\u0660\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's ar-EG for USD: the Arabic letter mark, a hyphen, a right-to-left mark, Arabic-Indic digits, a no-break space and US$; the entity is the whole writing, its marks with it"
+  },
+  {
+   "id": "negative-sum-signs-ar-latn",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u200f\u200e-1,234.50\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's ar with Latin digits for USD: a right-to-left and a left-to-right mark before the hyphen, a no-break space before US$"
+  },
+  {
+   "id": "negative-sum-signs-sd",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u061c-\u0661\u066c\u0662\u0663\u0664.\u0665\u0660\u00a0US$"
+    }
+   ],
+   "note": "ICU 78.3's sd for USD: the Arabic letter mark before the hyphen, Arabic-Indic digits, a no-break space and US$"
+  },
+  {
+   "id": "negative-sum-signs-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "$-\uff11,\uff12\uff13\uff14.\uff15\uff10"
+    }
+   ],
+   "note": "the sign after the symbol, full-width digits"
+  },
+  {
+   "id": "negative-sum-signs-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$-1,234.50"
+    },
+    " is the refund shown on the statement."
+   ],
+   "note": "the sum first in the text"
+  },
+  {
+   "id": "negative-sum-signs-end",
+   "layout": "end",
+   "parts": [
+    "Monthly statement\nEvery fee of the month has been applied.\n",
+    {
+     "c": "Balance"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u22121,234.50"
+    }
+   ],
+   "note": "the U+2212 sum last in the text"
+  },
+  {
+   "id": "negative-sum-signs-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Statement, page 1 of 2\nThe payments of the period are listed above.\n",
+    {
+     "c": "Carried forward"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "$-2,214.50",
+     "same": "cf"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "AMOUNT",
+     "t": "$-2,214.50",
+     "same": "cf"
+    },
+    " brought forward from page 1\nThe account is overdrawn."
+   ],
+   "note": "one sum on both sides of a page break: it ends page 1 and starts page 2, the same value (same key)"
+  },
+  {
+   "id": "negative-sum-signs-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Thank you for sending the paperwork for the quarter so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. There are a few points I would like to go through with you before I file anything, so I have set them out below in the order I came across them.\n\nIf you can find the receipts, please scan them and send them over; if they are lost, a short note of what each payment was for will usually do. Second, two of the supplier invoices were paid twice, once by transfer and once by card. The supplier has confirmed that one of the payments will be refunded, and I will watch for the refund on the next statement. Third, the mileage log stops halfway through the quarter. I assume you simply forgot to keep it up, which happens to everyone, but the claim can only cover the journeys that are written down.\n\nOn the income side everything matches the invoices you raised, and the late payments from last quarter have now all cleared. I have kept the figures in the same layout as before, so you can compare them line by line with the previous return. Please read them carefully and tell me if anything looks wrong to you, even if it is only a hunch. It is much easier to correct a figure now than after the return has been submitted.\n\nA word about the new expenses policy: from now on, any single purchase above the usual limit needs a second signature before it is paid. This is not a sign that anyone has done anything wrong; it is simply what the insurers asked for at the last renewal. The same applies to refunds issued to customers, which should be approved in writing and kept with the original invoice. I would also suggest that we move the monthly reconciliation to the first week of each month rather than the last, when everyone is busy with the deadline. That gives us time to chase missing paperwork before it becomes a problem.\n\nFinally, the summary you asked for is set out below, exactly as it came out of the accounting software, so nothing has been rounded or adjusted by hand.\n\nAfter the reversal the account stands at ",
+    {
+     "e": "AMOUNT",
+     "t": "USD \u22121,234.50"
+    },
+    ". Please arrange a transfer to bring it back into credit."
+   ],
+   "note": "The U+2212 sum after a letter: the cut is at the space between its code and its sign. The page is 3061 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2994, inside the entity at [2991, 3004); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

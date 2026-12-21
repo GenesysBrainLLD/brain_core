@@ -1,0 +1,1116 @@
+{
+ "components": {
+  "responses": {
+   "BoundaryProblem": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "What the core's boundary answers on any of its operations, before the operation's route or around it: a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and internal planes, built or planned, names it by a $ref at its default, beside its own codes (its x-gb-errors) at its own statuses, whose responses hold a boundary's code of the same status as well. An edge operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
+    "headers": {
+     "Allow": {
+      "description": "With 405 method_not_allowed: the methods the path's route takes (RFC 9110, 10.2.1), a GET's with HEAD, and OPTIONS.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     "Retry-After": {
+      "description": "With 503 deadline_exceeded: the seconds to wait before the same request is asked again (RFC 9110, 10.2.3). Provisional, to the final benchmark.",
+      "schema": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     }
+    },
+    "x-gb-errors": [
+     "not_found",
+     "method_not_allowed",
+     "expectation_failed",
+     "invalid_request",
+     "unstorable_text",
+     "unsupported_media_type",
+     "body_too_large",
+     "body_too_complex",
+     "malformed_body",
+     "request_timeout",
+     "deadline_exceeded",
+     "internal"
+    ]
+   },
+   "Problem": {
+    "content": {
+     "application/problem+json": {
+      "schema": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "description": "A refusal: application/problem+json (RFC 9457)."
+   }
+  },
+  "schemas": {
+   "JobAccepted": {
+    "description": "An ingest accepted: its job, which Location names, and its state now; the document it was received into and the version, both or neither, which outlive the job, kept a day.",
+    "oneOf": [
+     {
+      "properties": {
+       "documentId": {
+        "description": "The core's id of the document the write was received into, as every row of it names it.",
+        "pattern": "^doc_[a-f0-9]{32}$",
+        "type": "string"
+       },
+       "jobId": {
+        "pattern": "^job_[a-f0-9]{32}$",
+        "type": "string"
+       },
+       "repeated": {
+        "description": "True for an operation asked again: the job is the first time's, and nothing was enqueued.",
+        "type": "boolean"
+       },
+       "replacement": {
+        "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
+        "enum": [
+         "bound",
+         "unbound"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "queued",
+         "running",
+         "succeeded",
+         "refused",
+         "failed",
+         "abandoned"
+        ],
+        "type": "string"
+       },
+       "status": {
+        "const": "Accepted",
+        "description": "The 202's status.",
+        "type": "string"
+       },
+       "version": {
+        "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "status",
+       "jobId",
+       "state",
+       "repeated",
+       "documentId",
+       "version"
+      ],
+      "type": "object"
+     },
+     {
+      "properties": {
+       "documentId": false,
+       "jobId": {
+        "pattern": "^job_[a-f0-9]{32}$",
+        "type": "string"
+       },
+       "repeated": {
+        "description": "True for an operation asked again: the job is the first time's, and nothing was enqueued.",
+        "type": "boolean"
+       },
+       "replacement": {
+        "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
+        "enum": [
+         "bound",
+         "unbound"
+        ],
+        "type": "string"
+       },
+       "state": {
+        "enum": [
+         "queued",
+         "running",
+         "succeeded",
+         "refused",
+         "failed",
+         "abandoned"
+        ],
+        "type": "string"
+       },
+       "status": {
+        "const": "Accepted",
+        "description": "The 202's status.",
+        "type": "string"
+       },
+       "version": false
+      },
+      "required": [
+       "status",
+       "jobId",
+       "state",
+       "repeated"
+      ],
+      "type": "object"
+     }
+    ]
+   },
+   "Problem": {
+    "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
+    "properties": {
+     "action": {
+      "description": "What to do about it.",
+      "enum": [
+       "fix_request",
+       "retry",
+       "use_new_idempotency_key",
+       "reauthenticate",
+       "sign_request",
+       "use_edge",
+       "seal_request",
+       "reseal",
+       "refresh_certificates",
+       "restart_login",
+       "ask_admin",
+       "use_admin_session",
+       "use_data_session",
+       "close_version",
+       "use_new_memory_id",
+       "list_spaces",
+       "ask_rows",
+       "none"
+      ],
+      "type": "string"
+     },
+     "code": {
+      "description": "The stable identifier an agent and the SDKs read.",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "type": "string"
+     },
+     "currentEpoch": {
+      "maximum": 2147483647,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "heir": {
+      "description": "key_already_replaced's: the key that replaced the one named, by a rotation or an adoption; the key a rotation of the heir starts from.",
+      "pattern": "^key_[a-f0-9]{24}$",
+      "type": "string"
+     },
+     "instance": {
+      "type": "string"
+     },
+     "issues": {
+      "items": {
+       "oneOf": [
+        {
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string"
+          },
+          "message": {
+           "maxLength": 200,
+           "type": "string"
+          },
+          "path": {
+           "description": "A JSON Pointer (RFC 6901) into the body, the empty pointer for the body itself.",
+           "type": "string"
+          },
+          "position": {
+           "description": "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, ascending, then the others as written --: never its name.",
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "required": [
+          "path",
+          "code"
+         ],
+         "type": "object"
+        },
+        {
+         "additionalProperties": false,
+         "properties": {
+          "code": {
+           "type": "string"
+          },
+          "in": {
+           "enum": [
+            "path",
+            "query",
+            "header"
+           ],
+           "type": "string"
+          },
+          "message": {
+           "maxLength": 200,
+           "type": "string"
+          },
+          "name": {
+           "description": "The parameter's name, one the operation declares: empty where it declares none of it, its place in position.",
+           "type": "string"
+          },
+          "position": {
+           "description": "unknown_parameter's: the place, from 0, among the query's pairs as written, of a pair whose name the operation does not declare: never that name.",
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "required": [
+          "in",
+          "name",
+          "code"
+         ],
+         "type": "object"
+        }
+       ]
+      },
+      "maxItems": 16,
+      "type": "array"
+     },
+     "nextStep": {
+      "description": "What its caller does next, one sentence, its code's for every cause of it (packages/surface/src/problems.ts): every refusal of the core's and of the edge's carries it, and a client reads it as carried.",
+      "type": "string"
+     },
+     "openVersion": {
+      "description": "version_open's: the id of the version open on the document, the client's own, which a page sent alone names in its provenance's closes to close it.",
+      "pattern": "^[a-f0-9]{32}$",
+      "type": "string"
+     },
+     "readSpacePositions": {
+      "description": "A key's space_not_found: the positions, from 0, in its read cone, readSpaces, of the Spaces that are no live Space of the project, ascending.",
+      "items": {
+       "maximum": 49,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "type": "array"
+     },
+     "retryable": {
+      "description": "Whether the same request, asked again, may succeed: after Retry-After when one is sent.",
+      "type": "boolean"
+     },
+     "spacePositions": {
+      "description": "not_a_member's and space_not_found's on a search's route, an opened tool's and the edge's search's, and a key's space_not_found: the positions, from 0, in the Spaces the request named of those the refusal is about -- a key's write cone, spaces; an adoption's, the key's own --, ascending. No refusal names a Space a client wrote.",
+      "items": {
+       "maximum": 49,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "type": "array"
+     },
+     "state": {
+      "enum": [
+       "active",
+       "rekeying"
+      ],
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     },
+     "type": {
+      "description": "The problem type, /v1/problems/<code>, resolved against the request.",
+      "format": "uri-reference",
+      "type": "string"
+     },
+     "writerPositions": {
+      "description": "A closing grant's app_not_found and key_not_found: the positions, from 0, in its writers of the apps that are no app of the project or one removed, or of the keys that are the lineage of no key of the project, ascending.",
+      "items": {
+       "maximum": 19,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+     }
+    },
+    "required": [
+     "type",
+     "title",
+     "status",
+     "code",
+     "action",
+     "retryable"
+    ],
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "maskerService": {
+    "description": "The masker's service identity, its client certificate on the internal channel: no client's.",
+    "type": "mutualTLS"
+   }
+  }
+ },
+ "info": {
+  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. An operation not built yet is planned, and is not served. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
+  "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
+  "title": "GenesysBrain API",
+  "version": "2026-10-25"
+ },
+ "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+ "openapi": "3.1.2",
+ "paths": {
+  "/v1/edge/admission": {
+   "post": {
+    "description": "The body is { credentialDigest, audience, projectId, spaceId, operation: ingest, idempotencyKeyDigest }: the SHA-256 of the bearer in lowercase hex, never the bearer; the audience of the edge's route, edge-rest or edge-mcp. One statement: the credential read through its mother or its family, its subject's write facts, the workspace's roots, the Space's current epoch and its wraps, the job of the operation's key, the names the registry knows and the project's vetoes; the logout clock, the order the ticket carries; and the subject's logout epoch's row written at 0 where the statement's snapshot holds none, its one write. The answer: { subject, ticket, ticketExpiresAt, currentEpoch, roots, epochKeys, knownIdentities, vetoes, registryGeneration, job, limits, host }, the ticket gbtk1, 300 s; limits, the MCP host's app's in the project, and host, its family's client id, what the edge's rate keys a host by. A digest a bound credential holds is 401 bound_credential_requires_request_proof.",
+    "operationId": "internalEdgeAdmit",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The admission (packages/masker-wire/src/edge.ts, EdgeAdmitRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeAdmitAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Admitted: the ticket and what the masking carries."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "409": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "423": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's admission of an ingest: the edge credential by its bearer's SHA-256, its subject's write gate, what the masking carries, and the ticket the enqueue takes.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "not_a_member",
+     "project_not_found",
+     "project_not_active",
+     "project_frozen",
+     "space_not_found",
+     "space_rekeying",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker masks the write and sends it to the masked ingest (internalIngestMasked) with the ticket, before the ticket's end.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips: no row lock; one write, the subject's logout epoch's row at its first admission, none after",
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "4-bis/2"
+   }
+  },
+  "/v1/edge/credential": {
+   "post": {
+    "description": "The body is { credentialDigest, audience }. What the hosted MCP reads before a method no other call admits -- its description, its tools, a notification --, so that a credential dead, of another audience or never minted is 401 there too (MCP 2026-07-28, the authorization: an invalid token is answered 401). Safe: one statement, no lock, no write. The answer: { subject, limits, host }, the caller the edge holds the call to: limits the strictest of the MCP host's apps among the projects its subject owns, host its family's client id.",
+    "operationId": "internalEdgeCredential",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The read (packages/masker-wire/src/edge.ts, EdgeCredentialRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeCredentialAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The credential live."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's read of a credential alone: the edge credential by its bearer's SHA-256, live for its audience, or why not.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker answers the method it read the credential for; a 401 tells the host to authorize again.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "4-bis/2"
+   }
+  },
+  "/v1/edge/identity-list": {
+   "post": {
+    "description": "The body is { credentialDigest, audience, projectId, limit, cursor, clear, pairs }: the audience edge-rest alone, a REST child's, an MCP host's never; the page's size, 1 to 100, and its cursor, each null where the query named none; whether it is asked in clear; how many pairs, 0 to 100, none asked masked. Safe: 2 statements, no lock: the credential with its subject's facts of the project -- its administrator alone reads on, a member 403 operation_not_permitted, another person 403 not_a_member --; then the page, and asked in clear, in the same statement, the writings that name its identities, their wraps, the levels again and the audit line, its one write, and asked with pairs the newest generation's sealed state, its roots, the inputs given and each name identity's first writing. The answer: { page, forms, rendering, pairs, subject, limits, host }: the page as listIdentities masks it, with the request's presentation and the pairs it renders; the namespaces of each identity's form slots; the material their rendering opens, none where no family is let out; and what the pairs are read off, where it renders pairs a state keeps. A digest a bound credential holds is 401 bound_credential_requires_request_proof.",
+    "operationId": "internalEdgeListIdentities",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The read (packages/masker-wire/src/edge.ts, EdgeIdentityListRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeIdentityListAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The page."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's read of a project's identities for its administrator, as listIdentities reads them, and asked in clear what their rendering opens.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "not_a_member",
+     "operation_not_permitted",
+     "project_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker renders the page's forms where it was asked in clear, in its TLS, and answers the edge's caller.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "2 statements, 4 round trips, no lock: asked in clear, the audit line, its one write, in the second",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "classes"
+   }
+  },
+  "/v1/edge/job": {
+   "post": {
+    "description": "The body is { credentialDigest, audience, projectId, jobId, fields? }. Safe: one statement, no lock, no write. The same 404 job_not_found for a job absent, swept or another's. The answer: { job, retryAfterSeconds?, subject, limits, host }, the job as getJob answers it, and its caller, as the admission's: limits the MCP host's app's in the job's project, host its family's client id.",
+    "operationId": "internalEdgeGetJob",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The read (packages/masker-wire/src/edge.ts, EdgeJobRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeJobAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The job."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's read of a job's state: the edge credential by its bearer's SHA-256 and the job its subject sees.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "job_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker answers the edge's caller with the job, its Retry-After the retryAfterSeconds it names.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "4-bis/2"
+   }
+  },
+  "/v1/edge/search": {
+   "post": {
+    "description": "The body is { projectId, spaceIds, question, limit, fields, want, continuation, carry }: the project and the Spaces the request named, which the ticket's must be; the question masked; how many rows, 1 to 10, and which fields, each or null; what the search wants, rows, an answer or its reason; for an answer or its reason the continuation the masker sealed for the request and what each of its completions carries, exactly the roots, the known identities and the project's vetoes, each null for rows; the question's anchors the core reads from the masked question itself. GB-Admission-Ticket, a search's ticket of internalEdgeAdmitSearch: none, forged, past its end, an ingest's or another request's, 401 channel_refused before the body. The question's vector by the queries' embedder, then the search's one statement under the subject's read of the ticket's Spaces alone, at the ticket's generation, which reads the rows' source too for an answer or its reason; for an answer or its reason, the sealed search's answer (search), under the same read and generation, its deadline the answer's, 90 s from the turn, its completions and computations on the core's channel to the masker under the continuation. The answer: { data, partial }, the rows masked as stored, the fields asked, at most the limit, and for an answer or its reason its member answer. Asked in clear, where the levels are read again the edge credential the ticket names no longer live is 401 unauthorized, and a Space its subject no longer reads 403 not_a_member: nothing in clear, no audit line.",
+    "operationId": "internalEdgeSearch",
+    "parameters": [
+     {
+      "description": "A search's ticket of the edge's admission (internalEdgeAdmitSearch).",
+      "in": "header",
+      "name": "GB-Admission-Ticket",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The search (packages/masker-wire/src/edge.ts, EdgeSearchRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeSearchAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The rows."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's search: the question the masker masked, searched under the read its admission's ticket names, the rows masked as stored.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "channel_refused",
+     "unauthorized",
+     "not_a_member",
+     "masker_unavailable",
+     "unavailable",
+     "answer_unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-masked-input": true,
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker renders the rows asked in clear for the edge's caller, or answers them masked as stored.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips, the search's, and 1 call to the vectors' model; none for the ticket. An answer or its reason: past them, its own as the sealed search counts them (search), each completion 1 call of the core to the masker",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "IR-4"
+   }
+  },
+  "/v1/edge/search-admission": {
+   "post": {
+    "description": "The body is { credentialDigest, audience, projectId, spaceIds }: the SHA-256 of the bearer in lowercase hex, never the bearer; the audience of the edge's route, edge-rest or edge-mcp; the Spaces the question reads, 1 to 50, in its order. One statement: the credential read through its mother or its family, the project, its subject's candidates -- every live Space with the membership in it and its epoch --, the workspace's roots, the project's vetoes and the registry's generation, and an MCP host's app in the project; the Spaces named compared with the candidates and the request's read gate decided once, in memory, a Space the subject may not read refusing the whole search, 403 not_a_member by its position in spaceIds (spacePositions), never its name. Once admitted, the project's vocabulary summary in a statement of its own. The answer: { subject, limits, host, ticket, ticketExpiresAt, currentEpoch, roots, knownIdentities, vetoes, registryGeneration, vocabulary }, the ticket gbtk1 of a search, 300 s, naming the subject, the project, the Spaces admitted and the registry's generation the statement read; currentEpoch the first Space's, what an answer's continuation binds. Safe: no lock, no write. A digest a bound credential holds is 401 bound_credential_requires_request_proof.",
+    "operationId": "internalEdgeAdmitSearch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The search's admission (packages/masker-wire/src/edge.ts, EdgeSearchAdmitRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeSearchAdmitAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Admitted: the ticket and what the masking carries."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "403": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's admission of a search: the edge credential by its bearer's SHA-256, its subject's read gate on every Space named, what the question's masking carries, and the ticket the search takes.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "not_a_member",
+     "project_not_found",
+     "project_not_active",
+     "space_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker masks the question and searches with the ticket (internalEdgeSearch), before the ticket's end.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips, no lock and no write; the vocabulary summary's, 2 more, once the gate admitted",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "IR-3"
+   }
+  },
+  "/v1/edge/spaces": {
+   "post": {
+    "description": "The body is { credentialDigest, audience, projectId }. Safe: one statement, no lock, no write: the credential, the project and its subject's candidates, as the search's admission reads them, each decided by the search's read gate alone. The answer: { data, subject, limits, host }, data as listSpaces answers it, and its caller, as the admission's: limits the MCP host's app's in the project.",
+    "operationId": "internalEdgeListSpaces",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The read (packages/masker-wire/src/edge.ts, EdgeSpacesRequest), which the route validates.",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "description": "packages/masker-wire/src/edge.ts, EdgeSpacesAnswer.",
+         "type": "object"
+        }
+       }
+      },
+      "description": "The Spaces."
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The edge's read of the Spaces an edge credential's person may read in a project, as listSpaces answers them.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "unauthorized",
+     "bound_credential_requires_request_proof",
+     "project_not_found",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker answers the edge's caller with data, as listSpaces answers it.",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
+    "x-gb-safe": true,
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "mcp"
+   }
+  },
+  "/v1/ingest": {
+   "post": {
+    "description": "What the masker produced from a clear text: the masked content, its anchors and its lookup pairs, the identities it proposes, its Tier 3 namespace, what it sealed and its fingerprint. No session: the ticket of the edge's admission (internalEdgeAdmit) names the subject and the scope under the core's MAC, and no second verification of the credential is made. The sealed path's second statement, this route's one: the claim, the namespace, the epoch and the job in one. No Idempotency-Key: the operation's key travels as its SHA-256 alone, the ticket's, under which the route answers the first job while its row is kept, the request asked again.",
+    "operationId": "internalIngestMasked",
+    "parameters": [
+     {
+      "description": "The project.",
+      "in": "header",
+      "name": "x-memory-project-id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "The one Space the write names; x-memory-cluster-ids is 400.",
+      "in": "header",
+      "name": "x-memory-cluster-id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "The edge's admission ticket, gbtk1, the core's MAC over the subject, the scope, the operation, the key's SHA-256, its end and the logout clock its admission read: none, forged, past its end or another request's, 401 channel_refused; a kill of its subject since its admission, its order below the subject's logout epoch, 401 unauthorized.",
+      "in": "header",
+      "name": "GB-Admission-Ticket",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "description": "The ingest's masked contract, which the route validates (services/core/src/ingest/contract.ts).",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobAccepted"
+        }
+       }
+      },
+      "description": "Enqueued, or the same operation asked again.",
+      "headers": {
+       "Location": {
+        "description": "The job's state on the core's public plane, /v1/projects/{projectId}/jobs/{jobId}: a reference resolved against the core's public origin, not the internal listener's, which serves no job's state.",
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "401": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "409": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "422": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "503": {
+      "$ref": "#/components/responses/Problem"
+     },
+     "default": {
+      "$ref": "#/components/responses/BoundaryProblem"
+     }
+    },
+    "security": [
+     {
+      "maskerService": []
+     }
+    ],
+    "servers": [
+     {
+      "description": "No public server: the core's internal listener, never reached from the public one.",
+      "url": "/"
+     }
+    ],
+    "summary": "The ingest's masked form: internal, the masker's alone, on its service identity (mTLS), with the edge's admission ticket.",
+    "tags": [
+     "internal"
+    ],
+    "x-gb-cli": false,
+    "x-gb-credential": "service",
+    "x-gb-errors": [
+     "invalid_request",
+     "channel_refused",
+     "unauthorized",
+     "space_not_found",
+     "stale_epoch",
+     "entity_collision",
+     "version_open",
+     "document_deleted",
+     "memory_id_taken",
+     "memory_id_reserved",
+     "zone_invalid",
+     "idempotency_key_reused",
+     "replaces_not_a_memory",
+     "replaces_itself",
+     "replaces_version_moved",
+     "unavailable"
+    ],
+    "x-gb-idempotency": "none",
+    "x-gb-masked-input": true,
+    "x-gb-mcp": false,
+    "x-gb-next-step": "The masker answers the edge's caller with the 202, whose job its caller follows (edgeGetJob).",
+    "x-gb-plane": "internal",
+    "x-gb-proof": "none",
+    "x-gb-round-trips": "1 statement, 2 round trips, behind the subject's lock, shared, and its logout epoch's row FOR SHARE: the admission's is the edge's first (internalEdgeAdmit)",
+    "x-gb-sealed": false,
+    "x-gb-stability": "internal",
+    "x-gb-unit": "H3"
+   }
+  }
+ },
+ "servers": [
+  {
+   "description": "No public server: the core's internal listener, never reached from the public one.",
+   "url": "/"
+  }
+ ],
+ "tags": [
+  {
+   "name": "internal"
+  }
+ ],
+ "x-gb-conventions": {
+  "errors": "application/problem+json (RFC 9457), with code, action, retryable and nextStep (packages/surface/src/problems.ts). On the core's planes the codes its boundary answers on any operation, before the route or around it, are one common response, BoundaryProblem (its x-gb-errors), at each operation's default, beside the operation's own codes by status; on the edge's plane, the masker's boundary's, one response of their own, EdgeProblem, the same way.",
+  "fields": "?fields=a,b on the reads that declare it (x-gb-fields, on the schema x-gb-fields-of names); x-gb-fields-always always there, exactly the required ones of that schema; without fields, all of them; x-gb-never-fields never.",
+  "idempotency": "An Idempotency-Key required on every POST with an effect that lasts (x-gb-idempotency required, otherwise none); its window published by each operation, structured: x-gb-idempotency-window { basis, seconds }, job_finished a job's end plus seconds and until the sweep, row_lifetime the row's life plus seconds.",
+  "nextSteps": "x-gb-next-step on every operation: what its caller does where it gives no more, one sentence naming operations by their operationId, which its help says at every door -- its CLI command's, gb describe, its MCP tool's description, an SDK's table. A refusal says its cause's, its code's (packages/surface/src/problems.ts), never its operation's: every problem carries it, nextStep, the same text as the clients' tables.",
+  "pagination": "?limit (1-100, 25 by default) and an opaque ?cursor; the answer { data, nextCursor }.",
+  "planes": "x-gb-plane core | edge | internal: one document a plane, with the plane's servers on its root and on every operation.",
+  "proofs": "On the core a bound credential (gbs_, gbk_) holds only with its proof (x-gb-proof): GB-Envelope-Proof on the sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key (body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated within the window is accepted.",
+  "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
+  "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
+  "units": "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.",
+  "versioning": "/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+ },
+ "x-gb-plane": "internal",
+ "x-gb-public": false,
+ "x-gb-source": "packages/surface/src/declaration.ts"
+}

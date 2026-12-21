@@ -1,0 +1,6235 @@
+[
+ {
+  "name": "as-of-before-move",
+  "reader": "r",
+  "day": "2040-02-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-east",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-east",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     },
+     "planned": [
+      "east"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "as-of-after-move",
+  "reader": "r",
+  "day": "2040-04-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-east",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-east",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "late-account-after-closure",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-east",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-january",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-15",
+    "statedAttested": true,
+    "ticket": 3,
+    "covers": [
+     "2040-01-01",
+     "2040-02-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-east",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     "2040-05-01"
+    ]
+   },
+   {
+    "id": "january",
+    "memory": "m-january",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "ended": [
+      "value"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "window-inside-a-state",
+  "reader": "r",
+  "day": "2040-06-01",
+  "window": [
+   "2040-03-01",
+   "2040-04-01"
+  ],
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-02",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "at": "2040-01-02"
+   }
+  ],
+  "expect": {
+   "heldIn": [
+    "organization_fact:Arrowmill/workshop"
+   ],
+   "eventIn": []
+  }
+ },
+ {
+  "name": "a-b-a",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-01",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "n1",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "e",
+    "memory": "m2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   },
+   {
+    "id": "n2",
+    "memory": "m3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-06-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     }
+    }
+   },
+   "since": {
+    "organization_fact:Arrowmill/workshop": "2040-06-01"
+   }
+  }
+ },
+ {
+  "name": "future-end",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "n1",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "n2",
+    "memory": "m2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-02-01",
+     "2040-09-01"
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     }
+    }
+   },
+   "since": {
+    "organization_fact:Arrowmill/workshop": "2040-01-01"
+   }
+  }
+ },
+ {
+  "name": "contemporaneous-disagreement",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "m-leaflet",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-page",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "m-leaflet",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "m-page",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "06:00",
+       "07:00"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "disagreement-then-said-change",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "m-leaflet",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-page",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "m-leaflet",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "m-page",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-06-06",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "06:00"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "periods-prove-a-change",
+  "reader": "r",
+  "day": "2042-07-01",
+  "memories": [
+   {
+    "id": "m-2041",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-01",
+    "statedAttested": true,
+    "ticket": 1,
+    "covers": [
+     "2041-04-01",
+     "2041-10-01"
+    ]
+   },
+   {
+    "id": "m-2042",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2042-03-01",
+    "statedAttested": true,
+    "ticket": 2,
+    "covers": [
+     "2042-04-01",
+     "2042-10-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "t41",
+    "memory": "m-2041",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "ferry departs"
+    },
+    "values": {
+     "value": "07:10"
+    }
+   },
+   {
+    "id": "t42",
+    "memory": "m-2042",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "ferry departs"
+    },
+    "values": {
+     "value": "07:25"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/ferry departs": {
+     "front": {
+      "value": [
+       "07:25"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "stale-copy-after-attested-change",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-brochure",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-20",
+    "statedAttested": false,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "east",
+    "memory": "m-move",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   },
+   {
+    "id": "north",
+    "memory": "m-brochure",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north",
+       "east"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "undated-before-attested-change",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m-brochure",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-20",
+    "statedAttested": false,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-brochure",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    }
+   },
+   {
+    "id": "east",
+    "memory": "m-move",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "same-speaker-restates",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-04",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "p1",
+    "memory": "t1",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ilse",
+     "purpose": "mobile"
+    },
+    "values": {
+     "phone": "P1"
+    }
+   },
+   {
+    "id": "p2",
+    "memory": "t2",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ilse",
+     "purpose": "mobile"
+    },
+    "values": {
+     "phone": "P2"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "contact_point:Ilse/mobile": {
+     "front": {
+      "phone": [
+       "P2"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "two-agents-two-deadlines",
+  "reader": "r",
+  "day": "2040-03-03",
+  "memories": [
+   {
+    "id": "a1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "b1",
+    "writer": "ns-agent-b/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "da",
+    "memory": "a1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "db",
+    "memory": "b1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01",
+       "2040-04-01"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "latest-deadline-revised",
+  "reader": "r",
+  "day": "2040-03-01",
+  "memories": [
+   {
+    "id": "paper-first",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "paper-revision",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "first",
+    "memory": "paper-first",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "revision",
+    "memory": "paper-revision",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    },
+    "kind": "changes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "latest-deadline-plain",
+  "reader": "r",
+  "day": "2040-03-01",
+  "memories": [
+   {
+    "id": "paper-first",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "paper-second",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "first",
+    "memory": "paper-first",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "second",
+    "memory": "paper-second",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01",
+       "2040-04-01"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "added-role",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2039-05-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-b",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "treasurer",
+    "memory": "m-a",
+    "type": "person_role",
+    "key": {
+     "holder": "Dag Orm",
+     "role": "treasurer",
+     "organization": "Rowing Club"
+    },
+    "values": {
+     "held": "yes"
+    },
+    "period": [
+     "2039-05-01",
+     null
+    ]
+   },
+   {
+    "id": "president",
+    "memory": "m-b",
+    "type": "person_role",
+    "key": {
+     "holder": "Dag Orm",
+     "role": "president",
+     "organization": "Rowing Club"
+    },
+    "values": {
+     "held": "yes"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "person_role:Dag Orm/treasurer/Rowing Club": {
+     "front": {
+      "held": [
+       "yes"
+      ]
+     }
+    },
+    "person_role:Dag Orm/president/Rowing Club": {
+     "front": {
+      "held": [
+       "yes"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "succeeded-role-said",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2039-05-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-b",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-02",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "vp",
+    "memory": "m-a",
+    "type": "person_role",
+    "key": {
+     "holder": "Dag Orm",
+     "role": "vice president",
+     "organization": "Rowing Club"
+    },
+    "values": {
+     "held": "yes"
+    },
+    "period": [
+     "2039-05-01",
+     null
+    ]
+   },
+   {
+    "id": "vp-end",
+    "memory": "m-b",
+    "type": "person_role",
+    "key": {
+     "holder": "Dag Orm",
+     "role": "vice president",
+     "organization": "Rowing Club"
+    },
+    "values": {},
+    "kind": "ends",
+    "period": [
+     "2040-02-01",
+     null
+    ]
+   },
+   {
+    "id": "pres",
+    "memory": "m-b",
+    "type": "person_role",
+    "key": {
+     "holder": "Dag Orm",
+     "role": "president",
+     "organization": "Rowing Club"
+    },
+    "values": {
+     "held": "yes"
+    },
+    "period": [
+     "2040-02-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "person_role:Dag Orm/vice president/Rowing Club": {
+     "ended": [
+      "held"
+     ]
+    },
+    "person_role:Dag Orm/president/Rowing Club": {
+     "front": {
+      "held": [
+       "yes"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "two-reports-one-description",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-one",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-copy",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "one",
+    "memory": "m-one",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   },
+   {
+    "id": "copy",
+    "memory": "m-copy",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "held",
+     "min": 1,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "two-equal-payments-one-document",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-ledger",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "pay1",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "pay2",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/rent/2040-05-03": {
+     "status": "held",
+     "min": 2,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "two-equal-payments-two-documents",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-ledger",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-statement",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "pay1",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "pay2",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "pay3",
+    "memory": "m-statement",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03"
+    },
+    "values": {
+     "amount": "[AMOUNT_bb_1]"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/rent/2040-05-03": {
+     "status": "held",
+     "min": 2,
+     "max": 3
+    }
+   }
+  }
+ },
+ {
+  "name": "payments-by-reference",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-ledger",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-statement",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "pay1",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03",
+     "reference": "INV-7"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "pay2",
+    "memory": "m-statement",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03",
+     "reference": "INV-7"
+    },
+    "values": {
+     "amount": "[AMOUNT_bb_1]"
+    }
+   },
+   {
+    "id": "pay3",
+    "memory": "m-statement",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03",
+     "reference": "INV-8"
+    },
+    "values": {
+     "amount": "[AMOUNT_bb_1]"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/rent/2040-05-03/INV-7": {
+     "status": "held",
+     "min": 1,
+     "max": 1
+    },
+    "agreement:Lessor Hal/rent/2040-05-03/INV-8": {
+     "status": "held",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "moved-before-its-day",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-plan",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "july",
+    "memory": "m-plan",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   },
+   {
+    "id": "july-moved",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {
+     "moved_to": "2040-09-01"
+    },
+    "kind": "ends"
+   },
+   {
+    "id": "september",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-09-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "ended",
+     "min": 1,
+     "max": 1
+    },
+    "event:calibration/2040-09-01/west room/crew": {
+     "status": "planned",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "cancelled-after-its-day",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-plan",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-07-20",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "july",
+    "memory": "m-plan",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   },
+   {
+    "id": "july-off",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "kind": "ends"
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "ended",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "cancelled-before-its-day",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-plan",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "july",
+    "memory": "m-plan",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   },
+   {
+    "id": "july-off",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "kind": "ends"
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "ended",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "two-members-preferences",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-ana/person",
+    "said": true,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-bo/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "t3",
+    "writer": "ns-bo/person",
+    "said": true,
+    "stated": "2040-05-01",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "ana",
+    "memory": "t1",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "mornings"
+    }
+   },
+   {
+    "id": "bo",
+    "memory": "t2",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "mornings"
+    }
+   },
+   {
+    "id": "bo-now",
+    "memory": "t3",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "afternoons"
+    },
+    "kind": "changes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "preference:self(ns-ana/person)/meetings": {
+     "front": {
+      "value": [
+       "mornings"
+      ]
+     }
+    },
+    "preference:self(ns-bo/person)/meetings": {
+     "front": {
+      "value": [
+       "afternoons"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "person-and-agent-one-credential",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-cy/person",
+    "said": true,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-cy/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "t3",
+    "writer": "ns-cy/person",
+    "said": true,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "cy",
+    "memory": "t1",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "mornings"
+    }
+   },
+   {
+    "id": "cy-agent",
+    "memory": "t2",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "afternoons"
+    }
+   },
+   {
+    "id": "cy-fix",
+    "memory": "t3",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "evenings"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "preference:self(ns-cy/person)/meetings": {
+     "front": {
+      "value": [
+       "evenings"
+      ]
+     },
+     "corrected": [
+      "cy"
+     ]
+    },
+    "preference:self(ns-cy/agent)/meetings": {
+     "front": {
+      "value": [
+       "afternoons"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "unstated-subject",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-b",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "ph1",
+    "memory": "m-a",
+    "type": "contact_point",
+    "key": {
+     "entity": null,
+     "purpose": "desk"
+    },
+    "values": {
+     "phone": "555-1"
+    }
+   },
+   {
+    "id": "ph2",
+    "memory": "m-b",
+    "type": "contact_point",
+    "key": {
+     "entity": null,
+     "purpose": "desk"
+    },
+    "values": {
+     "phone": "555-2"
+    }
+   }
+  ],
+  "expect": {
+   "standalone": [
+    "ph1",
+    "ph2"
+   ]
+  }
+ },
+ {
+  "name": "correction-a-b-a-clear",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "d2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "d3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-10",
+    "statedAttested": true,
+    "ticket": 3
+   },
+   {
+    "id": "d4",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-04-10",
+    "statedAttested": true,
+    "ticket": 4
+   }
+  ],
+  "records": [
+   {
+    "id": "s1",
+    "memory": "d1",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s2",
+    "memory": "d2",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "130"
+    }
+   },
+   {
+    "id": "s3",
+    "memory": "d3",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s4",
+    "memory": "d4",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "measurement:Mill/employees/people/2040-01-01..2041-01-01": {
+     "front": {
+      "value": [
+       "120"
+      ]
+     },
+     "corrected": [
+      "s2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-amounts-not-compared",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "d2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "d3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-10",
+    "statedAttested": true,
+    "ticket": 3
+   },
+   {
+    "id": "d4",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-04-10",
+    "statedAttested": true,
+    "ticket": 4
+   }
+  ],
+  "records": [
+   {
+    "id": "b1",
+    "memory": "d1",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_a1_1]"
+    }
+   },
+   {
+    "id": "b2",
+    "memory": "d2",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_b2_1]"
+    }
+   },
+   {
+    "id": "b3",
+    "memory": "d3",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_c3_1]"
+    }
+   },
+   {
+    "id": "b4",
+    "memory": "d4",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_d4_1]"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "financial_item:Mill/annual budget/EUR/2041-01-01..2042-01-01": {
+     "front": {
+      "amount": [
+       "[AMOUNT_d4_1]",
+       "[AMOUNT_c3_1]",
+       "[AMOUNT_b2_1]",
+       "[AMOUNT_a1_1]"
+      ]
+     },
+     "notCompared": true
+    }
+   }
+  }
+ },
+ {
+  "name": "final-and-draft",
+  "reader": "r",
+  "day": "2040-03-01",
+  "memories": [
+   {
+    "id": "m0",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "s0",
+    "memory": "m0",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "cedar"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "s1",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "spruce"
+    },
+    "period": [
+     "2040-02-01",
+     null
+    ],
+    "kind": "proposes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "cedar"
+      ]
+     },
+     "proposed": [
+      "s1"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "figure-keyed-by-interval",
+  "reader": "r",
+  "day": "2041-02-01",
+  "memories": [
+   {
+    "id": "m-fy",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-year",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-20",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "FY",
+    "memory": "m-fy",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "quota",
+     "unit": "tonnes"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "7"
+    }
+   },
+   {
+    "id": "year",
+    "memory": "m-year",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "quota",
+     "unit": "tonnes"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "7"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "measurement:Mill/quota/tonnes/2040-01-01..2041-01-01": {
+     "front": {
+      "value": [
+       "7"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "note-without-unit",
+  "reader": "r",
+  "day": "2040-02-01",
+  "memories": [
+   {
+    "id": "t-note",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "note",
+    "memory": "t-note",
+    "type": "finding",
+    "key": {},
+    "values": {
+     "statement": "The rehearsal sounded balanced."
+    }
+   }
+  ],
+  "expect": {
+   "standalone": [
+    "note"
+   ]
+  }
+ },
+ {
+  "name": "field-omitted",
+  "reader": "r",
+  "day": "2040-04-01",
+  "memories": [
+   {
+    "id": "m-desk",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "desk",
+    "memory": "m-desk",
+    "type": "contact_point",
+    "key": {
+     "entity": "Rotor",
+     "purpose": "desk"
+    },
+    "values": {
+     "phone": "desk-1"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "move",
+    "memory": "m-move",
+    "type": "contact_point",
+    "key": {
+     "entity": "Rotor",
+     "purpose": "desk"
+    },
+    "values": {
+     "office": "room-2"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "contact_point:Rotor/desk": {
+     "front": {
+      "phone": [
+       "desk-1"
+      ],
+      "office": [
+       "room-2"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "field-withdrawn",
+  "reader": "r",
+  "day": "2040-04-01",
+  "memories": [
+   {
+    "id": "m-desk",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "desk",
+    "memory": "m-desk",
+    "type": "contact_point",
+    "key": {
+     "entity": "Rotor",
+     "purpose": "desk"
+    },
+    "values": {
+     "phone": "desk-1"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "move",
+    "memory": "m-move",
+    "type": "contact_point",
+    "key": {
+     "entity": "Rotor",
+     "purpose": "desk"
+    },
+    "values": {
+     "office": "room-2"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   },
+   {
+    "id": "nophone",
+    "memory": "m-move",
+    "type": "contact_point",
+    "key": {
+     "entity": "Rotor",
+     "purpose": "desk"
+    },
+    "values": {},
+    "kind": "ends",
+    "ended": [
+     "phone"
+    ],
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "contact_point:Rotor/desk": {
+     "front": {
+      "office": [
+       "room-2"
+      ]
+     },
+     "ended": [
+      "phone"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "values-held-together",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-b",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "kiosk",
+    "memory": "m-a",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ferry Line",
+     "purpose": "tickets: kiosk"
+    },
+    "values": {
+     "open": "yes"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "online",
+    "memory": "m-a",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ferry Line",
+     "purpose": "tickets: online"
+    },
+    "values": {
+     "open": "yes"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "on board",
+    "memory": "m-a",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ferry Line",
+     "purpose": "tickets: on board"
+    },
+    "values": {
+     "open": "yes"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "online-off",
+    "memory": "m-b",
+    "type": "contact_point",
+    "key": {
+     "entity": "Ferry Line",
+     "purpose": "tickets: online"
+    },
+    "values": {},
+    "kind": "ends",
+    "period": [
+     "2040-04-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "contact_point:Ferry Line/tickets: kiosk": {
+     "front": {
+      "open": [
+       "yes"
+      ]
+     }
+    },
+    "contact_point:Ferry Line/tickets: online": {
+     "ended": [
+      "open"
+     ]
+    },
+    "contact_point:Ferry Line/tickets: on board": {
+     "front": {
+      "open": [
+       "yes"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "amount-in-force-restated",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "m-40",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-05",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-41",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-05",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "rent40",
+    "memory": "m-40",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "rent"
+    },
+    "values": {
+     "value": "[AMOUNT_aa_1]"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "rent41",
+    "memory": "m-41",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "rent"
+    },
+    "values": {
+     "value": "[AMOUNT_bb_1]"
+    },
+    "period": [
+     "2041-01-01",
+     null
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/rent": {
+     "front": {
+      "value": [
+       "[AMOUNT_bb_1]"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "replaces-across-units",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The weekly sync is on Mondays."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-04",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed"
+    },
+    "text": "Team calls happen on Thursdays now."
+   }
+  ],
+  "records": [
+   {
+    "id": "sync",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "weekly sync day"
+    },
+    "values": {
+     "value": "Monday"
+    }
+   },
+   {
+    "id": "calls",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "team call day"
+    },
+    "values": {
+     "value": "Thursday"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/weekly sync day": {
+     "ended": [
+      "value"
+     ]
+    },
+    "organization_fact:Arrowmill/team call day": {
+     "front": {
+      "value": [
+       "Thursday"
+      ]
+     }
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": "t2",
+     "now": "Team calls happen on Thursdays now."
+    },
+    "t2": {
+     "displacedBy": null,
+     "now": null
+    }
+   }
+  }
+ },
+ {
+  "name": "replaces-because-wrong",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The door code is 4411."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "wrong"
+    },
+    "text": "The door code is 4412."
+   }
+  ],
+  "records": [
+   {
+    "id": "c1",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "door code"
+    },
+    "values": {
+     "value": "4411"
+    }
+   },
+   {
+    "id": "c2",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "door code"
+    },
+    "values": {
+     "value": "4412"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/door code": {
+     "front": {
+      "value": [
+       "4412"
+      ]
+     },
+     "corrected": [
+      "c1"
+     ]
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": "t2",
+     "now": "The door code is 4412."
+    }
+   }
+  }
+ },
+ {
+  "name": "replaces-another-writer-own",
+  "reader": "r",
+  "day": "2040-06-01",
+  "authority": "own",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The deadline is 1 April."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-agent-b/agent",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed"
+    },
+    "text": "The deadline is 1 May."
+   }
+  ],
+  "records": [
+   {
+    "id": "da",
+    "memory": "t1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "db",
+    "memory": "t2",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01",
+       "2040-04-01"
+      ]
+     },
+     "challenged": [
+      "da"
+     ]
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": null,
+     "now": null
+    }
+   }
+  }
+ },
+ {
+  "name": "replaces-another-writer-any",
+  "reader": "r",
+  "day": "2040-06-01",
+  "authority": "any",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The deadline is 1 April."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-agent-b/agent",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed"
+    },
+    "text": "The deadline is 1 May."
+   }
+  ],
+  "records": [
+   {
+    "id": "da",
+    "memory": "t1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "db",
+    "memory": "t2",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01"
+      ]
+     }
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": "t2",
+     "now": "The deadline is 1 May."
+    }
+   }
+  }
+ },
+ {
+  "name": "private-successor",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The office is room 4."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-04-02",
+    "statedAttested": true,
+    "ticket": 2,
+    "readers": [
+     "ns-a/person"
+    ],
+    "replaces": {
+     "memory": "t1",
+     "because": "changed"
+    },
+    "text": "The office is room 9."
+   }
+  ],
+  "records": [
+   {
+    "id": "o4",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "o9",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/office": {
+     "front": {
+      "value": [
+       "room 4"
+      ]
+     }
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": null,
+     "now": null
+    }
+   }
+  }
+ },
+ {
+  "name": "relative-time-on-a-turn",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-12",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "ship",
+    "memory": "t1",
+    "type": "event",
+    "key": {
+     "name": "second release shipped",
+     "date": null,
+     "location": null,
+     "participants": "team"
+    },
+    "values": {},
+    "relative": {
+     "days": -7,
+     "length": 7
+    }
+   }
+  ],
+  "expect": {
+   "startOf": {
+    "ship": "2040-05-05"
+   }
+  }
+ },
+ {
+  "name": "relative-time-undated-document",
+  "reader": "r",
+  "day": "2041-02-01",
+  "memories": [
+   {
+    "id": "m-report",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": false,
+    "ticket": 1,
+    "covers": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "moved",
+    "memory": "m-report",
+    "type": "event",
+    "key": {
+     "name": "office moved to room 9",
+     "date": null,
+     "location": null,
+     "participants": "Arrowmill"
+    },
+    "values": {},
+    "relative": {
+     "days": -7,
+     "length": 7
+    }
+   }
+  ],
+  "expect": {
+   "startOf": {
+    "moved": null
+   }
+  }
+ },
+ {
+  "name": "correction-keeps-the-past",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-05",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-10",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "e",
+    "memory": "m2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     null
+    ],
+    "kind": "changes"
+   },
+   {
+    "id": "w",
+    "memory": "m3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "west"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "west"
+      ]
+     },
+     "corrected": [
+      "e"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "annual-and-monthly-overlap",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "m-year",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-01",
+    "statedAttested": true,
+    "ticket": 2,
+    "covers": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   },
+   {
+    "id": "m-march",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-04-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "covers": [
+     "2040-03-01",
+     "2040-04-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "x",
+    "memory": "m-year",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "X"
+    }
+   },
+   {
+    "id": "y",
+    "memory": "m-march",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "Y"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "X",
+       "Y"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "same-source-speaks-of-another-time",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2041-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2041-04-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "x",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "X"
+    },
+    "period": [
+     "2041-01-01",
+     null
+    ]
+   },
+   {
+    "id": "y",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "Y"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "X"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "notices-one-day-covers",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "m-leaflet",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1,
+    "covers": [
+     "2040-06-05",
+     "2040-06-06"
+    ]
+   },
+   {
+    "id": "m-page",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 2,
+    "covers": [
+     "2040-06-06",
+     "2040-06-07"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "m-leaflet",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "m-page",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "06:00",
+       "07:00"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "year-report-before-the-move",
+  "reader": "r",
+  "day": "2040-02-15",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2039-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-20",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-report",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 3,
+    "covers": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m-a",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2039-03-01",
+     null
+    ]
+   },
+   {
+    "id": "mv",
+    "memory": "m-move",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-06-01",
+     null
+    ]
+   },
+   {
+    "id": "rep",
+    "memory": "m-report",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east",
+       "north"
+      ]
+     },
+     "planned": [
+      "mv"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "year-report-after-the-move",
+  "reader": "r",
+  "day": "2041-03-01",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2039-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-20",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-report",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 3,
+    "covers": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m-a",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2039-03-01",
+     null
+    ]
+   },
+   {
+    "id": "mv",
+    "memory": "m-move",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-06-01",
+     null
+    ]
+   },
+   {
+    "id": "rep",
+    "memory": "m-report",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "season-dated-by-the-stage",
+  "reader": "r",
+  "day": "2042-07-01",
+  "memories": [
+   {
+    "id": "m-2041",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-01",
+    "statedAttested": true,
+    "ticket": 1,
+    "covers": [
+     "2041-04-01",
+     "2041-10-01"
+    ]
+   },
+   {
+    "id": "m-2042",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2042-03-01",
+    "statedAttested": true,
+    "ticket": 2,
+    "covers": [
+     "2042-04-01",
+     "2042-10-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "t41",
+    "memory": "m-2041",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "ferry departs"
+    },
+    "values": {
+     "value": "07:10"
+    },
+    "period": [
+     "2041-04-01",
+     "2041-10-01"
+    ]
+   },
+   {
+    "id": "t42",
+    "memory": "m-2042",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "ferry departs"
+    },
+    "values": {
+     "value": "07:25"
+    },
+    "period": [
+     "2042-04-01",
+     "2042-10-01"
+    ]
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/ferry departs": {
+     "front": {
+      "value": [
+       "07:25"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "past-its-period",
+  "reader": "r",
+  "day": "2041-12-01",
+  "memories": [
+   {
+    "id": "m-2041",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-01",
+    "statedAttested": true,
+    "ticket": 1,
+    "covers": [
+     "2041-04-01",
+     "2041-10-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "t41",
+    "memory": "m-2041",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "ferry departs"
+    },
+    "values": {
+     "value": "07:10"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/ferry departs": {
+     "front": {
+      "value": [
+       "07:10"
+      ]
+     }
+    }
+   },
+   "attestedUntil": {
+    "organization_fact:Arrowmill/ferry departs": "2041-10-01"
+   }
+  }
+ },
+ {
+  "name": "agent-relays-two-sources",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1,
+    "provenance": "leaflet-17"
+   },
+   {
+    "id": "t2",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 2,
+    "provenance": "page-3"
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "06:00",
+       "07:00"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "agent-speaks-for-itself",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "06:00"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "another-writer-says-it-moved",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "a1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "b1",
+    "writer": "ns-agent-b/agent",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "da",
+    "memory": "a1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "db",
+    "memory": "b1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    },
+    "kind": "changes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01",
+       "2040-04-01"
+      ]
+     },
+     "challenged": [
+      "da"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "administrator-closes",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "a1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The deadline is 1 April."
+   },
+   {
+    "id": "p1",
+    "writer": "ns-p/person",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "mandate": true,
+    "replaces": {
+     "memory": "a1",
+     "because": "changed",
+     "version": 1
+    },
+    "text": "The deadline is 1 May."
+   }
+  ],
+  "records": [
+   {
+    "id": "da",
+    "memory": "a1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-04-01"
+    }
+   },
+   {
+    "id": "dp",
+    "memory": "p1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-05-01"
+      ]
+     }
+    }
+   },
+   "search": {
+    "a1": {
+     "displacedBy": "p1",
+     "now": "The deadline is 1 May."
+    }
+   }
+  }
+ },
+ {
+  "name": "no-speaker-recorded",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-app",
+    "said": true,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-app",
+    "said": true,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "p1",
+    "memory": "t1",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "mornings"
+    }
+   },
+   {
+    "id": "p2",
+    "memory": "t2",
+    "type": "preference",
+    "key": {
+     "who": "self",
+     "topic": "meetings"
+    },
+    "values": {
+     "value": "afternoons"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "preference:self(ns-app#t1)/meetings": {
+     "front": {
+      "value": [
+       "mornings"
+      ]
+     }
+    },
+    "preference:self(ns-app#t2)/meetings": {
+     "front": {
+      "value": [
+       "afternoons"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-names-the-wrong-value",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "d2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "d3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-10",
+    "statedAttested": true,
+    "ticket": 3
+   },
+   {
+    "id": "d4",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-04-10",
+    "statedAttested": true,
+    "ticket": 4
+   }
+  ],
+  "records": [
+   {
+    "id": "s1",
+    "memory": "d1",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s2",
+    "memory": "d2",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "130"
+    }
+   },
+   {
+    "id": "s3",
+    "memory": "d3",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s4",
+    "memory": "d4",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    },
+    "wrong": {
+     "value": "130"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "measurement:Mill/employees/people/2040-01-01..2041-01-01": {
+     "front": {
+      "value": [
+       "120"
+      ]
+     },
+     "corrected": [
+      "s2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-names-only-the-wrong-value",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "d2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "d3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-10",
+    "statedAttested": true,
+    "ticket": 3
+   },
+   {
+    "id": "d4",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-04-10",
+    "statedAttested": true,
+    "ticket": 4
+   }
+  ],
+  "records": [
+   {
+    "id": "s1",
+    "memory": "d1",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s2",
+    "memory": "d2",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "130"
+    }
+   },
+   {
+    "id": "s3",
+    "memory": "d3",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s4",
+    "memory": "d4",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {},
+    "wrong": {
+     "value": "130"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "measurement:Mill/employees/people/2040-01-01..2041-01-01": {
+     "front": {
+      "value": [
+       "120"
+      ]
+     },
+     "corrected": [
+      "s2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-leaves-an-unnamed-value",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "d2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "d3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-10",
+    "statedAttested": true,
+    "ticket": 3
+   },
+   {
+    "id": "d4",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-04-10",
+    "statedAttested": true,
+    "ticket": 4
+   }
+  ],
+  "records": [
+   {
+    "id": "s1",
+    "memory": "d1",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    }
+   },
+   {
+    "id": "s2",
+    "memory": "d2",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "130"
+    }
+   },
+   {
+    "id": "s3",
+    "memory": "d3",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "125"
+    }
+   },
+   {
+    "id": "s4",
+    "memory": "d4",
+    "type": "measurement",
+    "key": {
+     "subject": "Mill",
+     "metric": "employees",
+     "unit": "people"
+    },
+    "period": [
+     "2040-01-01",
+     "2041-01-01"
+    ],
+    "values": {
+     "value": "120"
+    },
+    "wrong": {
+     "value": "130"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "measurement:Mill/employees/people/2040-01-01..2041-01-01": {
+     "front": {
+      "value": [
+       "120",
+       "125"
+      ]
+     },
+     "corrected": [
+      "s2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "summary-and-body",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-minutes",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-07-02",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "in-summary",
+    "memory": "m-minutes",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "place": "summary"
+   },
+   {
+    "id": "in-body",
+    "memory": "m-minutes",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "place": "body"
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "held",
+     "min": 1,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "reference-on-two-days",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-ledger",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-statement",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-01",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "pay1",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03",
+     "reference": "INV-7"
+    },
+    "values": {}
+   },
+   {
+    "id": "pay2",
+    "memory": "m-statement",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent payment",
+     "date": "2040-05-05",
+     "reference": "INV-7"
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/rent/2040-05-03/INV-7": {
+     "status": "held",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "event-without-participants",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-one",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-copy",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-02-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "one",
+    "memory": "m-one",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": null
+    },
+    "values": {}
+   },
+   {
+    "id": "copy",
+    "memory": "m-copy",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": null
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room": {
+     "status": "held",
+     "min": 1,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "replaced-memory-written-again",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 3,
+    "version": 2
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-05",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    }
+   }
+  ],
+  "records": [
+   {
+    "id": "d1",
+    "memory": "t1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-06-01"
+    }
+   },
+   {
+    "id": "d2",
+    "memory": "t2",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-06-01"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "replacements-in-a-cycle",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 3,
+    "version": 2,
+    "replaces": {
+     "memory": "t2",
+     "because": "changed",
+     "version": 1
+    }
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-05",
+    "statedAttested": true,
+    "ticket": 2,
+    "version": 1,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    }
+   }
+  ],
+  "records": [
+   {
+    "id": "d1",
+    "memory": "t1",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-06-01"
+    }
+   },
+   {
+    "id": "d2",
+    "memory": "t2",
+    "type": "requirement",
+    "key": {
+     "party": "Violet Works",
+     "requirement": "file the register"
+    },
+    "values": {
+     "deadline": "2040-05-01"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "requirement:Violet Works/file the register": {
+     "front": {
+      "deadline": [
+       "2040-06-01"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "undo-a-replacement",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The office is room 4."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    },
+    "text": "The office is room 9."
+   },
+   {
+    "id": "t3",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-04",
+    "statedAttested": true,
+    "ticket": 3,
+    "replaces": {
+     "memory": "t2",
+     "because": "wrong",
+     "version": 1
+    },
+    "text": "The office is still room 4."
+   }
+  ],
+  "records": [
+   {
+    "id": "o4",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "o9",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    }
+   },
+   {
+    "id": "o4b",
+    "memory": "t3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/office": {
+     "front": {
+      "value": [
+       "room 4"
+      ]
+     },
+     "corrected": [
+      "o9"
+     ]
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": null,
+     "now": null
+    },
+    "t2": {
+     "displacedBy": "t3",
+     "now": "The office is still room 4."
+    }
+   }
+  }
+ },
+ {
+  "name": "tier3-one-namespace",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "d1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "b1",
+    "memory": "d1",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "b2",
+    "memory": "d1",
+    "type": "financial_item",
+    "key": {
+     "party": "Mill",
+     "item": "annual budget",
+     "currency": "EUR"
+    },
+    "period": [
+     "2041-01-01",
+     "2042-01-01"
+    ],
+    "values": {
+     "amount": "[AMOUNT_aa_2]"
+    },
+    "kind": "corrects"
+   }
+  ],
+  "expect": {
+   "units": {
+    "financial_item:Mill/annual budget/EUR/2041-01-01..2042-01-01": {
+     "front": {
+      "amount": [
+       "[AMOUNT_aa_2]"
+      ]
+     },
+     "corrected": [
+      "b1"
+     ],
+     "notCompared": false
+    }
+   }
+  }
+ },
+ {
+  "name": "replaced-memory-with-two-facts",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-04-02",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    }
+   }
+  ],
+  "records": [
+   {
+    "id": "o4",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "ph",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "desk phone"
+    },
+    "values": {
+     "value": "555-1"
+    }
+   },
+   {
+    "id": "o9",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/office": {
+     "front": {
+      "value": [
+       "room 9"
+      ]
+     }
+    },
+    "organization_fact:Arrowmill/desk phone": {
+     "ended": [
+      "value"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "occurrence-with-no-day",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-12",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "ship",
+    "memory": "t1",
+    "type": "event",
+    "key": {
+     "name": "second release shipped",
+     "date": null,
+     "location": null,
+     "participants": "team"
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:second release shipped/team": {
+     "status": "undated",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "undated-notice-after-an-end",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-east",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-15",
+    "statedAttested": false,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-east",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     "2040-05-01"
+    ]
+   },
+   {
+    "id": "back",
+    "memory": "m-notice",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "kind": "changes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     },
+     "ended": [
+      "value"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "undated-copy-after-an-end",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-east",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-copy",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-15",
+    "statedAttested": false,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-east",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "period": [
+     "2040-03-01",
+     "2040-05-01"
+    ]
+   },
+   {
+    "id": "copy",
+    "memory": "m-copy",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     },
+     "ended": [
+      "value"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "undated-notice-after-two-starts",
+  "reader": "r",
+  "day": "2041-06-01",
+  "memories": [
+   {
+    "id": "m-north",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-west",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-03-01",
+    "statedAttested": false,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "north",
+    "memory": "m-north",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "west",
+    "memory": "m-west",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "west"
+    },
+    "period": [
+     "2040-06-01",
+     null
+    ]
+   },
+   {
+    "id": "east",
+    "memory": "m-notice",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes"
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east",
+       "west"
+      ]
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "one-list-two-lines-one-reference",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-account",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "p1",
+    "memory": "m-account",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "payment",
+     "date": "2040-05-03",
+     "reference": "INV-7"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "p2",
+    "memory": "m-account",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "payment",
+     "date": "2040-05-20",
+     "reference": "INV-7"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_2]"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/payment/2040-05-03/INV-7": {
+     "status": "held",
+     "min": 2,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "charge-and-reversal",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "m-account",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-31",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "c1",
+    "memory": "m-account",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "charge",
+     "date": "2040-05-03",
+     "reference": "TX-31"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "c2",
+    "memory": "m-account",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "reversal",
+     "date": "2040-05-04",
+     "reference": "TX-31"
+    },
+    "values": {
+     "amount": "([AMOUNT_aa_1])"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/charge/2040-05-03/TX-31": {
+     "status": "held",
+     "min": 2,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "rents-citing-one-lease",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "m-ledger",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-05",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "r5",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-05-03",
+     "reference": "LEASE-9"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   },
+   {
+    "id": "r6",
+    "memory": "m-ledger",
+    "type": "agreement",
+    "key": {
+     "parties": "Lessor Hal",
+     "object": "rent",
+     "date": "2040-06-03",
+     "reference": "LEASE-9"
+    },
+    "values": {
+     "amount": "[AMOUNT_aa_1]"
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "agreement:Lessor Hal/rent/2040-05-03/LEASE-9": {
+     "status": "held",
+     "min": 2,
+     "max": 2
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-of-a-past-value",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m2",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-10",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "e",
+    "memory": "m2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-03-01",
+     null
+    ]
+   },
+   {
+    "id": "c",
+    "memory": "m3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "south"
+    },
+    "kind": "corrects",
+    "wrong": {
+     "value": "north"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "east"
+      ]
+     },
+     "corrected": [
+      "n"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "correction-reaching-nothing",
+  "reader": "r",
+  "day": "2040-07-01",
+  "memories": [
+   {
+    "id": "m1",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m3",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-06-10",
+    "statedAttested": true,
+    "ticket": 3
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2040-01-01",
+     null
+    ]
+   },
+   {
+    "id": "c",
+    "memory": "m3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "south"
+    },
+    "kind": "corrects",
+    "wrong": {
+     "value": "west"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     },
+     "unplaced": [
+      "c"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "another-writer-cancels",
+  "reader": "r",
+  "day": "2040-06-15",
+  "memories": [
+   {
+    "id": "a1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-05-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "b1",
+    "writer": "ns-agent-b/agent",
+    "said": true,
+    "stated": "2040-05-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "m",
+    "memory": "a1",
+    "type": "event",
+    "key": {
+     "name": "review meeting",
+     "date": "2040-07-01",
+     "location": "room 2",
+     "participants": "team"
+    },
+    "values": {}
+   },
+   {
+    "id": "off",
+    "memory": "b1",
+    "type": "event",
+    "key": {
+     "name": "review meeting",
+     "date": "2040-07-01",
+     "location": "room 2",
+     "participants": "team"
+    },
+    "values": {},
+    "kind": "ends"
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:review meeting/2040-07-01/room 2/team": {
+     "status": "planned",
+     "min": 1,
+     "max": 1,
+     "challenged": true
+    }
+   }
+  }
+ },
+ {
+  "name": "replaced-meeting-moved",
+  "reader": "r",
+  "day": "2040-06-15",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-01",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The review meeting is on 1 July."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-10",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    },
+    "text": "The review meeting moved to 8 July."
+   }
+  ],
+  "records": [
+   {
+    "id": "first",
+    "memory": "t1",
+    "type": "event",
+    "key": {
+     "name": "review meeting",
+     "date": "2040-07-01",
+     "location": "room 2",
+     "participants": "team"
+    },
+    "values": {}
+   },
+   {
+    "id": "second",
+    "memory": "t2",
+    "type": "event",
+    "key": {
+     "name": "review meeting",
+     "date": "2040-07-08",
+     "location": "room 2",
+     "participants": "team"
+    },
+    "values": {}
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:review meeting/2040-07-01/room 2/team": {
+     "status": "ended",
+     "min": 1,
+     "max": 1
+    },
+    "event:review meeting/2040-07-08/room 2/team": {
+     "status": "planned",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "moved-marked-changes",
+  "reader": "r",
+  "day": "2040-08-01",
+  "memories": [
+   {
+    "id": "m-plan",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-01-10",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-notice",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-10",
+    "statedAttested": true,
+    "ticket": 2
+   }
+  ],
+  "records": [
+   {
+    "id": "july",
+    "memory": "m-plan",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {}
+   },
+   {
+    "id": "september",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-09-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "kind": "changes"
+   },
+   {
+    "id": "july-end",
+    "memory": "m-notice",
+    "type": "event",
+    "key": {
+     "name": "calibration",
+     "date": "2040-07-01",
+     "location": "west room",
+     "participants": "crew"
+    },
+    "values": {},
+    "kind": "ends"
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:calibration/2040-07-01/west room/crew": {
+     "status": "ended",
+     "min": 1,
+     "max": 1
+    },
+    "event:calibration/2040-09-01/west room/crew": {
+     "status": "planned",
+     "min": 1,
+     "max": 1
+    }
+   }
+  }
+ },
+ {
+  "name": "undo-of-an-undo",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-02",
+    "statedAttested": true,
+    "ticket": 1,
+    "text": "The office is room 4."
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-03",
+    "statedAttested": true,
+    "ticket": 2,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    },
+    "text": "The office is room 9."
+   },
+   {
+    "id": "t3",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-04",
+    "statedAttested": true,
+    "ticket": 3,
+    "replaces": {
+     "memory": "t2",
+     "because": "wrong",
+     "version": 1
+    },
+    "text": "The office is still room 4."
+   },
+   {
+    "id": "t4",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-05",
+    "statedAttested": true,
+    "ticket": 4,
+    "replaces": {
+     "memory": "t3",
+     "because": "wrong",
+     "version": 1
+    },
+    "text": "The office is room 9 after all."
+   }
+  ],
+  "records": [
+   {
+    "id": "o4",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "o9",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    }
+   },
+   {
+    "id": "o4b",
+    "memory": "t3",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "o9b",
+    "memory": "t4",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/office": {
+     "front": {
+      "value": [
+       "room 9"
+      ]
+     },
+     "corrected": [
+      "o4b"
+     ]
+    }
+   },
+   "search": {
+    "t1": {
+     "displacedBy": "t2",
+     "now": "The office is room 9."
+    },
+    "t2": {
+     "displacedBy": null,
+     "now": null
+    },
+    "t3": {
+     "displacedBy": "t4",
+     "now": "The office is room 9 after all."
+    }
+   }
+  }
+ },
+ {
+  "name": "replaced-memory-planned",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t0",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-04-01",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "t2",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-01",
+    "statedAttested": true,
+    "ticket": 3,
+    "replaces": {
+     "memory": "t1",
+     "because": "changed",
+     "version": 1
+    }
+   }
+  ],
+  "records": [
+   {
+    "id": "o4",
+    "memory": "t0",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   },
+   {
+    "id": "o9",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 9"
+    },
+    "at": "2040-07-01"
+   },
+   {
+    "id": "o4b",
+    "memory": "t2",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "office"
+    },
+    "values": {
+     "value": "room 4"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/office": {
+     "front": {
+      "value": [
+       "room 4"
+      ]
+     },
+     "planned": []
+    }
+   }
+  }
+ },
+ {
+  "name": "relative-time-on-a-turn-status",
+  "reader": "r",
+  "day": "2040-06-01",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-a/person",
+    "said": true,
+    "stated": "2040-05-12",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "ship",
+    "memory": "t1",
+    "type": "event",
+    "key": {
+     "name": "second release shipped",
+     "date": null,
+     "location": null,
+     "participants": "team"
+    },
+    "values": {},
+    "relative": {
+     "days": -7,
+     "length": 7
+    }
+   }
+  ],
+  "expect": {
+   "entries": {
+    "event:second release shipped/team": {
+     "status": "held",
+     "min": 1,
+     "max": 1
+    }
+   },
+   "startOf": {
+    "ship": "2040-05-05"
+   }
+  }
+ },
+ {
+  "name": "year-report-before-the-move-narrowed",
+  "reader": "r",
+  "day": "2040-02-15",
+  "memories": [
+   {
+    "id": "m-a",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2039-03-01",
+    "statedAttested": true,
+    "ticket": 1
+   },
+   {
+    "id": "m-move",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2040-05-20",
+    "statedAttested": true,
+    "ticket": 2
+   },
+   {
+    "id": "m-report",
+    "writer": "ns-w/person",
+    "said": false,
+    "stated": "2041-02-10",
+    "statedAttested": true,
+    "ticket": 3,
+    "covers": [
+     "2040-01-01",
+     "2041-01-01"
+    ]
+   }
+  ],
+  "records": [
+   {
+    "id": "n",
+    "memory": "m-a",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "north"
+    },
+    "period": [
+     "2039-03-01",
+     null
+    ]
+   },
+   {
+    "id": "mv",
+    "memory": "m-move",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    },
+    "kind": "changes",
+    "period": [
+     "2040-06-01",
+     null
+    ]
+   },
+   {
+    "id": "rep",
+    "memory": "m-report",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "workshop"
+    },
+    "values": {
+     "value": "east"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/workshop": {
+     "front": {
+      "value": [
+       "north"
+      ]
+     },
+     "planned": [
+      "mv",
+      "rep"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "agent-relays-in-one-memory",
+  "reader": "r",
+  "day": "2040-06-10",
+  "memories": [
+   {
+    "id": "t1",
+    "writer": "ns-agent-a/agent",
+    "said": true,
+    "stated": "2040-06-06",
+    "statedAttested": true,
+    "ticket": 1
+   }
+  ],
+  "records": [
+   {
+    "id": "seven",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "07:00"
+    }
+   },
+   {
+    "id": "six",
+    "memory": "t1",
+    "type": "organization_fact",
+    "key": {
+     "organization": "Arrowmill",
+     "attribute": "pool opens"
+    },
+    "values": {
+     "value": "06:00"
+    }
+   }
+  ],
+  "expect": {
+   "units": {
+    "organization_fact:Arrowmill/pool opens": {
+     "front": {
+      "value": [
+       "07:00",
+       "06:00"
+      ]
+     }
+    }
+   }
+  }
+ }
+]

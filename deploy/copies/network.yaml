@@ -1,0 +1,28 @@
+# The database's way out to a bucket, 443 alone, HTTPS's port, which the base gives it none of; and the way in to its sidecar's status, on
+# its port (database.yaml), from the watch alone. A place that is a mounted folder needs the first of neither: an installation may leave it
+# out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-copies-out
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: database }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-copies-status
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: database }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: watch } } }]
+      ports: [{ port: 9187 }]

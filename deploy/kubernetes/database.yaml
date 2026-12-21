@@ -1,0 +1,94 @@
+# The database: Postgres 17 with pgvector and pg_textsearch, the image tools/db/postgres.Dockerfile builds, one replica on a volume of its
+# own, 100 Gi as written here, its size the installation's to set in its kustomization. pg_textsearch is preloaded, as the DDL needs; fsync
+# and full page writes are Postgres's own, on, as a kill's commit needs. Its connections: the pooler's 97 server sessions (pooler.ini), the
+# schema's step of each of the core's pods, one each, the statements of requests that ended, which run on past their client to their
+# cancel, up to each pool's 10, and Postgres's own 3 reserved: 200. Its lock table eight times the default's, in which one transaction made
+# 750 Spaces and deleted a project of 400: a Space made or deleted holds its partitions' locks to its transaction's end. Its
+# superuser's password, a secret's file the image reads at its first start alone: copied by a step of the pod's start, which alone mounts
+# its Secret, for the database's user (999) alone, mode 0400, on a volume in memory. Its stop, the image's SIGINT, Postgres's fast
+# shutdown, its last checkpoint at most its 128 MB of buffers, within Kubernetes's 30 s.
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  labels: { app.kubernetes.io/name: database }
+spec:
+  selector: { app.kubernetes.io/name: database }
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  labels: { app.kubernetes.io/name: database }
+spec:
+  serviceName: database
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: database }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: database }
+    spec:
+      automountServiceAccountToken: false
+      # Stopped after the processes that use it at a node's shutdown (priorities.yaml).
+      priorityClassName: genesysbrain-data
+      securityContext:
+        fsGroup: 999
+      initContainers:
+        - name: own
+          image: genesysbrain/database
+          command: ["sh", "-c", "install -d -m 0700 /run/database/own && install -m 0400 -o 999 -g 999 /run/database/given/password /run/database/own/password && chown 999:999 /run/database/own"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/database/given, readOnly: true }
+            - { name: own, mountPath: /run/database/own }
+      containers:
+        - name: postgres
+          image: genesysbrain/database
+          args:
+            - -c
+            - shared_preload_libraries=pg_textsearch
+            - -c
+            - max_connections=200
+            - -c
+            - max_locks_per_transaction=256
+          env:
+            - { name: POSTGRES_DB, value: genesysbrain }
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: POSTGRES_PASSWORD_FILE, value: /run/database/own/password }
+            - { name: POSTGRES_INITDB_ARGS, value: --encoding=UTF8 --locale=en_US.utf8 }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - { name: TZ, value: UTC }
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "--quiet", "--username=postgres", "--dbname=genesysbrain", "--host=127.0.0.1"]
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: own, mountPath: /run/database/own, readOnly: true }
+      volumes:
+        - name: given
+          secret:
+            secretName: database
+            defaultMode: 0400
+            items:
+              - { key: password, path: password }
+        # In memory, 1 MiB, past what it holds: the password's file, 44 bytes.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 100Gi

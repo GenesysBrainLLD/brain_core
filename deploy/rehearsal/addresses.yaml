@@ -1,0 +1,61 @@
+# The installation's three model addresses turned to the counter, one path a caller (tools/rehearsal/counter.ts, CALLERS), and the trust
+# of its certificate, in each pod's template alone. Entries of the container's own `env`, which win over its ConfigMap's: the
+# installation's settings stay as they are, and no second copy of them is made that would stay behind. `NODE_EXTRA_CA_CERTS` takes the
+# place of an installation's own, whose authorities `rehearsal-trust` holds too.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: core-api, namespace: genesysbrain }
+spec:
+  template:
+    metadata:
+      labels: { genesysbrain/rehearsal: "true" }
+    spec:
+      containers:
+        - name: api
+          env:
+            - { name: OPENAI_BASE_URL, value: "https://rehearsal-counter:8443/core" }
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/rehearsal/authorities.pem }
+          volumeMounts:
+            - { name: rehearsal-trust, mountPath: /etc/genesysbrain/rehearsal, readOnly: true }
+      volumes:
+        - name: rehearsal-trust
+          configMap: { name: rehearsal-trust }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: core-worker, namespace: genesysbrain }
+spec:
+  template:
+    metadata:
+      labels: { genesysbrain/rehearsal: "true" }
+    spec:
+      containers:
+        - name: worker
+          env:
+            - { name: OPENAI_BASE_URL, value: "https://rehearsal-counter:8443/core" }
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/rehearsal/authorities.pem }
+          volumeMounts:
+            - { name: rehearsal-trust, mountPath: /etc/genesysbrain/rehearsal, readOnly: true }
+      volumes:
+        - name: rehearsal-trust
+          configMap: { name: rehearsal-trust }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: masker, namespace: genesysbrain }
+spec:
+  template:
+    metadata:
+      labels: { genesysbrain/rehearsal: "true" }
+    spec:
+      containers:
+        - name: masker
+          env:
+            - { name: OPENAI_BASE_URL, value: "https://rehearsal-counter:8443/masker" }
+            - { name: GENESYSBRAIN_RELEASE_BASE_URL, value: "https://rehearsal-counter:8443/release" }
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/rehearsal/authorities.pem }
+          volumeMounts:
+            - { name: rehearsal-trust, mountPath: /etc/genesysbrain/rehearsal, readOnly: true }
+      volumes:
+        - name: rehearsal-trust
+          configMap: { name: rehearsal-trust }

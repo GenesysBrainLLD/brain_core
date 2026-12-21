@@ -1,0 +1,11 @@
+#!/bin/sh
+# GATE 14 — an additive table declares its type and carries its evidence.
+#
+# The standard is a closed set of three justification types, and it lives in a gate, not in a
+# document: a table that arrives without a declared type and evidence makes CI red. The gate also
+# refuses a port that is not one of the frozen ports, or that names another collection than the
+# one frozen with it. See tools/additive/check.ts.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/additive/check.ts" "$@"

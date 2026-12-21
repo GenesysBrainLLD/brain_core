@@ -1,0 +1,5 @@
+// The type check's first program (tools/check-types): tsconfig.json's roots but tools/, which the second program holds.
+{
+  "extends": "../../tsconfig.json",
+  "include": ["../../services", "../../packages", "../../apps", "../../.dependency-cruiser.cjs"]
+}

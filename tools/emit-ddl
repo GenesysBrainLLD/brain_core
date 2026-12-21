@@ -1,0 +1,10 @@
+#!/bin/sh
+# Writes services/core/db/ddl.sql and grants.sql from the schema in services/core/src/schema/.
+# Run it after changing the schema and commit what it writes: gate 15 (./tools/check-ddl)
+# refuses a committed pair that is not this output. Deterministic: same schema, same bytes.
+# A backslash the schema's text loses to JavaScript stops it at its place, with nothing
+# written: gate 15's fourth check, run first (tools/ddl/escapes.ts).
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/ddl/emit.ts" "$@"

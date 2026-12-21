@@ -1,0 +1,12 @@
+#!/bin/sh
+# GATE 16 — the surface's declaration and its emissions hold the surface's contract.
+#
+# A semantic gate, not only an equality: each committed emission is, byte for byte, what the emitter makes of the
+# declaration, and the declaration and every document are held to the surface's rules -- the planes,
+# their servers and schemes, the roles of each answer, the secrets, the proofs and their units, the job and the worker's
+# outcomes, the CLI's and MCP's views --, and the document the core serves to the units built. See tools/surface/gate.ts,
+# which lists its checks, and tools/surface/variants.test.ts, the model's variants each red for its reason.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/surface/check.ts" "$@"

@@ -1,0 +1,28 @@
+# The runtimes' health beside the masker, as a JSON patch: a sidecar of the database's image, the masker's user (10002), that reads the two
+# runtimes' sockets at each ask of the watch -- GET /health, as the pod's own probes do -- and serves both answers on port 9188, a port of
+# our own beside the masker's 8443 and 9443. Adding it starts the masker's pod again once, as any change of its pod does. The CPU and the
+# memory it asks and its memory's limit are prudent values of our own, which an installation's patch may change.
+- op: add
+  path: /spec/template/spec/containers/-
+  value:
+    name: runtimes
+    image: genesysbrain/database
+    command: ["node", "/opt/genesysbrain/tools/watch/main.ts", "runtimes"]
+    env:
+      - { name: TZ, value: UTC }
+      - { name: GENESYSBRAIN_WATCH_RUNTIMES_PORT, value: "9188" }
+      - { name: GENESYSBRAIN_MASKER_NER_SOCKET, value: /run/masker/runtimes/ner.sock }
+      - { name: GENESYSBRAIN_MASKER_JUDGE_SOCKET, value: /run/masker/runtimes/judge.sock }
+    ports: [{ name: runtimes, containerPort: 9188 }]
+    resources:
+      requests: { cpu: 10m, memory: 48Mi }
+      limits: { memory: 128Mi }
+    securityContext:
+      runAsUser: 10002
+      runAsGroup: 10002
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    volumeMounts:
+      - { name: runtimes, mountPath: /run/masker/runtimes, readOnly: true }

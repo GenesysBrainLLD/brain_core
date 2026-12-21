@@ -1,0 +1,763 @@
+{
+ "class": "tier3-separators",
+ "row": "One date, amount or address written in two forms in one write is two values",
+ "cases": [
+  {
+   "id": "tier3-separators-dob-slash-dot",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\nPassport scan, date of birth: ",
+    {
+     "e": "DOB",
+     "t": "17.06.1988",
+     "same": "d1"
+    }
+   ],
+   "note": "slash and dot: one date of birth, one key"
+  },
+  {
+   "id": "tier3-separators-dob-hyphen-space",
+   "layout": "plain",
+   "parts": [
+    "Booking held for the passenger, ",
+    {
+     "c": "DOB"
+    },
+    " ",
+    {
+     "e": "DOB",
+     "t": "14-Mar-1985",
+     "same": "d1"
+    },
+    "; the passport page gives her date of birth as ",
+    {
+     "e": "DOB",
+     "t": "14 Mar 1985",
+     "same": "d1"
+    },
+    "."
+   ],
+   "note": "hyphen and space: one date of birth, one key"
+  },
+  {
+   "id": "tier3-separators-amount-one-more",
+   "layout": "plain",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 99",
+     "same": "a1"
+    },
+    " for the renewal; the bank line reads ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR99",
+     "same": "a1"
+    },
+    ".\nRefund due: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.40",
+     "same": "a2"
+    },
+    " (the cheque says ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3 257.40",
+     "same": "a2"
+    },
+    ")."
+   ],
+   "note": "a separator more or less, the counters suite's pairs: one key a sum"
+  },
+  {
+   "id": "tier3-separators-amount-space-run",
+   "layout": "plain",
+   "parts": [
+    "Refund: ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 980.00",
+     "same": "a1"
+    },
+    "\nLedger line: REFUND    ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP    980.00",
+     "same": "a1"
+    },
+    "    approved"
+   ],
+   "note": "one space and a run of four, a fixed-width ledger's: one key"
+  },
+  {
+   "id": "tier3-separators-address-comma-lines",
+   "layout": "plain",
+   "parts": [
+    "Please send the keys to ",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close, Leeds LS1 4AB",
+     "same": "x1"
+    },
+    ".\n\nReturn label:\n",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close\nLeeds\nLS1 4AB",
+     "same": "x1"
+    }
+   ],
+   "note": "commas on one line and line feeds on a label: one address, one key"
+  },
+  {
+   "id": "tier3-separators-phone-space-hyphen",
+   "layout": "plain",
+   "parts": [
+    "Call ",
+    {
+     "e": "PHONE",
+     "t": "020 7946 0183",
+     "same": "p1"
+    },
+    " during office hours; the invoice footer gives ",
+    {
+     "e": "PHONE",
+     "t": "020-7946-0183",
+     "same": "p1"
+    },
+    "."
+   ],
+   "note": "a phone with spaces and with hyphens: one identity, one key"
+  },
+  {
+   "id": "tier3-separators-sort-code-hyphen-space",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Sort code"
+    },
+    " ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-11-62",
+     "same": "s1"
+    },
+    ", account ",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819",
+     "same": "n1"
+    },
+    ".\nAs typed by the tenant: sort code ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40 11 62",
+     "same": "s1"
+    },
+    ", account ",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819",
+     "same": "n1"
+    },
+    "."
+   ],
+   "note": "a sort code with hyphens and with spaces: one identity, one key; the account written twice alike"
+  },
+  {
+   "id": "tier3-separators-iban-print-electronic",
+   "layout": "plain",
+   "parts": [
+    "Pay the deposit to IBAN ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    ".\nFor the banking app, without spaces: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82WEST12345698765432",
+     "same": "i1"
+    }
+   ],
+   "note": "an IBAN in its print form and its electronic one: one identity, one key"
+  },
+  {
+   "id": "tier3-separators-csv-fullwidth-comma",
+   "layout": "plain",
+   "parts": [
+    "Payment of ",
+    {
+     "e": "AMOUNT",
+     "t": "$1,250.00",
+     "same": "a1"
+    },
+    " received.\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\n",
+    {
+     "c": "First"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "$1\uff0c250.00",
+     "same": "a1"
+    },
+    ",cleared"
+   ],
+   "note": "a sum with a fullwidth comma in a CSV row's unquoted cell, under the sentence's ASCII comma; one key"
+  },
+  {
+   "id": "tier3-separators-crlf",
+   "layout": "crlf",
+   "parts": [
+    "Address:\r\n",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close\r\nLeeds\r\nLS1 4AB",
+     "same": "x1"
+    },
+    "\r\n\r\nPlease confirm ",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close, Leeds LS1 4AB",
+     "same": "x1"
+    },
+    " as the billing address.\r\n"
+   ],
+   "note": "CR LF between the label and the address and between its lines, then the address on one line: one key"
+  },
+  {
+   "id": "tier3-separators-tab",
+   "layout": "tab",
+   "parts": [
+    "Statement summary: you paid ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 1,250.50",
+     "same": "a1"
+    },
+    " to the landlord on ",
+    {
+     "c": "3 March"
+    },
+    ".\n\n",
+    {
+     "c": "Date"
+    },
+    "\t",
+    {
+     "c": "Currency"
+    },
+    "\t",
+    {
+     "c": "Amount"
+    },
+    "\t",
+    {
+     "c": "Fee"
+    },
+    "\t",
+    {
+     "c": "Status"
+    },
+    "\n",
+    {
+     "c": "03/03"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t1,250.50",
+     "same": "a1"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "1.50",
+     "same": "f1"
+    },
+    "\tcleared\n",
+    {
+     "c": "04/03"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t80.00",
+     "same": "a2"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "0.00",
+     "same": "f2"
+    },
+    "\tpending"
+   ],
+   "note": "the counters suite's text byte for byte: the sentence's \"GBP 1,250.50\" and the row's \"GBP\", a tab, \"1,250.50\", one sum across two cells (the gold set reads \"USD\", a tab, \"75.00\" so), one key; the fees bare sums of their column, as the detection set gives a statement's"
+  },
+  {
+   "id": "tier3-separators-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\u00a01,250.50",
+     "same": "a1"
+    },
+    " to the landlord on ",
+    {
+     "c": "3 March"
+    },
+    ".\n\n",
+    {
+     "c": "Date"
+    },
+    "  ",
+    {
+     "c": "Cur"
+    },
+    " ",
+    {
+     "c": "Amount"
+    },
+    "   ",
+    {
+     "c": "Fee"
+    },
+    "  ",
+    {
+     "c": "Status"
+    },
+    "\n",
+    {
+     "c": "03/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 1,250.50",
+     "same": "a1"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "1.50",
+     "same": "f1"
+    },
+    " cleared\n",
+    {
+     "c": "04/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 80.00",
+     "same": "a2"
+    },
+    "    ",
+    {
+     "e": "AMOUNT",
+     "t": "0.00",
+     "same": "f2"
+    },
+    " pending"
+   ],
+   "note": "the counters suite's text byte for byte: the sentence's sum written with a no-break space between its code and its number, the fixed-width row's with an ASCII space; one key"
+  },
+  {
+   "id": "tier3-separators-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\u200b1,250.50",
+     "same": "a1"
+    },
+    " to the landlord on ",
+    {
+     "c": "3 March"
+    },
+    ".\n\n",
+    {
+     "c": "Date"
+    },
+    "  ",
+    {
+     "c": "Cur"
+    },
+    " ",
+    {
+     "c": "Amount"
+    },
+    "   ",
+    {
+     "c": "Fee"
+    },
+    "  ",
+    {
+     "c": "Status"
+    },
+    "\n",
+    {
+     "c": "03/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 1,250.50",
+     "same": "a1"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "1.50",
+     "same": "f1"
+    },
+    " cleared\n",
+    {
+     "c": "04/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 80.00",
+     "same": "a2"
+    },
+    "    ",
+    {
+     "e": "AMOUNT",
+     "t": "0.00",
+     "same": "f2"
+    },
+    " pending"
+   ],
+   "note": "the counters suite's text byte for byte: the sentence's sum written with a zero-width space between its code and its number, the fixed-width row's with an ASCII space; one key"
+  },
+  {
+   "id": "tier3-separators-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\u200f1,250.50",
+     "same": "a1"
+    },
+    " to the landlord on ",
+    {
+     "c": "3 March"
+    },
+    ".\n\n",
+    {
+     "c": "Date"
+    },
+    "  ",
+    {
+     "c": "Cur"
+    },
+    " ",
+    {
+     "c": "Amount"
+    },
+    "   ",
+    {
+     "c": "Fee"
+    },
+    "  ",
+    {
+     "c": "Status"
+    },
+    "\n",
+    {
+     "c": "03/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 1,250.50",
+     "same": "a1"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "1.50",
+     "same": "f1"
+    },
+    " cleared\n",
+    {
+     "c": "04/03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 80.00",
+     "same": "a2"
+    },
+    "    ",
+    {
+     "e": "AMOUNT",
+     "t": "0.00",
+     "same": "f2"
+    },
+    " pending"
+   ],
+   "note": "the counters suite's text byte for byte: the sentence's sum written with a right-to-left mark between its code and its number, the fixed-width row's with an ASCII space; one key"
+  },
+  {
+   "id": "tier3-separators-nbsp-dob",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    "\nScanned form, date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12\u00a0March\u00a01990",
+     "same": "d1"
+    }
+   ],
+   "note": "a date of birth with ASCII spaces and with no-break ones, as a scanned form's text layer writes them: one key"
+  },
+  {
+   "id": "tier3-separators-tab-cells",
+   "layout": "tab",
+   "parts": [
+    "Born on ",
+    {
+     "e": "DOB",
+     "t": "28 May 1948",
+     "same": "d1"
+    },
+    ", she lived at ",
+    {
+     "e": "ADDRESS",
+     "t": "4 Harbour Row, Whitby YO21 3PU",
+     "same": "x1"
+    },
+    ".\n\n",
+    {
+     "c": "Field"
+    },
+    "\t",
+    {
+     "c": "Value"
+    },
+    "\n",
+    {
+     "c": "DOB"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "28\tMay\t1948",
+     "same": "d1"
+    },
+    "\n",
+    {
+     "c": "Address"
+    },
+    "\t",
+    {
+     "e": "ADDRESS",
+     "t": "4 Harbour Row\tWhitby\tYO21 3PU",
+     "same": "x1"
+    }
+   ],
+   "note": "a date of birth and an address across a TSV row's cells (the counters suite's \"28\", a tab, \"May\", a tab, \"1948\"; the gold set's address across tab-separated fields), under the sentence's forms: one key each"
+  },
+  {
+   "id": "tier3-separators-nbsp-french",
+   "layout": "nbsp",
+   "parts": [
+    "The ",
+    {
+     "e": "LOCATION",
+     "t": "Lyon"
+    },
+    " invoice prints the total as ",
+    {
+     "e": "AMOUNT",
+     "t": "1\u202f250,50\u00a0\u20ac",
+     "same": "a1"
+    },
+    "; the customer typed ",
+    {
+     "e": "AMOUNT",
+     "t": "1 250,50 \u20ac",
+     "same": "a1"
+    },
+    " in the claim."
+   ],
+   "note": "ICU's fr-FR writing, a narrow no-break space between the groups and a no-break space before the euro sign, and the same sum typed with ASCII spaces; one key"
+  },
+  {
+   "id": "tier3-separators-nbsp-identity",
+   "layout": "nbsp",
+   "parts": [
+    "Call ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    " or, as the website writes it, ",
+    {
+     "e": "PHONE",
+     "t": "+44\u00a020\u00a07946\u00a00183",
+     "same": "p1"
+    },
+    ".\nHer NI number is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "QQ 12 34 56 C",
+     "same": "i1"
+    },
+    "; the payslip prints ",
+    {
+     "e": "IDENTIFIER",
+     "t": "QQ\u202f12\u202f34\u202f56\u202fC",
+     "same": "i1"
+    },
+    "."
+   ],
+   "note": "a phone and a National Insurance number with ASCII spaces and with no-break ones: one identity each, one key each"
+  },
+  {
+   "id": "tier3-separators-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "\u5c65\u6b74\u66f8\n\u751f\u5e74\u6708\u65e5\uff1a",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff19\uff18\uff18/\uff10\uff16/\uff11\uff17",
+     "same": "d1"
+    },
+    "\n\u30d1\u30b9\u30dd\u30fc\u30c8\u306e\u751f\u5e74\u6708\u65e5\uff1a",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff19\uff18\uff18.\uff10\uff16.\uff11\uff17",
+     "same": "d1"
+    }
+   ],
+   "note": "a Japanese CV in fullwidth digits, the date of birth with slashes and with dots: one key"
+  },
+  {
+   "id": "tier3-separators-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    " is the switchboard number, printed as ",
+    {
+     "e": "PHONE",
+     "t": "+44-20-7946-0183",
+     "same": "p1"
+    },
+    " on the old letterhead."
+   ],
+   "note": "the phone with spaces first in the text, with hyphens after it: one identity, one key"
+  },
+  {
+   "id": "tier3-separators-end",
+   "layout": "end",
+   "parts": [
+    "Ship to ",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close, Leeds LS1 4AB",
+     "same": "x1"
+    },
+    ". Customs form, address line: ",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close Leeds LS1 4AB",
+     "same": "x1"
+    }
+   ],
+   "note": "commas and none: one address, the second last in the text; one key"
+  },
+  {
+   "id": "tier3-separators-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Identity check, page 1 of 2\n",
+    {
+     "c": "Date of birth"
+    },
+    " on the form: ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\nDate of birth on the identity card: ",
+    {
+     "e": "DOB",
+     "t": "17.06.1988",
+     "same": "d1"
+    },
+    {
+     "page": true
+    },
+    "Page 2 of 2\nBoth documents were seen by the branch."
+   ],
+   "note": "both writings in page 1, one write; the dotted one ends the page"
+  },
+  {
+   "id": "tier3-separators-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Dear customer,\n\nWe hold your billing address as ",
+    {
+     "e": "ADDRESS",
+     "t": "12\u00a0Mill Close, Leeds LS1\u00a04AB",
+     "same": "x1"
+    },
+    ".\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Thank you for contacting the customer support team about the changes to your account. We have reviewed the documents you sent and compared them with the details we already hold. Before we can update anything, we need to confirm that the request really comes from you. For your security, we never ask for your full password or for the security code of your card by email. The verification usually takes two working days, although it can take longer during busy periods. While the check is in progress, your account remains open and your regular payments continue as normal.\nYou can follow the progress of your request in the secure messages area of the online service. Please keep the reference from our first reply, as it helps the team find your case quickly. Some of the scanned pages were difficult to read, so we have asked a colleague to look at them again. If the scans cannot be read, we may ask you to send clearer copies or to visit a branch in person. We understand that this can be frustrating, and we are sorry for the time the process is taking. Once the details are confirmed, the new information will appear on your next statement.\nStatements are produced at the end of each monthly cycle and can be downloaded as a file. If you would prefer paper statements, you can change that setting at any time in your profile. Please check each statement carefully and tell us about any transaction you do not recognise. We aim to resolve most disputes within a few weeks, and we will keep you informed throughout. In the meantime, it is a good idea to review the devices and apps that have access to your account. You can remove any device you no longer use from the security settings page.\nWe will never move money between your accounts without an instruction from you. If you receive a call that claims to come from us and asks you to move money, please hang up. The delivery address on the order is ",
+    {
+     "e": "ADDRESS",
+     "t": "12 Mill Close, Leeds LS1 4AB",
+     "same": "x1"
+    },
+    ", the same as the billing address.\n\nKind regards,\nCustomer support"
+   ],
+   "note": "a letter of more than 3,000 units: the address written with ASCII spaces crosses the first cut (the space after \"Close,\" at unit 3000), its writing with no-break spaces in the first lines; one key"
+  }
+ ]
+}

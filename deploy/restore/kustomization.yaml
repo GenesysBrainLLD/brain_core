@@ -1,0 +1,13 @@
+# The restore of the database's data, named in an installation's kustomization while it restores and
+# taken away after: the core stopped, and a Job that makes the schema by the core's own step, then recovers the copies' cluster to the
+# point in a scratch folder and loads its data alone, in one transaction (tools/copies/restore.ts). Its key, in a Secret `copies-restore`,
+# is in no other pod; its point, and its series where the place holds more than one, in a ConfigMap `restore`; the place's settings the
+# ConfigMap `copies`.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - job.yaml
+  - network.yaml
+patches:
+  - path: core-stopped.yaml
+    target: { group: apps, version: v1, kind: Deployment, labelSelector: "app.kubernetes.io/name in (core-api,core-worker)" }

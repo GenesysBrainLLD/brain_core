@@ -1,0 +1,11 @@
+# The copies, an installation's choice: this component named in its kustomization, a ConfigMap `copies`
+# of its settings and a Secret `copies` of its files -- the copies' recipient, the place's credentials, a store's own authority. The
+# database archives its log as it writes it, its sidecar takes a whole copy a day and keeps the days; neither holds the key that reads
+# them. An installation that names no place names no component, makes no copy, and runs as without it.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - network.yaml
+patches:
+  - path: database.yaml
+    target: { group: apps, version: v1, kind: StatefulSet, name: database }

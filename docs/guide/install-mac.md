@@ -1,0 +1,404 @@
+# A local installation on a Mac
+
+This page covers installing GenesysBrain on one Mac, without containers: the 90 days such an installation lasts; what the Mac needs; what to
+install and how -- Node, a Postgres with what the schema needs, the masker's two Python runtimes and their models' weights; how the
+installation is configured, given a model provider's key, started, stopped, upgraded and removed; and what such an installation does not do
+that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA GPU, is
+[`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
+[`LICENSE.md`](../../LICENSE.md), in its sections [Personal Use](../../LICENSE.md#personal-use) and
+[Evaluation](../../LICENSE.md#evaluation) among the others.
+
+## What it is
+
+A local installation runs the product's processes on the Mac itself, started by the repository's `./tools/up`: the core's API and its
+worker, the masker with its edge, and the masker's two model runtimes -- the NER, which reads names and personal values, and the identity
+judge, which says whether two names are one -- on a Postgres server of the Mac's own. It runs in the foreground of a terminal and keeps
+what it holds in a folder and in a database of that folder's own, which the next start finds.
+
+## It stops 90 days after its first start
+
+An installation made by this page lasts 90 days. Its first start makes the masker's keys in its folder, TEST material, and certifies them
+for 90 days from that moment, under a TEST root whose private key is not kept (`services/masker/src/custody/testing/provision.ts`). The
+masker checks its certificates every 60 seconds: at its first check once the 90 days have ended it stops, and `./tools/up` stops every
+process of the installation with it. Nothing in the installation warns before that day: note the day of its first start. No start succeeds
+after: the masker refuses to start, `masker_key_uncertified`. What the installation holds stays where it was -- the documents and all that
+is built of them in its database, and in its folder's `material` the keys that open what the database holds wrapped
+(`services/masker/src/custody/gbwrap.ts`), the masker's backup and the key that opens it --, beyond the reach of any start and of every step
+of this page. Remove neither; never give that database another folder's material; never take a copy of the database alone for a copy of the
+installation. No step of the repository certifies those keys again: a new folder is a new installation, with new keys and a database
+of its own, and nothing of the old one's. What personal use and evaluation allow is [`LICENSE.md`](../../LICENSE.md)'s.
+
+## What the Mac needs
+
+- **Apple silicon and macOS 14 or later.** The judge's runtime runs on mlx's Metal backend, whose lock holds mlx for macOS on arm64 alone
+  (`services/masker/judge-runtime/uv.lock`), its wheels from macOS 14, as the NER's lock's torch's are
+  (`services/masker/ner-runtime/uv.lock`). An Intel Mac has no mlx.
+- **Memory**: the installation's processes held 5.7 to 6.1 GiB resident at rest, and 6.3 GiB at most through a minute of writes and a
+  question -- the judge 2.7 GiB, the NER 1.8 to 1.9 GiB, the product's Node processes 0.9 to 1.5 GiB, Postgres 0.15 to 0.27 GiB --,
+  measured on a Mac of 24 GiB, beside what the system holds. No Mac with less memory was tried.
+- **Disk**: 6.0 GiB in the installation's folder -- the weights 4.0 GiB, the runtimes' environments 1.1 GiB, Node, the clone and its
+  packages, Postgres and the downloads --, and 1.1 GiB of uv's cache and of the Python it fetches in the home folder; then what the
+  database holds of your documents.
+- **Xcode's command line tools**, for `git`, `make` and the C compiler the builds below use: `xcode-select -p` prints their folder where
+  they are installed, and `xcode-select --install` installs them; `git`, `make` and `cc` stand in `/usr/bin` either way, asking for
+  them. `curl`, `shasum` and `tar` are macOS's own, in `/usr/bin`: `command -v curl shasum tar` prints where each is, and a tool it leaves
+  out is to be installed before anything below.
+- **The network**, to download what follows, and to reach the model provider once the installation runs.
+- **A judge that answers its longest pass well within the identity step's call.** A slice of the identity step starts no pass past 8
+  seconds of the judge's time, and its call to the masker ends 19 seconds after it starts (`services/core/src/worker/identityRunner.ts`);
+  a proposer's question may fill the judge runtime's bound of 24,000 units, and such a long question is asked first in the next slice. On a
+  Mac where one such pass, with the masker's reading before it, outlasts the 19 seconds, that slice fails at every retry and keeps none of
+  its rows, and the project's step publishes nothing.
+
+## 1. The installation's folder
+
+Everything below goes into one folder, which this page calls `$GB`. Another folder of yours works the same where its absolute path holds
+no single quote, which section 6 writes it between, nor a `#`, which ends a value in the settings of section 7
+(`services/core/src/process/names.ts`), and is short enough for the runtimes' sockets: `./tools/up` refuses a folder whose
+`$GB/up/judge/s` passes 103 bytes (`tools/product/up.ts`). Every block of this page runs in the same terminal, one after the other, unless
+it says otherwise; a line that fails, a download whose SHA-256 does not match above all, is where you stop, and nothing after it is run.
+
+```sh
+export GB="$HOME/genesysbrain"
+mkdir -p "$GB/downloads"
+```
+
+## 2. Node 24
+
+The repository runs its TypeScript on Node 24, which needs no build step. Node's own build for Apple silicon, held to its SHA-256:
+
+```sh
+cd "$GB/downloads"
+curl -fsSLO https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.xz
+echo "654ba79de6155647e22321932b45f2a1ccb705976cc337c9b8e278beb085a628  node-v24.22.1-darwin-arm64.tar.xz" | shasum -a 256 -c -
+mkdir -p "$GB/node" && tar -xJf node-v24.22.1-darwin-arm64.tar.xz -C "$GB/node" --strip-components 1
+export PATH="$GB/node/bin:$PATH"
+node --version
+```
+
+The core's processes and the masker's read Unicode 17.0, and check the runtime as they load: a process ends at its start, before it
+writes any line, with `UnicodeRuntimeRefused` on its standard error, where its Node reports a Unicode older than 17.0, or a later one
+that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node 24.22.1 passes it; another Node may not.
+
+## 3. The repository
+
+A clone of the repository, from the address it is published at, checked out at the commit to install, and its packages from its lock:
+
+```sh
+cd "$GB"
+git clone <the repository's address> genesysbrain
+cd genesysbrain
+git checkout <the commit to install>
+npm ci --no-audit --no-fund
+```
+
+## 4. Postgres 17, with pgvector and pg_textsearch
+
+The schema asks for Postgres 17 with pgvector, 0.8.0 or later, and pg_textsearch, whose library the server preloads
+(`services/core/db/ddl.sql`). This page builds all three from their sources, each held to its SHA-256: Postgres from postgresql.org,
+pgvector from its release's archive, and pg_textsearch by the repository's own script, which pins its archive (`tools/db/textsearch.sh`).
+
+A server of yours instead serves as well, with those three and a superuser that signs in with a password: skip this section's two blocks,
+and give section 6's `DATABASE_URL` that server's address instead, its `psql` on the `PATH`. The first start checks neither pgvector's
+version nor who made the schema `extensions`: where the database holds pgvector there already, it is kept whatever its version, and an
+`extensions` another role made is taken as it is, its owner able to drop pgvector and every vector column with it. Give the installation a
+database that holds neither, or pgvector 0.8.0 or later in an `extensions` that pgvector's owner owns. The first start creates that
+database from the server's default template, `template1`: the template must be UTF8 and hold pgvector in no schema but `extensions` and
+pg_textsearch in none but `pg_catalog`, or the first start stops at the schema with `ddl.sql`'s message, which names where each is and
+where it belongs, and changes nothing. And an erasure's upkeep waits only
+for the transactions of the product's own database: a transaction of another database on that server, open from before the erasure, can keep
+the old vector of a passage the erasure rewrote, and its entry in the Space's index, until a later vacuum. Give the product a server of its
+own, or keep the other databases' transactions short.
+
+```sh
+cd "$GB/downloads"
+curl -fsSLO https://ftp.postgresql.org/pub/source/v17.11/postgresql-17.11.tar.bz2
+echo "dd27f2b3c59e73ed14aa3324901242bf69a032a6347805f274e6260322d42979  postgresql-17.11.tar.bz2" | shasum -a 256 -c -
+tar -xjf postgresql-17.11.tar.bz2 && cd postgresql-17.11
+./configure --prefix="$GB/postgres" --without-icu --without-readline > "$GB/downloads/postgres-configure.log"
+make -j "$(sysctl -n hw.ncpu)" > "$GB/downloads/postgres-make.log" && make install > "$GB/downloads/postgres-install.log"
+cd "$GB/downloads"
+curl -fsSL -o pgvector-0.8.7.tar.gz https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.7.tar.gz
+echo "cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85  pgvector-0.8.7.tar.gz" | shasum -a 256 -c -
+tar -xzf pgvector-0.8.7.tar.gz && cd pgvector-0.8.7
+make PG_CONFIG="$GB/postgres/bin/pg_config" > "$GB/downloads/pgvector-make.log" && make install PG_CONFIG="$GB/postgres/bin/pg_config"
+cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"
+```
+
+Then the server's data, its superuser `postgres` signing in with a password of its own, the settings the product's database is run with
+(`deploy/kubernetes/database.yaml`) and the library preloaded, listening on this Mac's loopback alone, on a port of its own -- 55432 here,
+any free one works the same:
+
+```sh
+(umask 077 && head -c 24 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$GB/postgres-password")
+"$GB/postgres/bin/initdb" -D "$GB/postgres-data" -U postgres --pwfile="$GB/postgres-password" --auth=scram-sha-256 \
+  --encoding=UTF8 --locale=en_US.UTF-8 > "$GB/downloads/initdb.log"
+cat >> "$GB/postgres-data/postgresql.conf" <<'EOF'
+listen_addresses = '127.0.0.1'
+port = 55432
+unix_socket_directories = ''
+shared_preload_libraries = 'pg_textsearch'
+max_connections = 200
+max_locks_per_transaction = 256
+EOF
+"$GB/postgres/bin/pg_ctl" -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
+```
+
+## 5. The masker's two runtimes
+
+Each runtime is a Python 3.11 environment made from its lock by uv, and its model's weights, fetched at the revision its manifest pins and
+each file checked against the size and the SHA-256 the manifest gives (`services/masker/ner-runtime/model.json`,
+`services/masker/judge-runtime/model.json`): the NER's 1.2 GB, which runs on the CPU, and the judge's 3 GB, which runs on the Mac's GPU.
+uv itself, held to its SHA-256, fetches a Python 3.11 where the Mac has none:
+
+```sh
+cd "$GB/downloads"
+curl -fsSLO https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz
+echo "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73  uv-aarch64-apple-darwin.tar.gz" | shasum -a 256 -c -
+mkdir -p "$GB/uv" && tar -xzf uv-aarch64-apple-darwin.tar.gz -C "$GB/uv" --strip-components 1
+cd "$GB/genesysbrain"
+UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
+UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
+./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
+./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
+```
+
+## 6. The installation's environment
+
+What the start and the CLI read, written once to a file that every new terminal reads with `. "$HOME/genesysbrain/env.sh"` (your folder's
+`env.sh` where you chose another):
+
+```sh
+{ printf "export GB='%s'\n" "$GB"; cat <<'EOF'
+export PATH="$GB/node/bin:$GB/postgres/bin:$GB/genesysbrain/apps/cli/bin:$PATH"
+export DATABASE_URL="postgresql://postgres:$(cat "$GB/postgres-password")@127.0.0.1:55432/postgres"
+export GB_NER_PYTHON="$GB/ner/venv/bin/python" GB_NER_WEIGHTS="$GB/ner/weights"
+export GB_JUDGE_PYTHON="$GB/judge/venv/bin/python" GB_JUDGE_WEIGHTS="$GB/judge/weights"
+EOF
+} > "$GB/env.sh"
+. "$GB/env.sh"
+```
+
+`DATABASE_URL` names the server and its superuser, whose password the start derives the core's own role's from; `GB_NER_*` and
+`GB_JUDGE_*` name each runtime's interpreter and weights (`tools/product/up.ts`).
+
+## 7. The model provider's key
+
+The ingest's stages and the vectors are called from the core, the answers of a search and of a turn from the masker, each at OpenAI's API
+or at a gateway compatible with it (`.env.example`, "The models"). The installation reads the key from a file of one line, the user's
+alone, and the models from a settings file, also the user's alone: the start refuses either where it is a link or another user may read
+it. Make the key's file private before the key goes in, `(umask 077 && touch "$GB/openai-key")`, then write the key alone in it, with an
+editor or from the clipboard, never in a command the shell keeps in its history; then the settings, which name the models:
+
+```sh
+(umask 077 && cat > "$GB/settings.env" <<EOF
+OPENAI_API_KEY_FILE=$GB/openai-key
+GENESYSBRAIN_MODEL_EXTRACTION=gpt-6.1-terra
+GENESYSBRAIN_MODEL_BRIEF=gpt-6.2-sol
+GENESYSBRAIN_MODEL_SCHEMA=gpt-6.2-sol
+GENESYSBRAIN_MODEL_ANSWER=gpt-6.2-sol
+GENESYSBRAIN_MODEL_REASON=gpt-6.2-sol
+GENESYSBRAIN_EMBEDDING_MODEL=text-embedding-3-large
+GENESYSBRAIN_EMBEDDING_DIMENSIONS=1536
+EOF
+)
+```
+
+A gateway compatible with OpenAI's API takes `OPENAI_BASE_URL=` its address beside them. The start reads this file into its environment
+without replacing a variable the terminal already holds (`services/core/src/process/names.ts`): a model's, a gateway's or an identity
+provider's setting exported in that terminal is the one it runs on. Start it from a terminal that has read `env.sh` alone, where `env |
+grep -E '^(GENESYSBRAIN_|OPENAI_)'` prints nothing. Where neither the file nor the environment gives any of the models' settings a value,
+the key's file and `OPENAI_BASE_URL` among them, the start runs a double of the models instead, whose answers are canned and which reaches
+no provider: it shows the steps of a write and a search, not a memory of your documents, and a turn of the chat that asks for an answer is
+refused there, `answer_unavailable`, its double holding no answer of the chat's form (`tools/product/testing/modelAnswers.ts`). Where some
+have a value and the others not, the API refuses to start, naming the setting it lacks -- or the masker, once the runtimes have loaded,
+for the answer's and the reasoning's models. A folder whose documents a double embedded is not
+one to name your models in: start your models in a folder of their own.
+
+Each attempt of a model call has its own budget where the call gives none: `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60,000 unless set, and
+`GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; an ingest stage's
+call takes instead what is left of its job's 10 minutes, where that is longer. Every call to the provider, from the core or the masker,
+makes at most `GENESYSBRAIN_MODEL_ATTEMPTS` attempts, 2 unless set, from 1 to 5. An empty or absent setting takes its default; a value
+that is not a whole number, or is past its bounds, refuses the start and names the setting (`not_a_whole_number`, `out_of_range`). A call
+is tried again only after a timeout, a dropped connection, an answer it cannot read, or a `408`, a `429` or a `5xx`, once the answer's
+`retry-after` or a backoff under 2 seconds has passed; a `retry-after` past 30 seconds ends the call. A `401`, a `403` or a redirect is a
+fault of the configuration, a `402` or a spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again.
+Node's fetch ends any call whose answer has not begun within 300 seconds, whatever its budget, and the call goes again as its next
+attempt: a provider or a gateway slower than that to begin an answer may be paid for answers the product never reads.
+
+Each process that calls a model -- the core's two and the masker -- sends the provider's prompt-cache fields unless
+`GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS` is `off`: a prompt in parts with breakpoints, the cache's explicit mode, and an opaque key for each
+project. A refusal whose `param` names one of those fields the call carried sends the same text once more as one string, and from then
+on that process sends that model none of the fields; any other refusal fails the call, every time. So a gateway that refuses a message's
+parts whole, or refuses with no `param`, needs the setting `off`.
+
+## 8. Starting and stopping
+
+In a terminal of its own, which it holds:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && ./tools/up "$GB/up" --settings "$GB/settings.env"
+```
+
+Its first run makes the folder `$GB/up`, the TEST keys and certificates of the masker in it, and a database of the folder's own on the
+server `DATABASE_URL` names, its schema made; a later run finds them. It says which database it is on, and whether the identity provider
+and the models are yours or its doubles -- the identity provider is its double here, where no setting names yours --, then each process as
+it comes up: the API, the two runtimes, which load their weights, the masker with its edge, the worker. Last, it prints the line of the
+CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, and the edge's address.
+
+**Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
+what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
+terminal's end, however it comes. A run killed outright can leave its processes: the next start names them and refuses until they are
+gone, `a run of the folder was killed, and left its processes: kill …`. The same command starts it again, on the same folder and the same
+database.
+
+The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
+"$GB/postgres.log" -w start` before the next start of the product.
+
+## 9. Signing in
+
+In another terminal, the CLI's profile by the line the start printed, then the sign-in, which opens the browser at the identity provider's
+double: its subject is `person`, its password the one in `$GB/up/material/provider/person.json`.
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+<the gb profile add line the start printed>
+gb auth login
+```
+
+The CLI keeps the session in the login keychain, or in a keychain of its own where `--keychain <file>` is added to the line the start
+printed; and its profiles and its state in the folders [The CLI](cli.md#profiles) names. It gives each run of the keychain's tool 5 seconds,
+too few for a dialog that asks to unlock the keychain: unlock a locked keychain before the command (`security unlock-keychain`, its file
+named for a keychain of its own). What a command past them answers, and how a sign-in so refused recovers, [The
+CLI](cli.md#signing-in-and-the-administrators-session) says.
+
+Where the settings name an identity provider of yours, the line the start prints holds `<the CLI's client at the provider>` for
+`--client-id`: put the id of the CLI's client at your provider in its place before you run it. `gb profile add` takes any text there, and
+the sign-in then fails at the provider. That client is a public one, and takes the CLI's loopback redirect,
+`http://127.0.0.1:<port>/callback`, on any port: `gb auth login` and `gb --admin` each open a port of 127.0.0.1 for one sign-in, in the
+system's browser, with PKCE (S256) and the scope `openid`, and the ID token must name its issuer and its subject
+(`apps/cli/src/auth/authClient.ts`).
+
+## 10. A first answer
+
+A project and its Space, a document, and a question in a chat, each command printing the ids the next one takes ([Start
+here](start-here.md) says each step whole):
+
+```sh
+mkdir -p "$HOME/hello" && cd "$HOME/hello"
+gb --admin projects create hello
+gb --admin spaces create notes --project <projectId>
+gb init --project <projectId> --space <spaceId>
+gb memories ingest --content 'Zorabel Nuvvik signed the lease of the Harbour Road depot for Ostrava Freight.' --wait
+gb chat new
+echo 'Who signed the lease of the Harbour Road depot?' | gb chat send --conversation-id <conversationId> --file - --want answer
+```
+
+The turn's reply holds the rows it read and the model's `answer`, masked; what a reply holds, and how its clear is asked, is [Start
+here](start-here.md)'s, sections 5 and 6. On your models, with no call sent again, this document costs three calls of the chat models --
+its brief, its schema step, its records -- and two requests of vectors where its schema step chooses a type and its records step writes
+records, one where it writes none, and two calls and one request where the schema step chooses no type; and the question one of each where
+the answer is direct. A request of vectors may carry several texts; a call sent again, a stage run again and an agent that reads further
+cost more.
+
+## 11. Upgrading
+
+Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped: the
+folder `$GB/up` and the server's data together, neither of any use without the other, in a folder named after the commit they belong to --
+on a server of yours, the copy line copies the folder alone, `mkdir "$B" && cp -Rp "$GB/up" "$B/"`, and that server's own means copy its
+database, in the place of the block's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move
+it aside first: `mkdir` refuses a folder that is there, and the line stops. Going back is that copy put in place: with the product and the
+server stopped, its `up` and `postgres-data` in the place of `$GB/up` and `$GB/postgres-data` -- on a server of yours, its `up` and the
+database put back by that server's own means --, and the clone at the commit it names, its packages and its runtimes brought to their locks
+by the block's own lines. Then bring the clone to the new commit, its packages and its runtimes to its locks, and start it again. The start
+brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
+(`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
+tree leads from: give another folder`, and the clone goes back to the commit it came from. Do not follow its last words: a new folder is a
+new installation, and the documents stay in the old one's database. A weights' file the manifest still names is kept where it is right.
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+pg_ctl -D "$GB/postgres-data" stop
+B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"
+mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/"
+pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
+cd "$GB/genesysbrain" && git fetch && git checkout <the new commit> && npm ci --no-audit --no-fund
+UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
+UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
+./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
+./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
+./tools/up "$GB/up" --settings "$GB/settings.env"
+```
+
+## 12. Removing it
+
+Stop the product (Ctrl-C). On this page's own server, which only this installation uses, stop the server and remove the folder, which
+holds the server's data and every folder of the product's:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+pg_ctl -D "$GB/postgres-data" stop
+rm -rf "$GB"
+```
+
+Where the server is one of yours instead, kept, take this installation's database off it alone, by its name: the folder's file `database`
+holds it, and each start printed it, `the database <name> on <host>:<port>`. Check it against the installation you mean -- the server and
+the port `DATABASE_URL` names, and the server's list of its databases -- then drop that database alone, its name given once and quoted as
+an identifier, psql stopping at the first error:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cat "$GB/up/database"
+psql "$DATABASE_URL" -c '\l'
+printf '%s\n' 'DROP DATABASE :"db";' | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v db='<the database to drop>'
+```
+
+The core's two roles, `svc_core` and `svc_core_owner`, are every installation's on that server, and stay while another database there
+holds anything of theirs: the first line lists those databases, and the server refuses to drop a role one of them still holds, which stops
+the second. Then the folder goes, `rm -rf "$GB"`, which holds none of the server's data here.
+
+```sh
+psql "$DATABASE_URL" -c "SELECT DISTINCT d.datname FROM pg_catalog.pg_shdepend s JOIN pg_catalog.pg_database d ON d.oid = s.dbid WHERE s.refobjid IN (SELECT oid FROM pg_catalog.pg_roles WHERE rolname IN ('svc_core', 'svc_core_owner'))"
+printf '%s\n' 'DROP ROLE svc_core;' 'DROP ROLE svc_core_owner;' | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+```
+
+The CLI's configuration, `${XDG_CONFIG_HOME:-$HOME/.config}/genesysbrain`, holds every profile of the CLI's, this installation's among
+them, and its state, `${XDG_STATE_HOME:-$HOME/.local/state}/genesysbrain`, what it keeps for each: where no other installation is used,
+both go with `rm -rf`. The sessions and keys the CLI kept in the login keychain are its items of the service `genesysbrain`, which
+Keychain Access lists; a keychain of its own, made with `--keychain`, and each file `--out` wrote stay where they are, yours to remove.
+uv's cache and the Python it fetched stay in `~/.cache/uv` and `~/.local/share/uv`, which another use of uv on the Mac may share.
+
+## What it does not do that a server does
+
+- **Its keys are TEST keys, and stop it after 90 days.** The masker's keys and their certificates are TEST material, made by the
+  folder's first run ([It stops 90 days after its first start](#it-stops-90-days-after-its-first-start)); a server's come from its owner's
+  ceremony ([`deploy/README.md`](../../deploy/README.md), section 4).
+- **One person signs in**, the identity provider's double's `person`, unless the settings name an identity provider of yours by the core's
+  `GENESYSBRAIN_OIDC_*` settings (`.env.example`), whose people then sign in. Apps, their keys and their end users are made as on any
+  installation. A person is the provider's `sub` claim, kept byte for byte as the account's key, whichever provider issued it: what is made
+  under the double belongs to the subject `person`, a right it gives another subject is that subject's, and each stays with its subject
+  when another provider is named. There a `sub` never used signs in as a new account that owns and belongs to nothing, and one used
+  before -- `person`, or a subject `person` added to a project or a Space under the double, removed since or not -- signs in to its
+  account, with all it holds and the rows it kept its own, which are its again once it is added back where they are
+  ([Spaces](spaces-and-keys.md#spaces)), whoever it names now: give those subjects at your provider to no one but whoever is to keep
+  them. A `sub` that holds a NUL or an unpaired surrogate, or passes 2,048 bytes, signs no one in (`subject_not_storable`). A sign-in
+  the core refuses is answered `401 unauthorized`, and the answer says nothing more: the reason is on the core's `http_answered` line for
+  the operation `createSession`, as `outcome.reason` -- `issuer_mismatch`, `audience_mismatch` or `expired`, say, each naming what of the
+  token or of the provider failed --, which the start's terminal prints behind `api` ([`deploy/README.md`](../../deploy/README.md) says
+  the provider's settings). `GENESYSBRAIN_OIDC_CLOCK_SKEW_SECONDS` is 0 unless set, so keep the Mac's clock and the provider's in step: a
+  clock behind the provider's refuses fresh tokens.
+- **No TLS before the core, and no host name.** The core serves its public plane in plain HTTP on a port of the Mac's loopback; a client
+  signs its requests for the origin `https://api.genesysbrain.localhost` and sends them to that port, which the profile's `--connect`
+  names, and the SDKs' `connect` option. The channel between the core and the masker, and the masker's edge, take TLS with the folder's
+  TEST certificates.
+- **No hosted MCP.** An MCP host signs in at the core's origin over TLS, and the core fetches the host's client document from an address
+  on the public internet alone (`services/core/src/oauth/addresses.ts`): neither is here. Agents use the local MCP, `gb mcp serve` ([The
+  MCP](mcp.md)).
+- **One process of each, in the foreground.** One API, one worker, the masker and its two runtimes, no pooler before the database; a
+  process that ends ends them all, and nothing starts them again or at the Mac's start.
+- **The NER on the CPU**, where a server runs it on its GPU: a page the masker cannot read within its call's time is refused
+  (`content_too_long`, its issue `content_too_slow`, [Limits](limits.md)), which a slower processor meets on denser pages.
+- **No copies, restore or watch.** A server's installation can copy its state off its machine encrypted, be restored from those copies
+  to a point, and be watched, with alerts by mail, each turned on by its own settings ([`deploy/README.md`](../../deploy/README.md),
+  sections 9 to 11); this page configures none of them, and an installation it makes has no copy but the ones you make.

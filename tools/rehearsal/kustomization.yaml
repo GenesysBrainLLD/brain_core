@@ -1,0 +1,9 @@
+# The counter's code (counter.ts) as a ConfigMap, for the component that runs it (deploy/rehearsal): a component of its own, beside the
+# file, since a kustomization's generator reads no file outside its folder.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: rehearsal-counter-code
+    namespace: genesysbrain
+    files: [counter.ts]
+    options: { labels: { genesysbrain/rehearsal: "true" } }

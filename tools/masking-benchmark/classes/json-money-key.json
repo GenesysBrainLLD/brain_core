@@ -1,0 +1,250 @@
+{
+ "class": "json-money-key",
+ "row": "A sum under a money column or a money key that no rule reads is the model's to read",
+ "notApplicable": {
+  "start": "A JSON member writes its opening brace or its key before its value, so the row's sum, a key's value, cannot be first in its text; a number first in a text is no member of an object."
+ },
+ "cases": [
+  {
+   "id": "json-money-key-salary",
+   "layout": "plain",
+   "parts": [
+    "{\"",
+    {
+     "c": "salary"
+    },
+    "\": ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "}"
+   ],
+   "note": "{\"salary\": 85000.00}"
+  },
+  {
+   "id": "json-money-key-total-string",
+   "layout": "plain",
+   "parts": [
+    "{\"",
+    {
+     "c": "total"
+    },
+    "\": \"",
+    {
+     "e": "AMOUNT",
+     "t": "1,234.50"
+    },
+    "\"}"
+   ],
+   "note": "{\"total\": \"1,234.50\"}: the sum inside the string, its quotes outside it"
+  },
+  {
+   "id": "json-money-key-yaml",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "salary"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    }
+   ],
+   "note": "positive control: YAML's salary: 85000.00"
+  },
+  {
+   "id": "json-money-key-currency-in-string",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    "{\"",
+    {
+     "c": "total"
+    },
+    "\": \"",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 1,234.50"
+    },
+    "\"}"
+   ],
+   "note": "positive control: a sum with its currency inside a JSON string"
+  },
+  {
+   "id": "json-money-key-symbol-in-string",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    "{\"",
+    {
+     "c": "salary"
+    },
+    "\": \"",
+    {
+     "e": "AMOUNT",
+     "t": "$85,000.00"
+    },
+    "\"}"
+   ],
+   "note": "positive control: a sum with its symbol inside a JSON string"
+  },
+  {
+   "id": "json-money-key-crlf",
+   "layout": "crlf",
+   "parts": [
+    "{\r\n  \"",
+    {
+     "c": "salary"
+    },
+    "\": ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",\r\n  \"currency\": \"GBP\"\r\n}"
+   ],
+   "note": "the object pretty-printed with CRLF, the currency in a field of its own"
+  },
+  {
+   "id": "json-money-key-tab",
+   "layout": "tab",
+   "parts": [
+    "{\"",
+    {
+     "c": "salary"
+    },
+    "\":\t",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "}"
+   ],
+   "note": "a tab between the colon and the sum"
+  },
+  {
+   "id": "json-money-key-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    "{\"",
+    {
+     "c": "total"
+    },
+    "\":\u00a0\"",
+    {
+     "e": "AMOUNT",
+     "t": "1,234.50"
+    },
+    "\"}"
+   ],
+   "note": "a no-break space between the colon and the string, as a rich-text paste writes one"
+  },
+  {
+   "id": "json-money-key-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    "{\"",
+    {
+     "c": "salary"
+    },
+    "\": \u200b",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "}"
+   ],
+   "note": "a zero-width space right before the sum"
+  },
+  {
+   "id": "json-money-key-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    "{\"",
+    {
+     "c": "total"
+    },
+    "\": \"\u200e",
+    {
+     "e": "AMOUNT",
+     "t": "1,234.50"
+    },
+    "\"}"
+   ],
+   "note": "a left-to-right mark inside the string, right before the sum"
+  },
+  {
+   "id": "json-money-key-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "{\"",
+    {
+     "c": "total"
+    },
+    "\": \"",
+    {
+     "e": "AMOUNT",
+     "t": "\uff11,\uff12\uff13\uff14.\uff15\uff10"
+    },
+    "\"}"
+   ],
+   "note": "the string's sum in full-width digits"
+  },
+  {
+   "id": "json-money-key-end",
+   "layout": "end",
+   "parts": [
+    "The response holds \"",
+    {
+     "c": "salary"
+    },
+    "\": ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    }
+   ],
+   "note": "a member quoted in a message, its sum last in the text"
+  },
+  {
+   "id": "json-money-key-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "{\n  \"grade\": \"senior\",\n  \"",
+    {
+     "c": "salary"
+    },
+    "\": ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    {
+     "page": true
+    },
+    "}\nThe next record of the export follows."
+   ],
+   "note": "a printed object cut by a page break: its last member's sum ends page 1"
+  },
+  {
+   "id": "json-money-key-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Summary: the payroll export sends some records to the downstream service with their pay fields in clear. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Steps to reproduce: run the nightly export against the staging data set, then open the payload that the integration logs at debug level. Expected behaviour: every field that holds money is masked before the payload leaves the export job. Actual behaviour: most fields are masked as expected, but a few records keep their pay fields exactly as they were written.\n\nI have not been able to find a pattern in the employees affected; it does not seem to depend on the department, the grade or the contract type. The records were created by different people over several years, so it is not a single form or import that wrote them. What the affected records have in common is the way the field is written in the payload, not what it holds. When the value is a quoted string with a currency in front of it, it is masked every time. When it is a bare number, or a quoted number with no currency, it goes through untouched.\n\nThis matters because the downstream service writes the payload to its own logs, which are kept for much longer than ours. I have asked the team that owns that service to purge the affected log files, and they have agreed to do it this week. In the meantime I have switched the debug logging off on our side, so no new payloads are being written. I have not changed the export itself, because I would rather we fixed the masking than worked around it in one place. If we only patch the export, the same problem will come back the next time someone writes a new integration. Workaround: none at the moment, other than keeping the debug logging switched off.\n\nLet me know if you need the full payload; I can share it through the secure channel rather than pasting it here. Priority: high, since the leak reaches a system we do not control. Below is one of the affected records, trimmed down to the field that matters; everything else in it was masked as expected.\n\n{\"",
+    {
+     "c": "salary"
+    },
+    "\": \"",
+    {
+     "e": "AMOUNT",
+     "t": "85 000.00"
+    },
+    "\"}\n"
+   ],
+   "note": "A bare sum in a string after a ticket's text, written with a space between its thousands (the class's bare sums hold no whitespace): the cut is at that space. The page is 3007 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2997, inside the entity at [2995, 3004); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

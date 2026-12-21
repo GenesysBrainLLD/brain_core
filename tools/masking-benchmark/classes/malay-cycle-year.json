@@ -1,0 +1,258 @@
+{
+ "class": "malay-cycle-year",
+ "row": "What the masker hides",
+ "cases": [
+  {
+   "id": "malay-cycle-year-geng-yin",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "30 April 1950(geng-yin)"
+    }
+   ],
+   "note": "\"30 April 1950(geng-yin)\", ms-u-ca-dangi's long style for 15 June 1950: the entity is the date with its cycle's name, which pins the year"
+  },
+  {
+   "id": "malay-cycle-year-ding-you",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "18 Jun 1957(ding-you)"
+    }
+   ],
+   "note": "\"18 Jun 1957(ding-you)\", ms-u-ca-chinese's long style for 15 July 1957"
+  },
+  {
+   "id": "malay-cycle-year-mei",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "1 Mei 1950(geng-yin)"
+    }
+   ],
+   "note": "the Malay month Mei: ms-u-ca-chinese's long style for 15 June 1950"
+  },
+  {
+   "id": "malay-cycle-year-julai",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "10 Julai 1961(xin-chou)"
+    }
+   ],
+   "note": "the Malay month Julai: ms-u-ca-chinese's long style for 20 August 1961"
+  },
+  {
+   "id": "malay-cycle-year-ogos",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "19 Ogos 1961(xin-chou)"
+    }
+   ],
+   "note": "the Malay month Ogos: ms-u-ca-chinese's long style for 28 September 1961"
+  },
+  {
+   "id": "malay-cycle-year-no-cycle",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "30 April 1950"
+    }
+   ],
+   "note": "positive control: the same date without its cycle's name"
+  },
+  {
+   "id": "malay-cycle-year-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ":\r\n",
+    {
+     "e": "DOB",
+     "t": "30 April 1950(geng-yin)"
+    },
+    "\r\nAs written on the old family record."
+   ],
+   "note": "CRLF between the label and the date, and after it"
+  },
+  {
+   "id": "malay-cycle-year-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "18 Jun 1957(ding-you)"
+    }
+   ],
+   "note": "a tab between the label and the date"
+  },
+  {
+   "id": "malay-cycle-year-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "30\u00a0April\u00a01950(geng-yin)"
+    }
+   ],
+   "note": "no-break spaces between the words of the date"
+  },
+  {
+   "id": "malay-cycle-year-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "18 Jun 1957\u200b(ding-you)"
+    }
+   ],
+   "note": "constructed: a zero-width space between the year and its cycle's name"
+  },
+  {
+   "id": "malay-cycle-year-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "1 Mei 1950\u200e(geng-yin)"
+    }
+   ],
+   "note": "constructed: a left-to-right mark between the year and its cycle's name (ICU writes none in Malay, Jawi included)"
+  },
+  {
+   "id": "malay-cycle-year-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\uff13\uff10 April \uff11\uff19\uff15\uff10(geng-yin)"
+    }
+   ],
+   "note": "constructed: the day and the year in full-width digits"
+  },
+  {
+   "id": "malay-cycle-year-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "DOB",
+     "t": "30 April 1950(geng-yin)"
+    },
+    " is the date of birth on the form, in the Korean calendar."
+   ],
+   "note": "the date first in the text"
+  },
+  {
+   "id": "malay-cycle-year-end",
+   "layout": "end",
+   "parts": [
+    "Member: ",
+    {
+     "e": "PERSON",
+     "t": "Tan Ah Kow"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "19 Ogos 1961(xin-chou)"
+    }
+   ],
+   "note": "the date last in a record"
+  },
+  {
+   "id": "malay-cycle-year-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Member details\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "10 Julai 1961(xin-chou)"
+    },
+    {
+     "page": true
+    },
+    "The next of kin and the address are on this page."
+   ],
+   "note": "the date ends page 1"
+  },
+  {
+   "id": "malay-cycle-year-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Welcome, and thank you for accepting the offer. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Most of it is routine, but some of the details are required by law, so we cannot start your contract until they are on file.\n\nPlease read the whole letter before you fill in the forms, because some of the questions depend on the answers to earlier ones. The personal details form asks for your full name exactly as it appears on your passport or identity card. If your documents use a different calendar or a different script, write the details as they appear on the document and add a note; our team will take care of the rest. We ask for your date of birth because the pension scheme and the health insurance both need it, and for no other reason. The bank details form is used only by the payroll team, and it is kept separately from the rest of your file. If you are opening a new account, you can send the details later, but please let us know so that your first salary is not delayed.\n\nIn an emergency it saves precious time, and the information is never used for anything else. Please do not send the originals of any document by post; a clear scan or a photograph is enough at this stage. You will be asked to show the originals in person during your first week, when the team will check them and hand them back to you straight away.\n\nIf any of the details change later on, for example after a move or a change of name, please tell us as soon as you can. Out-of-date details are the most common reason for delays with payroll and with the pension scheme. We know that forms are tedious, and we have tried to keep them as short as the rules allow. If something is unclear, or if a question does not seem to fit your situation, leave it blank and write a short note instead of guessing. A wrong answer takes far longer to put right than a missing one.\n\nThe details we have received so far are copied below so that you can check them. Please read them carefully and reply to this letter if anything needs to be corrected.\n\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "30 April 1950(geng-yin)"
+    },
+    "\n"
+   ],
+   "note": "The date after a letter: the cut is at a space inside it. The page is 3015 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2999, inside the entity at [2991, 3014); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

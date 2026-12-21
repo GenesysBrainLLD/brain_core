@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+
+    // Relative imports carry the .ts extension because Node 24 runs these files
+    // directly by stripping types: the specifier the runtime sees is the one in
+    // the source. erasableSyntaxOnly keeps it that way — it rejects the syntax
+    // (enums, parameter properties, namespaces) that stripping cannot erase, so
+    // "it typechecks" and "it runs" stay the same statement.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    // .dependency-cruiser.cjs is JavaScript, and it is in `include` below. Gate 12 ran
+    // tsc over the four product roots and the whole gate-2 ruleset sat at the repository
+    // root, outside every include, with allowJs unset: 51 files were typechecked and the
+    // file that decides every service boundary was not one of them. checkJs so the JSDoc
+    // annotations in it are enforced rather than decorative. No other .js, .cjs, .mjs or
+    // .jsx file exists under the four roots, measured, so this adds exactly one file.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["services", "packages", "apps", "tools", ".dependency-cruiser.cjs"]
+}

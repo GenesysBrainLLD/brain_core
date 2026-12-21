@@ -1,0 +1,27 @@
+#!/bin/sh
+# GATE 1 — .gitignore, made falsifiable.
+#
+# A .gitignore proves nothing by existing: what matters is that nothing it ignores is
+# ALSO tracked, because a tracked file keeps being tracked whatever the ignore rules
+# say afterwards. What enters history cannot be taken out of it.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+
+bad=$(git ls-files --cached --ignored --exclude-standard)
+if [ -n "$bad" ]; then
+  echo "tracked despite being ignored (git rm --cached them):" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+
+# The entries that must be there on day one, by name. Losing one of these is not a
+# style change: node_modules in history is a repository nobody can clone comfortably
+# again, and a .env in history is a credential rotation.
+for want in 'node_modules/' 'dist/' 'coverage/' '.env' '.DS_Store'; do
+  grep -qxF "$want" .gitignore || { echo ".gitignore is missing a required entry: $want" >&2; exit 1; }
+done
+
+printf 'check-gitignore: clean. %s tracked files, none ignored, %s rules.\n' \
+  "$(git ls-files | wc -l | tr -d ' ')" \
+  "$(grep -cvE '^\s*(#|$)' .gitignore)"

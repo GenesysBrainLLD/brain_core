@@ -1,0 +1,6 @@
+#!/bin/sh
+# What of a rehearsal is left on an installation's cluster, read by kubectl's gets alone (tools/deploy/left.ts):
+# tools/rehearsal-left <kubectl context> [<namespace>]. Exit 0 where nothing is, 1 where anything is, 2 where it could not read.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+exec "$DIR/tools/node" "$DIR/tools/deploy/left.ts" "$@"

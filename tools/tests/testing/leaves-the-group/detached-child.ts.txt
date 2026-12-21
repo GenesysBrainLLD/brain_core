@@ -1,0 +1,5 @@
+import test from 'node:test';
+import {writeFileSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+writeFileSync(process.env.PID_RECORD,JSON.stringify({test:process.pid,parent:process.ppid}));
+const c=spawn(process.execPath,['-e',`process.on('SIGTERM',()=>{});setInterval(()=>{},1000);`],{detached:true,stdio:'ignore'});c.unref();writeFileSync(process.env.CHILD_RECORD,String(c.pid));setInterval(()=>{},1000);test('passes but leaks',()=>{});

@@ -1,0 +1,49 @@
+// A project's clear vocabulary as the core keeps and hands it: the entries the masker answers with each write it masks, each an entry
+// of a phrase the write shows in clear under a key only the masker holds (services/masker/src/tags/vocabulary.ts), and the ids of the
+// write's Tier 1 and 2 tags. The core counts each per stored text that shows it, lowers the counts when a text is removed or rewritten,
+// and hands the masker, with each question, those above zero, ranked and cut to the bounds below
+// (services/core/src/repositories/vocabularySummary.ts). An entry is VOCABULARY_ENTRY_LENGTH ASCII characters, its phrase's word count
+// then 20 of base64url; an id 16 lowercase hex. Every entry and every id of one length, a summary's bytes follow from its counts
+// (vocabularyBytes): its readers bound the counts.
+
+/** The characters of an entry: one for its phrase's word count, 1 to 3, then the base64url of 15 bytes. */
+export const VOCABULARY_ENTRY_LENGTH = 21;
+
+/** The most entries a summary carries to the masker: a project's past it hands the first of its ranking. Provisional. */
+export const VOCABULARY_MOST_ENTRIES = 65_536;
+
+/** The most identity ids a summary carries: the project's tags past it are cut, the most shown kept. Provisional. */
+export const VOCABULARY_MOST_IDS = 65_536;
+
+const ENTRY = /^[1-3][A-Za-z0-9_-]{20}$/;
+const ID = /^[0-9a-f]{16}$/;
+
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
+
+/**
+ * The class of a word's characters as a phrase reads words (services/masker/src/tags/vocabulary.ts), a letter, a mark or a number, as the
+ * text of a pattern: a string, which no caller can change as it could a RegExp (tools/boundaries/policyObjects.test.ts). A text cut between
+ * two of them has a word no phrase of the whole shows, so the core cuts a source text where one side is none (insideAWord).
+ */
+export const VOCABULARY_WORD_CLASS: string = WORD_CHARACTER.source;
+
+/** Whether a cut between two code points, either absent at a text's end, falls inside a word: both are of one. */
+export function insideAWord(before: string | undefined, after: string | undefined): boolean {
+    return before !== undefined && after !== undefined && WORD_CHARACTER.test(before) && WORD_CHARACTER.test(after);
+}
+
+/** Whether a value is an entry of the vocabulary's grammar. */
+export function isVocabularyEntry(value: unknown): value is string {
+    return typeof value === 'string' && ENTRY.test(value);
+}
+
+/** Whether a value is a Tier 1 or 2 tag's id. */
+export function isVocabularyId(value: unknown): value is string {
+    return typeof value === 'string' && ID.test(value);
+}
+
+/** The bytes of a summary's two lists as JSON in UTF-8, for so many entries and ids: each entry its length and three, each id 19, two brackets each. */
+export function vocabularyBytes(entries: number, ids: number): number {
+    const list = (n: number, width: number) => (n === 0 ? 2 : n * (width + 3) + 1);
+    return list(entries, VOCABULARY_ENTRY_LENGTH) + list(ids, 16);
+}

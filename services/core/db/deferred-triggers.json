@@ -1,0 +1,146 @@
+[
+ {
+  "table": "projects",
+  "name": "projects_erasure_mark_born",
+  "event": "insert",
+  "when": "true",
+  "function": "erasure_mark_born",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a project made writes, at its commit, its row of the erasure mark at 0 (core.erasure_mark_born), so that every project committed has the row its writers hold FOR SHARE; a project deleted in the same transaction writes none."
+ },
+ {
+  "table": "clusters",
+  "name": "clusters_deletion_counter_born",
+  "event": "insert",
+  "when": "true",
+  "function": "deletion_counter_born",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made writes, at its commit, its row of the deletion counter at 0 (core.deletion_counter_born), so that every Space committed has the row a chat turn's write holds FOR SHARE NOWAIT and every deletion of its rows moves first; a Space deleted in the same transaction writes none."
+ },
+ {
+  "table": "document_changes",
+  "name": "document_changes_ticketed_insert",
+  "event": "insert",
+  "when": "NEW.ticket IS NULL",
+  "function": "change_ticketed",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a document's change row written takes its ticket at the commit, the next value of core.vocabulary_generations under its project's advisory lock, the vocabulary's key (core.change_ticketed), so that a project's tickets follow the order of its commits."
+ },
+ {
+  "table": "document_changes",
+  "name": "document_changes_ticketed_update",
+  "event": "update",
+  "when": "NEW.ticket IS NULL",
+  "function": "change_ticketed",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a change row a later change moved -- a stage, an erasure's rewrite, a tombstone --, its ticket cleared by its writer, takes a new one at the commit as one written does (core.change_ticketed); the stamp's own update, which writes a ticket, takes none."
+ },
+ {
+  "table": "documents",
+  "name": "documents_fingerprint_insert",
+  "event": "insert",
+  "when": "NEW.stage = 1",
+  "function": "fingerprint_holds",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a document's row written at its first stage stores the fingerprint of the passages that stage cut, and the commit refuses it, GB011, where the fingerprint is not that of the passages the transaction commits (core.fingerprint_holds). A row written at a later stage, which no writer writes, names a fingerprint no stage of this transaction cut, and is not checked."
+ },
+ {
+  "table": "documents",
+  "name": "documents_fingerprint_update",
+  "event": "update",
+  "when": "NEW.stage = 1 AND (OLD.version IS DISTINCT FROM NEW.version OR OLD.stage IS DISTINCT FROM NEW.stage)",
+  "function": "fingerprint_holds",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a first stage's transition of a document's row -- moved to stage 1, of a new version or from its receipt -- stores the fingerprint of the passages it cut, and the commit refuses it, GB011, where the fingerprint is not that of the passages the transaction commits (core.fingerprint_holds). A later stage and an erasure's rewrite of the passages change no fingerprint, and are not checked."
+ },
+ {
+  "table": "documents",
+  "name": "documents_transition_insert",
+  "event": "insert",
+  "when": "NEW.stage > 0",
+  "function": "transition_noted",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a document's row written at a stage is a transition, which the commit notes in the transaction's setting genesysbrain.transitions before the events of the rows written after it read it (core.transition_noted). A receipt, at stage 0, is no stage, and notes nothing."
+ },
+ {
+  "table": "documents",
+  "name": "documents_transition_update",
+  "event": "update",
+  "when": "NEW.stage > 0 AND (OLD.version IS DISTINCT FROM NEW.version OR OLD.stage IS DISTINCT FROM NEW.stage)",
+  "function": "transition_noted",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a stage's transition of a document's row -- its version or its stage moved -- is noted at the commit in the transaction's setting genesysbrain.transitions, before the events of the rows written after it read it (core.transition_noted). An update that moves neither -- an erasure's rewrite of a brief, a receipt counted -- notes nothing."
+ },
+ {
+  "table": "memories",
+  "name": "memories_in_a_transition",
+  "event": "insert",
+  "when": "NEW.document_id IS NOT NULL",
+  "function": "written_in_a_transition",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a record of a document is written by its stage 3's transaction, which moved its document, and the commit refuses it, GB010, where the transaction moved no version nor stage of the document (core.written_in_a_transition). A record of no document is no row of a stage: the WHEN queues no event for it."
+ },
+ {
+  "table": "passages",
+  "name": "passages_in_a_transition",
+  "event": "insert",
+  "when": "true",
+  "function": "written_in_a_transition",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a passage is written by its version's first stage, in the transaction of its transition, and the commit refuses it, GB010, where the transaction moved no version nor stage of its document (core.written_in_a_transition). Every passage is of a document."
+ },
+ {
+  "table": "record_participants",
+  "name": "record_participants_in_a_transition",
+  "event": "insert",
+  "when": "true",
+  "function": "written_in_a_transition",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a participant of a record of a document is written with its record, in its stage 3's transaction, and the commit refuses it, GB010, where the transaction moved no version nor stage of the record's document (core.written_in_a_transition, which reads the record's). A participant of a record of no document, or of one deleted since, passes."
+ },
+ {
+  "table": "table_lines",
+  "name": "table_lines_in_a_transition",
+  "event": "insert",
+  "when": "true",
+  "function": "written_in_a_transition",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a line of a table is written with its passage, by its version's first stage, and the commit refuses it, GB010, where the transaction moved no version nor stage of its document (core.written_in_a_transition). Every line is of a document."
+ },
+ {
+  "table": "written_as_one",
+  "name": "written_as_one_in_a_transition",
+  "event": "insert",
+  "when": "true",
+  "function": "written_in_a_transition",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a pair of forms a document writes as one is written by a stage of its version, in the transaction of its transition, and the commit refuses it, GB010, where the transaction moved no version nor stage of its document (core.written_in_a_transition). Every pair is of a document."
+ },
+ {
+  "table": "clusters",
+  "name": "clusters_lexicon_made",
+  "event": "insert",
+  "when": "true",
+  "function": "space_lexicon_made",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space made, its partitions of core.passage_lexicon and core.record_vectors and their indexes are made at the commit (core.space_lexicon_made), by the schema's owner, so that the Space's passages and records are ranked by its own statistics and found in its own graphs alone."
+ },
+ {
+  "table": "clusters",
+  "name": "clusters_lexicon_gone",
+  "event": "delete",
+  "when": "true",
+  "function": "space_lexicon_gone",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a Space deleted, its partitions of core.passage_lexicon and core.record_vectors are dropped at the commit (core.space_lexicon_gone), by the schema's owner, once the cascade has taken their rows."
+ },
+ {
+  "table": "vocabulary_units",
+  "name": "vocabulary_units_counted_delete",
+  "event": "delete",
+  "when": "true",
+  "function": "vocabulary_counted",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a unit deleted -- its owner's delete cascading, a version replaced, an erasure's -- counts each of its entries and ids once less in the parts its audience gives it at the commit, a count at 0 deleted, each part a new generation or, with no count left, deleted (core.vocabulary_counted), so that no count shows what no stored unit shows and no view kept before is read as current."
+ },
+ {
+  "table": "vocabulary_units",
+  "name": "vocabulary_units_counted_insert",
+  "event": "insert",
+  "when": "true",
+  "function": "vocabulary_counted",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a unit inserted by a stage counts each of its entries and ids once more in the parts its audience gives it at the commit, each part a new generation (core.vocabulary_counted). A project deleted in the transaction counts nothing."
+ },
+ {
+  "table": "vocabulary_units",
+  "name": "vocabulary_units_counted_update",
+  "event": "update",
+  "when": "OLD.entries IS DISTINCT FROM NEW.entries OR OLD.ids IS DISTINCT FROM NEW.ids OR OLD.project_id IS DISTINCT FROM NEW.project_id OR OLD.audience_space IS DISTINCT FROM NEW.audience_space OR OLD.audience_owner_kind IS DISTINCT FROM NEW.audience_owner_kind OR OLD.audience_owner_id IS DISTINCT FROM NEW.audience_owner_id OR OLD.audience_published IS DISTINCT FROM NEW.audience_published",
+  "function": "vocabulary_counted",
+  "note": "DEFERRABLE INITIALLY DEFERRED, a constraint trigger: a unit whose entries, ids or audience changed counts the old ones once less in the old audience's parts and the new ones once more in the new's at the commit, each part a new generation (core.vocabulary_counted). An update that changes none of them counts nothing."
+ }
+]

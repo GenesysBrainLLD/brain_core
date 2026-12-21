@@ -1,0 +1,12 @@
+# Debian 12's packages as its archive held them at the instant the URIs name (snapshot.debian.org), each signed by Debian's own key.
+Types: deb
+URIs: http://snapshot.debian.org/archive/debian/20261215T000000Z
+Suites: bookworm bookworm-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://snapshot.debian.org/archive/debian-security/20261215T000000Z
+Suites: bookworm-security
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

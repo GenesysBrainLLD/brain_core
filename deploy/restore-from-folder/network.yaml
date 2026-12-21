@@ -1,0 +1,4 @@
+# No way out to a store, there being none, as a JSON patch: the restore's second rule, 443 outside the cluster
+# (deploy/restore/network.yaml), taken away once it is seen to be that rule; its way to the database stays.
+- { op: test, path: /spec/egress/1/ports, value: [{ port: 443 }] }
+- { op: remove, path: /spec/egress/1 }

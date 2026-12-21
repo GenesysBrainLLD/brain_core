@@ -1,0 +1,4 @@
+services/masker/src/detectors/testing/tables.recorded.json
+services/masker/src/testing/detection/held-out.json
+services/masker/src/testing/detection/held-out.pinned.json
+services/masker/src/testing/privateTexts.json

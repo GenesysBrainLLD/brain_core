@@ -1,0 +1,2577 @@
+{
+ "class": "sheet-header-lines",
+ "row": "A table's header on an earlier page is not read on the pages after it",
+ "notApplicable": {
+  "start": "The row's values stand under a header that runs over several lines, so a header word comes first in the text; a value first is no longer under a header (the page-edge case holds a page that starts with a row, its header on the page before)."
+ },
+ "cases": [
+  {
+   "id": "sheet-header-lines-dob",
+   "layout": "plain",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    }
+   ],
+   "note": "A tab sheet whose header \"Date of birth\" is broken over two lines."
+  },
+  {
+   "id": "sheet-header-lines-amount",
+   "layout": "plain",
+   "form": "two header lines",
+   "parts": [
+    {
+     "c": "Payroll"
+    },
+    "\t",
+    {
+     "c": "GBP"
+    },
+    "\n",
+    {
+     "c": "Amount"
+    },
+    "\t",
+    {
+     "c": "Code"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "123.45"
+    },
+    "\t",
+    {
+     "c": "A1"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "234.56"
+    },
+    "\t",
+    {
+     "c": "B2"
+    }
+   ],
+   "note": "Two header lines, the sums' currency on the first, \"Amount\" on the second."
+  },
+  {
+   "id": "sheet-header-lines-quoted",
+   "layout": "plain",
+   "form": "header cell quoted over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t\"",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\"\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    }
+   ],
+   "note": "sheet-header-lines-dob's rows under a header cell quoted over two lines, as a spreadsheet writes a cell holding a line break."
+  },
+  {
+   "id": "sheet-header-lines-register-broken",
+   "layout": "plain",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n\t",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Mark Bramley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/12/1977"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sarah Mortimer"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/05/1988"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "David Brunton"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/10/1999"
+    }
+   ],
+   "note": "A staff list of ten rows with English names: the header's \"Date of birth\" broken over two lines, \"birth\" under its column on the second."
+  },
+  {
+   "id": "sheet-header-lines-register-quoted",
+   "layout": "plain",
+   "form": "header cell quoted over two lines",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t\"",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\"\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Mark Bramley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/12/1977"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sarah Mortimer"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/05/1988"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "David Brunton"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/10/1999"
+    }
+   ],
+   "note": "The staff list of ten rows with English names: the header cell quoted over two lines."
+  },
+  {
+   "id": "sheet-header-lines-two-header-lines-tabs",
+   "layout": "tab",
+   "form": "two header lines",
+   "parts": [
+    {
+     "c": "Employee"
+    },
+    "\t",
+    {
+     "c": "Employee"
+    },
+    "\t",
+    {
+     "c": "Monthly"
+    },
+    "\t",
+    {
+     "c": "Bank"
+    },
+    "\n",
+    {
+     "c": "name"
+    },
+    "\t",
+    {
+     "c": "date of birth"
+    },
+    "\t",
+    {
+     "c": "salary (GBP)"
+    },
+    "\t",
+    {
+     "c": "sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3,250.00"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2,980.50"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "4,105.75"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    }
+   ],
+   "note": "Two header lines with tabs: a line grouping the columns over the line that names them."
+  },
+  {
+   "id": "sheet-header-lines-split-labels",
+   "layout": "plain",
+   "form": "each label over two lines",
+   "parts": [
+    {
+     "c": "Full"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\t",
+    {
+     "c": "Sort"
+    },
+    "\t",
+    {
+     "c": "Account"
+    },
+    "\n",
+    {
+     "c": "name"
+    },
+    "\t",
+    {
+     "c": "birth"
+    },
+    "\t",
+    {
+     "c": "code"
+    },
+    "\t",
+    {
+     "c": "number"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-12-76"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20481937"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "56-00-36"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "47158290"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-26-78"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "63019452"
+    }
+   ],
+   "note": "Every label of the header over two lines, its first words on the first (\"Date of\", \"Sort\", \"Account\") and its last on the second, as a PDF's narrow columns wrap them."
+  },
+  {
+   "id": "sheet-header-lines-quoted-address-comma",
+   "layout": "plain",
+   "form": "quoted data cell over two lines, comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Address"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    ",\"",
+    {
+     "e": "ADDRESS",
+     "t": "12 High Street\nLeeds LS1 4AB"
+    },
+    "\",",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    ",\"",
+    {
+     "e": "ADDRESS",
+     "t": "4 Mill Lane\nYork YO1 7HH"
+    },
+    "\",",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    }
+   ],
+   "note": "A data cell quoted over two lines in a comma sheet: each address's street on one line, its town and postcode on the next, inside quotes."
+  },
+  {
+   "id": "sheet-header-lines-quoted-address-tab",
+   "layout": "plain",
+   "form": "quoted data cell over two lines, tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Address"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t\"",
+    {
+     "e": "ADDRESS",
+     "t": "12 High Street\nLeeds LS1 4AB"
+    },
+    "\"\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t\"",
+    {
+     "e": "ADDRESS",
+     "t": "4 Mill Lane\nYork YO1 7HH"
+    },
+    "\"\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    }
+   ],
+   "note": "The same in a tab sheet: the line break inside the quoted address starts a line the table reads as a row of its own."
+  },
+  {
+   "id": "sheet-header-lines-comma-broken",
+   "layout": "plain",
+   "form": "header broken over two lines, comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of"
+    },
+    "\n,",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Mark Bramley"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "22/12/1977"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sarah Mortimer"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "01/05/1988"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "David Brunton"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "08/10/1999"
+    }
+   ],
+   "note": "A comma sheet whose header \"Date of birth\" is broken over two lines, \"birth\" in the second column of the second."
+  },
+  {
+   "id": "sheet-header-lines-comma-quoted",
+   "layout": "plain",
+   "form": "header cell quoted over two lines, comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",\"",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\",\"",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "c": "(GBP)"
+    },
+    "\"\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "3250.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "2980.50"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "4105.75"
+    }
+   ],
+   "note": "A comma sheet with two header cells quoted over two lines, \"Date of / birth\" and \"Salary / (GBP)\"."
+  },
+  {
+   "id": "sheet-header-lines-crlf",
+   "layout": "crlf",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\r\n",
+    {
+     "c": "birth"
+    },
+    "\r\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\r\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    }
+   ],
+   "note": "sheet-header-lines-dob's text with CRLF line ends."
+  },
+  {
+   "id": "sheet-header-lines-crlf-quoted",
+   "layout": "crlf",
+   "form": "header cell quoted over two lines",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t\"",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\"\r\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\r\n"
+   ],
+   "note": "A tab sheet as a spreadsheet saves it on Windows: CRLF between the records, LF inside the quoted header cell."
+  },
+  {
+   "id": "sheet-header-lines-nbsp",
+   "layout": "nbsp",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date\u00a0of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    }
+   ],
+   "note": "sheet-header-lines-dob's text with a no-break space between \"Date\" and \"of\", as a copy from a PDF writes it."
+  },
+  {
+   "id": "sheet-header-lines-bom",
+   "layout": "zero-width",
+   "form": "header cell quoted over two lines",
+   "parts": [
+    "\ufeff",
+    {
+     "c": "Name"
+    },
+    "\t\"",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\"\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Mark Bramley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/12/1977"
+    }
+   ],
+   "note": "A byte order mark before the quoted header, as a spreadsheet's Unicode text export starts."
+  },
+  {
+   "id": "sheet-header-lines-direction-mark",
+   "layout": "direction-mark",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t\u200e",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\u200e\n",
+    {
+     "c": "B2"
+    },
+    "\t\u200e",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    },
+    "\u200e"
+   ],
+   "note": "sheet-header-lines-dob's text with left-to-right marks around each date of birth."
+  },
+  {
+   "id": "sheet-header-lines-fullwidth",
+   "layout": "fullwidth-digits",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff12/\uff10\uff13/\uff11\uff19\uff19\uff10"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "\uff12\uff14/\uff10\uff16/\uff11\uff19\uff18\uff15"
+    }
+   ],
+   "note": "sheet-header-lines-dob's text, its dates of birth in full-width digits."
+  },
+  {
+   "id": "sheet-header-lines-end",
+   "layout": "end",
+   "form": "two header lines",
+   "parts": [
+    {
+     "c": "Payroll"
+    },
+    "\t",
+    {
+     "c": "GBP"
+    },
+    "\n",
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "123.45"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "234.56"
+    }
+   ],
+   "note": "sheet-header-lines-amount's two header lines with the columns swapped, the last sum last in the text."
+  },
+  {
+   "id": "sheet-header-lines-page-edge",
+   "layout": "page-edge",
+   "form": "header broken over two lines",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n\t",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    }
+   ],
+   "note": "The staff list with its broken header cut by a page break: page 1 ends with a date of birth, page 2 starts with a name."
+  },
+  {
+   "id": "sheet-header-lines-window-edge",
+   "layout": "window-edge",
+   "form": "header broken over two lines",
+   "parts": [
+    "We have now been through every page, and most of it is in order. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please read the whole letter before you reply, because some of the questions depend on the answers to earlier ones. If a question does not seem to fit your situation, leave it blank and add a short note instead of guessing. A wrong answer takes far longer to put right than a missing one.\nWe know that forms are tedious, and we have tried to keep them as short as the rules allow. Some of the details are needed by the pension scheme and by the insurer, and for no other reason. The details are kept apart from the rest of the file, and only the people who need them can read them. There is no need to send original documents by post; a clear scan or a photograph is enough at this stage.\nIf anything changes later on, for example after a move or a change of name, please tell us as soon as you can. Out of date details are the most common reason for delays, and they are easy to avoid. We will write again once the checks are complete, and you do not need to do anything until then. If you would rather talk it through, reply to this letter and we will find a time that suits you.\nOur team works through the requests in the order they arrive, so a quick reply helps us a great deal. Where a figure looks unusual, we will ask about it rather than change it ourselves. Every correction you make is recorded, together with the reason you give for it. Please keep a copy of what you send, in case a page goes missing on the way.\nCheck each line carefully and mark anything that is wrong or out of date. When you are happy with the details, sign the last page and send it back to us. We are grateful for your patience while the new system settles in. Some of the older records were typed by hand, and a few small mistakes crept in along the way.\nThat is why we are asking everyone to look over their own entries this time. It should take no more than a few minutes, and it saves a great deal of time later.\n\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of"
+    },
+    "\n\t",
+    {
+     "c": "birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    }
+   ],
+   "note": "A letter before the staff list with its broken header: the first cut of the NER's windows falls on the space inside \"Margaret Ellis\", the first row's name."
+  },
+  {
+   "id": "sheet-header-lines-control-dob-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Code"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\n",
+    {
+     "c": "A1"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    "\n",
+    {
+     "c": "B2"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "24/06/1985"
+    }
+   ],
+   "note": "Positive control: sheet-header-lines-dob's rows under a flat one-line header."
+  },
+  {
+   "id": "sheet-header-lines-control-amount-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    "\t",
+    {
+     "c": "Code"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "123.45"
+    },
+    "\t",
+    {
+     "c": "A1"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "234.56"
+    },
+    "\t",
+    {
+     "c": "B2"
+    }
+   ],
+   "note": "Positive control: sheet-header-lines-amount's sums under \"Amount\" alone."
+  },
+  {
+   "id": "sheet-header-lines-control-register-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ellen Costello"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/07/1966"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Mark Bramley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/12/1977"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sarah Mortimer"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/05/1988"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "David Brunton"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/10/1999"
+    }
+   ],
+   "note": "Positive control: the staff list under a flat header, English names."
+  },
+  {
+   "id": "sheet-header-lines-control-two-header-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "name"
+    },
+    "\t",
+    {
+     "c": "date of birth"
+    },
+    "\t",
+    {
+     "c": "salary (GBP)"
+    },
+    "\t",
+    {
+     "c": "sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3,250.00"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2,980.50"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "4,105.75"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    }
+   ],
+   "note": "Positive control: the two-header-lines rows under their naming line alone."
+  },
+  {
+   "id": "sheet-header-lines-control-split-labels-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Full name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Sort code"
+    },
+    "\t",
+    {
+     "c": "Account number"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-12-76"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20481937"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "56-00-36"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "47158290"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Luke Conway"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/02/1955"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-26-78"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "63019452"
+    }
+   ],
+   "note": "Positive control: the split labels' rows under each label on one line."
+  },
+  {
+   "id": "sheet-header-lines-control-address-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Address"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Peter Rowland"
+    },
+    "\t",
+    {
+     "e": "ADDRESS",
+     "t": "12 High Street, Leeds LS1 4AB"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "22/04/1983"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Caroline Ferris"
+    },
+    "\t",
+    {
+     "e": "ADDRESS",
+     "t": "4 Mill Lane, York YO1 7HH"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/09/1994"
+    }
+   ],
+   "note": "Positive control: the quoted addresses' rows with each address on one line, tabs."
+  },
+  {
+   "id": "sheet-header-lines-control-salary-flat",
+   "layout": "plain",
+   "role": "control",
+   "form": "flat header",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Salary (GBP)"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3250.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2980.50"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "4105.75"
+    }
+   ],
+   "note": "Positive control: the comma-quoted sheet's rows under a flat header with tabs."
+  },
+  {
+   "id": "vb-shl-markdown-two-lines",
+   "layout": "plain",
+   "parts": [
+    "| ",
+    {
+     "c": "Employee"
+    },
+    " | ",
+    {
+     "c": "Date of"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "c": "name"
+    },
+    " | ",
+    {
+     "c": "birth"
+    },
+    " |",
+    "\n",
+    "| --- | --- |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    " |"
+   ],
+   "note": "A Markdown table whose header runs over two rows before its separator line, as a PDF converter writes a wrapped header.",
+   "form": "markdown table, header over two lines"
+  },
+  {
+   "id": "vb-shl-control-markdown-flat",
+   "layout": "plain",
+   "parts": [
+    "| ",
+    {
+     "c": "Employee name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " |",
+    "\n",
+    "| --- | --- |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    " |"
+   ],
+   "note": "Positive control: the same rows under a one-row Markdown header.",
+   "form": "markdown table, flat header",
+   "role": "control"
+  },
+  {
+   "id": "vb-shl-three-lines-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Employee"
+    },
+    "\t",
+    {
+     "c": "Date"
+    },
+    "\t",
+    {
+     "c": "Monthly"
+    },
+    "\n",
+    {
+     "c": "full"
+    },
+    "\t",
+    {
+     "c": "of"
+    },
+    "\t",
+    {
+     "c": "salary"
+    },
+    "\n",
+    {
+     "c": "name"
+    },
+    "\t",
+    {
+     "c": "birth"
+    },
+    "\t",
+    {
+     "c": "(GBP)"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Margaret Ellis"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "01/01/1950"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3,250.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Graham Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/06/1961"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2,980.50"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Susan Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/11/1972"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "4,105.75"
+    }
+   ],
+   "note": "A tab sheet whose header runs over three lines, each label a word a line.",
+   "form": "header over three lines"
+  },
+  {
+   "id": "vb-ss-tab-blank-after-header",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "A tab sheet, its flat header, then a blank line before the rows, as an export that spaces its header writes it.",
+   "form": "tab, a blank line after the header"
+  },
+  {
+   "id": "vb-ss-tab-section-line",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "c": "Warehouse staff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "A tab sheet, its flat header, a section line with no tab between its rows, as a report grouping its staff writes it.",
+   "form": "tab, a section line between the rows"
+  },
+  {
+   "id": "vb-ss-tab-two-pages",
+   "layout": "page-edge",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    }
+   ],
+   "note": "A tab register over two pages: the flat header on page 1, page 2 rows alone, as the sealed route masks a document page by page.",
+   "form": "tab, the header on page 1 only"
+  },
+  {
+   "id": "vb-ss-tab-title-row",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Staff register"
+    },
+    "\t",
+    {
+     "c": "March 2026"
+    },
+    "\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "A tab sheet whose first row is a title and its date (A1 and B1), the flat header on the second row.",
+   "form": "tab, a title row above the header"
+  },
+  {
+   "id": "vb-ss-control-tab-flat",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "Positive control: the same three rows under a flat tab header, on one page.",
+   "form": "tab",
+   "role": "control"
+  },
+  {
+   "id": "vb2-ss-tab-two-pages-header-repeated",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    {
+     "page": true
+    },
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    }
+   ],
+   "note": "Positive control of vb-ss-tab-two-pages: the same register over two pages, its flat header repeated at the top of page 2.",
+   "form": "tab, the header on every page",
+   "role": "control"
+  }
+ ]
+}

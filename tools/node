@@ -1,0 +1,20 @@
+#!/bin/sh
+# Node >= 24 shim. Everything in tools/ runs .ts files directly, which needs the
+# type stripping and node:sqlite that Node 24 ships.
+#
+# GENESYSBRAIN_NODE_BIN names the runtime; else the node on PATH, where CI's setup
+# puts its pinned Node. On a workstation with no node on PATH, VS Code's bundled
+# Electron is a Node 24 runtime under ELECTRON_RUN_AS_NODE=1, the fallback below.
+set -e
+if [ -n "$GENESYSBRAIN_NODE_BIN" ]; then
+  NODE_BIN="$GENESYSBRAIN_NODE_BIN"
+elif command -v node >/dev/null 2>&1; then
+  exec node "$@"
+else
+  NODE_BIN="/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper"
+fi
+if [ ! -x "$NODE_BIN" ]; then
+  echo "tools/node: no Node >= 24 runtime at $NODE_BIN (set GENESYSBRAIN_NODE_BIN)" >&2
+  exit 127
+fi
+ELECTRON_RUN_AS_NODE=1 exec "$NODE_BIN" "$@"

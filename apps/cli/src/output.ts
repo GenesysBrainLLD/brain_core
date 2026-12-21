@@ -1,0 +1,374 @@
+// What the CLI prints, and the status it exits with. JSON by
+// default, even on a terminal -- its first user is an agent --, one value and a newline; NDJSON for a list's items and a wait's states,
+// one a line; text for a person. Data on the stdout, a diagnostic on the stderr (POSIX). A refusal is the command's structured result:
+// the problem on the stdout, its code and action there for a program, one line on the stderr for a person, and the exit status of its
+// class, the one thing a script reads off the process: POSIX guarantees 0 alone, the shell owns 126, 127 and above 128, and 1 to 7 are
+// the CLI's. A RESPONSE THAT CARRIES A SECRET IS NEVER PRINTED AS IT CAME, but as the projection the declaration declares for it
+// (x-gb-cli-output), checked against the view's stdout schema before a byte is printed. WHAT THE CLI PRINTS IS REDACTED, BOUNDED AND
+// PRINTABLE: every string redacted of each secret the process knows (packages/sdk/src/secret.ts), and before it is cut, so that no head
+// of a secret survives a cut inside it; a peer's text bounded; every line on the stderr printDiagnostic's, the one way the CLI writes
+// there; a character a terminal acts on written as its escape, as JSON writes its own.
+
+import { resolverOf, validate, type Json } from '../../../packages/surface/src/jsonSchema.ts';
+import { nesting } from '../../../packages/client/src/anchor.ts';
+import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
+import { EXIT_LEVELS, isPresentation, type FamilyExit } from '../../../packages/masker-wire/src/policy.ts';
+import { CLEAR_STEPS } from '../../../packages/surface/src/problems.ts';
+import { ANSWER_MOST_DEPTH } from '../../../packages/seal/src/formats.ts';
+import { GenesysBrainError, SCHEMAS, Secret, redact, refusedHere, shownText, type CliOutput, type TagValue } from '../../../packages/sdk/src/index.ts';
+import type { Stored } from './store.ts';
+import { platformCodeOf } from '../../../packages/sdk/src/client.ts';
+
+/**
+ * The most characters the CLI prints of one text a peer wrote: each value of a line on the stderr, and each text of a problem past its
+ * code and action. The core's titles and details are a sentence and an issue's message 200 characters at most by the declaration: a
+ * longer text is a peer's, or a failure's message main.ts hands over whole, which an agent's transcript should not take whole.
+ */
+export const PRINTED_TEXT_MAX = 500;
+
+/**
+ * The most items the CLI prints of one list a peer wrote, and the most members of one object, each text cut at PRINTED_TEXT_MAX and the cut
+ * said: more than any list the core answers -- a request names 50 Spaces at most, a problem's issues are 16 --, and a bound at each level,
+ * so that a list of lists prints as many times as much; the declared problem nests none.
+ */
+export const PRINTED_ITEMS_MAX = 64;
+
+/**
+ * The most lists and objects deep a value the CLI and the local MCP print, its own the first: as deep as a client reads a text of the
+ * core's, so that every answer taken prints in text, JSON, NDJSON and the MCP; a value handed them deeper is output_too_deep.
+ */
+export const PRINTED_DEPTH_MAX = ANSWER_MOST_DEPTH;
+
+/** `value` held to PRINTED_DEPTH_MAX before a byte of it is printed, whatever the format: output_too_deep past it, never internal. */
+export function heldToPrintedDepth(value: unknown): void {
+    if (nesting(value, PRINTED_DEPTH_MAX) > PRINTED_DEPTH_MAX) {
+        throw refusedHere('output_too_deep', 'none', 'The value is nested deeper than the CLI prints', `past ${PRINTED_DEPTH_MAX} lists and objects`);
+    }
+}
+
+/**
+ * What a terminal acts on rather than shows: the C0 and C1 controls and DEL, which move the cursor, rewrite a line or a window's title;
+ * the bidirectional marks, embeddings, overrides and isolates, which reorder what is shown; the separators of lines and paragraphs.
+ */
+const UNPRINTABLE = /[\p{Cc}\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/gu;
+
+/** A character as JSON's escape writes it: `\u` and four hexadecimal digits. */
+const escapeOf = (character: string): string => `\\u${(character.codePointAt(0) as number).toString(16).padStart(4, '0')}`;
+
+/** `text` cut at `max` characters, a mark where it was cut. */
+function cut(text: string, max: number): string {
+    const characters = Array.from(text);
+    return characters.length <= max ? text : `${characters.slice(0, max).join('')}\u2026`;
+}
+
+/** A text as the CLI shows it a person: redacted, each character a terminal acts on written as its escape, cut at `max` if given. */
+export function printable(text: string, max?: number): string {
+    const shown = redact(text).replace(UNPRINTABLE, escapeOf);
+    return max === undefined ? shown : cut(shown, max);
+}
+
+/** The mark of what a cut left out of a list or an object, its last item: the ellipsis a cut text ends with, and how many. */
+const cutMark = (left: number): string => `\u2026 ${left} more`;
+
+/**
+ * A JSON value a peer wrote, as the CLI prints it -- a refusal's members, past the stop of a document a program resumes from --: every
+ * string in it, a member's name among them, redacted and only then cut at PRINTED_TEXT_MAX, so that no head of a secret survives a cut
+ * inside it; each list and object cut at its first PRINTED_ITEMS_MAX items, a last item counting what the cut left out.
+ */
+function bounded(value: unknown): unknown {
+    if (typeof value === 'string') return cut(redact(value), PRINTED_TEXT_MAX);
+    if (Array.isArray(value)) {
+        const kept = value.slice(0, PRINTED_ITEMS_MAX).map((item) => bounded(item));
+        return value.length > PRINTED_ITEMS_MAX ? [...kept, cutMark(value.length - PRINTED_ITEMS_MAX)] : kept;
+    }
+    if (value !== null && typeof value === 'object' && !(value instanceof Secret)) {
+        const members = Object.entries(value);
+        const kept = members.slice(0, PRINTED_ITEMS_MAX).map(([name, member]) => [bounded(name), bounded(member)]);
+        return Object.fromEntries(members.length > PRINTED_ITEMS_MAX ? [...kept, ['\u2026', cutMark(members.length - PRINTED_ITEMS_MAX)]] : kept);
+    }
+    return value;
+}
+
+/**
+ * The members of a printed problem a peer could have written: the declared problem's, which are all a client keeps of a peer's
+ * (packages/sdk/src/client.ts, problemOf), and the request's id, off the answer's header. None of the members the client adds of its own
+ * is among them (a document's stop; a credential its store did not take or confirm, what it replaced, that store and its recovery).
+ */
+const PEER_MEMBERS: ReadonlySet<string> = new Set([...Object.keys((SCHEMAS.Problem as { readonly properties: Readonly<Record<string, unknown>> }).properties), 'requestId']);
+
+/** A refusal's problem as the CLI prints it and the MCP tool's result carries it: each member a peer could have written redacted, then bounded. */
+export function printedProblem(error: GenesysBrainError): Readonly<Record<string, unknown>> {
+    return Object.fromEntries(Object.entries(error.toProblem()).map(([name, member]) => [name, PEER_MEMBERS.has(name) ? bounded(member) : member]));
+}
+
+export type Format = 'json' | 'ndjson' | 'text';
+
+/** The exit statuses of the CLI, by the class of the outcome. */
+export const EXIT = Object.freeze({
+    ok: 0,
+    other: 1,
+    usage: 2,
+    authenticate: 3,
+    askAdmin: 4,
+    notFound: 5,
+    conflict: 6,
+    retryable: 7,
+});
+
+/** The actions of exit status 3: the credential, the proof or the session's use. */
+const AUTHENTICATE_ACTIONS: ReadonlySet<string> = new Set(['reauthenticate', 'restart_login', 'sign_request', 'seal_request', 'use_edge', 'use_admin_session', 'use_data_session']);
+
+/** The actions of exit status 6: a conflict a retry does not answer, or one left after the retries. */
+const CONFLICT_ACTIONS: ReadonlySet<string> = new Set(['use_new_idempotency_key', 'reseal', 'refresh_certificates']);
+
+/** The exit status of a refusal, by its action, and by its status for what is not found. */
+export function exitStatusOf(error: GenesysBrainError): number {
+    if (error.action === 'fix_request') return EXIT.usage;
+    if (AUTHENTICATE_ACTIONS.has(error.action)) return EXIT.authenticate;
+    if (error.action === 'ask_admin') return EXIT.askAdmin;
+    if (CONFLICT_ACTIONS.has(error.action)) return EXIT.conflict;
+    if (error.action === 'retry') return EXIT.retryable;
+    if (error.status === 404) return EXIT.notFound;
+    return EXIT.other;
+}
+
+/** Where the CLI writes: the process's two streams, or a suite's. */
+export type Streams = { readonly out: (text: string) => void; readonly err: (text: string) => void };
+
+/** A value of a diagnostic printed whole (whole()). */
+class Whole {
+    readonly text: string;
+
+    constructor(text: string) {
+        this.text = text;
+    }
+}
+
+/**
+ * `text` put in a diagnostic whole: an address to sign in at, a command that recovers, a path the person named, the CLI's own words --
+ * redacted and printable as every value is, never cut, since a part of it is another address, command or path.
+ */
+export const whole = (text: string): Whole => new Whole(text);
+
+/** What a terminal acts on rather than shows, but the line's end: what a diagnostic's own words write as its escape, their line breaks kept. */
+const UNPRINTABLE_BUT_LINE_END = new RegExp(`(?!\\n)${UNPRINTABLE.source}`, 'gu');
+
+/**
+ * A diagnostic on the stderr, and THE ONE WAY THE CLI WRITES THERE, so that no value reaches it raw -- a session's expiry, a logout's
+ * failure, an answer's key id -- (tools/clients/printed.test.ts reads apps/cli/src for a write anywhere else). Written as a template, its
+ * words the CLI's own and its values not; a newline ends it.
+ */
+export function printDiagnostic(streams: Pick<Streams, 'err'>): (words: TemplateStringsArray, ...values: readonly unknown[]) => void {
+    return (words, ...values) => {
+        // Each value redacted of the secrets the process knows, each character a terminal acts on written as its escape -- a line's end
+        // among them, so that no value makes a line of its own --, and cut at PRINTED_TEXT_MAX, a peer's text unless whole() says it is
+        // not; the words keep their own line breaks, any other character a terminal acts on in them written as its escape too.
+        const parts = words.map((word, i) => {
+            const value: unknown = values[i];
+            const put = i >= values.length ? '' : value instanceof Whole ? printable(value.text) : printable(String(value), PRINTED_TEXT_MAX);
+            return word.replace(UNPRINTABLE_BUT_LINE_END, escapeOf) + put;
+        });
+        // The line redacted once more whole, so that no secret survives across its parts.
+        streams.err(`${redact(parts.join(''))}\n`);
+    };
+}
+
+/**
+ * Why replies asked in clear came masked by a level, and what opens each: on the stderr their reasons and the levels that forbid their
+ * families (each family's `by`), then each level's next step (CLEAR_STEPS), each said once however many the replies -- a walk's pages.
+ * None for a presentation rendered, asked masked, or whose path renders none of it (MODE_UNSUPPORTED).
+ */
+export function printClearSteps(streams: Pick<Streams, 'err'>, presentations: readonly unknown[]): void {
+    const reasons: string[] = [];
+    const exits: FamilyExit[] = [];
+    for (const presentation of presentations) {
+        if (!isPresentation(presentation) || presentation.effective !== 'masked' || presentation.requested === 'masked' || presentation.degradedReason === 'MODE_UNSUPPORTED') continue;
+        if (!reasons.includes(presentation.degradedReason)) reasons.push(presentation.degradedReason);
+        exits.push(...Object.values(presentation.families));
+    }
+    if (reasons.length === 0) return;
+    const levels = EXIT_LEVELS.filter((level) => exits.some((exit) => exit.exit === 'forbidden' && exit.by.includes(level)));
+    const say = printDiagnostic(streams);
+    say`gb: the reply is masked, ${reasons.join(', ')}: the clear is forbidden by ${levels.join(', ')}`;
+    for (const level of levels) say`gb: next step: ${whole(CLEAR_STEPS[level])}`;
+}
+
+/** A reply's step in text (printClearSteps); none in JSON or NDJSON, whose program reads the reply's presentation itself. */
+export function printMaskedStep(streams: Pick<Streams, 'err'>, format: Format, reply: unknown): void {
+    if (format === 'text') printClearSteps(streams, [(reply as { readonly presentation?: unknown } | null)?.presentation]);
+}
+
+/** The banner (banner.ts) on the stderr, through its one printer as the CLI's own words: whole, its line breaks kept. */
+export function printBanner(streams: Pick<Streams, 'err'>, banner: string): void {
+    printDiagnostic(streams)(Object.assign([banner], { raw: [banner] }));
+}
+
+/**
+ * An object whose members' names hold a secret the process knows, made again with each name redacted; any other as it is. JSON.stringify
+ * hands its replacer a member's name and lets it change none, so a name a peer wrote -- an answer of an open schema, a member named by
+ * the bearer -- is redacted where its object is handed over.
+ */
+function namesRedacted(member: object): object {
+    const entries = Object.entries(member);
+    return entries.some(([name]) => redact(name) !== name) ? Object.fromEntries(entries.map(([name, item]) => [redact(name), item])) : member;
+}
+
+/**
+ * A value as JSON, a Secret printed as its redaction and every string, and every member's name, redacted of the secrets the process knows:
+ * a secret never leaves a value printed here. JSON escapes the C0 controls; the others a terminal acts on it writes as they are, so they
+ * are written here as their escapes, which read as the same JSON.
+ */
+export const jsonText = (value: unknown): string => JSON.stringify(value, (_key, member: unknown) => (member instanceof Secret ? member.toJSON()
+    : typeof member === 'string' ? redact(member)
+        : member !== null && typeof member === 'object' && !Array.isArray(member) ? namesRedacted(member) : member))
+    .replace(UNPRINTABLE, escapeOf);
+
+/** A value as a person reads it: one member a line, nested values as JSON; each text printable and, given `max`, cut at it. */
+function textOf(value: unknown, max?: number): string {
+    if (value === null || typeof value !== 'object') return printable(String(value), max);
+    return Object.entries(value as Record<string, unknown>)
+        .map(([key, member]) => `${printable(key)}: ${typeof member === 'object' && member !== null ? jsonText(member) : printable(String(member), max)}`).join('\n');
+}
+
+/**
+ * A reply rendered in clear as a person reads it, in text: each tag and handle beside a value shown in its place -- a row's text, its
+ * brief's texts, the words of what displaces it and the values beside its statement, an answer's text and what a release found beside it, a
+ * plan's steps --, every other as it stands, the lists of values dropped; another reply as it came.
+ */
+export function inPlace(result: unknown): unknown {
+    if (result === null || typeof result !== 'object' || Array.isArray(result)) return result;
+    const isObject = (value: unknown): value is Readonly<Record<string, unknown>> => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const valuesOf = (list: unknown): TagValue[] => (Array.isArray(list) ? list.filter((v): v is TagValue => isObject(v) && typeof v.tag === 'string') : []);
+    const shown = (member: unknown, values: readonly TagValue[]): unknown => (typeof member === 'string' ? shownText(member, values)
+        : Array.isArray(member) ? member.map((m) => shown(m, values)) : isObject(member) ? Object.fromEntries(Object.entries(member).map(([k, v]) => [k, shown(v, values)])) : member);
+    const r = result as Readonly<Record<string, unknown>>;
+    const out: Record<string, unknown> = { ...r };
+    if (Array.isArray(r.data)) {
+        out.data = r.data.map((row) => {
+            if (!isObject(row) || (row.values === undefined && row.briefValues === undefined && row.nowValues === undefined && row.besideValues === undefined)) return row;
+            const { values, briefValues, nowValues, besideValues, ...rest } = row;
+            return { ...rest, text: shown(rest.text, valuesOf(values)), ...(rest.brief === undefined ? {} : { brief: shown(rest.brief, valuesOf(briefValues)) }),
+                ...(isObject(rest.displaced) && nowValues !== undefined ? { displaced: { ...rest.displaced, now: shown(rest.displaced.now, valuesOf(nowValues)) } } : {}),
+                ...(besideValues === undefined ? {} : Object.fromEntries(SEARCH_BESIDE.flatMap((why) => (rest[why] === undefined ? [] : [[why, shown(rest[why], valuesOf(besideValues))]])))) };
+        });
+    }
+    if (isObject(r.answer) && r.answer.values !== undefined) {
+        const { values, ...answer } = r.answer;
+        out.answer = { ...answer, text: shown(answer.text, valuesOf(values)) };
+    }
+    const answered = out.answer;
+    if (isObject(answered) && isObject(answered.releasedPart)) {
+        const { values, ...part } = answered.releasedPart;
+        out.answer = { ...answered, releasedPart: { ...part, text: shown(part.text, valuesOf(values)) } };
+    }
+    if (isObject(r.data) && r.data.values !== undefined) {
+        const { values, ...data } = r.data;
+        out.data = shown(data, valuesOf(values));
+    }
+    return out;
+}
+
+/** A command's result printed in its format: a list's items one a line in NDJSON. */
+export function printResult(streams: Streams, format: Format, value: unknown): void {
+    if (value === null || value === undefined) return;
+    heldToPrintedDepth(value);
+    if (format === 'ndjson') {
+        const items = typeof value === 'object' && value !== null && Array.isArray((value as { data?: unknown }).data) ? (value as { data: unknown[] }).data : [value];
+        for (const item of items) streams.out(`${jsonText(item)}\n`);
+        return;
+    }
+    streams.out(format === 'text' ? `${textOf(value)}\n` : `${jsonText(value)}\n`);
+}
+
+/** A system call's name as the runtime writes it on the error of one, `open`, `rename`, `getaddrinfo`: one word of lowercase letters. */
+const SYSTEM_CALL = /^[a-z]+$/;
+
+/**
+ * A failure of the CLI's own as a refusal says it, of what it admits alone, the error's or its cause's: a system call's by the call and
+ * its code, one of a code alone by the code (packages/sdk/src/client.ts, platformCodeOf); any other by nothing, null. Never its message, which quotes what it
+ * was handed -- a path, a host, a library's or a peer's words --, nor a field of another form.
+ */
+export function failureOf(error: unknown): string | null {
+    for (const failed of [error, (error as { readonly cause?: unknown } | null)?.cause]) {
+        const code = platformCodeOf(failed);
+        if (code === null) continue;
+        const call = (failed as { readonly syscall?: unknown }).syscall;
+        return typeof call === 'string' && SYSTEM_CALL.test(call) ? `${call} failed: ${code}` : code;
+    }
+    return null;
+}
+
+/**
+ * A failure a diagnostic names: a refusal by its code and its words, the CLI's or the core's, its step the outcome's, said apart; any other
+ * as failureOf says it, or as the CLI's own.
+ */
+export const failureSaid = (error: unknown): string => (error instanceof GenesysBrainError ? `${error.code}: ${error.detail ?? error.title}` : failureOf(error) ?? 'a failure of the CLI\'s own');
+
+/** The causes of a refusal made here that the caller fixes in what it gave: a line the CLI does not read, an input the client cannot send. */
+const OF_WHAT_WAS_GIVEN: ReadonlySet<string> = new Set(['usage', 'invalid_request', 'malformed_idempotency_key']);
+
+/**
+ * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, its code's,
+ * the core's refusals' among them (GenesysBrainError, nextStep). Never the operation's, which its help and gb describe say.
+ */
+export function stepOf(error: GenesysBrainError, given: string): string | null {
+    return error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : error.nextStep;
+}
+
+/**
+ * The step of a failure a diagnostic quoted (failureSaid), once, on a line of its own after it as a refusal's step is printed: a refusal's,
+ * where it has one; none of any other, which says none.
+ */
+export function printStepOf(streams: Pick<Streams, 'err'>, error: unknown): void {
+    if (error instanceof GenesysBrainError && error.nextStep !== null) printDiagnostic(streams)`gb: next step: ${whole(error.nextStep)}`;
+}
+
+/** What a command line gives again: what the help of the command it names, `gb memories ingest`, prints; with none, every command's. */
+const lineGiven = (command: string | null): string => (command === null ? 'gb --help lists every command, and gb <command> --help prints what each takes: give the line again by them.'
+    : `${command} --help prints what the command takes: give the line again by it.`);
+
+/**
+ * A refusal printed: the problem on the stdout, a line on the stderr, each bounded and printable, and whole on a line of its own what
+ * no peer writes -- the command that recovers, which a person runs, and the next step of its cause (stepOf), `command` the one the refused
+ * line names, as its help is asked, or null.
+ */
+export function printRefusal(streams: Streams, format: Format, error: GenesysBrainError, command: string | null = null): number {
+    const step = stepOf(error, lineGiven(command));
+    const problem: Readonly<Record<string, unknown>> = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
+    streams.out(format === 'text' ? `${textOf(problem, PRINTED_TEXT_MAX)}\n` : `${jsonText(problem)}\n`);
+    const say = printDiagnostic(streams);
+    say`gb: ${error.code}: ${error.detail ?? error.title}`;
+    // Each issue of a 400, or of the client's own refusal before the request, by where it stands -- a parameter's name, a body's pointer; a
+    // name the operation does not declare by its place, which its message says -- its code and its message, the schema's or the core's
+    // words, its next step where it says one: what a person fixes, whatever the command.
+    const issues = (error.status === 400 || error.status === null) && Array.isArray(problem.issues) ? problem.issues : [];
+    for (const issue of issues as ReadonlyArray<Readonly<Record<string, unknown>>>) {
+        if (issue === null || typeof issue !== 'object' || typeof issue.code !== 'string') continue;
+        const message = typeof issue.message === 'string' ? `: ${issue.message}` : '';
+        const parameter = issue.name === '' ? String(issue.in) : `${String(issue.in)} ${String(issue.name)}`;
+        say`gb: issue: ${typeof issue.name === 'string' ? parameter : `body ${String(issue.path)}`}: ${issue.code}${message}`;
+    }
+    if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
+    else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;
+    if (step !== null) say`gb: next step: ${whole(step)}`;
+    return exitStatusOf(error);
+}
+
+/**
+ * The projection of a response that carried a secret, as its command's output declares it: the response's members but the ones it
+ * omits, and `stored`; checked against the declared stdout schema, never printed when it does not hold it.
+ */
+export function projectionOf(output: CliOutput, response: Readonly<Record<string, unknown>>, stored: Stored | null): Readonly<Record<string, unknown>> {
+    if (output.kind !== 'projection' || output.stdout === undefined) throw refusedHere('projection_invalid', 'none', 'The output is no projection');
+    const omitted = new Set(output.omit ?? []);
+    const projected: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(response)) {
+        if (!omitted.has(name) && !(value instanceof Secret)) projected[name] = value;
+    }
+    projected.stored = stored;
+    const errors = validate(projected as Json, output.stdout as Json, resolverOf(output.stdout as Json));
+    if (errors.length > 0) {
+        throw refusedHere('projection_invalid', 'none', 'The projection does not hold the stdout the view declares', errors.slice(0, 3).join('; '));
+    }
+    return projected;
+}

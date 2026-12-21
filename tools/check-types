@@ -1,0 +1,12 @@
+#!/bin/sh
+# GATE 12 — the tree typechecks. erasableSyntaxOnly rejects the syntax that Node's type stripping cannot erase, so "it
+# typechecks" and "it runs" stay the same statement. The tree is checked as two programs, one after the other, whose roots
+# partition tsconfig.json's (tools/types/tsconfig.*.json; tools/types/partition.test.ts), so that no compiler holds the whole
+# tree in its heap at once. Each is given the 3 GB the tests' processes are given (tools/tests/run.ts, HEAP_ARGUMENT), past
+# the 2 GB Node gives a process on a machine under 15 GB as the CI's runner is.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+for config in "$DIR"/tools/types/tsconfig.*.json; do
+  "$DIR/tools/node" --max-old-space-size=3072 "$DIR/node_modules/typescript/lib/tsc.js" --noEmit -p "$config"
+done

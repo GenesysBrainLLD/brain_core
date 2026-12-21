@@ -1,0 +1,17 @@
+# The anchor's verifier in Python (genesysbrain_anchor/): its one dependency, pinned with its sha256 in uv.lock, and what
+# it pulls in. Installed with `uv sync --frozen` from this directory, never from an unlocked resolution; the gates' job in
+# CI does so and runs vectors_test.py on it. cryptography because Python's standard library has no ECDSA, and the
+# Python SDK needs it anyway to seal the envelope (ECDH P-256, AES-GCM, HKDF). The resolution takes nothing published
+# after exclude-newer, two weeks before the lock was made, so that no release younger than that enters it.
+[project]
+name = "genesysbrain-anchor"
+version = "1"
+license = "LicenseRef-brain-core-1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "cryptography==50.0.2",
+]
+
+[tool.uv]
+exclude-newer = "2026-10-14T00:00:00Z"
+package = false

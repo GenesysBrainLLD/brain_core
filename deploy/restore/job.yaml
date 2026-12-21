@@ -1,0 +1,114 @@
+# The data's restore, once: the files each step reads copied for its user alone, each user its image's -- the core's 10001, the
+# database's 999 --; the database's answer awaited, since it starts with the Job; the schema made by the core's own step, as at a first
+# start; then the copies' cluster recovered to the point in a scratch volume on the node's disk -- as large as the database and the log it
+# replays --, its socket in a folder in memory, and its data loaded into the database as its superuser. It says its times on one line.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-data
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: restore }
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: restore, genesysbrain/database-client: "true" }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 999
+      initContainers:
+        - name: own
+          image: genesysbrain/core
+          command:
+            - sh
+            - -c
+            - >-
+              gb-own 10001 /run/core/given /run/core/schema database-url installer-url &&
+              gb-own 999 /run/core/given /run/restore/own installer-url &&
+              gb-own 999 /run/copies/given /run/copies/own key credentials? ca?
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/core/given, readOnly: true }
+            - { name: copies-given, mountPath: /run/copies/given, readOnly: true }
+            - { name: schema, mountPath: /run/core/schema }
+            - { name: restore-own, mountPath: /run/restore/own }
+            - { name: copies-own, mountPath: /run/copies/own }
+        # The schema's step tries once, and the Job is not tried again (backoffLimit 0, a choice of our own: a restore that failed is its
+        # operator's to run anew): before it, the database's first start is over, ten minutes at most on the clock, asked on Postgres's
+        # port, 5432, the database Service's; each try bounded by what remains, 3 s at most (pg_isready's own default), the tries 2 s
+        # apart: the ten minutes and the 2 s, prudent choices of our own for a first start, fixed in the manifest.
+        - name: database
+          image: genesysbrain/database
+          command:
+            - sh
+            - -c
+            - >-
+              end=$(($(date +%s) + 600)); while :; do left=$((end - $(date +%s)));
+              [ "$left" -gt 0 ] || { echo 'the database did not answer within ten minutes' >&2; exit 1; };
+              pg_isready --quiet --host=database --port=5432 --timeout=$((left < 3 ? left : 3)) && break;
+              left=$((end - $(date +%s))); [ "$left" -gt 0 ] && sleep $((left < 2 ? left : 2)); done
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+        - name: schema
+          image: genesysbrain/core
+          command: ["node", "services/core/src/process/schemaMain.ts"]
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_SCHEMA_DATABASE_URL_FILE, value: /run/core/schema/installer-url }
+            - { name: GENESYSBRAIN_CORE_DATABASE_URL_FILE, value: /run/core/schema/database-url }
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: schema, mountPath: /run/core/schema, readOnly: true }
+      containers:
+        - name: data
+          image: genesysbrain/database
+          command: ["node", "/opt/genesysbrain/tools/copies/main.ts", "restore", "data", "--scratch", "/scratch/data", "--to", "$(GENESYSBRAIN_RESTORE_POINT)"]
+          envFrom: [{ configMapRef: { name: copies } }]
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_RESTORE_POINT, valueFrom: { configMapKeyRef: { name: restore, key: GENESYSBRAIN_RESTORE_POINT } } }
+            - { name: GENESYSBRAIN_RESTORE_SERIES, valueFrom: { configMapKeyRef: { name: restore, key: GENESYSBRAIN_RESTORE_SERIES, optional: true } } }
+            - { name: GENESYSBRAIN_RESTORE_DATABASE_URL_FILE, value: /run/restore/own/installer-url }
+            - { name: GENESYSBRAIN_COPIES_KEY_FILE, value: /run/copies/own/key }
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: restore-own, mountPath: /run/restore/own, readOnly: true }
+            - { name: copies-own, mountPath: /run/copies/own, readOnly: true }
+            - { name: scratch, mountPath: /scratch }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: given
+          secret: { secretName: core, defaultMode: 0400 }
+        - name: copies-given
+          secret: { secretName: copies-restore, defaultMode: 0400 }
+        # In memory, 1 MiB each, a prudent bound of our own past what they hold, fixed in the manifest: two addresses, the copies' key, the
+        # place's credentials and a socket.
+        - { name: schema, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+        - { name: restore-own, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+        - { name: copies-own, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+        - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+        - { name: scratch, emptyDir: {} }

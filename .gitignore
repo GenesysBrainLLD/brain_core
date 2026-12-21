@@ -1,0 +1,33 @@
+# What enters history cannot be taken out of it. This file is the first gate for
+# that reason: it costs one commit now and a history rewrite later.
+
+# Dependencies. npm ci rebuilds node_modules/ from the lock, package-lock.json,
+# so the tree is reproducible without being committed.
+node_modules/
+
+# Build and test output.
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# The index is committed as text manifests (index/*.jsonl) and the SQLite is
+# built from them in memory on every query, so no database file belongs here.
+# A binary in git has no diff a reader can follow and no merge git can resolve.
+*.sqlite
+*.sqlite3
+/index/.regen/
+
+# Secrets. Nothing with a real value, ever; .env.example carries the names.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!**/testdata/**/*.key
+
+# Editor and OS noise.
+.DS_Store
+.idea/
+*.swp

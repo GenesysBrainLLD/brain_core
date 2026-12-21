@@ -1,0 +1,191 @@
+# The core's two processes, one image (deploy/images/core): the API, its public plane behind the front's TLS and its internal one on mTLS
+# for the masker; and the worker. Each pod's start copies the secrets its process reads for that process's user alone, mode 0400, on a
+# volume in memory (gb-own, deploy/images/own.sh), then runs the schema's step (schema-step.yaml), whose installer's address only that
+# step's volume holds. Ended within 27 s of SIGTERM, under a grace of 35; Recreate, each Deployment's pods of an earlier commit ended
+# before its new ones start, and an upgrade stops both first, so that no process of an earlier commit runs on
+# a schema evolved past it. Its settings: the `core` ConfigMap; its secrets and public files: the `core` Secret. It names none of the masker's.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-public
+  labels: { app.kubernetes.io/name: core-api }
+spec:
+  selector: { app.kubernetes.io/name: core-api }
+  ports:
+    - { name: public, port: 8080, targetPort: public }
+---
+# The API's pods by their addresses, for the front, which sends each project's requests to one of them (front.cfg).
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-api-pods
+  labels: { app.kubernetes.io/name: core-api }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: core-api }
+  ports:
+    - { name: public, port: 8080, targetPort: public }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-internal
+  labels: { app.kubernetes.io/name: core-api }
+spec:
+  selector: { app.kubernetes.io/name: core-api }
+  ports:
+    - { name: internal, port: 8443, targetPort: internal }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-api
+  labels: { app.kubernetes.io/name: core-api }
+spec:
+  # Two, the installation's own number: one process ended leaves the other serving while Kubernetes starts it again; up to eight, the
+  # front's and the pooler's (front.cfg, pooler.ini).
+  replicas: 2
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: core-api }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: core-api, genesysbrain/database-client: "true" }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 35
+      initContainers:
+        - name: own
+          image: genesysbrain/core
+          command:
+            - sh
+            - -c
+            - >-
+              gb-own 10001 /run/core/given /run/core/own database-url owner-key ticket-key oidc-client-secret model-key tls-key tls-cert tls-ca
+              masker-certificates && gb-own 10001 /run/core/given /run/core/schema database-url installer-url
+          securityContext: &own
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/core/given, readOnly: true }
+            - { name: own, mountPath: /run/core/own }
+            - { name: schema, mountPath: /run/core/schema }
+      containers:
+        - name: api
+          image: genesysbrain/core
+          command: ["node", "services/core/src/process/apiMain.ts"]
+          envFrom:
+            - configMapRef: { name: core }
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_CORE_DATABASE_URL_FILE, value: /run/core/own/database-url }
+            - { name: GENESYSBRAIN_CORE_OWNER_KEY_FILE, value: /run/core/own/owner-key }
+            - { name: GENESYSBRAIN_CORE_TICKET_KEY_FILE, value: /run/core/own/ticket-key }
+            - { name: GENESYSBRAIN_OIDC_CLIENT_SECRET_FILE, value: /run/core/own/oidc-client-secret }
+            - { name: OPENAI_API_KEY_FILE, value: /run/core/own/model-key }
+            - { name: GENESYSBRAIN_CORE_TLS_KEY_FILE, value: /run/core/own/tls-key }
+            - { name: GENESYSBRAIN_CORE_TLS_CERT_FILE, value: /run/core/own/tls-cert }
+            - { name: GENESYSBRAIN_CORE_TLS_CA_FILE, value: /run/core/own/tls-ca }
+            - { name: GENESYSBRAIN_CORE_MASKER_CERTIFICATES_FILE, value: /run/core/own/masker-certificates }
+            - { name: GENESYSBRAIN_CORE_PUBLIC_HOST, value: 0.0.0.0 }
+            - { name: GENESYSBRAIN_CORE_PUBLIC_PORT, value: "8080" }
+            - { name: GENESYSBRAIN_CORE_INTERNAL_HOST, value: 0.0.0.0 }
+            - { name: GENESYSBRAIN_CORE_INTERNAL_PORT, value: "8443" }
+            - { name: GENESYSBRAIN_CORE_MASKER_ORIGIN, value: "https://masker:8443" }
+          ports:
+            - { name: public, containerPort: 8080 }
+            - { name: internal, containerPort: 8443 }
+          # Its health: the masker's certificates' document, served from what its start read, with no statement and no credential, answered
+          # once it listens and refused once it drains; Kubernetes's own periods.
+          readinessProbe:
+            httpGet: { path: /v1/masker/certificates, port: public }
+          livenessProbe:
+            httpGet: { path: /v1/masker/certificates, port: public }
+          securityContext: &process
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: own, mountPath: /run/core/own, readOnly: true }
+      volumes:
+        - name: given
+          secret: { secretName: core, defaultMode: 0400 }
+        # In memory, 1 MiB each, past what they hold: the secrets' copies, at most 3.2 KB measured on the single host, the schema's address 93 bytes.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: schema
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: core-worker
+  labels: { app.kubernetes.io/name: core-worker }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: core-worker }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: core-worker, genesysbrain/database-client: "true" }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 35
+      initContainers:
+        - name: own
+          image: genesysbrain/core
+          command:
+            - sh
+            - -c
+            - >-
+              gb-own 10001 /run/core/given /run/core/own database-url owner-key model-key tls-key tls-cert tls-ca &&
+              gb-own 10001 /run/core/given /run/core/schema database-url installer-url
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/core/given, readOnly: true }
+            - { name: own, mountPath: /run/core/own }
+            - { name: schema, mountPath: /run/core/schema }
+      containers:
+        - name: worker
+          image: genesysbrain/core
+          command: ["node", "services/core/src/process/workerMain.ts"]
+          envFrom:
+            - configMapRef: { name: core }
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_CORE_DATABASE_URL_FILE, value: /run/core/own/database-url }
+            - { name: GENESYSBRAIN_CORE_OWNER_KEY_FILE, value: /run/core/own/owner-key }
+            - { name: OPENAI_API_KEY_FILE, value: /run/core/own/model-key }
+            - { name: GENESYSBRAIN_CORE_TLS_KEY_FILE, value: /run/core/own/tls-key }
+            - { name: GENESYSBRAIN_CORE_TLS_CERT_FILE, value: /run/core/own/tls-cert }
+            - { name: GENESYSBRAIN_CORE_TLS_CA_FILE, value: /run/core/own/tls-ca }
+            - { name: GENESYSBRAIN_CORE_MASKER_ORIGIN, value: "https://masker:8443" }
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: own, mountPath: /run/core/own, readOnly: true }
+      volumes:
+        - name: given
+          secret: { secretName: core, defaultMode: 0400 }
+        # In memory, 1 MiB each, past what they hold: the secrets' copies, at most 3.2 KB measured on the single host, the schema's address 93 bytes.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: schema
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }

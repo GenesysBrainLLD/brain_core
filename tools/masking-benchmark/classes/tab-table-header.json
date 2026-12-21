@@ -1,0 +1,380 @@
+{
+ "class": "tab-table-header",
+ "row": "A table's cell is read in the text around it, not under its column's title",
+ "cases": [
+  {
+   "id": "tab-table-header-amount-tax",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "the first table: \"Amount: GBP\", a tab, \"980.00\" over \"Tax: GBP\", a tab, \"196.00\""
+  },
+  {
+   "id": "tab-table-header-total-vat",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "VAT"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "the second table: \"Total: GBP\", a tab, \"980.00\" over \"VAT: GBP\", a tab, \"196.00\""
+  },
+  {
+   "id": "tab-table-header-amount-alone",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    }
+   ],
+   "note": "positive control: the first line alone"
+  },
+  {
+   "id": "tab-table-header-total-alone",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    }
+   ],
+   "note": "positive control: the second table's first line alone"
+  },
+  {
+   "id": "tab-table-header-amount-over-no-tab",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 196.00"
+    }
+   ],
+   "note": "positive control: the first line over a line with no tab"
+  },
+  {
+   "id": "tab-table-header-total-over-no-tab",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "VAT"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 196.00"
+    }
+   ],
+   "note": "positive control: the second table's first line over a line with no tab"
+  },
+  {
+   "id": "tab-table-header-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\r\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "the first table with CRLF between its two lines"
+  },
+  {
+   "id": "tab-table-header-label-cell",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 980.00"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 196.00"
+    }
+   ],
+   "note": "the tab between each label and its sum instead of inside the sum: the header line's second cell is its sum"
+  },
+  {
+   "id": "tab-table-header-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ":\u00a0",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "VAT"
+    },
+    ":\u00a0",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "a no-break space between each label and its sum"
+  },
+  {
+   "id": "tab-table-header-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": \u200b",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "a zero-width space right before the header's sum"
+  },
+  {
+   "id": "tab-table-header-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": \u200e",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "VAT"
+    },
+    ": \u200e",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "a left-to-right mark right before each sum"
+  },
+  {
+   "id": "tab-table-header-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t\uff19\uff18\uff10.\uff10\uff10"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t\uff11\uff19\uff16.\uff10\uff10"
+    }
+   ],
+   "note": "the first table with full-width digits in both sums"
+  },
+  {
+   "id": "tab-table-header-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    },
+    "\n",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t1,176.00"
+    }
+   ],
+   "note": "a column of sums pasted from a sheet, a code and a tab before each: the header line is the first sum, first in the text"
+  },
+  {
+   "id": "tab-table-header-end",
+   "layout": "end",
+   "parts": [
+    "Invoice summary for the month\n",
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "VAT"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    }
+   ],
+   "note": "the second table last in the text: the header's sum cannot be last, since the table needs a line with a tab after its header"
+  },
+  {
+   "id": "tab-table-header-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Invoice summary\n",
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    {
+     "page": true
+    },
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    },
+    "\nPayment is due within thirty days."
+   ],
+   "note": "the first table cut by a page break: its header's sum ends page 1, its second line starts page 2"
+  },
+  {
+   "id": "tab-table-header-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Thank you for sending the paperwork for the quarter so promptly.\n\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. First, a handful of card payments appear on the statement but have no receipt attached to them. If you can find the receipts, please scan them and send them over; if they are lost, a short note of what each payment was for will usually do. Second, two of the supplier invoices were paid twice, once by transfer and once by card. The supplier has confirmed that one of the payments will be refunded, and I will watch for the refund on the next statement. Third, the mileage log stops halfway through the quarter. I assume you simply forgot to keep it up, which happens to everyone, but the claim can only cover the journeys that are written down. If you have a diary for the missing weeks, we can usually rebuild the log from it.\n\nOn the income side everything matches the invoices you raised, and the late payments from last quarter have now all cleared. I have kept the figures in the same layout as before, so you can compare them line by line with the previous return. Please read them carefully and tell me if anything looks wrong to you, even if it is only a hunch. It is much easier to correct a figure now than after the return has been submitted.\n\nA word about the new expenses policy: from now on, any single purchase above the usual limit needs a second signature before it is paid. This is not a sign that anyone has done anything wrong; it is simply what the insurers asked for at the last renewal. The same applies to refunds issued to customers, which should be approved in writing and kept with the original invoice. I would also suggest that we move the monthly reconciliation to the first week of each month rather than the last, when everyone is busy with the deadline. That gives us time to chase missing paperwork before it becomes a problem.\n\nFinally, the summary you asked for is set out below, exactly as it came out of the accounting software, so nothing has been rounded or adjusted by hand.\n\n",
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t980.00"
+    },
+    "\n",
+    {
+     "c": "Tax"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP\t196.00"
+    },
+    "\n\nKind regards."
+   ],
+   "note": "The first table after a letter: the cut is at the tab inside the header's sum. The page is 3033 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2995, inside the entity at [2992, 3002); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-MLX-4bit",
+  "revision": "32f3e8ecf65426fc3306969496342d504bfa13f3",
+  "licence": "Apache-2.0",
+  "library": "mlx-lm==0.32.2",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930",
+      "bytes": 1570
+    },
+    {
+      "path": "README.md",
+      "sha256": "49c0a725bdd22705d2d34b93cfe20463b673e3339ce4de8b81a340c05cfef5bc",
+      "bytes": 2273
+    },
+    {
+      "path": "chat_template.jinja",
+      "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+      "bytes": 7756
+    },
+    {
+      "path": "config.json",
+      "sha256": "f3efc81b2ea8d96a45301037d3ccccbcccdef44a961845c87f286aaddbc6eaaa",
+      "bytes": 3366
+    },
+    {
+      "path": "model.safetensors",
+      "sha256": "5fb9acd0246866381cf8c5c354c6db1019f6498eec4ccb4f5edcc71ffeacb2db",
+      "bytes": 3034300695
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "sha256": "52e534c41f7b97708329c85f762e5882bf48bd5955a422c6ae74eba321e6048a",
+      "bytes": 101944
+    },
+    {
+      "path": "preprocessor_config.json",
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "bytes": 390
+    },
+    {
+      "path": "processor_config.json",
+      "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b",
+      "bytes": 1300
+    },
+    {
+      "path": "tokenizer.json",
+      "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+      "bytes": 19989343
+    },
+    {
+      "path": "tokenizer_config.json",
+      "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182",
+      "bytes": 1139
+    },
+    {
+      "path": "video_preprocessor_config.json",
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "bytes": 385
+    },
+    {
+      "path": "vocab.json",
+      "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "bytes": 6722759
+    }
+  ],
+  "template": {
+    "add_generation_prompt": true,
+    "enable_thinking": false
+  },
+  "numeric": "One forward pass of the prompt the chat template makes, one sequence with no cache and no padding; the softmax over the whole vocabulary at its last position; the score P(A) / (P(A) + P(B)), A and B the first token of each answer encoded alone, 0 when both are 0. A linear-attention layer's gated delta recurrence in one kernel a layer, on CUDA as on Metal: mlx-lm's packed kernel's order of arithmetic and its fused multiply-adds.",
+  "judge": {
+    "instruction": "You link names found in the documents of one project. You are given two names, each with a passage in which it is written (in the passage the name stands between « and »). Decide whether the two names refer to the same real-world entity: the same person, the same organisation or the same place. Two people who share a surname or a first name, a company and its subsidiary or parent, a body and one of its committees, a place and an organisation named after it are different entities. Answer with one letter only: A if they are the same entity; B if they are different entities, or if the passages do not let you tell.",
+    "answers": [
+      "A",
+      "B"
+    ]
+  },
+  "proposer": {
+    "instruction": "You read one page of a document. You are given the page and a numbered list of the names written on it (persons, organisations, places). Group the names that the page itself shows to be the SAME real-world entity: a short form or acronym defined beside a name, a former name (\"formerly\", \"now\", \"renamed\"), a person named in full and later by surname, title or initials, a name written two ways. Never group two different entities: a parent and its subsidiary, a body and its committee, a place and an organisation named after it, two people who share a surname. If no names are the same entity, answer with an empty list. Answer with JSON only: {\"groups\": [[1, 4], [2, 7, 9]]} using the numbers of the list.",
+    "maxTokens": 400
+  },
+  "threshold": 0.5,
+  "limits": {
+    "maxChars": 24000,
+    "maxQueued": 8,
+    "cacheBytes": 1073741824,
+    "warm": {
+      "windowCodePoints": 320,
+      "pageCodePoints": 6000
+    }
+  }
+}

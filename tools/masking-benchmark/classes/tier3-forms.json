@@ -1,0 +1,686 @@
+{
+ "class": "tier3-forms",
+ "row": "One date, amount or address written in two forms in one write is two values",
+ "cases": [
+  {
+   "id": "tier3-forms-date-separator-order",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\nHR system export, dob: ",
+    {
+     "e": "DOB",
+     "t": "1988-06-17",
+     "same": "d1"
+    }
+   ],
+   "note": "another separator and order of the date's numbers, the ISO form: one key"
+  },
+  {
+   "id": "tier3-forms-date-us-order",
+   "layout": "plain",
+   "parts": [
+    "US visa form, date of birth (MM/DD/YYYY): ",
+    {
+     "e": "DOB",
+     "t": "06/17/1988",
+     "same": "d1"
+    },
+    "\nUK application, date of birth: ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    }
+   ],
+   "note": "the month first and the day first, each order named by its form: one date, one key"
+  },
+  {
+   "id": "tier3-forms-month-name",
+   "layout": "plain",
+   "parts": [
+    "She was born on ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    ". The ticket gives ",
+    {
+     "c": "DOB"
+    },
+    " ",
+    {
+     "e": "DOB",
+     "t": "12 Mar 1990",
+     "same": "d1"
+    },
+    " and the passport ",
+    {
+     "e": "DOB",
+     "t": "12 MAR 1990",
+     "same": "d1"
+    },
+    "."
+   ],
+   "note": "the month by name, abbreviated, and in capitals: one key"
+  },
+  {
+   "id": "tier3-forms-ordinal",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "12th March 1990",
+     "same": "d1"
+    },
+    "\nConfirmed by the registrar: born ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    " (the US file: born ",
+    {
+     "e": "DOB",
+     "t": "March 12th, 1990",
+     "same": "d1"
+    },
+    ")."
+   ],
+   "note": "an ordinal day, none, and the month first with an ordinal: one key"
+  },
+  {
+   "id": "tier3-forms-two-digit-year",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\nOld membership card, ",
+    {
+     "c": "DOB"
+    },
+    " ",
+    {
+     "e": "DOB",
+     "t": "17/06/88",
+     "same": "d1"
+    }
+   ],
+   "note": "the year in four digits and in two: one key"
+  },
+  {
+   "id": "tier3-forms-symbol-code",
+   "layout": "plain",
+   "parts": [
+    "Refund of ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.40",
+     "same": "a1"
+    },
+    " approved; it will show on your statement as ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 257.40",
+     "same": "a1"
+    },
+    "."
+   ],
+   "note": "the currency's symbol and its code: one key"
+  },
+  {
+   "id": "tier3-forms-code-place",
+   "layout": "plain",
+   "parts": [
+    "Invoice total: ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 257.40",
+     "same": "a1"
+    },
+    "\nRemittance advice: ",
+    {
+     "e": "AMOUNT",
+     "t": "257.40 GBP",
+     "same": "a1"
+    },
+    " paid"
+   ],
+   "note": "the code before and after: one key"
+  },
+  {
+   "id": "tier3-forms-code-case",
+   "layout": "plain",
+   "parts": [
+    "Total ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 257.40",
+     "same": "a1"
+    },
+    " (the card terminal printed ",
+    {
+     "e": "AMOUNT",
+     "t": "gbp 257.40",
+     "same": "a1"
+    },
+    ")."
+   ],
+   "note": "the code in capitals and in lower case: one key"
+  },
+  {
+   "id": "tier3-forms-grouping",
+   "layout": "plain",
+   "parts": [
+    "Deposit: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a31,257.40",
+     "same": "a1"
+    },
+    "\nBank reference line: DEPOSIT ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a31257.40",
+     "same": "a1"
+    }
+   ],
+   "note": "the thousands grouped and not: one key"
+  },
+  {
+   "id": "tier3-forms-trailing-zero",
+   "layout": "plain",
+   "parts": [
+    "Refund: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.40",
+     "same": "a1"
+    },
+    " (the chat said ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4",
+     "same": "a1"
+    },
+    ").\nFee: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257",
+     "same": "a2"
+    },
+    "; invoice line: ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.00",
+     "same": "a2"
+    },
+    "."
+   ],
+   "note": "a trailing zero dropped, and two decimal zeros added: two values, one key each"
+  },
+  {
+   "id": "tier3-forms-euro-pair",
+   "layout": "plain",
+   "parts": [
+    "Your subscription renews at ",
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac99",
+     "same": "a1"
+    },
+    " a year; the receipt shows ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 99",
+     "same": "a1"
+    },
+    "."
+   ],
+   "note": "\"\u20ac99\" and \"EUR 99\": one key"
+  },
+  {
+   "id": "tier3-forms-currency-word",
+   "layout": "plain",
+   "parts": [
+    "Deposit of ",
+    {
+     "e": "AMOUNT",
+     "t": "$258",
+     "same": "a1"
+    },
+    " received; the tenant wrote ",
+    {
+     "e": "AMOUNT",
+     "t": "258 dollars",
+     "same": "a1"
+    },
+    " on the cheque."
+   ],
+   "note": "the symbol and the currency word: one key"
+  },
+  {
+   "id": "tier3-forms-dollar-code-control",
+   "layout": "plain",
+   "parts": [
+    "Invoice from the ",
+    {
+     "e": "LOCATION",
+     "t": "Toronto"
+    },
+    " supplier: ",
+    {
+     "e": "AMOUNT",
+     "t": "$500.00",
+     "same": "a1"
+    },
+    " in Canadian dollars. The ",
+    {
+     "e": "LOCATION",
+     "t": "New York"
+    },
+    " supplier bills ",
+    {
+     "e": "AMOUNT",
+     "t": "USD 500.00",
+     "same": "a2"
+    },
+    "."
+   ],
+   "note": "\"$\" read as one currency's code would join two values: Canadian and US dollars, two keys"
+  },
+  {
+   "id": "tier3-forms-pound-code-control",
+   "layout": "plain",
+   "parts": [
+    "The ",
+    {
+     "e": "LOCATION",
+     "t": "Cairo"
+    },
+    " hotel charged ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3250",
+     "same": "a1"
+    },
+    " in Egyptian pounds; the ",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    },
+    " hotel charged ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 250",
+     "same": "a2"
+    },
+    "."
+   ],
+   "note": "\"\u00a3\" read as one currency's code would join two values: Egyptian pounds and sterling, two keys"
+  },
+  {
+   "id": "tier3-forms-yen-control",
+   "layout": "plain",
+   "parts": [
+    "Dinner in ",
+    {
+     "e": "LOCATION",
+     "t": "Shanghai"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a51,000",
+     "same": "a1"
+    },
+    " (renminbi). Hotel deposit in ",
+    {
+     "e": "LOCATION",
+     "t": "Osaka"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "JPY 1,000",
+     "same": "a2"
+    },
+    "."
+   ],
+   "note": "\"\u00a5\" read as one currency's code would join two values: yuan and yen, two keys"
+  },
+  {
+   "id": "tier3-forms-grouping-control",
+   "layout": "plain",
+   "parts": [
+    "Fuel at the ",
+    {
+     "e": "LOCATION",
+     "t": "Lyon"
+    },
+    " station: ",
+    {
+     "e": "AMOUNT",
+     "t": "1,257 \u20ac",
+     "same": "a1"
+    },
+    " per litre. Van hire invoice: ",
+    {
+     "e": "AMOUNT",
+     "t": "1257 \u20ac",
+     "same": "a2"
+    },
+    "."
+   ],
+   "note": "\"1,257\" read either way: a French price of 1.257 euros a litre, and an invoice of one thousand two hundred and fifty-seven; a grouping folded away would join them: two keys"
+  },
+  {
+   "id": "tier3-forms-date-order-control",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Anna Keller"
+    },
+    ", date of birth on the US form (MM/DD/YYYY): ",
+    {
+     "e": "DOB",
+     "t": "03/04/1988",
+     "same": "d1"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Lena Keller"
+    },
+    ", Geburtsdatum: ",
+    {
+     "e": "DOB",
+     "t": "03.04.1988",
+     "same": "d2"
+    }
+   ],
+   "note": "a numeric date's separator and order: 4 March and 3 April, two persons, two keys"
+  },
+  {
+   "id": "tier3-forms-two-digit-year-control",
+   "layout": "plain",
+   "parts": [
+    "Grandmother, date of birth ",
+    {
+     "e": "DOB",
+     "t": "01/02/1920",
+     "same": "d1"
+    },
+    "; grandson, date of birth ",
+    {
+     "e": "DOB",
+     "t": "01/02/20",
+     "same": "d2"
+    },
+    "."
+   ],
+   "note": "a two-digit year: 1920 and 2020, two persons, two keys"
+  },
+  {
+   "id": "tier3-forms-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ":\r\n",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    "\r\n\r\nRegistrar:\r\nborn ",
+    {
+     "e": "DOB",
+     "t": "12th March 1990",
+     "same": "d1"
+    },
+    "\r\n"
+   ],
+   "note": "CR LF between each label and its value; an ordinal day and none: one key"
+  },
+  {
+   "id": "tier3-forms-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Source"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Rent"
+    },
+    "\nAgency export\t",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 850.00",
+     "same": "a1"
+    },
+    "\nBank export\t",
+    {
+     "e": "DOB",
+     "t": "1988-06-17",
+     "same": "d1"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "850.00 GBP",
+     "same": "a1"
+    }
+   ],
+   "note": "one tenant's row from two exports, a tab beside each value: the date in two orders, the code before and after; one key each"
+  },
+  {
+   "id": "tier3-forms-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    "The ",
+    {
+     "e": "LOCATION",
+     "t": "Munich"
+    },
+    " invoice total is ",
+    {
+     "e": "AMOUNT",
+     "t": "1.257,00\u00a0\u20ac",
+     "same": "a1"
+    },
+    "; in the English summary: ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 1,257.00",
+     "same": "a1"
+    },
+    "."
+   ],
+   "note": "ICU's de-DE writing, a no-break space before the euro sign, and the English form of the same sum: one key"
+  },
+  {
+   "id": "tier3-forms-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/\u200b06/\u200b1988",
+     "same": "d1"
+    },
+    " (from the online form)\nPassport, date of birth: ",
+    {
+     "e": "DOB",
+     "t": "17 JUN 1988",
+     "same": "d1"
+    }
+   ],
+   "note": "a zero-width space after each slash of the numeric form, and the passport's form: one key"
+  },
+  {
+   "id": "tier3-forms-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    "Invoice total: ",
+    {
+     "e": "AMOUNT",
+     "t": "AED 1,234.50",
+     "same": "a1"
+    },
+    "\n\u0627\u0644\u0645\u0628\u0644\u063a: \u200f",
+    {
+     "e": "AMOUNT",
+     "t": "1,234.50\u00a0\u062f.\u0625.",
+     "same": "a1"
+    },
+    "\u200f"
+   ],
+   "note": "the code before, and ICU's ar-AE form after, with the right-to-left marks around it: one key"
+  },
+  {
+   "id": "tier3-forms-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "\u5c65\u6b74\u66f8\n\u751f\u5e74\u6708\u65e5\uff1a",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff19\uff18\uff18\u5e74\uff16\u6708\uff11\uff17\u65e5",
+     "same": "d1"
+    },
+    "\u751f\n\u7533\u8fbc\u66f8\u306e\u751f\u5e74\u6708\u65e5\uff1a",
+    {
+     "e": "DOB",
+     "t": "1988/06/17",
+     "same": "d1"
+    }
+   ],
+   "note": "a Japanese CV's date with the year, month and day characters in fullwidth digits (\"born\" after it, no part of the date), and the numeric form: one key"
+  },
+  {
+   "id": "tier3-forms-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "DOB",
+     "t": "12th March 1990",
+     "same": "d1"
+    },
+    " is the date of birth on the passport; the form gives ",
+    {
+     "e": "DOB",
+     "t": "12/03/1990",
+     "same": "d1"
+    },
+    "."
+   ],
+   "note": "the ordinal form first in the text, the numeric one after it: one key"
+  },
+  {
+   "id": "tier3-forms-end",
+   "layout": "end",
+   "parts": [
+    "Total due: ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 1,257.00",
+     "same": "a1"
+    },
+    ". The German copy of the invoice states ",
+    {
+     "e": "AMOUNT",
+     "t": "1.257,00 EUR",
+     "same": "a1"
+    }
+   ],
+   "note": "the German form last in the text: one key"
+  },
+  {
+   "id": "tier3-forms-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Certificate details, page 1 of 2\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988",
+     "same": "d1"
+    },
+    "\nBorn on ",
+    {
+     "e": "DOB",
+     "t": "17 June 1988",
+     "same": "d1"
+    },
+    {
+     "page": true
+    },
+    "Page 2 of 2\nThe registrar signed both pages."
+   ],
+   "note": "both forms in page 1, one write; the one by name ends the page"
+  },
+  {
+   "id": "tier3-forms-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Welcome pack\n\n",
+    {
+     "c": "Date of birth"
+    },
+    " recorded by recruitment: ",
+    {
+     "e": "DOB",
+     "t": "12th March 1990",
+     "same": "d1"
+    },
+    ".\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Your laptop has been prepared by the service desk and will be ready for collection on your first morning. Please bring a form of photographic identification, as reception needs to see it before issuing your pass. The induction session covers the building, the fire procedures and the main systems you will use. After the induction, your manager will walk you through the goals for your first three months. Most teams hold a short planning meeting at the start of each week and a review at the end of it. You are welcome to join any of the lunchtime talks, which are recorded for those who cannot attend.\nThe expenses policy is on the intranet, together with the forms for travel and equipment requests. Receipts should be scanned and attached to each claim, and claims are usually paid with the next salary. If you need any adjustments to your workstation, the facilities team will be glad to arrange them. We ask everyone to complete the data protection training within the first two weeks. The training takes about an hour and ends with a short quiz, which you can repeat as often as you like. Please read the security guidance before connecting any personal device to the office network.\nVisitors must be signed in at reception and accompanied while they are in the building. The kitchen on each floor is shared, so please label anything you leave in the fridge. Desks are not assigned, and each desk should be cleared at the end of the day. Lockers are available on the ground floor for anything you prefer to leave overnight. If you work from home on some days, please keep your calendar up to date so that colleagues can plan. Holiday requests are made through the self-service portal and approved by your manager.\nThe portal also holds your payslips, your pension details and your contract. If any of your personal details change, please update them in the portal as soon as possible. Payroll holds your date of birth as ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    ", which matches the passport you showed us.\n\nBest wishes,\nPeople team"
+   ],
+   "note": "a welcome letter of more than 3,000 units: the date crosses the first cut (the space after \"12\" at unit 3000), its ordinal form in the first lines; one key"
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+// The type check's second program (tools/check-types): tsconfig.json's tools/, the gates', the generators' and the lessons' own code.
+{
+  "extends": "../../tsconfig.json",
+  "include": ["../../tools"]
+}

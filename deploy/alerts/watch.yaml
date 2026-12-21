@@ -1,0 +1,31 @@
+# The watch given the mail, as a JSON patch: the mail's settings from the ConfigMap `alerts`, and the Secret `alerts`'s files -- the
+# credentials, an authority where the installation has one -- copied for the watch's user (999) alone by a step of its pod's start, as its
+# other files are, into a volume in memory of 1 MiB, Kubernetes's most for a Secret; the settings name where each is
+# (deploy/example/alerts.env).
+- op: add
+  path: /spec/template/spec/containers/0/envFrom/-
+  value: { configMapRef: { name: alerts } }
+- op: add
+  path: /spec/template/spec/initContainers/-
+  value:
+    name: alerts-own
+    image: genesysbrain/database
+    command: ["gb-own", "999", "/run/watch/alerts-given", "/run/watch/alerts", "credentials?", "ca?"]
+    securityContext:
+      runAsUser: 0
+      runAsNonRoot: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+    volumeMounts:
+      - { name: alerts-given, mountPath: /run/watch/alerts-given, readOnly: true }
+      - { name: alerts-own, mountPath: /run/watch/alerts }
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value: { name: alerts-own, mountPath: /run/watch/alerts, readOnly: true }
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: alerts-given, secret: { secretName: alerts, defaultMode: 0400 } }
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: alerts-own, emptyDir: { medium: Memory, sizeLimit: 1Mi } }

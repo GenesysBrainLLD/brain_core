@@ -1,0 +1,33 @@
+// The forms tools/tests/processes.ts refuses, one statement a line, each named by the comment that ends it: the
+// site (member, name, string or template) and the form. tools/tests/processes.test.ts writes each statement into a
+// test file and into modules the test file reaches, and expects it refused there, at that site, naming that form;
+// and every form the check reads has a line here. A fixture: no test imports it and nothing runs it.
+spawn(process.execPath, ['-e', ''], { stdio: 'ignore', detached: true }); // member detached
+spawn(process.execPath, ['-e', ''], { 'detached': 1 }); // member detached
+const detached = !0; spawn(process.execPath, ['-e', ''], { detached }); // member detached
+spawn(process.execPath, ['-e', ''], { get detached() { return true; } }); // member detached
+posix.setsid(); // name setsid
+const leader = posix.setsid; // name setsid
+setpgid(0, 0); // name setpgid
+process.setpgrp?.(); // name setpgrp
+execFileSync('setsid', ['-f', 'sleep', '30']); // string setsid
+execFileSync('python3', ['-c', 'import os; os.setpgid(0, 0); os.execvp("sleep", ["sleep", "30"])']); // string setpgid
+execFileSync('perl', ['-e', `setpgrp(0, 0); exec "sleep", "30"`]); // template setpgrp
+execFileSync('python3', ['-c', `import subprocess; subprocess.Popen(${argv}, start_new_session=True)`]); // template start_new_session
+execFileSync('python3', ['-c', "import subprocess; subprocess.Popen(['sleep', '30'], process_group=0)"]); // string process_group
+execSync(`${bin}/pg_ctl -D ${data} -l ${log} -w start`); // template pg_ctl
+execSync(`docker run --rm -d ${image} sleep 30`); // template docker
+execFileSync('podman', ['run', '-d', 'alpine', 'sleep', '30']); // string podman
+execSync(`tmux new-session -d sleep 30`); // template tmux
+execFileSync('/bin/launchctl', ['submit', '-l', label, '--', '/bin/sleep', '30']); // string launchctl
+execFileSync('systemd-run', ['--user', 'sleep', '30']); // string systemd-run
+execSync(`${shell} -c 'set -m; sleep 30 &'`); // template set -m
+execFileSync('bash', ['-c', 'set -o monitor; sleep 30 & wait']); // string set -o monitor
+execFileSync('pg_ctlcluster', ['17', 'main', 'start']); // string pg_ctlcluster
+execSync(`systemctl --user start ${unit}`); // template systemctl
+options.detached = true; // member detached
+options['detached'] = 1; // member detached
+options.detached ??= true; // member detached
+options.detached |= 1; // member detached
+(options.detached) = true; // member detached
+options.detached! = true; // member detached

@@ -1,0 +1,311 @@
+# The two SDKs
+
+This page covers the TypeScript SDK and the Python SDK: installing each, the client and the credential it calls with, each operation's
+call, what it returns and how it fails, a reply in clear made readable, the pages of a list, a document sent page by page, and what neither
+does. The two are twins: each holds the same 73 operations of the core, the clients' table the surface's declaration emits
+(`packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py`), where each operation's inputs and answer are found,
+and each holds to the clients' common vectors (`packages/sdk/vectors.json`); neither calls the edge's operations, the sign-in's OAuth or
+the internal plane. An operation's inputs, its answer and its refusals are its own ([What an operation promises](promises.md)); the SDK
+adds the sealing, the proofs, the retries and the checks below.
+
+## Installing them
+
+Each is used from a clone of the repository, at the commit of the installation it calls -- the server and the SDKs of one commit go
+together --: the repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project of its own
+folder.
+
+- **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
+  TypeScript as it is.
+- **Python**: Python 3.11 and an environment made from `packages/anchor/python/uv.lock`, which holds one dependency, `cryptography`, and
+  what it pulls in; a program puts `packages/anchor/python` on its path and imports `genesysbrain`.
+
+```sh
+UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 --project "$GB/genesysbrain/packages/anchor/python"
+```
+
+(`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
+
+## The client
+
+A client names the installation and the credential it calls with:
+- **the endpoint**, the core's canonical origin, `https://host[:port]`, which every proof names;
+- **the environment**, `prod`, `staging` or `dev`, and **the anchor**, the parsed JSON of the anchor file: before it seals a request the
+  client verifies the masker's certificates with it, and refuses to seal where it has neither;
+- **connect**, where the core is reached on this machine's loopback while the requests are signed for the endpoint -- a Mac installation's
+  case --, `http://127.0.0.1:<port>`;
+- **the credential**: an API key or a session, each with the client key it is bound to. A key comes from `gb --admin keys create --out
+  <file>`, a session from `gb auth login --out <file>`: a file of lines `NAME=value`, at 0600 -- `GB_API_KEY` or `GB_SESSION`, and
+  `GB_CLIENT_KEY`, the client key's PKCS#8 in base64. Neither SDK signs a person in: the provider's sign-in is the CLI's;
+- **the anchor's state**, where it is kept: a client keeps the anchor's rollback state -- the highest floor each slot showed and every root
+  seen revoked -- so that a certificate rolled back is refused, in its process's memory unless given a store, `anchorState` in TypeScript or
+  `anchor_state` in Python, an object with `load` and `save`. With no store, a new process stands on the anchor's own floors alone; the CLI
+  keeps it in its state folder, a file a profile. With a store, the client reads it before each verification and saves the merge of its
+  state and the store's, so a store two processes share makes that merge in its save, atomically. The TypeScript client also takes
+  `certificates`, a store of the masker's certificates the anchor admitted. A certificate's term is read at the machine's own clock: an
+  answer's Date corrects only the clock the proofs are signed at. A Python store's `load` runs under its client's lock, so one whose
+  `load` waits on a thread that asks the same client for the masker's certificates waits for ever; a save runs outside every lock of the
+  client's. Clients of one process share their rereads of the masker's certificates, one each 60 seconds at the most, the interval read
+  against the clock of the client that read last: clients given clocks of their own (`now`; the CLI's `GB_NOW`) may each fetch again where
+  one clock fetches once.
+
+The first three are what a CLI profile names, and the credential is apart. The examples below read the first three from the profile the
+folder's manifest names, the CLI's default where it names none -- as the CLI does where neither `--profile` nor `GB_PROFILE` names one --;
+and the key from such a file, which an administrator
+makes in the folder of [Start here](start-here.md) -- an app, and its key writing and reading in the project's Space:
+
+```sh
+cd "$HOME/first"
+gb --admin apps create agent-one --kind agent
+mkdir -p -m 700 "$HOME/keys"
+gb --admin keys create --app <appId> --spaces <spaceId> --operations ingest,search --out "$HOME/keys/agent-one.env"
+```
+
+## TypeScript
+
+Each operation is a method of the client, named by its operationId, its inputs one object of their names in the declaration's spelling:
+`client.search({ projectId, spaces, question, want })`. `client.call(operationId, input)` is the same call by name.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+const { GenesysBrain, GenesysBrainError, importClientKeyPkcs8 } = await import(join(process.env.GB, 'genesysbrain/packages/sdk/src/index.ts'));
+
+// The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
+const config = JSON.parse(readFileSync(join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'genesysbrain/config.json'), 'utf8'));
+const manifest = JSON.parse(readFileSync('genesysbrain.json', 'utf8'));
+const profile = config.profiles[manifest.profile ?? config.default];
+const held = Object.fromEntries(readFileSync(process.env.GB_CREDENTIALS, 'utf8').split('\n')
+    .filter((line) => /^[A-Z_]+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+
+const client = new GenesysBrain({
+    endpoint: profile.endpoint,
+    environment: profile.environment,
+    anchor: JSON.parse(readFileSync(profile.anchor, 'utf8')),
+    connect: profile.connect,
+    credential: { kind: 'apiKey', bearer: held.GB_API_KEY, clientKey: await importClientKeyPkcs8(held.GB_CLIENT_KEY) },
+});
+const projectId = held.GB_PROJECT;
+const spaceId = process.argv[2];
+
+const accepted = await client.ingestMemory({ projectId, spaceId, content: 'Ostrava Freight moved its depot to Harbour Road.' });
+let job = await client.getJob({ projectId, jobId: accepted.jobId });
+while (!['succeeded', 'refused', 'failed', 'abandoned'].includes(job.state)) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    job = await client.getJob({ projectId, jobId: accepted.jobId });
+}
+console.log('job', job.state, job.documentId, job.version);
+
+const found = await client.search({ projectId, spaces: [spaceId], question: 'Where is the depot of Ostrava Freight?', want: 'answer' });
+console.log('rows', found.data.length, 'answer', found.answer?.stated, found.answer?.text);
+
+for await (const version of client.paginate('listTypes', { projectId })) console.log('type', version.name, version.version, version.origin);
+
+try {
+    await client.search({ projectId, spaces: ['space_000000000000000000000000'], question: 'Anything?' });
+} catch (error) {
+    if (!(error instanceof GenesysBrainError)) throw error;
+    console.log('refused', error.status, error.code, error.action, error.retryable, error.nextStep);
+}
+```
+
+Saved as `first.mts` in that folder, it runs with the key's file and a Space of its write cone:
+
+```sh
+GB_CREDENTIALS="$HOME/keys/agent-one.env" node first.mts <spaceId>
+```
+
+## Python
+
+The same methods in Python's spelling, `get_job` for getJob, each input a keyword of the same spelling, `project_id`, and
+`client.call(operation_id, **inputs)` by name. Each answer is the declared JSON as dicts and lists.
+
+```python
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.environ["GB"], "genesysbrain", "packages", "anchor", "python"))
+from genesysbrain import Credential, GenesysBrain, GenesysBrainError, load_client_key_pkcs8  # noqa: E402
+
+# The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
+config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+with open(os.path.join(config_home, "genesysbrain", "config.json"), encoding="utf-8") as f:
+    config = json.load(f)
+with open("genesysbrain.json", encoding="utf-8") as f:
+    manifest = json.load(f)
+profile = config["profiles"][manifest.get("profile") or config["default"]]
+with open(os.environ["GB_CREDENTIALS"], encoding="utf-8") as f:
+    held = dict(line.split("=", 1) for line in f.read().splitlines() if line[:1].isupper() and "=" in line)
+with open(profile["anchor"], encoding="utf-8") as f:
+    anchor = json.load(f)
+
+client = GenesysBrain(
+    profile["endpoint"],
+    environment=profile["environment"],
+    anchor=anchor,
+    connect=profile.get("connect"),
+    credential=Credential("apiKey", held["GB_API_KEY"], load_client_key_pkcs8(held["GB_CLIENT_KEY"])),
+)
+project_id = held["GB_PROJECT"]
+space_id = sys.argv[1]
+
+accepted = client.ingest_memory(project_id=project_id, space_id=space_id, content="Ostrava Freight hired Lumo Vettel as its depot manager.")
+job = client.get_job(project_id=project_id, job_id=accepted["jobId"])
+while job["state"] not in ("succeeded", "refused", "failed", "abandoned"):
+    time.sleep(1)
+    job = client.get_job(project_id=project_id, job_id=accepted["jobId"])
+print("job", job["state"], job["documentId"], job["version"])
+
+found = client.search(project_id=project_id, spaces=[space_id], question="Who manages the depot?", want="answer")
+print("rows", len(found["data"]), "answer", found["answer"]["stated"], found["answer"]["text"])
+
+for version in client.paginate("listTypes", project_id=project_id):
+    print("type", version["name"], version["version"], version["origin"])
+
+try:
+    client.search(project_id=project_id, spaces=["space_000000000000000000000000"], question="Anything?")
+except GenesysBrainError as error:
+    print("refused", error.status, error.code, error.action, error.retryable, error.next_step)
+```
+
+Saved as `first.py` in that folder, it runs on the environment made above:
+
+```sh
+GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <spaceId>
+```
+
+## What a call does
+
+- **Before the request**: the client refuses an input its operation does not take, one it requires that the call lacks, and a reply key,
+  which it mints for each call itself; an input off its declared form -- a path's parameter, a header (an Idempotency-Key that is no
+  lowercase UUIDv4 is `malformed_idempotency_key`), a sealed read's 1 to 50 Spaces, the members of a sealed payload (all of them, but in
+  part for an ingest's, a search's and a turn's) and of a JSON body that names a Space, a closed list's `fields`, a key the client does not
+  hold, a document's page beside an end user --, each refused `invalid_request` (a mark's `clear_refused`), with no status; and a body past
+  its declared bound, `body_too_large`. The Python SDK also refuses a `float` where the declaration wants an integer, a whole one such as
+  `540.0` among them, since `json` writes it with its point: `invalid_request`, naming the member by its place, never its value; pass an
+  `int`. An ingest's `content` that copies no tag, with no `type` and no `records` beside it, is counted as the masker counts it, in UTF-16
+  code units, a character outside the BMP counting two: past the masker's bound, 20,000, it is refused before it is sealed,
+  `content_too_long` with no status, its detail naming its length and the bound. A text that copies a tag, and a typed write, are not
+  counted here: the masker counts them once it has made them, and its refusal names neither number ([Limits](limits.md#writes)). A sealed
+  operation's body is sealed for the masker, to its ingress key, once the anchor verified the certificates the core serves.
+  Every request that takes a credential is signed with its client key; three take none -- the surface's description (`getSurface`), the
+  masker's certificates (`getMaskerCertificates`), and the sign-in's exchange (`createSession`), which proves the new key its session is
+  bound to.
+- **Inputs as JSON**: each SDK sends an input only as JSON writes it as itself, and refuses any other value before any request,
+  `invalid_request`, naming the member, never its value. The TypeScript SDK takes text, finite numbers, `true` and `false`, `null`, and
+  arrays and plain objects of them; it refuses a `Date`, a `Map` or a `Set`, a typed array, an instance of a class, a `Secret`, an object
+  holding a `toJSON`, a bigint, a number that is not finite, and a cycle. A date is written as its text. The Python SDK refuses a
+  `datetime`, a `set`, `bytes`, a NaN or an infinity, a `Secret`, a cycle, and two keys that JSON writes as one name, such as `3` and `"3"`.
+- **The speaker's zone**: both SDKs send it with each write and each turn, the machine's offset from UTC at the call, in whole minutes east
+  of UTC, unless the caller gives one; the CLI and the local MCP send it through them, and `gb memories ingest` and `gb chat send` take
+  another with `--zone`. The hosted MCP sends the zone its host gives, and none otherwise. A zone is an offset, never a zone's name: UTC+9
+  is 540 and UTC-8 is -480, from -720 to 840; the SDKs refuse any other before any request, `invalid_request` naming `zone`, and a request
+  that carries one is refused `400 zone_invalid`: nothing is written. So a statement said through an SDK, the CLI or the local MCP is dated
+  in the machine's zone, not in UTC ([Limits](limits.md#search-answers-and-days)).
+- **Where it sends**: neither SDK follows a redirect. A redirect comes back as the answer it is, and is refused (`unexpected_answer`, for a
+  body that is no JSON object). The Python SDK takes no proxy from the environment (`HTTP_PROXY`, `HTTPS_PROXY`): its bytes go to the
+  endpoint, or to `connect`, and nowhere else. Each client takes a transport of the program's own in place of its own: `fetch` in
+  TypeScript, `transport` in Python.
+- **What it mints**: where the operation requires an Idempotency-Key and the call gives none, the call mints one, the same for each of its
+  tries; a write's memory id likewise; and a reply key for each call whose answer comes encrypted, its private half never leaving the
+  call. So a second call is another write: a program that must send one write again, after a crash, gives its own Idempotency-Key and
+  memory id and sends them again ([What an operation promises](promises.md)).
+- **Sending again**: a read, a write under its Idempotency-Key, and a write its operation declares repeatable are sent again where the
+  answer is `retryable` or none came, up to three times after the first unless the client's `retries` says otherwise, each after the
+  answer's Retry-After -- 60 seconds at the most, a longer one ending the call -- or a wait from half a second to ten. Whatever `retries`
+  says, and whatever the operation, a call is sent once more after a refusal of its clock -- `client_proof_stale`, or a sealed body's
+  `envelope_expired` or `envelope_not_yet_valid` -- where the answer's Date is a second or more from the client's clock, the clock first
+  set by it; and a sealed call once more after `ingress_key_rotated`, its certificates read again. A sealed call refused to be sealed again
+  (`reseal`) is sealed and sent again within its `retries`. So `retries: 0`, or the CLI's `--no-retry`, turns off what `retries` counts,
+  never the clock's or the certificates' one more send.
+- **The answer** is held to the operation's declared schema: one that does not hold it is refused, `response_invalid`, and nothing of it
+  is taken. An encrypted answer is opened with the call's reply key, and a reply the masker rendered in clear is held to its signature
+  under the masker's reply-signing key. A member that carries a secret -- a new key's -- comes as a `Secret`, which prints `[redacted]`.
+  A `Secret` gives up its value through `reveal()` alone, in both SDKs. In TypeScript, JSON, a string and a template print `[redacted]`,
+  and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
+  value of 16 characters or more is wrapped, it is redacted from the client's refusals.
+- **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
+  (`request_id` and `next_step` in Python), its code's next step by the clients' tables. A refusal's body is read as the core's problem
+  only where it is a JSON object holding the declared problem, with the answer's status in its `status`. The client's own refusals, before
+  the request or of an answer it cannot take, carry a code of their own and no status: any other JSON object is `response_invalid`, not
+  retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty body -- is read by its status alone,
+  and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status.
+  `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
+  next steps ask to report it.
+
+## A reply in clear
+
+A search, a chat's turn, a conversation's history, an administrator's list of identities and a computation can be asked in
+clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
+`values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
+The other tools answer masked, even asked in clear.
+
+- `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
+  (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
+- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value the records tool answered masked, or a text
+  it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
+  first reason one of them gives, else `not_held`.
+
+[Agents working together](agents-together.md) shows both on a search and a records tool's value.
+
+## Pages, documents, and what neither does
+
+- **A list** that answers a page, `{ data, nextCursor }`, is walked by `paginate(operationId, input)`, every page, an item at a time; an
+  operation whose answer is no page is refused there, `invalid_request` -- `listSpaces`, whose one answer holds every Space in `data`,
+  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)).
+- **A document** of several pages is `ingestDocument` (`ingest_document`): its pages' texts, each a sealed write under its own memory id and
+  Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, and once every page of it has come,
+  its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some
+  pages alone is sent without `whole`. Without it, each page is sent alone, supersedes its own page alone, and becomes a version of its own,
+  with its own brief ([The memory](memory.md)). Where a page stops it -- a refusal that lasts, or its attempts spent --, the refusal's
+  `document` says where, and given back as `resume` the pages admitted are not sent again. A stop the SDKs hand back holds whole numbers;
+  one written by hand with a page `2.0` is refused by the Python SDK as no whole number and taken by the TypeScript SDK as page 2.
+  A page sent alone while a version of the document is open is refused, `409 version_open`, naming that version in `openVersion`. Given
+  back as `closes` (`closes=` in Python), with the pages sent alone, the first page closes that version with the pages it holds, and is
+  admitted. `closes` is given only with pages sent alone, never with `whole` or a `version`. A page that names another version than the
+  open one is refused `409 version_open` again; one that names a version when none is open is admitted.
+- **No operation streams its answer**: each answers once, and what takes longer is a job, followed by `getJob`, or a feed, polled by its
+  cursor (`readChanges`), which a restore of the installation makes read again from the start ([What an operation
+  promises](promises.md#after-a-restore)).
+- **An SDK refuses a shape it does not know** where the declaration closes a union: a client of one commit refuses as `response_invalid`
+  an answer a later server writes in a form its own schema does not list -- a row an answer rests on (`restsOn`), for one, is a passage, a
+  record, a table's line, a document, a version of the catalog or a computation's step, and nothing else. The server and the SDKs of a
+  release go together.
+
+A document of three pages sent whole, then its second page changed and sent alone: the second call names the document by the `sourceDoc`
+the first answered, and the page by its `number`, and the document keeps its other two pages. With the client, `projectId` and `spaceId`
+of [TypeScript](#typescript):
+
+```ts
+const sent = await client.ingestDocument({
+    projectId, spaceId, whole: true,
+    pages: ['Ostrava Freight leases its depot on Harbour Road.', 'The lease runs five years.', 'The rent is reviewed each spring.'],
+});
+console.log('version', sent.version?.id, sent.version?.pages, 'jobs', sent.pages.map((page) => page.jobId));
+
+const changed = await client.ingestDocument({
+    projectId, spaceId, sourceDoc: sent.sourceDoc, pages: [{ content: 'The lease runs seven years.', number: 2 }],
+});
+console.log('page', changed.pages[0]?.number, 'job', changed.pages[0]?.jobId);
+```
+
+And with those of [Python](#python), the page given its number as a `DocumentPage` of `genesysbrain_client`, in the folder that holds
+`genesysbrain`:
+
+```python
+from genesysbrain_client import DocumentPage
+
+sent = client.ingest_document(
+    project_id=project_id, space_id=space_id, whole=True,
+    pages=["Ostrava Freight leases its depot on Harbour Road.", "The lease runs five years.", "The rent is reviewed each spring."],
+)
+print("version", sent.version.id, sent.version.pages, "jobs", [page.job_id for page in sent.pages])
+
+changed = client.ingest_document(
+    project_id=project_id, space_id=space_id, source_doc=sent.source_doc, pages=[DocumentPage("The lease runs seven years.", number=2)],
+)
+print("page", changed.pages[0].number, "job", changed.pages[0].job_id)
+```

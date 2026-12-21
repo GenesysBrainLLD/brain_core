@@ -1,0 +1,456 @@
+{
+ "class": "dob-other-calendar",
+ "row": "What the masker hides",
+ "cases": [
+  {
+   "id": "dob-other-calendar-th-th",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/6/2531"
+    }
+   ],
+   "note": "th-TH's default form, the Buddhist era's year (17 June 1988), byte for byte"
+  },
+  {
+   "id": "dob-other-calendar-be-long",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "June 17, 2531"
+    },
+    " BE"
+   ],
+   "note": "\"June 17, 2531 BE\", byte for byte; the era after the date stays out of the entity"
+  },
+  {
+   "id": "dob-other-calendar-be-short",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "6/17/2531"
+    },
+    " BE"
+   ],
+   "note": "\"6/17/2531 BE\", byte for byte"
+  },
+  {
+   "id": "dob-other-calendar-persian",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "3/27/1367"
+    },
+    " AP"
+   ],
+   "note": "\"3/27/1367 AP\", the Persian year, byte for byte"
+  },
+  {
+   "id": "dob-other-calendar-islamic",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "11/3/1408"
+    },
+    " AH"
+   ],
+   "note": "\"11/3/1408 AH\", the Islamic year, byte for byte"
+  },
+  {
+   "id": "dob-other-calendar-coptic",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "10/10/1704"
+    },
+    " AM"
+   ],
+   "note": "\"10/10/1704 AM\", the Coptic year, byte for byte"
+  },
+  {
+   "id": "dob-other-calendar-chinese",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "Fifth Month 4, 1988(wu-chen)"
+    }
+   ],
+   "note": "the Chinese calendar's English long form, byte for byte: the cycle's name is in the entity, as it pins the year"
+  },
+  {
+   "id": "dob-other-calendar-hebrew",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "2 Tamuz 5748"
+    }
+   ],
+   "note": "the Hebrew year (ICU's en-u-ca-hebrew)"
+  },
+  {
+   "id": "dob-other-calendar-amete-alem",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "10/10/7480"
+    },
+    " AA"
+   ],
+   "note": "the Ethiopian Amete Alem year (ICU's en-u-ca-ethioaa)"
+  },
+  {
+   "id": "dob-other-calendar-be-hyphens",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17-06-31"
+    },
+    " BE"
+   ],
+   "note": "\"17-06-31 BE\", the date in hyphens"
+  },
+  {
+   "id": "dob-other-calendar-ce-day-first",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/6/1988"
+    }
+   ],
+   "note": "positive control: th-TH's form with the CE year"
+  },
+  {
+   "id": "dob-other-calendar-ce-long",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "June 17, 1988"
+    }
+   ],
+   "note": "positive control: the long form with the CE year"
+  },
+  {
+   "id": "dob-other-calendar-ce-short-era",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "6/17/1988"
+    },
+    " AD"
+   ],
+   "note": "positive control: the short form with the CE year and its era, as ICU writes it"
+  },
+  {
+   "id": "dob-other-calendar-th-th-two-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/6/31"
+    }
+   ],
+   "note": "th-TH's short style, a two-digit year"
+  },
+  {
+   "id": "dob-other-calendar-be-two-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "6/17/31"
+    },
+    " BE"
+   ],
+   "note": "\"6/17/31 BE\""
+  },
+  {
+   "id": "dob-other-calendar-persian-two-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "3/27/67"
+    },
+    " AP"
+   ],
+   "note": "\"3/27/67 AP\""
+  },
+  {
+   "id": "dob-other-calendar-islamic-two-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "11/3/08"
+    },
+    " AH"
+   ],
+   "note": "\"11/3/08 AH\""
+  },
+  {
+   "id": "dob-other-calendar-coptic-two-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "10/10/04"
+    },
+    " AM"
+   ],
+   "note": "\"10/10/04 AM\""
+  },
+  {
+   "id": "dob-other-calendar-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ":\r\n",
+    {
+     "e": "DOB",
+     "t": "17/6/2531"
+    },
+    "\r\nAs written on the identity card."
+   ],
+   "note": "CRLF between the label and th-TH's date, and after it"
+  },
+  {
+   "id": "dob-other-calendar-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "6/17/2531"
+    },
+    " BE"
+   ],
+   "note": "a tab between the label and the date"
+  },
+  {
+   "id": "dob-other-calendar-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "June\u00a017,\u00a02531"
+    },
+    "\u00a0BE"
+   ],
+   "note": "no-break spaces between the words of the long form and before its era"
+  },
+  {
+   "id": "dob-other-calendar-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": \u200b",
+    {
+     "e": "DOB",
+     "t": "3/27/1367"
+    },
+    " AP"
+   ],
+   "note": "a zero-width space right before the Persian date"
+  },
+  {
+   "id": "dob-other-calendar-ar-sa-islamic",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "3\u200f/11\u200f/1408"
+    },
+    " \u0647\u0640"
+   ],
+   "note": "ICU 78.3's ar-SA with the Umm al-Qura calendar and Latin digits: right-to-left marks after the day and the month, the era in Arabic after the date"
+  },
+  {
+   "id": "dob-other-calendar-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff17/\uff16/\uff12\uff15\uff13\uff11"
+    }
+   ],
+   "note": "th-TH's date in full-width digits"
+  },
+  {
+   "id": "dob-other-calendar-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "DOB",
+     "t": "17/6/2531"
+    },
+    " is the date of birth on the identity card, in the Buddhist era."
+   ],
+   "note": "the date first in the text"
+  },
+  {
+   "id": "dob-other-calendar-end",
+   "layout": "end",
+   "parts": [
+    "Applicant: ",
+    {
+     "e": "PERSON",
+     "t": "Somchai Wongsakul"
+    },
+    "\nDocument: national identity card\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/6/2531"
+    }
+   ],
+   "note": "the date last in a record"
+  },
+  {
+   "id": "dob-other-calendar-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Applicant details\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "Fifth Month 4, 1988(wu-chen)"
+    },
+    {
+     "page": true
+    },
+    "The place of birth and the address follow on this page."
+   ],
+   "note": "the Chinese calendar's date, its cycle's name with it, ends page 1"
+  },
+  {
+   "id": "dob-other-calendar-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Welcome, and thank you for accepting the offer. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Most of it is routine, but some of the details are required by law, so we cannot start your contract until they are on file.\n\nPlease read the whole letter before you fill in the forms, because some of the questions depend on the answers to earlier ones. The personal details form asks for your full name exactly as it appears on your passport or identity card. If your documents use a different calendar or a different script, write the details as they appear on the document and add a note; our team will take care of the rest. We ask for your date of birth because the pension scheme and the health insurance both need it, and for no other reason. The bank details form is used only by the payroll team, and it is kept separately from the rest of your file. If you are opening a new account, you can send the details later, but please let us know so that your first salary is not delayed.\n\nIn an emergency it saves precious time, and the information is never used for anything else. Please do not send the originals of any document by post; a clear scan or a photograph is enough at this stage. You will be asked to show the originals in person during your first week, when the team will check them and hand them back to you straight away.\n\nIf any of the details change later on, for example after a move or a change of name, please tell us as soon as you can. Out-of-date details are the most common reason for delays with payroll and with the pension scheme. We know that forms are tedious, and we have tried to keep them as short as the rules allow. If something is unclear, or if a question does not seem to fit your situation, leave it blank and write a short note instead of guessing. A wrong answer takes far longer to put right than a missing one.\n\nThe details we have received so far are copied below so that you can check them. Please read them carefully and reply to this letter if anything needs to be corrected.\n\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "June 17, 2531"
+    },
+    " BE\n"
+   ],
+   "note": "The long form after a letter: the cut is at a space inside the date. The page is 3008 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2999, inside the entity at [2991, 3004); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

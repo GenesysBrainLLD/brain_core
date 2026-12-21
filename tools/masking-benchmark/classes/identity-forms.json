@@ -1,0 +1,534 @@
+{
+ "class": "identity-forms",
+ "row": "A person named in full on one page and by a title or an initial alone on another",
+ "notApplicable": {
+  "fullwidth-digits": "a person's name holds no digit: the class is the identity of a name's forms across pages"
+ },
+ "cases": [
+  {
+   "id": "identity-forms-contract",
+   "layout": "plain",
+   "note": "a contract: the full name on pages one and three, the title and the initial alone on page two",
+   "parts": [
+    "This Services Agreement is made between ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halvorsen Maritime Ltd",
+     "same": "hm"
+    },
+    ", represented by its Chief Executive ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    ", and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Brightwater Logistics Inc",
+     "same": "bl"
+    },
+    ".",
+    "\n",
+    "Notices go to ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    ".",
+    {
+     "page": true
+    },
+    "Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " shall name a vessel manager within five days.",
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " and ",
+    {
+     "e": "PERSON",
+     "t": "E. Vance",
+     "same": "ev"
+    },
+    " may each name advisers.",
+    {
+     "page": true
+    },
+    "Signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " (Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    ") and witnessed by ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "identity-forms-capitals",
+   "layout": "plain",
+   "note": "a statement holder in capitals on page one, in title case on page two, by first name on page three",
+   "parts": [
+    "ACCOUNT HOLDER: ",
+    {
+     "e": "PERSON",
+     "t": "ELEANOR VANCE",
+     "same": "ev"
+    },
+    {
+     "page": true
+    },
+    "Dear ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    ", your statement is attached.",
+    {
+     "page": true
+    },
+    "Thank you, ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor",
+     "same": "ev"
+    },
+    ". Your manager is ",
+    {
+     "e": "PERSON",
+     "t": "Rafael Dominguez",
+     "same": "rd"
+    },
+    "; Mr. ",
+    {
+     "e": "PERSON",
+     "t": "Dominguez",
+     "same": "rd"
+    },
+    " will call."
+   ]
+  },
+  {
+   "id": "identity-forms-crlf",
+   "layout": "crlf",
+   "parts": [
+    "This Services Agreement is made between ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halvorsen Maritime Ltd",
+     "same": "hm"
+    },
+    ", represented by its Chief Executive ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    ", and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Brightwater Logistics Inc",
+     "same": "bl"
+    },
+    ".",
+    "\r\n",
+    "Notices go to ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    ".",
+    {
+     "page": true
+    },
+    "Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " shall name a vessel manager within five days.",
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " and ",
+    {
+     "e": "PERSON",
+     "t": "E. Vance",
+     "same": "ev"
+    },
+    " may each name advisers.",
+    {
+     "page": true
+    },
+    "Signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " (Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    ") and witnessed by ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "identity-forms-tab",
+   "layout": "tab",
+   "parts": [
+    "Name\tRole\n",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    "\tChief Executive",
+    {
+     "page": true
+    },
+    "Approved by\tMs.\t",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    "\nCopy to\t",
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    }
+   ]
+  },
+  {
+   "id": "identity-forms-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    "This Services Agreement is made between ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halvorsen Maritime Ltd",
+     "same": "hm"
+    },
+    ", represented by its Chief Executive ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite\u00a0Okonkwo",
+     "same": "mo"
+    },
+    ", and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Brightwater Logistics Inc",
+     "same": "bl"
+    },
+    ".",
+    "\n",
+    "Notices go to ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    ".",
+    {
+     "page": true
+    },
+    "Ms.\u00a0",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " shall name a vessel manager within five days.",
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " and ",
+    {
+     "e": "PERSON",
+     "t": "E. Vance",
+     "same": "ev"
+    },
+    " may each name advisers.",
+    {
+     "page": true
+    },
+    "Signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " (Ms.\u00a0",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    ") and witnessed by ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "identity-forms-zero-width",
+   "layout": "zero-width",
+   "note": "a zero-width space after the title",
+   "parts": [
+    "This Services Agreement is made between ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halvorsen Maritime Ltd",
+     "same": "hm"
+    },
+    ", represented by its Chief Executive ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    ", and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Brightwater Logistics Inc",
+     "same": "bl"
+    },
+    ".",
+    "\n",
+    "Notices go to ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    ".",
+    {
+     "page": true
+    },
+    "Ms. \u200b",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " shall name a vessel manager within five days.",
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " and ",
+    {
+     "e": "PERSON",
+     "t": "E. Vance",
+     "same": "ev"
+    },
+    " may each name advisers.",
+    {
+     "page": true
+    },
+    "Signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " (Ms. \u200b",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    ") and witnessed by ",
+    {
+     "e": "PERSON",
+     "t": "Eleanor Vance",
+     "same": "ev"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "identity-forms-direction-mark",
+   "layout": "direction-mark",
+   "note": "a left-to-right mark before the name",
+   "parts": [
+    "Represented by \u200e",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    ".",
+    {
+     "page": true
+    },
+    "Ms. \u200e",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " shall sign."
+   ]
+  },
+  {
+   "id": "identity-forms-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " signs for ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halvorsen Maritime Ltd",
+     "same": "hm"
+    },
+    ".",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " signed the annex."
+   ]
+  },
+  {
+   "id": "identity-forms-end",
+   "layout": "end",
+   "parts": [
+    "The agreement is signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    {
+     "page": true
+    },
+    "Countersigned for the supplier by Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    }
+   ]
+  },
+  {
+   "id": "identity-forms-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "The agreement is signed by ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "M. Okonkwo",
+     "same": "mo"
+    },
+    " signed the annex too."
+   ]
+  },
+  {
+   "id": "identity-forms-window-edge",
+   "layout": "window-edge",
+   "note": "the full name across the first cut of the NER's windows, its titled form after it",
+   "parts": [
+    "Notices go to ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    ". ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. The parties record that the obligations above apply to every shipment handled under the annex, as amended from time to time by written agreement. ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "account ",
+    {
+     "e": "PERSON",
+     "t": "Marguerite Okonkwo",
+     "same": "mo"
+    },
+    " approved the annex; Ms. ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo",
+     "same": "mo"
+    },
+    " keeps a copy."
+   ]
+  }
+ ]
+}

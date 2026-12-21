@@ -1,0 +1,6 @@
+#!/bin/sh
+# The CLI `gb`, as a repository's checkout installs it: this file on the PATH, the CLI's module run by the repository's Node
+# (tools/node: GENESYSBRAIN_NODE_BIN, else node on the PATH). A release that ships to others compiles the module instead.
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+exec "$HERE/../../../tools/node" "$HERE/../src/gb.ts" "$@"

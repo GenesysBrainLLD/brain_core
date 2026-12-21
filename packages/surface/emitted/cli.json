@@ -1,0 +1,1883 @@
+{
+ "commands": [
+  {
+   "command": "gb administrators add <subject>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "addAdministrator",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1administrators/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/administrators",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb administrators list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listAdministrators",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1administrators/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/administrators",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb administrators remove <subject>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "removeAdministrator",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1administrator-removals/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/administrator-removals",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb apps create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createApp",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1apps/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    },
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1apps/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/apps",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb apps delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteApp",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/apps/{appId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb apps get",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getApp",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1apps~1{appId}/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/apps/{appId}",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb apps list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listApps",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1apps/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/apps",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb apps update",
+   "document": "openapi-core.json",
+   "method": "patch",
+   "operationId": "updateApp",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1apps~1{appId}/patch/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/apps/{appId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb auth edge-token",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createEdgeToken",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1edge-tokens/post/responses/201/x-gb-reply/plaintext",
+     "kind": "projection",
+     "mediaType": "application/json",
+     "omit": [
+      "token"
+     ],
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "body",
+       "property": "replyKey"
+      }
+     },
+     "status": "201",
+     "stdout": {
+      "additionalProperties": false,
+      "properties": {
+       "audience": {
+        "const": "edge-rest",
+        "description": "The edge's REST routes; the hosted MCP's token, edge-mcp, is minted by the authorization server alone.",
+        "type": "string"
+       },
+       "expiresAt": {
+        "description": "Within 15 minutes, provisional, and never past the session it comes from.",
+        "format": "date-time",
+        "type": "string"
+       },
+       "stored": {
+        "additionalProperties": false,
+        "description": "Where the CLI put the secret, never the secret.",
+        "properties": {
+         "kind": {
+          "enum": [
+           "keychain",
+           "file-0600"
+          ],
+          "type": "string"
+         },
+         "location": {
+          "description": "The keychain entry, or the path of the 0600 file.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "location"
+        ],
+        "type": "object"
+       }
+      },
+      "required": [
+       "expiresAt",
+       "audience",
+       "stored"
+      ],
+      "type": "object"
+     },
+     "store": {
+      "default": "keychain",
+      "fileFlag": "--out <path>",
+      "kinds": [
+       "keychain",
+       "file-0600"
+      ]
+     }
+    }
+   ],
+   "path": "/v1/edge-tokens",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb auth login",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createSession",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1sessions/post/responses/201/content/application~1json/schema",
+     "kind": "projection",
+     "mediaType": "application/json",
+     "omit": [
+      "bearer"
+     ],
+     "status": "201",
+     "stdout": {
+      "additionalProperties": false,
+      "properties": {
+       "closure": {
+        "description": "What the closure of a compromise came to, present exactly when one was asked for: complete, or provider_not_ended, our sessions revoked and the provider's not ended, so that a token it issued before can still mint until its exp: close again.",
+        "enum": [
+         "complete",
+         "provider_not_ended"
+        ],
+        "type": "string"
+       },
+       "expiresAt": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "stored": {
+        "additionalProperties": false,
+        "description": "Where the CLI put the secret, never the secret.",
+        "properties": {
+         "kind": {
+          "enum": [
+           "keychain",
+           "file-0600"
+          ],
+          "type": "string"
+         },
+         "location": {
+          "description": "The keychain entry, or the path of the 0600 file.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "location"
+        ],
+        "type": "object"
+       },
+       "use": {
+        "enum": [
+         "data",
+         "admin"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "expiresAt",
+       "use",
+       "stored"
+      ],
+      "type": "object"
+     },
+     "store": {
+      "default": "keychain",
+      "fileFlag": "--out <path>",
+      "kinds": [
+       "keychain",
+       "file-0600"
+      ]
+     }
+    }
+   ],
+   "path": "/v1/sessions",
+   "plane": "core",
+   "session": null
+  },
+  {
+   "command": "gb auth logout",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteCurrentSession",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/sessions/current",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb auth rotate-key",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "rotateClientKey",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/sessions/current/rotations",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb auth status",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getCurrentCredential",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1credentials~1current/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/credentials/current",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb changes",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "readChanges",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1changes/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/changes",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteConversation",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat delete --message <messageId>",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteMessage",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat forget",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "forgetFacts",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1messages~1{messageId}~1forget/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat history",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "readMaskedHistory",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1history~1masked/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "body",
+       "property": "replyKey"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1history~1masked/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/history/masked",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat history --clear",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "readHistory",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1history/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1history/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/history",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat new",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createConversation",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb chat send",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "sendMessage",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1messages/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1conversations~1{conversationId}~1messages/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb closing-grants create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createClosingGrant",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1closing-grants/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/closing-grants",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb closing-grants delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteClosingGrant",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/closing-grants/{grantId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb closing-grants list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listClosingGrants",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1closing-grants/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/closing-grants",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb describe",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getSurface",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1openapi.json/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/openapi.json",
+   "plane": "core",
+   "session": null
+  },
+  {
+   "command": "gb documents delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteDocument",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/documents/{documentId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb end-users create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createEndUser",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1end-users/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/end-users",
+   "plane": "core",
+   "session": null
+  },
+  {
+   "command": "gb end-users delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteEndUser",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/end-users/{endUserId}",
+   "plane": "core",
+   "session": null
+  },
+  {
+   "command": "gb erasures confirm <identity>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "confirmErasure",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasures/post/responses/202/content/application~1json/schema",
+     "status": "202"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/erasures",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb erasures get <erasureId>",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getErasure",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasures~1{erasureId}/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/erasures/{erasureId}",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb erasures propose <identity>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "proposeErasure",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasure-proposals/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "body",
+       "property": "replyKey"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasure-proposals/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/erasure-proposals",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb erasures recipients <erasureId>",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getErasureRecipients",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasures~1{erasureId}~1recipients/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/erasures/{erasureId}/recipients",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb identities link <identity> <other>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "linkIdentities",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-links/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/identity-links",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb identities list",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "listIdentities",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-lists/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "body",
+       "property": "replyKey"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-lists/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/identity-lists",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb identities remove-unmerge",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "removeUnmerge",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-unmerge-removals/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/identity-unmerge-removals",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb identities unmerge",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "unmergeIdentities",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-unmerges/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/identity-unmerges",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb identities veto <identity> <other>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "vetoIdentities",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1identity-vetoes/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/identity-vetoes",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb jobs get",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getJob",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1jobs~1{jobId}/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/jobs/{jobId}",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb keys adopt <keyId>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "adoptKey",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1keys~1{keyId}~1adoptions/post/responses/201/content/application~1json/schema",
+     "kind": "projection",
+     "mediaType": "application/json",
+     "omit": [
+      "apiKey"
+     ],
+     "status": "201",
+     "stdout": {
+      "$defs": {
+       "Operation": {
+        "description": "An API key's operations, the data plane alone; ingest includes the state of its own jobs.",
+        "enum": [
+         "ingest",
+         "search",
+         "chat",
+         "history"
+        ],
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "properties": {
+       "appId": {
+        "type": "string"
+       },
+       "clear": {
+        "enum": [
+         "on_request",
+         "forbidden"
+        ],
+        "type": "string"
+       },
+       "clientKeyThumbprint": {
+        "description": "The RFC 7638 thumbprint of the client's key the key is bound to, 43 base64url characters.",
+        "type": "string"
+       },
+       "createdAt": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "expiresAt": {
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "heldBy": {
+        "description": "Who holds it, who issued it: a key never changes hands, an adoption issues a new one. A key not revoked and not ended holds while they own the project, or administer it by a grant given no later than the key was made.",
+        "type": "string"
+       },
+       "keyId": {
+        "type": "string"
+       },
+       "lineageId": {
+        "description": "The lineage: the first key of the chain of rotations and adoptions; the actor of its operations and jobs.",
+        "type": "string"
+       },
+       "name": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "operations": {
+        "items": {
+         "$ref": "#/$defs/Operation"
+        },
+        "minItems": 1,
+        "type": "array"
+       },
+       "readClear": {
+        "description": "The read cone's own level of the clear, which only narrows clear: forbidden, what it reads of others stays masked.",
+        "enum": [
+         "on_request",
+         "forbidden"
+        ],
+        "type": "string"
+       },
+       "readSpaces": {
+        "description": "The read cone: the Spaces where it also reads what is published, by people, by other agents and by its own app, masked unless readClear lets it out; its own rows it reads as its own in spaces alone; a Space gone reads as none.",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       "readSpacesDropped": {
+        "description": "A rotation's or an adoption's: the places, from 0, in the replaced key's readSpaces of the Spaces gone since, which the heir's read cone drops.",
+        "items": {
+         "maximum": 49,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       "replaceKind": {
+        "description": "What made it out of the key it replaces.",
+        "enum": [
+         "rotation",
+         "adoption",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "replaced": {
+        "additionalProperties": false,
+        "description": "The old key, revoked in the same statement: its id and the instant.",
+        "properties": {
+         "keyId": {
+          "pattern": "^key_[a-f0-9]{24}$",
+          "type": "string"
+         },
+         "revokedAt": {
+          "format": "date-time",
+          "type": "string"
+         }
+        },
+        "required": [
+         "keyId",
+         "revokedAt"
+        ],
+        "type": "object"
+       },
+       "replaces": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "revokedAt": {
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "secretShown": {
+        "type": "boolean"
+       },
+       "spaces": {
+        "description": "The write cone: the Spaces it writes in and reads its own rows in.",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+       },
+       "stored": {
+        "additionalProperties": false,
+        "description": "Where the CLI put the secret, never the secret: null when the answer carries none (a repeat with the same Idempotency-Key).",
+        "properties": {
+         "kind": {
+          "enum": [
+           "keychain",
+           "file-0600"
+          ],
+          "type": "string"
+         },
+         "location": {
+          "description": "The keychain entry, or the path of the 0600 file.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "location"
+        ],
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "keyId",
+       "appId",
+       "spaces",
+       "readSpaces",
+       "operations",
+       "clear",
+       "readClear",
+       "clientKeyThumbprint",
+       "createdAt",
+       "secretShown",
+       "replaced",
+       "stored"
+      ],
+      "type": "object"
+     },
+     "store": {
+      "default": "keychain",
+      "fileFlag": "--out <path>",
+      "kinds": [
+       "keychain",
+       "file-0600"
+      ]
+     }
+    }
+   ],
+   "path": "/v1/projects/{projectId}/keys/{keyId}/adoptions",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb keys create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createKey",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1keys/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    },
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1keys/post/responses/201/content/application~1json/schema",
+     "kind": "projection",
+     "mediaType": "application/json",
+     "omit": [
+      "apiKey"
+     ],
+     "status": "201",
+     "stdout": {
+      "$defs": {
+       "Operation": {
+        "description": "An API key's operations, the data plane alone; ingest includes the state of its own jobs.",
+        "enum": [
+         "ingest",
+         "search",
+         "chat",
+         "history"
+        ],
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "properties": {
+       "appId": {
+        "type": "string"
+       },
+       "clear": {
+        "enum": [
+         "on_request",
+         "forbidden"
+        ],
+        "type": "string"
+       },
+       "clientKeyThumbprint": {
+        "description": "The RFC 7638 thumbprint of the client's key the key is bound to, 43 base64url characters.",
+        "type": "string"
+       },
+       "createdAt": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "expiresAt": {
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "heldBy": {
+        "description": "Who holds it, who issued it: a key never changes hands, an adoption issues a new one. A key not revoked and not ended holds while they own the project, or administer it by a grant given no later than the key was made.",
+        "type": "string"
+       },
+       "keyId": {
+        "type": "string"
+       },
+       "lineageId": {
+        "description": "The lineage: the first key of the chain of rotations and adoptions; the actor of its operations and jobs.",
+        "type": "string"
+       },
+       "name": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "operations": {
+        "items": {
+         "$ref": "#/$defs/Operation"
+        },
+        "minItems": 1,
+        "type": "array"
+       },
+       "readClear": {
+        "description": "The read cone's own level of the clear, which only narrows clear: forbidden, what it reads of others stays masked.",
+        "enum": [
+         "on_request",
+         "forbidden"
+        ],
+        "type": "string"
+       },
+       "readSpaces": {
+        "description": "The read cone: the Spaces where it also reads what is published, by people, by other agents and by its own app, masked unless readClear lets it out; its own rows it reads as its own in spaces alone; a Space gone reads as none.",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       "readSpacesDropped": {
+        "description": "A rotation's or an adoption's: the places, from 0, in the replaced key's readSpaces of the Spaces gone since, which the heir's read cone drops.",
+        "items": {
+         "maximum": 49,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "maxItems": 50,
+        "type": "array"
+       },
+       "replaceKind": {
+        "description": "What made it out of the key it replaces.",
+        "enum": [
+         "rotation",
+         "adoption",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "replaces": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "revokedAt": {
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "secretShown": {
+        "type": "boolean"
+       },
+       "spaces": {
+        "description": "The write cone: the Spaces it writes in and reads its own rows in.",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 50,
+        "minItems": 1,
+        "type": "array"
+       },
+       "stored": {
+        "additionalProperties": false,
+        "description": "Where the CLI put the secret, never the secret: null when the answer carries none (a repeat with the same Idempotency-Key).",
+        "properties": {
+         "kind": {
+          "enum": [
+           "keychain",
+           "file-0600"
+          ],
+          "type": "string"
+         },
+         "location": {
+          "description": "The keychain entry, or the path of the 0600 file.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "kind",
+         "location"
+        ],
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "keyId",
+       "appId",
+       "spaces",
+       "readSpaces",
+       "operations",
+       "clear",
+       "readClear",
+       "clientKeyThumbprint",
+       "createdAt",
+       "secretShown",
+       "stored"
+      ],
+      "type": "object"
+     },
+     "store": {
+      "default": "keychain",
+      "fileFlag": "--out <path>",
+      "kinds": [
+       "keychain",
+       "file-0600"
+      ]
+     }
+    }
+   ],
+   "path": "/v1/projects/{projectId}/keys",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb keys get",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getKey",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1keys~1{keyId}/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/keys/{keyId}",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb keys list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listKeys",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1keys/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/keys",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb keys revoke",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "revokeKey",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/keys/{keyId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb keys revoke --held-by <subject>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "revokeKeysHeldBy",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1key-revocations/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/key-revocations",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb masker certificates",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getMaskerCertificates",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1masker~1certificates/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/masker/certificates",
+   "plane": "core",
+   "session": null
+  },
+  {
+   "command": "gb members add <subject>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "addMember",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1members/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/members",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb members list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listMembers",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1members/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/members",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb members remove <subject>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "removeMember",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1member-removals/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/member-removals",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb memories ingest",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "ingestMemory",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces~1{spaceId}~1memories/post/responses/202/content/application~1json/schema",
+     "status": "202"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}/memories",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb policy get",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getPolicy",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1policy/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/policy",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb policy set",
+   "document": "openapi-core.json",
+   "method": "put",
+   "operationId": "putPolicy",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1policy/put/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/policy",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb projects create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createProject",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb projects delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteProject",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb projects list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listProjects",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb projects update",
+   "document": "openapi-core.json",
+   "method": "patch",
+   "operationId": "updateProject",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}/patch/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb requests close <requestId>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "closePersonRequest",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1person-request-closures/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/person-request-closures",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb requests erasure <identity>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "askErasure",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1erasure-requests/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/erasure-requests",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb requests get <requestId>",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "getPersonRequest",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1person-requests~1{requestId}/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/person-requests/{requestId}",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb requests list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listPersonRequests",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1person-requests/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/person-requests",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb requests veto <identity> <other>",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "askVeto",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1veto-requests/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/veto-requests",
+   "plane": "core",
+   "session": "any"
+  },
+  {
+   "command": "gb search",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "search",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1search/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1search/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/search",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb spaces create",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "createSpace",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb spaces delete",
+   "document": "openapi-core.json",
+   "method": "delete",
+   "operationId": "deleteSpace",
+   "outputs": [
+    {
+     "kind": "empty",
+     "status": "204"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces/{spaceId}",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb spaces list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listSpaces",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1spaces/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/spaces",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools entity",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolEntity",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1entity/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1entity/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/entity",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools private",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolPrivate",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1private/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1private/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/private",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools read",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolRead",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1read/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1read/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/read",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools record-search",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolRecordSearch",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1record-search/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1record-search/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/record-search",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools records",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolRecords",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1records/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1records/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/records",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb tools unit-history",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "toolUnitHistory",
+   "outputs": [
+    {
+     "from": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1unit-history/post/responses/200/content/application~1json/schema",
+     "kind": "decrypted",
+     "mediaType": "application/json",
+     "reply": {
+      "profile": "gbcrep/1",
+      "replyKey": {
+       "in": "envelope",
+       "member": "rpk"
+      }
+     },
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1tools~1unit-history/post/responses/200/x-gb-reply/plaintext",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/tools/unit-history",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb types declare",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "declareType",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1types/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    },
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1types/post/responses/201/content/application~1json/schema",
+     "status": "201"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/types",
+   "plane": "core",
+   "session": "admin"
+  },
+  {
+   "command": "gb types list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listTypes",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1types/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/types",
+   "plane": "core",
+   "session": "data"
+  },
+  {
+   "command": "gb types state",
+   "document": "openapi-core.json",
+   "method": "post",
+   "operationId": "closeType",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1types~1{typeId}~1state/post/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/types/{typeId}/state",
+   "plane": "core",
+   "session": "admin"
+  }
+ ],
+ "description": "The gb CLI: JSON by default, data on stdout and diagnostics on stderr; each command an operation's (x-gb-cli), but the local commands, a closed set. A local command calls no operation, but gb --admin, which opens the administrator's session with the exchange (calls createSession, use admin) and keeps it in the memory store. An operation whose answer carries a secret declares its projected output (x-gb-cli-output). An encrypted reply the CLI opens with the ephemeral private key it holds in memory: its view is on the plaintext.",
+ "format": "gb-cli-view/1",
+ "localCommands": [
+  {
+   "calls": "createSession",
+   "command": "gb --admin",
+   "description": "Opens the administrator's session: a new exchange with use admin, from the provider's flow, and an ephemeral key, kept in the process's memory; runs the command that follows, or a shell of commands, and closes the session at its end. A command whose view says session admin runs here alone: elsewhere the CLI refuses it before the call, admin_session_required. A command of the data plane, a key's or the data session's alone, takes no session of the administrator: it runs as without --admin, and opens none.",
+   "nextStep": "Name the administration command after it, gb --admin <command>, or give its shell one command a line; the session ends with the process.",
+   "store": {
+    "default": "memory",
+    "kinds": [
+     "memory"
+    ]
+   },
+   "usage": "gb --admin [<command>]",
+   "use": "admin"
+  },
+  {
+   "command": "gb init",
+   "description": "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.",
+   "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does.",
+   "usage": "gb init --project <projectId> [--app <appId>] [--space <spaceId>]... [--spaces <spaceId>,...] [--force]"
+  },
+  {
+   "command": "gb mcp serve",
+   "description": "The local MCP server on stdio: its tools are in mcp.json.",
+   "nextStep": "Configure the MCP host to run it in the working folder: tools/list gives each tool and the arguments it takes.",
+   "usage": "gb mcp serve"
+  },
+  {
+   "command": "gb profile add",
+   "description": "A profile of the user's, its endpoint among it, with a gesture of the user's own. One of the same name is written over with --force alone; the same one added again is taken.",
+   "nextStep": "Sign in with gb auth login, then write the working folder's manifest with gb init --project <projectId>.",
+   "usage": "gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file> [--keychain <file>] [--connect <origin>] [--default] [--force]"
+  },
+  {
+   "command": "gb shell",
+   "description": "Opens a person's shell of the data plane: one command a line of its stdin, each run as its line arrives with the credential the command takes and no session of the administrator, whose commands it refuses as anywhere outside gb --admin. A command typed in it, or in the shell of gb --admin, and read in text at a terminal (gb --format text shell, its stdout a terminal) asks the clear of a reply the masker renders where its line gives no consent, and --consent masked keeps it masked; a command run alone, at a terminal or not, asks the clear with --consent clear alone.",
+   "nextStep": "Give it one command a line, as gb takes it after gb and with no global flag; the shell ends with its input.",
+   "usage": "gb shell"
+  }
+ ],
+ "source": "packages/surface/src/declaration.ts",
+ "stores": {
+  "file-0600": "A file at 0600, created from nothing (O_CREAT, O_EXCL, O_NOFOLLOW), never overwritten, at the explicit destination of --out <path>.",
+  "keychain": "The system's keychain: Keychain on macOS, Secret Service on Linux, Credential Manager on Windows.",
+  "memory": "The memory of gb --admin's process alone: the administrator's session and its ephemeral key, never on disk nor in the keychain; they end with the process, which closes the session."
+ }
+}

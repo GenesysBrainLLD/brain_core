@@ -1,0 +1,24 @@
+# A rehearsal's overlay of an installation, in a folder of its own beside the installation's, since a
+# kustomization takes no folder it stands in: copied, the names below and counter.env filled, its certificate made in secrets/.
+# Applied, it puts the counter at the installation's model addresses; the installation applied again takes them back, and what has
+# the label then goes by it. Nothing here is a secret.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../<installation>                       # the installation's own folder, as it stands
+components:
+  - ../genesysbrain/deploy/rehearsal        # the source at the commit the images are built from
+configMapGenerator:
+  - name: rehearsal-counter
+    namespace: genesysbrain
+    envs: [counter.env]
+    options: { labels: { genesysbrain/rehearsal: "true" } }
+  - name: rehearsal-trust
+    namespace: genesysbrain
+    files: [authorities.pem]                # the counter's certificate, then the authorities the installation's own pods trust
+    options: { labels: { genesysbrain/rehearsal: "true" } }
+secretGenerator:
+  - name: rehearsal-counter
+    namespace: genesysbrain
+    files: [tls-key=secrets/tls.key, tls-cert=secrets/tls.pem]
+    options: { labels: { genesysbrain/rehearsal: "true" } }

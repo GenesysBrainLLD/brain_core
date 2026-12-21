@@ -1,0 +1,148 @@
+{
+ "cases": [
+  {
+   "id": "literals-person-tag",
+   "note": "a strict tag of a person, written by a user",
+   "parts": [
+    "Please paste ",
+    {
+     "c": "[PERSON_ffffffffffffffff]"
+    },
+    " into the form for ",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "literals-amount-form",
+   "note": "a tag form of an amount with no namespace",
+   "parts": [
+    "The template writes ",
+    {
+     "c": "[AMOUNT_1]"
+    },
+    " where the fee of ",
+    {
+     "e": "AMOUNT",
+     "t": "$1,250.00"
+    },
+    " goes."
+   ]
+  },
+  {
+   "id": "literals-escape-character",
+   "note": "the escape's own character, alone and doubled",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Sarah Chen"
+    },
+    " wrote \u27e6 and \u27e6\u27e6 in her notes on the ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    " office."
+   ]
+  },
+  {
+   "id": "literals-other-brackets",
+   "note": "the full-width and the tortoise-shell brackets before a tag form",
+   "parts": [
+    "A full-width ",
+    {
+     "c": "\uff3bPERSON_0123456789abcdef\uff3d"
+    },
+    " and a tortoise-shell ",
+    {
+     "c": "\u3014ORGANIZATION_0123456789abcdef\u3015"
+    },
+    " stand beside ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Acme Holdings Ltd"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "literals-card-form",
+   "note": "a card's tag form beside a card",
+   "parts": [
+    {
+     "c": "[CARD_*1111]"
+    },
+    " is a form, while the card ",
+    {
+     "e": "CARD",
+     "t": "4111 1111 1111 1111"
+    },
+    " belongs to ",
+    {
+     "e": "PERSON",
+     "t": "Tom Baker"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "literals-pending-form",
+   "note": "the pending form of a person, first in the text",
+   "parts": [
+    {
+     "c": "[PERSON_PENDING_1]"
+    },
+    " is pending; ",
+    {
+     "e": "PERSON",
+     "t": "Maria Lopez"
+    },
+    " is the person."
+   ]
+  },
+  {
+   "id": "literals-lowercase-and-hidden",
+   "note": "a tag form in lower case, and one behind a zero-width space after its bracket",
+   "parts": [
+    "A lowercase ",
+    {
+     "c": "[person_0123456789abcdef]"
+    },
+    " and a hidden ",
+    {
+     "c": "[\u200bPERSON_0123456789abcdef]"
+    },
+    " came from ",
+    {
+     "e": "PERSON",
+     "t": "Jonas Berg"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "literals-escape-before-tag",
+   "note": "the escape's character right before a tag form, an e-mail after",
+   "parts": [
+    "\u27e6",
+    {
+     "c": "[EMAIL_0123456789abcdef]"
+    },
+    " is not the e-mail of ",
+    {
+     "e": "PERSON",
+     "t": "Priya Shah"
+    },
+    ", who writes from ",
+    {
+     "e": "EMAIL",
+     "t": "priya.shah@example.com"
+    },
+    "."
+   ]
+  }
+ ]
+}

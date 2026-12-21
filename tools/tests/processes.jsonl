@@ -1,0 +1,19 @@
+// The words tools/tests/processes.ts reads in the text of a string or a template, each whole, with how each starts a
+// process outside the run's process group. With "name", the word is refused as the name of a call or a property too.
+// Data and not a module's strings: the check reads its own module, which the runner and its tests import, and would
+// refuse a list written there.
+{"word":"setsid","name":true,"why":"setsid(2) makes a process the leader of a session and a process group of its own, and setsid(1) runs a program so"}
+{"word":"setpgid","name":true,"why":"setpgid(2) moves a process into another process group"}
+{"word":"setpgrp","name":true,"why":"setpgrp() moves a process into a process group of its own"}
+{"word":"start_new_session","why":"Python's subprocess calls setsid(2) in the child it starts"}
+{"word":"process_group","why":"Python's subprocess calls setpgid(2) in the child it starts"}
+{"word":"pg_ctl","why":"pg_ctl start runs the server in a session of its own, a child of init"}
+{"word":"docker","why":"the Docker daemon starts a container, not the command that asks for it"}
+{"word":"podman","why":"Podman starts a container under conmon, which daemonizes, or in its machine's VM"}
+{"word":"tmux","why":"the tmux server daemonizes, and the commands of its sessions are its children"}
+{"word":"launchctl","why":"launchd starts the job, as a child of its own"}
+{"word":"systemd-run","why":"systemd starts the unit, as a child of its own"}
+{"word":"set -m","why":"a shell with job control starts each job in the background in a process group of its own"}
+{"word":"set -o monitor","why":"a shell with job control starts each job in the background in a process group of its own"}
+{"word":"pg_ctlcluster","why":"Debian's and Ubuntu's wrapper of pg_ctl, whose start runs the server in a session of its own"}
+{"word":"systemctl","why":"systemd starts the unit it is asked to, as a child of its own"}

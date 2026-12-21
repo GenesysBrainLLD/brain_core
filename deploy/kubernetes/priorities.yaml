@@ -1,0 +1,12 @@
+# The order a node's shutdown stops the pods in (the kubelet's shutdownGracePeriodByPodPriority): every pod
+# of no class first -- the front, the core's two, the masker --, each within its grace; then the database and the pooler, this class's,
+# so that a process's drain, a request's answer or a stage's hand-back, meets its database still there. Above the default, 0, and under
+# the cluster's own, which go last; preempting no pod.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: genesysbrain-data
+value: 1000
+globalDefault: false
+preemptionPolicy: Never
+description: The database and the pooler, stopped after the processes that use them at a node's shutdown.

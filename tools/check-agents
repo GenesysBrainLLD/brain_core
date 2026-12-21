@@ -1,0 +1,7 @@
+#!/bin/sh
+# GATE 9 — AGENTS.md is short enough to always fit in context, and every command and
+# query it names resolves. See tools/agents/check.ts.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/agents/check.ts" "$@"

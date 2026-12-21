@@ -1,0 +1,10 @@
+#!/bin/sh
+# The operator's bar: bars a subject -- its barrier, every session revoked, every API key it holds
+# in every project revoked, its refresh families closed -- with the operator's database credentials in DATABASE_URL, then reads
+# again what the bar left and exits 0 only when it holds: barrier 1, live sessions 0, keys not revoked 0, families open 0.
+#   ./tools/bar-subject <subject> --operator <name>
+# services/core/src/operator/barSubject.ts says why, and how it is proved; tools/operator/barSubject.ts is the command.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/operator/barSubject.ts" "$@"

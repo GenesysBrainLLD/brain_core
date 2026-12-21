@@ -1,0 +1,886 @@
+{
+ "class": "csv-sheet-header",
+ "row": "A table's cell is read in the text around it, not under its column's title",
+ "notApplicable": {
+  "start": "The row's values stand under a header line, or after their key on their line, so a header word or a key always comes first in the text; a value first is no longer under a header (the page-edge case holds a page that starts with a row of values)."
+ },
+ "cases": [
+  {
+   "id": "csv-sheet-header-comma",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "a sheet: the header over Jane Roe's row, commas, LF"
+  },
+  {
+   "id": "csv-sheet-header-semicolon",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "the same with \";\""
+  },
+  {
+   "id": "csv-sheet-header-quoted",
+   "layout": "plain",
+   "parts": [
+    "\"",
+    {
+     "c": "Name"
+    },
+    "\",\"",
+    {
+     "c": "Date of birth"
+    },
+    "\",\"",
+    {
+     "c": "Account number"
+    },
+    "\",\"",
+    {
+     "c": "Salary"
+    },
+    "\",\"",
+    {
+     "c": "Sort code"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    "\",\"",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    },
+    "\""
+   ],
+   "note": "the same with every field quoted, commas between"
+  },
+  {
+   "id": "csv-sheet-header-crlf-rows",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "the same with CRLF rows"
+  },
+  {
+   "id": "csv-sheet-header-tabs",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Account number"
+    },
+    "\t",
+    {
+     "c": "Salary"
+    },
+    "\t",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "positive control: the same rows with tabs"
+  },
+  {
+   "id": "csv-sheet-header-pipes",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    "| ",
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "Account number"
+    },
+    " | ",
+    {
+     "c": "Salary"
+    },
+    " | ",
+    {
+     "c": "Sort code"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    },
+    " |"
+   ],
+   "note": "positive control: the same rows between pipes"
+  },
+  {
+   "id": "csv-sheet-header-key-value",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\n",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "\n",
+    {
+     "c": "Sort code"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "a sheet of keys and values with commas, one a line (\"Date of birth,17/06/1988\")"
+  },
+  {
+   "id": "csv-sheet-header-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    },
+    "\r\n"
+   ],
+   "note": "the semicolon sheet in CRLF rows ending with CRLF, as a spreadsheet of a comma-decimal locale saves it"
+  },
+  {
+   "id": "csv-sheet-header-key-value-tabs",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\n",
+    {
+     "c": "Salary"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    "\n",
+    {
+     "c": "Sort code"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "the key-value sheet with a tab between each key and its value"
+  },
+  {
+   "id": "csv-sheet-header-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20\u00a000\u00a000"
+    }
+   ],
+   "note": "the sort code written with no-break spaces between its pairs"
+  },
+  {
+   "id": "csv-sheet-header-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",\u200b",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "a zero-width space between the comma and the date of birth"
+  },
+  {
+   "id": "csv-sheet-header-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",\u200e",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    "\u200e,",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    }
+   ],
+   "note": "left-to-right marks around the date of birth"
+  },
+  {
+   "id": "csv-sheet-header-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff17/\uff10\uff16/\uff11\uff19\uff18\uff18"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "\uff13\uff11\uff19\uff12\uff16\uff18\uff11\uff19"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "\uff18\uff15\uff10\uff10\uff10.\uff10\uff10"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "\uff12\uff10-\uff10\uff10-\uff10\uff10"
+    }
+   ],
+   "note": "the four numeric values in full-width digits"
+  },
+  {
+   "id": "csv-sheet-header-end",
+   "layout": "end",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "John Smith"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "62000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-11-22"
+    }
+   ],
+   "note": "two rows under the header: the second sort code last in the text"
+  },
+  {
+   "id": "csv-sheet-header-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-00-00"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "John Smith"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "62000.00"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-11-22"
+    }
+   ],
+   "note": "the semicolon sheet cut by a page break: the second row starts page 2 without its header"
+  },
+  {
+   "id": "csv-sheet-header-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Welcome, and thank you for accepting the offer. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Before your first day we need to complete a few formalities, and this letter explains what we need and why.\n\nPlease read the whole letter before you fill in the forms, because some of the questions depend on the answers to earlier ones. The personal details form asks for your full name exactly as it appears on your passport or identity card. If your documents use a different calendar or a different script, write the details as they appear on the document and add a note; our team will take care of the rest. We ask for your date of birth because the pension scheme and the health insurance both need it, and for no other reason. The bank details form is used only by the payroll team, and it is kept separately from the rest of your file. If you are opening a new account, you can send the details later, but please let us know so that your first salary is not delayed.\n\nThe emergency contact form is optional, although we strongly recommend that you fill it in. In an emergency it saves precious time, and the information is never used for anything else. Please do not send the originals of any document by post; a clear scan or a photograph is enough at this stage.\n\nIf any of the details change later on, for example after a move or a change of name, please tell us as soon as you can. Out-of-date details are the most common reason for delays with payroll and with the pension scheme. We know that forms are tedious, and we have tried to keep them as short as the rules allow. If something is unclear, or if a question does not seem to fit your situation, leave it blank and write a short note instead of guessing. A wrong answer takes far longer to put right than a missing one.\n\nThe details we have received so far are copied below so that you can check them. Please read them carefully and reply to this letter if anything needs to be corrected.\n\n",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jane Roe"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "85000.00"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20 00 00"
+    },
+    "\n"
+   ],
+   "note": "The sheet after a letter, its sort code written with spaces (its values hold none): the cut is at a space inside it. The page is 3004 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 3000, inside the entity at [2995, 3003); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

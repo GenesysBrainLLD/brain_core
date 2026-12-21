@@ -1,0 +1,27 @@
+# The product on Kubernetes, the same manifests on a cluster of one machine and on a managed one: the base an installation's own
+# kustomization names, with its settings, its secrets and its images' names and tags. The images of one commit are
+# released together, the core's and the masker's among them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: genesysbrain
+resources:
+  - namespace.yaml
+  - priorities.yaml
+  - database.yaml
+  - pooler.yaml
+  - core.yaml
+  - masker.yaml
+  - front.yaml
+  - network.yaml
+patches:
+  - path: schema-step.yaml
+    target: { group: apps, version: v1, kind: Deployment, labelSelector: "app.kubernetes.io/name in (core-api,core-worker)" }
+configMapGenerator:
+  - name: pooler
+    files: [pooler.ini]
+  - name: front-config
+    files: [front.cfg]
+images:
+  - name: haproxy
+    newName: docker.io/library/haproxy
+    digest: sha256:39bdd1c7c84c0ecdf74a3c72163195d2debbb6aeb0518059cb9bd88763fa38ac

@@ -1,0 +1,153 @@
+# The watch: one pod of the database's image, its user's (999), that reads each part every minute (tools/watch/main.ts); one, for two would
+# each tell every change. The core's role's URL, for its read-only statement straight to the database, and the channel's public
+# certificates, for their ends, are copied from their Secrets for its user alone, as every pod's files are. NVIDIA's runtime hands it the
+# driver's query of the GPUs, as NVIDIA's own monitors take it, with no share of a GPU; the masker's node, the host it reads, is preferred
+# at Kubernetes's highest weight, and required by an installation's patch that gives the watch a runtime class. Its
+# checks are served on port 9189, a port of our own, for an operator's port-forward. The CPU and the memory it asks, its memory's limit
+# and its stop's 10 s are prudent values of our own, which an installation's patch may change.
+apiVersion: v1
+kind: Service
+metadata:
+  name: watch-core-api
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: watch }
+spec:
+  # Every process of the API by its address, at the API's own port (deploy/kubernetes/core.yaml), a starting or failing one too, so that
+  # the watch finds each process the installation runs.
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: { app.kubernetes.io/name: core-api }
+  ports:
+    - { name: public, port: 8080, targetPort: public }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: watch-database
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: watch }
+spec:
+  # The database's pod by its address, for its sidecars' ports, which its own Service does not carry: the copies' status and the fill.
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: { app.kubernetes.io/name: database }
+  ports:
+    - { name: copies, port: 9187, targetPort: 9187 }
+    - { name: fill, port: 9190, targetPort: 9190 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: watch
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: watch }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: watch }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: watch, genesysbrain/database-client: "true" }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 10
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector: { matchLabels: { app.kubernetes.io/name: masker } }
+                topologyKey: kubernetes.io/hostname
+      initContainers:
+        - name: own
+          image: genesysbrain/database
+          command:
+            - sh
+            - -c
+            - >-
+              gb-own 999 /run/watch/core-given /run/watch/own database-url tls-cert tls-ca &&
+              gb-own 999 /run/watch/masker-given /run/watch/masker tls-cert
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: core-given, mountPath: /run/watch/core-given, readOnly: true }
+            - { name: masker-given, mountPath: /run/watch/masker-given, readOnly: true }
+            - { name: own, mountPath: /run/watch/own }
+            - { name: masker-own, mountPath: /run/watch/masker }
+      containers:
+        - name: watch
+          image: genesysbrain/database
+          command: ["node", "/opt/genesysbrain/tools/watch/main.ts", "run"]
+          envFrom:
+            - configMapRef: { name: watch, optional: true }
+          # Each part by a Service the installation serves, at the port it gives: the base's (deploy/kubernetes), the sidecars' 9188 and 9190.
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_WATCH_STATUS_PORT, value: "9189" }
+            - { name: GENESYSBRAIN_WATCH_DATABASE_URL_FILE, value: /run/watch/own/database-url }
+            - { name: GENESYSBRAIN_WATCH_DATABASE_HOST, value: database }
+            - { name: GENESYSBRAIN_WATCH_DATABASE_PORT, value: "5432" }
+            - { name: GENESYSBRAIN_WATCH_CORE_PODS, value: watch-core-api }
+            - { name: GENESYSBRAIN_WATCH_MASKER_EDGE, value: "https://masker-edge:9443/.well-known/oauth-protected-resource/mcp" }
+            - { name: GENESYSBRAIN_WATCH_RUNTIMES, value: "http://masker-edge:9188/" }
+            - { name: GENESYSBRAIN_WATCH_POOLER, value: "pooler:6432" }
+            - { name: GENESYSBRAIN_WATCH_FRONT, value: "https://front:443" }
+            - { name: GENESYSBRAIN_WATCH_CERTIFICATE_FILES, value: "channel-ca=/run/watch/own/tls-ca,core-channel=/run/watch/own/tls-cert,masker-channel=/run/watch/masker/tls-cert" }
+            - { name: GENESYSBRAIN_WATCH_VOLUMES, value: "node=/run/watch/node" }
+            - { name: GENESYSBRAIN_WATCH_FILLS, value: "database=http://watch-database:9190/" }
+            - { name: NVIDIA_VISIBLE_DEVICES, value: all }
+            - { name: NVIDIA_DRIVER_CAPABILITIES, value: utility }
+            - name: CORE_HOST
+              valueFrom: { configMapKeyRef: { name: front, key: CORE_HOST } }
+            - name: EDGE_HOST
+              valueFrom: { configMapKeyRef: { name: front, key: EDGE_HOST } }
+            - name: GENESYSBRAIN_OIDC_ISSUER
+              valueFrom: { configMapKeyRef: { name: core, key: GENESYSBRAIN_OIDC_ISSUER } }
+          ports: [{ name: status, containerPort: 9189 }]
+          readinessProbe:
+            httpGet: { path: /health, port: status }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: own, mountPath: /run/watch/own, readOnly: true }
+            - { name: masker-own, mountPath: /run/watch/masker, readOnly: true }
+            - { name: node, mountPath: /run/watch/node }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: core-given
+          secret:
+            secretName: core
+            defaultMode: 0400
+            items: [{ key: database-url, path: database-url }, { key: tls-cert, path: tls-cert }, { key: tls-ca, path: tls-ca }]
+        - name: masker-given
+          secret:
+            secretName: masker
+            defaultMode: 0400
+            items: [{ key: tls-cert, path: tls-cert }]
+        # Each Secret's files in a volume of their own, in memory, 1 MiB, Kubernetes's most for a Secret: the step hands each folder to the
+        # watch's user, and its root may write in none it handed.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: masker-own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        # The node's own disk, where the pods' volumes are: its fill is the host's; 1 MiB, a bound of our own, as nothing is written in it.
+        - name: node
+          emptyDir: { sizeLimit: 1Mi }
+        # A /tmp the read-only root lacks, in memory: 8 MiB, a prudent bound of our own.
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 8Mi }

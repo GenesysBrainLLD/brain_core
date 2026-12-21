@@ -1,0 +1,16 @@
+# The restore's ways out: the database, on Postgres's port, 5432, and a bucket on 443, HTTPS's. The database lets it in as one of its
+# clients (its pod's label).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: restore-out
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: restore }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: database } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]

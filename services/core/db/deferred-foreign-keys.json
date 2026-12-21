@@ -1,0 +1,159 @@
+[
+ {
+  "table": "passages",
+  "name": "passages_version_fk",
+  "columns": [
+   "project_id",
+   "document_id",
+   "version",
+   "space_key"
+  ],
+  "ref_table": "documents",
+  "ref_columns": [
+   "project_id",
+   "document_id",
+   "version",
+   "space_key"
+  ],
+  "on_delete": "cascade",
+  "note": "DEFERRABLE: a passage is of the version a reader sees, and of its document's Space; a version's first stage moves the document's row to it and writes its passages in one transaction, and a passage of another version, or naming another Space's key, cannot commit: the key its words name it by, whose cascade plans and locks that Space's partition alone (passage_lexicon_passage_fk). ON DELETE CASCADE: the document's delete takes its passages."
+ },
+ {
+  "table": "written_as_one",
+  "name": "written_as_one_version_fk",
+  "columns": [
+   "project_id",
+   "document_id",
+   "version"
+  ],
+  "ref_table": "documents",
+  "ref_columns": [
+   "project_id",
+   "document_id",
+   "version"
+  ],
+  "on_delete": "cascade",
+  "note": "DEFERRABLE: as passages_version_fk, the forms a document writes as one are of the version a reader sees. ON DELETE CASCADE: the document's delete takes them."
+ },
+ {
+  "table": "memories",
+  "name": "memories_source_fk",
+  "columns": [
+   "project_id",
+   "cluster_id",
+   "owner_kind",
+   "owner_id",
+   "document_id",
+   "document_version",
+   "source_fingerprint",
+   "erasure_mark"
+  ],
+  "ref_table": "documents",
+  "ref_columns": [
+   "project_id",
+   "cluster_id",
+   "owner_kind",
+   "owner_id",
+   "document_id",
+   "version",
+   "source_fingerprint",
+   "records_mark"
+  ],
+  "on_delete": "cascade",
+  "note": "DEFERRABLE, the net of a document's commit: a record of a document is of its Space, its writer, the version a reader sees, the source that version's first stage stored, and that version's stage 3 under the erasure mark the stage named (documents.records_mark), checked at COMMIT, so a record of a replaced version, of another source or of no stage 3 cannot commit, nor one written in a stage 3's transaction whose transition the mark refused (sealedIngestFacts.ts, erasureMarkHeld); a record written later, by a transaction that moves no document, names a stage 3 already committed and is held by no mark: the writer writes none. A record of no document names none, and is not checked. ON DELETE CASCADE: the document's delete takes its records."
+ },
+ {
+  "table": "memories",
+  "name": "memories_type_fk",
+  "columns": [
+   "project_id",
+   "memory_type",
+   "type_version"
+  ],
+  "ref_table": "record_types",
+  "ref_columns": [
+   "project_id",
+   "type_name",
+   "version"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE: a record of the catalog names a version of a type the catalog holds, and a version a record names is not deleted under it -- checked at COMMIT, because a project's row deleted with rows of it left -- the worker's last step, or an operator's delete of the whole -- takes the catalog and the records in one statement, through two cascades whose triggers Postgres fires in the order of their names, which nothing declared holds: checked at the statement's end, the key would fail the deletion whenever the catalog's cascade came first. A record that names no version is not checked: MATCH SIMPLE checks nothing then. NO ACTION: deleting a version a record still names fails at COMMIT."
+ },
+ {
+  "table": "memories",
+  "name": "memories_type_id_fk",
+  "columns": [
+   "project_id",
+   "type_id",
+   "type_version"
+  ],
+  "ref_table": "record_types",
+  "ref_columns": [
+   "project_id",
+   "type_id",
+   "version"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE: a record holds its type's id with its version, the catalog's row it was written under whatever names it later, and that version is not deleted under it -- checked at COMMIT, as memories_type_fk and for its reason: a project's row deleted with rows of it left takes the catalog and the records in one statement, through two cascades whose order nothing declared holds. A record of no document holds no id, and MATCH SIMPLE checks nothing then. NO ACTION: deleting a version a record still holds fails at COMMIT."
+ },
+ {
+  "table": "memories",
+  "name": "memories_tier3_ns_fk",
+  "columns": [
+   "project_id",
+   "tier3_ns"
+  ],
+  "ref_table": "tier3_namespaces",
+  "ref_columns": [
+   "project_id",
+   "ns"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE: a namespace a row names is not retired from under it, checked at COMMIT, because a project's row deleted with rows of it left takes the namespaces and the rows in one statement, through two cascades whose triggers Postgres fires in the order of their names: checked at the statement's end, the key would fail the deletion whenever the namespaces' cascade came first. NO ACTION: retiring a namespace a row still names fails at COMMIT; a stage's retirement deletes only the namespaces no row names (documentStages.ts, retireNamespaces)."
+ },
+ {
+  "table": "passages",
+  "name": "passages_tier3_ns_fk",
+  "columns": [
+   "project_id",
+   "tier3_ns"
+  ],
+  "ref_table": "tier3_namespaces",
+  "ref_columns": [
+   "project_id",
+   "ns"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE, as memories_tier3_ns_fk: the write a passage names, whose dictionary holds its forms, is not retired from under it, checked at COMMIT, because a project's or a Space's row deleted with rows of it left takes the namespaces and the passages in one statement, through cascades whose triggers Postgres fires in an order nothing declared holds (tools/db/deletes.sql). A passage of no write names none, and MATCH SIMPLE checks nothing then. NO ACTION: retiring a namespace a passage still names fails at COMMIT; a retirement deletes only the namespaces no row names."
+ },
+ {
+  "table": "documents",
+  "name": "documents_brief_ns_fk",
+  "columns": [
+   "project_id",
+   "brief_ns"
+  ],
+  "ref_table": "tier3_namespaces",
+  "ref_columns": [
+   "project_id",
+   "ns"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE, as memories_tier3_ns_fk: the derived write a brief names, whose dictionary holds its forms, is not retired from under it, checked at COMMIT, because a project's or a Space's row deleted with rows of it left takes the namespaces and the documents in one statement, through cascades whose triggers Postgres fires in an order nothing declared holds (tools/db/deletes.sql). A document of no brief names none, and MATCH SIMPLE checks nothing then. NO ACTION: retiring a namespace a brief still names fails at COMMIT; a retirement deletes only the namespaces no row names."
+ },
+ {
+  "table": "conversation_messages",
+  "name": "conversation_messages_tier3_ns_fk",
+  "columns": [
+   "project_id",
+   "tier3_ns"
+  ],
+  "ref_table": "tier3_namespaces",
+  "ref_columns": [
+   "project_id",
+   "ns"
+  ],
+  "on_delete": "no action",
+  "note": "DEFERRABLE: a message's write's namespace is not retired from under it, checked at COMMIT, as a memory's: a Space's or a project's cascade takes the namespaces and the messages in one statement, in an order nothing declares. NO ACTION: retiring a namespace a message still names fails at COMMIT."
+ }
+]

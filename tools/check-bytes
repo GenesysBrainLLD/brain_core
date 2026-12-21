@@ -1,0 +1,7 @@
+#!/bin/sh
+# GATE 11 — no raw control byte in a tracked text file, because such a file is
+# invisible to every text scanner. Known cases are declared in tools/bytes/check.ts.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/bytes/check.ts" "$@"

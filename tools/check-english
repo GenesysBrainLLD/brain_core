@@ -1,0 +1,8 @@
+#!/bin/sh
+# GATE 8 — English in code, comments, names and commit messages, in every file, whatever its name and its bytes;
+# one data file skipped by name, two admitted by their path and hash.
+# See tools/english/check.ts for what is detected and why.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/english/check.ts" "$@"

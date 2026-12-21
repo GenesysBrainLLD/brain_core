@@ -1,0 +1,16 @@
+#!/bin/sh
+# Every *.test.ts under the four scanned roots, through Node's own test runner, by tools/tests/run.ts: a shard's
+# files or every one (GENESYSBRAIN_CI_SHARD, unset by default), so many files at once (GENESYSBRAIN_TEST_CONCURRENCY,
+# Node's own default unset), every test under its bound and every file under one, and an account of what ran that
+# has to add up. That module's header says why each.
+# No test framework is installed: Node 24 runs .ts directly and ships `node --test`,
+# so the first commit owes nothing to a dependency for this.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+# The runner's own process under the tests' guard, as tools/ci's gates: no variable that brings a proxy in, NODE_OPTIONS the
+# confinement's preload alone, and a developer's own NODE_OPTIONS given no process, the one that prints the lines among them
+# (tools/tests/confinement.ts).
+confinement=$(unset NODE_OPTIONS; "$DIR/tools/node" "$DIR/tools/tests/confinement.ts" sh)
+eval "$confinement"
+exec "$DIR/tools/node" "$DIR/tools/tests/run.ts"

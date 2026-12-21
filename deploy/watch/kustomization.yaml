@@ -1,0 +1,14 @@
+# The watch, an installation's choice: this component named in its kustomization, and a ConfigMap `watch` of its
+# settings, empty where the bounds are the watch's own. One pod reads every part's health, the certificates' ends, the host's memory, disks and
+# GPU, the copies, and what the worker owes, each round, and says each change on a line; the alerts (deploy/alerts) mail them. Its reads of
+# the runtimes and of the database's volume are sidecars beside the masker and the database. Nothing of it is on a request's path.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - watch.yaml
+  - network.yaml
+patches:
+  - path: masker.yaml
+    target: { group: apps, version: v1, kind: StatefulSet, name: masker }
+  - path: database.yaml
+    target: { group: apps, version: v1, kind: StatefulSet, name: database }

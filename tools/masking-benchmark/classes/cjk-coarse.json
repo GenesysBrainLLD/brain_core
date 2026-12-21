@@ -1,0 +1,1085 @@
+{
+ "class": "cjk-coarse",
+ "row": "In Chinese and Japanese the model can read a whole clause as one name",
+ "cases": [
+  {
+   "id": "cjk-coarse-zh-page",
+   "layout": "plain",
+   "parts": [
+    "\u4f1a\u8bae\u8bb0\u5f55\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u548c",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\u4e8e",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u5317\u4eac"
+    },
+    "\u89c1\u9762\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3"
+    },
+    "\u7684\u7535\u8bdd\u662f ",
+    {
+     "e": "PHONE",
+     "t": "+86 10 1234 5678"
+    },
+    "\u3002",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " \u4e5f\u53c2\u52a0\u4e86\u4f1a\u8bae\uff0c",
+    {
+     "e": "PERSON",
+     "t": "Giulio Castellani"
+    },
+    " \u8d1f\u8d23\u5408\u540c\u3002"
+   ],
+   "note": "a Chinese page whose clause the real model can mask whole as one name: two names, the meeting date (a control), the city"
+  },
+  {
+   "id": "cjk-coarse-ja-page",
+   "layout": "plain",
+   "parts": [
+    "\u8b70\u4e8b\u9332\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u592a\u90ce"
+    },
+    "\u306f",
+    {
+     "e": "LOCATION",
+     "t": "\u6771\u4eac"
+    },
+    "\u3067",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50"
+    },
+    "\u306b\u4f1a\u3044\u307e\u3057\u305f\u3002\u96fb\u8a71\u756a\u53f7\u306f ",
+    {
+     "e": "PHONE",
+     "t": "+81 3 1234 5678"
+    },
+    " \u3067\u3059\u3002",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " \u3082\u51fa\u5e2d\u3057\u3001",
+    {
+     "e": "PERSON",
+     "t": "Serena Bergstr\u00f6m"
+    },
+    " \u304c\u5831\u544a\u3057\u307e\u3057\u305f\u3002"
+   ],
+   "note": "a Japanese page whose clause the real model can mask whole as one name"
+  },
+  {
+   "id": "cjk-coarse-zh-company",
+   "layout": "plain",
+   "parts": [
+    "\u5408\u540c\u7b7e\u7f72\u8bb0\u5f55\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u4ee3\u8868",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u5317\u4eac\u661f\u8fb0\u79d1\u6280\u6709\u9650\u516c\u53f8"
+    },
+    "\u4e8e",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u4e0a\u6d77"
+    },
+    "\u4e0e",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\u7b7e\u7f72\u4e86\u5408\u4f5c\u534f\u8bae\u3002\u5982\u6709\u95ee\u9898\uff0c\u8bf7\u81f4\u7535 ",
+    {
+     "e": "PHONE",
+     "t": "138 0013 8000"
+    },
+    "\u3002"
+   ],
+   "note": "a Chinese sentence with a company: the city at the head of its name is the name's, the meeting's city a place"
+  },
+  {
+   "id": "cjk-coarse-zh-paragraph",
+   "layout": "plain",
+   "parts": [
+    "\u4f1a\u8bae\u7eaa\u8981\n",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\uff0c\u9879\u76ee\u7ec4\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u5e7f\u5dde"
+    },
+    "\u53ec\u5f00\u4e86\u7b2c\u4e09\u6b21\u4f1a\u8bae\u3002\u4f1a\u8bae\u7531",
+    {
+     "e": "PERSON",
+     "t": "\u9648\u660e"
+    },
+    "\u4e3b\u6301\uff0c",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u6df1\u5733\u534e\u5357\u7269\u6d41\u6709\u9650\u516c\u53f8"
+    },
+    "\u7684",
+    {
+     "e": "PERSON",
+     "t": "\u5218\u6d0b"
+    },
+    "\u4ecb\u7ecd\u4e86\u8fd0\u8f93\u65b9\u6848\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\u8d1f\u8d23\u4e0e\u4f9b\u5e94\u5546\u8054\u7cfb\uff0c\u5979\u7684\u7535\u8bdd\u662f ",
+    {
+     "e": "PHONE",
+     "t": "+86 20 8765 4321"
+    },
+    "\u3002\u4e0b\u6b21\u4f1a\u8bae\u5b9a\u4e8e",
+    {
+     "c": "2026\u5e743\u670826\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u6df1\u5733"
+    },
+    "\u4e3e\u884c\u3002"
+   ],
+   "note": "a short Chinese paragraph of minutes: three persons, a company, two cities, a phone, two meeting dates"
+  },
+  {
+   "id": "cjk-coarse-zh-titles",
+   "layout": "plain",
+   "parts": [
+    "\u5907\u5fd8\uff1a",
+    {
+     "e": "PERSON",
+     "t": "\u738b"
+    },
+    "\u5148\u751f\u548c",
+    {
+     "e": "PERSON",
+     "t": "\u674e"
+    },
+    "\u5973\u58eb\u4e8e",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u676d\u5dde"
+    },
+    "\u4f1a\u9762\uff0c\u8ba8\u8bba\u4e86\u79df\u8d41\u5408\u540c\u3002"
+   ],
+   "note": "two surnames with their titles, which stay in clear (the gold set masks a name, not a title)"
+  },
+  {
+   "id": "cjk-coarse-ja-company",
+   "layout": "plain",
+   "parts": [
+    "\u5951\u7d04\u8a18\u9332\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50"
+    },
+    "\u306f",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u682a\u5f0f\u4f1a\u793e\u5c71\u7530\u88fd\u4f5c\u6240"
+    },
+    "\u306e\u4ee3\u8868\u3068\u3057\u3066\u3001",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u306b",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a"
+    },
+    "\u3067\u5951\u7d04\u66f8\u306b\u7f72\u540d\u3057\u307e\u3057\u305f\u3002\u9023\u7d61\u5148\u306f",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "\u3067\u3059\u3002"
+   ],
+   "note": "a Japanese sentence with a company, its kabushiki kaisha part of its name"
+  },
+  {
+   "id": "cjk-coarse-ja-paragraph",
+   "layout": "plain",
+   "parts": [
+    "\u8b70\u4e8b\u9332\n",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u3001",
+    {
+     "e": "LOCATION",
+     "t": "\u540d\u53e4\u5c4b"
+    },
+    "\u306e\u672c\u793e\u3067\u5b9a\u4f8b\u4f1a\u8b70\u304c\u958b\u304b\u308c\u307e\u3057\u305f\u3002\u53f8\u4f1a\u306f",
+    {
+     "e": "PERSON",
+     "t": "\u9234\u6728\u4e00\u90ce"
+    },
+    "\u304c\u52d9\u3081\u3001",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u4e2d\u6751\u5546\u4e8b\u682a\u5f0f\u4f1a\u793e"
+    },
+    "\u306e",
+    {
+     "e": "PERSON",
+     "t": "\u9ad8\u6a4b\u7f8e\u54b2"
+    },
+    "\u304c\u65b0\u88fd\u54c1\u306e\u8ca9\u58f2\u8a08\u753b\u3092\u8aac\u660e\u3057\u307e\u3057\u305f\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u5c71\u672c\u5065\u592a"
+    },
+    "\u306f\u6765\u6708\u304b\u3089",
+    {
+     "e": "LOCATION",
+     "t": "\u6a2a\u6d5c"
+    },
+    "\u652f\u5e97\u306b\u7570\u52d5\u3057\u307e\u3059\u3002\u554f\u3044\u5408\u308f\u305b\u5148\u306f",
+    {
+     "e": "PHONE",
+     "t": "052-123-4567"
+    },
+    "\u3067\u3059\u3002\u6b21\u56de\u306e\u4f1a\u8b70\u306f",
+    {
+     "c": "2026\u5e744\u67089\u65e5"
+    },
+    "\u306e\u4e88\u5b9a\u3067\u3059\u3002"
+   ],
+   "note": "a short Japanese paragraph of minutes: three persons, a company, two cities, a phone, two meeting dates"
+  },
+  {
+   "id": "cjk-coarse-ja-honorifics",
+   "layout": "plain",
+   "parts": [
+    "\u30e1\u30e2\uff1a",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d"
+    },
+    "\u3055\u3093\u306f",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u306b",
+    {
+     "e": "LOCATION",
+     "t": "\u4eac\u90fd"
+    },
+    "\u3067",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4"
+    },
+    "\u69d8\u3068\u6253\u3061\u5408\u308f\u305b\u3092\u3057\u307e\u3057\u305f\u3002"
+   ],
+   "note": "two surnames with their honorifics, which stay in clear"
+  },
+  {
+   "id": "cjk-coarse-en-zh-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Minutes. ",
+    {
+     "e": "PERSON",
+     "t": "Zhang Wei"
+    },
+    " and ",
+    {
+     "e": "PERSON",
+     "t": "Li Na"
+    },
+    " met in ",
+    {
+     "e": "LOCATION",
+     "t": "Beijing"
+    },
+    " on ",
+    {
+     "c": "12 March 2026"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Wang Fang"
+    },
+    "'s phone number is ",
+    {
+     "e": "PHONE",
+     "t": "+86 10 1234 5678"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " also attended the meeting, and ",
+    {
+     "e": "PERSON",
+     "t": "Giulio Castellani"
+    },
+    " is in charge of the contract."
+   ],
+   "note": "comparison: the Chinese page in English"
+  },
+  {
+   "id": "cjk-coarse-de-zh-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Sitzungsprotokoll. ",
+    {
+     "e": "PERSON",
+     "t": "Zhang Wei"
+    },
+    " und ",
+    {
+     "e": "PERSON",
+     "t": "Li Na"
+    },
+    " trafen sich am ",
+    {
+     "c": "12. M\u00e4rz 2026"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Peking"
+    },
+    ". Die Telefonnummer von ",
+    {
+     "e": "PERSON",
+     "t": "Wang Fang"
+    },
+    " ist ",
+    {
+     "e": "PHONE",
+     "t": "+86 10 1234 5678"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " nahm ebenfalls an der Sitzung teil, ",
+    {
+     "e": "PERSON",
+     "t": "Giulio Castellani"
+    },
+    " ist f\u00fcr den Vertrag zust\u00e4ndig."
+   ],
+   "note": "comparison: the Chinese page in German"
+  },
+  {
+   "id": "cjk-coarse-en-ja-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Minutes. ",
+    {
+     "e": "PERSON",
+     "t": "Taro Tanaka"
+    },
+    " met ",
+    {
+     "e": "PERSON",
+     "t": "Hanako Sato"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Tokyo"
+    },
+    ". The phone number is ",
+    {
+     "e": "PHONE",
+     "t": "+81 3 1234 5678"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " also attended, and ",
+    {
+     "e": "PERSON",
+     "t": "Serena Bergstr\u00f6m"
+    },
+    " gave the report."
+   ],
+   "note": "comparison: the Japanese page in English"
+  },
+  {
+   "id": "cjk-coarse-de-ja-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Protokoll. ",
+    {
+     "e": "PERSON",
+     "t": "Taro Tanaka"
+    },
+    " traf ",
+    {
+     "e": "PERSON",
+     "t": "Hanako Sato"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Tokio"
+    },
+    ". Die Telefonnummer ist ",
+    {
+     "e": "PHONE",
+     "t": "+81 3 1234 5678"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Marta Rinaldi"
+    },
+    " war ebenfalls anwesend, und ",
+    {
+     "e": "PERSON",
+     "t": "Serena Bergstr\u00f6m"
+    },
+    " hat berichtet."
+   ],
+   "note": "comparison: the Japanese page in German"
+  },
+  {
+   "id": "cjk-coarse-de-page",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Protokoll der Sitzung in ",
+    {
+     "e": "LOCATION",
+     "t": "Leipzig"
+    },
+    ". Frau ",
+    {
+     "e": "PERSON",
+     "t": "Rinaldi"
+    },
+    " traf Herrn ",
+    {
+     "e": "PERSON",
+     "t": "Castellani"
+    },
+    " bei der ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Nordlicht Energie GmbH"
+    },
+    ". Seine Telefonnummer ist ",
+    {
+     "e": "PHONE",
+     "t": "+49 341 1234567"
+    },
+    "."
+   ],
+   "note": "comparison: a German page, each name, place, company and phone a span of its own on the real model; \"Frau\" and \"Herrn\" titles, in clear"
+  },
+  {
+   "id": "cjk-coarse-en-zh-company-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Contract record. ",
+    {
+     "e": "PERSON",
+     "t": "Zhang Wei"
+    },
+    ", on behalf of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Beijing Xingchen Technology Co., Ltd."
+    },
+    ", signed the cooperation agreement with ",
+    {
+     "e": "PERSON",
+     "t": "Li Na"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Shanghai"
+    },
+    " on ",
+    {
+     "c": "12 March 2026"
+    },
+    ". For questions, call ",
+    {
+     "e": "PHONE",
+     "t": "138 0013 8000"
+    },
+    "."
+   ],
+   "note": "comparison: the Chinese company sentence in English"
+  },
+  {
+   "id": "cjk-coarse-de-zh-company-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Vertragsprotokoll. ",
+    {
+     "e": "PERSON",
+     "t": "Zhang Wei"
+    },
+    " unterzeichnete am ",
+    {
+     "c": "12. M\u00e4rz 2026"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Shanghai"
+    },
+    " im Namen der ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Beijing Xingchen Technology Co., Ltd."
+    },
+    " die Kooperationsvereinbarung mit ",
+    {
+     "e": "PERSON",
+     "t": "Li Na"
+    },
+    ". Bei Fragen: ",
+    {
+     "e": "PHONE",
+     "t": "138 0013 8000"
+    },
+    "."
+   ],
+   "note": "comparison: the Chinese company sentence in German"
+  },
+  {
+   "id": "cjk-coarse-en-ja-company-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Contract record. ",
+    {
+     "e": "PERSON",
+     "t": "Hanako Sato"
+    },
+    " signed the contract in ",
+    {
+     "e": "LOCATION",
+     "t": "Osaka"
+    },
+    " on ",
+    {
+     "c": "12 March 2026"
+    },
+    " as the representative of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Yamada Seisakusho Co., Ltd."
+    },
+    " Contact: ",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "."
+   ],
+   "note": "comparison: the Japanese company sentence in English"
+  },
+  {
+   "id": "cjk-coarse-de-ja-company-comparison",
+   "layout": "plain",
+   "role": "comparison",
+   "parts": [
+    "Vertragsprotokoll. ",
+    {
+     "e": "PERSON",
+     "t": "Hanako Sato"
+    },
+    " unterzeichnete den Vertrag am ",
+    {
+     "c": "12. M\u00e4rz 2026"
+    },
+    " in ",
+    {
+     "e": "LOCATION",
+     "t": "Osaka"
+    },
+    " als Vertreterin der ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Yamada Seisakusho Co., Ltd."
+    },
+    " Kontakt: ",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "."
+   ],
+   "note": "comparison: the Japanese company sentence in German"
+  },
+  {
+   "id": "cjk-coarse-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\uff1a\r\n\u60a8\u597d\uff01",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u5df2\u4e8e",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u5230\u8fbe",
+    {
+     "e": "LOCATION",
+     "t": "\u6210\u90fd"
+    },
+    "\uff0c\u660e\u5929\u4e0a\u5348\u4e0e",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u6210\u90fd\u5929\u5e9c\u8f6f\u4ef6\u6709\u9650\u516c\u53f8"
+    },
+    "\u7684",
+    {
+     "e": "PERSON",
+     "t": "\u738b\u5f3a"
+    },
+    "\u89c1\u9762\u3002\r\n\u5982\u6709\u95ee\u9898\u8bf7\u81f4\u7535 ",
+    {
+     "e": "PHONE",
+     "t": "+86 28 8555 1234"
+    },
+    "\u3002\r\n",
+    {
+     "e": "PERSON",
+     "t": "\u9648\u660e"
+    }
+   ],
+   "note": "a Chinese email with CR LF line ends: the addressee before one, the sender after the last"
+  },
+  {
+   "id": "cjk-coarse-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u306e\u5546\u8ac7\u3067\u3001",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u592a\u90ce",
+     "same": "p1"
+    },
+    "\u306f",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a",
+     "same": "l1"
+    },
+    "\u306e",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u682a\u5f0f\u4f1a\u793e\u5c71\u7530\u88fd\u4f5c\u6240",
+     "same": "o1"
+    },
+    "\u3092\u4ee3\u8868\u3057\u3066",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50",
+     "same": "p2"
+    },
+    "\u3068\u4f1a\u3044\u307e\u3057\u305f\u3002\n\n",
+    {
+     "c": "\u6c0f\u540d"
+    },
+    "\t",
+    {
+     "c": "\u4f1a\u793e"
+    },
+    "\t",
+    {
+     "c": "\u6240\u5728\u5730"
+    },
+    "\t",
+    {
+     "c": "\u96fb\u8a71"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u592a\u90ce",
+     "same": "p1"
+    },
+    "\t",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u682a\u5f0f\u4f1a\u793e\u5c71\u7530\u88fd\u4f5c\u6240",
+     "same": "o1"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a",
+     "same": "l1"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50",
+     "same": "p2"
+    },
+    "\t",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u4e2d\u6751\u5546\u4e8b\u682a\u5f0f\u4f1a\u793e"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "\u540d\u53e4\u5c4b"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "052-123-4567"
+    }
+   ],
+   "note": "a Japanese clause, then a TSV of the same people, a tab beside each value; one key a person, company or city written in both; the header words controls"
+  },
+  {
+   "id": "cjk-coarse-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    "\u62c5\u5f53\uff1a",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u00a0\u592a\u90ce"
+    },
+    "\uff08",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u682a\u5f0f\u4f1a\u793e\u5c71\u7530\u88fd\u4f5c\u6240"
+    },
+    "\uff09\u3001\u96fb\u8a71\u00a0",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "\u3002",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u306b",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a"
+    },
+    "\u3067",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u00a0\u82b1\u5b50"
+    },
+    "\u3068\u9762\u8ac7\u3057\u307e\u3057\u305f\u3002"
+   ],
+   "note": "a no-break space between a family name and a given name, as a web page's markup writes it, and before the phone"
+  },
+  {
+   "id": "cjk-coarse-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    "\u4f1a\u8bae\u8bb0\u5f55\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u200b\u548c\u200b",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\u200b\u4e8e\u200b",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u200b\u5728\u200b",
+    {
+     "e": "LOCATION",
+     "t": "\u5317\u4eac"
+    },
+    "\u200b\u89c1\u9762\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3"
+    },
+    "\u200b\u4e5f\u200b\u53c2\u52a0\u4e86\u200b\u4f1a\u8bae\u3002"
+   ],
+   "note": "the Chinese clause with a zero-width space between its words, as a segmenter for line breaking writes them"
+  },
+  {
+   "id": "cjk-coarse-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3"
+    },
+    "\uff1a\u6211\u7684\u65b0\u53f7\u7801\u662f \u200e",
+    {
+     "e": "PHONE",
+     "t": "+86 138 0013 8000"
+    },
+    "\u200e\uff0c",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u660e\u5929\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u6df1\u5733"
+    },
+    "\u7b49\u4f60\u3002"
+   ],
+   "note": "a chat line whose export put left-to-right marks around the phone, as a messaging app's export does"
+  },
+  {
+   "id": "cjk-coarse-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "\u8b70\u4e8b\u9332\u3002",
+    {
+     "c": "\uff12\uff10\uff12\uff16\u5e74\uff13\u6708\uff11\uff12\u65e5"
+    },
+    "\u3001",
+    {
+     "e": "LOCATION",
+     "t": "\u6771\u4eac"
+    },
+    "\u672c\u793e\u3067",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u592a\u90ce"
+    },
+    "\u3068",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50"
+    },
+    "\u304c\u9762\u8ac7\u3057\u307e\u3057\u305f\u3002\u9023\u7d61\u5148\u306f",
+    {
+     "e": "PHONE",
+     "t": "\uff10\uff13\uff0d\uff11\uff12\uff13\uff14\uff0d\uff15\uff16\uff17\uff18"
+    },
+    "\u3067\u3059\u3002"
+   ],
+   "note": "Japanese written with fullwidth digits, as it often is: the meeting date (a control) and the phone"
+  },
+  {
+   "id": "cjk-coarse-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f"
+    },
+    "\u548c",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c"
+    },
+    "\u4e8e",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u5317\u4eac"
+    },
+    "\u89c1\u9762\u3002",
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3"
+    },
+    "\u4e5f\u53c2\u52a0\u4e86\u4f1a\u8bae\u3002"
+   ],
+   "note": "the Chinese clause first in the text"
+  },
+  {
+   "id": "cjk-coarse-end",
+   "layout": "end",
+   "parts": [
+    "\u304a\u4e16\u8a71\u306b\u306a\u3063\u3066\u304a\u308a\u307e\u3059\u3002",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\u306e\u4f1a\u8b70\u306f",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a"
+    },
+    "\u3067\u884c\u3044\u307e\u3059\u3002\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3044\u305f\u3057\u307e\u3059\u3002\n",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u682a\u5f0f\u4f1a\u793e\u5c71\u7530\u88fd\u4f5c\u6240"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u592a\u90ce"
+    }
+   ],
+   "note": "a Japanese email whose signature ends the text with the sender's name"
+  },
+  {
+   "id": "cjk-coarse-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "\u4f1a\u8bae\u8bb0\u5f55\uff08\u7b2c\u4e00\u9875\uff09\n",
+    {
+     "c": "2026\u5e743\u670812\u65e5"
+    },
+    "\uff0c",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f",
+     "same": "p1"
+    },
+    "\u548c",
+    {
+     "e": "PERSON",
+     "t": "\u674e\u5a1c",
+     "same": "p2"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u5317\u4eac"
+    },
+    "\u89c1\u9762\uff0c\u8ba8\u8bba\u4e86\u4e0e",
+    {
+     "e": "ORGANIZATION",
+     "t": "\u5317\u4eac\u661f\u8fb0\u79d1\u6280\u6709\u9650\u516c\u53f8"
+    },
+    "\u7684\u5408\u4f5c\u3002\u8bb0\u5f55\u4eba\uff1a",
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3",
+     "same": "p3"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "\u738b\u82b3",
+     "same": "p3"
+    },
+    "\u8865\u5145\uff1a\u5408\u540c\u5c06\u4e8e",
+    {
+     "c": "2026\u5e743\u670820\u65e5"
+    },
+    "\u5728",
+    {
+     "e": "LOCATION",
+     "t": "\u4e0a\u6d77"
+    },
+    "\u7b7e\u7f72\uff0c",
+    {
+     "e": "PERSON",
+     "t": "\u5f20\u4f1f",
+     "same": "p1"
+    },
+    "\u8d1f\u8d23\u8054\u7cfb\u3002"
+   ],
+   "note": "a name ends page 1 and starts page 2, a write of its own; one key a person across the pages"
+  },
+  {
+   "id": "cjk-coarse-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Meeting record\n\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. This record covers the quarterly logistics meeting held at the head office. The English summary is provided for colleagues who do not read Japanese; the Japanese minutes below are the official record. The meeting opened with a review of the actions agreed at the previous session. Two members joined by video from the regional offices. The chair welcomed a new member from the procurement team. Most of the actions were complete, and the remaining two were carried forward with new owners.\nThe main item was the plan to consolidate the regional warehouses into a single distribution centre. The project team presented three options, each with its costs, risks and expected savings. The preferred option keeps the current sites open until the new centre is fully staffed. Several members asked how the change would affect delivery times for smaller customers. The team agreed to model the effect on delivery times before the next meeting. The second item concerned the renewal of the transport contracts, which expire at the end of the year.\nProcurement will run a tender, and the evaluation criteria will be shared with the committee in advance. Members stressed that the tender should give weight to reliability as well as to price. The third item was the safety report, which showed fewer incidents than in the same period last year. The committee thanked the warehouse staff for their work on the new loading procedures. Training on the procedures will be extended to the night shift during the coming month. Under other business, the committee discussed the timetable for the annual budget.\nBudget proposals are due at the end of next month, and the finance team will circulate a template. The meeting closed with a reminder that the minutes must be approved at the next session. The Japanese minutes follow.\n\n\u8b70\u4e8b\u9332\uff08\u6b63\u5f0f\u7248\uff09\n\u672c\u65e5\u306e\u7269\u6d41\u4f1a\u8b70\u306f\u672c\u793e\u306e\u4f1a\u8b70\u5ba4\u3067\u958b\u304b\u308c\u3001\u524d\u56de\u306e\u4f1a\u8b70\u3067\u6c7a\u307e\u3063\u305f\u4e8b\u9805\u306e\u9032\u6357\u304c\u78ba\u8a8d\u3055\u308c\u307e\u3057\u305f\u3002\u307b\u3068\u3093\u3069\u306e\u4e8b\u9805\u306f\u5b8c\u4e86\u3057\u3066\u304a\u308a\u3001\u6b8b\u308a\u306e\u4e8c\u4ef6\u306f\u65b0\u3057\u3044\u62c5\u5f53\u8005\u306b\u5f15\u304d\u7d99\u304c\u308c\u307e\u3057\u305f\u3002\u4e3b\u306a\u8b70\u984c\u306f\u5730\u57df\u5009\u5eab\u3092\u4e00\u3064\u306e\u7269\u6d41\u30bb\u30f3\u30bf\u30fc\u306b\u7d71\u5408\u3059\u308b\u8a08\u753b\u3067\u3057\u305f\u3002\u30d7\u30ed\u30b8\u30a7\u30af\u30c8\u30c1\u30fc\u30e0\u306f\u4e09\u3064\u306e\u6848\u3092\u793a\u3057\u3001\u305d\u308c\u305e\u308c\u306e\u8cbb\u7528\u3068\u30ea\u30b9\u30af\u3001\u898b\u8fbc\u307e\u308c\u308b\u52b9\u679c\u3092\u8aac\u660e\u3057\u307e\u3057\u305f\u3002\u7d9a\u3044\u3066\u3001",
+    {
+     "e": "PERSON",
+     "t": "\u7530\u4e2d\u3000\u592a\u90ce"
+    },
+    "\u304c\u914d\u9001\u6642\u9593\u3078\u306e\u5f71\u97ff\u3092\u8aac\u660e\u3057\u3001",
+    {
+     "e": "PERSON",
+     "t": "\u4f50\u85e4\u82b1\u5b50"
+    },
+    "\u304c",
+    {
+     "e": "LOCATION",
+     "t": "\u5927\u962a"
+    },
+    "\u652f\u793e\u306e\u4e88\u7b97\u3092\u5831\u544a\u3057\u307e\u3057\u305f\u3002\u9023\u7d61\u5148\u306f",
+    {
+     "e": "PHONE",
+     "t": "06-1234-5678"
+    },
+    "\u3067\u3059\u3002\u6b21\u56de\u306e\u4f1a\u8b70\u306f",
+    {
+     "c": "2026\u5e744\u67089\u65e5"
+    },
+    "\u306b\u4e88\u5b9a\u3055\u308c\u3066\u3044\u307e\u3059\u3002"
+   ],
+   "note": "a bilingual record of more than 3,000 units, its English summary then its Japanese minutes: the name written with an ideographic space crosses the first cut (that space at unit 3000)"
+  }
+ ]
+}

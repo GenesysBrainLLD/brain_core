@@ -1,0 +1,720 @@
+{
+ "class": "first-form-cells",
+ "row": "A value read across a table's cells comes back in one cell",
+ "cases": [
+  {
+   "id": "first-form-cells-phone-tab",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Country"
+    },
+    "\t",
+    {
+     "c": "Area"
+    },
+    "\t",
+    {
+     "c": "Number"
+    },
+    "\t",
+    {
+     "c": "Line"
+    },
+    "\nSecond\t",
+    {
+     "e": "PHONE",
+     "t": "+44\t20\t7946\t0183",
+     "same": "p1"
+    }
+   ],
+   "note": "the phone across a TSV row's four cells under the sentence's form, one phone across its cells as the gold set reads \"Tel:\", a tab, \"01273\", a tab, \"555\"...; given back with the sentence's spaces, the row's five cells are two"
+  },
+  {
+   "id": "first-form-cells-phone-nbsp",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\nSecond: ",
+    {
+     "e": "PHONE",
+     "t": "+44\u00a020\u00a07946\u00a00183",
+     "same": "p1"
+    }
+   ],
+   "note": "the phone written again with no-break spaces, given back with ASCII ones"
+  },
+  {
+   "id": "first-form-cells-iban-tab",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    "\n\n",
+    {
+     "c": "A"
+    },
+    "\t",
+    {
+     "c": "B"
+    },
+    "\t",
+    {
+     "c": "C"
+    },
+    "\t",
+    {
+     "c": "D"
+    },
+    "\t",
+    {
+     "c": "E"
+    },
+    "\t",
+    {
+     "c": "F"
+    },
+    "\n",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82\tWEST\t1234\t5698\t7654\t32",
+     "same": "i1"
+    }
+   ],
+   "note": "the IBAN across a TSV row's six cells, given back as one"
+  },
+  {
+   "id": "first-form-cells-card-tsv",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "G1"
+    },
+    "\t",
+    {
+     "c": "G2"
+    },
+    "\t",
+    {
+     "c": "G3"
+    },
+    "\t",
+    {
+     "c": "G4"
+    },
+    "\t",
+    {
+     "c": "Note"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ann"
+    },
+    "\t",
+    {
+     "e": "CARD",
+     "t": "4111\t1111\t1111\t1111",
+     "same": "c1"
+    },
+    "\tready"
+   ],
+   "note": "a card across a TSV row's four group cells, given back as one redaction cell, the six fields three"
+  },
+  {
+   "id": "first-form-cells-card-fixed",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Record"
+    },
+    "  ",
+    {
+     "c": "Card"
+    },
+    "                  ",
+    {
+     "c": "Note"
+    },
+    "  \n",
+    {
+     "e": "PERSON",
+     "t": "Ann"
+    },
+    "     ",
+    {
+     "e": "CARD",
+     "t": "4111 1111 1111 1111",
+     "same": "c1"
+    },
+    "   ready "
+   ],
+   "note": "a card in a fixed-width row, whose redaction tag moves the columns after it"
+  },
+  {
+   "id": "first-form-cells-name-across-tab",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Note"
+    },
+    "\n",
+    {
+     "c": "Second"
+    },
+    "\t",
+    {
+     "c": "DOB"
+    },
+    " ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990",
+     "same": "d1"
+    },
+    "\tready"
+   ],
+   "note": "\"Second\", a tab, \"DOB\", which the model may read as one name, given back with the tab moved; neither is a name: both controls"
+  },
+  {
+   "id": "first-form-cells-company-csv-comma",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Company"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\nFirst,\"",
+    {
+     "e": "ORGANIZATION",
+     "t": "Stillwater Group, Inc.",
+     "same": "o1"
+    },
+    "\",draft\nSecond,",
+    {
+     "e": "ORGANIZATION",
+     "t": "Stillwater Group Inc",
+     "same": "o1"
+    },
+    ",ready"
+   ],
+   "note": "the CSV's quoted first form holds a comma; given back in the second row, four fields where it wrote three; the quotes are the CSV's, not the name's"
+  },
+  {
+   "id": "first-form-cells-company-line-break",
+   "layout": "plain",
+   "parts": [
+    "We signed with ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Limited\nLiability Company",
+     "same": "o1"
+    },
+    " today.\n\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Company"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\nSecond, ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden LLC",
+     "same": "o1"
+    },
+    ", ready"
+   ],
+   "note": "the company's name wrapped across a line in the sentence, its first form, gives the row back over two lines"
+  },
+  {
+   "id": "first-form-cells-company-line-break-pipe",
+   "layout": "plain",
+   "parts": [
+    "We signed with ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Limited\nLiability Company",
+     "same": "o1"
+    },
+    " today.\n\n| ",
+    {
+     "c": "Record"
+    },
+    " | ",
+    {
+     "c": "Company"
+    },
+    " | ",
+    {
+     "c": "Note"
+    },
+    " |\n| --- | --- | --- |\n| Second | ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden LLC",
+     "same": "o1"
+    },
+    " | ready |"
+   ],
+   "note": "a pipe table: the same first form breaks a Markdown table's row"
+  },
+  {
+   "id": "first-form-cells-person-comma-row",
+   "layout": "plain",
+   "parts": [
+    "Patient: ",
+    {
+     "e": "PERSON",
+     "t": "Walker, Alice",
+     "same": "w1"
+    },
+    "\n\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\nSecond,",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "w1"
+    },
+    ",ready"
+   ],
+   "note": "\"Walker, Alice\", one person, given back in a CSV row, adds a field"
+  },
+  {
+   "id": "first-form-cells-person-json-line-break",
+   "layout": "plain",
+   "parts": [
+    "Thanks to ",
+    {
+     "e": "PERSON",
+     "t": "Alice\nWalker",
+     "same": "w1"
+    },
+    " for the forms.\n\n{\"",
+    {
+     "c": "record"
+    },
+    "\": \"Second\", \"",
+    {
+     "c": "name"
+    },
+    "\": \"",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "w1"
+    },
+    "\"}"
+   ],
+   "note": "a name read across a line break, given back inside a JSON string, which no JSON reader then parses; the keys controls"
+  },
+  {
+   "id": "first-form-cells-crlf",
+   "layout": "crlf",
+   "parts": [
+    "We signed with ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Limited\r\nLiability Company",
+     "same": "o1"
+    },
+    " today.\r\n\r\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Company"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\r\nSecond, ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden LLC",
+     "same": "o1"
+    },
+    ", ready\r\n"
+   ],
+   "note": "first-form-cells-company-line-break with CR LF: the company's name wrapped across CR LF, the CSV's rows ended by CR LF"
+  },
+  {
+   "id": "first-form-cells-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "w1"
+    },
+    " joined the finance team in March.\n\n",
+    {
+     "c": "First name"
+    },
+    "\t",
+    {
+     "c": "Last name"
+    },
+    "\t",
+    {
+     "c": "Team"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Alice\tWalker",
+     "same": "w1"
+    },
+    "\tfinance"
+   ],
+   "note": "one person's name across a TSV row's first-name and last-name cells, under the sentence's form: given back with its space, the row loses a cell"
+  },
+  {
+   "id": "first-form-cells-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ":\u00a0",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82\u00a0WEST\u00a01234\u00a05698\u00a07654\u00a032",
+     "same": "i1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "IBAN"
+    },
+    "                          ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    "   ready"
+   ],
+   "note": "the IBAN first written with no-break spaces, then in a padded row whose groups a split on spaces reads as cells"
+  },
+  {
+   "id": "first-form-cells-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    "Contact: ",
+    {
+     "e": "PHONE",
+     "t": "+44\u200b20\u200b7946\u200b0183",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "the phone first written with zero-width spaces between its groups, as a web page pasted writes them, then in a padded row"
+  },
+  {
+   "id": "first-form-cells-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    "\u0647\u0627\u062a\u0641 \u0627\u0644\u0645\u0643\u062a\u0628: \u200e",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\u200e\n\n",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\nSecond,",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    ",ready"
+   ],
+   "note": "the phone first in an Arabic sentence with left-to-right marks around it, then in a CSV row: the marks belong to no value"
+  },
+  {
+   "id": "first-form-cells-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "\u96fb\u8a71\uff1a",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Record"
+    },
+    "  ",
+    {
+     "c": "Phone"
+    },
+    "             ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "  ready"
+   ],
+   "note": "the phone first in fullwidth digits, then in a fixed-width row whose columns its first form given back moves"
+  },
+  {
+   "id": "first-form-cells-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Walker, Alice",
+     "same": "w1"
+    },
+    " - chair of the meeting.\n\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    "\nSecond,",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "w1"
+    },
+    ",ready"
+   ],
+   "note": "the first form, \"Walker, Alice\", first in the text"
+  },
+  {
+   "id": "first-form-cells-end",
+   "layout": "end",
+   "parts": [
+    "Patient: ",
+    {
+     "e": "PERSON",
+     "t": "Walker, Alice",
+     "same": "w1"
+    },
+    "\n\n",
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    ",",
+    {
+     "c": "Name"
+    },
+    "\nSecond,ready,",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "w1"
+    }
+   ],
+   "note": "the second writing last in the text, the row's last cell"
+  },
+  {
+   "id": "first-form-cells-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    {
+     "c": "Record"
+    },
+    ",",
+    {
+     "c": "Note"
+    },
+    ",",
+    {
+     "c": "Company"
+    },
+    "\nFirst,draft,\"",
+    {
+     "e": "ORGANIZATION",
+     "t": "Stillwater Group, Inc.",
+     "same": "o1"
+    },
+    "\"\nSecond,ready,",
+    {
+     "e": "ORGANIZATION",
+     "t": "Stillwater Group Inc",
+     "same": "o1"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "ORGANIZATION",
+     "t": "Stillwater Group Inc",
+     "same": "o1"
+    },
+    " confirmed both orders."
+   ],
+   "note": "first-form-cells-company-csv-comma's rows with the company last: its second writing ends page 1; page 2, a write of its own, starts with it"
+  },
+  {
+   "id": "first-form-cells-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Dear customer,\n\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Thank you for contacting the customer support team about the changes to your account. We have reviewed the documents you sent and compared them with the details we already hold. Before we can update anything, we need to confirm that the request really comes from you. For your security, we never ask for your full password or for the security code of your card by email. The verification usually takes two working days, although it can take longer during busy periods. While the check is in progress, your account remains open and your regular payments continue as normal.\nIf any payment fails during this time, we will write to you and try to collect it again a few days later. You can follow the progress of your request in the secure messages area of the online service. Please keep the reference from our first reply, as it helps the team find your case quickly. Some of the scanned pages were difficult to read, so we have asked a colleague to look at them again. If the scans cannot be read, we may ask you to send clearer copies or to visit a branch in person. We understand that this can be frustrating, and we are sorry for the time the process is taking.\nOnce the details are confirmed, the new information will appear on your next statement. Statements are produced at the end of each monthly cycle and can be downloaded as a file. If you would prefer paper statements, you can change that setting at any time in your profile. Please check each statement carefully and tell us about any transaction you do not recognise. We aim to resolve most disputes within a few weeks, and we will keep you informed throughout. You can remove any device you no longer use from the security settings page.\nWe will never move money between your accounts without an instruction from you. If you receive a call that claims to come from us and asks you to move money, please hang up. Thank you for your patience while we complete the checks. For anything about the account, call us on ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    ".\n\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Country"
+    },
+    "\t",
+    {
+     "c": "Area"
+    },
+    "\t",
+    {
+     "c": "Number"
+    },
+    "\t",
+    {
+     "c": "Line"
+    },
+    "\nSecond\t",
+    {
+     "e": "PHONE",
+     "t": "+44\t20\t7946\t0183",
+     "same": "p1"
+    }
+   ],
+   "note": "a letter of more than 3,000 units: the phone's first form crosses the first cut (the space after \"20\" at unit 3000), then first-form-cells-phone-tab's row"
+  }
+ ]
+}

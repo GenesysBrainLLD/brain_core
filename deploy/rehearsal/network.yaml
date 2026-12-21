@@ -1,0 +1,33 @@
+# Who reaches the counter and what it reaches, beside the base's own rules (deploy/kubernetes/network.yaml), which deny what none names:
+# its relay from the core's two processes and the masker, its control from no pod; and, as theirs, 443 outside the cluster, where the
+# provider is. An installation that narrows the way out of `core-out` narrows this one as much, in its overlay.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rehearsal-counter
+  namespace: genesysbrain
+  labels: { genesysbrain/rehearsal: "true" }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: rehearsal-counter }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from: [{ podSelector: { matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [core-api, core-worker, masker] }] } }]
+      ports: [{ port: 8443 }]
+  egress:
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: to-rehearsal-counter
+  namespace: genesysbrain
+  labels: { genesysbrain/rehearsal: "true" }
+spec:
+  podSelector:
+    matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [core-api, core-worker, masker] }]
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: rehearsal-counter } } }]
+      ports: [{ port: 8443 }]

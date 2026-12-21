@@ -1,0 +1,74 @@
+# The database's archive and its sidecar, as a JSON patch: its log archived by the copies' command (tools/copies/main.ts) at each file
+# Postgres fills and at least every 240 s -- five minutes less one for the file's sending, a prudent default an installation
+# may change --, so that while the place answers a commit leaves the machine within the five minutes, which the sidecar measures and the
+# watch holds; the copies' files copied for its user (999, the image's) alone by a step of the pod's start, as the password is; and the
+# sidecar, a whole copy a day by pg_basebackup on the pod's loopback at Postgres's port, 5432, its status on port 9187 for the
+# watch -- a port of our own, which the watch's manifests name too --, the database's volume read-only for its fill, and its state folder,
+# its own alone, in memory, 1 MiB -- a prudent bound of our own far past its three files' size, fixed in the manifest --: the folder
+# command's outcome, the prune's and the measure's anchor, kept across its restarts.
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: archive_mode=on }
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: "archive_command=node /opt/genesysbrain/tools/copies/main.ts archive %p %f" }
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: -c }
+- { op: add, path: /spec/template/spec/containers/0/args/-, value: archive_timeout=240 }
+- op: add
+  path: /spec/template/spec/containers/0/envFrom
+  value: [{ configMapRef: { name: copies } }]
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts/-
+  value: { name: copies-own, mountPath: /run/copies/own, readOnly: true }
+- op: add
+  path: /spec/template/spec/initContainers/-
+  value:
+    name: copies-own
+    image: genesysbrain/database
+    command: ["gb-own", "999", "/run/copies/given", "/run/copies/own", "recipient", "credentials?", "ca?"]
+    securityContext:
+      runAsUser: 0
+      runAsNonRoot: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+    volumeMounts:
+      - { name: copies-given, mountPath: /run/copies/given, readOnly: true }
+      - { name: copies-own, mountPath: /run/copies/own }
+- op: add
+  path: /spec/template/spec/containers/-
+  value:
+    name: copies
+    image: genesysbrain/database
+    command: ["node", "/opt/genesysbrain/tools/copies/main.ts", "run"]
+    envFrom: [{ configMapRef: { name: copies } }]
+    env:
+      - { name: PGHOST, value: 127.0.0.1 }
+      - { name: PGPORT, value: "5432" }
+      - { name: PGUSER, value: postgres }
+      - { name: TZ, value: UTC }
+      - { name: GENESYSBRAIN_COPIES_STATUS_PORT, value: "9187" }
+      - { name: GENESYSBRAIN_COPIES_DATA_FOLDER, value: /var/lib/postgresql/data }
+      - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+      - { name: GENESYSBRAIN_COPIES_STATE_FOLDER, value: /run/copies/state }
+    ports: [{ name: copies, containerPort: 9187 }]
+    securityContext:
+      runAsUser: 999
+      runAsGroup: 999
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    volumeMounts:
+      - { name: copies-own, mountPath: /run/copies/own, readOnly: true }
+      - { name: data, mountPath: /var/lib/postgresql/data, readOnly: true }
+      - { name: copies-state, mountPath: /run/copies/state }
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: copies-given, secret: { secretName: copies, defaultMode: 0400 } }
+# The copies' files for its user -- the recipient, the place's credentials, a store's authority --, in memory, 1 MiB: a prudent bound of
+# our own far past their size, fixed in the manifest, as the state folder's.
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: copies-own, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+- op: add
+  path: /spec/template/spec/volumes/-
+  value: { name: copies-state, emptyDir: { medium: Memory, sizeLimit: 1Mi } }

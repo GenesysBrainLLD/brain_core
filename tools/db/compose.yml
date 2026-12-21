@@ -1,0 +1,65 @@
+# The database this repository is developed and verified against: Postgres with pgvector, pinned to an exact image by its tag and its
+# digest (pgvector/pgvector:0.8.7-pg17: Postgres 17.11, pgvector 0.8.7, LANG=en_US.utf8), started empty by ./tools/db-up and dropped
+# whole, its roles with it, by ./tools/db-down. The digest, since a tag can be moved, and a run on a version that moves under it cannot
+# tell a regression from an upgrade; empty, since a DDL run over its own install proves IF NOT EXISTS, not an install, and a role, which
+# grants.sql creates with no IF NOT EXISTS, outlives a dropped database.
+
+name: genesysbrain-db
+
+services:
+  postgres:
+    # The pinned image (postgres.Dockerfile names it), with pg_textsearch built into it from its pinned archive (textsearch.sh).
+    build:
+      context: ../..
+      dockerfile: tools/db/postgres.Dockerfile
+    image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.5.1
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      # Encoding and collation are part of the schema's behaviour, not of the host: a
+      # CHECK that uses a POSIX character class answers differently under a different
+      # ctype. Stated here so two machines cannot disagree silently.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=en_US.utf8
+    ports:
+      # Not 5432. A developer with a system Postgres must not have to stop it, and a
+      # tool must not be able to reach the wrong server by accident. On the loopback
+      # alone: its password is the image's, and no other machine is to reach it.
+      - '127.0.0.1:54329:5432'
+    command:
+      - postgres
+      # pg_textsearch's library, which ddl.sql's CREATE EXTENSION refuses to load unless the server preloads it.
+      - '-c'
+      - 'shared_preload_libraries=pg_textsearch'
+      # The pgvector search knobs, set explicitly: without iterative scans an HNSW search under a selective filter returns a short answer.
+      # Cluster-wide defaults, which services/core/db/ddl.sql's setting on its own database overrides (command line < ALTER DATABASE <
+      # ALTER ROLE < SET). ef_search is its default, stated so that a change is a diff; max_scan_tuples and scan_mem_multiplier bound an
+      # iterative scan, in tuples and in memory, so that relaxed_order does not degrade into a sequential scan under a selective filter.
+      - '-c'
+      - 'hnsw.iterative_scan=relaxed_order'
+      - '-c'
+      - 'hnsw.ef_search=40'
+      - '-c'
+      - 'hnsw.max_scan_tuples=20000'
+      - '-c'
+      - 'hnsw.scan_mem_multiplier=1'
+      # Index builds are the slow part of a recall measurement, and the default 64 MB
+      # makes an HNSW build spill. Raised here so a build time is a property of the
+      # parameters being measured rather than of the container.
+      - '-c'
+      - 'maintenance_work_mem=512MB'
+      # Say what happened. A schema this size is installed by one psql run, and a run
+      # that failed silently is the thing this whole exercise exists to prevent.
+      - '-c'
+      - 'log_min_messages=warning'
+      - '-c'
+      - 'log_min_error_statement=error'
+    healthcheck:
+      # --quiet so a slow start does not fill the log with retries, and the dbname is
+      # given because pg_isready defaults to the current OS user's name inside the
+      # container, which is not a database here.
+      test: ['CMD-SHELL', 'pg_isready --quiet --username=postgres --dbname=postgres']
+      interval: 1s
+      timeout: 3s
+      retries: 30
+      start_period: 5s

@@ -1,0 +1,212 @@
+[
+  {
+    "typeName": "organization_fact",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/Organization",
+    "description": "A fact stated about an organisation: one of its attributes and the value stated for it, one value at a time (founding, location, mission, size, ownership, membership of another body, status, activity, an amount in force until changed). Not a role someone holds in it, which is a person_role; not a sum for a period, which is a financial_item; not a figure, which is a measurement.",
+    "fields": [
+      {"name": "organization", "type": "entity", "description": "the organisation", "required": false},
+      {"name": "attribute", "type": "string", "description": "what is stated about it", "required": false},
+      {"name": "value", "type": "string", "description": "the stated value", "required": false},
+      {"name": "as_of", "type": "date", "description": "when it holds", "required": false}
+    ],
+    "unitKey": ["organization", "attribute"],
+    "personalValues": [],
+    "period": {"at": "as_of"},
+    "succession": "state",
+    "subject": [["organization"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "person_role",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/OrganizationRole",
+    "description": "Someone holding a role in or for an organisation or another person: an office, a job, a membership, an authorship, a responsibility, one record a holder. Not a fact about the organisation itself, which is an organization_fact.",
+    "fields": [
+      {"name": "holder", "type": "entity", "description": "who holds the role", "required": false},
+      {"name": "role", "type": "string", "description": "the role or title", "required": false},
+      {"name": "organization", "type": "entity", "description": "where or for whom", "required": false},
+      {"name": "start_date", "type": "date", "description": "since when", "required": false},
+      {"name": "end_date", "type": "date", "description": "until when", "required": false}
+    ],
+    "unitKey": ["holder", "role", "organization"],
+    "personalValues": [],
+    "period": {"from": "start_date", "to": "end_date", "roles": ["holder", "organization"]},
+    "succession": "state",
+    "subject": [["holder"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "event",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/Event",
+    "description": "Something that happened or is scheduled, each its own occurrence: a meeting, a decision, a release, an incident, a programme session. Not a deadline, which is a requirement's; not a payment, which is an agreement.",
+    "fields": [
+      {"name": "name", "type": "string", "description": "what happens", "required": false},
+      {"name": "date", "type": "date", "description": "when", "required": false},
+      {"name": "end_date", "type": "date", "description": "until when", "required": false},
+      {"name": "location", "type": "entity", "description": "where", "required": false},
+      {"name": "participants", "type": "list", "description": "who takes part, tags as written", "required": false},
+      {"name": "outcome", "type": "string", "description": "what came of it", "required": false}
+    ],
+    "unitKey": ["name", "date", "location", "participants"],
+    "personalValues": [],
+    "period": {"from": "date", "to": "end_date"},
+    "succession": "each",
+    "subject": [["name"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "measurement",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/QuantitativeValue",
+    "description": "A number stated for something that is not a sum of money: a figure, a statistic, a measured property, a count, a rate, with its unit and period. Not a sum of money, which is a financial_item.",
+    "fields": [
+      {"name": "subject", "type": "string", "description": "what is measured, tags as written", "required": false},
+      {"name": "metric", "type": "string", "description": "which quantity", "required": false},
+      {"name": "value", "type": "number", "description": "the number as written", "required": false},
+      {"name": "unit", "type": "string", "description": "its unit", "required": false},
+      {"name": "period", "type": "string", "description": "the period or date it refers to", "required": false}
+    ],
+    "unitKey": ["subject", "metric", "unit", "period"],
+    "personalValues": [{"field": "value", "person": "subject"}],
+    "period": {"within": "period"},
+    "succession": "state",
+    "subject": [["subject"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "financial_item",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/MonetaryAmount",
+    "description": "A sum of money stated for a party and a period: revenue, a cost, a budget, a fee, a grant's yearly amount, a statement line. Not a single payment, which is an agreement; not an amount in force until changed, which is an organization_fact's attribute; not a product's price, which is the product's.",
+    "fields": [
+      {"name": "item", "type": "string", "description": "what the money is for", "required": false},
+      {"name": "amount", "type": "amount", "description": "the amount, tag or number as written", "required": false},
+      {"name": "currency", "type": "string", "description": "the currency", "required": false},
+      {"name": "period", "type": "string", "description": "the period or date", "required": false},
+      {"name": "party", "type": "entity", "description": "who pays, receives or reports it", "required": false}
+    ],
+    "unitKey": ["party", "item", "currency", "period"],
+    "personalValues": [{"field": "amount", "person": "party"}],
+    "period": {"within": "period"},
+    "succession": "state",
+    "subject": [["party"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "product",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/Product",
+    "description": "A product, part, material, service or offer: its identifiers, maker, characteristics and price. It is known by its identifier, or by its maker and its name together: one stated with neither is a unit of its own.",
+    "fields": [
+      {"name": "name", "type": "string", "description": "the product", "required": false},
+      {"name": "identifier", "type": "identifier", "description": "code, model, SKU or part number", "required": false},
+      {"name": "manufacturer", "type": "entity", "description": "who makes or sells it", "required": false},
+      {"name": "specifications", "type": "list", "description": "its stated characteristics", "required": false},
+      {"name": "price", "type": "amount", "description": "its price", "required": false}
+    ],
+    "unitKey": ["manufacturer", "identifier", "name"],
+    "personalValues": [],
+    "period": null,
+    "succession": "state",
+    "subject": [["identifier"], ["manufacturer", "name"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "requirement",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/Legislation",
+    "description": "A rule, obligation, condition, eligibility criterion, coverage term or instruction: who must, may or may not do what, under which condition, by when, its deadline a value of it. Not something that happened, which is an event.",
+    "fields": [
+      {"name": "party", "type": "string", "description": "who it applies to", "required": false},
+      {"name": "requirement", "type": "string", "description": "what is required, allowed or excluded", "required": false},
+      {"name": "condition", "type": "string", "description": "under which condition", "required": false},
+      {"name": "deadline", "type": "date", "description": "by when", "required": false},
+      {"name": "reference", "type": "identifier", "description": "the clause or section", "required": false}
+    ],
+    "unitKey": ["party", "requirement"],
+    "personalValues": [],
+    "period": {"by": "deadline"},
+    "succession": "state",
+    "subject": [["party"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "agreement",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/TradeAction",
+    "description": "An agreement, contract, order, sale, grant, payment or other transaction between parties, each its own occurrence, with its object, terms and value, and its own number where it states one. Not a sum for a period, which is a financial_item.",
+    "fields": [
+      {"name": "parties", "type": "list", "description": "who agrees, tags as written", "required": false},
+      {"name": "object", "type": "string", "description": "what is agreed or exchanged", "required": false},
+      {"name": "terms", "type": "string", "description": "its main terms", "required": false},
+      {"name": "amount", "type": "amount", "description": "its value", "required": false},
+      {"name": "date", "type": "date", "description": "when", "required": false},
+      {"name": "reference", "type": "identifier", "description": "its own number or code, never one it cites", "required": false}
+    ],
+    "unitKey": ["parties", "object", "date"],
+    "personalValues": [{"field": "amount", "person": "parties"}],
+    "period": {"at": "date"},
+    "succession": "each",
+    "subject": [["parties"]],
+    "reference": "reference",
+    "commonOrder": false
+  },
+  {
+    "typeName": "contact_point",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/ContactPoint",
+    "description": "How to reach an organisation or a person for a purpose: e-mail, phone, address, web site, hours. Not a role someone holds, which is a person_role.",
+    "fields": [
+      {"name": "entity", "type": "entity", "description": "whose contact", "required": false},
+      {"name": "purpose", "type": "string", "description": "for what", "required": false},
+      {"name": "email", "type": "entity", "description": "the e-mail tag", "required": false},
+      {"name": "phone", "type": "entity", "description": "the phone tag", "required": false},
+      {"name": "address", "type": "string", "description": "the address, tags as written", "required": false}
+    ],
+    "unitKey": ["entity", "purpose"],
+    "personalValues": [{"field": "address", "person": "entity"}],
+    "period": null,
+    "succession": "state",
+    "subject": [["entity"]],
+    "reference": null,
+    "commonOrder": false
+  },
+  {
+    "typeName": "finding",
+    "version": 1,
+    "origin": "standard",
+    "standard": "schema.org/Claim",
+    "description": "A conclusion, result, recommendation or claim made about a topic, with how it was reached and who makes it, each record standing alone.",
+    "fields": [
+      {"name": "topic", "type": "string", "description": "what it is about", "required": false},
+      {"name": "finding", "type": "string", "description": "what is concluded or claimed", "required": false},
+      {"name": "method", "type": "string", "description": "how it was reached", "required": false},
+      {"name": "claimed_by", "type": "string", "description": "who claims it", "required": false}
+    ],
+    "unitKey": [],
+    "personalValues": [],
+    "period": null,
+    "succession": "each",
+    "subject": [],
+    "reference": null,
+    "commonOrder": false
+  }
+]

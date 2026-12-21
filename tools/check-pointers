@@ -1,0 +1,7 @@
+#!/bin/sh
+# GATE 10 — the relative links and anchors of the repository's Markdown resolve, and so do the paths it names starting at
+# one of the roots (tools/ci, not ./tools/ci) and the root files of the gate's list, as tools/pointers/check.ts reads them.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/pointers/check.ts" "$@"

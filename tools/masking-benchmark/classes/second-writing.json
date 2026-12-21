@@ -1,0 +1,663 @@
+{
+ "class": "second-writing",
+ "row": "One identity written two ways is shown in clear one way",
+ "cases": [
+  {
+   "id": "second-writing-fw-phone",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    }
+   ],
+   "note": "a phone again in fullwidth digits, its line 47 UTF-8 bytes and 35 display columns; one identity, one key"
+  },
+  {
+   "id": "second-writing-fw-phone-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "                           ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "  ready"
+   ],
+   "note": "the fullwidth writing inside a display-padded row, whose next cell moves 12 columns when the first form comes back; the header words controls"
+  },
+  {
+   "id": "second-writing-ar-iban",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB\u0668\u0662 WEST \u0661\u0662\u0663\u0664 \u0665\u0666\u0669\u0668 \u0667\u0666\u0665\u0664 \u0663\u0662",
+     "same": "i1"
+    }
+   ],
+   "note": "an IBAN again in Arabic-Indic digits, 49 bytes given back as 33"
+  },
+  {
+   "id": "second-writing-ar-iban-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB\u0668\u0662 WEST \u0661\u0662\u0663\u0664 \u0665\u0666\u0669\u0668 \u0667\u0666\u0665\u0664 \u0663\u0662",
+     "same": "i1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "IBAN"
+    },
+    "                          ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    "   ready"
+   ],
+   "note": "the IBAN first in Arabic-Indic digits, then in an ASCII padded row"
+  },
+  {
+   "id": "second-writing-ar-phone-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664 \u0662\u0660 \u0667\u0669\u0664\u0666 \u0660\u0661\u0668\u0663",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "a phone first written in Arabic-Indic digits, then in an ASCII plain-text row, where its first form given back shows its groups in another order"
+  },
+  {
+   "id": "second-writing-nko-phone-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u07c4\u07c4 \u07c2\u07c0 \u07c7\u07c9\u07c4\u07c6 \u07c0\u07c1\u07c8\u07c3",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "a phone first written in N'Ko digits, then in an ASCII plain-text row, where its first form given back shows its groups in another order"
+  },
+  {
+   "id": "second-writing-fa-phone-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u06f4\u06f4 \u06f2\u06f0 \u06f7\u06f9\u06f4\u06f6 \u06f0\u06f1\u06f8\u06f3",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "a phone first written in Extended Arabic-Indic (Persian) digits, then in an ASCII plain-text row, where its first form given back shows its groups in another order"
+  },
+  {
+   "id": "second-writing-ar-two-phones-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Home"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664 \u0662\u0660 \u0667\u0669\u0664\u0666 \u0660\u0661\u0668\u0663",
+     "same": "p1"
+    },
+    "; work: ",
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664 \u0662\u0660 \u0667\u0669\u0664\u0666 \u0660\u0669\u0669\u0669",
+     "same": "p2"
+    },
+    ".\n\n",
+    {
+     "c": "Record"
+    },
+    "    ",
+    {
+     "c": "Home"
+    },
+    "                ",
+    {
+     "c": "Work"
+    },
+    "                ",
+    {
+     "c": "Note"
+    },
+    "\nSecond    ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0999",
+     "same": "p2"
+    },
+    "    ready"
+   ],
+   "note": "two phones first written in Arabic-Indic digits, then in one ASCII row, whose cells their first forms cross; one key each"
+  },
+  {
+   "id": "second-writing-nko-two-phones-row",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Home"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u07c4\u07c4 \u07c2\u07c0 \u07c7\u07c9\u07c4\u07c6 \u07c0\u07c1\u07c8\u07c3",
+     "same": "p1"
+    },
+    "; work: ",
+    {
+     "e": "PHONE",
+     "t": "+\u07c4\u07c4 \u07c2\u07c0 \u07c7\u07c9\u07c4\u07c6 \u07c0\u07c9\u07c9\u07c9",
+     "same": "p2"
+    },
+    ".\n\n",
+    {
+     "c": "Record"
+    },
+    "    ",
+    {
+     "c": "Home"
+    },
+    "                ",
+    {
+     "c": "Work"
+    },
+    "                ",
+    {
+     "c": "Note"
+    },
+    "\nSecond    ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0999",
+     "same": "p2"
+    },
+    "    ready"
+   ],
+   "note": "two phones first written in N'Ko digits, then in one ASCII row, whose cells their first forms cross; one key each"
+  },
+  {
+   "id": "second-writing-account-mixed-scripts",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Account number"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "48271639",
+     "same": "n1"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "\uff148\u06627\u09676\uff139",
+     "same": "n1"
+    }
+   ],
+   "note": "an account number again in four scripts of its digits at once; one identity"
+  },
+  {
+   "id": "second-writing-php-serialized",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\nSession dump: a:1:{s:5:\"phone\";s:40:\"",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "\";}"
+   ],
+   "note": "a length counted in bytes, PHP's serialize: the fullwidth writing is 40 UTF-8 bytes, as its prefix says; given back as its 16-byte first form, the string no longer reads"
+  },
+  {
+   "id": "second-writing-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\r\n\r\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "                           ",
+    {
+     "c": "Note"
+    },
+    "\r\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "  ready\r\n"
+   ],
+   "note": "the padded row of second-writing-fw-phone-row with CR LF line ends"
+  },
+  {
+   "id": "second-writing-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "Note"
+    },
+    "\nSecond\t",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "\tready"
+   ],
+   "note": "the fullwidth writing in a TSV row, a tab on each side of it"
+  },
+  {
+   "id": "second-writing-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB\u0668\u0662\u00a0WEST\u00a0\u0661\u0662\u0663\u0664\u00a0\u0665\u0666\u0669\u0668\u00a0\u0667\u0666\u0665\u0664\u00a0\u0663\u0662",
+     "same": "i1"
+    }
+   ],
+   "note": "the Arabic-Indic writing with a no-break space between its groups, as an Arabic word processor keeps them together"
+  },
+  {
+   "id": "second-writing-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664\u200b\u0662\u0660\u200b\u0667\u0669\u0664\u0666\u200b\u0660\u0661\u0668\u0663",
+     "same": "p1"
+    }
+   ],
+   "note": "the Arabic-Indic writing with a zero-width space between its groups, as a web page pasted writes them"
+  },
+  {
+   "id": "second-writing-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    "\u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062a\u0641: \u200e",
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664 \u0662\u0660 \u0667\u0669\u0664\u0666 \u0660\u0661\u0668\u0663",
+     "same": "p1"
+    },
+    "\u200e\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "the phone first in an Arabic sentence in Arabic-Indic digits, left-to-right marks around it, then in the ASCII row of second-writing-ar-phone-row"
+  },
+  {
+   "id": "second-writing-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "parts": [
+    "\u96fb\u8a71\uff1a",
+    {
+     "e": "PHONE",
+     "t": "\uff0b\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    "    ",
+    {
+     "c": "Phone"
+    },
+    "               ",
+    {
+     "c": "Note"
+    },
+    "\nSecond  ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "    ready"
+   ],
+   "note": "the phone first in fullwidth forms, its plus too, as a Japanese input writes it, then in an ASCII padded row that its first form given back widens"
+  },
+  {
+   "id": "second-writing-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    " is the number on file; the Japanese form gives ",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    "."
+   ],
+   "note": "the ASCII writing first in the text"
+  },
+  {
+   "id": "second-writing-end",
+   "layout": "end",
+   "parts": [
+    "IBAN on the contract: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    ". As typed in the Arabic form: ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB\u0668\u0662 WEST \u0661\u0662\u0663\u0664 \u0665\u0666\u0669\u0668 \u0667\u0666\u0665\u0664 \u0663\u0662",
+     "same": "i1"
+    }
+   ],
+   "note": "the Arabic-Indic writing last in the text"
+  },
+  {
+   "id": "second-writing-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0183",
+     "same": "p1"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+\uff14\uff14 \uff12\uff10 \uff17\uff19\uff14\uff16 \uff10\uff11\uff18\uff13",
+     "same": "p1"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PHONE",
+     "t": "+\u0664\u0664 \u0662\u0660 \u0667\u0669\u0664\u0666 \u0660\u0661\u0668\u0663",
+     "same": "p1"
+    },
+    " is the number the courier called."
+   ],
+   "note": "the fullwidth writing ends page 1, after the ASCII one; page 2, a write of its own, starts with the Arabic-Indic writing of the same identity"
+  },
+  {
+   "id": "second-writing-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Dear customer,\n\nThe IBAN on your account is ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82 WEST 1234 5698 7654 32",
+     "same": "i1"
+    },
+    ".\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Thank you for contacting the customer support team about the changes to your account. We have reviewed the documents you sent and compared them with the details we already hold. Before we can update anything, we need to confirm that the request really comes from you. For your security, we never ask for your full password or for the security code of your card by email. The verification usually takes two working days, although it can take longer during busy periods. While the check is in progress, your account remains open and your regular payments continue as normal.\nIf any payment fails during this time, we will write to you and try to collect it again a few days later. You can follow the progress of your request in the secure messages area of the online service. Please keep the reference from our first reply, as it helps the team find your case quickly. If the scans cannot be read, we may ask you to send clearer copies or to visit a branch in person. We understand that this can be frustrating, and we are sorry for the time the process is taking. Once the details are confirmed, the new information will appear on your next statement.\nStatements are produced at the end of each monthly cycle and can be downloaded as a file. If you would prefer paper statements, you can change that setting at any time in your profile. Please check each statement carefully and tell us about any transaction you do not recognise. Disputed transactions are investigated by a separate team, who may contact you for more information. We aim to resolve most disputes within a few weeks, and we will keep you informed throughout. In the meantime, it is a good idea to review the devices and apps that have access to your account.\nYou can remove any device you no longer use from the security settings page. We will never move money between your accounts without an instruction from you. The form you sent writes it as ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB\u0668\u0662 WEST \u0661\u0662\u0663\u0664 \u0665\u0666\u0669\u0668 \u0667\u0666\u0665\u0664 \u0663\u0662",
+     "same": "i1"
+    },
+    "; we have recorded the same account.\n\nKind regards,\nCustomer support"
+   ],
+   "note": "a letter of more than 3,000 units: the Arabic-Indic writing crosses the first cut (the space after its third group at unit 3000), the ASCII one in the first lines"
+  }
+ ]
+}

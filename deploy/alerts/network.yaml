@@ -1,0 +1,14 @@
+# The watch's way out to a mail server: the submission port, 587 (RFC 6409), and SMTP over TLS, 465 (RFC 8314), outside the cluster, and
+# nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watch-mail-out
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: watch }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 587 }, { port: 465 }]

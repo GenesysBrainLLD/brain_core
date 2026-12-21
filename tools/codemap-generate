@@ -1,0 +1,9 @@
+#!/bin/sh
+# Regenerate index/ from this repository's AST. Deterministic: same tree, same bytes.
+# CI runs `codemap drift`, which does this into a temp directory and fails on a diff.
+# The index holds the whole tree in its heap, past the 2 GB Node gives a process on a machine under 15 GB as the CI's
+# runner is: it is given the 3 GB the tests' processes are given (tools/tests/run.ts, HEAP_ARGUMENT).
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" --max-old-space-size=3072 "$DIR/tools/indexer/generate.ts" "$@"

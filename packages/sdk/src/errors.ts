@@ -1,0 +1,140 @@
+// A refusal as the SDK hands it to its caller: one class, its problem's code, status, action and whether a retry may answer, read off the
+// answer (application/problem+json); or a refusal of the client's own, made before any request or after the answer, with an action from the
+// same table. Its next step is its code's, by the clients' tables (generated.ts), never its operation's. A document stopped partway carries
+// where it stopped (`document`), what its resumption gives back, so that no page the core admitted is sent again. A REFUSAL HOLDS NO SECRET
+// THE PROCESS KNOWS: every text it is made with -- its code, title, detail, the core's request id, every string of its problem and of its
+// document's stop, a member's name among them -- is redacted of each value a Secret wrapped (secret.ts) before the Error is made, so that its
+// message, its stack and every form it prints in hold none. The peer's text is otherwise kept whole here, for a program: the CLI and the MCP
+// server bound it and write its control characters as escapes where they print it (apps/cli/src/output.ts).
+
+import type { Source, Speaker } from '../../masker-wire/src/index.ts';
+import { CLIENT_PROBLEMS, PROBLEMS, type ClientProblemCode, type ProblemCode } from './generated.ts';
+import { redact, redactJson } from './secret.ts';
+
+/** The actions a problem names (packages/surface/src/schemas/common.ts, ACTIONS), the client's own refusals among them. */
+export type ProblemAction =
+    | 'fix_request' | 'retry' | 'use_new_idempotency_key' | 'reauthenticate' | 'sign_request' | 'use_edge' | 'seal_request' | 'reseal'
+    | 'refresh_certificates' | 'restart_login' | 'ask_admin' | 'use_admin_session' | 'use_data_session' | 'close_version' | 'use_new_memory_id' | 'list_spaces' | 'ask_rows' | 'none';
+
+/** A page of a document the core admitted: its number, what it was sent with, its job, whether that job was the first time's, its sends. */
+export type DocumentPageAdmitted = {
+    readonly number: number; readonly memoryId: string; readonly idempotencyKey: string; readonly jobId: string; readonly repeated: boolean; readonly attempts: number;
+    /** The document and the version its 202 named it received into, 0 for a page a newer one overtook; both where it named them. */
+    readonly documentId?: string; readonly version?: number;
+};
+
+/**
+ * Where a document stopped, as the client's flow names it (packages/client/src/document.ts, DocumentStopped): what a resumption gives
+ * back (DocumentInput.resume), so that the stopped page is sent again as it was sent, under its memory id and Idempotency-Key, and no
+ * page admitted before it is sent again.
+ */
+export type DocumentStop = {
+    readonly sourceDoc: string;
+    readonly version: { readonly id: string; readonly pages: string } | null;
+    readonly closes: string | null;
+    readonly page: number;
+    readonly memoryId: string;
+    readonly idempotencyKey: string;
+    /** The sends of the stopped page, its last among them. */
+    readonly attempts: number;
+    /** The pages admitted before it, in their order: across every run that resumed the document. */
+    readonly ingested: readonly DocumentPageAdmitted[];
+    /** The speaker and the source its pages declared, which its resumption declares again; null, or missing, for none. */
+    readonly speaker?: Speaker | null;
+    readonly source?: Source | null;
+};
+
+/** A code the clients' tables hold: one that travels on the wire, or one a client alone makes. */
+export type RefusalCode = ProblemCode | ClientProblemCode;
+
+/**
+ * The next step of a refusal of `code` by the clients' tables: a problem a peer answered by the table's alone, so that no peer has the
+ * client say its own words; or null for a code they do not hold, a core's newer than the client.
+ */
+export function stepOfCode(code: string, answered: boolean): string | null {
+    if (Object.hasOwn(PROBLEMS, code)) return PROBLEMS[code]!.nextStep;
+    return !answered && Object.hasOwn(CLIENT_PROBLEMS, code) ? CLIENT_PROBLEMS[code]!.nextStep : null;
+}
+
+export type GenesysBrainErrorInit = {
+    readonly code: string;
+    readonly action: ProblemAction;
+    readonly retryable: boolean;
+    readonly title: string;
+    /** The HTTP status, or null for a refusal the client made itself. */
+    readonly status: number | null;
+    readonly detail?: string | null;
+    /** The id its answer's GB-Request-Id named, where of the form of a person request's id, the one request id the core mints; none today. */
+    readonly requestId?: string | null;
+    /** The problem as the core sent it, whole, when it answered one. */
+    readonly problem?: Readonly<Record<string, unknown>> | null;
+    /** Whether the client spent its retries on it: a retryable refusal or a conflict left after them. */
+    readonly exhausted?: boolean;
+    /** Where a document stopped, for a refusal of one of its pages. */
+    readonly document?: DocumentStop | null;
+    /** Its next step where the client knows more than its code's; else its code's. */
+    readonly nextStep?: string;
+};
+
+export class GenesysBrainError extends Error {
+    readonly code: string;
+    readonly action: ProblemAction;
+    readonly retryable: boolean;
+    readonly title: string;
+    readonly status: number | null;
+    readonly detail: string | null;
+    readonly requestId: string | null;
+    readonly problem: Readonly<Record<string, unknown>> | null;
+    readonly exhausted: boolean;
+    readonly document: DocumentStop | null;
+    /** What its caller does next: its code's step, or the client's own where it knows more; null for a code no table holds. */
+    readonly nextStep: string | null;
+
+    constructor(init: GenesysBrainErrorInit) {
+        // Redacted before super(): the stack is captured there, its first line the message, which says the next step to whoever reads it.
+        const code = redact(init.code);
+        const title = redact(init.title);
+        const detail = init.detail === undefined || init.detail === null ? null : redact(init.detail);
+        const problem = init.problem === undefined || init.problem === null ? null : redactJson(init.problem) as Readonly<Record<string, unknown>>;
+        const step = init.nextStep ?? stepOfCode(code, problem !== null);
+        const nextStep = step === null ? null : redact(step);
+        super(`${code}: ${detail ?? title}${nextStep === null ? '' : `; next step: ${nextStep}`}`);
+        this.name = 'GenesysBrainError';
+        this.code = code;
+        this.action = init.action;
+        this.retryable = init.retryable;
+        this.title = title;
+        this.status = init.status;
+        this.detail = detail;
+        this.requestId = init.requestId === undefined || init.requestId === null ? null : redact(init.requestId);
+        this.problem = problem;
+        this.exhausted = init.exhausted ?? false;
+        this.document = init.document === undefined || init.document === null ? null : redactJson(init.document) as DocumentStop;
+        this.nextStep = nextStep;
+    }
+
+    /**
+     * The refusal as a problem a program reads: what the CLI prints and the MCP tool's result carries, its next step among it, no stack
+     * and no secret the process knows (a credential it never held, or one quoted cut in pieces, it cannot tell from the text around it:
+     * secret.ts); a document's stop in `document`, the pages admitted and the page to send again.
+     */
+    toProblem(): Readonly<Record<string, unknown>> {
+        return {
+            ...(this.problem ?? {}),
+            code: this.code, action: this.action, retryable: this.retryable, title: this.title, status: this.status,
+            ...(this.detail === null ? {} : { detail: this.detail }),
+            ...(this.requestId === null ? {} : { requestId: this.requestId }),
+            ...(this.nextStep === null ? {} : { nextStep: this.nextStep }),
+            ...(this.exhausted ? { exhausted: true } : {}),
+            ...(this.document === null ? {} : { document: this.document }),
+        };
+    }
+}
+
+/**
+ * A refusal of the client's own, made before any request or after an answer it cannot take: its code one the clients' tables hold, and
+ * its next step its cause's where the code's reads what it does not carry (CLIENT_STEPS); the answer's request id where one came.
+ */
+export function refusedHere(code: RefusalCode, action: ProblemAction, title: string, detail?: string, more: Pick<GenesysBrainErrorInit, 'nextStep' | 'requestId'> = {}): GenesysBrainError {
+    return new GenesysBrainError({ code, action, retryable: false, title, status: null, ...(detail === undefined ? {} : { detail }), ...more });
+}

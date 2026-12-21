@@ -1,0 +1,986 @@
+{
+ "class": "csv-comma-sum",
+ "row": "What the masker hides",
+ "cases": [
+  {
+   "id": "csv-comma-sum-rows",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "a CSV: the header over its four rows, LF between them"
+  },
+  {
+   "id": "csv-comma-sum-crlf-rows",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "the CSV with CRLF rows"
+  },
+  {
+   "id": "csv-comma-sum-code-after",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-05"
+    },
+    ",Lunch,",
+    {
+     "e": "AMOUNT",
+     "t": "12.99 GBP"
+    }
+   ],
+   "note": "\"12.99 GBP\" after a comma"
+  },
+  {
+   "id": "csv-comma-sum-euro-after",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-06"
+    },
+    ",Museum,",
+    {
+     "e": "AMOUNT",
+     "t": "9.90\u20ac"
+    }
+   ],
+   "note": "\"9.90\" and the euro sign after a comma"
+  },
+  {
+   "id": "csv-comma-sum-after-quote",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",\"Coffee, large\",",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    }
+   ],
+   "note": "a sum after a closing quote and its comma"
+  },
+  {
+   "id": "csv-comma-sum-after-digit",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Qty"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,2,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a39.00"
+    }
+   ],
+   "note": "a sum after a digit and its comma (a quantity cell)"
+  },
+  {
+   "id": "csv-comma-sum-space-after-comma",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ", ",
+    {
+     "c": "Description"
+    },
+    ", ",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ", Coffee, ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ", Taxi, ",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ", Hotel, ",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ", Train, ",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "positive control: the same rows with a space after each comma"
+  },
+  {
+   "id": "csv-comma-sum-semicolon",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ";",
+    {
+     "c": "Description"
+    },
+    ";",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ";Coffee;",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ";Taxi;",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ";Hotel;",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ";Train;",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "positive control: \";\" between the cells"
+  },
+  {
+   "id": "csv-comma-sum-pipe",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    "|",
+    {
+     "c": "Description"
+    },
+    "|",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    "|Coffee|",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    "|Taxi|",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    "|Hotel|",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    "|Train|",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "positive control: \"|\" between the cells"
+  },
+  {
+   "id": "csv-comma-sum-tab-cells",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    "\t",
+    {
+     "c": "Description"
+    },
+    "\t",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    "\tCoffee\t",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    "\tTaxi\t",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    "\tHotel\t",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    "\tTrain\t",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "positive control: a tab between the cells"
+  },
+  {
+   "id": "csv-comma-sum-colon",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ":",
+    {
+     "c": "Description"
+    },
+    ":",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ":Coffee:",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ":Taxi:",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ":Hotel:",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ":Train:",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "positive control: \":\" between the cells"
+  },
+  {
+   "id": "csv-comma-sum-quoted",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    "\"",
+    {
+     "c": "Date"
+    },
+    "\",\"",
+    {
+     "c": "Description"
+    },
+    "\",\"",
+    {
+     "c": "Amount"
+    },
+    "\"\n\"",
+    {
+     "c": "2024-03-01"
+    },
+    "\",\"Coffee\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\"\n\"",
+    {
+     "c": "2024-03-02"
+    },
+    "\",\"Taxi\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\"\n\"",
+    {
+     "c": "2024-03-03"
+    },
+    "\",\"Hotel\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\"\n\"",
+    {
+     "c": "2024-03-04"
+    },
+    "\",\"Train\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    },
+    "\""
+   ],
+   "note": "positive control: every cell quoted, each sum inside its quotes"
+  },
+  {
+   "id": "csv-comma-sum-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-05"
+    },
+    ",Lunch,",
+    {
+     "e": "AMOUNT",
+     "t": "12.99 GBP"
+    },
+    "\r\n",
+    {
+     "c": "2024-03-06"
+    },
+    ",Museum,",
+    {
+     "e": "AMOUNT",
+     "t": "9.90\u20ac"
+    },
+    "\r\n"
+   ],
+   "note": "the two sums written number first, in CRLF rows ending with CRLF"
+  },
+  {
+   "id": "csv-comma-sum-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD\t12.00"
+    }
+   ],
+   "note": "a tab inside the sum, between its code and its number, the sum still right after the comma"
+  },
+  {
+   "id": "csv-comma-sum-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00\u00a0EUR"
+    }
+   ],
+   "note": "a no-break space inside the sum, between its number and its code"
+  },
+  {
+   "id": "csv-comma-sum-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,\u200b",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "a zero-width space between the comma and the first sum"
+  },
+  {
+   "id": "csv-comma-sum-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,\u200e",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "a left-to-right mark between the comma and the third sum"
+  },
+  {
+   "id": "csv-comma-sum-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3\uff14.\uff15\uff10"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD \uff11\uff12.\uff10\uff10"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$\uff11\uff12\uff10.\uff10\uff10"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "\uff14\uff15.\uff10\uff10 EUR"
+    }
+   ],
+   "note": "the four sums in full-width digits"
+  },
+  {
+   "id": "csv-comma-sum-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    },
+    "\nThe four totals of the month, by category, as the bank exported them."
+   ],
+   "note": "a row of sums with no header: the first first in the text, each other right after a comma"
+  },
+  {
+   "id": "csv-comma-sum-end",
+   "layout": "end",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    }
+   ],
+   "note": "the header and the first two rows: the code-first sum last in the text"
+  },
+  {
+   "id": "csv-comma-sum-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    {
+     "page": true
+    },
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    }
+   ],
+   "note": "the rows cut by a page break: the third sum ends page 1, the fourth row starts page 2 without the header"
+  },
+  {
+   "id": "csv-comma-sum-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Thank you for sending the paperwork for the quarter so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. There are a few points I would like to go through with you before I file anything, so I have set them out below in the order I came across them.\n\nFirst, a handful of card payments appear on the statement but have no receipt attached to them. If you can find the receipts, please scan them and send them over; if they are lost, a short note of what each payment was for will usually do. Second, two of the supplier invoices were paid twice, once by transfer and once by card. Third, the mileage log stops halfway through the quarter. I assume you simply forgot to keep it up, which happens to everyone, but the claim can only cover the journeys that are written down. If you have a diary for the missing weeks, we can usually rebuild the log from it.\n\nOn the income side everything matches the invoices you raised, and the late payments from last quarter have now all cleared. I have kept the figures in the same layout as before, so you can compare them line by line with the previous return. Please read them carefully and tell me if anything looks wrong to you, even if it is only a hunch. It is much easier to correct a figure now than after the return has been submitted.\n\nA word about the new expenses policy: from now on, any single purchase above the usual limit needs a second signature before it is paid. This is not a sign that anyone has done anything wrong; it is simply what the insurers asked for at the last renewal. The same applies to refunds issued to customers, which should be approved in writing and kept with the original invoice. I would also suggest that we move the monthly reconciliation to the first week of each month rather than the last, when everyone is busy with the deadline.\n\nFinally, the summary you asked for is set out below, exactly as it came out of the accounting software, so nothing has been rounded or adjusted by hand.\n\n",
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "2024-03-01"
+    },
+    ",Coffee,",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a34.50"
+    },
+    "\n",
+    {
+     "c": "2024-03-02"
+    },
+    ",Taxi,",
+    {
+     "e": "AMOUNT",
+     "t": "USD 12.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-03"
+    },
+    ",Hotel,",
+    {
+     "e": "AMOUNT",
+     "t": "$120.00"
+    },
+    "\n",
+    {
+     "c": "2024-03-04"
+    },
+    ",Train,",
+    {
+     "e": "AMOUNT",
+     "t": "45.00 EUR"
+    },
+    "\n"
+   ],
+   "note": "The CSV after a letter: the cut is at the space inside the second sum. The page is 3055 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2996, inside the entity at [2993, 3002); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

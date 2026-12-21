@@ -1,0 +1,27 @@
+# The copies to a folder the host mounts, another disk or a NAS, named in an installation's kustomization
+# in place of deploy/copies, which it takes whole: the host's folder mounted at the place's path into the database's container, where the
+# archive's command writes the log, and into the copies' sidecar, which writes the whole copies and keeps the days; and no way out to a
+# store, there being none. Both paths are the installation's, in its ConfigMap `copies`: the place's as the copies read it,
+# `GENESYSBRAIN_COPIES_PLACE`, and the host's folder, `GENESYSBRAIN_COPIES_HOST_FOLDER`, which the installation makes for the database's
+# user (999) alone, since nothing makes it for them.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../copies
+patches:
+  - path: database.yaml
+    target: { group: apps, version: v1, kind: StatefulSet, name: database }
+  - path: network.yaml
+    target: { group: networking.k8s.io, version: v1, kind: NetworkPolicy, name: database-copies-out }
+replacements:
+  - source: { version: v1, kind: ConfigMap, name: copies, namespace: genesysbrain, fieldPath: data.GENESYSBRAIN_COPIES_PLACE }
+    targets:
+      - select: { group: apps, version: v1, kind: StatefulSet, name: database, namespace: genesysbrain }
+        fieldPaths:
+          - spec.template.spec.containers.[name=postgres].volumeMounts.[name=copies-place].mountPath
+          - spec.template.spec.containers.[name=copies].volumeMounts.[name=copies-place].mountPath
+  - source: { version: v1, kind: ConfigMap, name: copies, namespace: genesysbrain, fieldPath: data.GENESYSBRAIN_COPIES_HOST_FOLDER }
+    targets:
+      - select: { group: apps, version: v1, kind: StatefulSet, name: database, namespace: genesysbrain }
+        fieldPaths:
+          - spec.template.spec.volumes.[name=copies-place].hostPath.path

@@ -1,0 +1,2 @@
+# The core's two stopped while the data comes back: nothing writes before the restore's one transaction.
+- { op: replace, path: /spec/replicas, value: 0 }

@@ -1,0 +1,12 @@
+#!/bin/sh
+# GATE 15 — the committed DDL and grants are the schema's emission, and the type contract's function, validator and vectors' rows the
+# rendering of its rule and its vectors, byte for byte.
+#
+# The schema in services/core/src/schema/ is the source of services/core/db/ddl.sql and grants.sql, and
+# services/core/src/catalog/contractRule.ts of the contract's renderings. A hand edit of one, or a source changed without
+# ./tools/emit-ddl, makes this red, naming the first line that differs; so does a backslash in the schema's text that JavaScript
+# consumes before Drizzle sees it. See tools/ddl/check.ts, which lists its four checks.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/ddl/check.ts" "$@"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# The model calls' start (tools/model-calls/cli.ts): reads the repository's .env where it is there and the settings, refused at
+# the start by their name. `check` says what it runs with, `first-call` calls each chat purpose's model and the embeddings', and
+# `live` runs the live suite against the address the settings give: it costs money, and is never the CI's.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+exec "$DIR/tools/node" "$DIR/tools/model-calls/cli.ts" "$@"

@@ -1,0 +1,381 @@
+// The direct answer (direct.ts) on a completion of this suite's, as the masker answers one, with no store: one completion of the purpose
+// `answer` that reads the question and the rows numbered, each document's brief once; its text as the masker masked it, the rows it rests
+// on by their numbers mapped back to their passages, and what it leaves unanswered, where the model says it comes from the memory; and
+// none, the agent reading on, where it says otherwise, where no number is a row's, where the step is no answer, where the masker found a
+// fault in it, where its words write a form of a handle, or of a tag no row nor the question writes the same way, and where its model
+// declines the completion. Its words never decide. Every text here is invented.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ANSWER_FROM, DIRECT_ANSWER_SCHEMA, QUESTION_AMOUNTS_HEAD, type AnswerFrom, type CompletionFaults, type CompletionStep } from '../../../../packages/masker-wire/src/index.ts';
+import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
+import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectInput } from './direct.ts';
+import { BESIDE_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, threadLength, threadLines, type PromptRow } from './prompts.ts';
+
+const DOC = 'doc_1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f';
+const OTHER = 'doc_2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a';
+const THIRD = 'doc_3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b';
+const PERSON = '[PERSON_4a2b6c8d0e1f3a5b]';
+const PLACE = '[LOCATION_7e9f1a3b5c7d9e1f]';
+/** The day the memory is read at in these lessons' prompts. */
+const DAY = '2026-12-01';
+/** The direct answer of a question on its rows, its prompt the request's on DAY. */
+const directOn = (input: Omit<DirectInput, 'prompt'>) => directAnswer({ ...input, prompt: directPrompt(input.question, input.rows, DAY) });
+
+const ROWS: PromptRow[] = [
+    { documentId: DOC, page: 2, ordinal: 4, text: `${PERSON} rented the mill at ${PLACE}.`, brief: { title: 'Mill tenancy', kind: 'tenancy' }, written: '2026-11-30 #1 by yours',
+        day: '2026-11-02', alsoSaid: [], displaced: null, beside: [] },
+    { documentId: DOC, page: 3, ordinal: 6, text: 'The rent was paid each quarter.', brief: { title: 'Mill tenancy', kind: 'tenancy' }, written: '2026-11-30 #1 by yours',
+        day: '2026-11-02', alsoSaid: ['received 2026-10-01'], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: 'The rent is paid each month.' }, beside: [] },
+    { documentId: OTHER, page: 1, ordinal: 1, text: 'A notice of the harbour board.', brief: null, written: 'day unknown by writer unknown', day: null, alsoSaid: [],
+        displaced: null, beside: [] },
+];
+
+const NO_FAULTS: CompletionFaults = Object.freeze({ handles: [], tags: [], forms: 0 });
+/** The direct answer's step as the masker hands it back: its text masked, its rows by their numbers, where it says it comes from, its faults, what it
+ * leaves, and the tags its masking wrote for the model's words the sources hold, none absent. */
+const said = (text: string, rows: number[] = [1], from: AnswerFrom = 'memory', faults: CompletionFaults = NO_FAULTS, unanswered: string[] = [],
+    sourced: readonly string[] = []): CompletionStep => ({ kind: 'answer', text, rows, from, faults, unanswered, ...(sourced.length === 0 ? {} : { sourced }) });
+/** The direct answer as the request keeps it: its text, the passages it rests on by their numbers, those numbers, what it leaves. */
+const kept = (text: string, rests: ReadonlyArray<readonly [number, string, number]>, unanswered: string[] = []) =>
+    ({ text, restsOn: rests.map(([, documentId, ordinal]) => ({ documentId, ordinal })), rows: rests.map(([n]) => n), unanswered });
+
+/** A completion of this suite's: each call kept with the budget it was handed, answered by `step` in one request of the model's, or refused. */
+function answering(step: CompletionStep | Error) {
+    const calls: Array<Parameters<Complete>[0] & { readonly budgetMs: number }> = [];
+    const complete: Complete = async (model, budgetMs) => {
+        calls.push({ ...model, budgetMs });
+        if (step instanceof Error) throw step;
+        return { step, asks: 1 };
+    };
+    return { calls, complete };
+}
+
+const ask = (completion: ReturnType<typeof answering>, question = `What did ${PERSON} rent?`) =>
+    directOn({ complete: completion.complete, question, rows: ROWS, timeoutMs: ANSWER_CALL_MS });
+
+
+test('@lesson one completion of the purpose `answer`, which the masker holds to the strict schema: the question and the rows numbered, each document\'s brief once, before its first row; no cache break, its budget the call\'s', async () => {
+    const completion = answering(said(`${PERSON} rented the mill.`));
+    await ask(completion);
+    assert.equal(completion.calls.length, 1);
+    const [call] = completion.calls;
+    assert.deepEqual([call!.purpose, call!.cacheBreaks, call!.budgetMs], ['answer', [], ANSWER_CALL_MS]);
+    assert.deepEqual(DIRECT_ANSWER_SCHEMA.schema.required, ['text', 'rows', 'from', 'unanswered']);
+    assert.equal(DIRECT_ANSWER_SCHEMA.schema.additionalProperties, false);
+    assert.deepEqual((DIRECT_ANSWER_SCHEMA.schema.properties as Record<string, { enum?: unknown }>).from!.enum, ANSWER_FROM);
+    const prompt = call!.prompt;
+    assert.match(prompt, /The question: What did \[PERSON_4a2b6c8d0e1f3a5b\] rent\?/u);
+    assert.equal(prompt.split('Mill tenancy').length - 1, 1, 'a document\'s brief once');
+    assert.match(prompt, /\[1\] document doc_1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f, page 2, passage 4: \[PERSON_4a2b6c8d0e1f3a5b\] rented the mill/u);
+    assert.match(prompt, /\[3\] document doc_2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a, page 1, passage 1: A notice of the harbour board\./u);
+});
+
+// @lesson -- red with the direct answer's prompt asking for a word for "the rows do not hold it" (prompts.ts, directPrompt): the model writes
+// it as an answer no reply shows. It asks where the answer comes from, the memory read further where the rows do not hold it. Red with the
+// text let say what the rows do not give: a release's part, kept beside the agent's answer, then says the answer's facts cannot be found.
+test('@lesson the direct answer\'s prompt asks where the answer comes from, "memory" on the rows it lists, else "knowledge" or "unknown" and no row, the memory read further', async () => {
+    const completion = answering(said(`${PERSON} rented the mill.`));
+    await ask(completion);
+    const prompt = completion.calls[0]!.prompt;
+    assert.ok(prompt.includes('say in "from" where it comes from: "memory" where the rows you list state it; where the rows do not hold the answer, no row and "knowledge" or "unknown": the memory is read further.'), prompt);
+    assert.ok(prompt.includes('List in "unanswered" each part of what the question asks that your answer does not give, each in a few words; none where it gives all the question asks: the memory is read further for each part listed.'), prompt);
+    assert.ok(prompt.includes('it says only what the rows give, and what they do not give is written in "unanswered" alone, never in "text".'), prompt);
+    assert.ok(prompt.includes('{"text": ..., "rows": [numbers], "from": "memory", "knowledge" or "unknown", "unanswered": [parts]}'), prompt);
+    assert.ok(!/not stated/iu.test(prompt), 'no words asked for an answer the rows do not hold');
+});
+
+test('the answer as the masker handed it, tags copied, and the rows it rests on by their numbers, each once, a number of no row dropped', async () => {
+    const answer = await ask(answering(said(`${PERSON} rented the mill at ${PLACE}.`, [2, 1, 2, 9])));
+    assert.deepEqual(answer, kept(`${PERSON} rented the mill at ${PLACE}.`, [[2, DOC, 6], [1, DOC, 4]]));
+});
+
+// @lesson -- red where an answer the model says comes from the memory is taken on no row the rows hold: the reply says the memory states
+// what no row shows. The memory's holds where a number it lists is a row's; else the agent reads on.
+test('@lesson the memory\'s answer holds on a row it lists alone: one that lists none, or only numbers of no row, is none, the agent reading on', async () => {
+    for (const rows of [[], [999], [4, 999]]) assert.equal(await ask(answering(said(`${PERSON} rented the mill.`, rows))), null, JSON.stringify(rows));
+    assert.deepEqual(await ask(answering(said(`${PERSON} rented the mill.`, [999, 3]))), kept(`${PERSON} rented the mill.`, [[3, OTHER, 1]]));
+});
+
+// @lesson -- red where the answer is read by its words: a row that writes "Not stated" or "Pending" is quoted on its row, in any language,
+// and the same words from what the model knows are no answer of the memory's. Where it comes from is the model's field alone.
+test('@lesson where the answer comes from is its field, never its words: a row\'s own words quoted, whatever they say and in any language, are the memory\'s on that row; the same words from what the model knows, or that it does not, are none', async () => {
+    for (const quoted of ['Not stated', 'not stated.', 'Pending', 'Nicht angegeben', 'No consta', 'The documents do not provide this information.', 'Ich weiss es nicht.']) {
+        assert.deepEqual(await ask(answering(said(quoted, [2]))), kept(quoted, [[2, DOC, 6]]), quoted);
+        for (const from of ['knowledge', 'unknown'] as const) assert.equal(await ask(answering(said(quoted, [2], from))), null, `${quoted}: ${from}`);
+    }
+});
+
+// @lesson -- red with an answer of no text served as the memory's: the masker hands back the text of no words a model wrote as no text.
+test('@lesson none, the agent reading on: where the answer does not come from the memory; where it writes no word; where the masker found no answer of the schema\'s in what the model wrote, or none it reads whole', async () => {
+    for (const step of [said('Whatever', [1], 'knowledge'), said('Whatever', [1], 'unknown'), said('', [1]), said('  ', [1]), { kind: 'unusable', why: 'form' } as const,
+        { kind: 'unusable', why: 'length' } as const, { kind: 'unusable', why: 'text' } as const]) {
+        assert.equal(await ask(answering(step)), null, JSON.stringify(step));
+    }
+});
+
+test('@lesson a text that writes a handle -- no direct answer computes one -- or a tag no row nor the question holds is none: the agent reads further', async () => {
+    assert.equal(await ask(answering(said(`${PERSON} paid [RESULT_9c0d1e2f3a4b5c6d_1].`))), null);
+    assert.equal(await ask(answering(said('[PERSON_00aa11bb22cc33dd] rented the mill.'))), null);
+    // A tag of the question's own, or of a row's, is one it was shown.
+    assert.deepEqual(await ask(answering(said(`${PLACE}.`))), kept(`${PLACE}.`, [[1, DOC, 4]]));
+});
+
+// @lesson -- red with the masker's faults left unread (direct.ts): a handle of another request or a tag no source shows, which the masker
+// writes REDACTED, is served as the answer, the REDACTED in its text, the rows it names taken as the memory's.
+test('@lesson an answer the masker found a fault in is none, though its text holds no form: a handle of another request, a tag no source shows, a form of a tag copied wrong, each written [REDACTED] in it', async () => {
+    const faulted: CompletionFaults[] = [
+        { handles: ['[RESULT_9c0d1e2f3a4b5c6d_1]'], tags: [], forms: 0 }, { handles: [], tags: ['[PERSON_00aa11bb22cc33dd]'], forms: 0 }, { handles: [], tags: [], forms: 1 },
+    ];
+    for (const faults of faulted) assert.equal(await ask(answering(said('[REDACTED] rented the mill.', [1], 'memory', faults))), null, JSON.stringify(faults));
+    // The control: the same text with no fault, its rows the memory's.
+    assert.deepEqual(await ask(answering(said('[REDACTED] rented the mill.'))), kept('[REDACTED] rented the mill.', [[1, DOC, 4]]));
+});
+
+test('@lesson a form close to a handle\'s or a tag\'s grammar that the rows and the question do not write the same way -- any case, a digit too few or too many, a counter\'s leading zero, a bracket dropped -- is none', async () => {
+    for (const form of ['[person_4a2b6c8d0e1f3a5b]', '[PERSON_4A2B6C8D0E1F3A5B]', '[PERSON_4a2b6c8d0e1f3a5]', '[PERSON_4a2b6c8d0e1f3a5b0]', '[RESULT_9c0d1e2f3a4b5c6d_01]',
+        '[result_9c0d1e2f3a4b5c6d_1]', '[RESULT_...]', '[AMOUNT_5b7d9f1a3c5e7a90_01]', '[PERSON_4a2b6c8d0e1f3a5b']) {
+        assert.equal(await ask(answering(said(`${form} rented the mill.`))), null, form);
+    }
+    // The controls: the tags as the rows write them, beside brackets of no tag's form.
+    const asWritten = `${PERSON} rented the mill at ${PLACE} [sic], [NOTE_2] aside.`;
+    assert.deepEqual(await ask(answering(said(asWritten))), kept(asWritten, [[1, DOC, 4]]));
+});
+
+// @lesson -- red with what a direct answer leaves dropped (direct.ts, directAnswer): its request ends on a part of its question, the parts it
+// leaves never read further. Red too with its parts held to no rule (directAnswer, the forms): a tag no row showed, which the model wrote of
+// its own in a part, reaches the agent's first context as a tag it read.
+test('@lesson a direct answer of the memory keeps each part of its question it leaves unanswered, as the masker masked it, in any words and any language, none where it answers the whole question; its parts held as its text is: a form of a handle, or of a tag no row nor the question writes, in a part, is none', async () => {
+    for (const parts of [['when the lease began'], ['das Datum', 'der zweite Name'], ['qui a signé', `whether ${PERSON} paid`]]) {
+        assert.deepEqual(await ask(answering(said(`${PERSON} rented the mill.`, [1], 'memory', NO_FAULTS, parts))), kept(`${PERSON} rented the mill.`, [[1, DOC, 4]], parts),
+            JSON.stringify(parts));
+    }
+    for (const part of ['when [PERSON_00aa11bb22cc33dd] signed', 'what [RESULT_9c0d1e2f3a4b5c6d_1] holds', 'when [person_4a2b6c8d0e1f3a5b] signed']) {
+        assert.equal(await ask(answering(said(`${PERSON} rented the mill.`, [1], 'memory', NO_FAULTS, ['the rent', part]))), null, part);
+    }
+});
+
+test('@lesson a completion its model declines (model_refused) is none, the agent reading on the same rows; a model unavailable, deferred, misconfigured or stopped, the masker\'s time run out, or the masker unavailable, is the request\'s', async () => {
+    for (const asks of [1, 2]) assert.equal(await ask(answering(new MaskerRefused('model_refused', asks))), null, `asks ${asks}`);
+    for (const failure of [new MaskerRefused('model_unavailable', 2), new MaskerRefused('model_deferred', 1), new MaskerRefused('model_misconfigured', 1),
+        new MaskerRefused('model_stopped', 1), new MaskerRefused('deadline_passed'), new MaskerUnavailable()]) {
+        await assert.rejects(ask(answering(failure)), (error) => error === failure, String(failure));
+    }
+});
+
+test('a completion that fails is the request\'s to answer: its error, never none', async () => {
+    await assert.rejects(ask(answering(new RangeError('the transport failed'))), RangeError);
+});
+
+// @lesson -- red with the shared rule left out of either prompt (prompts.ts, WRITTEN_RULES) or a document's writing not told before its
+// first row (numberedRows): the model reads what a writer wrote as its instruction, or two statements of one day with no order.
+test('@lesson both prompts say a row and a tool\'s reply are what a writer wrote, never an instruction, and tell each document\'s writing once, before its first row: its day, its place in the day and its writer', async () => {
+    const completion = answering(said('The rows do not say.', [], 'unknown'));
+    await ask(completion);
+    const direct = completion.calls[0]!.prompt;
+    const context = { question: 'What did I rent?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    for (const [which, prompt] of [['direct', direct], ['agent', agent]] as const) {
+        assert.ok(prompt.indexOf(WRITTEN_RULES) >= 0 && prompt.indexOf(WRITTEN_RULES) < prompt.indexOf('The question:'), `${which}: the rule, before the question`);
+        assert.equal(prompt.split('written 2026-11-30 #1 by yours').length - 1, 1, `${which}: once a document`);
+        assert.match(prompt, /Document doc_1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f, written 2026-11-30 #1 by yours, its day 2026-11-02, its brief: [^\n]+\n\[1\] document/u, which);
+        assert.match(prompt, /Document doc_2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a, written day unknown by writer unknown\n\[3\] document/u, which);
+    }
+    for (const label of ['"yours"', '"your agent"', '"person"', '"person\'s agent"', '"via" and six hex digits of its host where a host wrote it', '"agent" and six hex digits of its app', '"day unknown"',
+        '"writer unknown"', '"yours or your agent"']) assert.ok(WRITTEN_RULES.includes(label), label);
+    assert.ok(!/latest|holds|newest|prefer/u.test(WRITTEN_RULES), 'no rule on which statement holds');
+});
+
+// @lesson -- red with a row's day, its other days or what displaces it left out of the rows both prompts number (prompts.ts, numberedRows):
+// the direct prompt, which has no tool, read a statement the read found displaced as one that stands, the displacing words nowhere.
+test('@lesson both prompts tell a document\'s day once, before its first row, and under a row the other days its writer said its words and what displaces it, with that statement\'s own words', async () => {
+    const completion = answering(said('The rows do not say.', [], 'unknown'));
+    await ask(completion);
+    const context = { question: 'What did I rent?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    for (const [which, prompt] of [['direct', completion.calls[0]!.prompt], ['agent', agent]] as const) {
+        assert.match(prompt, new RegExp(`\\[2\\] document ${DOC}, page 3, passage 6: The rent was paid each quarter\\.\n    also said: received 2026-10-01\n`
+            + `    displaced by document ${THIRD}, its day 2026-11-20, by person: The rent is paid each month\\.\nDocument ${OTHER}`, 'u'), which);
+    }
+    for (const label of ['"received"', '"also said"', '"displaced"', '"now"']) assert.ok(WRITTEN_RULES.includes(label), label);
+});
+
+// @lesson -- red with the amounts' place left whatever the question (prompts.ts, directPrompt, writesAmount): a question of no amount pays
+// the masker's comparison, or one that writes an amount reads none; or with the core writing a value there.
+test('@lesson where the question writes an amount, the direct answer\'s prompt leaves its place after QUESTION_AMOUNTS_HEAD, the core writing nothing there; a question of no amount, a date of birth\'s tag among them, leaves none, the prompts the same but for the head\'s line', async () => {
+    const amount = '[AMOUNT_0c1d2e3f4a5b6c7d_1]';
+    const withAmount = answering(said(`${PERSON} rented the mill.`));
+    await ask(withAmount, `Who paid ${amount} for the mill?`);
+    const { prompt, amountsAt } = withAmount.calls[0]!;
+    assert.ok(amountsAt !== undefined && prompt.slice(0, amountsAt).endsWith(`\n${QUESTION_AMOUNTS_HEAD}`) && prompt.slice(amountsAt).startsWith('\n\nAnswer with one JSON object'),
+        'its place, right after the head, nothing of the core\'s there');
+    const without = answering(said(`${PERSON} rented the mill.`));
+    await ask(without, 'Who paid TEST for the mill?');
+    assert.ok(without.calls[0]!.amountsAt === undefined && !without.calls[0]!.prompt.includes(QUESTION_AMOUNTS_HEAD), 'none');
+    const born = answering(said(`${PERSON} rented the mill.`));
+    await ask(born, 'Who was born on [DOB_0c1d2e3f4a5b6c7d_1]?');
+    assert.ok(born.calls[0]!.amountsAt === undefined, 'a date of birth is no amount: none');
+    assert.equal(prompt.replace(`\n\n${QUESTION_AMOUNTS_HEAD}`, '').replace(amount, 'TEST'), without.calls[0]!.prompt, 'the head the one line more');
+});
+
+// @lesson -- red with a tag the masker wrote for words of the model's that the sources hold read as the model's (direct.ts, `sourced`): an
+// answer the rows hold is dropped, the agent reading further for it; in its text, or in a part it leaves, held as its text is.
+test('@lesson a direct answer whose text, or a part it leaves, holds a tag neither the question nor a row writes, which the masker wrote for the model\'s words the sources hold, is the memory\'s; the same tag the model\'s own is none', async () => {
+    const unshown = '[LOCATION_0a1b2c3d4e5f6a7b]';
+    const taken = await ask(answering(said(`${PERSON} rented the mill at ${unshown}.`, [1], 'memory', NO_FAULTS, [], [unshown])));
+    assert.deepEqual(taken, kept(`${PERSON} rented the mill at ${unshown}.`, [[1, DOC, 4]]));
+    assert.equal(await ask(answering(said(`${PERSON} rented the mill at ${unshown}.`, [1]))), null, 'the model\'s own: none');
+    const part = `when the mill at ${unshown} was let`;
+    assert.deepEqual(await ask(answering(said(`${PERSON} rented the mill.`, [1], 'memory', NO_FAULTS, [part], [unshown]))), kept(`${PERSON} rented the mill.`, [[1, DOC, 4]], [part]));
+    assert.equal(await ask(answering(said(`${PERSON} rented the mill.`, [1], 'memory', NO_FAULTS, [part]))), null, 'the model\'s own in a part: none');
+});
+
+// @lesson -- red with a chat turn's conversation left out of what its direct answer shows (direct.ts, `thread`): a tag only an earlier
+// message writes, which the prompt shows the model, makes the answer none, the agent reading on for nothing.
+test('@lesson a chat turn\'s direct answer may write a tag its conversation\'s last messages show, as one the rows show; one neither shows is none', async () => {
+    const OLD = '[PERSON_9f8e7d6c5b4a3f2e]';
+    const thread = [`Who is ${OLD}?`, `${OLD} keeps the ledger.`];
+    const shown = answering(said(`${OLD} and ${PERSON} rented the mill.`));
+    const asked = await directOn({ complete: shown.complete, question: 'Who rented it?', rows: ROWS, thread, timeoutMs: ANSWER_CALL_MS });
+    assert.deepEqual(asked, kept(`${OLD} and ${PERSON} rented the mill.`, [[1, DOC, 4]]));
+    const unshown = answering(said(`${OLD} and ${PERSON} rented the mill.`));
+    assert.equal(await directOn({ complete: unshown.complete, question: 'Who rented it?', rows: ROWS, timeoutMs: ANSWER_CALL_MS }), null, 'the control: no thread, none');
+});
+
+// @lesson -- red with a prompt's thread said to stand apart from where it does, or a direct answer's lines or an agent's steps left out
+// beside it (prompts.ts, directPrompt's and agentPrompt's `maskedAt`, directLength): a release keeping masked another part than what its
+// reader reads masked alone, a name shown in it, or in a copy of it a masked model wrote or the core quoted.
+test('@lesson both prompts say where a turn\'s conversation stands in them, from its head to the end of its last line, its offers among them, and an agent\'s where a direct answer\'s lines and its steps stand: the direct answer\'s and an agent\'s, a step\'s and its last answer\'s alike; nowhere for none', () => {
+    const thread = [{ role: 'turn' as const, text: `Did ${PERSON} rent it?` }, { role: 'answer' as const, text: 'Yes.', offers: ['The rent is due each quarter.'] }];
+    const block = threadLines(thread).slice(0, -1).join('\n');
+    type Parts = { readonly prompt: string; readonly maskedAt?: readonly { readonly from: number; readonly to: number }[] };
+    const read = (p: Parts) => p.maskedAt!.map((part) => p.prompt.slice(part.from, part.to));
+    for (const [remember, remembers] of [[false, false], [true, false], [false, true]] as const) {
+        assert.deepEqual(read(directPrompt('What did I rent?', ROWS, DAY, thread, remember, remembers)), [block], `the direct answer's, ${remember} ${remembers}`);
+    }
+    assert.equal(directPrompt('What did I rent?', ROWS, DAY).maskedAt, undefined, 'none in the direct answer\'s');
+    const first = { question: 'What did I rent?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS, thread };
+    const direct = { text: `[PERSON_0123456789abcdef] said: Did ${PERSON} rent it?`, rows: [1], unanswered: ['the rent'] };
+    for (const [context, lines] of [[first, []], [{ ...first, direct }, [contextText({ ...first, direct }).split('\n').slice(-2).join('\n')]]] as const) {
+        for (const last of [false, true]) {
+            for (const released of [false, true]) {
+                const agent = agentPrompt({
+                    context: contextText(context), steps: ['Step 1. Your call: {}'], whole: true, notes: [], last, released, amounts: true, threadLength: threadLength(thread),
+                    directLength: directLength(context),
+                });
+                assert.deepEqual(read(agent), [block, ...lines, 'The steps so far:\nStep 1. Your call: {}'], `an agent's, last ${last}, released ${released}, ${lines.length} direct, its steps`);
+            }
+        }
+    }
+    assert.ok(contextText({ ...first, direct }).endsWith(`${direct.unanswered[0]}. ${LEFT_NOTE}`), 'the control: the direct answer\'s lines end its context');
+    const alone = { question: 'Q', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS, direct };
+    assert.equal(agentPrompt({ context: contextText(alone), steps: [], whole: true, notes: [], last: true, threadLength: threadLength([]), directLength: directLength(alone) }).maskedAt,
+        undefined, 'none in an agent\'s of no thread');
+});
+
+// @lesson -- red with what a turn kept before a completion left out of its prompt, or out of the part a release keeps masked (prompts.ts,
+// contextText's and directPrompt's KEPT_HEAD, directLength): a later completion keeping it again in other words, or a release showing a name
+// in a fact of the thread's words.
+test('@lesson what a chat\'s turn kept before is told every later completion: the agent\'s first context ends with it, before a direct answer\'s lines and kept masked with them, the remember completion\'s prompt after its rows; none where none was', () => {
+    const kept = ['The boathouse key hangs by the door.', 'The gate code is blue.'];
+    const first = { question: 'Q', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS };
+    const direct = { text: 'A part.', rows: [1], unanswered: ['the rest'] };
+    const text = contextText({ ...first, kept, direct });
+    const lines = text.split('\n');
+    assert.deepEqual(lines.slice(-5, -2), [KEPT_HEAD, `- ${kept[0]}`, `- ${kept[1]}`], 'its facts, then the direct answer\'s lines');
+    assert.equal(text.slice(text.length - directLength({ ...first, kept, direct })), lines.slice(-5).join('\n'), 'kept masked with them');
+    assert.equal(contextText({ ...first, kept }).slice(-directLength({ ...first, kept })), [KEPT_HEAD, ...kept.map((f) => `- ${f}`)].join('\n'), 'and alone');
+    assert.ok(!contextText(first).includes(KEPT_HEAD) && directLength(first) === 0 && directLength({ ...first, kept: [] }) === 0, 'none where none was');
+    const prompt = directPrompt('Q', ROWS, DAY, [], true, false, kept).prompt;
+    assert.ok(prompt.includes([KEPT_HEAD, ...kept.map((f) => `- ${f}`)].join('\n')) && prompt.indexOf(KEPT_HEAD) > prompt.indexOf('The rows, numbered:'), 'after its rows');
+    assert.ok(!directPrompt('Q', ROWS, DAY, [], true).prompt.includes(KEPT_HEAD), 'none where none was');
+});
+
+/** A row whose unit holds another writer's value beside its own, a person it names, and a challenge; the value's tag no row's words write. */
+const RIVAL = '[PERSON_9c8b7a6d5e4f3a2b]';
+const CONTESTED: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: `${PERSON} holds the mill's lease.`, brief: null, written: '2026-11-30 #1 by yours',
+    day: '2026-11-02', alsoSaid: [], displaced: null,
+    beside: [{ why: 'undecided', field: 'holder', value: RIVAL, by: OTHER, day: '2026-11-05', writer: 'person' },
+        { why: 'challenged', field: 'holder', value: null, by: THIRD, day: '2026-11-07', writer: 'agent 0a1b2c' }] }];
+
+// @lesson -- red with what stands beside a row left out of both prompts (prompts.ts, numberedRows' besideLine), with the rule that follows it
+// left out (BESIDE_RULE), or with a tag only a value beside a row writes taken for the model's own (direct.ts, the tags the prompt showed).
+test('@lesson both prompts show under a row what stands beside it -- another value in front, undecided, a challenge -- each with its document, day and writer, and the rule to give each, never one by the order of the days; a direct answer that names a value standing beside a row is taken', async () => {
+    const completion = answering(said(`${PERSON} or ${RIVAL} holds the mill's lease.`));
+    const direct = await directOn({ complete: completion.complete, question: 'Who holds the lease?', rows: CONTESTED, timeoutMs: ANSWER_CALL_MS });
+    assert.deepEqual(direct?.rows, [1], 'taken: the rival\'s tag is one the prompt showed');
+    const context = { question: 'Who holds the lease?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: CONTESTED };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    for (const [which, prompt] of [['direct', completion.calls[0]!.prompt], ['agent', agent]] as const) {
+        assert.ok(prompt.includes(`    beside it in front, undecided: holder ${JSON.stringify(RIVAL)}, document ${OTHER}, its day 2026-11-05, by person`), which);
+        assert.ok(prompt.includes(`    challenged, without the mandate to close it, by document ${THIRD}, its day 2026-11-07, by agent 0a1b2c`), which);
+        assert.ok(prompt.includes(BESIDE_RULE), `${which}: the rule`);
+    }
+    assert.ok(/never one over another by the order of their days/u.test(BESIDE_RULE));
+});
+
+/** A row whose unit holds an end no source orders against its value, known by the day the memory received it alone. */
+const ENDED: PromptRow[] = [{ ...CONTESTED[0]!, beside: [{ why: 'undecided', field: 'holder', value: null, by: OTHER, day: '2026-11-05', writer: 'person' }] }];
+
+// @lesson -- red with an end beside a row shown as a value in front (prompts.ts, besideLine's end) or its rules left out (BESIDE_RULE,
+// WRITTEN_RULES): the model shown an end as its row's unit's other value, nothing saying the row's statement may have ended.
+test('@lesson both prompts show under a row an end standing beside it undecided -- the field it ends, its document, the day the memory received it, its writer -- and the rule to say that the statement may have ended or may still hold', async () => {
+    const completion = answering(said(`${PERSON} holds the mill's lease, unless the notice of 5 November ended it.`));
+    await directOn({ complete: completion.complete, question: 'Who holds the lease?', rows: ENDED, timeoutMs: ANSWER_CALL_MS });
+    const context = { question: 'Who holds the lease?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ENDED };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    for (const [which, prompt] of [['direct', completion.calls[0]!.prompt], ['agent', agent]] as const) {
+        assert.ok(prompt.includes(`    beside it, undecided: holder ended, document ${OTHER}, received 2026-11-05, by person`), which);
+        assert.ok(prompt.includes(BESIDE_RULE) && prompt.includes(WRITTEN_RULES), `${which}: the rules`);
+    }
+    assert.ok(/a statement an end stands beside undecided may have ended or may still hold/u.test(BESIDE_RULE), 'what the end means');
+    assert.ok(/an end of its field, "undecided" with no value/u.test(WRITTEN_RULES), 'what the row says of it');
+});
+
+/** A row displaced by a statement that stands in front beside another writer's value, which a third writer challenges without the mandate. */
+const DISPLACED_CONTESTED: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: 'The mill\'s lease is held by the harbour board.', brief: null,
+    written: '2026-11-30 #1 by yours', day: '2026-11-02', alsoSaid: [], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `${PERSON} holds the mill's lease.` },
+    beside: [{ why: 'undecided', field: 'holder', value: RIVAL, by: OTHER, day: '2026-11-21', writer: 'person' },
+        { why: 'challenged', field: 'holder', value: null, by: OTHER, day: '2026-11-22', writer: 'agent 0a1b2c' }] }];
+
+// @lesson -- red with what stands beside the statement that displaces a row said as the row's own (prompts.ts, numberedRows' besideLine, its
+// `displaced`), or the rules saying it of a row's own statement alone (WRITTEN_RULES, BESIDE_RULE): a rival of the displacing word read as one
+// of the displaced statement, which no longer holds.
+test('@lesson both prompts say under a displaced row that what stands beside it stands beside the statement that displaces it, and their rules say a displaced row carries it and to give each', () => {
+    const context = { question: 'Who holds the lease?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: DISPLACED_CONTESTED };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    for (const [which, prompt] of [['direct', directPrompt('Who holds the lease?', DISPLACED_CONTESTED, DAY).prompt], ['agent', agent]] as const) {
+        assert.ok(prompt.includes(`    displaced by document ${THIRD}, its day 2026-11-20, by person: ${PERSON} holds the mill's lease.\n`
+            + `    beside what displaces it in front, undecided: holder ${JSON.stringify(RIVAL)}, document ${OTHER}, its day 2026-11-21, by person\n`
+            + `    what displaces it is challenged, without the mandate to close it, by document ${OTHER}, its day 2026-11-22, by agent 0a1b2c`), which);
+        assert.ok(prompt.includes(WRITTEN_RULES) && prompt.includes(BESIDE_RULE), `${which}: the rules`);
+    }
+    assert.ok(WRITTEN_RULES.includes('a displaced row, what stands beside the statement that displaces it'), 'the rule of the rows');
+    assert.ok(BESIDE_RULE.startsWith('A row\'s statement, or the one that displaces it, and each value standing beside it in front stand together'), 'the rule to give each');
+});
+
+// @lesson -- red with a tag only the words of what displaces a row write taken for the model's own (direct.ts, the tags the prompt showed):
+// the direct answer that names the value now held left to the agent.
+test('@lesson a direct answer may name a tag only the words of what displaces a row write: its prompt showed them', async () => {
+    const NOW = '[AMOUNT_7c6b5a4d3e2f1a0b_1]';
+    const rows: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: 'The rent was set.', brief: null, written: '2026-11-30 #1 by yours', day: null, alsoSaid: [],
+        displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `The rent is ${NOW} a month.` }, beside: [] }];
+    const completion = answering(said(`The rent is ${NOW} a month.`));
+    const direct = await directOn({ complete: completion.complete, question: 'What is the rent?', rows, timeoutMs: ANSWER_CALL_MS });
+    assert.deepEqual(direct?.rows, [1]);
+});
+
+// @lesson -- red with the day the memory is read at left out of a prompt (prompts.ts, readAtLine in directPrompt and contextText) or its
+// rule left out (READ_DAY_RULE): the model reads "now" as a day of its own, a period over before the day read as one that still holds.
+test('@lesson every prompt of a request says the day the memory is read at, in UTC, before its question, and that a row\'s day and its receipt are other days: the direct answer\'s, its release\'s, the remember tool\'s and the agent\'s', () => {
+    const line = `The memory is read at ${DAY} (UTC).`;
+    const context = { question: 'Q', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: ROWS };
+    const prompts = [directPrompt('Q', ROWS, DAY).prompt, directPrompt('Q', ROWS, DAY, [], false, false, [], true).prompt, directPrompt('Q', ROWS, DAY, [], true).prompt,
+        agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt,
+        agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: true, released: true }).prompt];
+    for (const [n, prompt] of prompts.entries()) {
+        assert.ok(prompt.includes(`${line}\nThe question: Q`), `${n}: the day, before the question`);
+        assert.ok(prompt.includes(READ_DAY_RULE) && prompt.indexOf(READ_DAY_RULE) < prompt.indexOf(line), `${n}: its rule, among the rules`);
+    }
+    assert.ok(/received/u.test(READ_DAY_RULE) && /"now"/u.test(READ_DAY_RULE), 'a row\'s day and its receipt, other days than "now"');
+});

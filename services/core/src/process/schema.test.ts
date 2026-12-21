@@ -1,0 +1,449 @@
+// The schema's step on databases of its own (schema.ts): the tree's schema made where neither it nor a mark is, the service's role its
+// password, then kept, a role found keeping its own where the caller asks it only of one made, the role's settings set again at each start;
+// brought from the schema a step starts at, its data kept, to the catalog a first start makes; refused at a mark no step leads from, at a mark
+// with no schema and at a schema with no mark, nothing changed; two steps at once, one after the other, and two whole processes at once, the
+// password written under the lock with the role's settings; the chain of steps leading from its first mark to the tree's, each from the
+// schema its commit delivers; and the step's process, its one line. The delivered roles held alone while it runs, and taken away after.
+// Needs a server and the repository's history: on the public snapshot, which holds none of it, a lesson that reads a commit is skipped.
+
+import { after, before, test, type TestContext } from 'node:test';
+import { heldWaits } from '../repositories/testing/waits.ts';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startupParameters } from '../../../../packages/db/src/index.ts';
+import { connectInstaller, scramVerifier } from '../../../../packages/db/src/installer.ts';
+import { createCoreLogger } from '../log/coreLogger.ts';
+import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
+import { SCHEMA_SETTINGS } from './names.ts';
+import { AnotherSchema, deliveredSchema, ensureSchema, markOf, runSchema, settingOf, stepsFrom, type ServicePassword } from './schema.ts';
+import { SCHEMA_STEPS } from './schemaSteps.ts';
+import { NOTHING_TAKEN, RETIRED_NOTES, retireDerived } from '../repositories/derivedAnswers.ts';
+import { stageWorld, threadOf } from '../repositories/testing/stageWorld.ts';
+import { historyLeftOut } from '../../../../tools/privateDatasets.ts';
+
+const REPO = join(import.meta.dirname, '..', '..', '..', '..');
+const DDL = 'services/core/db/ddl.sql';
+const GRANTS = 'services/core/db/grants.sql';
+/** A file of the tree a commit holds. */
+const atCommit = (commit: string, file: string) => execFileSync('git', ['show', `${commit}:${file}`], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 26 });
+
+let free: () => Promise<void>;
+const made: ScratchDatabase[] = [];
+before(async () => {
+    free = await clusterLock(DELIVERED_ROLES, 'alone');
+    await dropRoles();
+});
+after(async () => {
+    await rolesAway();
+    for (const database of made) await database.drop();
+    await dropRoles();
+    await free();
+});
+
+/**
+ * What the delivered roles hold in each database the lessons made dropped, and the roles with the last, the service's given its name, as
+ * tools/product/testing/productDatabase.ts takes them away: no suite beside meets the roles with nothing of a live suite's on them.
+ */
+async function rolesAway(): Promise<void> {
+    for (const [index, database] of made.entries()) {
+        await database.sql.begin(async (tx) => {
+            if ((await tx`SELECT 1 FROM pg_catalog.pg_roles WHERE rolname IN ('svc_core', 'svc_core_owner')`).length < 2) return;
+            await tx.unsafe('REASSIGN OWNED BY svc_core_owner TO CURRENT_USER');
+            await tx.unsafe('DROP OWNED BY svc_core, svc_core_owner');
+            if (index < made.length - 1) return;
+            await tx.unsafe('DROP ROLE svc_core_owner');
+            await tx.unsafe(`ALTER ROLE svc_core RENAME TO "${database.name}"`);
+        });
+    }
+}
+
+/** The delivered roles taken away, once no database the lessons made holds what depends on them. */
+async function dropRoles(): Promise<void> {
+    const admin = connectInstaller(maintenanceUrl());
+    try {
+        await admin.run('DROP ROLE IF EXISTS svc_core, svc_core_owner');
+    } finally {
+        await admin.close();
+    }
+}
+
+/** A database with nothing installed, dropped after the file's lessons. */
+async function empty(): Promise<ScratchDatabase> {
+    const database = await createScratchDatabase({ install: false });
+    made.push(database);
+    return database;
+}
+
+const urlOf = (name: string, user?: string, password?: string) => {
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${name}`;
+    if (user !== undefined) Object.assign(url, { username: user, password: password ?? '' });
+    return url.toString();
+};
+
+function installerOf(t: TestContext, name: string) {
+    const installer = connectInstaller(urlOf(name));
+    t.after(() => installer.close());
+    return installer;
+}
+
+const markIn = async (database: ScratchDatabase) =>
+    (await database.sql<Array<{ mark: string | null }>>`SELECT pg_catalog.shobj_description(oid, 'pg_database') AS mark FROM pg_catalog.pg_database WHERE datname = current_database()`)[0]!.mark;
+
+/** The database's catalog of the schema, as lines a first start and an evolution must both make: what Postgres reads back of each object. */
+async function catalogOf(database: ScratchDatabase): Promise<string[]> {
+    const rows = await database.sql<Array<{ line: string }>>`
+        SELECT 'class ' || c.relname || ' ' || c.relkind::text || ' ' || coalesce(c.relacl::text, '') || ' ' || pg_catalog.pg_get_userbyid(c.relowner) AS line
+          FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'core'
+        UNION ALL
+        SELECT 'column ' || c.relname || '.' || a.attname || ' ' || pg_catalog.format_type(a.atttypid, a.atttypmod) || ' ' || a.attnotnull || ' '
+               || coalesce(pg_catalog.pg_get_expr(d.adbin, d.adrelid), '')
+          FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+          LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+         WHERE n.nspname = 'core' AND a.attnum > 0 AND NOT a.attisdropped
+        UNION ALL
+        SELECT 'constraint ' || c.conrelid::regclass::text || ' ' || c.conname || ' ' || pg_catalog.pg_get_constraintdef(c.oid)
+          FROM pg_catalog.pg_constraint c JOIN pg_catalog.pg_namespace n ON n.oid = c.connamespace WHERE n.nspname = 'core'
+        UNION ALL
+        SELECT 'index ' || pg_catalog.pg_get_indexdef(i.indexrelid)
+          FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'core'
+        UNION ALL
+        SELECT 'function ' || pg_catalog.pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '')
+          FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'core' AND p.prokind IN ('f', 'p')
+        UNION ALL
+        SELECT 'trigger ' || pg_catalog.pg_get_triggerdef(t.oid)
+          FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'core' AND NOT t.tgisinternal
+        UNION ALL
+        SELECT 'setting ' || s.setconfig::text FROM pg_catalog.pg_db_role_setting s
+         WHERE s.setdatabase = (SELECT oid FROM pg_catalog.pg_database WHERE datname = current_database()) AND s.setrole = 0
+        UNION ALL
+        SELECT 'schema ' || n.nspname || ' ' || pg_catalog.pg_get_userbyid(n.nspowner) || ' ' || coalesce(n.nspacl::text, '')
+          FROM pg_catalog.pg_namespace n WHERE n.nspname IN ('core', 'extensions', 'public')
+        UNION ALL
+        SELECT 'default ' || pg_catalog.pg_get_userbyid(d.defaclrole) || ' ' || d.defaclobjtype::text || ' ' || d.defaclacl::text FROM pg_catalog.pg_default_acl d`;
+    return rows.map((row) => row.line).sort();
+}
+
+/** A database given the schema `commit` delivers, as a first start at that commit gave it, the roles already the server's. */
+async function at(t: TestContext, commit: string): Promise<ScratchDatabase> {
+    const database = await empty();
+    const ddl = atCommit(commit, DDL);
+    const installer = installerOf(t, database.name);
+    const roles = new Set((await installer.rows<{ rolname: string }>('SELECT rolname FROM pg_catalog.pg_roles')).map((row) => row.rolname));
+    const grants = atCommit(commit, GRANTS).split('\n').filter((line) => !roles.has(/^CREATE ROLE "([^"]+)"/.exec(line)?.[1] ?? '')).join('\n');
+    await installer.run('SET standard_conforming_strings = on');
+    await installer.run(`${ddl}\n${grants}\nDO $m$ BEGIN EXECUTE format('COMMENT ON DATABASE %I IS %L', current_database(), '${markOf(ddl, atCommit(commit, GRANTS))}'); END $m$;`);
+    return database;
+}
+
+test('a database that holds no schema is given the tree\'s, the service\'s role made with its password; the next start keeps it, as it is', async (t) => {
+    const database = await empty();
+    const installer = installerOf(t, database.name);
+    assert.deepEqual(await ensureSchema(installer, { verifier: scramVerifier('TEST-the-service'), when: 'made' }), { how: 'made', steps: 0, roleMade: true });
+    assert.equal(await markIn(database), deliveredSchema().mark);
+    const service = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-the-service'));
+    t.after(() => service.close());
+    assert.deepEqual(await service.rows('SELECT current_user AS who'), [{ who: 'svc_core' }], 'the service logs in with its password');
+    const catalog = await catalogOf(database);
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
+    assert.deepEqual(await catalogOf(database), catalog, 'kept, as it was');
+});
+
+// @lesson -- red with the password set at every step whatever its caller asks (schema.ts, passwordSet): ./tools/up's step, which asks it
+// where it makes the role, would give a role it finds, another's, a password of its own.
+test('a step asked the password where it makes the role leaves one it finds as it was, making the schema or keeping it', async (t) => {
+    const database = await empty();
+    const asked: ServicePassword = { verifier: scramVerifier('TEST-not-this-one'), when: 'made' };
+    assert.deepEqual(await ensureSchema(installerOf(t, database.name), asked), { how: 'made', steps: 0, roleMade: false });
+    assert.deepEqual(await ensureSchema(installerOf(t, database.name), asked), { how: 'kept', steps: 0, roleMade: false });
+    const service = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-the-service'));
+    t.after(() => service.close());
+    assert.deepEqual(await service.rows('SELECT current_user AS who'), [{ who: 'svc_core' }], 'the password it had');
+    const asking = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-not-this-one'));
+    t.after(() => asking.close());
+    await assert.rejects(asking.rows('SELECT 1'), /password authentication failed/);
+});
+
+// @lesson -- red without the role's settings in its database: a server session a pooler resets (DISCARD ALL) and hands to another client
+// is set again with none of the client's settings, Postgres reporting none of them, its path among them; the role's hold them all.
+test('the service\'s role holds the client\'s session settings in its database, its path among them: a session that names none, reset, reads them, never the database\'s path', async (t) => {
+    const database = await empty();
+    await ensureSchema(installerOf(t, database.name), null);
+    const service = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-the-service'));
+    t.after(() => service.close());
+    await service.run('DISCARD ALL');
+    const policy = Object.entries(startupParameters());
+    const read = await service.rows<{ name: string; setting: string }>(`SELECT name, setting FROM pg_catalog.pg_settings WHERE name IN (${policy.map(([name]) => `'${name}'`).join(', ')})`);
+    assert.deepEqual(Object.fromEntries(read.map((row) => [row.name, row.setting])), Object.fromEntries(policy));
+    assert.deepEqual(await service.rows('SHOW search_path'), [{ search_path: 'pg_catalog, pg_temp' }], 'the client\'s path, pgvector\'s schema off it');
+    const other = connectInstaller(urlOf(database.name));
+    t.after(() => other.close());
+    assert.deepEqual(await other.rows('SHOW search_path'), [{ search_path: 'pg_catalog, extensions, pg_temp' }], 'the control: another role\'s session, the database\'s path');
+});
+
+// @lesson -- red with the role's settings written only where the step makes the schema (schema.ts, ensureSchema): one changed between two
+// starts of a schema kept stays changed, and the service's sessions run on it.
+test('a setting of the service\'s role in its database changed between two starts of one schema is the client\'s again after the next, for a new session and a reset one', async (t) => {
+    const database = await empty();
+    const installer = installerOf(t, database.name);
+    await ensureSchema(installer, null);
+    await database.sql.unsafe(`ALTER ROLE svc_core IN DATABASE "${database.name}" SET jit = on`);
+    await database.sql.unsafe(`ALTER ROLE svc_core IN DATABASE "${database.name}" RESET search_path`);
+    const read = async () => {
+        const service = connectInstaller(urlOf(database.name, 'svc_core', 'TEST-the-service'));
+        try {
+            const fresh = [...await service.rows('SHOW jit'), ...await service.rows('SHOW search_path')];
+            await service.run('DISCARD ALL');
+            return [fresh, [...await service.rows('SHOW jit'), ...await service.rows('SHOW search_path')]];
+        } finally {
+            await service.close();
+        }
+    };
+    const changed = [{ jit: 'on' }, { search_path: 'pg_catalog, extensions, pg_temp' }];
+    assert.deepEqual(await read(), [changed, changed], 'the control: the change is what a session reads');
+    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
+    const client = [{ jit: startupParameters()['jit'] }, { search_path: startupParameters()['search_path'] }];
+    assert.deepEqual(await read(), [client, client]);
+});
+
+// @lesson -- red with a path taken that is no list of plain names (schema.ts, settingOf, PATH_LIST): the role's path is lower case names,
+// a comma and a space between two, which SET takes as a list; any other text would go into the role's statement as SQL.
+test('the role\'s path is written as the list of plain names it is, and one that is none is refused before any statement', () => {
+    assert.equal(settingOf('search_path', 'pg_catalog, pg_temp'),
+        "    EXECUTE format('ALTER ROLE %I IN DATABASE %I SET search_path = %s', 'svc_core', pg_catalog.current_database(), 'pg_catalog, pg_temp');\n");
+    for (const path of ['pg_catalog; RESET ALL', '"core", pg_temp', 'pg_catalog,pg_temp', 'Core', '']) {
+        assert.throws(() => settingOf('search_path', path), /no list of plain names/, path);
+    }
+});
+
+test('a database at the schema a step starts from is brought to the tree\'s by the steps, its rows kept, its catalog the one a first start makes', async (t) => {
+    const first = SCHEMA_STEPS[0]!;
+    if (historyLeftOut(t, [first.at])) return;
+    const old = await at(t, first.at);
+    assert.equal(await markIn(old), first.from, 'the control: the schema of the step\'s commit');
+    await old.sql`INSERT INTO core.users (subject) VALUES ('TEST-a-person')`;
+    assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: stepsFrom(first.from, deliveredSchema().mark)!.length, roleMade: false });
+    assert.equal(await markIn(old), deliveredSchema().mark);
+    assert.deepEqual((await old.sql`SELECT subject FROM core.users`).map((row) => row.subject), ['TEST-a-person'], 'its rows kept');
+    const fresh = await empty();
+    await ensureSchema(installerOf(t, fresh.name), null);
+    assert.deepEqual(await catalogOf(old), await catalogOf(fresh));
+});
+
+// @lesson -- red with the sources' column or the thread's generation left out of the step (schemaSteps.ts), or a step whose rule refuses the rows
+// a thread kept before it: a turn, an answer with its sources and a retired one, each kept as it was, none resting on a version of the catalog,
+// and a retirement after it moves its thread's generation.
+test('a database at the schema before an answer\'s sources took the catalog\'s versions, a thread written in it -- a turn, an answer resting on a document\'s version and a write, a retired answer --, is brought to the tree\'s by the steps: each row as it was, its sources the catalog\'s none, the thread\'s generation 0; then a deletion retires its answer and moves it', async (t) => {
+    const step = SCHEMA_STEPS.find((s) => s.sql.includes('"source_types"'))!;
+    if (historyLeftOut(t, [step.at])) return;
+    const old = await at(t, step.at);
+    assert.equal(await markIn(old), step.from, 'the control: the schema of the step\'s commit');
+    const w = await stageWorld(old);
+    const version = `doc_${'c'.repeat(32)}:1`;
+    const ns = 'ab'.repeat(8);
+    const thread = await threadOf(old, w, { kind: 'subject', id: w.writer }, [
+        { text: 'TEST Who signed?', answer: 'TEST The board.', answerRow: { source_versions: [version], source_writes: [ns] } },
+        { text: 'TEST And then?', answer: RETIRED_NOTES.deleted, answerRow: { answer: old.sql.json({}) } },
+    ]);
+    const rows = async () => (await old.sql<Array<{ position: number; text: string; source_versions: string[]; source_writes: string[] }>>`SELECT position, text, source_versions,
+        source_writes FROM core.conversation_messages WHERE conversation_id = ${thread.conversationId} ORDER BY position`).map((m) => [m.position, m.text, m.source_versions, m.source_writes]);
+    const before = await rows();
+    assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: stepsFrom(step.from, deliveredSchema().mark)!.length, roleMade: false });
+    assert.equal(await markIn(old), deliveredSchema().mark);
+    assert.deepEqual(await rows(), before, 'each row as it was, read again');
+    const evolved = async () => [...await old.sql<Array<{ types: string[]; generation: string }>>`SELECT m.source_types AS types, c.generation::text AS generation
+        FROM core.conversation_messages m JOIN core.conversations c USING (project_id, cluster_id, conversation_id) WHERE m.conversation_id = ${thread.conversationId} ORDER BY m.position`];
+    assert.deepEqual(await evolved(), [{ types: [], generation: '0' }, { types: [], generation: '0' }, { types: [], generation: '0' }, { types: [], generation: '0' }]);
+    assert.equal((await retireDerived(old.db, w.projectId, { ...NOTHING_TAKEN, versions: [version] }, 'deleted')).retired, 1, 'a retirement on the evolved rows');
+    assert.deepEqual([(await rows()).map(([, text]) => text), (await evolved())[0]!.generation],
+        [['TEST Who signed?', RETIRED_NOTES.deleted, 'TEST And then?', RETIRED_NOTES.deleted], '1'], 'the answer retired, its thread\'s generation moved');
+});
+
+test('a database whose mark no step leads from is refused, nothing of it changed', async (t) => {
+    const database = await empty();
+    const installer = installerOf(t, database.name);
+    await ensureSchema(installer, null);
+    await database.sql.unsafe(`COMMENT ON DATABASE "${database.name}" IS 'genesysbrain schema of another tree'`);
+    const catalog = await catalogOf(database);
+    await assert.rejects(ensureSchema(installer, null), AnotherSchema);
+    assert.deepEqual([await markIn(database), await catalogOf(database)], ['genesysbrain schema of another tree', catalog]);
+});
+
+// @lesson -- red with the schema made wherever the schema `core` is not (schema.ts, ensureSchema): a later tree's mark on a database whose
+// schema it keeps elsewhere is written over, this tree's schema made beside it.
+test('a database with a mark and no schema `core`, a later tree\'s or this one\'s, is refused, its mark and its rows as they were; one with the schema and no mark too', async (t) => {
+    for (const mark of ['genesysbrain schema of a later tree', deliveredSchema().mark]) {
+        const database = await empty();
+        await database.sql.unsafe(`COMMENT ON DATABASE "${database.name}" IS '${mark}'`);
+        await database.sql.unsafe('CREATE SCHEMA elsewhere; CREATE TABLE elsewhere.kept (n int); INSERT INTO elsewhere.kept VALUES (42)');
+        await assert.rejects(ensureSchema(installerOf(t, database.name), { verifier: scramVerifier('TEST-not-this-one'), when: 'every_start' }), AnotherSchema, mark);
+        const schemas = await database.sql`SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname IN ('core', 'elsewhere')`;
+        assert.deepEqual([await markIn(database), schemas.map((row) => row.nspname), (await database.sql`SELECT n FROM elsewhere.kept`).map((row) => row.n),
+            await logsIn(database, 'TEST-the-service')], [mark, ['elsewhere'], [42], true], mark);
+    }
+    const database = await empty();
+    await ensureSchema(installerOf(t, database.name), null);
+    await database.sql.unsafe(`COMMENT ON DATABASE "${database.name}" IS NULL`);
+    const catalog = await catalogOf(database);
+    await assert.rejects(ensureSchema(installerOf(t, database.name), null), AnotherSchema);
+    assert.deepEqual([await markIn(database), await catalogOf(database)], [null, catalog]);
+});
+
+// @lesson -- red with any comment of a database taken for a mark, or one that holds a mark's form past its start (schema.ts, MARK_FORM):
+// one with an operator's comment, as initdb's own databases carry one, and no schema is refused as another schema's, where it is a first
+// start's.
+test('a database whose comment is no mark -- an operator\'s, as initdb\'s own databases carry one, or one quoting a mark -- and no schema is given the tree\'s, its comment the mark', async (t) => {
+    const database = await empty();
+    await database.sql.unsafe(`COMMENT ON DATABASE "${database.name}" IS 'default administrative connection database'`);
+    assert.deepEqual(await ensureSchema(installerOf(t, database.name), null), { how: 'made', steps: 0, roleMade: false });
+    assert.equal(await markIn(database), deliveredSchema().mark);
+    const quoting = await empty();
+    await quoting.sql.unsafe(`COMMENT ON DATABASE "${quoting.name}" IS 'an operator''s note on ${deliveredSchema().mark}'`);
+    assert.deepEqual(await ensureSchema(installerOf(t, quoting.name), null), { how: 'made', steps: 0, roleMade: false }, 'a mark\'s form past its start is no mark');
+    assert.equal(await markIn(quoting), deliveredSchema().mark);
+});
+
+test('two steps at once on one database: one makes the schema, the other, after it, keeps it', async (t) => {
+    const database = await empty();
+    const ensured = await Promise.all([ensureSchema(installerOf(t, database.name), null), ensureSchema(installerOf(t, database.name), null)]);
+    assert.deepEqual(ensured.map((each) => each.how).sort(), ['kept', 'made']);
+});
+
+test('a database at the schema the last step starts from is brought to the tree\'s by that step alone, its rows kept, its catalog the one a first start makes', async (t) => {
+    const last = SCHEMA_STEPS.at(-1)!;
+    if (historyLeftOut(t, [last.at])) return;
+    const old = await at(t, last.at);
+    assert.equal(await markIn(old), last.from, 'the control: the schema of the step\'s commit');
+    await old.sql`INSERT INTO core.users (subject) VALUES ('TEST-a-person')`;
+    assert.deepEqual(await ensureSchema(installerOf(t, old.name), null), { how: 'evolved', steps: 1, roleMade: false });
+    assert.equal(await markIn(old), deliveredSchema().mark);
+    assert.deepEqual((await old.sql`SELECT subject FROM core.users`).map((row) => row.subject), ['TEST-a-person'], 'its rows kept');
+    const fresh = await empty();
+    await ensureSchema(installerOf(t, fresh.name), null);
+    assert.deepEqual(await catalogOf(old), await catalogOf(fresh));
+});
+
+// @lesson -- red with each step looked for from the chain's first mark (schema.ts, stepsFrom): a chain of two steps leads nowhere.
+test('the steps lead from the first one\'s mark to the tree\'s, each from the schema its commit delivers; a chain of two leads through both in their order; one that turns on itself leads nowhere', (t) => {
+    assert.notEqual(stepsFrom(SCHEMA_STEPS[0]!.from, deliveredSchema().mark), null, 'a change of the DDL or the grants writes its step');
+    const two = [{ from: 'b', to: 'c', at: '', sql: '' }, { from: 'a', to: 'b', at: '', sql: '' }];
+    assert.deepEqual(stepsFrom('a', 'c', two)?.map((step) => `${step.from}>${step.to}`), ['a>b', 'b>c']);
+    const turning = [{ from: 'a', to: 'b', at: '', sql: '' }, { from: 'b', to: 'a', at: '', sql: '' }];
+    assert.deepEqual([stepsFrom('a', 'c', turning), stepsFrom('a', 'a', turning), stepsFrom('a', 'b', turning)?.length], [null, [], 1]);
+    // Each step's commit, read last: on the public snapshot, which holds none of them, this lesson is skipped here.
+    if (historyLeftOut(t, SCHEMA_STEPS.map((step) => step.at))) return;
+    for (const step of SCHEMA_STEPS) assert.equal(markOf(atCommit(step.at, DDL), atCommit(step.at, GRANTS)), step.from, `the step at ${step.at}`);
+});
+
+/** The folder of the step's secrets, the file's own, made at its first and removed after the lessons. */
+let secrets = '';
+let written = 0;
+after(() => { if (secrets !== '') rmSync(secrets, { recursive: true, force: true }); });
+
+/** A secret's file of the step's, its one line, for the file's user alone. */
+function secret(text: string): string {
+    if (secrets === '') {
+        secrets = mkdtempSync(join(tmpdir(), 'gb-schema-'));
+        chmodSync(secrets, 0o700);
+    }
+    const path = join(secrets, `secret-${written++}`);
+    writeFileSync(path, `${text}\n`, { mode: 0o600 });
+    return path;
+}
+
+/** The schema's step's process on `database`, its installer's address `installer`, the core's `password`'s: its exit and its lines. */
+async function step(database: ScratchDatabase, installer = urlOf(database.name), password = 'TEST-the-core-password') {
+    const lines: Array<Record<string, unknown>> = [];
+    const environment = {
+        TZ: 'UTC', [SCHEMA_SETTINGS.installerUrlFile]: secret(installer), GENESYSBRAIN_CORE_DATABASE_URL_FILE: secret(urlOf(database.name, 'svc_core', password)),
+    };
+    const logger = createCoreLogger({ sink: { write: (text: string) => { lines.push(JSON.parse(text) as Record<string, unknown>); } } });
+    const exit = await runSchema({ environment, environmentFile: null, logger, told: new AbortController().signal });
+    return { exit, lines: lines.map(({ message, how, steps, process, setting, reason }) => ({ message, how, steps, process, setting, reason })) };
+}
+
+const ready = (how: string) => ({ message: 'schema_ready', how, steps: 0, process: undefined, setting: undefined, reason: undefined });
+
+/** Whether the service logs in to `database` with `password`. */
+async function logsIn(database: ScratchDatabase, password: string): Promise<boolean> {
+    const service = connectInstaller(urlOf(database.name, 'svc_core', password));
+    try {
+        return (await service.rows<{ who: string }>('SELECT current_user AS who'))[0]?.who === 'svc_core';
+    } catch {
+        return false;
+    } finally {
+        await service.close();
+    }
+}
+
+test('@lesson the schema\'s step\'s process: one line, its schema ready, the service\'s password the core\'s address\'s at every start; an installer of another database refused by its name', async (t) => {
+    const database = await empty();
+    await ensureSchema(installerOf(t, database.name), { verifier: scramVerifier('TEST-another-password'), when: 'made' });
+    assert.deepEqual(await step(database), { exit: 0, lines: [ready('kept')] });
+    assert.equal(await logsIn(database, 'TEST-the-core-password'), true, 'the password the core\'s address holds, set at this start');
+    const other = new URL(urlOf(database.name));
+    other.pathname = '/postgres';
+    assert.deepEqual(await step(database, other.toString()), { exit: 1, lines: [{ message: 'core_start_refused', how: undefined, steps: undefined, process: 'schema', setting: SCHEMA_SETTINGS.installerUrlFile, reason: 'another_database' }] });
+});
+
+/** The transactions that wrote last the service's role's row and its settings in `database`: one where the password went with them. */
+async function lastWritten(database: ScratchDatabase): Promise<{ readonly role: string; readonly settings: string }> {
+    const [row] = await database.sql<Array<{ role: string; settings: string }>>`SELECT
+        (SELECT a.xmin::text FROM pg_catalog.pg_authid a WHERE a.rolname = 'svc_core') AS role,
+        (SELECT s.xmin::text FROM pg_catalog.pg_db_role_setting s, pg_catalog.pg_database d
+          WHERE d.datname = current_database() AND s.setdatabase = d.oid AND s.setrole = 'svc_core'::regrole) AS settings`;
+    return { role: row!.role, settings: row!.settings };
+}
+
+/** `run` begun while another transaction holds the service's role's row, which it lets go once two of the database's sessions wait on a lock. */
+async function roleHeldWhile<T>(t: TestContext, database: ScratchDatabase, run: () => Promise<T>): Promise<T> {
+    const holder = installerOf(t, database.name);
+    await holder.run('BEGIN');
+    await holder.run('ALTER ROLE svc_core CONNECTION LIMIT -1');
+    let settled = false;
+    const running = run().finally(() => { settled = true; });
+    for (const until = Date.now() + 30_000; !settled && Date.now() < until;) {
+        if (await heldWaits(database.sql, database.name) >= 2) break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await holder.run('ROLLBACK');
+    return running;
+}
+
+// @lesson -- red with the service's password set after the schema's lock is let go (schema.ts, runSchema): the second of two steps at once
+// wrote it on a row the first had changed, refused, one pod's start ended 1.
+test('two whole steps at once at a start of a schema kept, the service\'s role\'s row held by another transaction until both wait: both end 0, the password written with the role\'s settings', async (t) => {
+    const database = await empty();
+    await ensureSchema(installerOf(t, database.name), null);
+    const ran = await roleHeldWhile(t, database, () => Promise.all([step(database), step(database)]));
+    assert.deepEqual(ran, [{ exit: 0, lines: [ready('kept')] }, { exit: 0, lines: [ready('kept')] }]);
+    const { role, settings } = await lastWritten(database);
+    assert.equal(role, settings, 'the password and the settings in one transaction, under the lock');
+    assert.equal(await logsIn(database, 'TEST-the-core-password'), true);
+});
+
+test('two whole steps at once on a database with no schema, the service\'s role there and its row held until both wait: both end 0, one making the schema, one keeping it', async (t) => {
+    const database = await empty();
+    const ran = await roleHeldWhile(t, database, () => Promise.all([step(database), step(database)]));
+    assert.deepEqual([ran.map((each) => each.exit), ran.map((each) => each.lines[0]?.how).sort()], [[0, 0], ['kept', 'made']]);
+    const { role, settings } = await lastWritten(database);
+    assert.equal(role, settings, 'the last password and settings in one transaction, under the lock');
+    assert.equal(await logsIn(database, 'TEST-the-core-password'), true);
+});
+
+// @lesson -- red with the service's password set again after the schema's lock is let go (schema.ts, runSchema): the step that made the role
+// wrote it twice, the second time outside the lock, beside the other step's.
+test('two whole steps at once on a database with no schema, the service\'s role made by one: both end 0, one making, one keeping, the last password written with the role\'s settings', async () => {
+    await rolesAway();
+    await dropRoles();
+    const database = await empty();
+    const ran = await Promise.all([step(database), step(database)]);
+    assert.deepEqual([ran.map((each) => each.exit), ran.map((each) => each.lines[0]?.how).sort()], [[0, 0], ['kept', 'made']]);
+    const { role, settings } = await lastWritten(database);
+    assert.equal(role, settings, 'the last password and settings in one transaction, under the lock');
+    assert.equal(await logsIn(database, 'TEST-the-core-password'), true);
+});

@@ -1,0 +1,24 @@
+# The restore from a folder the host mounts, named in an installation's kustomization while it restores,
+# in place of deploy/restore, which it takes whole: the host's folder mounted at the place's path into the Job's step that reads the
+# copies, read-only, since a restore writes nothing in its place; and no way out to a store, there being none. Both paths are the
+# installation's, in its ConfigMap `copies`, as for the copies (deploy/copies-to-folder).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../restore
+patches:
+  - path: job.yaml
+    target: { group: batch, version: v1, kind: Job, name: restore-data }
+  - path: network.yaml
+    target: { group: networking.k8s.io, version: v1, kind: NetworkPolicy, name: restore-out }
+replacements:
+  - source: { version: v1, kind: ConfigMap, name: copies, namespace: genesysbrain, fieldPath: data.GENESYSBRAIN_COPIES_PLACE }
+    targets:
+      - select: { group: batch, version: v1, kind: Job, name: restore-data, namespace: genesysbrain }
+        fieldPaths:
+          - spec.template.spec.containers.[name=data].volumeMounts.[name=copies-place].mountPath
+  - source: { version: v1, kind: ConfigMap, name: copies, namespace: genesysbrain, fieldPath: data.GENESYSBRAIN_COPIES_HOST_FOLDER }
+    targets:
+      - select: { group: batch, version: v1, kind: Job, name: restore-data, namespace: genesysbrain }
+        fieldPaths:
+          - spec.template.spec.volumes.[name=copies-place].hostPath.path

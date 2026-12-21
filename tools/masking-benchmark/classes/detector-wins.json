@@ -1,0 +1,1730 @@
+{
+ "class": "detector-wins",
+ "row": "Where a rule's value and the model's reading overlap, the rule's tag is written",
+ "cases": [
+  {
+   "id": "detector-wins-dob-slashes-salary",
+   "layout": "plain",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    ". Monthly salary: ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    },
+    "."
+   ],
+   "note": "A date of birth with its label, slashes, beside a salary with its code."
+  },
+  {
+   "id": "detector-wins-dob-dots-decimal-comma",
+   "layout": "plain",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    ", net pay ",
+    {
+     "e": "AMOUNT",
+     "t": "1.987,50 EUR"
+    },
+    " a month."
+   ],
+   "note": "A date of birth with dots beside a sum with a decimal comma and its code."
+  },
+  {
+   "id": "detector-wins-dob-iso-salary",
+   "layout": "plain",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "DOB ",
+    {
+     "e": "DOB",
+     "t": "1990-03-12"
+    },
+    ", salary ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00"
+    },
+    "."
+   ],
+   "note": "An ISO date of birth after \"DOB\", a bare sum after \"salary\"."
+  },
+  {
+   "id": "detector-wins-born-month-name",
+   "layout": "plain",
+   "form": "prose, a date of birth beside another date and a sum",
+   "parts": [
+    "She was born on ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990"
+    },
+    " and was paid ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a32,450.00"
+    },
+    " on ",
+    {
+     "c": "1 April 2024"
+    },
+    "."
+   ],
+   "note": "A date of birth with the month's name, a payment and its date (a control)."
+  },
+  {
+   "id": "detector-wins-dob-us-month-first",
+   "layout": "plain",
+   "form": "prose, a date of birth beside another date and a sum",
+   "parts": [
+    "DOB: ",
+    {
+     "e": "DOB",
+     "t": "March 12, 1990"
+    },
+    ". A payment of ",
+    {
+     "e": "AMOUNT",
+     "t": "$1,250.00"
+    },
+    " is due ",
+    {
+     "c": "April 1, 2026"
+    },
+    "."
+   ],
+   "note": "A date of birth month first, as the United States write it, a sum and its due date (a control)."
+  },
+  {
+   "id": "detector-wins-invoice-date-total",
+   "layout": "plain",
+   "form": "prose, another date beside a sum",
+   "parts": [
+    "Invoice date: ",
+    {
+     "c": "12.03.2024"
+    },
+    ". Total due: ",
+    {
+     "e": "AMOUNT",
+     "t": "1,234.56 GBP"
+    },
+    "."
+   ],
+   "note": "An invoice's date, no birth, beside its total."
+  },
+  {
+   "id": "detector-wins-paid-on-date",
+   "layout": "plain",
+   "form": "prose, another date beside a sum",
+   "parts": [
+    "Paid on ",
+    {
+     "c": "03.11.2026"
+    },
+    " the sum of ",
+    {
+     "e": "AMOUNT",
+     "t": "250.00 EUR"
+    },
+    "."
+   ],
+   "note": "A payment's date beside its sum."
+  },
+  {
+   "id": "detector-wins-statement-period",
+   "layout": "plain",
+   "form": "prose, another date beside a sum",
+   "parts": [
+    "Statement period ",
+    {
+     "c": "03.2026"
+    },
+    " to ",
+    {
+     "c": "04.2026"
+    },
+    ", balance ",
+    {
+     "e": "AMOUNT",
+     "t": "1.250,00 EUR"
+    },
+    "."
+   ],
+   "note": "A period of months and years beside a balance with a decimal comma."
+  },
+  {
+   "id": "detector-wins-day-month-after-money-word",
+   "layout": "plain",
+   "form": "prose, a day and a month after a money word",
+   "parts": [
+    "Last payment: ",
+    {
+     "c": "12.03"
+    },
+    ", ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 450.00"
+    },
+    ". Refund ",
+    {
+     "c": "28.02"
+    },
+    " of ",
+    {
+     "e": "AMOUNT",
+     "t": "49.99 GBP"
+    },
+    " approved."
+   ],
+   "note": "A day and a month with a dot (the twelfth of March, the twenty-eighth of February) right after a money word, the sum after them: a date a reading of a sum after \"payment\" or \"refund\" may take."
+  },
+  {
+   "id": "detector-wins-date-run-into-sum",
+   "layout": "plain",
+   "form": "prose, a date run into a sum",
+   "parts": [
+    "Paid ",
+    {
+     "c": "03.11"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 250.00"
+    },
+    " to the landlord."
+   ],
+   "note": "A day and a month run into the sum's code: \"03.11 EUR\" reads as a sum with its code, the sum after it bare."
+  },
+  {
+   "id": "detector-wins-year-beside-sum",
+   "layout": "plain",
+   "form": "prose, a year beside a sum",
+   "parts": [
+    "Rent paid in ",
+    {
+     "c": "2024"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "14,400.00"
+    },
+    ", in twelve instalments."
+   ],
+   "note": "A year between the money word and the sum."
+  },
+  {
+   "id": "detector-wins-year-beside-coded-sum",
+   "layout": "plain",
+   "form": "prose, a year beside a sum",
+   "parts": [
+    "Salary ",
+    {
+     "c": "2024"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 45,000.00"
+    },
+    "; salary ",
+    {
+     "c": "2025"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 47,250.00"
+    },
+    "."
+   ],
+   "note": "A year right before a sum's code."
+  },
+  {
+   "id": "detector-wins-born-decimal-comma",
+   "layout": "plain",
+   "form": "prose, a european decimal comma",
+   "parts": [
+    "Born ",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    ", she earns ",
+    {
+     "e": "AMOUNT",
+     "t": "1.250,00 EUR"
+    },
+    " a month."
+   ],
+   "note": "A date of birth after \"Born\", a monthly sum with a decimal comma and its code."
+  },
+  {
+   "id": "detector-wins-row-dob-salary-decimal-comma",
+   "layout": "plain",
+   "form": "row, a date of birth beside a sum",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2.450,00"
+    }
+   ],
+   "note": "A tab row with an English name, the date of birth with dots, the salary with a decimal comma."
+  },
+  {
+   "id": "detector-wins-row-currency-before-dob",
+   "layout": "plain",
+   "form": "row, a currency cell before the date of birth",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Currency"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "c": "GBP"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12.03.90"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2450.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "c": "EUR"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02.11.79"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3100.00"
+    }
+   ],
+   "note": "A currency cell before each date of birth, its year in two digits: the code and the day and month (\"GBP\", a tab, \"12.03\") read as a sum are longer than the date of birth itself."
+  },
+  {
+   "id": "detector-wins-row-statement",
+   "layout": "plain",
+   "form": "row, a statement",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    "\t",
+    {
+     "c": "Description"
+    },
+    "\t",
+    {
+     "c": "Amount"
+    },
+    "\t",
+    {
+     "c": "Balance"
+    },
+    "\n",
+    {
+     "c": "12.03.2024"
+    },
+    "\tRent\t",
+    {
+     "e": "AMOUNT",
+     "t": "1,250.00"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3,410.55"
+    },
+    "\n",
+    {
+     "c": "13.03.2024"
+    },
+    "\tGroceries\t",
+    {
+     "e": "AMOUNT",
+     "t": "84.20"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3,326.35"
+    }
+   ],
+   "note": "A statement's rows with tabs: each date (a control), its description, its sum and the balance."
+  },
+  {
+   "id": "detector-wins-sheet-comma",
+   "layout": "plain",
+   "form": "sheet, comma",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ",",
+    {
+     "c": "Description"
+    },
+    ",",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "12.03.2024"
+    },
+    ",Rent,",
+    {
+     "e": "AMOUNT",
+     "t": "1250.00"
+    },
+    "\n",
+    {
+     "c": "13.03.2024"
+    },
+    ",Groceries,",
+    {
+     "e": "AMOUNT",
+     "t": "84.20"
+    }
+   ],
+   "note": "A statement as a comma sheet."
+  },
+  {
+   "id": "detector-wins-sheet-semicolon-decimal-comma",
+   "layout": "plain",
+   "form": "sheet, semicolon, decimal comma",
+   "parts": [
+    {
+     "c": "Date"
+    },
+    ";",
+    {
+     "c": "Description"
+    },
+    ";",
+    {
+     "c": "Amount"
+    },
+    "\n",
+    {
+     "c": "12.03.2024"
+    },
+    ";Rent;",
+    {
+     "e": "AMOUNT",
+     "t": "1.250,00"
+    },
+    "\n",
+    {
+     "c": "13.03.2024"
+    },
+    ";Groceries;",
+    {
+     "e": "AMOUNT",
+     "t": "84,20"
+    }
+   ],
+   "note": "A statement as a decimal-comma locale saves it: semicolons, sums with a decimal comma."
+  },
+  {
+   "id": "detector-wins-sheet-comma-dob-salary",
+   "layout": "plain",
+   "form": "sheet, comma, a date of birth beside a sum",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "2450.00"
+    }
+   ],
+   "note": "A comma sheet, a date of birth with dots beside a salary."
+  },
+  {
+   "id": "detector-wins-invoice",
+   "layout": "plain",
+   "form": "invoice",
+   "parts": [
+    "Invoice no. ",
+    {
+     "c": "4471"
+    },
+    "\nInvoice date: ",
+    {
+     "c": "12.03.2024"
+    },
+    "\nDue date: ",
+    {
+     "c": "11.04.2024"
+    },
+    "\nAmount due: ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 1.250,00"
+    }
+   ],
+   "note": "An invoice's header: its number and dates controls, the sum due with its code and a decimal comma."
+  },
+  {
+   "id": "detector-wins-statement-lines",
+   "layout": "plain",
+   "form": "statement lines",
+   "parts": [
+    {
+     "c": "12 MAR 2024"
+    },
+    " CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "TESCO STORES"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "45.20"
+    },
+    "\n",
+    {
+     "c": "13 MAR 2024"
+    },
+    " DIRECT DEBIT COUNCIL TAX ",
+    {
+     "e": "AMOUNT",
+     "t": "142.00"
+    },
+    "\n",
+    {
+     "c": "14 MAR 2024"
+    },
+    " ATM WITHDRAWAL ",
+    {
+     "e": "AMOUNT",
+     "t": "50.00"
+    }
+   ],
+   "note": "A statement's lines: a date at the head of each (a control), the sum at its end."
+  },
+  {
+   "id": "detector-wins-company-right",
+   "layout": "plain",
+   "form": "company, right",
+   "parts": [
+    "The invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Northgate Logistics Ltd"
+    },
+    " is attached."
+   ],
+   "note": "A company with its legal form, an ORGANIZATION, which no rule reads."
+  },
+  {
+   "id": "detector-wins-company-place",
+   "layout": "plain",
+   "form": "company, a place",
+   "parts": [
+    "The property is in ",
+    {
+     "e": "LOCATION",
+     "t": "Orange Co."
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "California"
+    },
+    "."
+   ],
+   "note": "A county written \"Co.\", as United States addresses abbreviate it, which no rule reads as a legal form."
+  },
+  {
+   "id": "detector-wins-company-person",
+   "layout": "plain",
+   "form": "company, a person",
+   "parts": [
+    "Please call ",
+    {
+     "e": "PERSON",
+     "t": "Maria Sa"
+    },
+    " about the lease."
+   ],
+   "note": "A person whose surname, Sa (the Portuguese surname written without its accent), is the code of a legal form."
+  },
+  {
+   "id": "detector-wins-merchant-right",
+   "layout": "plain",
+   "form": "merchant, right",
+   "parts": [
+    {
+     "c": "14 MAR 2024"
+    },
+    " CONTACTLESS ",
+    {
+     "e": "ORGANIZATION",
+     "t": "PENNANT"
+    },
+    " ",
+    {
+     "e": "LOCATION",
+     "t": "SHEFFIELD"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "12.50"
+    }
+   ],
+   "note": "A card payment's merchant after CONTACTLESS on a statement's line, its town after it, which no rule reads."
+  },
+  {
+   "id": "detector-wins-merchant-person",
+   "layout": "plain",
+   "form": "merchant, a person",
+   "parts": [
+    {
+     "c": "15 MAR 2024"
+    },
+    " CONTACTLESS ",
+    {
+     "e": "PERSON",
+     "t": "ANNA KOWALSKA"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "30.00"
+    },
+    "\n",
+    {
+     "c": "16 MAR 2024"
+    },
+    " PAYPAL *",
+    {
+     "e": "PERSON",
+     "t": "MARIALOPEZ"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "25.00"
+    }
+   ],
+   "note": "People after the card-payment words: a sole trader's card reader that shows her name, a payment to a person through PayPal, her name written as one word."
+  },
+  {
+   "id": "detector-wins-merchant-two-words",
+   "layout": "plain",
+   "form": "merchant, an organisation of two words",
+   "parts": [
+    {
+     "c": "17 MAR 2024"
+    },
+    " CONTACTLESS ",
+    {
+     "e": "ORGANIZATION",
+     "t": "JOHN LEWIS"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "89.99"
+    }
+   ],
+   "note": "A shop named with a first name and a surname after CONTACTLESS, which no rule reads."
+  },
+  {
+   "id": "detector-wins-payee-right",
+   "layout": "plain",
+   "form": "payee, right",
+   "parts": [
+    {
+     "c": "13 MAR 2024"
+    },
+    " STANDING ORDER TO ",
+    {
+     "e": "PERSON",
+     "t": "A VERMA"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "450.00"
+    }
+   ],
+   "note": "A standing order to an initial and a surname, a PERSON, which no rule reads."
+  },
+  {
+   "id": "detector-wins-payee-organisation",
+   "layout": "plain",
+   "form": "payee, an organisation",
+   "parts": [
+    {
+     "c": "18 MAR 2024"
+    },
+    " FASTER PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "J D WETHERSPOON"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "64.80"
+    },
+    "\n",
+    {
+     "c": "19 MAR 2024"
+    },
+    " STANDING ORDER TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "A J BELL"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "200.00"
+    },
+    "\n",
+    {
+     "c": "20 MAR 2024"
+    },
+    " FASTER PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "W H SMITH"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "12.99"
+    }
+   ],
+   "note": "Companies named with initials and a surname as a transfer's payee: a pub chain, an investment platform, a retailer."
+  },
+  {
+   "id": "detector-wins-place-right",
+   "layout": "plain",
+   "form": "place, right",
+   "parts": [
+    "She moved to ",
+    {
+     "e": "LOCATION",
+     "t": "Reading"
+    },
+    " last year."
+   ],
+   "note": "A town after \"moved to\", which no rule reads."
+  },
+  {
+   "id": "detector-wins-place-organisation",
+   "layout": "plain",
+   "form": "place, an organisation",
+   "parts": [
+    "She moved to ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon"
+    },
+    " in ",
+    {
+     "c": "2019"
+    },
+    " after six years at ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Barclays"
+    },
+    "."
+   ],
+   "note": "A change of job written as a move: \"moved to\" before a company."
+  },
+  {
+   "id": "detector-wins-place-journey-organisation",
+   "layout": "plain",
+   "form": "place, an organisation",
+   "parts": [
+    "The parcel travelled from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon"
+    },
+    " to ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Evri"
+    },
+    " before it reached me."
+   ],
+   "note": "A journey's words before two companies, the retailer and the courier."
+  },
+  {
+   "id": "detector-wins-place-person",
+   "layout": "plain",
+   "form": "place, a person",
+   "parts": [
+    "Ticket ",
+    {
+     "c": "4471"
+    },
+    " moved to ",
+    {
+     "e": "PERSON",
+     "t": "Jordan"
+    },
+    " for approval."
+   ],
+   "note": "A ticket assigned to a person, written as a move."
+  },
+  {
+   "id": "detector-wins-speaker-right",
+   "layout": "plain",
+   "form": "speaker, right",
+   "parts": [
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:14"
+    },
+    " - ",
+    {
+     "e": "PERSON",
+     "t": "May",
+     "same": "may"
+    },
+    ": morning! are we still on for lunch?\n",
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:15"
+    },
+    " - ",
+    {
+     "e": "PERSON",
+     "t": "Tom"
+    },
+    ": yes, at the usual place\n",
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:16"
+    },
+    " - ",
+    {
+     "e": "PERSON",
+     "t": "May",
+     "same": "may"
+    },
+    ": great, see you there"
+   ],
+   "note": "A chat's export: its speakers are people (one a month's name), which no rule reads."
+  },
+  {
+   "id": "detector-wins-speaker-organisation",
+   "layout": "plain",
+   "form": "speaker, an organisation",
+   "parts": [
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:14"
+    },
+    " - ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halifax",
+     "same": "halifax"
+    },
+    ": Your card ending ",
+    {
+     "c": "4471"
+    },
+    " was used for ",
+    {
+     "e": "AMOUNT",
+     "t": "45.20 GBP"
+    },
+    " at ",
+    {
+     "e": "ORGANIZATION",
+     "t": "TESCO"
+    },
+    ".\n",
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:15"
+    },
+    " - ",
+    {
+     "e": "PERSON",
+     "t": "Ruth"
+    },
+    ": that was not me\n",
+    {
+     "c": "12/05/2025"
+    },
+    ", ",
+    {
+     "c": "09:16"
+    },
+    " - ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halifax",
+     "same": "halifax"
+    },
+    ": Thank you. The card is now blocked."
+   ],
+   "note": "A thread of messages with a bank: its sender is a company (a town's name too), its speaker's label read as a person."
+  },
+  {
+   "id": "detector-wins-value-price-in-name",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    "I bought the frames at ",
+    {
+     "e": "ORGANIZATION",
+     "t": "99p Stores"
+    },
+    " on the high street."
+   ],
+   "note": "A shop named with a price (\"99p\"), a sum's form."
+  },
+  {
+   "id": "detector-wins-value-team-sheet",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    "Team for Saturday: ",
+    {
+     "c": "4"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Okafor"
+    },
+    ", ",
+    {
+     "c": "7"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Sterling"
+    },
+    ", ",
+    {
+     "c": "9"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Mensah"
+    },
+    ", ",
+    {
+     "c": "11"
+    },
+    " ",
+    {
+     "e": "PERSON",
+     "t": "Doyle"
+    },
+    "."
+   ],
+   "note": "A team sheet, each surname after its shirt's number (controls): \"7 Sterling\" is a number and a currency word."
+  },
+  {
+   "id": "detector-wins-value-guest-list",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    {
+     "c": "Room"
+    },
+    "\t",
+    {
+     "c": "Guest"
+    },
+    "\n",
+    {
+     "c": "214"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Yen Nguyen"
+    },
+    "\n",
+    {
+     "c": "215"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Sterling Hayes"
+    },
+    "\n",
+    {
+     "c": "216"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Frank Moore"
+    }
+   ],
+   "note": "A guest list with tabs, each room number (a control) before its guest: \"214\", a tab, \"Yen\" and \"215\", a tab, \"Sterling\" are a number and a currency word."
+  },
+  {
+   "id": "detector-wins-value-company-number",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    "The invoice was raised by ",
+    {
+     "e": "ORGANIZATION",
+     "t": "13579246 LIMITED"
+    },
+    ", a company registered in ",
+    {
+     "e": "LOCATION",
+     "t": "England"
+    },
+    "."
+   ],
+   "note": "A company named by its registration number, as a company formed without a name is."
+  },
+  {
+   "id": "detector-wins-value-domain-name",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Booking.com"
+    },
+    " refunded the deposit within a week."
+   ],
+   "note": "A company whose name is its domain, acting as a company."
+  },
+  {
+   "id": "detector-wins-value-street-sum",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    "The office moved to ",
+    {
+     "e": "ADDRESS",
+     "t": "14 Grand Parade, Brighton BN2 9QA"
+    },
+    "."
+   ],
+   "note": "An address whose street is named \"Grand\": \"14 Grand\" is a number and a currency word."
+  },
+  {
+   "id": "detector-wins-value-digits-in-company",
+   "layout": "plain",
+   "form": "a name read as a value",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Forever 21"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a321.00"
+    },
+    " to the card."
+   ],
+   "note": "A shop whose name holds a number, beside a sum."
+  },
+  {
+   "id": "detector-wins-crlf",
+   "layout": "crlf",
+   "form": "statement lines",
+   "parts": [
+    {
+     "c": "12 MAR 2024"
+    },
+    " CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "TESCO STORES"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "45.20"
+    },
+    "\r\n",
+    {
+     "c": "13 MAR 2024"
+    },
+    " STANDING ORDER TO ",
+    {
+     "e": "PERSON",
+     "t": "A VERMA"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "450.00"
+    },
+    "\r\n"
+   ],
+   "note": "A statement's lines with CRLF."
+  },
+  {
+   "id": "detector-wins-tab",
+   "layout": "tab",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth:\t",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    "\tSalary:\t",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    }
+   ],
+   "note": "Labels and values on one line, a tab after each."
+  },
+  {
+   "id": "detector-wins-nbsp",
+   "layout": "nbsp",
+   "form": "prose, a european decimal comma",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12\u00a0March\u00a01990"
+    },
+    "; net pay ",
+    {
+     "e": "AMOUNT",
+     "t": "1\u00a0250,50\u00a0\u20ac"
+    },
+    " a month."
+   ],
+   "note": "No-break spaces inside the date of birth and inside the sum, as a French locale writes it: 1, a no-break space, 250,50, a no-break space, the euro sign."
+  },
+  {
+   "id": "detector-wins-zero-width",
+   "layout": "zero-width",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth: \u200b",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    ", salary \u200b",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    },
+    "."
+   ],
+   "note": "A zero-width space before the date of birth and before the sum."
+  },
+  {
+   "id": "detector-wins-direction-mark",
+   "layout": "direction-mark",
+   "form": "prose, a date of birth beside another date and a sum",
+   "parts": [
+    "Date of birth: \u200e",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    "\u200e; paid \u200e",
+    {
+     "e": "AMOUNT",
+     "t": "1,250.00 GBP"
+    },
+    "\u200e on ",
+    {
+     "c": "01.04.2024"
+    },
+    "."
+   ],
+   "note": "Left-to-right marks around the date of birth and the sum; the payment's date a control."
+  },
+  {
+   "id": "detector-wins-fullwidth",
+   "layout": "fullwidth-digits",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff12.\uff10\uff13.\uff11\uff19\uff19\uff10"
+    },
+    ". Salary: ",
+    {
+     "e": "AMOUNT",
+     "t": "\uff12,\uff14\uff15\uff10.\uff10\uff10 GBP"
+    },
+    "."
+   ],
+   "note": "The date of birth and the salary in full-width digits."
+  },
+  {
+   "id": "detector-wins-start",
+   "layout": "start",
+   "form": "prose, the date of birth before its label",
+   "parts": [
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    " is the date of birth on file; the salary is ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    },
+    "."
+   ],
+   "note": "The date of birth first in the text, its label after it."
+  },
+  {
+   "id": "detector-wins-end",
+   "layout": "end",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12/03/1990"
+    },
+    ". Salary: ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    }
+   ],
+   "note": "The sum last in the text."
+  },
+  {
+   "id": "detector-wins-page-edge",
+   "layout": "page-edge",
+   "form": "statement lines",
+   "parts": [
+    "Statement, page 1 of 2\n",
+    {
+     "c": "12 MAR 2024"
+    },
+    " CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "TESCO STORES"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "45.20"
+    },
+    "\nBalance carried forward: ",
+    {
+     "e": "AMOUNT",
+     "t": "1,204.80",
+     "same": "balance"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "AMOUNT",
+     "t": "1,204.80",
+     "same": "balance"
+    },
+    " brought forward\n",
+    {
+     "c": "13 MAR 2024"
+    },
+    " FASTER PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "J D WETHERSPOON"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "64.80"
+    }
+   ],
+   "note": "A statement over two pages: the balance ends page 1 and starts page 2."
+  },
+  {
+   "id": "detector-wins-control-dob-two-digit-year",
+   "layout": "plain",
+   "role": "control",
+   "form": "row, a currency cell before the date of birth",
+   "parts": [
+    "Date of birth: ",
+    {
+     "e": "DOB",
+     "t": "12.03.90"
+    }
+   ],
+   "note": "Positive control: the date of birth with dots and a two-digit year alone after its label."
+  },
+  {
+   "id": "detector-wins-control-row-without-currency",
+   "layout": "plain",
+   "role": "control",
+   "form": "row, a currency cell before the date of birth",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12.03.90"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "2450.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02.11.79"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "3100.00"
+    }
+   ],
+   "note": "Positive control: the currency rows without their currency column."
+  },
+  {
+   "id": "detector-wins-control-date-apart-from-sum",
+   "layout": "plain",
+   "role": "control",
+   "form": "prose, a date run into a sum",
+   "parts": [
+    "Paid ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 250.00"
+    },
+    " to the landlord on ",
+    {
+     "c": "03.11"
+    },
+    "."
+   ],
+   "note": "Positive control: the sum and the day and month of the run-in case, apart."
+  },
+  {
+   "id": "detector-wins-control-day-month-apart",
+   "layout": "plain",
+   "role": "control",
+   "form": "prose, a day and a month after a money word",
+   "parts": [
+    "Last payment ",
+    {
+     "e": "AMOUNT",
+     "t": "GBP 450.00"
+    },
+    ", made on ",
+    {
+     "c": "12.03"
+    },
+    ". Refund of ",
+    {
+     "e": "AMOUNT",
+     "t": "49.99 GBP"
+    },
+    " approved on ",
+    {
+     "c": "28.02"
+    },
+    "."
+   ],
+   "note": "Positive control: the sums of the day-and-month case right after their money words, the dates after them."
+  },
+  {
+   "id": "detector-wins-control-year-after-sum",
+   "layout": "plain",
+   "role": "control",
+   "form": "prose, a year beside a sum",
+   "parts": [
+    "Rent paid: ",
+    {
+     "e": "AMOUNT",
+     "t": "14,400.00"
+    },
+    " in ",
+    {
+     "c": "2024"
+    },
+    ", in twelve instalments."
+   ],
+   "note": "Positive control: the sum right after its money word, the year after it."
+  },
+  {
+   "id": "detector-wins-control-sum-written-in-english",
+   "layout": "plain",
+   "role": "control",
+   "form": "prose, a european decimal comma",
+   "parts": [
+    "Born ",
+    {
+     "e": "DOB",
+     "t": "12.03.1990"
+    },
+    ", she earns ",
+    {
+     "e": "AMOUNT",
+     "t": "EUR 1,250.00"
+    },
+    " a month."
+   ],
+   "note": "Positive control: the decimal-comma case's sum written with a thousands comma and a decimal point."
+  },
+  {
+   "id": "detector-wins-control-team-sheet-names-first",
+   "layout": "plain",
+   "role": "control",
+   "form": "a name read as a value",
+   "parts": [
+    "Team for Saturday: ",
+    {
+     "e": "PERSON",
+     "t": "Okafor"
+    },
+    " (",
+    {
+     "c": "4"
+    },
+    "), ",
+    {
+     "e": "PERSON",
+     "t": "Sterling"
+    },
+    " (",
+    {
+     "c": "7"
+    },
+    "), ",
+    {
+     "e": "PERSON",
+     "t": "Mensah"
+    },
+    " (",
+    {
+     "c": "9"
+    },
+    "), ",
+    {
+     "e": "PERSON",
+     "t": "Doyle"
+    },
+    " (",
+    {
+     "c": "11"
+    },
+    ")."
+   ],
+   "note": "Positive control: the team sheet with each number after its surname."
+  },
+  {
+   "id": "detector-wins-control-guest-list-names-first",
+   "layout": "plain",
+   "role": "control",
+   "form": "a name read as a value",
+   "parts": [
+    {
+     "c": "Guest"
+    },
+    "\t",
+    {
+     "c": "Room"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Yen Nguyen"
+    },
+    "\t",
+    {
+     "c": "214"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sterling Hayes"
+    },
+    "\t",
+    {
+     "c": "215"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Frank Moore"
+    },
+    "\t",
+    {
+     "c": "216"
+    }
+   ],
+   "note": "Positive control: the guest list with each guest before the room number."
+  },
+  {
+   "id": "detector-wins-window-edge",
+   "layout": "window-edge",
+   "form": "prose, a date of birth beside a sum",
+   "parts": [
+    "Thank you for sending the paperwork so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. We have now been through every page, and most of it is in order. Please read the whole letter before you reply, because some of the questions depend on the answers to earlier ones. If a question does not seem to fit your situation, leave it blank and add a short note instead of guessing.\nA wrong answer takes far longer to put right than a missing one. We know that forms are tedious, and we have tried to keep them as short as the rules allow. Some of the details are needed by the pension scheme and by the insurer, and for no other reason. The details are kept apart from the rest of the file, and only the people who need them can read them.\nThere is no need to send original documents by post; a clear scan or a photograph is enough at this stage. If anything changes later on, for example after a move or a change of name, please tell us as soon as you can. Out of date details are the most common reason for delays, and they are easy to avoid. We will write again once the checks are complete, and you do not need to do anything until then.\nIf you would rather talk it through, reply to this letter and we will find a time that suits you. Our team works through the requests in the order they arrive, so a quick reply helps us a great deal. Where a figure looks unusual, we will ask about it rather than change it ourselves. Every correction you make is recorded, together with the reason you give for it.\nPlease keep a copy of what you send, in case a page goes missing on the way. When you are happy with the details, sign the last page and send it back to us. We are grateful for your patience while the new system settles in. Some of the older records were typed by hand, and a few small mistakes crept in along the way.\nThat is why we are asking everyone to look over their own entries this time. It should take no more than a few minutes, and it saves a great deal of time later.\n\nYour details as we hold them:\nDate of birth: ",
+    {
+     "e": "DOB",
+     "t": "12 March 1990"
+    },
+    ". Salary: ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.00 GBP"
+    },
+    "."
+   ],
+   "note": "A letter before the details: the first cut of the NER's windows falls on the space before the year of the date of birth."
+  },
+  {
+   "id": "vb-dw-time-fee-due",
+   "layout": "plain",
+   "parts": [
+    "The fee is due at ",
+    {
+     "c": "14.30"
+    },
+    " on Friday."
+   ],
+   "note": "A time written with a dot after a money word and its connectives: a control.",
+   "form": "a time after a money word"
+  },
+  {
+   "id": "vb-dw-time-payment-at",
+   "layout": "plain",
+   "parts": [
+    "Payment at ",
+    {
+     "c": "9.45"
+    },
+    " confirmed by the bank."
+   ],
+   "note": "A time written with a dot after \"Payment at\": a control.",
+   "form": "a time after a money word"
+  },
+  {
+   "id": "vb-dw-rent-due-date",
+   "layout": "plain",
+   "parts": [
+    "Rent due ",
+    {
+     "c": "01.12"
+    },
+    ", as every month."
+   ],
+   "note": "A day and a month after \"Rent due\": a control.",
+   "form": "a day and a month after a money word"
+  },
+  {
+   "id": "vb-dw-balance-at-date",
+   "layout": "plain",
+   "parts": [
+    "Balance at ",
+    {
+     "c": "31.12"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a31,204.80"
+    },
+    "."
+   ],
+   "note": "A day and a month after \"Balance at\", the balance after them.",
+   "form": "a day and a month after a money word"
+  },
+  {
+   "id": "vb-dw-statement-money-word-line-end",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "12.03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "45.20"
+    },
+    " Card payment",
+    "\n",
+    {
+     "c": "13.03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "142.00"
+    },
+    " Council tax",
+    "\n",
+    {
+     "c": "14.03"
+    },
+    " ",
+    {
+     "e": "AMOUNT",
+     "t": "1,250.00"
+    },
+    " Rent"
+   ],
+   "note": "A statement whose lines write the date, the sum, then the description; a description ends with a money word, the next line's date under it.",
+   "form": "statement lines, the description last"
+  },
+  {
+   "id": "vb-dw-control-time-colon",
+   "layout": "plain",
+   "parts": [
+    "The fee is due at ",
+    {
+     "c": "14:30"
+    },
+    " on Friday."
+   ],
+   "note": "Positive control: the time with a colon.",
+   "form": "a time after a money word",
+   "role": "control"
+  }
+ ]
+}

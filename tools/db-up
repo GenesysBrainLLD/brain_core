@@ -1,0 +1,17 @@
+#!/bin/sh
+# Start the pinned Postgres + pgvector, from empty.
+#
+# `down -v` FIRST, always. The image declares its data directory as a volume, so a
+# second `up` would otherwise inherit the first run's cluster — and a DDL proved
+# against a dirty database has not been proved. Dropping the cluster rather than the
+# database also matters: a role is cluster-wide, and services/core/db/grants.sql
+# creates one.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+COMPOSE="tools/db/compose.yml"
+docker compose -f "$COMPOSE" down -v --remove-orphans
+docker compose -f "$COMPOSE" up -d --wait
+docker compose -f "$COMPOSE" exec -T postgres \
+  psql -X -U postgres -d postgres -tAc "select version()" -tAc "select name, default_version from pg_available_extensions where name in ('vector', 'pg_textsearch') order by name"
+echo "db-up: listening on 127.0.0.1:54329 (user postgres, password postgres, database postgres)"

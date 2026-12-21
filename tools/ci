@@ -1,0 +1,84 @@
+#!/bin/sh
+# Every gate, in order, on a clean tree. This is what CI runs and what you run
+# before you commit — one script, so the two cannot drift apart.
+#
+# The gates are not optional and not deferrable. At the first commit each one costs a
+# config file; at month six the same rule costs a cleanup campaign. That asymmetry,
+# not tidiness, is why they are all here on day one.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+
+# Every gate and the tests under the tests' guard, here and on GitHub's runners alike:
+# every variable that brings a proxy in unset, and NODE_OPTIONS the confinement's preload alone, so that no Node process the
+# CI starts opens a connection off the machine; a developer's own NODE_OPTIONS is not handed on, nor given the process that
+# prints the lines. One source, the module's, which prints them (tools/tests/confinement.ts); a failure to print them stops
+# the CI here. tools/run-tests evaluates the same two lines.
+confinement=$(unset NODE_OPTIONS; "$DIR/tools/node" "$DIR/tools/tests/confinement.ts" sh)
+eval "$confinement"
+
+# A part of the run, chosen by the environment, as the workflow's jobs choose theirs: GENESYSBRAIN_CI_SHARD=gates runs the
+# gates and the Python suites of the gates' part (tools/python-suites) and no test; =i/N the tests of shard i of N
+# (tools/tests/shards.ts); =python the Python SDK's suites on the real core; unset, everything, as a developer does. The Python
+# runs on the interpreter GENESYSBRAIN_PYTHON names. A value that names no part is refused by tools/tests/run.ts.
+part=${GENESYSBRAIN_CI_SHARD:-}
+gates=1
+tests=1
+case "$part" in
+  '') ;;
+  gates) tests=0 ;;
+  *) gates=0 ;;
+esac
+
+fail=0
+run() {
+  name=$1
+  shift
+  printf '\n=== %s ===\n' "$name"
+  if "$@"; then
+    printf '  PASS  %s\n' "$name"
+  else
+    printf '  FAIL  %s\n' "$name"
+    fail=1
+  fi
+}
+
+# Each gate is the machine form of a rule a careful reading can miss. Gate 13 runs the schema on an empty database, so it
+# needs a server (./tools/db-up); gate 14 holds each added table to a declared type; gate 15 holds the DDL to the schema's
+# rendering, byte for byte; gate 16 holds the surface's declaration and every emission to its rules (tools/surface/); gate 1
+# keeps anything ignored untracked. The Python suites run whatever the gates did.
+if [ "$gates" = 1 ]; then
+  run "gate 1  gitignore is not contradicted by the index" "$DIR/tools/check-gitignore"
+  run "gate 2  service boundaries"                         "$DIR/tools/check-boundaries"
+  # Gates 4 and 5+6 read the index against one fresh generation of the tree: gate 4 keeps the one it compares with, and gate 5+6
+  # compares with that one rather than generating the tree again (tools/indexer/freshShared.test.ts).
+  fresh=$(mktemp -d)
+  run "gate 4  index matches the tree"                     "$DIR/tools/codemap" drift --keep "$fresh"
+  run "gate 5+6  index queries and invariants"             "$DIR/tools/codemap" verify --fresh "$fresh"
+  rm -rf "$fresh"
+  run "gate 7  schema and role per service"                "$DIR/tools/check-grants"
+  run "gate 8  commits, comments and names in English"     "$DIR/tools/check-english"
+  run "gate 9  AGENTS.md stays short enough to read"       "$DIR/tools/check-agents"
+  run "gate 10 every pointer resolves"                     "$DIR/tools/check-pointers"
+  run "gate 11 no file is invisible to a text scanner"     "$DIR/tools/check-bytes"
+  run "gate 12 the tree typechecks"                        "$DIR/tools/check-types"
+  run "gate 13 the schema installs on an empty database"   "$DIR/tools/check-schema"
+  run "gate 14 every additive table declares its type"     "$DIR/tools/check-additive"
+  run "gate 15 the DDL is the schema's emission"           "$DIR/tools/check-ddl"
+  run "gate 16 the surface holds its contract"             "$DIR/tools/check-surface"
+  run "the Python suites of the gates' part"                "$DIR/tools/python-suites"
+fi
+if [ "$tests" = 1 ]; then
+  run "tests"                                              "$DIR/tools/run-tests"
+fi
+
+printf '\n'
+if [ "$fail" -ne 0 ]; then
+  echo "ci: at least one gate failed" >&2
+  exit 1
+fi
+case "$part" in
+  '') echo "ci: all gates green" ;;
+  gates) echo "ci: all gates green; the tests run in their shards" ;;
+  *) echo "ci: the tests of shard $part green" ;;
+esac

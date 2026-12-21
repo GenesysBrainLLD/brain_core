@@ -1,0 +1,52 @@
+# An installation's own folder, beside the source: copied, its three settings files and the names below
+# filled, its secrets made in secrets/, each a file of the installing user's alone. Nothing here is a secret.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../genesysbrain/deploy/kubernetes     # the source at the commit the images are built from
+configMapGenerator:
+  - { name: core, namespace: genesysbrain, envs: [core.env] }
+  - { name: masker, namespace: genesysbrain, envs: [masker.env] }
+  - { name: front, namespace: genesysbrain, envs: [front.env] }
+secretGenerator:
+  - name: database
+    namespace: genesysbrain
+    files: [password=secrets/database-password]
+  - name: pooler
+    namespace: genesysbrain
+    files: [users=secrets/pooler-users]
+  - name: core
+    namespace: genesysbrain
+    files:
+      - database-url=secrets/database-url
+      - installer-url=secrets/installer-url
+      - owner-key=secrets/owner-key
+      - ticket-key=secrets/ticket-key
+      - oidc-client-secret=secrets/oidc-client-secret
+      - model-key=secrets/model-key
+      - tls-key=secrets/channel/core.key
+      - tls-cert=secrets/channel/core.pem
+      - tls-ca=secrets/channel/ca.pem
+      - masker-certificates=secrets/masker/masker-certificates.json
+  - name: masker
+    namespace: genesysbrain
+    files:
+      - secrets=secrets/masker/test-secrets.json            # or the ceremony's document
+      - anchor=secrets/masker/test-anchor.json              # or the ceremony's anchor
+      - tls-key=secrets/channel/masker.key
+      - tls-cert=secrets/channel/masker.pem
+      - tls-ca=secrets/channel/ca.pem
+      - model-key=secrets/model-key
+      - edge-tls-key=secrets/edge/edge.key                  # the hosted MCP's host name's key
+      - edge-tls-cert=secrets/edge/edge.pem                 # and its chain, leaf first
+      - release-key=secrets/model-key                       # where the release is configured: its key, the chat's or another
+  - name: front
+    namespace: genesysbrain
+    files: [core.pem=secrets/front/core.pem]                # the core's host name's chain, leaf first, then its key
+images:
+  - { name: genesysbrain/database, newName: localhost/genesysbrain/database, newTag: <commit> }
+  - { name: genesysbrain/pooler, newName: localhost/genesysbrain/pooler, newTag: <commit> }
+  - { name: genesysbrain/core, newName: localhost/genesysbrain/core, newTag: <commit> }
+  - { name: genesysbrain/masker, newName: localhost/genesysbrain/masker, newTag: <commit> }
+  - { name: genesysbrain/ner, newName: localhost/genesysbrain/ner, newTag: <commit> }
+  - { name: genesysbrain/judge, newName: localhost/genesysbrain/judge, newTag: <commit> }

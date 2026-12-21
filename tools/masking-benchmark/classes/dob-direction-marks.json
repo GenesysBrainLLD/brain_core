@@ -1,0 +1,378 @@
+{
+ "class": "dob-direction-marks",
+ "row": "A value written with an invisible character between its parts may stay in clear",
+ "cases": [
+  {
+   "id": "dob-direction-marks-ar-eg",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0660\u0666\u200f/\u0660\u0667\u200f/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "ar-EG's Intl.DateTimeFormat with a two-digit day and month (6 July 1988): a right-to-left mark after the day and after the month"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0666\u200f/\u0667\u200f/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "ar-JO's default Intl.DateTimeFormat (6 July 1988): no zero before the day or the month"
+  },
+  {
+   "id": "dob-direction-marks-ar-sa",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0661\u0667\u200f/\u0666\u200f/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "ar-SA's default Intl.DateTimeFormat, the Gregorian calendar in ICU 78.3 (17 June 1988)"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo-latn",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "06\u200f/07\u200f/1988"
+    }
+   ],
+   "note": "ar-JO with Latin digits (ar-JO-u-nu-latn), a two-digit day and month (6 July 1988)"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo-latn-default",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17\u200f/6\u200f/1988"
+    }
+   ],
+   "note": "ar-JO with Latin digits, its default form (17 June 1988)"
+  },
+  {
+   "id": "dob-direction-marks-sum-rlm",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac\u0661\u0662\u200f\u0663.\u0664\u0665"
+    }
+   ],
+   "note": "the euro sign before 123.45 in Arabic-Indic digits, a right-to-left mark after its second digit"
+  },
+  {
+   "id": "dob-direction-marks-sum-zwj",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac\u0661\u0662\u200d\u0663.\u0664\u0665"
+    }
+   ],
+   "note": "the same sum with a zero-width joiner after its second digit"
+  },
+  {
+   "id": "dob-direction-marks-ar-eg-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0660\u0666/\u0660\u0667/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-ar-eg: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0666/\u0667/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-ar-jo: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-ar-sa-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0661\u0667/\u0666/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-ar-sa: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo-latn-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "06/07/1988"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-ar-jo-latn: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-ar-jo-latn-default-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/6/1988"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-ar-jo-latn-default: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-sum-unmarked",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac\u0661\u0662\u0663.\u0664\u0665"
+    }
+   ],
+   "note": "positive control of dob-direction-marks-sum-rlm and dob-direction-marks-sum-zwj: the same text with its marks taken out"
+  },
+  {
+   "id": "dob-direction-marks-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ":\r\n",
+    {
+     "e": "DOB",
+     "t": "\u0661\u0667\u200f/\u0666\u200f/\u0661\u0669\u0668\u0668"
+    },
+    "\r\nAs printed on the national identity card."
+   ],
+   "note": "CRLF between the label and ar-SA's date, and after it"
+  },
+  {
+   "id": "dob-direction-marks-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "\u0660\u0666\u200f/\u0660\u0667\u200f/\u0661\u0669\u0668\u0668"
+    },
+    "\nChecked against the passport at the counter."
+   ],
+   "note": "a tab between the label and ar-EG's date, on the only line that holds one"
+  },
+  {
+   "id": "dob-direction-marks-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ":\u00a0",
+    {
+     "e": "DOB",
+     "t": "\u0666\u200f/\u0667\u200f/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "a no-break space between the label and ar-JO's date"
+  },
+  {
+   "id": "dob-direction-marks-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": \u200b",
+    {
+     "e": "DOB",
+     "t": "06\u200f/07\u200f/1988"
+    }
+   ],
+   "note": "a zero-width space right before the date with Latin digits, as a paste from a web page carries one"
+  },
+  {
+   "id": "dob-direction-marks-arabic-letter-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0660\u0666\u061c/\u0660\u0667\u061c/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "constructed: the Arabic letter mark U+061C after the day and after the month in place of the right-to-left mark; the separators of separators.ts leave it out of SPACE"
+  },
+  {
+   "id": "dob-direction-marks-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff17\u200f/\uff16\u200f/\uff11\uff19\uff18\uff18"
+    }
+   ],
+   "note": "constructed: an Arabic locale's right-to-left marks between full-width digits"
+  },
+  {
+   "id": "dob-direction-marks-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "DOB",
+     "t": "\u0660\u0666\u200f/\u0660\u0667\u200f/\u0661\u0669\u0668\u0668"
+    },
+    " is the date of birth on the national identity card, as the applicant typed it."
+   ],
+   "note": "the date first in the text, its label after it"
+  },
+  {
+   "id": "dob-direction-marks-end",
+   "layout": "end",
+   "parts": [
+    "Applicant: ",
+    {
+     "e": "PERSON",
+     "t": "Mona Adel"
+    },
+    "\nApplication type: renewal\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0666\u200f/\u0667\u200f/\u0661\u0669\u0668\u0668"
+    }
+   ],
+   "note": "the date last in a record"
+  },
+  {
+   "id": "dob-direction-marks-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Section 2, the applicant\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Karim Haddad"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "\u0661\u0667\u200f/\u0666\u200f/\u0661\u0669\u0668\u0668"
+    },
+    {
+     "page": true
+    },
+    "Section 3, the address of the applicant, is on this page."
+   ],
+   "note": "the date ends page 1"
+  },
+  {
+   "id": "dob-direction-marks-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Thank you for sending the paperwork for the quarter so promptly.\n\nPlease keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. First, a handful of card payments appear on the statement but have no receipt attached to them. If you can find the receipts, please scan them and send them over; if they are lost, a short note of what each payment was for will usually do. Second, two of the supplier invoices were paid twice, once by transfer and once by card. The supplier has confirmed that one of the payments will be refunded, and I will watch for the refund on the next statement. Third, the mileage log stops halfway through the quarter. I assume you simply forgot to keep it up, which happens to everyone, but the claim can only cover the journeys that are written down. If you have a diary for the missing weeks, we can usually rebuild the log from it.\n\nOn the income side everything matches the invoices you raised, and the late payments from last quarter have now all cleared. I have kept the figures in the same layout as before, so you can compare them line by line with the previous return. Please read them carefully and tell me if anything looks wrong to you, even if it is only a hunch. It is much easier to correct a figure now than after the return has been submitted.\n\nA word about the new expenses policy: from now on, any single purchase above the usual limit needs a second signature before it is paid. This is not a sign that anyone has done anything wrong; it is simply what the insurers asked for at the last renewal. The same applies to refunds issued to customers, which should be approved in writing and kept with the original invoice. I would also suggest that we move the monthly reconciliation to the first week of each month rather than the last, when everyone is busy with the deadline. That gives us time to chase missing paperwork before it becomes a problem.\n\nFinally, the summary you asked for is set out below, exactly as it came out of the accounting software, so nothing has been rounded or adjusted by hand.\n\n",
+    {
+     "c": "Amount"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u20ac \u0661\u0662\u200f\u0663.\u0664\u0665"
+    },
+    "\nPaid by bank transfer."
+   ],
+   "note": "The sum with a space after the euro sign, the one whitespace a cut can fall on (the dates hold none): the cut is at that space. The page is 3024 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 2993, inside the entity at [2992, 3001); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

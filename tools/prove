@@ -1,0 +1,8 @@
+#!/bin/sh
+# The final proof: the product as ./tools/up turns it on, the corpus's development projects ingested through
+# it, the frozen questions asked from the five clients, each value an answer should show counted and the three protections checked. Its
+# one argument is a JSON file of its options (tools/final-proof/run.ts, ProofOptions). With the real models it costs money, and is never
+# the CI's: its lessons run it on the doubles.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+exec "$DIR/tools/node" "$DIR/tools/final-proof/run.ts" "$@"

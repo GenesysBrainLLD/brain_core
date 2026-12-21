@@ -1,0 +1,132 @@
+// The runner of the upkeep a deletion or a person's erasure asks (repositories/upkeep.ts), in the worker's process: each target due taken
+// under a lease, one at a time, served on the upkeep's own connection -- its statements bounded by UPKEEP_STATEMENTS rather than a
+// request's, a run's bound and a lock's apart -- and its asks counted served, a root's reach asked before the tables it reaches are taken;
+// one a snapshot older than its asks holds, a statement past its bound or a lock held puts off, let go and taken again after its pause.
+// The lease is short and renewed on the pool while a run lasts, so that a runner gone leaves its target to another soon after. Woken by
+// its channel at an ask's commit and at its start, and by its one timer.
+
+import { randomUUID } from 'node:crypto';
+import { STATEMENT_POLICY, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
+import {
+    boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep, UPKEEP_CHANNEL, type UpkeepClaim,
+} from '../repositories/upkeep.ts';
+import { ERASURE_PAUSE_MS } from './erasureRunner.ts';
+import { INGEST_JOB_LEASE_MARGIN_MS, WORKER_SYSTEM_TIMER, type WorkerTimer } from './ingestWorker.ts';
+import { createSchedule, pauseAfter } from './schedule.ts';
+import type { CoreLogger } from '../log/coreLogger.ts';
+import { codeClassOf, errorNameOf, failureFields } from '../log/fields.ts';
+import { failureCode } from '../repositories/postgresError.ts';
+
+/** The pause after an attempt put off, or a pass that failed: the erasure's (erasureRunner.ts), its first, doubling up to its last. */
+const UPKEEP_PAUSE_MS = ERASURE_PAUSE_MS;
+
+/** The longest a statement of the upkeep runs on its own connection, a rebuild of a Space's index or a vacuum: past the largest Space's. Provisional. */
+export const UPKEEP_RUN_MS = 15 * 60_000;
+
+/**
+ * The longest a statement of the upkeep waits for a lock: its first pause, since a wait past the pause a target put off takes holds the
+ * connection for nothing the pause would not give; above the server's deadlock_timeout, a second unless set, past which an autovacuum
+ * holding the table is cancelled for a VACUUM that waits, so that the upkeep loses no turn to one. A lock held past it puts the target off.
+ */
+export const UPKEEP_LOCK_MS = UPKEEP_PAUSE_MS.first;
+
+/** The upkeep's own bounds, set on its connection before each run (repositories/upkeep.ts, boundMaintenance): a statement's run, and its wait for a lock apart. */
+export const UPKEEP_STATEMENTS = Object.freeze({ statementTimeoutMs: UPKEEP_RUN_MS, lockTimeoutMs: UPKEEP_LOCK_MS });
+
+/** The pool's bound on a statement (packages/db, STATEMENT_POLICY), a renewal's: the longest one waits on the server before it ends. */
+const POOL_STATEMENT_MS = STATEMENT_POLICY.statementTimeoutMs!;
+
+/** How often a runner renews the lease of the target it runs, on the pool: the pool's bound, so that a renewal has ended before the next. */
+export const UPKEEP_RENEWAL_MS = POOL_STATEMENT_MS;
+
+/**
+ * How long a lease holds a target from its claim or its last renewal: a renewal's period, its statement's bound and the margin two
+ * workers' clocks are declared to differ by (INGEST_JOB_LEASE_MARGIN_MS), so that a lease renewed in time never ends on another runner's
+ * clock, and a runner gone leaves its target to another that long after its last renewal.
+ */
+export const UPKEEP_LEASE_MS = UPKEEP_RENEWAL_MS + POOL_STATEMENT_MS + INGEST_JOB_LEASE_MARGIN_MS;
+
+export type UpkeepRunnerOptions = {
+    /** The worker's own client: its claims, its renewals, its listening; closed by its caller, after the runner. */
+    readonly database: DatabaseHandle;
+    /** The upkeep's own connection, which the vacuums and the rebuilds run on, bounded by UPKEEP_STATEMENTS; `database` where none is given. */
+    readonly maintenance?: DatabaseHandle;
+    /** Epoch milliseconds: the leases' instants. `Date.now` unless given. */
+    readonly now?: () => number;
+    /** The renewals' and the schedule's timer: WORKER_SYSTEM_TIMER unless a test drives its own. */
+    readonly timer?: WorkerTimer;
+    /** The worker's lines: a target put off writes one (work_put_off), nothing of the target. */
+    readonly logger?: CoreLogger;
+};
+
+export type UpkeepRunner = {
+    /** Listens on the upkeep's channel, and serves what is due. */
+    start(): Promise<void>;
+    /** Every target due served or put off, one at a time, a root's reach asked first: how many tables and Spaces it served. */
+    pass(): Promise<number>;
+    /** Stops listening and its timer, and ends the pass in flight. */
+    close(): Promise<void>;
+};
+
+export function createUpkeepRunner(options: UpkeepRunnerOptions): UpkeepRunner {
+    const { database } = options;
+    const db = database.db;
+    const maintenance = (options.maintenance ?? database).db;
+    const now = options.now ?? Date.now;
+    const timer = options.timer ?? WORKER_SYSTEM_TIMER;
+
+    /** The lease of `claim` renewed every UPKEEP_RENEWAL_MS, a lost one no more, until what this returns ends it, the renewal in flight awaited. */
+    function renewing(claim: UpkeepClaim): () => Promise<void> {
+        let ended = false;
+        let inFlight: Promise<void> = Promise.resolve();
+        const renew = (): void => {
+            // A renewal that fails is sent again at the next period: the lease holds that long past the one before.
+            inFlight = renewUpkeep(db, claim, now() + UPKEEP_LEASE_MS).catch(() => true).then((held) => {
+                if (held && !ended) disarm = timer(UPKEEP_RENEWAL_MS, renew);
+            });
+        };
+        let disarm = timer(UPKEEP_RENEWAL_MS, renew);
+        return async () => {
+            ended = true;
+            disarm();
+            await inFlight;
+        };
+    }
+
+    async function passOnce(closed: () => boolean): Promise<number> {
+        let served = 0;
+        while (!closed()) {
+            const claim = await claimUpkeep(db, now(), randomUUID(), UPKEEP_LEASE_MS);
+            if (claim === null) break;
+            const renewed = renewing(claim);
+            let run;
+            let thrown: unknown;
+            try {
+                // On a connection of its own, its own bounds first; on the pool's, the pool's.
+                if (options.maintenance !== undefined) await boundMaintenance(maintenance, UPKEEP_STATEMENTS);
+                run = await runUpkeep(maintenance, claim);
+            } catch (error) {
+                run = 'statement' as const;
+                thrown = error;
+            } finally {
+                await renewed();
+            }
+            if (run === 'served') {
+                await endUpkeep(db, claim, now());
+                if (claim.kind !== 'root') served += 1;
+            } else {
+                const pauseMs = pauseAfter(UPKEEP_PAUSE_MS, claim.attempts + 1);
+                await releaseUpkeep(db, claim, run, now() + pauseMs);
+                options.logger?.process('WARNING', 'work_put_off', {
+                    work: `upkeep_${claim.kind}`, reason: run, codeClass: codeClassOf(failureCode(thrown)), attempts: claim.attempts + 1, pauseMs,
+                });
+            }
+        }
+        return served;
+    }
+
+    return createSchedule({
+        database, channel: UPKEEP_CHANNEL, now, timer: options.timer, pause: UPKEEP_PAUSE_MS, passOnce, nextDue: () => nextUpkeepDue(db),
+        failed: (error, failedPasses, pauseMs) => options.logger?.process('WARNING', 'work_pass_failed', { work: 'upkeep', ...failureFields(errorNameOf(error), failureCode(error)), failedPasses, pauseMs }),
+    });
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# codemap — query this repository's index: `codemap list` names its queries (tools/indexer/cli.ts).
+# The index holds the whole tree in its heap, past the 2 GB Node gives a process on a machine under 15 GB as the CI's
+# runner is: it is given the 3 GB the tests' processes are given (tools/tests/run.ts, HEAP_ARGUMENT).
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" --max-old-space-size=3072 "$DIR/tools/indexer/cli.ts" "$@"

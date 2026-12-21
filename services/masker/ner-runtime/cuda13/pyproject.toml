@@ -1,0 +1,28 @@
+# The masker's NER runtime (../server.py) on Linux with an NVIDIA GPU, run with --device cuda: the runtime's own pins (../pyproject.toml),
+# torch's CUDA 13.0 build from PyTorch's own index, the version's lowest with kernels for a Blackwell GPU (sm_120), which pulls NVIDIA's
+# libraries under NVIDIA's own licences, as the judge's cuda13 extra does. Installed with `uv sync --frozen` from this directory on the machine that runs the runtime, never redistributed with the
+# product; ../uv.lock stays the CPU's. services/masker/src/ner/runtimeLocks.test.ts holds the two to one gliner2, torch and transformers.
+[project]
+name = "genesysbrain-ner-runtime-cuda13"
+version = "1"
+license = "LicenseRef-brain-core-1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "gliner2[local]==2.1.0",
+    "torch==2.14.1",
+    "transformers==5.16.1",
+]
+
+[tool.uv]
+exclude-newer = "2026-10-27T00:00:00Z"
+package = false
+# The machine an NVIDIA GPU runs it on: Linux on x86-64.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

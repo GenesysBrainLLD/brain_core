@@ -1,0 +1,1903 @@
+{
+ "class": "type-without-context",
+ "row": "A name can be tagged as another kind than it is",
+ "cases": [
+  {
+   "id": "type-without-context-jordan-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Jordan"
+    },
+    " called me this morning about the lease."
+   ],
+   "note": "The word \"Jordan\" as a person. A write of its own."
+  },
+  {
+   "id": "type-without-context-jordan-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The shipment left ",
+    {
+     "e": "LOCATION",
+     "t": "Amman"
+    },
+    " for ",
+    {
+     "e": "LOCATION",
+     "t": "Jordan"
+    },
+    " on Monday."
+   ],
+   "note": "The word \"Jordan\" as a place: the country. A write of its own."
+  },
+  {
+   "id": "type-without-context-victoria-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Victoria"
+    },
+    " signed the contract for the tenant."
+   ],
+   "note": "The word \"Victoria\" as a person. A write of its own."
+  },
+  {
+   "id": "type-without-context-victoria-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The branch opened in ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "British Columbia"
+    },
+    "."
+   ],
+   "note": "The word \"Victoria\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-chase-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chase"
+    },
+    " is the tenant of flat 4 and pays on time."
+   ],
+   "note": "The word \"Chase\" as a person. A write of its own."
+  },
+  {
+   "id": "type-without-context-chase-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase"
+    },
+    " declined the card payment twice."
+   ],
+   "note": "The word \"Chase\" as an organisation: the bank. A write of its own."
+  },
+  {
+   "id": "type-without-context-ford-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Ford"
+    },
+    " reported higher quarterly sales in ",
+    {
+     "e": "LOCATION",
+     "t": "Europe"
+    },
+    "."
+   ],
+   "note": "The word \"Ford\" as an organisation: the car maker. A write of its own."
+  },
+  {
+   "id": "type-without-context-ford-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    "I asked ",
+    {
+     "e": "PERSON",
+     "t": "Ford"
+    },
+    " to send the minutes before Friday."
+   ],
+   "note": "The word \"Ford\" as a person: a colleague by surname alone. A write of its own."
+  },
+  {
+   "id": "type-without-context-lincoln-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Lincoln"
+    },
+    " emailed the signed lease back to the agent."
+   ],
+   "note": "The word \"Lincoln\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-lincoln-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The van was stolen from a car park in ",
+    {
+     "e": "LOCATION",
+     "t": "Lincoln"
+    },
+    " last week."
+   ],
+   "note": "The word \"Lincoln\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-lincoln-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Lincoln"
+    },
+    " recalled the cars over a brake fault."
+   ],
+   "note": "The word \"Lincoln\" as an organisation: the car maker. A write of its own."
+  },
+  {
+   "id": "type-without-context-austin-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Austin"
+    },
+    " will pick up the keys from the office on Friday."
+   ],
+   "note": "The word \"Austin\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-austin-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "We are moving the head office to ",
+    {
+     "e": "LOCATION",
+     "t": "Austin"
+    },
+    " next spring."
+   ],
+   "note": "The word \"Austin\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-florence-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Florence"
+    },
+    " sent the invoice to the client yesterday."
+   ],
+   "note": "The word \"Florence\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-florence-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "Our hotel in ",
+    {
+     "e": "LOCATION",
+     "t": "Florence"
+    },
+    " is a short walk from the cathedral."
+   ],
+   "note": "The word \"Florence\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-georgia-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Georgia"
+    },
+    " is the new account manager for the north region."
+   ],
+   "note": "The word \"Georgia\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-georgia-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The parcel was posted from ",
+    {
+     "e": "LOCATION",
+     "t": "Georgia"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Canada"
+    },
+    "."
+   ],
+   "note": "The word \"Georgia\" as a place: the country or the state. A write of its own."
+  },
+  {
+   "id": "type-without-context-paris-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Paris"
+    },
+    " signed for the delivery at the front desk."
+   ],
+   "note": "The word \"Paris\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-paris-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The conference takes place in ",
+    {
+     "e": "LOCATION",
+     "t": "Paris"
+    },
+    " this year."
+   ],
+   "note": "The word \"Paris\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-phoenix-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Phoenix"
+    },
+    " asked for a copy of the tenancy agreement."
+   ],
+   "note": "The word \"Phoenix\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-phoenix-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The flight to ",
+    {
+     "e": "LOCATION",
+     "t": "Phoenix"
+    },
+    " was delayed by two hours."
+   ],
+   "note": "The word \"Phoenix\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-amazon-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon"
+    },
+    " refunded the order after the parcel was lost."
+   ],
+   "note": "The word \"Amazon\" as an organisation: the retailer. A write of its own."
+  },
+  {
+   "id": "type-without-context-amazon-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The expedition travelled up the ",
+    {
+     "e": "LOCATION",
+     "t": "Amazon"
+    },
+    " for three weeks."
+   ],
+   "note": "The word \"Amazon\" as a place: the river and its basin. A write of its own."
+  },
+  {
+   "id": "type-without-context-sydney-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Sydney"
+    },
+    " approved the expense claim this morning."
+   ],
+   "note": "The word \"Sydney\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-sydney-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The contract was signed in ",
+    {
+     "e": "LOCATION",
+     "t": "Sydney"
+    },
+    " last week."
+   ],
+   "note": "The word \"Sydney\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-chelsea-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chelsea"
+    },
+    " booked the meeting room for Tuesday."
+   ],
+   "note": "The word \"Chelsea\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-chelsea-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "She rents a flat in ",
+    {
+     "e": "LOCATION",
+     "t": "Chelsea"
+    },
+    ", close to the river."
+   ],
+   "note": "The word \"Chelsea\" as a place: the district of London. A write of its own."
+  },
+  {
+   "id": "type-without-context-chelsea-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Chelsea"
+    },
+    " signed a new goalkeeper on a five-year contract."
+   ],
+   "note": "The word \"Chelsea\" as an organisation: the football club. A write of its own."
+  },
+  {
+   "id": "type-without-context-santander-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Santander"
+    },
+    " approved the mortgage application."
+   ],
+   "note": "The word \"Santander\" as an organisation: the bank. A write of its own."
+  },
+  {
+   "id": "type-without-context-santander-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The ferry from ",
+    {
+     "e": "LOCATION",
+     "t": "Portsmouth"
+    },
+    " arrives in ",
+    {
+     "e": "LOCATION",
+     "t": "Santander"
+    },
+    " on Sunday."
+   ],
+   "note": "The word \"Santander\" as a place: the port city. A write of its own."
+  },
+  {
+   "id": "type-without-context-mercedes-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Mercedes"
+    },
+    " will translate the contract for the board."
+   ],
+   "note": "The word \"Mercedes\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-mercedes-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Mercedes"
+    },
+    " recalled the vans over a wiring fault."
+   ],
+   "note": "The word \"Mercedes\" as an organisation: the car maker. A write of its own."
+  },
+  {
+   "id": "type-without-context-orange-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Orange"
+    },
+    " cut off the broadband after the payment failed."
+   ],
+   "note": "The word \"Orange\" as an organisation: the telecoms company. A write of its own."
+  },
+  {
+   "id": "type-without-context-orange-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The festival is held every summer in ",
+    {
+     "e": "LOCATION",
+     "t": "Orange"
+    },
+    ", in the south of ",
+    {
+     "e": "LOCATION",
+     "t": "France"
+    },
+    "."
+   ],
+   "note": "The word \"Orange\" as a place: the town. A write of its own."
+  },
+  {
+   "id": "type-without-context-virginia-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Virginia"
+    },
+    " chaired the board meeting in the afternoon."
+   ],
+   "note": "The word \"Virginia\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-virginia-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The company is registered in ",
+    {
+     "e": "LOCATION",
+     "t": "Virginia"
+    },
+    "."
+   ],
+   "note": "The word \"Virginia\" as a place: the state. A write of its own."
+  },
+  {
+   "id": "type-without-context-kent-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Kent"
+    },
+    " forwarded the signed lease to the agency."
+   ],
+   "note": "The word \"Kent\" as a person: a person by first name. A write of its own."
+  },
+  {
+   "id": "type-without-context-kent-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The warehouse is in ",
+    {
+     "e": "LOCATION",
+     "t": "Kent"
+    },
+    ", near the motorway."
+   ],
+   "note": "The word \"Kent\" as a place: the county. A write of its own."
+  },
+  {
+   "id": "type-without-context-washington-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Washington"
+    },
+    " signed the delivery note at the gate."
+   ],
+   "note": "The word \"Washington\" as a person: a person by surname. A write of its own."
+  },
+  {
+   "id": "type-without-context-washington-place",
+   "layout": "plain",
+   "form": "pair, the place",
+   "parts": [
+    "The embassy in ",
+    {
+     "e": "LOCATION",
+     "t": "Washington"
+    },
+    " issued the visa."
+   ],
+   "note": "The word \"Washington\" as a place: the city. A write of its own."
+  },
+  {
+   "id": "type-without-context-bentley-person",
+   "layout": "plain",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Bentley"
+    },
+    " will audit the accounts next month."
+   ],
+   "note": "The word \"Bentley\" as a person: a person by surname. A write of its own."
+  },
+  {
+   "id": "type-without-context-bentley-organisation",
+   "layout": "plain",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Bentley"
+    },
+    " delayed the delivery of the new cars."
+   ],
+   "note": "The word \"Bentley\" as an organisation: the car maker. A write of its own."
+  },
+  {
+   "id": "type-without-context-alone-jordan-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "jordan"
+    },
+    "?"
+   ],
+   "note": "The word alone as the whole text: a one-word query about travel to the country, lower case and a question mark; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-jordan-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "JORDAN"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a sheet's Country column, pasted alone; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-jordan-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Jordan"
+    },
+    ":"
+   ],
+   "note": "The word alone as the whole text: the heading of the notes kept on a colleague called Jordan; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-victoria-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "victoria"
+    }
+   ],
+   "note": "The word alone as the whole text: a one-word search of the contacts for a colleague called Victoria, in lower case; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-victoria-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "VICTORIA"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a City column (the city in British Columbia), pasted alone; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-victoria-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Victoria"
+    },
+    "."
+   ],
+   "note": "The word alone as the whole text: a one-word answer in a chat to \"who signed the lease?\"; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-chase-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "chase"
+    },
+    "?"
+   ],
+   "note": "The word alone as the whole text: a one-word query about the bank; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-chase-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "CHASE"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a Bank column; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-chase-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chase"
+    },
+    ":"
+   ],
+   "note": "The word alone as the whole text: the heading of the notes kept on a tenant called Chase; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-ford-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "ford"
+    }
+   ],
+   "note": "The word alone as the whole text: a one-word search for the car maker, in lower case; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-ford-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "FORD"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a vehicle list's Make column; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-ford-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Ford"
+    },
+    "."
+   ],
+   "note": "The word alone as the whole text: a short note signed with the surname alone; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-paris-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "paris"
+    },
+    "?"
+   ],
+   "note": "The word alone as the whole text: a one-word query about the city; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-paris-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "PARIS"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a City column; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-paris-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Paris"
+    },
+    ":"
+   ],
+   "note": "The word alone as the whole text: the heading of the notes kept on a client called Paris; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-amazon-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "amazon"
+    }
+   ],
+   "note": "The word alone as the whole text: a one-word search for the retailer; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-amazon-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "AMAZON"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a statement's Merchant column; the type is the scenario's, ORGANIZATION."
+  },
+  {
+   "id": "type-without-context-alone-amazon-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "Amazon"
+    },
+    "."
+   ],
+   "note": "The word alone as the whole text: the title of a chapter on the river; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-florence-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "florence"
+    },
+    "?"
+   ],
+   "note": "The word alone as the whole text: a one-word query about the city; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-florence-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "FLORENCE"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a First name column; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-florence-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Florence"
+    },
+    ":"
+   ],
+   "note": "The word alone as the whole text: the heading of the notes kept on a colleague called Florence; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-austin-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "austin"
+    }
+   ],
+   "note": "The word alone as the whole text: a one-word search for flights to the city; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-austin-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "AUSTIN"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a First name column; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-austin-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "Austin"
+    },
+    "."
+   ],
+   "note": "The word alone as the whole text: the heading of a day of a trip's itinerary; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-sydney-query",
+   "layout": "plain",
+   "form": "the word alone, a query",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "sydney"
+    },
+    "?"
+   ],
+   "note": "The word alone as the whole text: a one-word query about the city; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-alone-sydney-cell",
+   "layout": "plain",
+   "form": "the word alone, a table cell",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "SYDNEY"
+    }
+   ],
+   "note": "The word alone as the whole text: a cell of a First name column; the type is the scenario's, PERSON."
+  },
+  {
+   "id": "type-without-context-alone-sydney-title",
+   "layout": "plain",
+   "form": "the word alone, a title",
+   "parts": [
+    {
+     "e": "LOCATION",
+     "t": "Sydney"
+    },
+    ":"
+   ],
+   "note": "The word alone as the whole text: the heading of a day of a trip's itinerary; the type is the scenario's, LOCATION."
+  },
+  {
+   "id": "type-without-context-registry-jordan-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " called me this morning about the lease.",
+    {
+     "page": true
+    },
+    "The shipment left ",
+    {
+     "e": "LOCATION",
+     "t": "Amman"
+    },
+    " for ",
+    {
+     "e": "LOCATION",
+     "t": "Jordan",
+     "same": "jordan-place"
+    },
+    " on Monday."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Jordan\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-jordan-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The shipment left ",
+    {
+     "e": "LOCATION",
+     "t": "Amman"
+    },
+    " for ",
+    {
+     "e": "LOCATION",
+     "t": "Jordan",
+     "same": "jordan-place"
+    },
+    " on Monday.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " called me this morning about the lease."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Jordan\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-victoria-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Victoria",
+     "same": "victoria-person"
+    },
+    " signed the contract for the tenant.",
+    {
+     "page": true
+    },
+    "The branch opened in ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria",
+     "same": "victoria-place"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "British Columbia"
+    },
+    "."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Victoria\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-victoria-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The branch opened in ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria",
+     "same": "victoria-place"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "British Columbia"
+    },
+    ".",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Victoria",
+     "same": "victoria-person"
+    },
+    " signed the contract for the tenant."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Victoria\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-chase-person-then-organisation",
+   "layout": "plain",
+   "form": "registry, a person then an organisation",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chase",
+     "same": "chase-person"
+    },
+    " is the tenant of flat 4 and pays on time.",
+    {
+     "page": true
+    },
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase",
+     "same": "chase-organisation"
+    },
+    " declined the card payment twice."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Chase\" is a person on page 1 and an organisation on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-chase-organisation-then-person",
+   "layout": "plain",
+   "form": "registry, an organisation then a person",
+   "registry": true,
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase",
+     "same": "chase-organisation"
+    },
+    " declined the card payment twice.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Chase",
+     "same": "chase-person"
+    },
+    " is the tenant of flat 4 and pays on time."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Chase\" is an organisation on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-paris-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Paris",
+     "same": "paris-person"
+    },
+    " signed for the delivery at the front desk.",
+    {
+     "page": true
+    },
+    "The conference takes place in ",
+    {
+     "e": "LOCATION",
+     "t": "Paris",
+     "same": "paris-place"
+    },
+    " this year."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Paris\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-paris-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The conference takes place in ",
+    {
+     "e": "LOCATION",
+     "t": "Paris",
+     "same": "paris-place"
+    },
+    " this year.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Paris",
+     "same": "paris-person"
+    },
+    " signed for the delivery at the front desk."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Paris\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-amazon-organisation-then-place",
+   "layout": "plain",
+   "form": "registry, an organisation then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon",
+     "same": "amazon-organisation"
+    },
+    " refunded the order after the parcel was lost.",
+    {
+     "page": true
+    },
+    "The expedition travelled up the ",
+    {
+     "e": "LOCATION",
+     "t": "Amazon",
+     "same": "amazon-place"
+    },
+    " for three weeks."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Amazon\" is an organisation on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-amazon-place-then-organisation",
+   "layout": "plain",
+   "form": "registry, a place then an organisation",
+   "registry": true,
+   "parts": [
+    "The expedition travelled up the ",
+    {
+     "e": "LOCATION",
+     "t": "Amazon",
+     "same": "amazon-place"
+    },
+    " for three weeks.",
+    {
+     "page": true
+    },
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon",
+     "same": "amazon-organisation"
+    },
+    " refunded the order after the parcel was lost."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Amazon\" is a place on page 1 and an organisation on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-florence-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Florence",
+     "same": "florence-person"
+    },
+    " sent the invoice to the client yesterday.",
+    {
+     "page": true
+    },
+    "Our hotel in ",
+    {
+     "e": "LOCATION",
+     "t": "Florence",
+     "same": "florence-place"
+    },
+    " is a short walk from the cathedral."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Florence\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-florence-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "Our hotel in ",
+    {
+     "e": "LOCATION",
+     "t": "Florence",
+     "same": "florence-place"
+    },
+    " is a short walk from the cathedral.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Florence",
+     "same": "florence-person"
+    },
+    " sent the invoice to the client yesterday."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Florence\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-lincoln-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Lincoln",
+     "same": "lincoln-person"
+    },
+    " emailed the signed lease back to the agent.",
+    {
+     "page": true
+    },
+    "The van was stolen from a car park in ",
+    {
+     "e": "LOCATION",
+     "t": "Lincoln",
+     "same": "lincoln-place"
+    },
+    " last week."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Lincoln\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-lincoln-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The van was stolen from a car park in ",
+    {
+     "e": "LOCATION",
+     "t": "Lincoln",
+     "same": "lincoln-place"
+    },
+    " last week.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Lincoln",
+     "same": "lincoln-person"
+    },
+    " emailed the signed lease back to the agent."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Lincoln\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-georgia-person-then-place",
+   "layout": "plain",
+   "form": "registry, a person then a place",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Georgia",
+     "same": "georgia-person"
+    },
+    " is the new account manager for the north region.",
+    {
+     "page": true
+    },
+    "The parcel was posted from ",
+    {
+     "e": "LOCATION",
+     "t": "Georgia",
+     "same": "georgia-place"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Canada"
+    },
+    "."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Georgia\" is a person on page 1 and a place on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-registry-georgia-place-then-person",
+   "layout": "plain",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The parcel was posted from ",
+    {
+     "e": "LOCATION",
+     "t": "Georgia",
+     "same": "georgia-place"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Canada"
+    },
+    ".",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Georgia",
+     "same": "georgia-person"
+    },
+    " is the new account manager for the north region."
+   ],
+   "note": "Two pages of one document masked with the registry: page 2 is masked with the type page 1's identity was claimed under. \"Georgia\" is a place on page 1 and a person on page 2; each referent its own key, so a tag they share is a join."
+  },
+  {
+   "id": "type-without-context-one-text-jordan",
+   "layout": "plain",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " flew to ",
+    {
+     "e": "LOCATION",
+     "t": "Jordan",
+     "same": "jordan-place"
+    },
+    " on Monday to see the new site."
+   ],
+   "note": "One write, the word as a person and as the country: one canonical, one identity, one type."
+  },
+  {
+   "id": "type-without-context-one-text-chase",
+   "layout": "plain",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chase",
+     "same": "chase-person"
+    },
+    " paid the deposit with his ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase",
+     "same": "chase-organisation"
+    },
+    " card."
+   ],
+   "note": "One write, the word as a person and as the bank."
+  },
+  {
+   "id": "type-without-context-one-text-georgia",
+   "layout": "plain",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Georgia",
+     "same": "georgia-person"
+    },
+    " sent the parcel from ",
+    {
+     "e": "LOCATION",
+     "t": "Georgia",
+     "same": "georgia-place"
+    },
+    " to ",
+    {
+     "e": "LOCATION",
+     "t": "Canada"
+    },
+    "."
+   ],
+   "note": "One write, the word as a person and as a place."
+  },
+  {
+   "id": "type-without-context-one-text-amazon",
+   "layout": "plain",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Amazon",
+     "same": "amazon-organisation"
+    },
+    " funded the expedition up the ",
+    {
+     "e": "LOCATION",
+     "t": "Amazon",
+     "same": "amazon-place"
+    },
+    "."
+   ],
+   "note": "One write, the word as the company and as the river."
+  },
+  {
+   "id": "type-without-context-one-text-santander",
+   "layout": "plain",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Santander",
+     "same": "santander-organisation"
+    },
+    " opened a new branch in ",
+    {
+     "e": "LOCATION",
+     "t": "Santander",
+     "same": "santander-place"
+    },
+    "."
+   ],
+   "note": "One write, the word as the bank and as the city."
+  },
+  {
+   "id": "type-without-context-crlf",
+   "layout": "crlf",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Victoria",
+     "same": "victoria-person"
+    },
+    " will meet the client at ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria",
+     "same": "victoria-place"
+    },
+    ".\r\nThe train leaves at noon.\r\n"
+   ],
+   "note": "One write over CRLF lines: the person and the station."
+  },
+  {
+   "id": "type-without-context-tab",
+   "layout": "tab",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "c": "First name"
+    },
+    "\t",
+    {
+     "c": "Country"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Jordan",
+     "same": "jordan-place"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Georgia",
+     "same": "georgia-person"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Georgia",
+     "same": "georgia-place"
+    }
+   ],
+   "note": "A guest list with tabs: each first name and the guest's country, the same word in both cells."
+  },
+  {
+   "id": "type-without-context-victoria-place-nbsp",
+   "layout": "nbsp",
+   "form": "pair, the place",
+   "parts": [
+    "The branch opened in ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria"
+    },
+    ",\u00a0",
+    {
+     "e": "LOCATION",
+     "t": "British Columbia"
+    },
+    "."
+   ],
+   "note": "type-without-context-victoria-place's sentence with a no-break space after the comma."
+  },
+  {
+   "id": "type-without-context-chase-organisation-bom",
+   "layout": "zero-width",
+   "form": "pair, the organisation",
+   "parts": [
+    "\ufeff",
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase"
+    },
+    " declined the card payment twice."
+   ],
+   "note": "The bank's sentence after a byte order mark, as a text pasted from a file starts."
+  },
+  {
+   "id": "type-without-context-jordan-person-direction-mark",
+   "layout": "direction-mark",
+   "form": "pair, the person",
+   "parts": [
+    "\u200e",
+    {
+     "e": "PERSON",
+     "t": "Jordan"
+    },
+    "\u200e called me this morning about the lease."
+   ],
+   "note": "The person's sentence with left-to-right marks around the name, as copied from a right-to-left chat."
+  },
+  {
+   "id": "type-without-context-chase-person-fullwidth",
+   "layout": "fullwidth-digits",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Chase"
+    },
+    " is the tenant of flat \uff14 and pays on time."
+   ],
+   "note": "The person's sentence, the flat's number in a full-width digit."
+  },
+  {
+   "id": "type-without-context-start",
+   "layout": "start",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Florence",
+     "same": "florence-person"
+    },
+    " is moving to ",
+    {
+     "e": "LOCATION",
+     "t": "Florence",
+     "same": "florence-place"
+    },
+    " in the spring."
+   ],
+   "note": "One write, the person first in the text, the city after."
+  },
+  {
+   "id": "type-without-context-end",
+   "layout": "end",
+   "form": "one text, two meanings",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Paris",
+     "same": "paris-person"
+    },
+    " confirmed that the conference will be held in ",
+    {
+     "e": "LOCATION",
+     "t": "Paris",
+     "same": "paris-place"
+    }
+   ],
+   "note": "One write, the person first, the city last in the text."
+  },
+  {
+   "id": "type-without-context-page-edge",
+   "layout": "page-edge",
+   "form": "registry, a place then a person",
+   "registry": true,
+   "parts": [
+    "The shipment left ",
+    {
+     "e": "LOCATION",
+     "t": "Rotterdam"
+    },
+    " for ",
+    {
+     "e": "LOCATION",
+     "t": "Jordan",
+     "same": "jordan-place"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " signed for it at the depot."
+   ],
+   "note": "Two pages with the registry: the country ends page 1, the person starts page 2."
+  },
+  {
+   "id": "type-without-context-window-edge",
+   "layout": "window-edge",
+   "form": "one text, two meanings",
+   "parts": [
+    "Thank you for sending the paperwork so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. We have now been through every page, and most of it is in order. A few points need a short answer from you before we can close the file. Please read the whole letter before you reply, because some of the questions depend on the answers to earlier ones.\nIf a question does not seem to fit your situation, leave it blank and add a short note instead of guessing. A wrong answer takes far longer to put right than a missing one. We know that forms are tedious, and we have tried to keep them as short as the rules allow. Some of the details are needed by the pension scheme and by the insurer, and for no other reason.\nThe details are kept apart from the rest of the file, and only the people who need them can read them. There is no need to send original documents by post; a clear scan or a photograph is enough at this stage. If anything changes later on, for example after a move or a change of name, please tell us as soon as you can. Out of date details are the most common reason for delays, and they are easy to avoid.\nWe will write again once the checks are complete, and you do not need to do anything until then. If you would rather talk it through, reply to this letter and we will find a time that suits you. Our team works through the requests in the order they arrive, so a quick reply helps us a great deal. Where a figure looks unusual, we will ask about it rather than change it ourselves.\nEvery correction you make is recorded, together with the reason you give for it. Please keep a copy of what you send, in case a page goes missing on the way. Check each line carefully and mark anything that is wrong or out of date. When you are happy with the details, sign the last page and send it back to us.\nSome of the older records were typed by hand, and a few small mistakes crept in along the way. Most of them are harmless, but a handful could hold up the next run.\n\n",
+    {
+     "e": "PERSON",
+     "t": "Victoria",
+     "same": "victoria-person"
+    },
+    " approved the move. The branch opened in ",
+    {
+     "e": "LOCATION",
+     "t": "Victoria",
+     "same": "victoria-place"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "British Columbia"
+    },
+    ", last week."
+   ],
+   "note": "A letter, then one write of the person and the city: the first cut of the NER's windows falls on the space inside \"British Columbia\"."
+  },
+  {
+   "id": "type-without-context-control-okonkwo-person",
+   "layout": "plain",
+   "role": "control",
+   "form": "pair, the person",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Okonkwo"
+    },
+    " signed the lease on behalf of the family."
+   ],
+   "note": "Positive control: a surname that names nothing but a person."
+  },
+  {
+   "id": "type-without-context-control-barclays-organisation",
+   "layout": "plain",
+   "role": "control",
+   "form": "pair, the organisation",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Barclays"
+    },
+    " approved the mortgage last week."
+   ],
+   "note": "Positive control: a name that names nothing but the bank."
+  },
+  {
+   "id": "type-without-context-control-manchester-place",
+   "layout": "plain",
+   "role": "control",
+   "form": "pair, the place",
+   "parts": [
+    "The van was stolen from a car park in ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    " last week."
+   ],
+   "note": "Positive control: a city that names nothing but a place, in the place sentence of \"Lincoln\"."
+  },
+  {
+   "id": "type-without-context-control-registry-jordan-person-twice",
+   "layout": "plain",
+   "role": "control",
+   "form": "registry, a person then a person",
+   "registry": true,
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " called me this morning about the lease.",
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Jordan",
+     "same": "jordan-person"
+    },
+    " will sign it on Friday."
+   ],
+   "note": "Positive control: two pages with the registry, the same person on both: the type page 1 claims is page 2's too."
+  },
+  {
+   "id": "vb-twc-mr-ford",
+   "layout": "plain",
+   "parts": [
+    "Please ask Mr ",
+    {
+     "e": "PERSON",
+     "t": "Ford"
+    },
+    " to call me back."
+   ],
+   "note": "The word \"Ford\" after a title: a person (the title is no part of the name, gold.ts).",
+   "form": "after a title"
+  },
+  {
+   "id": "vb-twc-mrs-lincoln",
+   "layout": "plain",
+   "parts": [
+    "Mrs ",
+    {
+     "e": "PERSON",
+     "t": "Lincoln"
+    },
+    " signed the tenancy form this morning."
+   ],
+   "note": "The word \"Lincoln\" after a title: a person.",
+   "form": "after a title"
+  },
+  {
+   "id": "vb-twc-dr-paris",
+   "layout": "plain",
+   "parts": [
+    "Dr ",
+    {
+     "e": "PERSON",
+     "t": "Paris"
+    },
+    " will see you at ten."
+   ],
+   "note": "The word \"Paris\" after a title: a person.",
+   "form": "after a title"
+  },
+  {
+   "id": "vb-twc-lower-jordan-person",
+   "layout": "plain",
+   "parts": [
+    "can you ask ",
+    {
+     "e": "PERSON",
+     "t": "jordan"
+    },
+    " to call me back"
+   ],
+   "note": "A chat in lower case: \"jordan\" a person.",
+   "form": "lower case in a sentence"
+  },
+  {
+   "id": "vb-twc-lower-jordan-place",
+   "layout": "plain",
+   "parts": [
+    "we flew to ",
+    {
+     "e": "LOCATION",
+     "t": "jordan"
+    },
+    " last week"
+   ],
+   "note": "A chat in lower case: \"jordan\" the country.",
+   "form": "lower case in a sentence"
+  },
+  {
+   "id": "vb-twc-lower-florence-person",
+   "layout": "plain",
+   "parts": [
+    "i told ",
+    {
+     "e": "PERSON",
+     "t": "florence"
+    },
+    " about the invoice"
+   ],
+   "note": "A chat in lower case: \"florence\" a person.",
+   "form": "lower case in a sentence"
+  },
+  {
+   "id": "vb-twc-morgan-stanley",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Morgan Stanley"
+    },
+    " approved the loan on Monday."
+   ],
+   "note": "A bank named with a first name and a surname.",
+   "form": "an organisation of two words"
+  },
+  {
+   "id": "vb-twc-austin-reed",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Austin Reed"
+    },
+    " closed its last shop in the town."
+   ],
+   "note": "A retailer named with a first name and a surname.",
+   "form": "an organisation of two words"
+  },
+  {
+   "id": "vb-twc-marks-spencer",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "Marks and Spencer"
+    },
+    " refunded the jumper."
+   ],
+   "note": "A retailer named with two surnames.",
+   "form": "an organisation of two words"
+  },
+  {
+   "id": "vb-twc-chase-bank",
+   "layout": "plain",
+   "parts": [
+    "My ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Chase Bank"
+    },
+    " card was declined."
+   ],
+   "note": "The bank named with its word \"Bank\".",
+   "form": "an organisation of two words"
+  },
+  {
+   "id": "vb-twc-control-mr-okonkwo",
+   "layout": "plain",
+   "parts": [
+    "Please ask Mr ",
+    {
+     "e": "PERSON",
+     "t": "Okonkwo"
+    },
+    " to call me back."
+   ],
+   "note": "Positive control: a surname that names nothing but a person, after the title.",
+   "form": "after a title",
+   "role": "control"
+  }
+ ]
+}

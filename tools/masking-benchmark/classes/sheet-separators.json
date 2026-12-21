@@ -1,0 +1,6107 @@
+{
+ "class": "sheet-separators",
+ "row": "A table's cell is read in the text around it, not under its column's title",
+ "notApplicable": {
+  "start": "The row's values stand under a header line, so a header word comes first in the text; a value first is no longer under a header (the page-edge case holds a page that starts with a row of values, its header on the page before)."
+ },
+ "cases": [
+  {
+   "id": "sheet-separators-comma-3",
+   "layout": "plain",
+   "form": "comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "Three rows of an employee register (name, date of birth, IBAN, phone, city) under its header, commas, LF."
+  },
+  {
+   "id": "sheet-separators-comma-20",
+   "layout": "plain",
+   "form": "comma",
+   "parts": [
+    "Employee register of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Freight Ltd"
+    },
+    ", page 1 of 1.\n",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "07/07/1991"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB97BARC20601384736251"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "19/03/1976"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "23/01/1989"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900815"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Plymouth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Hannah Doyle"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "15/05/1997"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB26BARC20445257392018"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900352"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Coventry"
+    }
+   ],
+   "note": "An employee register of 20 rows in English: its title line, the header, 20 rows, commas; the IBANs valid (ISO 13616), the phones in the ranges Ofcom keeps for drama."
+  },
+  {
+   "id": "sheet-separators-comma-space-3",
+   "layout": "plain",
+   "form": "comma and space",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ", ",
+    {
+     "c": "Date of birth"
+    },
+    ", ",
+    {
+     "c": "IBAN"
+    },
+    ", ",
+    {
+     "c": "Phone"
+    },
+    ", ",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ", ",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    ", ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    ", ",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ", ",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    ", ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    ", ",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ", ",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    ", ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    ", ",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    }
+   ],
+   "note": "A comma and a space between the cells, in the header and in the rows, as a sheet typed by hand writes them."
+  },
+  {
+   "id": "sheet-separators-semicolon-5",
+   "layout": "plain",
+   "form": "semicolon",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "IBAN"
+    },
+    ";",
+    {
+     "c": "Phone"
+    },
+    ";",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    }
+   ],
+   "note": "Five rows, semicolons between the cells."
+  },
+  {
+   "id": "sheet-separators-semicolon-space-3",
+   "layout": "plain",
+   "form": "semicolon and space",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "; ",
+    {
+     "c": "Date of birth"
+    },
+    "; ",
+    {
+     "c": "IBAN"
+    },
+    "; ",
+    {
+     "c": "Phone"
+    },
+    "; ",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    "; ",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    "; ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    "; ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    "; ",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    "; ",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    "; ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    "; ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    "; ",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    "; ",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    "; ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    "; ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    "; ",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    }
+   ],
+   "note": "A semicolon and a space between the cells."
+  },
+  {
+   "id": "sheet-separators-bare-pipes-spaced-3",
+   "layout": "plain",
+   "form": "bare pipes with spaces",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "IBAN"
+    },
+    " | ",
+    {
+     "c": "Phone"
+    },
+    " | ",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "07/07/1991"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB97BARC20601384736251"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "19/03/1976"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    }
+   ],
+   "note": "The cells between \" | \", no pipe at either edge of a line: not a Markdown row."
+  },
+  {
+   "id": "sheet-separators-bare-pipes-spaced-10",
+   "layout": "plain",
+   "form": "bare pipes with spaces",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "IBAN"
+    },
+    " | ",
+    {
+     "c": "Phone"
+    },
+    " | ",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    }
+   ],
+   "note": "Ten rows between bare \" | \"."
+  },
+  {
+   "id": "sheet-separators-bare-pipes-3",
+   "layout": "plain",
+   "form": "bare pipes",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "|",
+    {
+     "c": "Date of birth"
+    },
+    "|",
+    {
+     "c": "IBAN"
+    },
+    "|",
+    {
+     "c": "Phone"
+    },
+    "|",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "23/01/1989"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900815"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Plymouth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Hannah Doyle"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "15/05/1997"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB26BARC20445257392018"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900352"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Coventry"
+    }
+   ],
+   "note": "The cells between \"|\" with no space, no pipe at the edges, as a database client exports them."
+  },
+  {
+   "id": "sheet-separators-bare-pipes-5",
+   "layout": "plain",
+   "form": "bare pipes",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "|",
+    {
+     "c": "Date of birth"
+    },
+    "|",
+    {
+     "c": "IBAN"
+    },
+    "|",
+    {
+     "c": "Phone"
+    },
+    "|",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    "|",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    "|",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    "|",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    "|",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    }
+   ],
+   "note": "Five rows between bare \"|\"."
+  },
+  {
+   "id": "sheet-separators-quoted-semicolon-3",
+   "layout": "plain",
+   "form": "quoted, semicolon",
+   "parts": [
+    "\"",
+    {
+     "c": "Name"
+    },
+    "\";\"",
+    {
+     "c": "Date of birth"
+    },
+    "\";\"",
+    {
+     "c": "IBAN"
+    },
+    "\";\"",
+    {
+     "c": "Phone"
+    },
+    "\";\"",
+    {
+     "c": "City"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    "\";\"",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    "\";\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    "\";\"",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    "\";\"",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    "\";\"",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    "\";\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    "\";\"",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    "\";\"",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    "\";\"",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    "\";\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    "\";\"",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    "\";\"",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\""
+   ],
+   "note": "Every cell quoted, semicolons between."
+  },
+  {
+   "id": "sheet-separators-capitals-3",
+   "layout": "plain",
+   "form": "header in capitals",
+   "parts": [
+    {
+     "c": "NAME"
+    },
+    ",",
+    {
+     "c": "DOB"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "PHONE"
+    },
+    ",",
+    {
+     "c": "CITY"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    }
+   ],
+   "note": "The header in capitals, its date of birth \"DOB\" (a label the detector reads), commas."
+  },
+  {
+   "id": "sheet-separators-empty-cells-4",
+   "layout": "plain",
+   "form": "empty cells",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "07/07/1991"
+    },
+    ",,",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    ",,",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "23/01/1989"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    ",,",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    ","
+   ],
+   "note": "Four rows, each with one cell left empty (the IBAN, the date of birth, the phone, the city), commas."
+  },
+  {
+   "id": "sheet-separators-trailing-separator-3",
+   "layout": "plain",
+   "form": "a separator at each line's end",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "IBAN"
+    },
+    ";",
+    {
+     "c": "Phone"
+    },
+    ";",
+    {
+     "c": "City"
+    },
+    ";\n",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    ";\n",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    },
+    ";\n",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    },
+    ";"
+   ],
+   "note": "A semicolon at the end of every line, header included, as some exports write it."
+  },
+  {
+   "id": "sheet-separators-index-column-3",
+   "layout": "plain",
+   "form": "index column",
+   "parts": [
+    {
+     "c": "No"
+    },
+    ",",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "c": "1"
+    },
+    ",",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "c": "2"
+    },
+    ",",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    "\n",
+    {
+     "c": "3"
+    },
+    ",",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    }
+   ],
+   "note": "A first column of row numbers (\"No\"), each number a control."
+  },
+  {
+   "id": "sheet-separators-payroll-comma-3",
+   "layout": "plain",
+   "form": "comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "Account number"
+    },
+    ",",
+    {
+     "c": "Sort code"
+    },
+    ",",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "38500.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "42750.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    ",",
+    {
+     "e": "AMOUNT",
+     "t": "29900.00"
+    }
+   ],
+   "note": "A payroll sheet (name, date of birth, account number, sort code, salary), three rows, commas."
+  },
+  {
+   "id": "sheet-separators-payroll-semicolon-decimal-comma-10",
+   "layout": "plain",
+   "form": "semicolon, decimal comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "14.03.1985"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "38500,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "02.11.1979"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "42750,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "27.07.1992"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "29900,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "09.01.1988"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "83920174"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-05-15"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "51200,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "30.05.1974"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20481937"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-12-76"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "34650,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "18.12.1990"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "47158290"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "56-00-36"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "47800,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "05.04.1983"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "63019452"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-26-78"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "31250,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "21.08.1995"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "18273645"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "77-49-26"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "56000,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "11.10.1969"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "92837465"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-11-60"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "27400,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "03.06.1987"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "56473829"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-28"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "39950,00"
+    }
+   ],
+   "note": "The payroll sheet of ten rows as a decimal-comma locale saves it: semicolons, dates with dots, salaries with a decimal comma (\"38500,00\")."
+  },
+  {
+   "id": "sheet-separators-payroll-bare-pipes-spaced-3",
+   "layout": "plain",
+   "form": "bare pipes with spaces",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "Account number"
+    },
+    " | ",
+    {
+     "c": "Sort code"
+    },
+    " | ",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "83920174"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-05-15"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "51200.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "20481937"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-12-76"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "34650.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "47158290"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "56-00-36"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "47800.00"
+    }
+   ],
+   "note": "The payroll sheet between bare \" | \"."
+  },
+  {
+   "id": "sheet-separators-payroll-quoted-thousands-3",
+   "layout": "plain",
+   "form": "quoted, comma, thousands separator",
+   "parts": [
+    "\"",
+    {
+     "c": "Name"
+    },
+    "\",\"",
+    {
+     "c": "Date of birth"
+    },
+    "\",\"",
+    {
+     "c": "Account number"
+    },
+    "\",\"",
+    {
+     "c": "Sort code"
+    },
+    "\",\"",
+    {
+     "c": "Salary"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    "\",\"",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "63019452"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-26-78"
+    },
+    "\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "31,250.00"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    "\",\"",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "18273645"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "77-49-26"
+    },
+    "\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "56,000.00"
+    },
+    "\"\n\"",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    "\",\"",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "92837465"
+    },
+    "\",\"",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-11-60"
+    },
+    "\",\"",
+    {
+     "e": "AMOUNT",
+     "t": "27,400.00"
+    },
+    "\""
+   ],
+   "note": "Every cell quoted, commas between, the salaries with a thousands separator inside their quotes (\"38,500.00\")."
+  },
+  {
+   "id": "sheet-separators-fullwidth-comma-3",
+   "layout": "plain",
+   "form": "full-width comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\uff0c",
+    {
+     "c": "Date of birth"
+    },
+    "\uff0c",
+    {
+     "c": "IBAN"
+    },
+    "\uff0c",
+    {
+     "c": "Phone"
+    },
+    "\uff0c",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    "\uff0c",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    "\uff0c",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    "\uff0c",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    "\uff0c",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    "\uff0c",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    "\uff0c",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    "\uff0c",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    "\uff0c",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    "\uff0c",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    "\uff0c",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    "\uff0c",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    "\uff0c",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    }
+   ],
+   "note": "Full-width commas (U+FF0C) between the cells, as a sheet typed with an East Asian input method writes them."
+  },
+  {
+   "id": "sheet-separators-crlf",
+   "layout": "crlf",
+   "form": "comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\r\n"
+   ],
+   "note": "Three rows, commas, CRLF rows ending with CRLF, as a spreadsheet saves a CSV on Windows."
+  },
+  {
+   "id": "sheet-separators-crlf-semicolon",
+   "layout": "crlf",
+   "form": "semicolon",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "38500.00"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "42750.00"
+    },
+    "\r\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "29900.00"
+    },
+    "\r\n"
+   ],
+   "note": "The payroll sheet with semicolons and CRLF rows."
+  },
+  {
+   "id": "sheet-separators-comma-tab",
+   "layout": "tab",
+   "form": "comma and tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",\t",
+    {
+     "c": "Date of birth"
+    },
+    ",\t",
+    {
+     "c": "IBAN"
+    },
+    ",\t",
+    {
+     "c": "Phone"
+    },
+    ",\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    ",\t",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    ",\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    ",\t",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    ",\t",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    ",\t",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    ",\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    ",\t",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    ",\t",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    ",\t",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    ",\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    ",\t",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    ",\t",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    }
+   ],
+   "note": "A comma and a tab between the cells, as a sheet aligned by hand in a text editor writes it."
+  },
+  {
+   "id": "sheet-separators-nbsp",
+   "layout": "nbsp",
+   "form": "semicolon, decimal comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "14.03.1985"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "38\u00a0500,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "02.11.1979"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "42\u00a0750,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "27.07.1992"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "29\u00a0900,00"
+    }
+   ],
+   "note": "The decimal-comma payroll sheet with a no-break space between the thousands of each salary (\"38 500,00\")."
+  },
+  {
+   "id": "sheet-separators-narrow-nbsp",
+   "layout": "nbsp",
+   "form": "semicolon, decimal comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "Account number"
+    },
+    ";",
+    {
+     "c": "Sort code"
+    },
+    ";",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "09.01.1988"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "83920174"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-05-15"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "51\u202f200,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "30.05.1974"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "20481937"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "40-12-76"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "34\u202f650,00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "18.12.1990"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "47158290"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "56-00-36"
+    },
+    ";",
+    {
+     "e": "AMOUNT",
+     "t": "47\u202f800,00"
+    }
+   ],
+   "note": "The same with a narrow no-break space (U+202F) between the thousands, as a French locale writes them."
+  },
+  {
+   "id": "sheet-separators-bom",
+   "layout": "zero-width",
+   "form": "comma",
+   "parts": [
+    "\ufeff",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    }
+   ],
+   "note": "A byte order mark (U+FEFF) before the header, as a spreadsheet's \"CSV UTF-8\" export starts."
+  },
+  {
+   "id": "sheet-separators-direction-mark",
+   "layout": "direction-mark",
+   "form": "semicolon",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "IBAN"
+    },
+    ";",
+    {
+     "c": "Phone"
+    },
+    ";",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    ";\u200e",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    "\u200e;",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    ";\u200e",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    "\u200e;",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    ";\u200e",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    "\u200e;",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    }
+   ],
+   "note": "Left-to-right marks around each phone, as a number copied from a right-to-left interface carries them."
+  },
+  {
+   "id": "sheet-separators-fullwidth",
+   "layout": "fullwidth-digits",
+   "form": "comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "\uff10\uff17/\uff10\uff17/\uff11\uff19\uff19\uff11"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB97BARC20601384736251"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "\uff11\uff19/\uff10\uff13/\uff11\uff19\uff17\uff16"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "\uff12\uff13/\uff10\uff11/\uff11\uff19\uff18\uff19"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900815"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    }
+   ],
+   "note": "The dates of birth in full-width digits."
+  },
+  {
+   "id": "sheet-separators-end",
+   "layout": "end",
+   "form": "semicolon",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "c": "IBAN"
+    },
+    ";",
+    {
+     "c": "Phone"
+    },
+    ";",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Plymouth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Hannah Doyle"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "15/05/1997"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB26BARC20445257392018"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900352"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Coventry"
+    }
+   ],
+   "note": "Two rows, semicolons, the last city last in the text."
+  },
+  {
+   "id": "sheet-separators-page-edge",
+   "layout": "page-edge",
+   "form": "comma",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    }
+   ],
+   "note": "The employee register cut by a page break: page 1 ends with its third row's city, page 2 starts with a row of values, its header on the page before."
+  },
+  {
+   "id": "sheet-separators-window-edge",
+   "layout": "window-edge",
+   "form": "comma",
+   "parts": [
+    "We have now been through every page, and most of it is in order. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. A few points need a short answer from you before we can close the file. Please read the whole letter before you reply, because some of the questions depend on the answers to earlier ones. If a question does not seem to fit your situation, leave it blank and add a short note instead of guessing.\nA wrong answer takes far longer to put right than a missing one. We know that forms are tedious, and we have tried to keep them as short as the rules allow. Some of the details are needed by the pension scheme and by the insurer, and for no other reason. The details are kept apart from the rest of the file, and only the people who need them can read them.\nThere is no need to send original documents by post; a clear scan or a photograph is enough at this stage. If anything changes later on, for example after a move or a change of name, please tell us as soon as you can. Out of date details are the most common reason for delays, and they are easy to avoid. We will write again once the checks are complete, and you do not need to do anything until then.\nIf you would rather talk it through, reply to this letter and we will find a time that suits you. Our team works through the requests in the order they arrive, so a quick reply helps us a great deal. Where a figure looks unusual, we will ask about it rather than change it ourselves. Every correction you make is recorded, together with the reason you give for it.\nCheck each line carefully and mark anything that is wrong or out of date. When you are happy with the details, sign the last page and send it back to us. We are grateful for your patience while the new system settles in. Some of the older records were typed by hand, and a few small mistakes crept in along the way.\nMost of them are harmless, but a handful could hold up the next run. It should take no more than a few minutes, and it saves a great deal of time later.\n\n",
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "A letter before the employee register: the first cut of the NER's windows falls on the space inside \"Oliver Bennett\", the first row's name (the page's first cut, windowsOf with WINDOW_PLAN, at 2997)."
+  },
+  {
+   "id": "sheet-separators-control-tab-20",
+   "layout": "plain",
+   "role": "control",
+   "form": "tab",
+   "parts": [
+    "Employee register of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Freight Ltd"
+    },
+    ", page 1 of 1.\n",
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "07/07/1991"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB97BARC20601384736251"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "19/03/1976"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "23/01/1989"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900815"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Plymouth"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Hannah Doyle"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "15/05/1997"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB26BARC20445257392018"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900352"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Coventry"
+    }
+   ],
+   "note": "Positive control: the employee register of 20 rows with tabs, every date of birth masked."
+  },
+  {
+   "id": "sheet-separators-control-markdown-20",
+   "layout": "plain",
+   "role": "control",
+   "form": "markdown table with edge pipes",
+   "parts": [
+    "Employee register of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Halden Freight Ltd"
+    },
+    ", page 1 of 1.\n| ",
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "IBAN"
+    },
+    " | ",
+    {
+     "c": "Phone"
+    },
+    " | ",
+    {
+     "c": "City"
+    },
+    " |\n| --- | --- | --- | --- | --- |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Grace Walsh"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "18/12/1990"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB80NWBK56003647158290"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 115 496 0264"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Nottingham"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "George Fletcher"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "05/04/1983"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB40BARC20267863019452"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 116 496 0839"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Leicester"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Freya Lawson"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "21/08/1995"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB67LOYD77492618273645"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 29 2018 0573"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Cardiff"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Noah Pritchard"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "11/10/1969"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB32MIDL40116092837465"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 141 496 0612"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Glasgow"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Emily Carter"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "03/06/1987"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB21NWBK60162856473829"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 131 496 0390"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Edinburgh"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Thomas Reeve"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "25/02/1978"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB15BARC20801130495867"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 121 496 0725"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Birmingham"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Sophie Barker"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "16/09/1993"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB71HBUK40040971625384"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 20 7946 0148"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "London"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "James Whitfield"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "08/11/1981"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB23LOYD30987148293017"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900231"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Norwich"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Lucy Hartley"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "29/04/1986"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB36NWBK55012065748392"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900417"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Exeter"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "William Kerr"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "12/12/1972"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40321429384756"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900568"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "York"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Chloe Bradley"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "07/07/1991"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB97BARC20601384736251"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900623"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Oxford"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Daniel Shaw"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "19/03/1976"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB18LOYD30128017283946"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900784"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Cambridge"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Ella Fowler"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "23/01/1989"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB64HBUK40478438475629"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900815"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Brighton"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Samuel Pearce"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "04/10/1984"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB85NWBK60241392018374"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900946"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Plymouth"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Hannah Doyle"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "15/05/1997"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB26BARC20445257392018"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 7700 900352"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Coventry"
+    },
+    " |"
+   ],
+   "note": "Positive control: the employee register of 20 rows as a Markdown table, a pipe at both edges of every line and the separator line under the header (the form a table reads; the bare pipes are the class's)."
+  },
+  {
+   "id": "sheet-separators-control-labels-5",
+   "layout": "plain",
+   "role": "control",
+   "form": "labels",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ": ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ": ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ": ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Isla Morgan"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "09/01/1988"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29MIDL40051583920174"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 114 496 0911"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ": ",
+    {
+     "e": "LOCATION",
+     "t": "Sheffield"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Jack Turner"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "30/05/1974"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB82HBUK40127620481937"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ": ",
+    {
+     "e": "PHONE",
+     "t": "+44 151 496 0457"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ": ",
+    {
+     "e": "LOCATION",
+     "t": "Liverpool"
+    }
+   ],
+   "note": "Positive control: the employee register's first five rows written with labels, \"Date of birth: 14/03/1985\", one value a line."
+  },
+  {
+   "id": "sheet-separators-control-payroll-tab-3",
+   "layout": "plain",
+   "role": "control",
+   "form": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "c": "Account number"
+    },
+    "\t",
+    {
+     "c": "Sort code"
+    },
+    "\t",
+    {
+     "c": "Salary"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "38500.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "42750.00"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "29900.00"
+    }
+   ],
+   "note": "Positive control: the payroll sheet with tabs."
+  },
+  {
+   "id": "sheet-separators-control-payroll-markdown-3",
+   "layout": "plain",
+   "role": "control",
+   "form": "markdown table with edge pipes",
+   "parts": [
+    "| ",
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "Account number"
+    },
+    " | ",
+    {
+     "c": "Sort code"
+    },
+    " | ",
+    {
+     "c": "Salary"
+    },
+    " |\n| --- | --- | --- | --- | --- |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "38500.00"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "42750.00"
+    },
+    " |\n| ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    " | ",
+    {
+     "e": "AMOUNT",
+     "t": "29900.00"
+    },
+    " |"
+   ],
+   "note": "Positive control: the payroll sheet as a Markdown table."
+  },
+  {
+   "id": "sheet-separators-control-payroll-labels-3",
+   "layout": "plain",
+   "role": "control",
+   "form": "labels",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "31926819"
+    },
+    "\n",
+    {
+     "c": "Sort code"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "60-16-13"
+    },
+    "\n",
+    {
+     "c": "Salary"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "38500.00"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "55779911"
+    },
+    "\n",
+    {
+     "c": "Sort code"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "20-32-14"
+    },
+    "\n",
+    {
+     "c": "Salary"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "42750.00"
+    },
+    "\n\n",
+    {
+     "c": "Name"
+    },
+    ": ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\n",
+    {
+     "c": "Account number"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "40312877"
+    },
+    "\n",
+    {
+     "c": "Sort code"
+    },
+    ": ",
+    {
+     "e": "IDENTIFIER",
+     "t": "30-96-34"
+    },
+    "\n",
+    {
+     "c": "Salary"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "29900.00"
+    }
+   ],
+   "note": "Positive control: the payroll sheet written with labels, one value a line."
+  },
+  {
+   "id": "vb-ss-kv-comma",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ",",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ",",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ",",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ",",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ",",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    }
+   ],
+   "note": "One record as a two-column sheet of keys and values, a comma between each key and its value.",
+   "form": "key-value, comma"
+  },
+  {
+   "id": "vb-ss-kv-semicolon",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ";",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ";",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ";",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ";",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ";",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    }
+   ],
+   "note": "One record as keys and values, a semicolon between each key and its value.",
+   "form": "key-value, semicolon"
+  },
+  {
+   "id": "vb-ss-kv-comma-space",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    ", ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    ", ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    ", ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    ", ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    ", ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "One record as keys and values, a comma and a space between each key and its value.",
+   "form": "key-value, comma and space"
+  },
+  {
+   "id": "vb-ss-kv-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "\n",
+    {
+     "c": "Date of birth"
+    },
+    "\t",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "\n",
+    {
+     "c": "IBAN"
+    },
+    "\t",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "\n",
+    {
+     "c": "Phone"
+    },
+    "\t",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "\n",
+    {
+     "c": "City"
+    },
+    "\t",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    }
+   ],
+   "note": "Positive control: one record as keys and values, a tab between each key and its value.",
+   "form": "key-value, tab",
+   "role": "control"
+  },
+  {
+   "id": "vb-ss-markdown-no-separator",
+   "layout": "plain",
+   "parts": [
+    "| ",
+    {
+     "c": "Name"
+    },
+    " | ",
+    {
+     "c": "Date of birth"
+    },
+    " | ",
+    {
+     "c": "IBAN"
+    },
+    " | ",
+    {
+     "c": "Phone"
+    },
+    " | ",
+    {
+     "c": "City"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    " |",
+    "\n",
+    "| ",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    " | ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    " | ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    " | ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    " | ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    },
+    " |"
+   ],
+   "note": "A Markdown table with pipes at both edges and no separator line under its header.",
+   "form": "markdown table with edge pipes, no separator line"
+  },
+  {
+   "id": "vb-ss-space-aligned",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Name"
+    },
+    "            ",
+    {
+     "c": "Date of birth"
+    },
+    "  ",
+    {
+     "c": "IBAN"
+    },
+    "                    ",
+    {
+     "c": "Phone"
+    },
+    "             ",
+    {
+     "c": "City"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Oliver Bennett"
+    },
+    "  ",
+    {
+     "e": "DOB",
+     "t": "14/03/1985"
+    },
+    "     ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29NWBK60161331926819"
+    },
+    "  ",
+    {
+     "e": "PHONE",
+     "t": "+44 161 496 0188"
+    },
+    "  ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Amelia Hughes"
+    },
+    "   ",
+    {
+     "e": "DOB",
+     "t": "02/11/1979"
+    },
+    "     ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB50BARC20321455779911"
+    },
+    "  ",
+    {
+     "e": "PHONE",
+     "t": "+44 113 496 0745"
+    },
+    "  ",
+    {
+     "e": "LOCATION",
+     "t": "Leeds"
+    },
+    "\n",
+    {
+     "e": "PERSON",
+     "t": "Harry Collins"
+    },
+    "   ",
+    {
+     "e": "DOB",
+     "t": "27/07/1992"
+    },
+    "     ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB79LOYD30963440312877"
+    },
+    "  ",
+    {
+     "e": "PHONE",
+     "t": "+44 117 496 0321"
+    },
+    "  ",
+    {
+     "e": "LOCATION",
+     "t": "Bristol"
+    }
+   ],
+   "note": "A sheet whose columns are aligned with runs of spaces, as a fixed-width text export writes it.",
+   "form": "columns aligned with spaces"
+  }
+ ]
+}

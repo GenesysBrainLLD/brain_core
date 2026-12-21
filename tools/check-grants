@@ -1,0 +1,8 @@
+#!/bin/sh
+# GATE 7 — one schema per service, two roles per service (its owner and the role it runs as), no cross-schema GRANT,
+# cross-checked against the index so the lint half and the database half cannot
+# disagree. See tools/grants/check.ts.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/grants/check.ts" "$@"

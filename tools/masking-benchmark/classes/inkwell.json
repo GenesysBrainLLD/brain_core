@@ -1,0 +1,792 @@
+{
+ "class": "inkwell",
+ "row": "A name masked at one place of a write may stay in clear at another",
+ "cases": [
+  {
+   "id": "inkwell-statement",
+   "layout": "plain",
+   "note": "a statement: a merchant masked on a statement line, written again on another line and in a sentence",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "NORTHWOLD BANK"
+    },
+    " -- Statement of account",
+    "\n",
+    "08 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\n",
+    "12 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL BANK",
+     "same": "ink-bank"
+    },
+    " STORE #5753 ",
+    {
+     "e": "LOCATION",
+     "t": "PERTH"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "569.82 GBP"
+    },
+    "\n",
+    "17 JAN 2025",
+    "  ",
+    "CARD PAYMENT ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " ",
+    {
+     "e": "LOCATION",
+     "t": "BEIJING"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a38,471.03"
+    },
+    "\n",
+    "Note: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " confirmed the order."
+   ]
+  },
+  {
+   "id": "inkwell-contract",
+   "layout": "plain",
+   "note": "the documents' contract: England and Wales three times, 'parties' a control",
+   "parts": [
+    "This Agreement is governed by the law of ",
+    {
+     "e": "LOCATION",
+     "t": "England",
+     "same": "en"
+    },
+    " and ",
+    {
+     "e": "LOCATION",
+     "t": "Wales",
+     "same": "wa"
+    },
+    ", and the ",
+    {
+     "c": "parties"
+    },
+    " submit to the courts of ",
+    {
+     "e": "LOCATION",
+     "t": "London",
+     "same": "lo"
+    },
+    ".",
+    "\n",
+    "Each of the ",
+    {
+     "c": "parties"
+    },
+    " keeps a copy. Notices to ",
+    {
+     "e": "LOCATION",
+     "t": "Wales",
+     "same": "wa"
+    },
+    " go by post; the ",
+    {
+     "c": "parties"
+    },
+    " agree that the law of ",
+    {
+     "e": "LOCATION",
+     "t": "England",
+     "same": "en"
+    },
+    " and ",
+    {
+     "e": "LOCATION",
+     "t": "Wales",
+     "same": "wa"
+    },
+    " applies."
+   ]
+  },
+  {
+   "id": "inkwell-homograph",
+   "layout": "plain",
+   "note": "a person named by a word that is also a word, then by that word alone, and the month",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "May Chen",
+     "same": "may"
+    },
+    " joined the team in ",
+    {
+     "c": "May"
+    },
+    ". Later ",
+    {
+     "e": "PERSON",
+     "t": "May",
+     "same": "may"
+    },
+    " sent the report to ",
+    {
+     "e": "PERSON",
+     "t": "Grace Lee",
+     "same": "grace"
+    },
+    "; ",
+    {
+     "e": "PERSON",
+     "t": "Grace",
+     "same": "grace"
+    },
+    " replied that ",
+    {
+     "e": "PERSON",
+     "t": "May",
+     "same": "may"
+    },
+    "'s figures were right."
+   ]
+  },
+  {
+   "id": "inkwell-lowercase-chat",
+   "layout": "plain",
+   "note": "a chat written in lower case: a company and a person named again",
+   "parts": [
+    "[09:01] ",
+    {
+     "e": "PERSON",
+     "t": "dieter"
+    },
+    ": meeting with ",
+    {
+     "e": "PERSON",
+     "t": "dieter schmidt"
+    },
+    " at ",
+    {
+     "e": "ORGANIZATION",
+     "t": "netherby",
+     "same": "n"
+    },
+    "\n[09:02] ",
+    {
+     "e": "PERSON",
+     "t": "lena"
+    },
+    ": are you still at ",
+    {
+     "e": "ORGANIZATION",
+     "t": "netherby",
+     "same": "n"
+    },
+    "\n[09:03] ",
+    {
+     "e": "PERSON",
+     "t": "dieter"
+    },
+    ": yes, ",
+    {
+     "e": "ORGANIZATION",
+     "t": "netherby",
+     "same": "n"
+    },
+    " until noon"
+   ]
+  },
+  {
+   "id": "inkwell-other-case",
+   "layout": "plain",
+   "note": "one name in capitals, in title case and in lower case",
+   "parts": [
+    "ACCOUNT HOLDER: ",
+    {
+     "e": "PERSON",
+     "t": "ALICE WALKER",
+     "same": "a"
+    },
+    "\nDear ",
+    {
+     "e": "PERSON",
+     "t": "Alice Walker",
+     "same": "a"
+    },
+    ", your statement is attached. Reply to this e-mail if ",
+    {
+     "e": "PERSON",
+     "t": "alice walker",
+     "same": "a"
+    },
+    " is not the name on the account."
+   ]
+  },
+  {
+   "id": "inkwell-iban-label",
+   "layout": "plain",
+   "note": "an IBAN's label inside an organisation's span: the label is a control",
+   "parts": [
+    "Please pay ",
+    {
+     "c": "IBAN"
+    },
+    " ",
+    {
+     "e": "IDENTIFIER",
+     "t": "GB29 NWBK 6016 1331 9268 19"
+    },
+    " by Friday. The ",
+    {
+     "c": "IBAN"
+    },
+    " is on the invoice of ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Corvane Utilities",
+     "same": "c"
+    },
+    "; ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Corvane Utilities",
+     "same": "c"
+    },
+    " sends one a month."
+   ]
+  },
+  {
+   "id": "inkwell-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "NORTHWOLD BANK"
+    },
+    " -- Statement of account",
+    "\r\n",
+    "08 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\r\n",
+    "12 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL BANK",
+     "same": "ink-bank"
+    },
+    " STORE #5753 ",
+    {
+     "e": "LOCATION",
+     "t": "PERTH"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "569.82 GBP"
+    },
+    "\r\n",
+    "17 JAN 2025",
+    "  ",
+    "CARD PAYMENT ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " ",
+    {
+     "e": "LOCATION",
+     "t": "BEIJING"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a38,471.03"
+    },
+    "\r\n",
+    "Note: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " confirmed the order."
+   ]
+  },
+  {
+   "id": "inkwell-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "NORTHWOLD BANK"
+    },
+    " -- Statement of account",
+    "\n",
+    "08 JAN 2025",
+    "\t",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\n",
+    "12 JAN 2025",
+    "\t",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL BANK",
+     "same": "ink-bank"
+    },
+    " STORE #5753 ",
+    {
+     "e": "LOCATION",
+     "t": "PERTH"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "569.82 GBP"
+    },
+    "\n",
+    "17 JAN 2025",
+    "\t",
+    "CARD PAYMENT ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " ",
+    {
+     "e": "LOCATION",
+     "t": "BEIJING"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a38,471.03"
+    },
+    "\n",
+    "Note: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " confirmed the order."
+   ]
+  },
+  {
+   "id": "inkwell-nbsp",
+   "layout": "nbsp",
+   "note": "the merchant with a no-break space on one line, a space on the other",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL\u00a0STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\n12 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a39.10"
+    },
+    "\nThe refund from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " came on 20 JAN 2025."
+   ]
+  },
+  {
+   "id": "inkwell-zero-width",
+   "layout": "zero-width",
+   "note": "a zero-width space glued before a later occurrence",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\nNote:\u200b",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "inkwell-direction-mark",
+   "layout": "direction-mark",
+   "note": "a right-to-left mark before a later occurrence",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\nNote: \u200f",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    "."
+   ]
+  },
+  {
+   "id": "inkwell-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "note": "the store's number and the sums in full-width digits",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "NORTHWOLD BANK"
+    },
+    " -- Statement of account",
+    "\n",
+    "08 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\n",
+    "12 JAN 2025",
+    "  ",
+    "CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL BANK",
+     "same": "ink-bank"
+    },
+    " STORE #\uff15\uff17\uff15\uff13 ",
+    {
+     "e": "LOCATION",
+     "t": "PERTH"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "569.82 GBP"
+    },
+    "\n",
+    "17 JAN 2025",
+    "  ",
+    "CARD PAYMENT ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " ",
+    {
+     "e": "LOCATION",
+     "t": "BEIJING"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a38,471.03"
+    },
+    "\n",
+    "Note: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " and ",
+    {
+     "e": "ORGANIZATION",
+     "t": "NOVATERRA",
+     "same": "nova"
+    },
+    " confirmed the order."
+   ]
+  },
+  {
+   "id": "inkwell-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " on 20 JAN 2025.\n08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    }
+   ]
+  },
+  {
+   "id": "inkwell-end",
+   "layout": "end",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\nThe refund of ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " came from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    }
+   ]
+  },
+  {
+   "id": "inkwell-page-edge",
+   "layout": "page-edge",
+   "note": "the merchant last on page one and first on page two: each page is a write of its own",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\nThe refund came from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " sends a statement each month.\n12 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL BANK",
+     "same": "ink-bank"
+    },
+    " STORE  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a39.10"
+    }
+   ]
+  },
+  {
+   "id": "inkwell-window-edge",
+   "layout": "window-edge",
+   "note": "the merchant across the first cut of the NER's windows",
+   "parts": [
+    "08 JAN 2025  CARD PAYMENT TO ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "  ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a376.06"
+    },
+    "\n",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. The account is reviewed every month, and any card payment the holder does not recognise is to be reported to the branch within thirty days of the statement date, after which the entry stands as shown. ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "statement ",
+    "an ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    " refunded ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a312.00"
+    },
+    " on 20 JAN 2025, after a payment to ",
+    {
+     "e": "ORGANIZATION",
+     "t": "INKWELL STATIONERS",
+     "same": "ink"
+    },
+    "."
+   ]
+  }
+ ]
+}

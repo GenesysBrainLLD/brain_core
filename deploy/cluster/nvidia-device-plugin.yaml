@@ -1,0 +1,67 @@
+# NVIDIA's device plugin at v0.20.2, its image pinned by digest, for a cluster that has none: it offers each GPU of a node as two
+# shares of `nvidia.com/gpu`, in turn, so that the masker's two runtimes, the NER and the judge, run on one GPU beside each other.
+# Its pods run on the node's default runtime, which the installation sets to NVIDIA's on a single host; a managed cluster brings its
+# own plugin, its GPUs shared the same way.
+# Changed by GenesysBrain, LLC from the static manifest of NVIDIA's k8s-device-plugin at v0.20.2
+# (deployments/static/nvidia-device-plugin.yml): a time-slicing configuration added, its objects renamed, its image pinned by digest.
+# Copyright (c) 2019, NVIDIA CORPORATION. All rights reserved. This manifest is under the Apache License 2.0 (NOTICE); the image
+# it pulls from nvcr.io is NVIDIA's, under NVIDIA's own terms.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nvidia-device-plugin
+  namespace: kube-system
+data:
+  config.yaml: |
+    version: v1
+    sharing:
+      timeSlicing:
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 2
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nvidia-device-plugin
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: nvidia-device-plugin
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        name: nvidia-device-plugin
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      priorityClassName: system-node-critical
+      containers:
+        - name: nvidia-device-plugin
+          image: nvcr.io/nvidia/k8s-device-plugin:v0.20.2@sha256:7673383d44a84bece724d9ca8feeadf4eee69cd46475fdff614cbbca6732d463
+          env:
+            - name: CONFIG_FILE
+              value: /etc/nvidia-device-plugin/config.yaml
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: device-plugins
+              mountPath: /var/lib/kubelet/device-plugins
+            - name: config
+              mountPath: /etc/nvidia-device-plugin
+              readOnly: true
+      volumes:
+        - name: device-plugins
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+            type: Directory
+        - name: config
+          configMap:
+            name: nvidia-device-plugin

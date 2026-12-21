@@ -1,0 +1,19 @@
+#!/bin/sh
+# GATE 2 — service boundaries. The lint half of the boundary; the other half is a
+# missing GRANT in services/core/db/grants.sql, which no import can route around.
+#
+# The rules this gate exists for are the required-rules law's in tools/boundaries.test.ts -- schema-owner-core,
+# no-cross-service-internals and the masker's -- what makes the two deployables, core and masker, falsifiable.
+#
+# Scope is services, packages and apps — the three roots a deployable can live in.
+# tools/ is deliberately out: it ships with no service. Out as a root, not out of reach:
+# the cruise follows what the three import, and holds a module under tools/ that one of
+# them imports to every rule.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+# dependency-cruiser's command line, run in a process of its own whose status is 0 or 1:
+# its own status is the number of violations, which a status keeps modulo 256.
+exec "$DIR/tools/node" "$DIR/tools/boundaries/cruise.ts" \
+  --config "$DIR/.dependency-cruiser.cjs" \
+  --output-type err \
+  services packages apps

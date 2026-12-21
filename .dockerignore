@@ -1,0 +1,15 @@
+# What no image of deploy/images reads: the history, the dependencies a build installs itself, the documents, the index, the deploy's
+# own files but those an image copies -- the pods' start's script, the runtimes' probe --, and every suite with what only suites
+# import.
+.git
+node_modules
+build
+index
+docs
+apps
+deploy
+!deploy/images/own.sh
+!deploy/images/runtime-health.py
+**/*.test.ts
+**/*_test.py
+**/testing

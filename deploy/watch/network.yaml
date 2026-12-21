@@ -1,0 +1,65 @@
+# The watch's ways: out to each part's port it reads, its pod's as its manifest gives it (deploy/kubernetes; the sidecars' 9187, 9188 and
+# 9190), and to HTTPS's 443 outside the cluster for the people's issuer, as the core reaches it; in to the core's API, the masker's edge
+# and runtimes and the database's fill from the watch alone. The pooler and the database take it as the database's client it is labelled;
+# the copies' status takes it by its name (deploy/copies/network.yaml); the front takes anyone on its port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watch-out
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: watch }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: core-api } } }]
+      ports: [{ port: 8080 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: masker } } }]
+      ports: [{ port: 9443 }, { port: 9188 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: database } } }]
+      ports: [{ port: 5432 }, { port: 9187 }, { port: 9190 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: pooler } } }]
+      ports: [{ port: 6432 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: front } } }]
+      ports: [{ port: 8443 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watch-in-core
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: core-api }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: watch } } }]
+      ports: [{ port: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watch-in-masker
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: masker }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: watch } } }]
+      ports: [{ port: 9443 }, { port: 9188 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: watch-in-database
+  namespace: genesysbrain
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: database }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: watch } } }]
+      ports: [{ port: 9190 }]

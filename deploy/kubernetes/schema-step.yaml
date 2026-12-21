@@ -1,0 +1,22 @@
+# The schema's step (services/core/src/process/schemaMain.ts), added after the copy of its two files to each of the core's Deployments'
+# steps of start, the API's and the worker's (kustomization.yaml): one block for both, as a JSON patch, whose `-` adds it at the end, an
+# order a strategic merge does not keep. Each pod's own step, held by the schema's advisory lock to one at a time.
+- op: add
+  path: /spec/template/spec/initContainers/-
+  value:
+    name: schema
+    image: genesysbrain/core
+    command: ["node", "services/core/src/process/schemaMain.ts"]
+    env:
+      - { name: TZ, value: UTC }
+      - { name: GENESYSBRAIN_SCHEMA_DATABASE_URL_FILE, value: /run/core/schema/installer-url }
+      - { name: GENESYSBRAIN_CORE_DATABASE_URL_FILE, value: /run/core/schema/database-url }
+    securityContext:
+      runAsUser: 10001
+      runAsGroup: 10001
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    volumeMounts:
+      - { name: schema, mountPath: /run/core/schema, readOnly: true }

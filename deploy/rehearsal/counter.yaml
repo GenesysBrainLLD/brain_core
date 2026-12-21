@@ -1,0 +1,89 @@
+# The rehearsal's counter (tools/rehearsal/counter.ts): one pod on the core's image, its file where the repository has it, beside the
+# packages it imports. It starts closed and one run opens it, once: so one replica, never two at once, and no probe that starts it again,
+# its counts and its run gone. Its relay, 8443, is the core's two processes' and the masker's alone (network.yaml); its control, 9090,
+# listens on the pod's loopback, which no Service and no policy names: a port-forward reaches it. Its pod's start copies its key and its
+# certificate for its process's user alone (gb-own), as every pod of the product's does.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rehearsal-counter
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: rehearsal-counter, genesysbrain/rehearsal: "true" }
+spec:
+  selector: { app.kubernetes.io/name: rehearsal-counter }
+  ports:
+    - { name: relay, port: 8443, targetPort: relay }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rehearsal-counter
+  namespace: genesysbrain
+  labels: { app.kubernetes.io/name: rehearsal-counter, genesysbrain/rehearsal: "true" }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: rehearsal-counter }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: rehearsal-counter, genesysbrain/rehearsal: "true" }
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: own
+          image: genesysbrain/core
+          command: ["gb-own", "10001", "/run/counter/given", "/run/counter/own", "tls-key", "tls-cert"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/counter/given, readOnly: true }
+            - { name: own, mountPath: /run/counter/own }
+      containers:
+        - name: counter
+          image: genesysbrain/core
+          # A container's first process ends at no SIGTERM it does not handle: without its handler the pod would wait out its grace.
+          command:
+            - node
+            - --input-type=module
+            - --eval
+            - |
+              const { counterFromEnvironment } = await import('/opt/genesysbrain/tools/rehearsal/counter.ts');
+              const counter = counterFromEnvironment(process.env);
+              process.once('SIGTERM', async () => (await counter).close());
+              await counter;
+          envFrom:
+            - configMapRef: { name: rehearsal-counter }
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_COUNTER_TLS_KEY_FILE, value: /run/counter/own/tls-key }
+            - { name: GENESYSBRAIN_COUNTER_TLS_CERT_FILE, value: /run/counter/own/tls-cert }
+            - { name: GENESYSBRAIN_COUNTER_PORT, value: "8443" }
+            - { name: GENESYSBRAIN_COUNTER_CONTROL_PORT, value: "9090" }
+          ports:
+            - { name: relay, containerPort: 8443 }
+          readinessProbe:
+            tcpSocket: { port: relay }
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            # By its subPath, a file and not a link: Node reads a module's imports from where a link leads.
+            - { name: code, mountPath: /opt/genesysbrain/tools/rehearsal/counter.ts, subPath: counter.ts, readOnly: true }
+            - { name: own, mountPath: /run/counter/own, readOnly: true }
+      volumes:
+        - name: given
+          secret: { secretName: rehearsal-counter, defaultMode: 0400 }
+        - name: code
+          configMap: { name: rehearsal-counter-code }
+        # In memory, 1 MiB, past what it holds: the key and the certificate.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }

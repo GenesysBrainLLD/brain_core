@@ -1,0 +1,18 @@
+# The host's folder in the restore's Job, as a strategic merge, its container by its name: a volume of the host's folder, which must be a
+# folder there, mounted read-only into the step that recovers the copies' cluster and fetches its log. Its two paths are here the names of
+# the settings that give them, each written over by its value as the installation is built (kustomization.yaml, its replacements).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-data
+  namespace: genesysbrain
+spec:
+  template:
+    spec:
+      containers:
+        - name: data
+          volumeMounts:
+            - { name: copies-place, mountPath: GENESYSBRAIN_COPIES_PLACE, readOnly: true }
+      volumes:
+        - name: copies-place
+          hostPath: { path: GENESYSBRAIN_COPIES_HOST_FOLDER, type: Directory }

@@ -1,0 +1,30 @@
+# The rehearsal's counter at an installation's model addresses, while a rehearsal runs: a component an overlay
+# beside the installation's folder takes (deploy/example/rehearsal), which makes three objects by these names: the Secret `rehearsal-counter`,
+# the counter's certificate and key (`tls-cert`, `tls-key`); the ConfigMap `rehearsal-counter`, its settings; and the ConfigMap
+# `rehearsal-trust`, `authorities.pem`, what the core's processes and the masker trust beside Node's own roots. Nothing here is a secret.
+# Every object of the rehearsal's has the label `genesysbrain/rehearsal`, the overlay's three too, and so does the template of each pod it
+# changes, whose ReplicaSets and ControllerRevisions take it: by it all of them go with the rehearsal. The product's own Deployments and
+# StatefulSet never have it themselves.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+components:
+  - ../../tools/rehearsal
+resources:
+  - counter.yaml
+  - network.yaml
+patches:
+  - path: addresses.yaml
+# The counter runs on the image the installation runs the core on, under its name and its tag there.
+replacements:
+  - source:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: core-api
+      namespace: genesysbrain
+      fieldPath: spec.template.spec.containers.[name=api].image
+    targets:
+      - select: { group: apps, version: v1, kind: Deployment, name: rehearsal-counter, namespace: genesysbrain }
+        fieldPaths:
+          - spec.template.spec.initContainers.[name=own].image
+          - spec.template.spec.containers.[name=counter].image

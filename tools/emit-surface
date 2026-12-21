@@ -1,0 +1,9 @@
+#!/bin/sh
+# Writes packages/surface/emitted/ from the surface's declaration in packages/surface/src/: the three planes' OpenAPI
+# documents, the document the core serves, and the CLI's and MCP's views. Run it after changing the declaration and
+# commit what it writes: gate 16 (./tools/check-surface) refuses a committed emission that is not this output.
+# Deterministic: same declaration, same bytes.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/surface/emission.ts" "$@"

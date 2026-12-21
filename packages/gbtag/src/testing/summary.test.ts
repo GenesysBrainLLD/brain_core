@@ -1,0 +1,32 @@
+// The suites' oracle of the summary the core hands the masker (summary.ts), held on counts written out here to the rule the core's
+// statement is held to through it: every one-word entry first, then the most shown, then UTF-16 order, an entry at zero left out, one
+// state of the counts one summary, each list cut at its bound. The entries are invented strings of the grammar: only the masker makes
+// real ones.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { VOCABULARY_MOST_ENTRIES, VOCABULARY_MOST_IDS } from '../vocabulary.ts';
+import { summaryOf } from './summary.ts';
+
+const ID = 'c3178abc5bb4c827';
+const OTHER = '0d1e2f3a4b5c6d7e';
+/** An entry of the grammar: a word count, then 20 base64url characters from a number. */
+const entry = (words: 1 | 2 | 3, n: number) => `${words}${n.toString(36).padStart(20, 'A').replace(/[^A-Za-z0-9]/g, '_')}`;
+
+test('@lesson the summary the core hands the masker: every one-word entry before a longer one, then the most shown, then UTF-16 order; an entry at zero left out; one state, one summary', () => {
+    const [two9, one1a, one1b, one2, gone, three5] = [entry(2, 1), entry(1, 2), entry(1, 3), entry(1, 4), entry(1, 5), entry(3, 6)];
+    const counts = new Map<string, number>([[two9, 9], [one1a, 1], [one1b, 1], [one2, 2], [gone, 0], [three5, 5]]);
+    const ids = new Map<string, number>([[OTHER, 1], [ID, 3], ['ffffffffffffffff', 0]]);
+    const summary = summaryOf(counts, ids);
+    assert.deepEqual(summary.entries, [one2, ...[one1a, one1b].sort(), two9, three5]);
+    assert.deepEqual(summary.ids, [ID, OTHER]);
+    assert.deepEqual(summaryOf(new Map([...counts].reverse()), new Map([...ids].reverse())), summary, 'the counts\' order changes nothing');
+    // At the bound, a one-word entry shown once is kept before a longer one shown many times; the ids at their bound the most shown.
+    const many = new Map<string, number>(Array.from({ length: VOCABULARY_MOST_ENTRIES }, (_, i) => [entry(2, i + 100), 50] as const));
+    many.set(entry(1, 99), 1);
+    const cut = summaryOf(many, new Map(Array.from({ length: VOCABULARY_MOST_IDS + 1 }, (_, i) => [i.toString(16).padStart(16, '0'), i === 0 ? 1 : 2] as const)));
+    assert.equal(cut.entries.length, VOCABULARY_MOST_ENTRIES);
+    assert.equal(cut.entries[0], entry(1, 99));
+    assert.equal(cut.ids.length, VOCABULARY_MOST_IDS);
+    assert.ok(!cut.ids.includes('0'.repeat(16)), 'the least shown id is the one cut');
+});

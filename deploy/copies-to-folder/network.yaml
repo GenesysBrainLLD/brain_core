@@ -1,0 +1,8 @@
+# No way out to a store, there being none: the copies' way out to a bucket, 443 (deploy/copies/network.yaml), deleted from the build
+# whole. The watch's way in to the sidecar's status stays.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database-copies-out
+  namespace: genesysbrain
+$patch: delete

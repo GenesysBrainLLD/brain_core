@@ -1,0 +1,27 @@
+# The database's volume's fill beside it, as a JSON patch: a sidecar of the database's image, the database's user (999), that reads the
+# fill of an empty folder of that volume at each ask of the watch -- the volume itself, none of its files -- and serves it on port 9190, a
+# port of our own beside the database's 5432 and the copies' 9187. Adding it starts the database's pod again once, as any change of its
+# pod does. The CPU and the memory it asks and its memory's limit are prudent values of our own, which an installation's patch may change.
+- op: add
+  path: /spec/template/spec/containers/-
+  value:
+    name: fill
+    image: genesysbrain/database
+    command: ["node", "/opt/genesysbrain/tools/watch/main.ts", "fill"]
+    env:
+      - { name: TZ, value: UTC }
+      - { name: GENESYSBRAIN_WATCH_FILL_PORT, value: "9190" }
+      - { name: GENESYSBRAIN_WATCH_FILL_PATH, value: /run/watch/fill }
+    ports: [{ name: fill, containerPort: 9190 }]
+    resources:
+      requests: { cpu: 10m, memory: 48Mi }
+      limits: { memory: 128Mi }
+    securityContext:
+      runAsUser: 999
+      runAsGroup: 999
+      runAsNonRoot: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    volumeMounts:
+      - { name: data, mountPath: /run/watch/fill, subPath: watch-fill, readOnly: true }

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stop the pinned Postgres and delete its cluster. -v is the point: nothing survives.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec docker compose -f tools/db/compose.yml down -v --remove-orphans

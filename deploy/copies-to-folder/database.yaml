@@ -1,0 +1,22 @@
+# The host's folder in the database's pod, as a strategic merge, each container by its name: a volume of the host's folder, which must be
+# a folder there -- none is made, so that the copies never go to one the installation did not make --, mounted into the database's
+# container and the copies' sidecar, both writing there. Its two paths are here the names of the settings that give them, each written
+# over by its value as the installation is built (kustomization.yaml, its replacements).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  namespace: genesysbrain
+spec:
+  template:
+    spec:
+      containers:
+        - name: postgres
+          volumeMounts:
+            - { name: copies-place, mountPath: GENESYSBRAIN_COPIES_PLACE }
+        - name: copies
+          volumeMounts:
+            - { name: copies-place, mountPath: GENESYSBRAIN_COPIES_PLACE }
+      volumes:
+        - name: copies-place
+          hostPath: { path: GENESYSBRAIN_COPIES_HOST_FOLDER, type: Directory }

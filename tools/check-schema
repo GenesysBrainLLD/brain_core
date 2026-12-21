@@ -1,0 +1,11 @@
+#!/bin/sh
+# GATE 13 — the schema installs on an empty database, and the catalog agrees with it.
+#
+# The gate that needs a server. Every other gate reads the schema; this one runs it,
+# which is a different claim and the one the first twelve could not make. It needs a
+# Postgres with pgvector: ./tools/db-up starts the pinned one, and DATABASE_URL points
+# this at a server you already have.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+exec "$DIR/tools/node" "$DIR/tools/db/check.ts" "$@"

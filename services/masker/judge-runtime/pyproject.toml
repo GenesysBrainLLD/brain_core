@@ -1,0 +1,29 @@
+# The identity judge's runtime (server.py): its Python dependencies, each pinned with its sha256 in uv.lock. Installed with
+# `uv sync --frozen` from this directory, never from an unlocked resolution. The model's weights are not a dependency:
+# they are fetched by revision and checked file by file against model.json before the runtime loads them.
+[project]
+name = "genesysbrain-judge-runtime"
+version = "1"
+license = "LicenseRef-brain-core-1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "mlx==0.32.4",
+    "mlx-lm==0.32.2",
+    "tokenizers==0.23.3",
+    "transformers==5.24.0",
+]
+
+# Linux with an NVIDIA GPU: mlx's CUDA 13 backend, which pulls NVIDIA's libraries under NVIDIA's own licences, installed by this
+# extra on the machine that runs the runtime and never redistributed with the product. On macOS mlx takes its Metal backend.
+[project.optional-dependencies]
+cuda13 = ["mlx[cuda13]==0.32.4"]
+
+[tool.uv]
+exclude-newer = "2026-11-22T00:00:00Z"
+package = false
+# The machines mlx runs on: Apple silicon, and Linux on x86-64 or ARM.
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+]

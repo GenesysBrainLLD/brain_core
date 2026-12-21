@@ -1,0 +1,4946 @@
+{
+ "about": "The real model's answers by window, recorded on its pinned runtime: phones and IP addresses in their contexts (`contexts`), phones after a label, an index or an area (`labels`), and the texts a free label's reading asks the model (`free-label`), every text invented; spans in UTF-16 code units, each with the surface it covers.",
+ "identity": {
+  "model": "fastino/gliner2-privacy-filter-PII-multi",
+  "revision": "e40819b10177c9b9cdea62a3ece5cfdebd921e01",
+  "threshold": 0.02,
+  "labels": "cat1",
+  "runtime": "gliner2==2.1.0 torch==2.14.1 transformers==5.16.1 tokenizers==0.23.3 cpu threads=5",
+  "configuration": "be7caa4182386a731ced14366cb76a9a0f360e2a561eb8464b846dd27e3edd02"
+ },
+ "windows": [
+  {
+   "id": "exchange",
+   "source": "contexts",
+   "text": "Phone A: PEnnsylvania 6-5000. Phone B: BUtterfield 6-5000.",
+   "spans": [
+    [
+     9,
+     21,
+     "city",
+     0.233787,
+     "PEnnsylvania"
+    ],
+    [
+     9,
+     21,
+     "region",
+     0.96458,
+     "PEnnsylvania"
+    ],
+    [
+     39,
+     50,
+     "city",
+     0.796713,
+     "BUtterfield"
+    ],
+    [
+     39,
+     50,
+     "region",
+     0.839822,
+     "BUtterfield"
+    ],
+    [
+     51,
+     57,
+     "postcode",
+     0.931084,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "exchange_abbrev",
+   "source": "contexts",
+   "text": "Phone A: TO 6-5000. Phone B: ON 6-5000.",
+   "spans": [
+    [
+     12,
+     18,
+     "phone",
+     0.68995,
+     "6-5000"
+    ],
+    [
+     32,
+     38,
+     "phone",
+     0.738345,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "exchange_label",
+   "source": "contexts",
+   "text": "Phone A: MObile 6-5000. Phone B: HOmestead 6-5000.",
+   "spans": [
+    [
+     43,
+     49,
+     "phone",
+     0.614299,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "vanity_prefix",
+   "source": "contexts",
+   "text": "Phone A: FLOWERS 1-800. Phone B: GOTJUNK 1-800.",
+   "spans": [
+    [
+     9,
+     16,
+     "organization",
+     0.649639,
+     "FLOWERS"
+    ],
+    [
+     9,
+     16,
+     "username",
+     0.039831,
+     "FLOWERS"
+    ],
+    [
+     17,
+     22,
+     "phone",
+     0.914062,
+     "1-800"
+    ],
+    [
+     33,
+     40,
+     "organization",
+     0.675328,
+     "GOTJUNK"
+    ],
+    [
+     41,
+     46,
+     "phone",
+     0.841255,
+     "1-800"
+    ]
+   ]
+  },
+  {
+   "id": "vanity_suffix",
+   "source": "contexts",
+   "text": "Phone A: 1-800-FLOWERS. Phone B: 1-800-GOT-JUNK.",
+   "spans": [
+    [
+     9,
+     22,
+     "phone",
+     0.995304,
+     "1-800-FLOWERS"
+    ],
+    [
+     33,
+     47,
+     "phone",
+     0.977923,
+     "1-800-GOT-JUNK"
+    ]
+   ]
+  },
+  {
+   "id": "index_one",
+   "source": "contexts",
+   "text": "Phone A: 1: 555 0100. Phone B: 1 555 0100.",
+   "spans": [
+    [
+     9,
+     20,
+     "phone",
+     0.99943,
+     "1: 555 0100"
+    ],
+    [
+     31,
+     41,
+     "phone",
+     0.998992,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "index_two",
+   "source": "contexts",
+   "text": "Phone A: 2: 555 0100. Phone B: 2 555 0100.",
+   "spans": [
+    [
+     9,
+     20,
+     "phone",
+     0.998129,
+     "2: 555 0100"
+    ],
+    [
+     31,
+     41,
+     "phone",
+     0.995681,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "index_area",
+   "source": "contexts",
+   "text": "Phone A: 06: 1234 5678. Phone B: 02: 1234 5678.",
+   "spans": [
+    [
+     9,
+     22,
+     "phone",
+     0.998552,
+     "06: 1234 5678"
+    ],
+    [
+     33,
+     46,
+     "phone",
+     0.999297,
+     "02: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "index_word",
+   "source": "contexts",
+   "text": "Phone A: six: 1234 5678. Phone B: two: 1234 5678.",
+   "spans": [
+    [
+     9,
+     23,
+     "phone",
+     0.991388,
+     "six: 1234 5678"
+    ],
+    [
+     34,
+     48,
+     "phone",
+     0.989864,
+     "two: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "index_teen",
+   "source": "contexts",
+   "text": "Phone A: sixteen: 1234 5678. Phone B: twenty: 1234 5678.",
+   "spans": [
+    [
+     9,
+     27,
+     "phone",
+     0.993611,
+     "sixteen: 1234 5678"
+    ],
+    [
+     38,
+     55,
+     "phone",
+     0.987464,
+     "twenty: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_inner",
+   "source": "contexts",
+   "text": "Phone A: +44 20 (0)7946 0958. Phone B: +44 20 7946 0958.",
+   "spans": [
+    [
+     9,
+     28,
+     "phone",
+     0.999987,
+     "+44 20 (0)7946 0958"
+    ],
+    [
+     39,
+     55,
+     "phone",
+     0.999973,
+     "+44 20 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_after00",
+   "source": "contexts",
+   "text": "Phone A: 0044 20 (0)7946 0958. Phone B: 0044 20 7946 0958.",
+   "spans": [
+    [
+     9,
+     29,
+     "phone",
+     0.999928,
+     "0044 20 (0)7946 0958"
+    ],
+    [
+     40,
+     57,
+     "phone",
+     0.99986,
+     "0044 20 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_italy",
+   "source": "contexts",
+   "text": "Phone A: +39 (0)6 1234 5678. Phone B: +39 6 1234 5678.",
+   "spans": [
+    [
+     9,
+     27,
+     "phone",
+     0.999979,
+     "+39 (0)6 1234 5678"
+    ],
+    [
+     38,
+     53,
+     "phone",
+     0.999964,
+     "+39 6 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "spoken_repeat",
+   "source": "contexts",
+   "text": "Phone A: zero seven seven zero zero nine zero zero double 1 two. Phone B: zero seven seven zero zero nine zero zero triple 1 two.",
+   "spans": []
+  },
+  {
+   "id": "spoken_start",
+   "source": "contexts",
+   "text": "Phone A: one: 800 555 0100. Phone B: two: 800 555 0100.",
+   "spans": [
+    [
+     14,
+     26,
+     "phone",
+     0.995327,
+     "800 555 0100"
+    ],
+    [
+     42,
+     54,
+     "phone",
+     0.998851,
+     "800 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "positive_distinct",
+   "source": "contexts",
+   "text": "Phone A: +44 20 7946 0101. Phone B: +44 20 7946 0102.",
+   "spans": [
+    [
+     9,
+     25,
+     "phone",
+     0.999998,
+     "+44 20 7946 0101"
+    ],
+    [
+     36,
+     52,
+     "phone",
+     0.999997,
+     "+44 20 7946 0102"
+    ]
+   ]
+  },
+  {
+   "id": "same_international",
+   "source": "contexts",
+   "text": "Phone A: +44 (0)20 7946 0958. Phone B: 0044 (0)20 7946 0958.",
+   "spans": [
+    [
+     9,
+     28,
+     "phone",
+     0.999987,
+     "+44 (0)20 7946 0958"
+    ],
+    [
+     39,
+     59,
+     "phone",
+     0.999969,
+     "0044 (0)20 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "exchange-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: PEnnsylvania 6-5000\nTelephone: BUtterfield 6-5000\n",
+   "spans": [
+    [
+     29,
+     41,
+     "region",
+     0.94268,
+     "PEnnsylvania"
+    ],
+    [
+     60,
+     71,
+     "city",
+     0.786523,
+     "BUtterfield"
+    ],
+    [
+     60,
+     71,
+     "region",
+     0.651919,
+     "BUtterfield"
+    ],
+    [
+     72,
+     78,
+     "postcode",
+     0.937491,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "exchange_abbrev-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: TO 6-5000\nTelephone: ON 6-5000\n",
+   "spans": [
+    [
+     29,
+     38,
+     "phone",
+     0.735551,
+     "TO 6-5000"
+    ],
+    [
+     50,
+     59,
+     "phone",
+     0.660692,
+     "ON 6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "exchange_label-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: MObile 6-5000\nTelephone: HOmestead 6-5000\n",
+   "spans": [
+    [
+     29,
+     42,
+     "phone",
+     0.944393,
+     "MObile 6-5000"
+    ],
+    [
+     54,
+     70,
+     "phone",
+     0.892424,
+     "HOmestead 6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "vanity_prefix-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: FLOWERS 1-800\nTelephone: GOTJUNK 1-800\n",
+   "spans": [
+    [
+     29,
+     36,
+     "organization",
+     0.314965,
+     "FLOWERS"
+    ],
+    [
+     29,
+     36,
+     "person",
+     0.218858,
+     "FLOWERS"
+    ],
+    [
+     29,
+     36,
+     "username",
+     0.110193,
+     "FLOWERS"
+    ],
+    [
+     37,
+     42,
+     "phone",
+     0.780766,
+     "1-800"
+    ],
+    [
+     54,
+     61,
+     "organization",
+     0.319383,
+     "GOTJUNK"
+    ],
+    [
+     54,
+     61,
+     "person",
+     0.261182,
+     "GOTJUNK"
+    ],
+    [
+     54,
+     61,
+     "username",
+     0.074852,
+     "GOTJUNK"
+    ],
+    [
+     62,
+     67,
+     "phone",
+     0.750992,
+     "1-800"
+    ]
+   ]
+  },
+  {
+   "id": "vanity_suffix-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: 1-800-FLOWERS\nTelephone: 1-800-GOT-JUNK\n",
+   "spans": [
+    [
+     29,
+     42,
+     "phone",
+     0.999065,
+     "1-800-FLOWERS"
+    ],
+    [
+     54,
+     68,
+     "phone",
+     0.995084,
+     "1-800-GOT-JUNK"
+    ]
+   ]
+  },
+  {
+   "id": "index_one-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: 1: 555 0100\nTelephone: 1 555 0100\n",
+   "spans": [
+    [
+     29,
+     40,
+     "phone",
+     0.999229,
+     "1: 555 0100"
+    ],
+    [
+     52,
+     62,
+     "phone",
+     0.998776,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "index_two-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: 2: 555 0100\nTelephone: 2 555 0100\n",
+   "spans": [
+    [
+     29,
+     40,
+     "phone",
+     0.998754,
+     "2: 555 0100"
+    ],
+    [
+     52,
+     62,
+     "phone",
+     0.997364,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "index_area-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: 06: 1234 5678\nTelephone: 02: 1234 5678\n",
+   "spans": [
+    [
+     29,
+     42,
+     "phone",
+     0.999677,
+     "06: 1234 5678"
+    ],
+    [
+     54,
+     67,
+     "phone",
+     0.999842,
+     "02: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "index_word-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: six: 1234 5678\nTelephone: two: 1234 5678\n",
+   "spans": [
+    [
+     29,
+     43,
+     "phone",
+     0.996939,
+     "six: 1234 5678"
+    ],
+    [
+     55,
+     69,
+     "phone",
+     0.996314,
+     "two: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "index_teen-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: sixteen: 1234 5678\nTelephone: twenty: 1234 5678\n",
+   "spans": [
+    [
+     29,
+     47,
+     "phone",
+     0.99631,
+     "sixteen: 1234 5678"
+    ],
+    [
+     59,
+     76,
+     "phone",
+     0.990084,
+     "twenty: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_inner-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: +44 20 (0)7946 0958\nTelephone: +44 20 7946 0958\n",
+   "spans": [
+    [
+     29,
+     48,
+     "phone",
+     0.999973,
+     "+44 20 (0)7946 0958"
+    ],
+    [
+     60,
+     76,
+     "phone",
+     0.999971,
+     "+44 20 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_after00-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: 0044 20 (0)7946 0958\nTelephone: 0044 20 7946 0958\n",
+   "spans": [
+    [
+     29,
+     49,
+     "phone",
+     0.999859,
+     "0044 20 (0)7946 0958"
+    ],
+    [
+     61,
+     78,
+     "phone",
+     0.999779,
+     "0044 20 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "trunk_italy-directory",
+   "source": "contexts",
+   "text": "Contact directory\nTelephone: +39 (0)6 1234 5678\nTelephone: +39 6 1234 5678\n",
+   "spans": [
+    [
+     29,
+     47,
+     "phone",
+     0.999967,
+     "+39 (0)6 1234 5678"
+    ],
+    [
+     59,
+     74,
+     "phone",
+     0.999973,
+     "+39 6 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "ip-3",
+   "source": "contexts",
+   "text": "Endpoints 192.0.2.1::1 and c000:201::1 are configured.",
+   "spans": [
+    [
+     10,
+     19,
+     "ip_address",
+     0.972183,
+     "192.0.2.1"
+    ],
+    [
+     27,
+     38,
+     "bank_code",
+     0.52379,
+     "c000:201::1"
+    ],
+    [
+     27,
+     38,
+     "ip_address",
+     0.875846,
+     "c000:201::1"
+    ]
+   ]
+  },
+  {
+   "id": "phone-inner-zero-germany",
+   "source": "contexts",
+   "text": "Phone A: 0049 30 123(0)4567. Phone B: 0049 30 1234567.",
+   "spans": [
+    [
+     9,
+     27,
+     "phone",
+     0.999857,
+     "0049 30 123(0)4567"
+    ],
+    [
+     38,
+     53,
+     "phone",
+     0.999861,
+     "0049 30 1234567"
+    ]
+   ]
+  },
+  {
+   "id": "phone-inner-zero-germany-plus",
+   "source": "contexts",
+   "text": "Phone A: +49 30 123(0)4567. Phone B: +49 30 1234567.",
+   "spans": [
+    [
+     9,
+     26,
+     "phone",
+     0.9999,
+     "+49 30 123(0)4567"
+    ],
+    [
+     37,
+     51,
+     "phone",
+     0.999886,
+     "+49 30 1234567"
+    ]
+   ]
+  },
+  {
+   "id": "phone-spoken-area",
+   "source": "contexts",
+   "text": "Area codes are spoken before the colon. Phone A: twenty: 7946 0101. Phone B: thirty: 7946 0101.",
+   "spans": [
+    [
+     49,
+     66,
+     "phone",
+     0.993019,
+     "twenty: 7946 0101"
+    ],
+    [
+     77,
+     94,
+     "phone",
+     0.98422,
+     "thirty: 7946 0101"
+    ]
+   ]
+  },
+  {
+   "id": "phone-spoken-area-zero",
+   "source": "contexts",
+   "text": "Phone A: oh two oh: 7946 0101. Phone B: oh three oh: 7946 0101.",
+   "spans": [
+    [
+     9,
+     15,
+     "phone",
+     0.734222,
+     "oh two"
+    ],
+    [
+     40,
+     48,
+     "phone",
+     0.647917,
+     "oh three"
+    ]
+   ]
+  },
+  {
+   "id": "phone-exchange-control",
+   "source": "contexts",
+   "text": "Old telephone directory\nPEnnsylvania 6-5000\nBUtterfield 6-5000\n",
+   "spans": [
+    [
+     24,
+     36,
+     "region",
+     0.963954,
+     "PEnnsylvania"
+    ],
+    [
+     37,
+     43,
+     "postcode",
+     0.983739,
+     "6-5000"
+    ],
+    [
+     44,
+     55,
+     "city",
+     0.880686,
+     "BUtterfield"
+    ],
+    [
+     44,
+     55,
+     "region",
+     0.683852,
+     "BUtterfield"
+    ],
+    [
+     56,
+     62,
+     "postcode",
+     0.993597,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "phone-vanity-control",
+   "source": "contexts",
+   "text": "Telephone: FLOWERS 1-800\nTelephone: GOTJUNK 1-800\n",
+   "spans": [
+    [
+     11,
+     18,
+     "organization",
+     0.430097,
+     "FLOWERS"
+    ],
+    [
+     11,
+     18,
+     "person",
+     0.30032,
+     "FLOWERS"
+    ],
+    [
+     11,
+     18,
+     "username",
+     0.098925,
+     "FLOWERS"
+    ],
+    [
+     19,
+     24,
+     "phone",
+     0.822012,
+     "1-800"
+    ],
+    [
+     36,
+     43,
+     "organization",
+     0.438201,
+     "GOTJUNK"
+    ],
+    [
+     36,
+     43,
+     "person",
+     0.371195,
+     "GOTJUNK"
+    ],
+    [
+     36,
+     43,
+     "username",
+     0.054213,
+     "GOTJUNK"
+    ],
+    [
+     44,
+     49,
+     "phone",
+     0.804742,
+     "1-800"
+    ]
+   ]
+  },
+  {
+   "id": "area-1",
+   "source": "labels",
+   "text": "Tel 06: 1234 5678\nTel 02: 1234 5678",
+   "spans": [
+    [
+     4,
+     17,
+     "phone",
+     0.990558,
+     "06: 1234 5678"
+    ],
+    [
+     22,
+     35,
+     "phone",
+     0.993144,
+     "02: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "area-2",
+   "source": "labels",
+   "text": "Phone 06: 1234 5678. Office 02: 1234 5678.",
+   "spans": [
+    [
+     6,
+     19,
+     "phone",
+     0.92738,
+     "06: 1234 5678"
+    ],
+    [
+     28,
+     41,
+     "phone",
+     0.928647,
+     "02: 1234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "area-3",
+   "source": "labels",
+   "text": "Tel. 01: 234 5678\nTel. 02: 234 5678",
+   "spans": [
+    [
+     5,
+     17,
+     "phone",
+     0.989049,
+     "01: 234 5678"
+    ],
+    [
+     23,
+     35,
+     "phone",
+     0.99082,
+     "02: 234 5678"
+    ]
+   ]
+  },
+  {
+   "id": "area-4",
+   "source": "labels",
+   "text": "Mobile 07: 700 900 123\nMobile 01: 700 900 123",
+   "spans": [
+    [
+     7,
+     22,
+     "phone",
+     0.994599,
+     "07: 700 900 123"
+    ],
+    [
+     30,
+     45,
+     "phone",
+     0.997894,
+     "01: 700 900 123"
+    ]
+   ]
+  },
+  {
+   "id": "area-5",
+   "source": "labels",
+   "text": "Rome office, tel 06: 4567 8901. Milan office, tel 02: 4567 8901.",
+   "spans": [
+    [
+     0,
+     4,
+     "city",
+     0.992724,
+     "Rome"
+    ],
+    [
+     17,
+     30,
+     "phone",
+     0.999767,
+     "06: 4567 8901"
+    ],
+    [
+     32,
+     37,
+     "city",
+     0.987184,
+     "Milan"
+    ],
+    [
+     50,
+     63,
+     "phone",
+     0.999951,
+     "02: 4567 8901"
+    ]
+   ]
+  },
+  {
+   "id": "area-6",
+   "source": "labels",
+   "text": "Tel 06: 1234 5678\nCall 1234 5678 from inside the building.",
+   "spans": [
+    [
+     4,
+     17,
+     "phone",
+     0.988703,
+     "06: 1234 5678"
+    ],
+    [
+     23,
+     32,
+     "phone",
+     0.990479,
+     "1234 5678"
+    ],
+    [
+     49,
+     57,
+     "site",
+     0.206533,
+     "building"
+    ]
+   ]
+  },
+  {
+   "id": "exchange-1",
+   "source": "labels",
+   "text": "Ring PEnnsylvania 6-5000 or BUtterfield 6-5000 after six.",
+   "spans": [
+    [
+     5,
+     17,
+     "city",
+     0.317096,
+     "PEnnsylvania"
+    ],
+    [
+     5,
+     17,
+     "region",
+     0.979973,
+     "PEnnsylvania"
+    ],
+    [
+     18,
+     24,
+     "postcode",
+     0.956076,
+     "6-5000"
+    ],
+    [
+     28,
+     39,
+     "city",
+     0.803192,
+     "BUtterfield"
+    ],
+    [
+     28,
+     39,
+     "region",
+     0.814665,
+     "BUtterfield"
+    ],
+    [
+     40,
+     46,
+     "postcode",
+     0.984678,
+     "6-5000"
+    ]
+   ]
+  },
+  {
+   "id": "ext-1",
+   "source": "labels",
+   "text": "Ext 12: 555 0100\nExt 1: 2555 0100",
+   "spans": []
+  },
+  {
+   "id": "fax-1",
+   "source": "labels",
+   "text": "Fax 12: 345 6789\nFax 1: 2345 6789",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.786442,
+     "345 6789"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.967827,
+     "2345 6789"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-1",
+   "source": "labels",
+   "text": "Line 2: 555 1234\nOur Hong Kong office: 2555 1234",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.825437,
+     "555 1234"
+    ],
+    [
+     21,
+     30,
+     "city",
+     0.990136,
+     "Hong Kong"
+    ],
+    [
+     39,
+     48,
+     "phone",
+     0.977806,
+     "2555 1234"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-2",
+   "source": "labels",
+   "text": "Phone 2: 555 1234. The other branch is on 2555 1234.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.912916,
+     "555 1234"
+    ],
+    [
+     42,
+     51,
+     "phone",
+     0.993906,
+     "2555 1234"
+    ]
+   ]
+  },
+  {
+   "id": "nl-000",
+   "source": "labels",
+   "text": "Tel 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.990263,
+     "1: 555 0100"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.997756,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-4",
+   "source": "labels",
+   "text": "Office 3: 555-0199\nFax: 3555-0199",
+   "spans": [
+    [
+     0,
+     8,
+     "street",
+     0.41597,
+     "Office 3"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.929535,
+     "555-0199"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.9298,
+     "3555-0199"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-5",
+   "source": "labels",
+   "text": "Mobile 2: 7946 0958\nLandline: 27946 0958",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.999703,
+     "7946 0958"
+    ],
+    [
+     30,
+     40,
+     "phone",
+     0.999338,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-6",
+   "source": "labels",
+   "text": "Contacts\nPhone 1: 07700 900123\nPhone 2: 07700 900456\nAlt: 207700 900456",
+   "spans": [
+    [
+     18,
+     30,
+     "phone",
+     0.999897,
+     "07700 900123"
+    ],
+    [
+     40,
+     52,
+     "phone",
+     0.999866,
+     "07700 900456"
+    ],
+    [
+     58,
+     71,
+     "phone",
+     0.999599,
+     "207700 900456"
+    ]
+   ]
+  },
+  {
+   "id": "lbl-digit-7",
+   "source": "labels",
+   "text": "Line 1: 555 0100, Line 2: 555 0199. Old number: 2555 0199.",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.982945,
+     "555 0100"
+    ],
+    [
+     26,
+     34,
+     "phone",
+     0.963301,
+     "555 0199"
+    ],
+    [
+     48,
+     57,
+     "phone",
+     0.979167,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-001",
+   "source": "labels",
+   "text": "Tel 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.951462,
+     "1: 555 0100"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.997547,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-002",
+   "source": "labels",
+   "text": "Tel 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.99577,
+     "1: 555 0199"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.998215,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-003",
+   "source": "labels",
+   "text": "Tel 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.965704,
+     "1: 555 0199"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.997851,
+     "1555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-004",
+   "source": "labels",
+   "text": "Tel 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.99969,
+     "7946 0958"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.999361,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-005",
+   "source": "labels",
+   "text": "Tel 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999904,
+     "7946 0958"
+    ],
+    [
+     34,
+     44,
+     "phone",
+     0.999739,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-006",
+   "source": "labels",
+   "text": "Tel 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.867724,
+     "1: 496 0000"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.985644,
+     "1 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-007",
+   "source": "labels",
+   "text": "Tel 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.994867,
+     "496 0000"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.997959,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-008",
+   "source": "labels",
+   "text": "Tel 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.991597,
+     "2: 555 0100"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.996653,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-009",
+   "source": "labels",
+   "text": "Tel 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.990338,
+     "2: 555 0100"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.9964,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-010",
+   "source": "labels",
+   "text": "Tel 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.995276,
+     "2: 555 0199"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.997243,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-011",
+   "source": "labels",
+   "text": "Tel 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.990933,
+     "2: 555 0199"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.996491,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-012",
+   "source": "labels",
+   "text": "Tel 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999493,
+     "7946 0958"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.999343,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-013",
+   "source": "labels",
+   "text": "Tel 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999669,
+     "7946 0958"
+    ],
+    [
+     34,
+     44,
+     "phone",
+     0.999214,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-014",
+   "source": "labels",
+   "text": "Tel 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.956383,
+     "2: 496 0000"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.986574,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-015",
+   "source": "labels",
+   "text": "Tel 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.939715,
+     "496 0000"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.993433,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-016",
+   "source": "labels",
+   "text": "Phone 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.91204,
+     "1: 555 0100"
+    ],
+    [
+     23,
+     33,
+     "phone",
+     0.995698,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-017",
+   "source": "labels",
+   "text": "Phone 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.977175,
+     "555 0100"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.995872,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-018",
+   "source": "labels",
+   "text": "Phone 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.950528,
+     "1: 555 0199"
+    ],
+    [
+     23,
+     33,
+     "phone",
+     0.996021,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-019",
+   "source": "labels",
+   "text": "Phone 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.984365,
+     "555 0199"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.996586,
+     "1555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-020",
+   "source": "labels",
+   "text": "Phone 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     9,
+     18,
+     "phone",
+     0.999533,
+     "7946 0958"
+    ],
+    [
+     26,
+     35,
+     "phone",
+     0.998919,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-021",
+   "source": "labels",
+   "text": "Phone 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     9,
+     18,
+     "phone",
+     0.999874,
+     "7946 0958"
+    ],
+    [
+     36,
+     46,
+     "phone",
+     0.99965,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-022",
+   "source": "labels",
+   "text": "Phone 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.96638,
+     "496 0000"
+    ],
+    [
+     25,
+     33,
+     "phone",
+     0.963792,
+     "496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-023",
+   "source": "labels",
+   "text": "Phone 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.995393,
+     "496 0000"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.997459,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-024",
+   "source": "labels",
+   "text": "Phone 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.937276,
+     "2: 555 0100"
+    ],
+    [
+     23,
+     33,
+     "phone",
+     0.994716,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-025",
+   "source": "labels",
+   "text": "Phone 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.937072,
+     "2: 555 0100"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.993112,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-026",
+   "source": "labels",
+   "text": "Phone 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.956125,
+     "2: 555 0199"
+    ],
+    [
+     23,
+     33,
+     "phone",
+     0.99489,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-027",
+   "source": "labels",
+   "text": "Phone 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     6,
+     17,
+     "phone",
+     0.934639,
+     "2: 555 0199"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.993967,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-028",
+   "source": "labels",
+   "text": "Phone 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     9,
+     18,
+     "phone",
+     0.999597,
+     "7946 0958"
+    ],
+    [
+     26,
+     35,
+     "phone",
+     0.999263,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-029",
+   "source": "labels",
+   "text": "Phone 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     9,
+     18,
+     "phone",
+     0.999723,
+     "7946 0958"
+    ],
+    [
+     36,
+     46,
+     "phone",
+     0.999131,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-030",
+   "source": "labels",
+   "text": "Phone 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.83457,
+     "496 0000"
+    ],
+    [
+     23,
+     33,
+     "phone",
+     0.94559,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-031",
+   "source": "labels",
+   "text": "Phone 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     9,
+     17,
+     "phone",
+     0.985172,
+     "496 0000"
+    ],
+    [
+     35,
+     44,
+     "phone",
+     0.993235,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-032",
+   "source": "labels",
+   "text": "Line 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.685073,
+     "1: 555 0100"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.996597,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-033",
+   "source": "labels",
+   "text": "Line 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     8,
+     16,
+     "amount",
+     0.027696,
+     "555 0100"
+    ],
+    [
+     34,
+     43,
+     "amount",
+     0.021434,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-034",
+   "source": "labels",
+   "text": "Line 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.797362,
+     "1: 555 0199"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.996552,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-035",
+   "source": "labels",
+   "text": "Line 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": []
+  },
+  {
+   "id": "nl-036",
+   "source": "labels",
+   "text": "Line 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.999176,
+     "7946 0958"
+    ],
+    [
+     25,
+     34,
+     "phone",
+     0.997525,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-037",
+   "source": "labels",
+   "text": "Line 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.858872,
+     "7946 0958"
+    ],
+    [
+     35,
+     45,
+     "phone",
+     0.791398,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-038",
+   "source": "labels",
+   "text": "Line 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.939314,
+     "496 0000"
+    ],
+    [
+     24,
+     32,
+     "phone",
+     0.9507,
+     "496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-039",
+   "source": "labels",
+   "text": "Line 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     8,
+     16,
+     "amount",
+     0.369934,
+     "496 0000"
+    ],
+    [
+     34,
+     43,
+     "amount",
+     0.400363,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-040",
+   "source": "labels",
+   "text": "Line 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     22,
+     32,
+     "phone",
+     0.994984,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-041",
+   "source": "labels",
+   "text": "Line 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     8,
+     16,
+     "amount",
+     0.048478,
+     "555 0100"
+    ],
+    [
+     34,
+     43,
+     "amount",
+     0.041513,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-042",
+   "source": "labels",
+   "text": "Line 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.655535,
+     "2: 555 0199"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.994969,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-043",
+   "source": "labels",
+   "text": "Line 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": []
+  },
+  {
+   "id": "nl-044",
+   "source": "labels",
+   "text": "Line 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.999218,
+     "7946 0958"
+    ],
+    [
+     25,
+     34,
+     "phone",
+     0.99804,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-045",
+   "source": "labels",
+   "text": "Line 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.682708,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-046",
+   "source": "labels",
+   "text": "Line 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.866149,
+     "496 0000"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.951569,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-047",
+   "source": "labels",
+   "text": "Line 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     8,
+     16,
+     "amount",
+     0.313157,
+     "496 0000"
+    ],
+    [
+     34,
+     43,
+     "amount",
+     0.393428,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-048",
+   "source": "labels",
+   "text": "Mobile 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.996594,
+     "1: 555 0100"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.999278,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-049",
+   "source": "labels",
+   "text": "Mobile 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.99855,
+     "1: 555 0100"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.998565,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-050",
+   "source": "labels",
+   "text": "Mobile 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.998253,
+     "1: 555 0199"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.999374,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-051",
+   "source": "labels",
+   "text": "Mobile 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.999031,
+     "1: 555 0199"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.998616,
+     "1555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-052",
+   "source": "labels",
+   "text": "Mobile 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.998588,
+     "7946 0958"
+    ],
+    [
+     27,
+     36,
+     "phone",
+     0.997136,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-053",
+   "source": "labels",
+   "text": "Mobile 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.999911,
+     "7946 0958"
+    ],
+    [
+     37,
+     47,
+     "phone",
+     0.999723,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-054",
+   "source": "labels",
+   "text": "Mobile 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.959252,
+     "1: 496 0000"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.99731,
+     "1 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-055",
+   "source": "labels",
+   "text": "Mobile 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.972471,
+     "1: 496 0000"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.998464,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-056",
+   "source": "labels",
+   "text": "Mob 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.947316,
+     "2: 555 0100"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.994637,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-057",
+   "source": "labels",
+   "text": "Mob 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.965035,
+     "555 0100"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.997631,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-058",
+   "source": "labels",
+   "text": "Mob 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.9688,
+     "2: 555 0199"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.99549,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-059",
+   "source": "labels",
+   "text": "Mob 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.973561,
+     "555 0199"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.997827,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-060",
+   "source": "labels",
+   "text": "Mob 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999724,
+     "7946 0958"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.99948,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-061",
+   "source": "labels",
+   "text": "Mob 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999696,
+     "7946 0958"
+    ],
+    [
+     34,
+     44,
+     "phone",
+     0.999464,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-062",
+   "source": "labels",
+   "text": "Mob 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.718469,
+     "496 0000"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.980929,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-063",
+   "source": "labels",
+   "text": "Mob 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.986822,
+     "496 0000"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.995871,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-064",
+   "source": "labels",
+   "text": "Fax 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.889088,
+     "2: 555 0100"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.994851,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-065",
+   "source": "labels",
+   "text": "Fax 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.972129,
+     "555 0100"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.982425,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-066",
+   "source": "labels",
+   "text": "Fax 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     4,
+     15,
+     "phone",
+     0.892935,
+     "2: 555 0199"
+    ],
+    [
+     21,
+     31,
+     "phone",
+     0.995051,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-067",
+   "source": "labels",
+   "text": "Fax 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.967456,
+     "555 0199"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.979507,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-068",
+   "source": "labels",
+   "text": "Fax 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.999475,
+     "7946 0958"
+    ],
+    [
+     24,
+     33,
+     "phone",
+     0.998809,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-069",
+   "source": "labels",
+   "text": "Fax 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     7,
+     16,
+     "phone",
+     0.994771,
+     "7946 0958"
+    ],
+    [
+     34,
+     44,
+     "phone",
+     0.994365,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-070",
+   "source": "labels",
+   "text": "Fax 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.93471,
+     "496 0000"
+    ],
+    [
+     23,
+     31,
+     "phone",
+     0.9465,
+     "496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-071",
+   "source": "labels",
+   "text": "Fax 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     7,
+     15,
+     "bank_code",
+     0.555486,
+     "496 0000"
+    ],
+    [
+     7,
+     15,
+     "phone",
+     0.900562,
+     "496 0000"
+    ],
+    [
+     33,
+     42,
+     "bank_code",
+     0.714001,
+     "2496 0000"
+    ],
+    [
+     33,
+     42,
+     "phone",
+     0.935127,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-072",
+   "source": "labels",
+   "text": "Office 3: 555 0100\nDial 3 555 0100 from abroad.",
+   "spans": [
+    [
+     10,
+     18,
+     "phone",
+     0.689164,
+     "555 0100"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.989101,
+     "3 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-073",
+   "source": "labels",
+   "text": "Office 3: 555 0100\nThe old line was 3555 0100.",
+   "spans": [
+    [
+     0,
+     8,
+     "street",
+     0.679651,
+     "Office 3"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.960163,
+     "555 0100"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.983953,
+     "3555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-074",
+   "source": "labels",
+   "text": "Office 3: 555 0199\nDial 3 555 0199 from abroad.",
+   "spans": [
+    [
+     24,
+     34,
+     "phone",
+     0.990667,
+     "3 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-075",
+   "source": "labels",
+   "text": "Office 3: 555 0199\nThe old line was 3555 0199.",
+   "spans": [
+    [
+     0,
+     8,
+     "street",
+     0.622165,
+     "Office 3"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.918384,
+     "555 0199"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.977606,
+     "3555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-076",
+   "source": "labels",
+   "text": "Office 3: 7946 0958\nDial 3 7946 0958 from abroad.",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.997589,
+     "7946 0958"
+    ],
+    [
+     27,
+     36,
+     "phone",
+     0.99543,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-077",
+   "source": "labels",
+   "text": "Office 3: 7946 0958\nThe old line was 37946 0958.",
+   "spans": [
+    [
+     0,
+     8,
+     "street",
+     0.479386,
+     "Office 3"
+    ],
+    [
+     10,
+     19,
+     "phone",
+     0.985947,
+     "7946 0958"
+    ],
+    [
+     37,
+     47,
+     "phone",
+     0.983517,
+     "37946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-078",
+   "source": "labels",
+   "text": "Office 3: 496 0000\nDial 3 496 0000 from abroad.",
+   "spans": [
+    [
+     10,
+     18,
+     "phone",
+     0.925926,
+     "496 0000"
+    ],
+    [
+     26,
+     34,
+     "phone",
+     0.928879,
+     "496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-079",
+   "source": "labels",
+   "text": "Office 3: 496 0000\nThe old line was 3496 0000.",
+   "spans": [
+    [
+     0,
+     8,
+     "street",
+     0.687885,
+     "Office 3"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.943653,
+     "496 0000"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.982122,
+     "3496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-080",
+   "source": "labels",
+   "text": "Contact 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     8,
+     19,
+     "phone",
+     0.979334,
+     "1: 555 0100"
+    ],
+    [
+     25,
+     35,
+     "phone",
+     0.998115,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-081",
+   "source": "labels",
+   "text": "Contact 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     11,
+     19,
+     "phone",
+     0.944357,
+     "555 0100"
+    ],
+    [
+     37,
+     46,
+     "phone",
+     0.994523,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-082",
+   "source": "labels",
+   "text": "Contact 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     8,
+     19,
+     "phone",
+     0.988244,
+     "1: 555 0199"
+    ],
+    [
+     25,
+     35,
+     "phone",
+     0.998056,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-083",
+   "source": "labels",
+   "text": "Contact 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": [
+    [
+     8,
+     19,
+     "phone",
+     0.945919,
+     "1: 555 0199"
+    ],
+    [
+     37,
+     46,
+     "phone",
+     0.994713,
+     "1555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-084",
+   "source": "labels",
+   "text": "Contact 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     11,
+     20,
+     "phone",
+     0.999966,
+     "7946 0958"
+    ],
+    [
+     28,
+     37,
+     "phone",
+     0.999822,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-085",
+   "source": "labels",
+   "text": "Contact 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     11,
+     20,
+     "phone",
+     0.999794,
+     "7946 0958"
+    ],
+    [
+     38,
+     48,
+     "phone",
+     0.999396,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-086",
+   "source": "labels",
+   "text": "Contact 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     11,
+     19,
+     "phone",
+     0.987569,
+     "496 0000"
+    ],
+    [
+     25,
+     35,
+     "phone",
+     0.982837,
+     "1 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-087",
+   "source": "labels",
+   "text": "Contact 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     11,
+     19,
+     "amount",
+     0.046984,
+     "496 0000"
+    ],
+    [
+     11,
+     19,
+     "phone",
+     0.98797,
+     "496 0000"
+    ],
+    [
+     37,
+     46,
+     "amount",
+     0.023224,
+     "1496 0000"
+    ],
+    [
+     37,
+     46,
+     "phone",
+     0.991822,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-088",
+   "source": "labels",
+   "text": "Number 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.929908,
+     "2: 555 0100"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.993658,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-089",
+   "source": "labels",
+   "text": "Number 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     10,
+     18,
+     "amount",
+     0.028896,
+     "555 0100"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.716803,
+     "555 0100"
+    ],
+    [
+     36,
+     45,
+     "bank_code",
+     0.55764,
+     "2555 0100"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.934382,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-090",
+   "source": "labels",
+   "text": "Number 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     7,
+     18,
+     "phone",
+     0.933074,
+     "2: 555 0199"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.993072,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-091",
+   "source": "labels",
+   "text": "Number 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     10,
+     18,
+     "phone",
+     0.865938,
+     "555 0199"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.965733,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-092",
+   "source": "labels",
+   "text": "Number 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.999344,
+     "7946 0958"
+    ],
+    [
+     27,
+     36,
+     "phone",
+     0.998255,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-093",
+   "source": "labels",
+   "text": "Number 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     10,
+     19,
+     "phone",
+     0.991514,
+     "7946 0958"
+    ],
+    [
+     37,
+     47,
+     "phone",
+     0.99066,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-094",
+   "source": "labels",
+   "text": "Number 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     10,
+     18,
+     "phone",
+     0.826614,
+     "496 0000"
+    ],
+    [
+     24,
+     34,
+     "phone",
+     0.984476,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-095",
+   "source": "labels",
+   "text": "Number 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     0,
+     8,
+     "amount",
+     0.025566,
+     "Number 2"
+    ],
+    [
+     10,
+     18,
+     "amount",
+     0.3475,
+     "496 0000"
+    ],
+    [
+     10,
+     18,
+     "phone",
+     0.712988,
+     "496 0000"
+    ],
+    [
+     36,
+     45,
+     "amount",
+     0.320166,
+     "2496 0000"
+    ],
+    [
+     36,
+     45,
+     "phone",
+     0.827296,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-096",
+   "source": "labels",
+   "text": "Tel. 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.994483,
+     "1: 555 0100"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.998154,
+     "1 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-097",
+   "source": "labels",
+   "text": "Tel. 1: 555 0100\nThe old line was 1555 0100.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.993938,
+     "1: 555 0100"
+    ],
+    [
+     34,
+     43,
+     "phone",
+     0.996684,
+     "1555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-098",
+   "source": "labels",
+   "text": "Tel. 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.997089,
+     "1: 555 0199"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.9985,
+     "1 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-099",
+   "source": "labels",
+   "text": "Tel. 1: 555 0199\nThe old line was 1555 0199.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.996501,
+     "1: 555 0199"
+    ],
+    [
+     34,
+     43,
+     "phone",
+     0.997371,
+     "1555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-100",
+   "source": "labels",
+   "text": "Tel. 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.9989,
+     "7946 0958"
+    ],
+    [
+     25,
+     34,
+     "phone",
+     0.997224,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-101",
+   "source": "labels",
+   "text": "Tel. 1: 7946 0958\nThe old line was 17946 0958.",
+   "spans": [
+    [
+     8,
+     17,
+     "phone",
+     0.999787,
+     "7946 0958"
+    ],
+    [
+     35,
+     45,
+     "phone",
+     0.999641,
+     "17946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-102",
+   "source": "labels",
+   "text": "Tel. 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "spans": [
+    [
+     5,
+     16,
+     "phone",
+     0.922207,
+     "1: 496 0000"
+    ],
+    [
+     22,
+     32,
+     "phone",
+     0.993168,
+     "1 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-103",
+   "source": "labels",
+   "text": "Tel. 1: 496 0000\nThe old line was 1496 0000.",
+   "spans": [
+    [
+     8,
+     16,
+     "phone",
+     0.979695,
+     "496 0000"
+    ],
+    [
+     34,
+     43,
+     "phone",
+     0.996588,
+     "1496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-104",
+   "source": "labels",
+   "text": "Ph 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     3,
+     14,
+     "phone",
+     0.944668,
+     "2: 555 0100"
+    ],
+    [
+     20,
+     30,
+     "phone",
+     0.995422,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-105",
+   "source": "labels",
+   "text": "Ph 2: 555 0100\nThe old line was 2555 0100.",
+   "spans": [
+    [
+     6,
+     14,
+     "amount",
+     0.020784,
+     "555 0100"
+    ],
+    [
+     6,
+     14,
+     "phone",
+     0.975212,
+     "555 0100"
+    ],
+    [
+     32,
+     41,
+     "phone",
+     0.990724,
+     "2555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "nl-106",
+   "source": "labels",
+   "text": "Ph 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "spans": [
+    [
+     3,
+     14,
+     "phone",
+     0.959434,
+     "2: 555 0199"
+    ],
+    [
+     20,
+     30,
+     "phone",
+     0.996104,
+     "2 555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-107",
+   "source": "labels",
+   "text": "Ph 2: 555 0199\nThe old line was 2555 0199.",
+   "spans": [
+    [
+     6,
+     14,
+     "phone",
+     0.982423,
+     "555 0199"
+    ],
+    [
+     32,
+     41,
+     "phone",
+     0.992953,
+     "2555 0199"
+    ]
+   ]
+  },
+  {
+   "id": "nl-108",
+   "source": "labels",
+   "text": "Ph 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "spans": [
+    [
+     6,
+     15,
+     "phone",
+     0.999608,
+     "7946 0958"
+    ],
+    [
+     23,
+     32,
+     "phone",
+     0.999146,
+     "7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-109",
+   "source": "labels",
+   "text": "Ph 2: 7946 0958\nThe old line was 27946 0958.",
+   "spans": [
+    [
+     6,
+     15,
+     "phone",
+     0.996812,
+     "7946 0958"
+    ],
+    [
+     33,
+     43,
+     "phone",
+     0.996439,
+     "27946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "nl-110",
+   "source": "labels",
+   "text": "Ph 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "spans": [
+    [
+     6,
+     14,
+     "phone",
+     0.821131,
+     "496 0000"
+    ],
+    [
+     20,
+     30,
+     "phone",
+     0.972191,
+     "2 496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "nl-111",
+   "source": "labels",
+   "text": "Ph 2: 496 0000\nThe old line was 2496 0000.",
+   "spans": [
+    [
+     6,
+     14,
+     "amount",
+     0.115955,
+     "496 0000"
+    ],
+    [
+     6,
+     14,
+     "phone",
+     0.952287,
+     "496 0000"
+    ],
+    [
+     32,
+     41,
+     "amount",
+     0.078268,
+     "2496 0000"
+    ],
+    [
+     32,
+     41,
+     "phone",
+     0.970232,
+     "2496 0000"
+    ]
+   ]
+  },
+  {
+   "id": "plus-1",
+   "source": "labels",
+   "text": "Tel 1: +44 20 7946 0958\nCall 020 7946 0958 locally.",
+   "spans": [
+    [
+     7,
+     23,
+     "phone",
+     0.999999,
+     "+44 20 7946 0958"
+    ],
+    [
+     29,
+     42,
+     "phone",
+     0.999996,
+     "020 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "same-1",
+   "source": "labels",
+   "text": "Line 1: 555 0100\nLine 2: 555 0100",
+   "spans": [
+    [
+     25,
+     33,
+     "phone",
+     0.797544,
+     "555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "same-2",
+   "source": "labels",
+   "text": "Tel 1: 555 0100\nOur number is 555 0100.",
+   "spans": [
+    [
+     7,
+     15,
+     "phone",
+     0.999848,
+     "555 0100"
+    ],
+    [
+     30,
+     38,
+     "phone",
+     0.999745,
+     "555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "same-3",
+   "source": "labels",
+   "text": "Phone 2: 020 7946 0958\nRing 020 7946 0958 for the office.",
+   "spans": [
+    [
+     9,
+     22,
+     "phone",
+     0.999998,
+     "020 7946 0958"
+    ],
+    [
+     28,
+     41,
+     "phone",
+     0.999996,
+     "020 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "spoken-colon-1",
+   "source": "labels",
+   "text": "My number is oh two oh: seven nine four six, oh nine five eight. Hers is zero one two one: seven nine four six, oh nine five eight.",
+   "spans": [
+    [
+     13,
+     22,
+     "person",
+     0.263406,
+     "oh two oh"
+    ],
+    [
+     13,
+     22,
+     "username",
+     0.071742,
+     "oh two oh"
+    ],
+    [
+     24,
+     43,
+     "amount",
+     0.149821,
+     "seven nine four six"
+    ],
+    [
+     45,
+     63,
+     "amount",
+     0.026705,
+     "oh nine five eight"
+    ],
+    [
+     45,
+     63,
+     "person",
+     0.200331,
+     "oh nine five eight"
+    ],
+    [
+     73,
+     89,
+     "person",
+     0.644736,
+     "zero one two one"
+    ],
+    [
+     73,
+     89,
+     "username",
+     0.072615,
+     "zero one two one"
+    ],
+    [
+     91,
+     110,
+     "amount",
+     0.097136,
+     "seven nine four six"
+    ],
+    [
+     91,
+     110,
+     "person",
+     0.264352,
+     "seven nine four six"
+    ],
+    [
+     112,
+     130,
+     "amount",
+     0.022213,
+     "oh nine five eight"
+    ],
+    [
+     112,
+     130,
+     "person",
+     0.221673,
+     "oh nine five eight"
+    ]
+   ]
+  },
+  {
+   "id": "spoken-colon-2",
+   "source": "labels",
+   "text": "Call five five five: one two three four, or just one two three four for reception.",
+   "spans": [
+    [
+     5,
+     19,
+     "amount",
+     0.113456,
+     "five five five"
+    ],
+    [
+     5,
+     19,
+     "person",
+     0.259484,
+     "five five five"
+    ],
+    [
+     5,
+     19,
+     "phone",
+     0.633511,
+     "five five five"
+    ],
+    [
+     21,
+     39,
+     "amount",
+     0.359885,
+     "one two three four"
+    ],
+    [
+     49,
+     67,
+     "amount",
+     0.554625,
+     "one two three four"
+    ],
+    [
+     49,
+     67,
+     "phone",
+     0.678394,
+     "one two three four"
+    ]
+   ]
+  },
+  {
+   "id": "two-labels-1",
+   "source": "labels",
+   "text": "Tel 1: Line 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "spans": [
+    [
+     15,
+     23,
+     "phone",
+     0.600314,
+     "555 0100"
+    ],
+    [
+     29,
+     39,
+     "phone",
+     0.955377,
+     "2 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "word-label-1",
+   "source": "labels",
+   "text": "Helpline 0800 123 4567. You can also call 0800 123 4567 at night.",
+   "spans": [
+    [
+     9,
+     22,
+     "phone",
+     0.999999,
+     "0800 123 4567"
+    ],
+    [
+     42,
+     55,
+     "phone",
+     0.999996,
+     "0800 123 4567"
+    ]
+   ]
+  },
+  {
+   "id": "word-label-2",
+   "source": "labels",
+   "text": "Switchboard 020 7946 0958 (or ring 020 7946 0958 directly).",
+   "spans": [
+    [
+     12,
+     25,
+     "phone",
+     0.999999,
+     "020 7946 0958"
+    ],
+    [
+     35,
+     48,
+     "phone",
+     0.999997,
+     "020 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "word-label-3",
+   "source": "labels",
+   "text": "Reception 020 7946 0958; out of hours 020 7946 0958.",
+   "spans": [
+    [
+     10,
+     23,
+     "phone",
+     0.999999,
+     "020 7946 0958"
+    ],
+    [
+     38,
+     51,
+     "phone",
+     0.99999,
+     "020 7946 0958"
+    ]
+   ]
+  },
+  {
+   "id": "word-label-4",
+   "source": "labels",
+   "text": "Main 212 555 0100. Call 212 555 0100 for sales.",
+   "spans": [
+    [
+     5,
+     17,
+     "phone",
+     0.999982,
+     "212 555 0100"
+    ],
+    [
+     24,
+     36,
+     "phone",
+     0.999946,
+     "212 555 0100"
+    ]
+   ]
+  },
+  {
+   "id": "label-mobile-07",
+   "source": "free-label",
+   "text": "Mobile 07: 700 900 123",
+   "spans": [
+    [
+     7,
+     22,
+     "phone",
+     0.999939,
+     "07: 700 900 123"
+    ]
+   ]
+  },
+  {
+   "id": "label-mobile-01",
+   "source": "free-label",
+   "text": "Mobile 01: 700 900 123",
+   "spans": [
+    [
+     7,
+     22,
+     "phone",
+     0.999963,
+     "01: 700 900 123"
+    ]
+   ]
+  }
+ ],
+ "pairs": [
+  {
+   "id": "nl-000",
+   "text": "Tel 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Tel 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-001",
+   "text": "Tel 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Tel 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-002",
+   "text": "Tel 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Tel 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-003",
+   "text": "Tel 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Tel 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-004",
+   "text": "Tel 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Tel 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-005",
+   "text": "Tel 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Tel 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-006",
+   "text": "Tel 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Tel 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-007",
+   "text": "Tel 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Tel 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-008",
+   "text": "Tel 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Tel 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-009",
+   "text": "Tel 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Tel 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-010",
+   "text": "Tel 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Tel 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-011",
+   "text": "Tel 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Tel 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-012",
+   "text": "Tel 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Tel 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-013",
+   "text": "Tel 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Tel 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-014",
+   "text": "Tel 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Tel 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-015",
+   "text": "Tel 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Tel 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-016",
+   "text": "Phone 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Phone 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-017",
+   "text": "Phone 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Phone 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-018",
+   "text": "Phone 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Phone 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-019",
+   "text": "Phone 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Phone 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-020",
+   "text": "Phone 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Phone 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-021",
+   "text": "Phone 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Phone 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-022",
+   "text": "Phone 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Phone 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-023",
+   "text": "Phone 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Phone 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-024",
+   "text": "Phone 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Phone 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-025",
+   "text": "Phone 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Phone 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-026",
+   "text": "Phone 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Phone 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-027",
+   "text": "Phone 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Phone 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-028",
+   "text": "Phone 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Phone 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-029",
+   "text": "Phone 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Phone 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-030",
+   "text": "Phone 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Phone 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-031",
+   "text": "Phone 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Phone 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-032",
+   "text": "Line 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Line 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-033",
+   "text": "Line 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Line 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-034",
+   "text": "Line 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Line 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-035",
+   "text": "Line 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Line 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-036",
+   "text": "Line 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Line 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-037",
+   "text": "Line 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Line 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-038",
+   "text": "Line 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Line 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-039",
+   "text": "Line 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Line 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-040",
+   "text": "Line 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Line 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-041",
+   "text": "Line 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Line 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-042",
+   "text": "Line 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Line 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-043",
+   "text": "Line 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Line 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-044",
+   "text": "Line 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Line 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-045",
+   "text": "Line 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Line 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-046",
+   "text": "Line 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Line 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-047",
+   "text": "Line 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Line 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-048",
+   "text": "Mobile 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Mobile 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-049",
+   "text": "Mobile 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Mobile 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-050",
+   "text": "Mobile 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Mobile 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-051",
+   "text": "Mobile 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Mobile 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-052",
+   "text": "Mobile 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Mobile 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-053",
+   "text": "Mobile 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Mobile 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-054",
+   "text": "Mobile 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Mobile 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-055",
+   "text": "Mobile 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Mobile 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-056",
+   "text": "Mob 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Mob 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-057",
+   "text": "Mob 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Mob 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-058",
+   "text": "Mob 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Mob 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-059",
+   "text": "Mob 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Mob 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-060",
+   "text": "Mob 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Mob 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-061",
+   "text": "Mob 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Mob 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-062",
+   "text": "Mob 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Mob 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-063",
+   "text": "Mob 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Mob 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-064",
+   "text": "Fax 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Fax 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-065",
+   "text": "Fax 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Fax 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-066",
+   "text": "Fax 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Fax 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-067",
+   "text": "Fax 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Fax 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-068",
+   "text": "Fax 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Fax 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-069",
+   "text": "Fax 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Fax 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-070",
+   "text": "Fax 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Fax 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-071",
+   "text": "Fax 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Fax 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-072",
+   "text": "Office 3: 555 0100\nDial 3 555 0100 from abroad.",
+   "a": "Office 3: 555 0100",
+   "b": "3 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-073",
+   "text": "Office 3: 555 0100\nThe old line was 3555 0100.",
+   "a": "Office 3: 555 0100",
+   "b": "3555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-074",
+   "text": "Office 3: 555 0199\nDial 3 555 0199 from abroad.",
+   "a": "Office 3: 555 0199",
+   "b": "3 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-075",
+   "text": "Office 3: 555 0199\nThe old line was 3555 0199.",
+   "a": "Office 3: 555 0199",
+   "b": "3555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-076",
+   "text": "Office 3: 7946 0958\nDial 3 7946 0958 from abroad.",
+   "a": "Office 3: 7946 0958",
+   "b": "3 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-077",
+   "text": "Office 3: 7946 0958\nThe old line was 37946 0958.",
+   "a": "Office 3: 7946 0958",
+   "b": "37946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-078",
+   "text": "Office 3: 496 0000\nDial 3 496 0000 from abroad.",
+   "a": "Office 3: 496 0000",
+   "b": "3 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-079",
+   "text": "Office 3: 496 0000\nThe old line was 3496 0000.",
+   "a": "Office 3: 496 0000",
+   "b": "3496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-080",
+   "text": "Contact 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Contact 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-081",
+   "text": "Contact 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Contact 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-082",
+   "text": "Contact 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Contact 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-083",
+   "text": "Contact 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Contact 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-084",
+   "text": "Contact 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Contact 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-085",
+   "text": "Contact 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Contact 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-086",
+   "text": "Contact 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Contact 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-087",
+   "text": "Contact 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Contact 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-088",
+   "text": "Number 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Number 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-089",
+   "text": "Number 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Number 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-090",
+   "text": "Number 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Number 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-091",
+   "text": "Number 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Number 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-092",
+   "text": "Number 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Number 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-093",
+   "text": "Number 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Number 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-094",
+   "text": "Number 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Number 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-095",
+   "text": "Number 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Number 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-096",
+   "text": "Tel. 1: 555 0100\nDial 1 555 0100 from abroad.",
+   "a": "Tel. 1: 555 0100",
+   "b": "1 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-097",
+   "text": "Tel. 1: 555 0100\nThe old line was 1555 0100.",
+   "a": "Tel. 1: 555 0100",
+   "b": "1555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-098",
+   "text": "Tel. 1: 555 0199\nDial 1 555 0199 from abroad.",
+   "a": "Tel. 1: 555 0199",
+   "b": "1 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-099",
+   "text": "Tel. 1: 555 0199\nThe old line was 1555 0199.",
+   "a": "Tel. 1: 555 0199",
+   "b": "1555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-100",
+   "text": "Tel. 1: 7946 0958\nDial 1 7946 0958 from abroad.",
+   "a": "Tel. 1: 7946 0958",
+   "b": "1 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-101",
+   "text": "Tel. 1: 7946 0958\nThe old line was 17946 0958.",
+   "a": "Tel. 1: 7946 0958",
+   "b": "17946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-102",
+   "text": "Tel. 1: 496 0000\nDial 1 496 0000 from abroad.",
+   "a": "Tel. 1: 496 0000",
+   "b": "1 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-103",
+   "text": "Tel. 1: 496 0000\nThe old line was 1496 0000.",
+   "a": "Tel. 1: 496 0000",
+   "b": "1496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-104",
+   "text": "Ph 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Ph 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-105",
+   "text": "Ph 2: 555 0100\nThe old line was 2555 0100.",
+   "a": "Ph 2: 555 0100",
+   "b": "2555 0100",
+   "same": false
+  },
+  {
+   "id": "nl-106",
+   "text": "Ph 2: 555 0199\nDial 2 555 0199 from abroad.",
+   "a": "Ph 2: 555 0199",
+   "b": "2 555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-107",
+   "text": "Ph 2: 555 0199\nThe old line was 2555 0199.",
+   "a": "Ph 2: 555 0199",
+   "b": "2555 0199",
+   "same": false
+  },
+  {
+   "id": "nl-108",
+   "text": "Ph 2: 7946 0958\nDial 2 7946 0958 from abroad.",
+   "a": "Ph 2: 7946 0958",
+   "b": "2 7946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-109",
+   "text": "Ph 2: 7946 0958\nThe old line was 27946 0958.",
+   "a": "Ph 2: 7946 0958",
+   "b": "27946 0958",
+   "same": false
+  },
+  {
+   "id": "nl-110",
+   "text": "Ph 2: 496 0000\nDial 2 496 0000 from abroad.",
+   "a": "Ph 2: 496 0000",
+   "b": "2 496 0000",
+   "same": false
+  },
+  {
+   "id": "nl-111",
+   "text": "Ph 2: 496 0000\nThe old line was 2496 0000.",
+   "a": "Ph 2: 496 0000",
+   "b": "2496 0000",
+   "same": false
+  },
+  {
+   "id": "area-1",
+   "text": "Tel 06: 1234 5678\nTel 02: 1234 5678",
+   "a": "Tel 06: 1234 5678",
+   "b": "Tel 02: 1234 5678",
+   "same": false
+  },
+  {
+   "id": "area-2",
+   "text": "Phone 06: 1234 5678. Office 02: 1234 5678.",
+   "a": "Phone 06: 1234 5678",
+   "b": "Office 02: 1234 5678",
+   "same": false
+  },
+  {
+   "id": "area-3",
+   "text": "Tel. 01: 234 5678\nTel. 02: 234 5678",
+   "a": "Tel. 01: 234 5678",
+   "b": "Tel. 02: 234 5678",
+   "same": false
+  },
+  {
+   "id": "area-4",
+   "text": "Mobile 07: 700 900 123\nMobile 01: 700 900 123",
+   "a": "Mobile 07: 700 900 123",
+   "b": "Mobile 01: 700 900 123",
+   "same": false
+  },
+  {
+   "id": "area-5",
+   "text": "Rome office, tel 06: 4567 8901. Milan office, tel 02: 4567 8901.",
+   "a": "tel 06: 4567 8901",
+   "b": "tel 02: 4567 8901",
+   "same": false
+  },
+  {
+   "id": "area-6",
+   "text": "Tel 06: 1234 5678\nCall 1234 5678 from inside the building.",
+   "a": "Tel 06: 1234 5678",
+   "b": "1234 5678",
+   "same": false
+  },
+  {
+   "id": "ext-1",
+   "text": "Ext 12: 555 0100\nExt 1: 2555 0100",
+   "a": "Ext 12: 555 0100",
+   "b": "Ext 1: 2555 0100",
+   "same": false
+  },
+  {
+   "id": "two-labels-1",
+   "text": "Tel 1: Line 2: 555 0100\nDial 2 555 0100 from abroad.",
+   "a": "Tel 1: Line 2: 555 0100",
+   "b": "2 555 0100",
+   "same": false
+  },
+  {
+   "id": "fax-1",
+   "text": "Fax 12: 345 6789\nFax 1: 2345 6789",
+   "a": "Fax 12: 345 6789",
+   "b": "Fax 1: 2345 6789",
+   "same": false
+  },
+  {
+   "id": "same-1",
+   "text": "Line 1: 555 0100\nLine 2: 555 0100",
+   "a": "Line 1: 555 0100",
+   "b": "Line 2: 555 0100",
+   "same": true
+  },
+  {
+   "id": "same-2",
+   "text": "Tel 1: 555 0100\nOur number is 555 0100.",
+   "a": "Tel 1: 555 0100",
+   "b": "555 0100",
+   "same": true
+  },
+  {
+   "id": "same-3",
+   "text": "Phone 2: 020 7946 0958\nRing 020 7946 0958 for the office.",
+   "a": "Phone 2: 020 7946 0958",
+   "b": "020 7946 0958",
+   "same": true
+  },
+  {
+   "id": "plus-1",
+   "text": "Tel 1: +44 20 7946 0958\nCall 020 7946 0958 locally.",
+   "a": "Tel 1: +44 20 7946 0958",
+   "b": "020 7946 0958",
+   "same": true
+  }
+ ]
+}

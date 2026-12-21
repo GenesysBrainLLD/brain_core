@@ -1,0 +1,326 @@
+{
+ "homonyms": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0.5,"share_merged":1,"persons_in_merged_class":2,"pairs_merged_by_kind":{"PERSON":4},"pairs_split":2,"pairs_merged":4},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0.5},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "homonyms": {"entities_split":2,"entities_2plus":4,"tags_merged":1,"tags_2plus":1,"pairs_split":2,"pairs_merged":4}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":1},
+   "replay": {"persons":{"any_step":2,"passing":0},"pairs_with_person":{"end":1,"any_step":1,"passing":0}},
+   "items": {
+    "pages_read": ["homonyms\thomonyms-d1\t1","homonyms\thomonyms-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"homonyms\tdana"],[1,1,"homonyms\tarlo"],[2,2,"homonyms\tdana"],[3,3,"homonyms\tarlo"],[4,4,"homonyms\tauditor"],[5,4,"homonyms\tauditor"],[6,4,"homonyms\ttenant"],[7,4,"homonyms\ttenant"]],
+    "entities": {"homonyms\tarlo":["PERSON",2],"homonyms\tauditor":["PERSON",1],"homonyms\tdana":["PERSON",2],"homonyms\ttenant":["PERSON",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,2,["tenant"],2]],
+    "replay_persons": ["homonyms\tauditor","homonyms\ttenant"],
+    "replay_pairs": ["homonyms\tauditor|tenant"]
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0.5,"share_merged":1,"persons_in_merged_class":2,"pairs_merged_by_kind":{"PERSON":4},"pairs_split":2,"pairs_merged":4},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0.5},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "homonyms": {"entities_split":2,"entities_2plus":4,"tags_merged":1,"tags_2plus":1,"pairs_split":2,"pairs_merged":4}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":1},
+   "replay": {"persons":{"any_step":2,"passing":0},"pairs_with_person":{"end":1,"any_step":1,"passing":0}},
+   "items": {
+    "pages_read": ["homonyms\thomonyms-d1\t1","homonyms\thomonyms-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"homonyms\tdana"],[1,1,"homonyms\tarlo"],[2,2,"homonyms\tdana"],[3,3,"homonyms\tarlo"],[4,4,"homonyms\tauditor"],[5,4,"homonyms\tauditor"],[6,4,"homonyms\ttenant"],[7,4,"homonyms\ttenant"]],
+    "entities": {"homonyms\tarlo":["PERSON",2],"homonyms\tauditor":["PERSON",1],"homonyms\tdana":["PERSON",2],"homonyms\ttenant":["PERSON",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,2,["tenant"],2]],
+    "replay_persons": ["homonyms\tauditor","homonyms\ttenant"],
+    "replay_pairs": ["homonyms\tauditor|tenant"]
+   }
+  }
+ },
+ "chains": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":4,"documents read":3},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":0,"pairs_merged":0},
+    "doc": {"share_split":0,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0},"ORGANIZATION":{"share_split":0},"LOCATION":{"share_split":0}},
+    "by_project": {
+     "chains": {"entities_split":0,"entities_2plus":3,"tags_merged":0,"tags_2plus":3,"pairs_split":0,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":2,"reaches_entity":2,"mean_share_reached":1,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["chains\tchains-d1\t1","chains\tchains-d2\t1","chains\tchains-d2\t2","chains\tchains-d3\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"chains\tdana"],[1,1,"chains\ttiles"],[2,2,"chains\ttown"],[3,1,"chains\ttiles"],[4,0,"chains\tdana"],[5,2,"chains\ttown"],[6,0,"chains\tdana"],[7,0,"chains\tdana"]],
+    "entities": {"chains\tdana":["PERSON",1],"chains\ttiles":["ORGANIZATION",1],"chains\ttown":["LOCATION",1]},
+    "questions_reached": [0,1],
+    "question_reach": [[0,4,[],4],[1,2,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":4,"documents read":3},
+   "excluded": {"scored":8,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0.3333333333333333,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":3,"pairs_merged":0},
+    "doc": {"share_split":0,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":1},"ORGANIZATION":{"share_split":0},"LOCATION":{"share_split":0}},
+    "by_project": {
+     "chains": {"entities_split":1,"entities_2plus":3,"tags_merged":0,"tags_2plus":3,"pairs_split":3,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":2,"reaches_entity":2,"mean_share_reached":0.875,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["chains\tchains-d1\t1","chains\tchains-d2\t1","chains\tchains-d2\t2","chains\tchains-d3\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [7],
+    "mentions": [[0,0,"chains\tdana"],[1,1,"chains\ttiles"],[2,2,"chains\ttown"],[3,1,"chains\ttiles"],[4,0,"chains\tdana"],[5,2,"chains\ttown"],[6,0,"chains\tdana"],[7,7,"chains\tdana"]],
+    "entities": {"chains\tdana":["PERSON",2],"chains\ttiles":["ORGANIZATION",1],"chains\ttown":["LOCATION",1]},
+    "questions_reached": [0,1],
+    "question_reach": [[0,3,[],4],[1,2,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
+ },
+ "partial names": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":5,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":1,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":4,"pairs_merged":0},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":1},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "partial names": {"entities_split":1,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":4,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":2,"reaches_entity":2,"mean_share_reached":0.8,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["partial names\tpartial-d1\t1","partial names\tpartial-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"partial names\tdana"],[1,0,"partial names\tdana"],[2,2,"partial names\tdana"],[3,0,"partial names\tdana"],[4,0,"partial names\tdana"]],
+    "entities": {"partial names\tdana":["PERSON",2]},
+    "questions_reached": [0,1],
+    "question_reach": [[0,4,[],5],[1,4,[],5]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":5,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":1,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":4,"pairs_merged":0},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":1},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "partial names": {"entities_split":1,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":4,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":2,"reaches_entity":2,"mean_share_reached":0.8,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["partial names\tpartial-d1\t1","partial names\tpartial-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"partial names\tdana"],[1,0,"partial names\tdana"],[2,2,"partial names\tdana"],[3,0,"partial names\tdana"],[4,0,"partial names\tdana"]],
+    "entities": {"partial names\tdana":["PERSON",2]},
+    "questions_reached": [0,1],
+    "question_reach": [[0,4,[],5],[1,4,[],5]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
+ },
+ "titles": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":4,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":0,"pairs_merged":0},
+    "doc": {"share_split":0,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "titles": {"entities_split":0,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":0,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["titles\ttitles-d1\t1","titles\ttitles-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"titles\tdana"],[1,1,"titles\ttown"],[2,0,"titles\tdana"],[3,0,"titles\tdana"]],
+    "entities": {"titles\tdana":["PERSON",1],"titles\ttown":["LOCATION",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,3,[],3]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":4,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":0,"pairs_merged":0},
+    "doc": {"share_split":0,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "titles": {"entities_split":0,"entities_2plus":1,"tags_merged":0,"tags_2plus":1,"pairs_split":0,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":1,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["titles\ttitles-d1\t1","titles\ttitles-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"titles\tdana"],[1,1,"titles\ttown"],[2,0,"titles\tdana"],[3,0,"titles\tdana"]],
+    "entities": {"titles\tdana":["PERSON",1],"titles\ttown":["LOCATION",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,3,[],3]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
+ },
+ "order": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":1,"documents read":1},
+   "excluded": {"scored":2,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":1,"share_merged":null,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":1,"pairs_merged":0},
+    "doc": {"share_split":1,"share_merged":null},
+    "by_kind": {"PERSON":{"share_split":1},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "order": {"entities_split":1,"entities_2plus":1,"tags_merged":0,"tags_2plus":0,"pairs_split":1,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":0.5,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["order\torder-d1\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"order\tdana"],[1,1,"order\tdana"]],
+    "entities": {"order\tdana":["PERSON",2]},
+    "questions_reached": [0],
+    "question_reach": [[0,1,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":1,"documents read":1},
+   "excluded": {"scored":2,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":1,"share_merged":null,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":1,"pairs_merged":0},
+    "doc": {"share_split":1,"share_merged":null},
+    "by_kind": {"PERSON":{"share_split":1},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "order": {"entities_split":1,"entities_2plus":1,"tags_merged":0,"tags_2plus":0,"pairs_split":1,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":0.5,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["order\torder-d1\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"order\tdana"],[1,1,"order\tdana"]],
+    "entities": {"order\tdana":["PERSON",2]},
+    "questions_reached": [0],
+    "question_reach": [[0,1,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
+ },
+ "a third person of one surname": {
+  "forward": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":5,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0.5,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":1,"pairs_merged":0},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0.5},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "a third person of one surname": {"entities_split":1,"entities_2plus":2,"tags_merged":0,"tags_2plus":1,"pairs_split":1,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":0.5,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["a third person of one surname\tthird-d1\t1","a third person of one surname\tthird-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"a third person of one surname\tdana"],[1,0,"a third person of one surname\tdana"],[2,2,"a third person of one surname\tarlo"],[3,0,"a third person of one surname\tdana"],[4,4,"a third person of one surname\tarlo"]],
+    "entities": {"a third person of one surname\tarlo":["PERSON",2],"a third person of one surname\tdana":["PERSON",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,1,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  },
+  "reversed": {
+   "read": {"stages not succeeded":0,"jobs left before the read":0,"pages read":2,"documents read":2},
+   "excluded": {"scored":5,"multi_entity_span":0},
+   "measures": {
+    "project": {"share_split":0.5,"share_merged":0,"persons_in_merged_class":0,"pairs_merged_by_kind":{"PERSON":0},"pairs_split":1,"pairs_merged":0},
+    "doc": {"share_split":0.5,"share_merged":0},
+    "by_kind": {"PERSON":{"share_split":0.5},"ORGANIZATION":{"share_split":null},"LOCATION":{"share_split":null}},
+    "by_project": {
+     "a third person of one surname": {"entities_split":1,"entities_2plus":2,"tags_merged":0,"tags_2plus":1,"pairs_split":1,"pairs_merged":0}
+    }
+   },
+   "questions": {"names":1,"reaches_entity":1,"mean_share_reached":0.5,"reaches_other_entity":0},
+   "replay": {"persons":{"any_step":0,"passing":0},"pairs_with_person":{"end":0,"any_step":0,"passing":0}},
+   "items": {
+    "pages_read": ["a third person of one surname\tthird-d1\t1","a third person of one surname\tthird-d2\t1"],
+    "not_measured": [],
+    "multi_entity": [],
+    "mistyped": [],
+    "mentions": [[0,0,"a third person of one surname\tdana"],[1,0,"a third person of one surname\tdana"],[2,2,"a third person of one surname\tarlo"],[3,0,"a third person of one surname\tdana"],[4,4,"a third person of one surname\tarlo"]],
+    "entities": {"a third person of one surname\tarlo":["PERSON",2],"a third person of one surname\tdana":["PERSON",1]},
+    "questions_reached": [0],
+    "question_reach": [[0,1,[],2]],
+    "replay_persons": [],
+    "replay_pairs": []
+   }
+  }
+ }
+}

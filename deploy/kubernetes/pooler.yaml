@@ -1,0 +1,73 @@
+# The pooler, PgBouncer (pooler.ini), in front of the database for the core's two processes. Its users' file, the service's role and its
+# password, a secret its own user alone reads: copied by a step of the pod's start for that user, mode 0400 (gb-own). Its stop, SIGTERM,
+# waits for its clients, the core's processes, to leave: under the core's grace of 35 s, past which its clients' sessions end with it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pooler
+  labels: { app.kubernetes.io/name: pooler }
+spec:
+  selector: { app.kubernetes.io/name: pooler }
+  ports:
+    - { name: postgres, port: 6432, targetPort: postgres }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pooler
+  labels: { app.kubernetes.io/name: pooler }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: pooler }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: pooler }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 35
+      # Stopped after the processes that use it at a node's shutdown (priorities.yaml).
+      priorityClassName: genesysbrain-data
+      initContainers:
+        - name: own
+          image: genesysbrain/pooler
+          command: ["gb-own", "10003", "/run/pooler/given", "/run/pooler/own", "users"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/pooler/given, readOnly: true }
+            - { name: own, mountPath: /run/pooler/own }
+      containers:
+        - name: pgbouncer
+          image: genesysbrain/pooler
+          args: ["/etc/pooler/pooler.ini"]
+          env:
+            - { name: TZ, value: UTC }
+          ports:
+            - { name: postgres, containerPort: 6432 }
+          readinessProbe:
+            tcpSocket: { port: postgres }
+          livenessProbe:
+            tcpSocket: { port: postgres }
+          securityContext:
+            runAsUser: 10003
+            runAsGroup: 10003
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: config, mountPath: /etc/pooler, readOnly: true }
+            - { name: own, mountPath: /run/pooler/own, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: pooler }
+        - name: given
+          secret: { secretName: pooler, defaultMode: 0400 }
+        # In memory, 1 MiB, past what it holds: the users' file, 57 bytes measured on the single host.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }

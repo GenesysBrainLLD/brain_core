@@ -1,0 +1,75 @@
+# Italian function words, one per line: the input of tools/english/check.ts, which does not
+# scan this file, since a list of forbidden words cannot pass a check for them. What else it
+# leaves out is data (UNSCANNED and ADMITTED_BY_HASH there), never prose.
+#
+# Chosen for signal: high-frequency function words that are not English words and not
+# substrings of ordinary identifiers. Content words are left out: they are rarer and they
+# collide (come, per, non, in, la, e). A false positive is fixed by deleting the word here,
+# never by excusing a file.
+che
+chi
+cioè
+perché
+perche
+però
+quindi
+oppure
+anche
+della
+delle
+dello
+degli
+dei
+nella
+nelle
+nello
+negli
+sulla
+sulle
+sullo
+dalla
+dalle
+dallo
+alla
+alle
+allo
+agli
+questo
+questa
+questi
+queste
+quello
+quella
+quelli
+quelle
+essere
+sono
+siamo
+viene
+vengono
+deve
+devono
+possono
+senza
+invece
+mentre
+inoltre
+infatti
+siccome
+affinché
+finché
+benché
+nonostante
+qualsiasi
+nessun
+nessuna
+nessuno
+soltanto
+adesso
+allora
+ogni
+tutti
+tutte
+tutto
+tutta
+già

@@ -1,0 +1,149 @@
+# Who reaches whom inside the namespace: nothing but what is named here. The front from anywhere, on its one port; the core's public
+# plane from the front alone, and its internal one from the masker; the masker's channel from the core's two, its edge from the front;
+# the pooler from the core's two; the database from the pooler and the schema's step of the core's pods. The kubelet's probes are the
+# node's own, which these rules leave to the cluster. And what each reaches (the second half): the cluster's DNS, the same paths from
+# their other end, and outside the cluster 443 alone, for the core's two and the masker alone -- the model's address, the release's and
+# the people's issuer among it, which no rule here names by its name: the installation answers for them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: none-unnamed
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: front }
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports: [{ port: 8443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core-api
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: core-api }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: front } } }]
+      ports: [{ port: 8080 }]
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: masker } } }]
+      ports: [{ port: 8443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: masker
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: masker }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: core-api } }
+        - podSelector: { matchLabels: { app.kubernetes.io/name: core-worker } }
+      ports: [{ port: 8443 }]
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: front } } }]
+      ports: [{ port: 9443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pooler
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: pooler }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { genesysbrain/database-client: "true" } } }]
+      ports: [{ port: 6432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: database
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: database }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: pooler } }
+        - podSelector: { matchLabels: { genesysbrain/database-client: "true" } }
+      ports: [{ port: 5432 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: none-unnamed-out
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ namespaceSelector: {}, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: front-out
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: front }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: core-api } } }]
+      ports: [{ port: 8080 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: masker } } }]
+      ports: [{ port: 9443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core-out
+spec:
+  podSelector:
+    matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [core-api, core-worker] }]
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: pooler } } }]
+      ports: [{ port: 6432 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: database } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: masker } } }]
+      ports: [{ port: 8443 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: masker-out
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: masker }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: core-api } } }]
+      ports: [{ port: 8443 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0 } }, { ipBlock: { cidr: "::/0" } }]
+      ports: [{ port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pooler-out
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: pooler }
+  policyTypes: ["Egress"]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: database } } }]
+      ports: [{ port: 5432 }]

@@ -1,0 +1,510 @@
+# Every gate and every test, a run a push, a pull request's checks its head's: the gates in one job, and the tests in shards that
+# run at once, the files split by each one's time on the slowest runner seen (tools/tests/shards.ts): a runner's two vCPUs, one
+# core, ran two files at once at most 1.2 times faster than one at a time, their summed durations 1.5 to 1.7 times longer; the
+# shards' count keeps each shard, on that runner, two minutes inside the tests job's limit (tools/tests/shards.test.ts).
+# gates-only, the tests' shards and python-sdk, the Python SDK on the real core at every push, run their parts of ./tools/ci, the
+# script a developer runs, named by GENESYSBRAIN_CI_SHARD. real-model, the real model's gold set (tools/gold/), and idp-live, the
+# live identity provider (tools/idp/), start at every push and decide from the change whether their check must run, saying so when
+# it need not. `summary` reads every job's result and the accounts of the shards, real-model, idp-live and python-sdk, and is the check
+# to wait for: red unless every job before it is green and every test file ran in exactly one shard (tools/tests/summary.ts). Which
+# checks main requires is its administrator's setting on GitHub.
+
+name: ci
+
+# A push alone starts a run: a pull request starts none of its own, and its checks are those of its head's run, the push's run of that
+# commit, so the same code. Held by tools/tests/summary.test.ts.
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  # A group a ref: a newer push to a branch cancels the run of the one before it. GitHub reads a group's name in any case: two refs whose
+  # names differ only in a letter's case share one, a push to either cancelling the other's run (declared, tools/tests/summary.test.ts).
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # One file at a time, named rather than left to the runner's cores. Measured on one runner, the same shard, four
+  # pairs: two at once ran it 1.07 to 1.20 times faster, the files' summed durations 1.52 to 1.69 times longer, single
+  # files 0.78 to 2.42 times, the longest tests near their own bound of 300 s.
+  GENESYSBRAIN_TEST_CONCURRENCY: 1
+
+jobs:
+  # Named for what it runs, the gates alone: a check required by a name that reads as every gate and every test would read
+  # green on a run whose tests are red. The run's verdict is `summary`'s.
+  gates-only:
+    # Pinned to one family: ubuntu-latest moves between them, and a runner that moves under the gates
+    # changes their client and their tools without a commit saying so: such a move is made on purpose,
+    # in a run of its own. GitHub updates this image weekly within the family.
+    runs-on: ubuntu-24.04
+
+    # Ten minutes: its runs took 7.9 and 8.0, every gate and pg_textsearch's build in the service's container among
+    # them; a job that hangs past them is red and costs this long.
+    timeout-minutes: 10
+
+    # Gate 13 installs the schema on an empty database, so CI needs a server. Pinned to
+    # the same image and digest as tools/db/compose.yml — one version, so "it installed
+    # in CI" and "it installed on my machine" are the same statement. The port is 54329
+    # here too, for the same reason. Every job that runs a part of ./tools/ci has one of
+    # its own; written once here and named below.
+    services:
+      postgres: &postgres
+        image: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready --quiet --username=postgres --dbname=postgres"
+          --health-interval 1s
+          --health-timeout 3s
+          --health-retries 30
+
+    # Gate 13 reads its SQL files with the client of the server it checks, which the step "psql 17" installs.
+    env:
+      GENESYSBRAIN_PSQL: /usr/lib/postgresql/17/bin/psql
+
+    steps:
+      - &checkout
+        uses: actions/checkout@v5
+        with:
+          # The English gate reads every commit message reachable from HEAD, so a
+          # shallow clone would silently check fewer of them.
+          fetch-depth: 0
+
+      # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and
+      # Node 24.22.1 refuses a key pair that 24.21.0 takes. It rises on purpose, in a commit of its own with the whole CI,
+      # and the local runs take the same Node through GENESYSBRAIN_NODE_BIN. tools/tests/summary.test.ts refuses a
+      # setup-node whose version is not x.y.z, or not the one every other names.
+      - &setup-node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.1'
+
+      # The repository's lock, each package at its version and held to its integrity: the same dependencies in every job, the deploy's
+      # images and a developer's install, and none enters without a commit (tools/deploy/images.test.ts).
+      - &npm-install
+        run: npm ci --no-audit --no-fund
+
+      # A job's time depends on the machine it lands on: the runners seen were EPYC 7763, 9V74 and 9V45, and the same
+      # files took a quarter longer on the first than on the last. Named, so that a slow job can be read; and the
+      # Node it runs with its Unicode, the version gbtag/1 reads (packages/gbtag/src/unicode.ts), so that a
+      # runtime the masker refuses is named in the log.
+      - &runner
+        name: the runner
+        run: |
+          echo "$(nproc) vCPUs, $(lscpu | sed -n 's/^Model name: *//p')"
+          node -p '`node ${process.version}, Unicode ${process.versions.unicode}, ICU ${process.versions.icu}`'
+
+      # BM25 in the database: pg_textsearch, built from its pinned archive inside the service's container, whose image has no way to
+      # take a server's argument, then preloaded with ALTER SYSTEM and the container restarted (tools/db/textsearch.sh).
+      - &textsearch
+        name: pg_textsearch, in the service's Postgres
+        run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}"
+
+      # The runner's psql is 16 and the server 17. The runner's own repositories offer no 17: its 16 came from PGDG,
+      # the PostgreSQL project's repository, at the image's build, and PGDG's source is gone from it. This adds that
+      # source back with the script and the key the runner's own postgresql-common ships, and takes the client alone.
+      - name: psql 17
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > "$RUNNER_TEMP/pgdg.log" 2>&1 || { cat "$RUNNER_TEMP/pgdg.log"; exit 1; }
+          sudo apt-get install -y --no-install-recommends postgresql-client-17 > "$RUNNER_TEMP/apt.log" 2>&1 || { cat "$RUNNER_TEMP/apt.log"; exit 1; }
+
+      # Naming the version makes a failure that comes from a client mismatch readable
+      # instead of mysterious.
+      - name: psql version
+        run: '"$GENESYSBRAIN_PSQL" --version'
+
+      # The anchor's environment, made before the gates: the gates' part runs the Python suites the shards cannot, whatever the gates
+      # did (tools/python-suites): uv at its pinned version, its archive checked against the release's sha256 (the real model's job
+      # runs this same block), the runner's Python 3.11, the lock's wheels each checked against its sha256.
+      - &uv-step
+        name: uv 0.13.5
+        if: ${{ !cancelled() }}
+        run: &uv-0-13-5 |
+          curl -sSfL -o "$RUNNER_TEMP/uv.tar.gz" https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-unknown-linux-gnu.tar.gz
+          echo "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - &python-3-11
+        uses: actions/setup-python@v6
+        if: ${{ !cancelled() }}
+        id: python
+        with:
+          python-version: '3.11'
+      # The anchor's environment, the verifier's, the client's twin's and the Python SDK's: the python-sdk job makes it with
+      # these same steps.
+      - &anchor-environment
+        name: the anchor's Python environment, from its lock
+        if: ${{ !cancelled() }}
+        working-directory: packages/anchor/python
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/anchor-venv
+          UV_PYTHON_DOWNLOADS: never
+        run: uv sync --frozen --python "${{ steps.python.outputs.python-path }}"
+      - name: every gate, and the Python suites of the gates' part
+        if: ${{ !cancelled() }}
+        run: ./tools/ci
+        env:
+          GENESYSBRAIN_CI_SHARD: gates
+          GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python
+
+  tests:
+    runs-on: ubuntu-24.04
+    # Every shard plans, with what its job spends before its first test and after its last, two minutes inside this limit on the
+    # slowest machine the runner was seen to be (tools/tests/shards.test.ts reads both off this file); a file that never ends is
+    # named by the bound of a file before it.
+    timeout-minutes: 19
+    strategy:
+      # Every shard runs to its end, so that the summary sees every file a red shard did not stop.
+      fail-fast: false
+      matrix:
+        # The one place the number of shards is written: each shard reads it as strategy.job-total, the summary off
+        # the accounts; tools/tests/summary.test.ts holds it to the count the margin asks, which tools/tests/shards.test.ts
+        # reads. A shard more is the next step when the suite has grown.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+    services:
+      postgres: *postgres
+    steps:
+      - *checkout
+      - *setup-node
+      - *npm-install
+      - *runner
+      - *textsearch
+      # The suites that run gate 13's SQL keep the runner's psql: the client of the server's major is
+      # installed where gate 13 runs, at 11 to 24 s a job.
+      - name: psql version
+        run: psql --version
+      - name: the tests of one shard
+        run: ./tools/ci
+        env:
+          GENESYSBRAIN_CI_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/tests-report-${{ matrix.shard }}.json
+      - name: the shard's account
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          # Named by its attempt too, so that an attempt's summary reads its own attempt's accounts, and an attempt's
+          # upload never meets a name an earlier one left. Kept a month, so that the run can be added later to the runs
+          # the durations are drawn from (tools/tests/table.ts, add).
+          name: tests-report-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tests-report-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+      # The net under what tools/tests/processes.ts cannot read: every process of the tests carries
+      # GENESYSBRAIN_TEST_PROCESS (tools/tests/run.ts) unless it was given an environment of its own, and the runner has
+      # ended its own process group, so one that carries it now left the group. Named, ended, and red after the
+      # account, which the summary reads as the job's failure. It reads /proc: on this runner alone.
+      - &no-process-left
+        name: no process of the tests left
+        if: ${{ !cancelled() }}
+        run: |
+          left=$(grep -lsz '^GENESYSBRAIN_TEST_PROCESS=' /proc/[0-9]*/environ | cut -d/ -f3 || true)
+          if [ -z "$left" ]; then echo 'no process of the tests left'; exit 0; fi
+          for pid in $left; do ps -o pid=,pgid=,sid=,args= -p "$pid" || true; kill -9 "$pid" 2>/dev/null || true; done
+          echo 'a process the tests started outlived them, outside the process group of the run: named above, and ended'
+          exit 1
+
+  # The real model on the gold set (services/masker/src/testing/gold/): what the suites' double of the NER cannot
+  # see -- a release of the library or of torch that moves a span, a drift of the weights, a refusal of the runtime, a
+  # leak come back -- read through the real mask(), every case's outcome pinned. It starts on every run and decides from
+  # the change whether the gold set must run (tools/gold/scope.ts), saying which; the summary requires its success,
+  # and reads its account to take that decision again (tools/gold/account.ts).
+  real-model:
+    runs-on: ubuntu-24.04
+    # Until its own runs are measured: a cold cache fetches 1.2 GB of weights and the wheels.
+    timeout-minutes: 30
+    env:
+      GB_WEIGHTS: /home/runner/.cache/genesysbrain/ner-weights
+      UV_CACHE_DIR: /home/runner/.cache/genesysbrain/uv
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - *checkout
+      - *setup-node
+      - *npm-install
+      - *runner
+      - name: whether the gold set must run
+        id: scope
+        run: ./tools/node tools/gold/account.ts scope "$RUNNER_TEMP/gold-account.json"
+      # uv at the version this repository locked with, its archive checked against the release's sha256: the block the
+      # gates' job runs, written once there.
+      - name: uv 0.13.5
+        if: steps.scope.outputs.required == 'true'
+        run: *uv-0-13-5
+      # The runner's own Python 3.11, from its tool cache: the runtime's lock asks for 3.11.
+      - uses: actions/setup-python@v6
+        if: steps.scope.outputs.required == 'true'
+        id: python
+        with:
+          python-version: '3.11'
+      # Each cache restored here and saved as soon as what it holds is checked, not at the job's end, which saves only a
+      # job that succeeded: a gold set gone red leaves the next run warm.
+      - name: the wheels' cache
+        if: steps.scope.outputs.required == 'true'
+        id: wheels-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/uv
+          key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
+      # Every wheel from the lock and its sha256, torch's the CPU's (pyproject.toml); nothing resolved here.
+      - name: the runtime, from its lock
+        if: steps.scope.outputs.required == 'true'
+        working-directory: services/masker/ner-runtime
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/ner-venv
+        run: uv sync --frozen --python "${{ steps.python.outputs.python-path }}"
+      # The identity judge's runtime from its own lock, Linux's resolution with no extra: mlx with no backend and none of
+      # NVIDIA's libraries, which its suite, mlx stubbed whole, never loads; every wheel still checked against its sha256.
+      - name: the judge's runtime, from its lock
+        if: steps.scope.outputs.required == 'true'
+        working-directory: services/masker/judge-runtime
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/judge-venv
+        run: uv sync --frozen --python "${{ steps.python.outputs.python-path }}"
+      - name: the wheels' cache, saved
+        if: steps.scope.outputs.required == 'true' && steps.wheels-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/uv
+          key: runtimes-wheels-${{ runner.os }}-${{ hashFiles('services/masker/ner-runtime/uv.lock', 'services/masker/judge-runtime/uv.lock') }}
+      # The runtimes' start and this job's wait, with no model and each on its runtime's own interpreter, before the weights:
+      # a runtime answers nothing but a refusal until its identity is set, and the script takes the NER's for ready only on
+      # an answer that names its runtime. A step each, its suite's command alone, so that the suite's exit is the step's;
+      # each through the tests' guard in Python, tools/tests/confinement.py.
+      - name: the runtime's start, with no model
+        if: steps.scope.outputs.required == 'true'
+        run: '"$RUNNER_TEMP/ner-venv/bin/python" -I tools/tests/confinement.py services/masker/ner-runtime/server_test.py'
+      - name: the job's wait, with a stand-in for the runtime
+        if: steps.scope.outputs.required == 'true'
+        run: '"$RUNNER_TEMP/ner-venv/bin/python" -I tools/tests/confinement.py tools/gold/real_model_test.py'
+      - name: the judge's runtime's start, with no model
+        if: steps.scope.outputs.required == 'true'
+        run: '"$RUNNER_TEMP/judge-venv/bin/python" -I tools/tests/confinement.py services/masker/judge-runtime/server_test.py'
+      - name: the weights' key
+        if: steps.scope.outputs.required == 'true'
+        id: weights
+        run: ./tools/node tools/gold/weights.ts key
+      - name: the weights' cache
+        if: steps.scope.outputs.required == 'true'
+        id: weights-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/ner-weights
+          key: ${{ steps.weights.outputs.key }}
+      - name: the weights, at the pinned revision, each file checked against model.json
+        if: steps.scope.outputs.required == 'true'
+        run: ./tools/node tools/gold/weights.ts fetch "$GB_WEIGHTS"
+      - name: the weights' cache, saved
+        if: steps.scope.outputs.required == 'true' && steps.weights-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/ner-weights
+          key: ${{ steps.weights.outputs.key }}
+      - name: the gold set, through the real model
+        if: steps.scope.outputs.required == 'true'
+        id: gold
+        run: |
+          code=0
+          sh tools/gold/real-model.sh "$GB_WEIGHTS" "$RUNNER_TEMP/ner-venv/bin/python" "$RUNNER_TEMP/gold-report.json" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: the job's account
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -n "${{ steps.gold.outputs.code }}" ]; then
+            ./tools/node tools/gold/account.ts ran "$RUNNER_TEMP/gold-account.json" "$RUNNER_TEMP/gold-report.json" "${{ steps.gold.outputs.code }}"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: gold-account-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/gold-account.json
+            ${{ runner.temp }}/gold-report.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # The live identity provider (tools/idp/), to whose answers one table holds the double the session's suites run on (tools/idp/scenarios.ts).
+  # It starts on every run and decides from the change, before any dependency is installed, whether the oracle must run (tools/idp/scope.ts),
+  # saying which; nothing of it but the decision runs on a change that cannot move its outcome. The summary requires its success and takes the
+  # decision again from its account (tools/idp/account.ts).
+  idp-live:
+    runs-on: ubuntu-24.04
+    # Until its own runs are measured: two images' pull, Keycloak's build at its start, the oracle's ~15 s.
+    timeout-minutes: 15
+    env:
+      IDP_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+      IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+      GENESYSBRAIN_IDP_URL: https://127.0.0.1:18443
+      GENESYSBRAIN_IDP_REALM: genesysbrain-test
+      GENESYSBRAIN_IDP_ADMIN_USERNAME: TEST-admin
+      GENESYSBRAIN_IDP_TEST_CLIENTS: '1'
+    steps:
+      - *checkout
+      - *setup-node
+      - *runner
+      - name: whether the live identity provider must run
+        id: scope
+        run: ./tools/node tools/idp/account.ts scope "$RUNNER_TEMP/idp-account.json"
+      - name: the dependencies
+        if: steps.scope.outputs.required == 'true'
+        run: npm ci --no-audit --no-fund
+      - name: the TEST authority and the TEST secrets of this run
+        if: steps.scope.outputs.required == 'true'
+        run: |
+          d="$RUNNER_TEMP/idp-tls"
+          mkdir -m 755 "$d"
+          openssl req -x509 -newkey rsa:3072 -sha256 -days 1 -nodes -keyout "$d/ca.key" -out "$d/ca.pem" -subj "/CN=GenesysBrain TEST CA $GITHUB_RUN_ID" \
+            -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' 2>/dev/null
+          openssl req -newkey rsa:3072 -sha256 -nodes -keyout "$d/server.key" -out "$d/server.csr" -subj '/CN=127.0.0.1 TEST' 2>/dev/null
+          printf 'subjectAltName=IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' > "$d/server.ext"
+          openssl x509 -req -in "$d/server.csr" -CA "$d/ca.pem" -CAkey "$d/ca.key" -CAcreateserial -out "$d/server.pem" -days 1 -sha256 -extfile "$d/server.ext" 2>/dev/null
+          openssl verify -CAfile "$d/ca.pem" "$d/server.pem"
+          rm "$d/ca.key" "$d/server.csr" "$d/server.ext"
+          # The image runs as a user of its own: the server's TEST key, made for this run, is readable to it.
+          chmod 644 "$d/server.key" "$d/server.pem" "$d/ca.pem"
+          for name in STORE ADMIN CORE TEST; do
+            value="TEST$(openssl rand -hex 24)"
+            echo "::add-mask::$value"
+            echo "IDP_${name}_SECRET=$value" >> "$GITHUB_ENV"
+          done
+      - name: the provider, on a store of its own
+        if: steps.scope.outputs.required == 'true'
+        run: |
+          docker network create idp
+          docker run -d --name idp-store --network idp -e POSTGRES_USER=keycloak -e POSTGRES_PASSWORD="$IDP_STORE_SECRET" -e POSTGRES_DB=keycloak "$IDP_STORE_IMAGE"
+          # Ready over TCP, as Keycloak connects: the image's first start runs a server on its socket alone, then the real one.
+          timeout 120 sh -c 'until docker exec idp-store pg_isready -q -h 127.0.0.1 -U keycloak -d keycloak; do sleep 0.5; done'
+          docker run -d --name idp --network idp -p 127.0.0.1:18443:8443 -v "$RUNNER_TEMP/idp-tls:/tls:ro" \
+            -e KC_DB_PASSWORD="$IDP_STORE_SECRET" -e KC_BOOTSTRAP_ADMIN_USERNAME="$GENESYSBRAIN_IDP_ADMIN_USERNAME" -e KC_BOOTSTRAP_ADMIN_PASSWORD="$IDP_ADMIN_SECRET" \
+            "$IDP_IMAGE" start --db=postgres --db-url=jdbc:postgresql://idp-store:5432/keycloak --db-username=keycloak \
+            --cache=local --health-enabled=false --metrics-enabled=false --http-enabled=false --https-port=8443 \
+            --hostname=https://127.0.0.1:18443 --https-certificate-file=/tls/server.pem --https-certificate-key-file=/tls/server.key
+          # Until the discovery document answers 200: a status of an instance still starting is retried, as a refused connection is.
+          curl -sS --fail --cacert "$RUNNER_TEMP/idp-tls/ca.pem" --retry 240 --retry-delay 1 --retry-all-errors --retry-max-time 300 -o /dev/null \
+            https://127.0.0.1:18443/realms/master/.well-known/openid-configuration || { docker logs idp | tail -80; exit 1; }
+          docker logs idp 2>&1 | grep -E 'started in|Listening on' || true
+      - name: the realm and its time realm, as code, twice
+        if: steps.scope.outputs.required == 'true'
+        env:
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/idp-tls/ca.pem
+          GENESYSBRAIN_IDP_ADMIN_PASSWORD: ${{ env.IDP_ADMIN_SECRET }}
+          GENESYSBRAIN_IDP_CORE_CLIENT_SECRET: ${{ env.IDP_CORE_SECRET }}
+          GENESYSBRAIN_IDP_TEST_CLIENT_SECRET: ${{ env.IDP_TEST_SECRET }}
+        run: |
+          ./tools/node tools/idp/apply.ts > "$RUNNER_TEMP/apply-1.txt"
+          ./tools/node tools/idp/apply.ts > "$RUNNER_TEMP/apply-2.txt"
+          cat "$RUNNER_TEMP/apply-1.txt"
+          if grep -E '^(created|updated)' "$RUNNER_TEMP/apply-2.txt"; then echo 'the second application changed the realm: the description is not the realm'; exit 1; fi
+          echo "the second application: $(grep -c '^kept' "$RUNNER_TEMP/apply-2.txt") parts kept, none changed"
+      - name: the oracle, the table and its time scenarios
+        if: steps.scope.outputs.required == 'true'
+        id: oracle
+        env:
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/idp-tls/ca.pem
+          GENESYSBRAIN_IDP_ADMIN_PASSWORD: ${{ env.IDP_ADMIN_SECRET }}
+          GENESYSBRAIN_IDP_CORE_CLIENT_SECRET: ${{ env.IDP_CORE_SECRET }}
+          GENESYSBRAIN_IDP_TEST_CLIENT_SECRET: ${{ env.IDP_TEST_SECRET }}
+          GENESYSBRAIN_IDP_ORACLE_OUT: ${{ runner.temp }}/idp-report.json
+        run: |
+          code=0
+          ./tools/node tools/idp/oracle.ts || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: the job's account
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -n "${{ steps.oracle.outputs.code }}" ]; then
+            ./tools/node tools/idp/account.ts ran "$RUNNER_TEMP/idp-account.json" "$RUNNER_TEMP/idp-report.json" "${{ steps.oracle.outputs.code }}"
+          fi
+      - name: the provider and its store stopped, and the TEST material deleted
+        if: ${{ always() }}
+        run: |
+          docker rm -f idp idp-store > /dev/null 2>&1 || true
+          docker network rm idp > /dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/idp-tls"
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: idp-account-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/idp-account.json
+            ${{ runner.temp }}/idp-report.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # The Python SDK on the real core (tools/clients/pythonSdk.test.ts, and every suite the python part names: tools/tests/shards.ts),
+  # which each shard skips for want of an interpreter: the anchor's environment made by the gates' job's own steps -- uv at its
+  # checked version, the runner's Python 3.11, the lock's wheels --, then ./tools/ci with its part named python, which refuses to run
+  # without GENESYSBRAIN_PYTHON; its account uploaded whatever happened, and read by the summary, red unless every test of the part
+  # ran green and none was skipped on this run's commit.
+  python-sdk:
+    runs-on: ubuntu-24.04
+    # Until its own runs are measured: the dependencies' install, uv's download and the lock's sync, a suite of seconds.
+    timeout-minutes: 10
+    services:
+      postgres: *postgres
+    steps:
+      - *checkout
+      - *setup-node
+      - *npm-install
+      - *runner
+      - *textsearch
+      - *uv-step
+      - *python-3-11
+      - *anchor-environment
+      - name: the Python SDK's suites, on the real core
+        run: ./tools/ci
+        env:
+          GENESYSBRAIN_CI_SHARD: python
+          GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python
+          GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json
+      - name: the job's account
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: python-sdk-account-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/python-sdk-report.json
+          if-no-files-found: ignore
+          retention-days: 1
+      - *no-process-left
+
+  summary:
+    # Every job the run has but this one: the summary reads the result of each.
+    needs: [gates-only, tests, real-model, idp-live, python-sdk]
+    # Whatever the jobs before it did: GitHub counts a skipped job as passed for a required check, so this one is never
+    # skipped, and is red unless each of them is green. Each step too, so that the verdict is said in a run cancelled
+    # as well.
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    # Some thirty seconds, and its download of the shards' accounts can hold its step minutes past its last line: ten minutes,
+    # so that a slow download does not end the job cancelled.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        if: ${{ always() }}
+        with:
+          # The change the real model's job decided on, read again here: its commits, not the last one alone.
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        if: ${{ always() }}
+        with:
+          node-version: '24.22.1'
+      # Every account of the attempt in one download, the shards', the real model's, the live identity provider's and the Python SDK's:
+      # the action has ended 174.8 s past its last line, every artifact down (run 46447280658), once a step that runs it.
+      - uses: actions/download-artifact@v7
+        if: ${{ always() }}
+        with:
+          pattern: '*-attempt-${{ github.run_attempt }}'
+          merge-multiple: true
+          path: ${{ runner.temp }}/accounts
+      - name: what ran
+        if: ${{ always() }}
+        run: ./tools/node tools/tests/summary.ts "$RUNNER_TEMP/accounts"
+        env:
+          GENESYSBRAIN_CI_NEEDS: ${{ toJSON(needs) }}

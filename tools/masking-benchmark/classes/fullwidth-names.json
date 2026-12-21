@@ -1,0 +1,1011 @@
+{
+ "class": "fullwidth-names",
+ "row": "A name written with an invisible character inside it, or in styled letters, may stay in clear",
+ "cases": [
+  {
+   "id": "fullwidth-names-signature",
+   "layout": "plain",
+   "form": "after signature, its ascii writing first",
+   "parts": [
+    "Participant ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "am"
+    },
+    " signed. Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e",
+     "same": "am"
+    }
+   ],
+   "note": "The name in ASCII, then after \"Signature:\" in full-width letters, an ASCII space between the words."
+  },
+  {
+   "id": "fullwidth-names-signature-alone",
+   "layout": "plain",
+   "form": "after signature",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "The full-width name after \"Signature:\" alone."
+  },
+  {
+   "id": "fullwidth-names-countersigned",
+   "layout": "plain",
+   "form": "after countersigned, its ascii writing first",
+   "parts": [
+    "Witness: ",
+    {
+     "e": "PERSON",
+     "t": "Priya Raman",
+     "same": "pr"
+    },
+    ". Countersigned: ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e",
+     "same": "pr"
+    },
+    "."
+   ],
+   "note": "The name in ASCII after \"Witness:\", then in full-width letters after \"Countersigned:\"."
+  },
+  {
+   "id": "fullwidth-names-in-sentence",
+   "layout": "plain",
+   "form": "in a sentence",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff24\uff41\uff4e\uff49\uff45\uff4c \uff28\uff55\uff47\uff48\uff45\uff53"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "A full-width name inside a sentence."
+  },
+  {
+   "id": "fullwidth-names-before-ascii",
+   "layout": "plain",
+   "form": "before its ascii writing",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "\uff34\uff48\uff4f\uff4d\uff41\uff53 \uff22\uff59\uff52\uff4e\uff45",
+     "same": "tb"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Thomas Byrne",
+     "same": "tb"
+    },
+    " will follow up."
+   ],
+   "note": "The full-width writing first, the ASCII writing after it."
+  },
+  {
+   "id": "fullwidth-names-countersigned-alone",
+   "layout": "plain",
+   "form": "after countersigned",
+   "parts": [
+    "Countersigned: ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    }
+   ],
+   "note": "A full-width name after \"Countersigned:\" alone."
+  },
+  {
+   "id": "fullwidth-names-witness",
+   "layout": "plain",
+   "form": "after witness",
+   "parts": [
+    "Witness: ",
+    {
+     "e": "PERSON",
+     "t": "\uff33\uff41\uff4d\uff55\uff45\uff4c \uff2f\uff4b\uff41\uff46\uff4f\uff52"
+    }
+   ],
+   "note": "A full-width name after \"Witness:\"."
+  },
+  {
+   "id": "fullwidth-names-approved-by",
+   "layout": "plain",
+   "form": "after approved by",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "\uff32\uff41\uff43\uff48\uff45\uff4c \uff24\uff55\uff4e\uff4e"
+    },
+    " on behalf of the landlord."
+   ],
+   "note": "A full-width name after \"Approved by\", in a sentence that goes on."
+  },
+  {
+   "id": "fullwidth-names-payee",
+   "layout": "plain",
+   "form": "after payee",
+   "parts": [
+    "Payee: ",
+    {
+     "e": "PERSON",
+     "t": "\uff28\uff41\uff4e\uff4e\uff41\uff48 \uff2b\uff45\uff4c\uff4c\uff45\uff52"
+    }
+   ],
+   "note": "A full-width name after \"Payee:\"."
+  },
+  {
+   "id": "fullwidth-names-capitals",
+   "layout": "plain",
+   "form": "in capitals",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff2c\uff29\uff23\uff25 \uff2d\uff2f\uff32\uff27\uff21\uff2e"
+    }
+   ],
+   "note": "The full-width name in capitals after \"Signature:\"."
+  },
+  {
+   "id": "fullwidth-names-capitals-ascii-first",
+   "layout": "plain",
+   "form": "in capitals, its ascii writing first",
+   "parts": [
+    "Participant ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "am"
+    },
+    " signed. Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff2c\uff29\uff23\uff25 \uff2d\uff2f\uff32\uff27\uff21\uff2e",
+     "same": "am"
+    }
+   ],
+   "note": "fullwidth-names-signature's text with the full-width writing in capitals."
+  },
+  {
+   "id": "fullwidth-names-first-name-wide",
+   "layout": "plain",
+   "form": "a full-width first name, an ascii surname",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 Morgan"
+    }
+   ],
+   "note": "A full-width first name and an ASCII surname, as an input method switched back halfway writes it."
+  },
+  {
+   "id": "fullwidth-names-organisation",
+   "layout": "plain",
+   "form": "an organisation",
+   "parts": [
+    "Supplier: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "\uff2e\uff4f\uff52\uff54\uff48\uff47\uff41\uff54\uff45 \uff2c\uff4f\uff47\uff49\uff53\uff54\uff49\uff43\uff53 \uff2c\uff54\uff44"
+    }
+   ],
+   "note": "An organisation in full-width letters, its legal form too."
+  },
+  {
+   "id": "fullwidth-names-organisation-ascii-first",
+   "layout": "plain",
+   "form": "an organisation, its ascii writing first",
+   "parts": [
+    "Invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Northgate Logistics Ltd",
+     "same": "nl"
+    },
+    ". Stamp: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "\uff2e\uff4f\uff52\uff54\uff48\uff47\uff41\uff54\uff45 \uff2c\uff4f\uff47\uff49\uff53\uff54\uff49\uff43\uff53 \uff2c\uff54\uff44",
+     "same": "nl"
+    }
+   ],
+   "note": "The organisation in ASCII, then its stamp in full-width letters."
+  },
+  {
+   "id": "fullwidth-names-ideographic-space",
+   "layout": "plain",
+   "form": "words joined by an ideographic space",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45\u3000\uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "The full-width name with an ideographic space (U+3000) between its words, as an East Asian input method types it."
+  },
+  {
+   "id": "fullwidth-names-pipes-cell",
+   "layout": "plain",
+   "form": "in a table cell",
+   "parts": [
+    "| ",
+    {
+     "c": "Role"
+    },
+    " | ",
+    {
+     "c": "Name"
+    },
+    " |\n| --- | --- |\n| ",
+    {
+     "c": "Witness"
+    },
+    " | ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    },
+    " |"
+   ],
+   "note": "A full-width name in a Markdown table's cell."
+  },
+  {
+   "id": "fullwidth-names-tab-cell",
+   "layout": "tab",
+   "form": "in a table cell",
+   "parts": [
+    {
+     "c": "Role"
+    },
+    "\t",
+    {
+     "c": "Name"
+    },
+    "\n",
+    {
+     "c": "Signatory"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    "\n",
+    {
+     "c": "Witness"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    }
+   ],
+   "note": "Two full-width names in a tab table's cells."
+  },
+  {
+   "id": "fullwidth-names-crlf",
+   "layout": "crlf",
+   "form": "after signature, its ascii writing first",
+   "parts": [
+    "Participant ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "am"
+    },
+    " signed.\r\nSignature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e",
+     "same": "am"
+    },
+    "\r\n"
+   ],
+   "note": "fullwidth-names-signature's text over two CRLF lines."
+  },
+  {
+   "id": "fullwidth-names-nbsp",
+   "layout": "nbsp",
+   "form": "after signature",
+   "parts": [
+    "Signature:\u00a0",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45\u00a0\uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "No-break spaces after the label and between the full-width words."
+  },
+  {
+   "id": "fullwidth-names-zero-width",
+   "layout": "zero-width",
+   "form": "after signature",
+   "parts": [
+    "Signature: \u200b",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "A zero-width space before the full-width name."
+  },
+  {
+   "id": "fullwidth-names-direction-mark",
+   "layout": "direction-mark",
+   "form": "after signature",
+   "parts": [
+    "Signature: \u200e",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    "\u200e"
+   ],
+   "note": "Left-to-right marks around the full-width name."
+  },
+  {
+   "id": "fullwidth-names-fullwidth-digits",
+   "layout": "fullwidth-digits",
+   "form": "after signature",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    ", ",
+    {
+     "c": "\uff12\uff10\uff12\uff16-\uff10\uff13-\uff11\uff12"
+    }
+   ],
+   "note": "The full-width name, then the signing date in full-width digits (a date of no birth: a control)."
+  },
+  {
+   "id": "fullwidth-names-start",
+   "layout": "start",
+   "form": "in a sentence",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    " signed the lease on behalf of the tenant."
+   ],
+   "note": "The full-width name first in the text."
+  },
+  {
+   "id": "fullwidth-names-end",
+   "layout": "end",
+   "form": "after countersigned",
+   "parts": [
+    "The lease is countersigned by the guarantor. Countersigned: ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    }
+   ],
+   "note": "The full-width name last in the text."
+  },
+  {
+   "id": "fullwidth-names-page-edge",
+   "layout": "page-edge",
+   "form": "after signature, its ascii writing first",
+   "parts": [
+    "Participant: ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "am"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e",
+     "same": "am"
+    },
+    " initialled every page of the annex."
+   ],
+   "note": "The ASCII writing ends page 1, the full-width writing starts page 2."
+  },
+  {
+   "id": "fullwidth-names-window-edge",
+   "layout": "window-edge",
+   "form": "after signature",
+   "parts": [
+    "Thank you for sending the paperwork so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. We have now been through every page, and most of it is in order. Please read the whole letter before you reply, because some of the questions depend on the answers to earlier ones. If a question does not seem to fit your situation, leave it blank and add a short note instead of guessing.\nA wrong answer takes far longer to put right than a missing one. We know that forms are tedious, and we have tried to keep them as short as the rules allow. Some of the details are needed by the pension scheme and by the insurer, and for no other reason. The details are kept apart from the rest of the file, and only the people who need them can read them.\nThere is no need to send original documents by post; a clear scan or a photograph is enough at this stage. If anything changes later on, for example after a move or a change of name, please tell us as soon as you can. Out of date details are the most common reason for delays, and they are easy to avoid. We will write again once the checks are complete, and you do not need to do anything until then.\nIf you would rather talk it through, reply to this letter and we will find a time that suits you. Our team works through the requests in the order they arrive, so a quick reply helps us a great deal. Where a figure looks unusual, we will ask about it rather than change it ourselves. Every correction you make is recorded, together with the reason you give for it.\nPlease keep a copy of what you send, in case a page goes missing on the way. When you are happy with the details, sign the last page and send it back to us. We are grateful for your patience while the new system settles in. Some of the older records were typed by hand, and a few small mistakes crept in along the way.\nThat is why we are asking everyone to look over their own entries this time. It should take no more than a few minutes, and it saves a great deal of time later.\n\nThe agreement was signed as follows.\nSignature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "A letter before the signature: the first cut of the NER's windows falls on the space inside the full-width name."
+  },
+  {
+   "id": "fullwidth-names-control-signature-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "after signature",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan"
+    }
+   ],
+   "note": "Positive control: the name in ASCII after \"Signature:\"."
+  },
+  {
+   "id": "fullwidth-names-control-name-wide",
+   "layout": "plain",
+   "role": "control",
+   "form": "after name",
+   "parts": [
+    "Name: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "Positive control: the full-width name after \"Name:\"."
+  },
+  {
+   "id": "fullwidth-names-control-name-wide-other",
+   "layout": "plain",
+   "role": "control",
+   "form": "after name",
+   "parts": [
+    "Name: ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    }
+   ],
+   "note": "Positive control: another full-width name after \"Name:\"."
+  },
+  {
+   "id": "fullwidth-names-control-countersigned-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "after countersigned",
+   "parts": [
+    "Countersigned: ",
+    {
+     "e": "PERSON",
+     "t": "Priya Raman"
+    }
+   ],
+   "note": "Positive control: the name in ASCII after \"Countersigned:\"."
+  },
+  {
+   "id": "fullwidth-names-control-witness-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "after witness",
+   "parts": [
+    "Witness: ",
+    {
+     "e": "PERSON",
+     "t": "Samuel Okafor"
+    }
+   ],
+   "note": "Positive control: the name in ASCII after \"Witness:\"."
+  },
+  {
+   "id": "fullwidth-names-control-approved-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "after approved by",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "Rachel Dunn"
+    },
+    " on behalf of the landlord."
+   ],
+   "note": "Positive control: the name in ASCII after \"Approved by\"."
+  },
+  {
+   "id": "fullwidth-names-control-payee-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "after payee",
+   "parts": [
+    "Payee: ",
+    {
+     "e": "PERSON",
+     "t": "Hannah Keller"
+    }
+   ],
+   "note": "Positive control: the name in ASCII after \"Payee:\"."
+  },
+  {
+   "id": "fullwidth-names-control-capitals-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "in capitals",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "ALICE MORGAN"
+    }
+   ],
+   "note": "Positive control: the name in ASCII capitals after \"Signature:\"."
+  },
+  {
+   "id": "fullwidth-names-control-sentence-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "in a sentence",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "Daniel Hughes"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "Positive control: the name in ASCII inside the sentence."
+  },
+  {
+   "id": "fullwidth-names-control-organisation-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "an organisation",
+   "parts": [
+    "Supplier: ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Northgate Logistics Ltd"
+    }
+   ],
+   "note": "Positive control: the organisation in ASCII."
+  },
+  {
+   "id": "fullwidth-names-control-tab-cell-ascii",
+   "layout": "plain",
+   "role": "control",
+   "form": "in a table cell",
+   "parts": [
+    {
+     "c": "Role"
+    },
+    "\t",
+    {
+     "c": "Name"
+    },
+    "\n",
+    {
+     "c": "Signatory"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan"
+    },
+    "\n",
+    {
+     "c": "Witness"
+    },
+    "\t",
+    {
+     "e": "PERSON",
+     "t": "Priya Raman"
+    }
+   ],
+   "note": "Positive control: the two names in ASCII in the tab table's cells."
+  },
+  {
+   "id": "vb-fw-sentence-priya",
+   "layout": "plain",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "The class's sentence (\"signed by ... on behalf of the tenant\") with another full-width name.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb-fw-sentence-rachel",
+   "layout": "plain",
+   "parts": [
+    "The lease was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff32\uff41\uff43\uff48\uff45\uff4c \uff24\uff55\uff4e\uff4e"
+    },
+    " yesterday afternoon."
+   ],
+   "note": "A full-width name after \"signed by\" in another sentence.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb-fw-sentence-start-daniel",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "PERSON",
+     "t": "\uff24\uff41\uff4e\uff49\uff45\uff4c \uff28\uff55\uff47\uff48\uff45\uff53"
+    },
+    " signed the contract on behalf of the tenant."
+   ],
+   "note": "The class's masked name, first in its sentence.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb-fw-sentence-meeting",
+   "layout": "plain",
+   "parts": [
+    "Yesterday I met ",
+    {
+     "e": "PERSON",
+     "t": "\uff33\uff41\uff4d\uff55\uff45\uff4c \uff2f\uff4b\uff41\uff46\uff4f\uff52"
+    },
+    " at the office to discuss the lease."
+   ],
+   "note": "A full-width name as the object of a sentence.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb-fw-before-ascii-alice",
+   "layout": "plain",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e",
+     "same": "am"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "am"
+    },
+    " will follow up."
+   ],
+   "note": "The full-width writing first after \"Signature:\", its ASCII writing after it.",
+   "form": "before its ascii writing"
+  },
+  {
+   "id": "vb-fw-before-ascii-rachel",
+   "layout": "plain",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "\uff32\uff41\uff43\uff48\uff45\uff4c \uff24\uff55\uff4e\uff4e",
+     "same": "rd"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Rachel Dunn",
+     "same": "rd"
+    },
+    " will follow up."
+   ],
+   "note": "The class's masked frame (\"Approved by ... . ... will follow up.\") with another name.",
+   "form": "before its ascii writing"
+  },
+  {
+   "id": "vb-fw-name-rachel",
+   "layout": "plain",
+   "parts": [
+    "Name: ",
+    {
+     "e": "PERSON",
+     "t": "\uff32\uff41\uff43\uff48\uff45\uff4c \uff24\uff55\uff4e\uff4e"
+    }
+   ],
+   "note": "The control's frame (\"Name:\") with another full-width name.",
+   "form": "after name"
+  },
+  {
+   "id": "vb-fw-name-samuel",
+   "layout": "plain",
+   "parts": [
+    "Name: ",
+    {
+     "e": "PERSON",
+     "t": "\uff33\uff41\uff4d\uff55\uff45\uff4c \uff2f\uff4b\uff41\uff46\uff4f\uff52"
+    }
+   ],
+   "note": "The control's frame (\"Name:\") with another full-width name.",
+   "form": "after name"
+  },
+  {
+   "id": "vb-fw-full-name-alice",
+   "layout": "plain",
+   "parts": [
+    "Full name: ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "A full-width name after \"Full name:\".",
+   "form": "after name"
+  },
+  {
+   "id": "vb-fw-dear",
+   "layout": "plain",
+   "parts": [
+    "Dear ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    ",",
+    "\n",
+    "Thank you for your letter of last week."
+   ],
+   "note": "A letter's salutation to a full-width name.",
+   "form": "after dear"
+  },
+  {
+   "id": "vb-fw-ascii-first-wide-surname",
+   "layout": "plain",
+   "parts": [
+    "Signature: ",
+    {
+     "e": "PERSON",
+     "t": "Alice \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    }
+   ],
+   "note": "An ASCII first name and a full-width surname (the class's first-name-wide, the other way round).",
+   "form": "an ascii first name, a full-width surname"
+  },
+  {
+   "id": "vb-fw-title",
+   "layout": "plain",
+   "parts": [
+    "Mr ",
+    {
+     "e": "PERSON",
+     "t": "\uff34\uff48\uff4f\uff4d\uff41\uff53 \uff22\uff59\uff52\uff4e\uff45"
+    },
+    " will attend the hearing."
+   ],
+   "note": "A full-width name after an ASCII title.",
+   "form": "after a title"
+  },
+  {
+   "id": "vb-fw-city-label",
+   "layout": "plain",
+   "parts": [
+    "City: ",
+    {
+     "e": "LOCATION",
+     "t": "\uff2d\uff41\uff4e\uff43\uff48\uff45\uff53\uff54\uff45\uff52"
+    }
+   ],
+   "note": "A full-width place after \"City:\".",
+   "form": "a place"
+  },
+  {
+   "id": "vb-fw-office-in",
+   "layout": "plain",
+   "parts": [
+    "The office is in ",
+    {
+     "e": "LOCATION",
+     "t": "\uff2d\uff41\uff4e\uff43\uff48\uff45\uff53\uff54\uff45\uff52"
+    },
+    ", near the station."
+   ],
+   "note": "A full-width place in a sentence.",
+   "form": "a place"
+  },
+  {
+   "id": "vb-fw-org-no-legal-form",
+   "layout": "plain",
+   "parts": [
+    "Invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "\uff2e\uff4f\uff52\uff54\uff48\uff47\uff41\uff54\uff45 \uff2c\uff4f\uff47\uff49\uff53\uff54\uff49\uff43\uff53"
+    },
+    " for the March delivery."
+   ],
+   "note": "A full-width organisation without its legal form.",
+   "form": "an organisation without its legal form"
+  },
+  {
+   "id": "vb-fw-control-sentence-priya",
+   "layout": "plain",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "Priya Raman"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "Positive control: the sentence in ASCII.",
+   "form": "in a sentence",
+   "role": "control"
+  },
+  {
+   "id": "vb-fw-control-meeting",
+   "layout": "plain",
+   "parts": [
+    "Yesterday I met ",
+    {
+     "e": "PERSON",
+     "t": "Samuel Okafor"
+    },
+    " at the office to discuss the lease."
+   ],
+   "note": "Positive control: the object sentence in ASCII.",
+   "form": "in a sentence",
+   "role": "control"
+  },
+  {
+   "id": "vb-fw-control-dear",
+   "layout": "plain",
+   "parts": [
+    "Dear ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan"
+    },
+    ",",
+    "\n",
+    "Thank you for your letter of last week."
+   ],
+   "note": "Positive control: the salutation in ASCII.",
+   "form": "after dear",
+   "role": "control"
+  },
+  {
+   "id": "vb-fw-control-title",
+   "layout": "plain",
+   "parts": [
+    "Mr ",
+    {
+     "e": "PERSON",
+     "t": "Thomas Byrne"
+    },
+    " will attend the hearing."
+   ],
+   "note": "Positive control: the title and the name in ASCII.",
+   "form": "after a title",
+   "role": "control"
+  },
+  {
+   "id": "vb-fw-control-office-in",
+   "layout": "plain",
+   "parts": [
+    "The office is in ",
+    {
+     "e": "LOCATION",
+     "t": "Manchester"
+    },
+    ", near the station."
+   ],
+   "note": "Positive control: the place in ASCII.",
+   "form": "a place",
+   "role": "control"
+  },
+  {
+   "id": "vb-fw-control-org",
+   "layout": "plain",
+   "parts": [
+    "Invoice from ",
+    {
+     "e": "ORGANIZATION",
+     "t": "Northgate Logistics"
+    },
+    " for the March delivery."
+   ],
+   "note": "Positive control: the organisation in ASCII.",
+   "form": "an organisation without its legal form",
+   "role": "control"
+  },
+  {
+   "id": "vb2-fw-signed-frame-rachel",
+   "layout": "plain",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff32\uff41\uff43\uff48\uff45\uff4c \uff24\uff55\uff4e\uff4e"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "The class's masked sentence (fullwidth-names-in-sentence) byte for byte but its name.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb2-fw-signed-frame-samuel",
+   "layout": "plain",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff33\uff41\uff4d\uff55\uff45\uff4c \uff2f\uff4b\uff41\uff46\uff4f\uff52"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "The class's masked sentence (fullwidth-names-in-sentence) byte for byte but its name.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb2-fw-signed-frame-alice",
+   "layout": "plain",
+   "parts": [
+    "The contract was signed by ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e"
+    },
+    " on behalf of the tenant."
+   ],
+   "note": "The class's masked sentence (fullwidth-names-in-sentence) byte for byte but its name.",
+   "form": "in a sentence"
+  },
+  {
+   "id": "vb2-fw-approved-frame-alice",
+   "layout": "plain",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "\uff21\uff4c\uff49\uff43\uff45 \uff2d\uff4f\uff52\uff47\uff41\uff4e",
+     "same": "x"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Alice Morgan",
+     "same": "x"
+    },
+    " will follow up."
+   ],
+   "note": "The class's masked frame before the ASCII writing (fullwidth-names-before-ascii) byte for byte but its name.",
+   "form": "before its ascii writing"
+  },
+  {
+   "id": "vb2-fw-approved-frame-priya",
+   "layout": "plain",
+   "parts": [
+    "Approved by ",
+    {
+     "e": "PERSON",
+     "t": "\uff30\uff52\uff49\uff59\uff41 \uff32\uff41\uff4d\uff41\uff4e",
+     "same": "x"
+    },
+    ". ",
+    {
+     "e": "PERSON",
+     "t": "Priya Raman",
+     "same": "x"
+    },
+    " will follow up."
+   ],
+   "note": "The class's masked frame before the ASCII writing (fullwidth-names-before-ascii) byte for byte but its name.",
+   "form": "before its ascii writing"
+  }
+ ]
+}

@@ -1,0 +1,2600 @@
+{
+ "format": "gbtag/1",
+ "readme": "docs/architecture/formats/tags.md",
+ "root": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+ "keys": {
+  "labels": {
+   "tag": "gb/1/tag",
+   "lookup": "gb/1/lookup",
+   "idem": "gb/1/idem",
+   "erase": "gb/1/erase",
+   "vocab": "gb/1/vocab",
+   "judge": "gb/1/judge",
+   "archive": "gb/1/archive"
+  },
+  "tag": "6a3ed4768282cb39b5d2b8dcdcf1679c477d1e0d34dcc7a4728cfdaeafdaf95e",
+  "lookup": "b2f1f57675dcf60187e0cee5c48382eb67e3ee5414b9c4f78cf72f3152a3058a",
+  "idem": "af46335a714daf948f36404e43a2819c1e5718b360059b8d031b33560c19a15a",
+  "erase": "a0a53dd949e7816b4dc2d7f5bcb613347e4de80b79aadd30321c49d8e53ae02b",
+  "vocab": "2d14cf29110675a9c92d81ad2622c93f5ceb0af86d19bdf8f096b3723b847c17",
+  "judge": "541d374ff3284cb78a3d5ad9f5d532071032b05c08d2f52dae541714967659cd",
+  "archive": "8fa5c606672b0e96dd23d7c3589d200fa8affc71cf82e124b3914fff987eb061"
+ },
+ "unicode": {
+  "version": "17.0",
+  "ucd": "https://www.unicode.org/Public/17.0.0/ucd/UCD.zip",
+  "ucdSha256": "2066d1909b2ea93916ce092da1c0ee4808ea3ef8407c94b4f14f5b7eb263d28e",
+  "readingCodePoints": 159866,
+  "readingSha256": "679849009110048863309a0c4a3c60b777e25bea37960177af5be0b2f96914c5"
+ },
+ "identities": [
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "alice walker",
+   "message": "373a67627461672f31343a6e616d6531323a616c6963652077616c6b6572",
+   "commitment": "613f8968d4aaf415f4ce6aff9d28e4c8d1e05127620a4e7e0d612b13290ecf94",
+   "id": "613f8968d4aaf415",
+   "tag": "[PERSON_613f8968d4aaf415]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "alice walker",
+   "message": "373a67627461672f31343a6e616d6531323a616c6963652077616c6b6572",
+   "commitment": "613f8968d4aaf415f4ce6aff9d28e4c8d1e05127620a4e7e0d612b13290ecf94",
+   "id": "613f8968d4aaf415",
+   "tag": "[ORGANIZATION_613f8968d4aaf415]"
+  },
+  {
+   "type": "LOCATION",
+   "class": "name",
+   "canonical": "alice walker",
+   "message": "373a67627461672f31343a6e616d6531323a616c6963652077616c6b6572",
+   "commitment": "613f8968d4aaf415f4ce6aff9d28e4c8d1e05127620a4e7e0d612b13290ecf94",
+   "id": "613f8968d4aaf415",
+   "tag": "[LOCATION_613f8968d4aaf415]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "acme inc",
+   "message": "373a67627461672f31343a6e616d65383a61636d6520696e63",
+   "commitment": "d6849df4a7b49562ae870b44618bd633c8104858ff5cdaa267aed41a243dee0d",
+   "id": "d6849df4a7b49562",
+   "tag": "[ORGANIZATION_d6849df4a7b49562]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "acme llc",
+   "message": "373a67627461672f31343a6e616d65383a61636d65206c6c63",
+   "commitment": "d38316e00b59ecc151738cb53e9adca33bda3f0d763ea1e6fae6fda5c2ebab2e",
+   "id": "d38316e00b59ecc1",
+   "tag": "[ORGANIZATION_d38316e00b59ecc1]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "acme",
+   "message": "373a67627461672f31343a6e616d65343a61636d65",
+   "commitment": "e15f22ba35f1f769ecd14b24ef14da4b94430d5677fc205bacac5adc0d3ec49d",
+   "id": "e15f22ba35f1f769",
+   "tag": "[ORGANIZATION_e15f22ba35f1f769]"
+  },
+  {
+   "type": "DOMAIN",
+   "class": "domain",
+   "canonical": "acme",
+   "message": "373a67627461672f31363a646f6d61696e343a61636d65",
+   "commitment": "993ca5a61adda5e4e1b10ee821652d1afeee255ff892b191c3c1c2d10a4722ca",
+   "id": "993ca5a61adda5e4",
+   "tag": "[DOMAIN_993ca5a61adda5e4]"
+  },
+  {
+   "type": "LOCATION",
+   "class": "name",
+   "canonical": "jordan",
+   "message": "373a67627461672f31343a6e616d65363a6a6f7264616e",
+   "commitment": "0f9722d4985010cb912443a2b6d8265587eb4f57bdefe098852face56ba29fb7",
+   "id": "0f9722d4985010cb",
+   "tag": "[LOCATION_0f9722d4985010cb]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "jordan",
+   "message": "373a67627461672f31343a6e616d65363a6a6f7264616e",
+   "commitment": "0f9722d4985010cb912443a2b6d8265587eb4f57bdefe098852face56ba29fb7",
+   "id": "0f9722d4985010cb",
+   "tag": "[PERSON_0f9722d4985010cb]"
+  },
+  {
+   "type": "EMAIL",
+   "class": "email",
+   "canonical": "alice@example.com",
+   "message": "373a67627461672f31353a656d61696c31373a616c696365406578616d706c652e636f6d",
+   "commitment": "9e166e84640a153f7df94ae34b1b6e4be7a47d369c76b504839cb55d6f19745e",
+   "id": "9e166e84640a153f",
+   "tag": "[EMAIL_9e166e84640a153f]"
+  },
+  {
+   "type": "PHONE",
+   "class": "phone",
+   "canonical": "+14155550132",
+   "message": "373a67627461672f31353a70686f6e6531323a2b3134313535353530313332",
+   "commitment": "267293fa04565300c9dea709197d95f1c913e9c91fe582542ef8d71c85f125fb",
+   "id": "267293fa04565300",
+   "tag": "[PHONE_267293fa04565300]"
+  },
+  {
+   "type": "IDENTIFIER",
+   "class": "identifier",
+   "canonical": "GB82WEST12345698765432",
+   "message": "373a67627461672f3131303a6964656e74696669657232323a47423832574553543132333435363938373635343332",
+   "commitment": "c6a048989911aa6d5758c542868d2583fa8323a83a160397fbb52355e9d116b2",
+   "id": "c6a048989911aa6d",
+   "tag": "[IDENTIFIER_c6a048989911aa6d]"
+  },
+  {
+   "type": "DOMAIN",
+   "class": "domain",
+   "canonical": "example.co.uk",
+   "message": "373a67627461672f31363a646f6d61696e31333a6578616d706c652e636f2e756b",
+   "commitment": "6bdf46a3bf25242399921e039d1876f48824cde59dd185f73fe7db50c9d99f72",
+   "id": "6bdf46a3bf252423",
+   "tag": "[DOMAIN_6bdf46a3bf252423]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "x",
+   "message": "373a67627461672f31343a6e616d65313a78",
+   "commitment": "adb77a06e19733a5fa0d5f9607410ca544353ebf805d2cccf6492a116afb97ab",
+   "id": "adb77a06e19733a5",
+   "tag": "[PERSON_adb77a06e19733a5]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "bj\u00f8rn larsen",
+   "message": "373a67627461672f31343a6e616d6531333a626ac3b8726e206c617273656e",
+   "commitment": "f241f7ea7a835deffa5521ec73f80b7dc45e50ba8dd5576a05bacde37a7b2077",
+   "id": "f241f7ea7a835def",
+   "tag": "[PERSON_f241f7ea7a835def]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "\u0438\u0432\u0430\u043d",
+   "message": "373a67627461672f31343a6e616d65383ad0b8d0b2d0b0d0bd",
+   "commitment": "1f14be38cf2e11685a5ebbacb58575a4c0a2c50689377853a1e01800a5541dcd",
+   "id": "1f14be38cf2e1168",
+   "tag": "[PERSON_1f14be38cf2e1168]"
+  },
+  {
+   "type": "LOCATION",
+   "class": "name",
+   "canonical": "stra\u00dfe",
+   "message": "373a67627461672f31343a6e616d65373a73747261c39f65",
+   "commitment": "10d5c62fff1a241333e34ff7cb0d467200e6faea91446ec315559b78ff16eb07",
+   "id": "10d5c62fff1a2413",
+   "tag": "[LOCATION_10d5c62fff1a2413]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "\ud842\udfb7\u7530",
+   "message": "373a67627461672f31343a6e616d65373af0a0aeb7e794b0",
+   "commitment": "bfa5f575fd6892d8d91da934dd1252fcbe5756e42bce4e5603591091ca628ab8",
+   "id": "bfa5f575fd6892d8",
+   "tag": "[PERSON_bfa5f575fd6892d8]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "aster labs",
+   "message": "373a67627461672f31343a6e616d6531303a6173746572206c616273",
+   "commitment": "0cd48be56d619b4b9982994170fa55eb231d98643e37c6b11f78f49971eba94c",
+   "id": "0cd48be56d619b4b",
+   "tag": "[ORGANIZATION_0cd48be56d619b4b]"
+  },
+  {
+   "type": "PERSON",
+   "class": "name",
+   "canonical": "john smith jr",
+   "message": "373a67627461672f31343a6e616d6531333a6a6f686e20736d697468206a72",
+   "commitment": "0424aeba22104b41863def6c566327095f808d6bc88c1c90a273fdaa42edab03",
+   "id": "0424aeba22104b41",
+   "tag": "[PERSON_0424aeba22104b41]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "halden llc",
+   "message": "373a67627461672f31343a6e616d6531303a68616c64656e206c6c63",
+   "commitment": "20871db1ba2429f9c813acf809f60aad3021d1a791cee96acc3654271438880d",
+   "id": "20871db1ba2429f9",
+   "tag": "[ORGANIZATION_20871db1ba2429f9]"
+  },
+  {
+   "type": "ORGANIZATION",
+   "class": "name",
+   "canonical": "halden plc",
+   "message": "373a67627461672f31343a6e616d6531303a68616c64656e20706c63",
+   "commitment": "f8040d2ea2f4ee704963b1dd76b71718639707ed2d53ec65464110c2bd89aeef",
+   "id": "f8040d2ea2f4ee70",
+   "tag": "[ORGANIZATION_f8040d2ea2f4ee70]"
+  }
+ ],
+ "canonicals": [
+  {
+   "surface": "\uff2c\uff55\uff43\uff41",
+   "type": "PERSON",
+   "canonical": "luca",
+   "from": "positive-width"
+  },
+  {
+   "surface": "Luca",
+   "type": "PERSON",
+   "canonical": "luca",
+   "from": "positive-width"
+  },
+  {
+   "surface": "Walker, Alice",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "positive-name-order"
+  },
+  {
+   "surface": "Alice Walker",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "positive-name-order"
+  },
+  {
+   "surface": "Acme Inc",
+   "type": "ORGANIZATION",
+   "canonical": "acme inc",
+   "from": "different-legal-entities"
+  },
+  {
+   "surface": "Acme LLC",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "different-legal-entities"
+  },
+  {
+   "surface": "Jose Silva",
+   "type": "PERSON",
+   "canonical": "jose silva",
+   "from": "different-person-diacritics"
+  },
+  {
+   "surface": "Jos\u00e9 Silva",
+   "type": "PERSON",
+   "canonical": "jose silva",
+   "from": "different-person-diacritics"
+  },
+  {
+   "surface": "Acme Co.",
+   "type": "ORGANIZATION",
+   "canonical": "acme co",
+   "from": "positive-org-abbreviation"
+  },
+  {
+   "surface": "Acme Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme co",
+   "from": "positive-org-abbreviation"
+  },
+  {
+   "surface": "O'Neil",
+   "type": "PERSON",
+   "canonical": "oneil",
+   "from": "same-name-punctuation-split"
+  },
+  {
+   "surface": "ONeil",
+   "type": "PERSON",
+   "canonical": "oneil",
+   "from": "same-name-punctuation-split"
+  },
+  {
+   "surface": "Alice Walker Ltd",
+   "type": "ORGANIZATION",
+   "canonical": "alice walker ltd",
+   "from": "company-person-class-name"
+  },
+  {
+   "surface": "O\u2019Neil",
+   "type": "PERSON",
+   "canonical": "oneil",
+   "from": "typographic-apostrophe"
+  },
+  {
+   "surface": "Dr. Alice Walker",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "title-stripped"
+  },
+  {
+   "surface": "Mrs. Walker",
+   "type": "PERSON",
+   "canonical": "mrs walker",
+   "from": "title-mrs-surname"
+  },
+  {
+   "surface": "Walker",
+   "type": "PERSON",
+   "canonical": "walker",
+   "from": "title-mrs-surname"
+  },
+  {
+   "surface": "Mr. Walker",
+   "type": "PERSON",
+   "canonical": "mr walker",
+   "from": "mr-vs-mrs-same-surname"
+  },
+  {
+   "surface": "Dr. Smith",
+   "type": "PERSON",
+   "canonical": "dr smith",
+   "from": "dr-vs-mr-same-surname"
+  },
+  {
+   "surface": "Mr. Smith",
+   "type": "PERSON",
+   "canonical": "mr smith",
+   "from": "dr-vs-mr-same-surname"
+  },
+  {
+   "surface": "Prof. Walker",
+   "type": "PERSON",
+   "canonical": "prof walker",
+   "from": "prof-vs-bare-surname"
+  },
+  {
+   "surface": "Sir John",
+   "type": "PERSON",
+   "canonical": "sir john",
+   "from": "sir-first-name"
+  },
+  {
+   "surface": "John",
+   "type": "PERSON",
+   "canonical": "john",
+   "from": "sir-first-name"
+  },
+  {
+   "surface": "Mr. John Smith",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "title-before-full-name"
+  },
+  {
+   "surface": "John Smith",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "title-before-full-name"
+  },
+  {
+   "surface": "Mrs. John Smith",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "mrs-husband-name-limit"
+  },
+  {
+   "surface": "John Smith Jr.",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "generational-kept"
+  },
+  {
+   "surface": "Smith, John, Jr.",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "generational-comma-form"
+  },
+  {
+   "surface": "John Smith Jr",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "generational-comma-form"
+  },
+  {
+   "surface": "Paris, France",
+   "type": "LOCATION",
+   "canonical": "paris france",
+   "from": "location-comma-not-inverted"
+  },
+  {
+   "surface": "France Paris",
+   "type": "LOCATION",
+   "canonical": "france paris",
+   "from": "location-comma-not-inverted"
+  },
+  {
+   "surface": "ACME, INC.",
+   "type": "ORGANIZATION",
+   "canonical": "acme inc",
+   "from": "legal-form-spellings"
+  },
+  {
+   "surface": "Acme Incorporated",
+   "type": "ORGANIZATION",
+   "canonical": "acme inc",
+   "from": "legal-form-spellings"
+  },
+  {
+   "surface": "Acme",
+   "type": "ORGANIZATION",
+   "canonical": "acme",
+   "from": "bare-vs-suffixed"
+  },
+  {
+   "surface": "Acme Co. Limited",
+   "type": "ORGANIZATION",
+   "canonical": "acme co ltd",
+   "from": "stacked-legal-forms"
+  },
+  {
+   "surface": "Acme Co Ltd",
+   "type": "ORGANIZATION",
+   "canonical": "acme co ltd",
+   "from": "stacked-legal-forms"
+  },
+  {
+   "surface": "Johnson & Johnson",
+   "type": "ORGANIZATION",
+   "canonical": "johnson and johnson",
+   "from": "ampersand"
+  },
+  {
+   "surface": "Johnson and Johnson",
+   "type": "ORGANIZATION",
+   "canonical": "johnson and johnson",
+   "from": "ampersand"
+  },
+  {
+   "surface": "Mary-Jane Smith",
+   "type": "PERSON",
+   "canonical": "mary jane smith",
+   "from": "hyphen"
+  },
+  {
+   "surface": "Mary Jane Smith",
+   "type": "PERSON",
+   "canonical": "mary jane smith",
+   "from": "hyphen"
+  },
+  {
+   "surface": "Zoe\u0308 Mu\u0308ller",
+   "type": "PERSON",
+   "canonical": "zoe muller",
+   "from": "nfd-vs-nfc"
+  },
+  {
+   "surface": "Zo\u00eb M\u00fcller",
+   "type": "PERSON",
+   "canonical": "zoe muller",
+   "from": "nfd-vs-nfc"
+  },
+  {
+   "surface": "\uff21\uff4c\uff49\uff43\uff45\u3000\uff37\uff41\uff4c\uff4b\uff45\uff52",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "fullwidth-ideographic-space"
+  },
+  {
+   "surface": "Stra\u00dfe",
+   "type": "LOCATION",
+   "canonical": "stra\u00dfe",
+   "from": "sharp-s-limit"
+  },
+  {
+   "surface": "Strasse",
+   "type": "LOCATION",
+   "canonical": "strasse",
+   "from": "sharp-s-limit"
+  },
+  {
+   "surface": "\u0130stanbul",
+   "type": "LOCATION",
+   "canonical": "istanbul",
+   "from": "dotted-capital-i"
+  },
+  {
+   "surface": "Istanbul",
+   "type": "LOCATION",
+   "canonical": "istanbul",
+   "from": "dotted-capital-i"
+  },
+  {
+   "surface": "Nguy\u1ec5n",
+   "type": "PERSON",
+   "canonical": "nguyen",
+   "from": "vietnamese-diacritics"
+  },
+  {
+   "surface": "Nguyen",
+   "type": "PERSON",
+   "canonical": "nguyen",
+   "from": "vietnamese-diacritics"
+  },
+  {
+   "surface": "Walker, Alice",
+   "type": "ORGANIZATION",
+   "canonical": "walker alice",
+   "from": "comma-person-typed-org"
+  },
+  {
+   "surface": "Mr. J. Smith",
+   "type": "PERSON",
+   "canonical": "mr j smith",
+   "from": "g2-initial-mr-vs-mrs"
+  },
+  {
+   "surface": "Mrs. J. Smith",
+   "type": "PERSON",
+   "canonical": "mrs j smith",
+   "from": "g2-initial-mr-vs-mrs"
+  },
+  {
+   "surface": "MR J SMITH",
+   "type": "PERSON",
+   "canonical": "mr j smith",
+   "from": "g2-initial-caps-statement"
+  },
+  {
+   "surface": "MRS J SMITH",
+   "type": "PERSON",
+   "canonical": "mrs j smith",
+   "from": "g2-initial-caps-statement"
+  },
+  {
+   "surface": "Mr. A. Walker",
+   "type": "PERSON",
+   "canonical": "mr a walker",
+   "from": "g2-initial-mr-vs-ms"
+  },
+  {
+   "surface": "Ms. A. Walker",
+   "type": "PERSON",
+   "canonical": "ms a walker",
+   "from": "g2-initial-mr-vs-ms"
+  },
+  {
+   "surface": "Mr J Smith",
+   "type": "PERSON",
+   "canonical": "mr j smith",
+   "from": "g2-initial-no-dot"
+  },
+  {
+   "surface": "Mrs J Smith",
+   "type": "PERSON",
+   "canonical": "mrs j smith",
+   "from": "g2-initial-no-dot"
+  },
+  {
+   "surface": "Mr. De Luca",
+   "type": "PERSON",
+   "canonical": "mr de luca",
+   "from": "g2-particle-de"
+  },
+  {
+   "surface": "Mrs. De Luca",
+   "type": "PERSON",
+   "canonical": "mrs de luca",
+   "from": "g2-particle-de"
+  },
+  {
+   "surface": "Dr. Van Helsing",
+   "type": "PERSON",
+   "canonical": "dr van helsing",
+   "from": "g2-particle-van"
+  },
+  {
+   "surface": "Mrs. Van Helsing",
+   "type": "PERSON",
+   "canonical": "mrs van helsing",
+   "from": "g2-particle-van"
+  },
+  {
+   "surface": "Mr. Mac Donald",
+   "type": "PERSON",
+   "canonical": "mr mac donald",
+   "from": "g2-particle-mac"
+  },
+  {
+   "surface": "Mrs. Mac Donald",
+   "type": "PERSON",
+   "canonical": "mrs mac donald",
+   "from": "g2-particle-mac"
+  },
+  {
+   "surface": "Mr. St. John",
+   "type": "PERSON",
+   "canonical": "mr st john",
+   "from": "g2-particle-st"
+  },
+  {
+   "surface": "Mrs. St. John",
+   "type": "PERSON",
+   "canonical": "mrs st john",
+   "from": "g2-particle-st"
+  },
+  {
+   "surface": "Mr. Walker-Smith",
+   "type": "PERSON",
+   "canonical": "mr walker smith",
+   "from": "g2-control-hyphen-surname"
+  },
+  {
+   "surface": "Mrs. Walker-Smith",
+   "type": "PERSON",
+   "canonical": "mrs walker smith",
+   "from": "g2-control-hyphen-surname"
+  },
+  {
+   "surface": "Dr. O'Neil",
+   "type": "PERSON",
+   "canonical": "dr oneil",
+   "from": "g2-control-apostrophe-surname"
+  },
+  {
+   "surface": "Mrs. O'Neil",
+   "type": "PERSON",
+   "canonical": "mrs oneil",
+   "from": "g2-control-apostrophe-surname"
+  },
+  {
+   "surface": "Mr. James Smith",
+   "type": "PERSON",
+   "canonical": "james smith",
+   "from": "g2-control-full-name"
+  },
+  {
+   "surface": "James Smith",
+   "type": "PERSON",
+   "canonical": "james smith",
+   "from": "g2-control-full-name"
+  },
+  {
+   "surface": "Dr. Mary De Luca",
+   "type": "PERSON",
+   "canonical": "mary de luca",
+   "from": "v3-given-name-before-particle-surname"
+  },
+  {
+   "surface": "Mary De Luca",
+   "type": "PERSON",
+   "canonical": "mary de luca",
+   "from": "v3-given-name-before-particle-surname"
+  },
+  {
+   "surface": "MR JOHN SMITH",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "v3-caps-full-name"
+  },
+  {
+   "surface": "A. Walker",
+   "type": "PERSON",
+   "canonical": "a walker",
+   "from": "v3-title-before-initial-vs-bare"
+  },
+  {
+   "surface": "Mr. Van Morrison",
+   "type": "PERSON",
+   "canonical": "mr van morrison",
+   "from": "v3-given-name-spelled-like-particle"
+  },
+  {
+   "surface": "Van Morrison",
+   "type": "PERSON",
+   "canonical": "van morrison",
+   "from": "v3-given-name-spelled-like-particle"
+  },
+  {
+   "surface": "Mr. J.R Smith",
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "from": "r20-initial-no-final-dot"
+  },
+  {
+   "surface": "Mrs. J.R Smith",
+   "type": "PERSON",
+   "canonical": "mrs j r smith",
+   "from": "r20-initial-no-final-dot"
+  },
+  {
+   "surface": "Mr. A.-B. Smith",
+   "type": "PERSON",
+   "canonical": "mr a b smith",
+   "from": "r20-initial-hyphen"
+  },
+  {
+   "surface": "Mrs. A.-B. Smith",
+   "type": "PERSON",
+   "canonical": "mrs a b smith",
+   "from": "r20-initial-hyphen"
+  },
+  {
+   "surface": "Mr. J.R.R Tolkien",
+   "type": "PERSON",
+   "canonical": "mr j r r tolkien",
+   "from": "r20-initial-three-letters"
+  },
+  {
+   "surface": "Mrs. J.R.R Tolkien",
+   "type": "PERSON",
+   "canonical": "mrs j r r tolkien",
+   "from": "r20-initial-three-letters"
+  },
+  {
+   "surface": "Mr. J.R. Smith",
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "from": "r20-initial-complete-positive"
+  },
+  {
+   "surface": "Mrs. J.R. Smith",
+   "type": "PERSON",
+   "canonical": "mrs j r smith",
+   "from": "r20-initial-complete-positive"
+  },
+  {
+   "surface": "Dr. James Robert Smith",
+   "type": "PERSON",
+   "canonical": "james robert smith",
+   "from": "r20-full-name-positive"
+  },
+  {
+   "surface": "James Robert Smith",
+   "type": "PERSON",
+   "canonical": "james robert smith",
+   "from": "r20-full-name-positive"
+  },
+  {
+   "surface": "Neural Labs L.L.C.",
+   "type": "ORGANIZATION",
+   "canonical": "neural labs llc",
+   "from": "r20-legal-positive"
+  },
+  {
+   "surface": "Neural Labs LLC",
+   "type": "ORGANIZATION",
+   "canonical": "neural labs llc",
+   "from": "r20-legal-positive"
+  },
+  {
+   "surface": "Neural Labs LLP",
+   "type": "ORGANIZATION",
+   "canonical": "neural labs llp",
+   "from": "r20-different-companies-positive"
+  },
+  {
+   "surface": "Neural Labs L.L.C.,",
+   "type": "ORGANIZATION",
+   "canonical": "neural labs llc",
+   "from": "r20-same-company-final-comma"
+  },
+  {
+   "surface": "Dr.Alice Walker",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "r20-same-person-title-no-space"
+  },
+  {
+   "surface": "John Company",
+   "type": "PERSON",
+   "canonical": "john company",
+   "from": "r20-person-legal-word"
+  },
+  {
+   "surface": "John Co",
+   "type": "PERSON",
+   "canonical": "john co",
+   "from": "r20-person-legal-word"
+  },
+  {
+   "surface": "J.R. Smith",
+   "type": "PERSON",
+   "canonical": "j r smith",
+   "from": "r20-title-span-included"
+  },
+  {
+   "surface": "Smith, Alice",
+   "type": "ORGANIZATION",
+   "canonical": "smith alice",
+   "from": "r20-type-dependency"
+  },
+  {
+   "surface": "Alice Smith",
+   "type": "PERSON",
+   "canonical": "alice smith",
+   "from": "r20-type-dependency"
+  },
+  {
+   "surface": "Mr. JR Smith",
+   "type": "PERSON",
+   "canonical": "mr jr smith",
+   "from": "v4-initials-two-capitals"
+  },
+  {
+   "surface": "Mrs. JR Smith",
+   "type": "PERSON",
+   "canonical": "mrs jr smith",
+   "from": "v4-initials-two-capitals"
+  },
+  {
+   "surface": "MR JR SMITH",
+   "type": "PERSON",
+   "canonical": "mr jr smith",
+   "from": "v4-initials-two-capitals-statement"
+  },
+  {
+   "surface": "MRS JR SMITH",
+   "type": "PERSON",
+   "canonical": "mrs jr smith",
+   "from": "v4-initials-two-capitals-statement"
+  },
+  {
+   "surface": "Mr. J-R Smith",
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "from": "v4-initials-hyphen-no-dot"
+  },
+  {
+   "surface": "Mrs. J-R Smith",
+   "type": "PERSON",
+   "canonical": "mrs j r smith",
+   "from": "v4-initials-hyphen-no-dot"
+  },
+  {
+   "surface": "Mr. J. R. Smith",
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "from": "v4-initials-spaced-dots"
+  },
+  {
+   "surface": "Mrs. J. R. Smith",
+   "type": "PERSON",
+   "canonical": "mrs j r smith",
+   "from": "v4-initials-spaced-dots"
+  },
+  {
+   "surface": "Mr. J.R.R. Tolkien",
+   "type": "PERSON",
+   "canonical": "mr j r r tolkien",
+   "from": "v4-initials-three-dotted"
+  },
+  {
+   "surface": "Mrs. J.R.R. Tolkien",
+   "type": "PERSON",
+   "canonical": "mrs j r r tolkien",
+   "from": "v4-initials-three-dotted"
+  },
+  {
+   "surface": "Mr. JRR Tolkien",
+   "type": "PERSON",
+   "canonical": "mr jrr tolkien",
+   "from": "v4-initials-three-capitals"
+  },
+  {
+   "surface": "Mrs. JRR Tolkien",
+   "type": "PERSON",
+   "canonical": "mrs jrr tolkien",
+   "from": "v4-initials-three-capitals"
+  },
+  {
+   "surface": "Mr. Jrr Tolkien",
+   "type": "PERSON",
+   "canonical": "mr jrr tolkien",
+   "from": "v4-initials-three-no-vowel"
+  },
+  {
+   "surface": "Mrs. Jrr Tolkien",
+   "type": "PERSON",
+   "canonical": "mrs jrr tolkien",
+   "from": "v4-initials-three-no-vowel"
+  },
+  {
+   "surface": "Mr. \u00c9. Dupont",
+   "type": "PERSON",
+   "canonical": "mr e dupont",
+   "from": "v4-initial-accented"
+  },
+  {
+   "surface": "Mrs. \u00c9. Dupont",
+   "type": "PERSON",
+   "canonical": "mrs e dupont",
+   "from": "v4-initial-accented"
+  },
+  {
+   "surface": "Mr. AJ Smith",
+   "type": "PERSON",
+   "canonical": "mr aj smith",
+   "from": "v4-initials-two-capitals-vowel"
+  },
+  {
+   "surface": "Mrs. AJ Smith",
+   "type": "PERSON",
+   "canonical": "mrs aj smith",
+   "from": "v4-initials-two-capitals-vowel"
+  },
+  {
+   "surface": "MR AL SMITH",
+   "type": "PERSON",
+   "canonical": "mr al smith",
+   "from": "v4-statement-two-letter-name"
+  },
+  {
+   "surface": "MRS AL SMITH",
+   "type": "PERSON",
+   "canonical": "mrs al smith",
+   "from": "v4-statement-two-letter-name"
+  },
+  {
+   "surface": "Mr. J.-P. Dupont",
+   "type": "PERSON",
+   "canonical": "mr j p dupont",
+   "from": "v4-initials-hyphen-dotted"
+  },
+  {
+   "surface": "Mrs. J.-P. Dupont",
+   "type": "PERSON",
+   "canonical": "mrs j p dupont",
+   "from": "v4-initials-hyphen-dotted"
+  },
+  {
+   "surface": "Mr. Tj Smith",
+   "type": "PERSON",
+   "canonical": "mr tj smith",
+   "from": "v4-initials-two-no-vowel"
+  },
+  {
+   "surface": "Mrs. Tj Smith",
+   "type": "PERSON",
+   "canonical": "mrs tj smith",
+   "from": "v4-initials-two-no-vowel"
+  },
+  {
+   "surface": "Mr.J.R. Smith",
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "from": "v4-initials-title-no-space"
+  },
+  {
+   "surface": "Mrs.J.R. Smith",
+   "type": "PERSON",
+   "canonical": "mrs j r smith",
+   "from": "v4-initials-title-no-space"
+  },
+  {
+   "surface": "Mr. Al Smith",
+   "type": "PERSON",
+   "canonical": "mr al smith",
+   "from": "v4-full-name-al"
+  },
+  {
+   "surface": "Al Smith",
+   "type": "PERSON",
+   "canonical": "al smith",
+   "from": "v4-full-name-al"
+  },
+  {
+   "surface": "Dr. Ed Jones",
+   "type": "PERSON",
+   "canonical": "dr ed jones",
+   "from": "v4-full-name-ed"
+  },
+  {
+   "surface": "Ed Jones",
+   "type": "PERSON",
+   "canonical": "ed jones",
+   "from": "v4-full-name-ed"
+  },
+  {
+   "surface": "Mr. Jean-Pierre Dupont",
+   "type": "PERSON",
+   "canonical": "jean pierre dupont",
+   "from": "v4-full-name-hyphenated"
+  },
+  {
+   "surface": "Jean-Pierre Dupont",
+   "type": "PERSON",
+   "canonical": "jean pierre dupont",
+   "from": "v4-full-name-hyphenated"
+  },
+  {
+   "surface": "Mr. Tom Jones",
+   "type": "PERSON",
+   "canonical": "tom jones",
+   "from": "v4-full-name-tom"
+  },
+  {
+   "surface": "Tom Jones",
+   "type": "PERSON",
+   "canonical": "tom jones",
+   "from": "v4-full-name-tom"
+  },
+  {
+   "surface": "MR TOM JONES",
+   "type": "PERSON",
+   "canonical": "mr tom jones",
+   "from": "v4-statement-three-letter-name"
+  },
+  {
+   "surface": "Acme L.L.C",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "v4-legal-llc-no-final-dot"
+  },
+  {
+   "surface": "Acme, L.L.C.",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "v4-legal-comma-dotted"
+  },
+  {
+   "surface": "Acme P.L.C",
+   "type": "ORGANIZATION",
+   "canonical": "acme plc",
+   "from": "v4-legal-plc-no-final-dot"
+  },
+  {
+   "surface": "Acme PLC",
+   "type": "ORGANIZATION",
+   "canonical": "acme plc",
+   "from": "v4-legal-plc-no-final-dot"
+  },
+  {
+   "surface": "Acme Co",
+   "type": "ORGANIZATION",
+   "canonical": "acme co",
+   "from": "v4-legal-co-company"
+  },
+  {
+   "surface": "Acme LLP",
+   "type": "ORGANIZATION",
+   "canonical": "acme llp",
+   "from": "v4-legal-llc-vs-llp"
+  },
+  {
+   "surface": "John Company",
+   "type": "ORGANIZATION",
+   "canonical": "john co",
+   "from": "v4-legal-word-person-vs-org"
+  },
+  {
+   "surface": "Acme Co",
+   "type": "LOCATION",
+   "canonical": "acme co",
+   "from": "v4-legal-word-location"
+  },
+  {
+   "surface": "Acme Company",
+   "type": "LOCATION",
+   "canonical": "acme company",
+   "from": "v4-legal-word-location"
+  },
+  {
+   "surface": "Prof.Dr.Alice Walker",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "found-two-titles-glued"
+  },
+  {
+   "surface": "Mr.Smith",
+   "type": "PERSON",
+   "canonical": "mr smith",
+   "from": "found-title-glued-one-word"
+  },
+  {
+   "surface": "Mrs.Smith",
+   "type": "PERSON",
+   "canonical": "mrs smith",
+   "from": "found-title-glued-one-word"
+  },
+  {
+   "surface": "Mr. Jean\u2013P Dupont",
+   "type": "PERSON",
+   "canonical": "mr jean p dupont",
+   "from": "found-initial-en-dash"
+  },
+  {
+   "surface": "Mrs. Jean\u2013P Dupont",
+   "type": "PERSON",
+   "canonical": "mrs jean p dupont",
+   "from": "found-initial-en-dash"
+  },
+  {
+   "surface": "Mr. Wm Smith",
+   "type": "PERSON",
+   "canonical": "mr wm smith",
+   "from": "found-abbreviated-given-name"
+  },
+  {
+   "surface": "Mrs. Wm Smith",
+   "type": "PERSON",
+   "canonical": "mrs wm smith",
+   "from": "found-abbreviated-given-name"
+  },
+  {
+   "surface": "Dr. Zo\u00eb M\u00fcller",
+   "type": "PERSON",
+   "canonical": "zoe muller",
+   "from": "found-diacritic-vowel"
+  },
+  {
+   "surface": "Mr. Bj\u00f8rn Larsen",
+   "type": "PERSON",
+   "canonical": "mr bj\u00f8rn larsen",
+   "from": "found-o-stroke-no-vowel"
+  },
+  {
+   "surface": "Bj\u00f8rn Larsen",
+   "type": "PERSON",
+   "canonical": "bj\u00f8rn larsen",
+   "from": "found-o-stroke-no-vowel"
+  },
+  {
+   "surface": "Dr. \u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432",
+   "type": "PERSON",
+   "canonical": "dr \u0438\u0432\u0430\u043d \u043f\u0435\u0442\u0440\u043e\u0432",
+   "from": "found-non-latin-given-name"
+  },
+  {
+   "surface": "\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432",
+   "type": "PERSON",
+   "canonical": "\u0438\u0432\u0430\u043d \u043f\u0435\u0442\u0440\u043e\u0432",
+   "from": "found-non-latin-given-name"
+  },
+  {
+   "surface": "Mr. Al-Hashimi",
+   "type": "PERSON",
+   "canonical": "mr al hashimi",
+   "from": "found-hyphenated-surname-alone"
+  },
+  {
+   "surface": "Mrs. Al-Hashimi",
+   "type": "PERSON",
+   "canonical": "mrs al hashimi",
+   "from": "found-hyphenated-surname-alone"
+  },
+  {
+   "surface": "Acme S.A.",
+   "type": "ORGANIZATION",
+   "canonical": "acme sa",
+   "from": "found-legal-sa-vs-sas"
+  },
+  {
+   "surface": "Acme S.A.S.",
+   "type": "ORGANIZATION",
+   "canonical": "acme sas",
+   "from": "found-legal-sa-vs-sas"
+  },
+  {
+   "surface": "Acme L.P.",
+   "type": "ORGANIZATION",
+   "canonical": "acme lp",
+   "from": "found-legal-lp-vs-llp"
+  },
+  {
+   "surface": "Acme L.L.P",
+   "type": "ORGANIZATION",
+   "canonical": "acme llp",
+   "from": "found-legal-lp-vs-llp"
+  },
+  {
+   "surface": "Acme Corp.",
+   "type": "ORGANIZATION",
+   "canonical": "acme corp",
+   "from": "found-legal-co-vs-corp"
+  },
+  {
+   "surface": "Acme G.m.b.H.",
+   "type": "ORGANIZATION",
+   "canonical": "acme gmbh",
+   "from": "found-legal-dotted-gmbh"
+  },
+  {
+   "surface": "Acme GmbH",
+   "type": "ORGANIZATION",
+   "canonical": "acme gmbh",
+   "from": "found-legal-dotted-gmbh"
+  },
+  {
+   "surface": "Acme L. L. C.",
+   "type": "ORGANIZATION",
+   "canonical": "acme l l c",
+   "from": "found-legal-spaced-dots"
+  },
+  {
+   "surface": "Acme Limited;",
+   "type": "ORGANIZATION",
+   "canonical": "acme ltd",
+   "from": "found-trailing-semicolon"
+  },
+  {
+   "surface": "Acme Ltd",
+   "type": "ORGANIZATION",
+   "canonical": "acme ltd",
+   "from": "found-trailing-semicolon"
+  },
+  {
+   "surface": "Mr. Al Hashimi",
+   "type": "PERSON",
+   "canonical": "mr al hashimi",
+   "from": "found-arabic-article-al"
+  },
+  {
+   "surface": "Mrs. Al Hashimi",
+   "type": "PERSON",
+   "canonical": "mrs al hashimi",
+   "from": "found-arabic-article-al"
+  },
+  {
+   "surface": "Mr. Aj Smith",
+   "type": "PERSON",
+   "canonical": "mr aj smith",
+   "from": "found-title-cased-initials"
+  },
+  {
+   "surface": "Mrs. Aj Smith",
+   "type": "PERSON",
+   "canonical": "mrs aj smith",
+   "from": "found-title-cased-initials"
+  },
+  {
+   "surface": "Mr. Bin Rashid",
+   "type": "PERSON",
+   "canonical": "mr bin rashid",
+   "from": "found-particle-bin"
+  },
+  {
+   "surface": "Mrs. Bin Rashid",
+   "type": "PERSON",
+   "canonical": "mrs bin rashid",
+   "from": "found-particle-bin"
+  },
+  {
+   "surface": "Mr. Ben David",
+   "type": "PERSON",
+   "canonical": "mr ben david",
+   "from": "found-particle-ben"
+  },
+  {
+   "surface": "Mrs. Ben David",
+   "type": "PERSON",
+   "canonical": "mrs ben david",
+   "from": "found-particle-ben"
+  },
+  {
+   "surface": "Dr. Vom Stein",
+   "type": "PERSON",
+   "canonical": "dr vom stein",
+   "from": "found-particle-vom"
+  },
+  {
+   "surface": "Mrs. Vom Stein",
+   "type": "PERSON",
+   "canonical": "mrs vom stein",
+   "from": "found-particle-vom"
+  },
+  {
+   "surface": "Mr. Ben Smith",
+   "type": "PERSON",
+   "canonical": "mr ben smith",
+   "from": "found-given-name-ben-split"
+  },
+  {
+   "surface": "Ben Smith",
+   "type": "PERSON",
+   "canonical": "ben smith",
+   "from": "found-given-name-ben-split"
+  },
+  {
+   "surface": "Dr. Smith Jr.",
+   "type": "PERSON",
+   "canonical": "dr smith jr",
+   "from": "found-generational-not-the-other-word"
+  },
+  {
+   "surface": "Mr. Smith Jr.",
+   "type": "PERSON",
+   "canonical": "mr smith jr",
+   "from": "found-generational-not-the-other-word"
+  },
+  {
+   "surface": "Dr. Smith, Jr.",
+   "type": "PERSON",
+   "canonical": "dr smith jr",
+   "from": "found-generational-comma-not-the-other-word"
+  },
+  {
+   "surface": "Mr. Smith, Jr.",
+   "type": "PERSON",
+   "canonical": "mr smith jr",
+   "from": "found-generational-comma-not-the-other-word"
+  },
+  {
+   "surface": "Dr. John Smith Jr.",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "found-generational-control"
+  },
+  {
+   "surface": "John Smith's",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "found-possessive-person"
+  },
+  {
+   "surface": "John Smiths",
+   "type": "PERSON",
+   "canonical": "john smiths",
+   "from": "found-possessive-person"
+  },
+  {
+   "surface": "John Smith\u2019s",
+   "type": "PERSON",
+   "canonical": "john smith",
+   "from": "found-possessive-person-typographic"
+  },
+  {
+   "surface": "Walker, Alice,",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "found-trailing-comma-before-inversion"
+  },
+  {
+   "surface": "Acme L.L.C.)",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "found-trailing-closing-paren"
+  },
+  {
+   "surface": "\u201cDr. Alice Walker",
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "from": "found-leading-opening-quote"
+  },
+  {
+   "surface": "Smith, John Jr.",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "7.3"
+  },
+  {
+   "surface": "Smith, John Paul Jr.",
+   "type": "PERSON",
+   "canonical": "john paul smith jr",
+   "from": "7.3"
+  },
+  {
+   "surface": "Walker, Alice III",
+   "type": "PERSON",
+   "canonical": "alice walker iii",
+   "from": "7.3"
+  },
+  {
+   "surface": "Smith, John Jr",
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "from": "7.3"
+  },
+  {
+   "surface": "Smith, Jr.",
+   "type": "PERSON",
+   "canonical": "smith jr",
+   "from": "7.3 control: a suffix alone is no given name"
+  },
+  {
+   "surface": "Smith, John Paul George Jr.",
+   "type": "PERSON",
+   "canonical": "smith john paul george jr",
+   "from": "7.3 control: four words, nothing turned"
+  },
+  {
+   "surface": "Halden Limited Liability Company",
+   "type": "ORGANIZATION",
+   "canonical": "halden llc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Halden LLC",
+   "type": "ORGANIZATION",
+   "canonical": "halden llc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Halden Public Limited Company",
+   "type": "ORGANIZATION",
+   "canonical": "halden plc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Halden PLC",
+   "type": "ORGANIZATION",
+   "canonical": "halden plc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Limited Liability Partnership",
+   "type": "ORGANIZATION",
+   "canonical": "acme llp",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Limited Partnership",
+   "type": "ORGANIZATION",
+   "canonical": "acme lp",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Limited Liability Limited Partnership",
+   "type": "ORGANIZATION",
+   "canonical": "acme lllp",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Professional Limited Liability Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme pllc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Community Interest Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme cic",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Unlimited Liability Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme ulc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Unlimited Liability Corporation",
+   "type": "ORGANIZATION",
+   "canonical": "acme ulc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Designated Activity Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme dac",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Company Limited by Guarantee",
+   "type": "ORGANIZATION",
+   "canonical": "acme clg",
+   "from": "7.4"
+  },
+  {
+   "surface": "ACME LIMITED LIABILITY COMPANY",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Limited  Liability\nCompany",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Limited Liability Company, Inc.",
+   "type": "ORGANIZATION",
+   "canonical": "acme llc inc",
+   "from": "7.4"
+  },
+  {
+   "surface": "Acme Company",
+   "type": "ORGANIZATION",
+   "canonical": "acme co",
+   "from": "7.4 control: a word alone stays a word"
+  },
+  {
+   "surface": "Acme Liability",
+   "type": "ORGANIZATION",
+   "canonical": "acme liability",
+   "from": "7.4 control: a generic word is never stripped"
+  },
+  {
+   "surface": "Acme Private Limited",
+   "type": "ORGANIZATION",
+   "canonical": "acme private ltd",
+   "from": "7.4 control: one name of two codes, left out"
+  },
+  {
+   "surface": "Halden Limited Liability Company",
+   "type": "PERSON",
+   "canonical": "halden limited liability company",
+   "from": "7.4 control: rule 8 is an organization's"
+  },
+  {
+   "surface": "Halden LLC.",
+   "type": "ORGANIZATION",
+   "canonical": "halden llc",
+   "from": "7.5"
+  },
+  {
+   "surface": "\ud833\udcd6ster Labs",
+   "type": "ORGANIZATION",
+   "canonical": "aster labs",
+   "from": "unicode"
+  },
+  {
+   "surface": "Aster Labs",
+   "type": "ORGANIZATION",
+   "canonical": "aster labs",
+   "from": "unicode"
+  },
+  {
+   "surface": "\uff21ster Labs",
+   "type": "ORGANIZATION",
+   "canonical": "aster labs",
+   "from": "unicode"
+  },
+  {
+   "surface": "\ua7f1mith",
+   "type": "PERSON",
+   "canonical": "smith",
+   "from": "unicode"
+  },
+  {
+   "surface": "\u209dilson Labs",
+   "type": "ORGANIZATION",
+   "canonical": "ilson labs",
+   "from": "unicode"
+  },
+  {
+   "surface": "Jo\ue000hn Smith",
+   "type": "PERSON",
+   "canonical": "jo hn smith",
+   "from": "unicode"
+  },
+  {
+   "surface": "Mr. J\u0301-Paul Smith",
+   "type": "PERSON",
+   "canonical": "mr j paul smith",
+   "from": "rule-5-marks-aside"
+  },
+  {
+   "surface": "Mr. J-Paul Smith",
+   "type": "PERSON",
+   "canonical": "mr j paul smith",
+   "from": "rule-5-marks-aside"
+  },
+  {
+   "surface": "Mrs. Q\u0303-Anne Smith",
+   "type": "PERSON",
+   "canonical": "mrs q anne smith",
+   "from": "rule-5-marks-aside"
+  }
+ ],
+ "extensions": [
+  {
+   "text": "John Smith\nSr. Vice President",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\nSr. Vice President",
+   "span": [
+    0,
+    14
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1: the model's span"
+  },
+  {
+   "text": "John Smith\nJr.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\nJr.",
+   "span": [
+    0,
+    14
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith, Jr.\nHe paid.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    15
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith Jr.\nHe paid.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\r\nJr.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    15
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\r\nSr. Vice President",
+   "span": [
+    0,
+    15
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "Robert Brown\nSr. Engineer",
+   "span": [
+    0,
+    16
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    12
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "Robert Brown\nSr.",
+   "span": [
+    0,
+    12
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    16
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\nIII",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\nJr",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    13
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith\nII. Background",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith,\nJr.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    15
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "Regards,\nJohn Smith\nJr.\nAcme Holdings PLC",
+   "span": [
+    9,
+    19
+   ],
+   "type": "PERSON",
+   "extended": [
+    9,
+    23
+   ],
+   "from": "7.1"
+  },
+  {
+   "text": "John Smith, Sr. Vice President, approved it.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1: on the name's line, as before"
+  },
+  {
+   "text": "John Smith, Jr. He paid.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1: on the name's line, as before"
+  },
+  {
+   "text": "John Smith Jr. He paid.",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1: on the name's line, as before"
+  },
+  {
+   "text": "Dr. Roger Foster, Jr. can help.",
+   "span": [
+    4,
+    16
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    21
+   ],
+   "from": "7.1: on the name's line, as before"
+  },
+  {
+   "text": "We paid Halden Limited Liability Company today.",
+   "span": [
+    8,
+    14
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    8,
+    40
+   ],
+   "from": "7.4"
+  },
+  {
+   "text": "We paid Halden Public Limited Company today.",
+   "span": [
+    8,
+    14
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    8,
+    37
+   ],
+   "from": "7.4"
+  },
+  {
+   "text": "Acme Limited  Liability\nCompany signed.",
+   "span": [
+    0,
+    4
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    0,
+    31
+   ],
+   "from": "7.4"
+  },
+  {
+   "text": "Acme Company Limited by Guarantee signed.",
+   "span": [
+    0,
+    4
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    0,
+    33
+   ],
+   "from": "7.4"
+  },
+  {
+   "text": "Acme Limited liability matters.",
+   "span": [
+    0,
+    4
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    0,
+    12
+   ],
+   "from": "7.4 control: no form after \"Limited\""
+  },
+  {
+   "text": "We paid Halden LLC. Then we left.",
+   "span": [
+    8,
+    14
+   ],
+   "type": "ORGANIZATION",
+   "extended": [
+    8,
+    19
+   ],
+   "from": "7.5"
+  },
+  {
+   "text": "John Smith Jr\u209d",
+   "span": [
+    0,
+    10
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    13
+   ],
+   "from": "unicode"
+  },
+  {
+   "text": "John Smith\nJr.",
+   "span": [
+    0,
+    13
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    14
+   ],
+   "from": "7.1: the model's span, its line read at its end"
+  },
+  {
+   "text": "John Smith\nJr. VP",
+   "span": [
+    0,
+    13
+   ],
+   "type": "PERSON",
+   "extended": [
+    0,
+    10
+   ],
+   "from": "7.1: the model's span, its line read at its end"
+  }
+ ],
+ "mentionLookup": [
+  {
+   "type": "PERSON",
+   "canonical": "alice walker",
+   "id": "613f8968d4aaf415",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|alice",
+     "key": "ml1_de3d4fac42f651589f1f1406754e58f8b31cc80c7d5c4e3fb6278d0679dd15fe"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|walker",
+     "key": "ml1_cddbffbee8b01883ddcb7858b3eeb557b349c944bef7b36ac248ddaf637253aa"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "mrs walker",
+   "id": "a9740421423effc3",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|walker",
+     "key": "ml1_ebee5f91b5be9761309c2eef80b737130d3155a5412a6f3f7069441ff4be947c"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|walker",
+     "key": "ml1_cddbffbee8b01883ddcb7858b3eeb557b349c944bef7b36ac248ddaf637253aa"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "john smith jr",
+   "id": "0424aeba22104b41",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|john",
+     "key": "ml1_5e25f1c48f2f6d04a0c40d70062ec6f8d3fb4dd677413c647232c3f12d753f98"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|smith",
+     "key": "ml1_d47b46010cba98c8028a8b7357d0fe13a0c76fa59a09e8ae814ab62ff129a169"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "madonna",
+   "id": "c7a30e57e3d2ea07",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|madonna",
+     "key": "ml1_c41abf0ad2d7ea35253e5cd9e7484f891fe530f5e175f638c5821cd9455b6769"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|madonna",
+     "key": "ml1_3f9fd22f2064aeef5ea3fae38f929c5e3d136cb0dac98404139a7f7174c5c9f8"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "al smith",
+   "id": "a8249f6250775fa6",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "NONE|first|a8249f6250775fa6",
+     "key": "ml1_471e0b222c06b581ab3746e90439a222ed7aa0ccd60785702c8d9733805d8f88"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|smith",
+     "key": "ml1_d47b46010cba98c8028a8b7357d0fe13a0c76fa59a09e8ae814ab62ff129a169"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "mr j r smith",
+   "id": "2330ed26c437b5ad",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "NONE|first|2330ed26c437b5ad",
+     "key": "ml1_dfd1c13a077dec7d5a17358dac8de65e5b7c6bb0836303316196dc77e8541cb9"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|smith",
+     "key": "ml1_d47b46010cba98c8028a8b7357d0fe13a0c76fa59a09e8ae814ab62ff129a169"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "dr smith jr",
+   "id": "de603986b6c3f152",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|smith",
+     "key": "ml1_ec31f017db342fd65aad45dd4a5d1fca37415af02e46480b606272c67c2f8081"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|smith",
+     "key": "ml1_d47b46010cba98c8028a8b7357d0fe13a0c76fa59a09e8ae814ab62ff129a169"
+    }
+   ]
+  },
+  {
+   "type": "PERSON",
+   "canonical": "mrs",
+   "id": "0076f9059dd443af",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "NONE|first|0076f9059dd443af",
+     "key": "ml1_fe61d4249643d0993fd50f7ff0fd29f012de65c5b26656313de5ebaf44bbd237"
+    },
+    {
+     "component": "surname",
+     "message": "NONE|surname|0076f9059dd443af",
+     "key": "ml1_82d92df2b81b75b99a155e2efc0e2540153fa17154de15d598ce49bfb2137122"
+    }
+   ]
+  },
+  {
+   "type": "ORGANIZATION",
+   "canonical": "acme inc",
+   "id": "d6849df4a7b49562",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|acme",
+     "key": "ml1_cc762475766669b3659d8efc9309a89271f8872d5a5bf8adbd0d3571c978e416"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|inc",
+     "key": "ml1_8bd19b2d93a8d38a94c373d4f500c6c0077f3421a86ae10bd4fd13c3f96c764d"
+    }
+   ]
+  },
+  {
+   "type": "LOCATION",
+   "canonical": "jordan",
+   "id": "0f9722d4985010cb",
+   "pairs": [
+    {
+     "component": "first",
+     "message": "PERSON|first|jordan",
+     "key": "ml1_10fcd2bd34a1fb1c6bb2a9fc17f9c701b376c8f1885a0b5852551596f8e6535c"
+    },
+    {
+     "component": "surname",
+     "message": "PERSON|surname|jordan",
+     "key": "ml1_7308871b29c518c1a23a184602f813bf343b11aae2c428d7379ed5ae0210a711"
+    }
+   ]
+  },
+  {
+   "type": "EMAIL",
+   "canonical": "alice walker",
+   "id": "04eaf4f3bddfe7db",
+   "pairs": []
+  }
+ ],
+ "erasureKeys": [
+  {
+   "canonical": "alice walker",
+   "message": "333a656b31373a67627461672f31343a6e616d6531323a616c6963652077616c6b6572",
+   "key": "ek1_d6a2addbcabf593daecc968c75e30aff7c445d22ed264767edcff4eb7f9ea6c3"
+  },
+  {
+   "canonical": "acme corp",
+   "message": "333a656b31373a67627461672f31343a6e616d65393a61636d6520636f7270",
+   "key": "ek1_e2805a7c4f27c2598b970202973eb3f1e66b99fc24a015b5e9bf42774a5630c3"
+  },
+  {
+   "canonical": "odalys quenfeld",
+   "message": "333a656b31373a67627461672f31343a6e616d6531353a6f64616c7973207175656e66656c64",
+   "key": "ek1_5109430547255ebf3d4c3c229fce2aafe6c76a29068ce160dca48e489cd59a09"
+  },
+  {
+   "canonical": "quenfeld",
+   "message": "333a656b31373a67627461672f31343a6e616d65383a7175656e66656c64",
+   "key": "ek1_4cf132ad61c4f00d9d5aa1ef5863491c0d73751e32d4acc1240ffb369218ab7e"
+  },
+  {
+   "canonical": "dr al velt jr",
+   "message": "333a656b31373a67627461672f31343a6e616d6531333a647220616c2076656c74206a72",
+   "key": "ek1_8302d355e84bcb878d1d164fbed915e81bfa247b6083cc0d1307e3461c76a5fb"
+  },
+  {
+   "canonical": "jurgen ostrander",
+   "message": "333a656b31373a67627461672f31343a6e616d6531363a6a757267656e206f737472616e646572",
+   "key": "ek1_c0159f3b5bf6b186d3eda43c411dbc8dbc076307054a5281e33d72f47e094559"
+  },
+  {
+   "canonical": "\u674e \u534e",
+   "message": "333a656b31373a67627461672f31343a6e616d65373ae69d8e20e58d8e",
+   "key": "ek1_364c485aabd82fcbe03968e26ce8e63c3df65c0d1ccd78f32540f44cb8368fbf"
+  },
+  {
+   "canonical": "zoe",
+   "message": "333a656b31373a67627461672f31343a6e616d65333a7a6f65",
+   "key": "ek1_6ff197cd724285f73056b30633bf199a1bc747c3cfc993f79b0460ce84286591"
+  },
+  {
+   "canonical": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "message": "333a656b31373a67627461672f31343a6e616d653330303a616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+   "key": "ek1_af9fc421c5bb360da0885470943d981317c3fc2382faaa6f335d85e32a6f506e"
+  }
+ ],
+ "pieceKeys": [
+  {
+   "piece": "alice",
+   "message": "333a656331373a67627461672f31353a616c696365",
+   "key": "ec1_32959ad20c2c4cd91ffb2d9e04f9d8fdc640a6e1b9f52992954bd1fa5fa282bf"
+  },
+  {
+   "piece": "walker",
+   "message": "333a656331373a67627461672f31363a77616c6b6572",
+   "key": "ec1_e9508bb11e40599f7d4d6683178787242b479a1c7c6c99091afe43a24bdcfc97"
+  },
+  {
+   "piece": "quenfeld",
+   "message": "333a656331373a67627461672f31383a7175656e66656c64",
+   "key": "ec1_7209a059b1272426fc1dfef9bd38468eb8397d22ae4cf3bc65f5056783740413"
+  },
+  {
+   "piece": "van",
+   "message": "333a656331373a67627461672f31333a76616e",
+   "key": "ec1_9a971982f88544abf25cdee492c4c6a2ff7c43d9b764d2d90f80959d7bc57927"
+  },
+  {
+   "piece": "ltd",
+   "message": "333a656331373a67627461672f31333a6c7464",
+   "key": "ec1_07e88d3c959da5f00c2dd0836ba0b955b003790b1bcbbe15456e5f0020c88a90"
+  },
+  {
+   "piece": "\u00f8rsk",
+   "message": "333a656331373a67627461672f31353ac3b872736b",
+   "key": "ec1_bfeb3ab54fcac7025c215ce437cd48a02ec34fc8b7edbd83767473eb1afcc318"
+  },
+  {
+   "piece": "\u534e\u534e\u534e",
+   "message": "333a656331373a67627461672f31393ae58d8ee58d8ee58d8e",
+   "key": "ec1_4bb48dee49c20a02865940ec3c52b6381b1bba969e7fa15acdc6fe0333f0969c"
+  },
+  {
+   "piece": "ovarra",
+   "message": "333a656331373a67627461672f31363a6f7661727261",
+   "key": "ec1_7be3cbdfc8a9a29a6e96f19a4a3cf22862b54edf28a645bea6b4843011fe0ca0"
+  }
+ ],
+ "paddingKeys": [
+  {
+   "canonical": "alice walker",
+   "id": "613f8968d4aaf415",
+   "place": 0,
+   "message": "333a656331373a67627461672f31303a31363a36313366383936386434616166343135333a303030",
+   "key": "ec1_ab45bb8f1fa40246daceba2d69c5352fb5c5f6d4cafe51f8013f2ffb3dc951f0"
+  },
+  {
+   "canonical": "alice walker",
+   "id": "613f8968d4aaf415",
+   "place": 1,
+   "message": "333a656331373a67627461672f31303a31363a36313366383936386434616166343135333a303031",
+   "key": "ec1_cf8673916ef1ef150d6bf4a2c44e39bd28fb56a47a24ba3a8e335192e3e8b052"
+  },
+  {
+   "canonical": "z\u00e9",
+   "id": "2c31ee6f0fb2c1c9",
+   "place": 255,
+   "message": "333a656331373a67627461672f31303a31363a32633331656536663066623263316339333a323535",
+   "key": "ec1_0a546691a31e6e27965b796bafa846b69f302e6c55811f6f313fdecb2de66402"
+  }
+ ],
+ "tags": [
+  {
+   "text": "[PERSON_613f8968d4aaf415]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "PERSON",
+    "id": "613f8968d4aaf415"
+   }
+  },
+  {
+   "text": "[ORGANIZATION_d6849df4a7b49562]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "ORGANIZATION",
+    "id": "d6849df4a7b49562"
+   }
+  },
+  {
+   "text": "[LOCATION_0f9722d4985010cb]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "LOCATION",
+    "id": "0f9722d4985010cb"
+   }
+  },
+  {
+   "text": "[EMAIL_9e166e84640a153f]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "EMAIL",
+    "id": "9e166e84640a153f"
+   }
+  },
+  {
+   "text": "[PHONE_267293fa04565300]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "PHONE",
+    "id": "267293fa04565300"
+   }
+  },
+  {
+   "text": "[IDENTIFIER_c6a048989911aa6d]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "IDENTIFIER",
+    "id": "c6a048989911aa6d"
+   }
+  },
+  {
+   "text": "[DOMAIN_6bdf46a3bf252423]",
+   "parsed": {
+    "kind": "tier12",
+    "type": "DOMAIN",
+    "id": "6bdf46a3bf252423"
+   }
+  },
+  {
+   "text": "[AMOUNT_051bdf696870ec9e_1]",
+   "parsed": {
+    "kind": "tier3",
+    "type": "AMOUNT",
+    "namespace": "051bdf696870ec9e",
+    "counter": 1
+   }
+  },
+  {
+   "text": "[ADDRESS_051bdf696870ec9e_12]",
+   "parsed": {
+    "kind": "tier3",
+    "type": "ADDRESS",
+    "namespace": "051bdf696870ec9e",
+    "counter": 12
+   }
+  },
+  {
+   "text": "[DOB_051bdf696870ec9e_999999]",
+   "parsed": {
+    "kind": "tier3",
+    "type": "DOB",
+    "namespace": "051bdf696870ec9e",
+    "counter": 999999
+   }
+  },
+  {
+   "text": "[CARD_*1234]",
+   "parsed": {
+    "kind": "card",
+    "last4": "1234"
+   }
+  },
+  {
+   "text": "[PERSON_PENDING_1]",
+   "parsed": {
+    "kind": "pending",
+    "counter": 1
+   }
+  },
+  {
+   "text": "[PERSON_PENDING_999999]",
+   "parsed": {
+    "kind": "pending",
+    "counter": 999999
+   }
+  }
+ ],
+ "notTags": [
+  "[ADDRESS_1:comment]",
+  "[AMOUNT_1]",
+  "[AMOUNT_abcdef_1]",
+  "[PERSON_613f8968d4aaf415:note]",
+  "[person_c3178abc5bb4c827]",
+  "[PERSON_C3178ABC5BB4C827]",
+  "[AMOUNT_051bdf696870ec9e_0]",
+  "[AMOUNT_051bdf696870ec9e_01]",
+  "[AMOUNT_051bdf696870ec9e_1000000]",
+  "[CARD_*123]",
+  "[PERSON_PENDING_0]",
+  "[PERSON_PENDING_1234567]",
+  "[DOB_051bdf696870ec9e]",
+  "[STRUCTURAL_c3178abc5bb4c827]"
+ ],
+ "scans": [
+  {
+   "text": "Paid [PERSON_613f8968d4aaf415] [AMOUNT_051bdf696870ec9e_2] by [CARD_*0042].",
+   "parsed": [
+    {
+     "kind": "tier12",
+     "type": "PERSON",
+     "id": "613f8968d4aaf415",
+     "start": 5,
+     "end": 30
+    },
+    {
+     "kind": "tier3",
+     "type": "AMOUNT",
+     "namespace": "051bdf696870ec9e",
+     "counter": 2,
+     "start": 31,
+     "end": 58
+    },
+    {
+     "kind": "card",
+     "last4": "0042",
+     "start": 62,
+     "end": 74
+    }
+   ]
+  }
+ ],
+ "escapes": [
+  {
+   "clear": "The template says [ADDRESS_1]; send to 742 Evergreen Terrace.",
+   "escaped": "The template says \u27e6ADDRESS_1]; send to 742 Evergreen Terrace."
+  },
+  {
+   "clear": "The template says [AMOUNT_1]; the invoice was $1,250.75.",
+   "escaped": "The template says \u27e6AMOUNT_1]; the invoice was $1,250.75."
+  },
+  {
+   "clear": "The schema uses [EMAIL_deadbeefdeadbeef].",
+   "escaped": "The schema uses \u27e6EMAIL_deadbeefdeadbeef]."
+  },
+  {
+   "clear": "The schema uses [AMOUNT_abcdef_1].",
+   "escaped": "The schema uses \u27e6AMOUNT_abcdef_1]."
+  },
+  {
+   "clear": "[PERSON_PENDING_0]",
+   "escaped": "\u27e6PERSON_PENDING_0]"
+  },
+  {
+   "clear": "The template says [ADDRESS_1:comment]; send to 742 Evergreen Terrace.",
+   "escaped": "The template says \u27e6ADDRESS_1:comment]; send to 742 Evergreen Terrace."
+  },
+  {
+   "clear": "A literal of our own grammar: [PERSON_c3178abc5bb4c827] and [AMOUNT_051bdf696870ec9e_1].",
+   "escaped": "A literal of our own grammar: \u27e6PERSON_c3178abc5bb4c827] and \u27e6AMOUNT_051bdf696870ec9e_1]."
+  },
+  {
+   "clear": "The escape character itself: \u27e6 and \u27e6\u27e6 and \u27e6A_1].",
+   "escaped": "The escape character itself: \u27e6\u27e6 and \u27e6\u27e6\u27e6\u27e6 and \u27e6\u27e6A_1]."
+  },
+  {
+   "clear": "Before a tag shape: \u27e6[PERSON_0123456789abcdef]",
+   "escaped": "Before a tag shape: \u27e6\u27e6\u27e6PERSON_0123456789abcdef]"
+  },
+  {
+   "clear": "Doubled brackets: [[PERSON_0123456789abcdef]] and [[]]",
+   "escaped": "Doubled brackets: [\u27e6PERSON_0123456789abcdef]] and [[]]"
+  },
+  {
+   "clear": "Unterminated: [PERSON_0123456789abcdef and [ORGANIZATION_",
+   "escaped": "Unterminated: \u27e6PERSON_0123456789abcdef and \u27e6ORGANIZATION_"
+  },
+  {
+   "clear": "Lowercase and fullwidth: [person_0123456789abcdef] \uff3bPERSON_0123456789abcdef\uff3d",
+   "escaped": "Lowercase and fullwidth: \u27e6person_0123456789abcdef] \u27e6!PERSON_0123456789abcdef\uff3d"
+  },
+  {
+   "clear": "Adjacent: [A_1][B_2][CARD_*1234]",
+   "escaped": "Adjacent: \u27e6A_1]\u27e6B_2]\u27e6CARD_*1234]"
+  },
+  {
+   "clear": "Not tag shaped: [1] [Smith 2020] [sic] [Click here](https://example.com) [A] [AB]",
+   "escaped": "Not tag shaped: [1] [Smith 2020] [sic] [Click here](https://example.com) [A] [AB]"
+  },
+  {
+   "clear": "",
+   "escaped": ""
+  },
+  {
+   "clear": "\u27e6\u27e6\u27e6",
+   "escaped": "\u27e6\u27e6\u27e6\u27e6\u27e6\u27e6"
+  },
+  {
+   "clear": "[\u200bPERSON_c3178abc5bb4c827] and [\u0301PERSON_c3178abc5bb4c827]",
+   "escaped": "\u27e6\u200bPERSON_c3178abc5bb4c827] and \u27e6\u0301PERSON_c3178abc5bb4c827]"
+  },
+  {
+   "clear": "see [the_docs](https://example.com) and row[col_name]",
+   "escaped": "see \u27e6the_docs](https://example.com) and row\u27e6col_name]"
+  },
+  {
+   "clear": "[\uff30ERSON_x] [\u0131d_1] [1_2] [_x]",
+   "escaped": "\u27e6\uff30ERSON_x] \u27e6\u0131d_1] [1_2] [_x]"
+  },
+  {
+   "clear": "[PERSON_1] \uff3bPERSON_1] \u3014PERSON_1]",
+   "escaped": "\u27e6PERSON_1] \u27e6!PERSON_1] \u27e6^PERSON_1]"
+  },
+  {
+   "clear": "Forms: \ufe47AMOUNT_1] \ufe5dDOB_1] \ufe39ADDRESS_1] and \uff3bperson_c3178abc5bb4c827\uff3d",
+   "escaped": "Forms: \u27e6~AMOUNT_1] \u27e6=DOB_1] \u27e6?ADDRESS_1] and \u27e6!person_c3178abc5bb4c827\uff3d"
+  },
+  {
+   "clear": "No form after them: \uff3b1] \u3014note\u3015 \ufe47 \ufe5dx \ufe39",
+   "escaped": "No form after them: \uff3b1] \u3014note\u3015 \ufe47 \ufe5dx \ufe39"
+  },
+  {
+   "clear": "The escape and a digit the user wrote: \u27e61PERSON_1] and \u27e62 and \u27e6\u27e63",
+   "escaped": "The escape and a digit the user wrote: \u27e6\u27e61PERSON_1] and \u27e6\u27e62 and \u27e6\u27e6\u27e6\u27e63"
+  },
+  {
+   "clear": "The escape and a code the user wrote: \u27e6!PERSON_1] and \u27e6^ and \u27e6\u27e6~ and \uff3b\u27e6=",
+   "escaped": "The escape and a code the user wrote: \u27e6\u27e6!PERSON_1] and \u27e6\u27e6^ and \u27e6\u27e6\u27e6\u27e6~ and \uff3b\u27e6\u27e6="
+  },
+  {
+   "clear": "[\ud833\udcd6MOUNT_1] [\ua7f1ORT_1] [\u209dPERSON_1] [\ue000PERSON_1] [\u2065PERSON_1]",
+   "escaped": "\u27e6\ud833\udcd6MOUNT_1] \u27e6\ua7f1ORT_1] [\u209dPERSON_1] [\ue000PERSON_1] \u27e6\u2065PERSON_1]"
+  }
+ ],
+ "decodes": [
+  {
+   "masked": "The template says \u27e6ADDRESS_1]; send to [ADDRESS_051bdf696870ec9e_1].",
+   "values": {
+    "[ADDRESS_051bdf696870ec9e_1]": "742 Evergreen Terrace"
+   },
+   "decoded": "The template says [ADDRESS_1]; send to 742 Evergreen Terrace."
+  },
+  {
+   "masked": "The template says \u27e6AMOUNT_1]; the invoice was [AMOUNT_051bdf696870ec9e_1].",
+   "values": {
+    "[AMOUNT_051bdf696870ec9e_1]": "$1,250.75"
+   },
+   "decoded": "The template says [AMOUNT_1]; the invoice was $1,250.75."
+  },
+  {
+   "masked": "The schema uses \u27e6EMAIL_deadbeefdeadbeef].",
+   "values": {},
+   "decoded": "The schema uses [EMAIL_deadbeefdeadbeef]."
+  },
+  {
+   "masked": "The schema uses \u27e6AMOUNT_abcdef_1].",
+   "values": {},
+   "decoded": "The schema uses [AMOUNT_abcdef_1]."
+  },
+  {
+   "masked": "\u27e6PERSON_PENDING_0]",
+   "values": {},
+   "decoded": "[PERSON_PENDING_0]"
+  },
+  {
+   "masked": "The template says \u27e6ADDRESS_1:comment]; send to [ADDRESS_051bdf696870ec9e_1].",
+   "values": {
+    "[ADDRESS_051bdf696870ec9e_1]": "742 Evergreen Terrace"
+   },
+   "decoded": "The template says [ADDRESS_1:comment]; send to 742 Evergreen Terrace."
+  },
+  {
+   "masked": "A literal of our own grammar: \u27e6PERSON_c3178abc5bb4c827] and \u27e6AMOUNT_051bdf696870ec9e_1].",
+   "values": {},
+   "decoded": "A literal of our own grammar: [PERSON_c3178abc5bb4c827] and [AMOUNT_051bdf696870ec9e_1]."
+  },
+  {
+   "masked": "[PERSON_613f8968d4aaf415] wrote \u27e6\u27e6[PERSON_613f8968d4aaf415] and \u27e6PERSON_x].",
+   "values": {
+    "[PERSON_613f8968d4aaf415]": "Alice Walker"
+   },
+   "decoded": "Alice Walker wrote \u27e6Alice Walker and [PERSON_x]."
+  },
+  {
+   "masked": "Unknown [PERSON_613f8968d4aaf415] stays.",
+   "values": {},
+   "decoded": "Unknown [PERSON_613f8968d4aaf415] stays."
+  },
+  {
+   "masked": "\u27e6!PERSON_x] paid [PERSON_613f8968d4aaf415]; \u27e6^AMOUNT_1] and \u27e6\u27e6!.",
+   "values": {
+    "[PERSON_613f8968d4aaf415]": "Alice Walker"
+   },
+   "decoded": "\uff3bPERSON_x] paid Alice Walker; \u3014AMOUNT_1] and \u27e6!."
+  },
+  {
+   "masked": "Written back before a tag: \uff3b[PERSON_613f8968d4aaf415]\uff3d and \u27e6?DOB_051bdf696870ec9e_1] and \u27e61.",
+   "values": {
+    "[PERSON_613f8968d4aaf415]": "Alice Walker"
+   },
+   "decoded": "Written back before a tag: \uff3bAlice Walker\uff3d and \ufe39DOB_051bdf696870ec9e_1] and [1."
+  }
+ ],
+ "namespaces": [
+  {
+   "random": "0000000000000000",
+   "namespace": "0000000000000000"
+  },
+  {
+   "random": "051bdf696870ec9e",
+   "namespace": "051bdf696870ec9e"
+  },
+  {
+   "random": "ffffffffffffffff",
+   "namespace": "ffffffffffffffff"
+  }
+ ],
+ "vocabularyEntries": [
+  {
+   "phrase": "brellow tanning",
+   "message": "333a766531373a67627461672f3131353a6272656c6c6f772074616e6e696e67",
+   "entry": "2j-G2SW7__oGR_OwYg-ZE"
+  },
+  {
+   "phrase": "varrin",
+   "message": "333a766531373a67627461672f31363a76617272696e",
+   "entry": "1pxNwyqP68cTNbk-3iX7A"
+  },
+  {
+   "phrase": "j.p. varrin",
+   "message": "333a766531373a67627461672f3131313a6a2e702e2076617272696e",
+   "entry": "3ZYgWKBh7YRIaEBix2XQG"
+  },
+  {
+   "phrase": "o'delve",
+   "message": "333a766531373a67627461672f31373a6f2764656c7665",
+   "entry": "24MvUYAQ3Nc3EVoS3FQ99"
+  },
+  {
+   "phrase": "2022 to 2025",
+   "message": "333a766531373a67627461672f3131323a3230323220746f2032303235",
+   "entry": "3xivhoevy7j548P6mA52K"
+  }
+ ]
+}

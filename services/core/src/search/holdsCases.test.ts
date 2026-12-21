@@ -1,0 +1,2401 @@
+// What holds, case by case: each case of testing/holdsCases.json -- documents and memories, the records a records stage writes of them, a
+// reader, a day, and what the reader must see, set by the case and not by the rule that reads them -- as a world of its own written as the
+// stages leave it, read through the records tool at the case's day. A case's names are words; an entity's field holds a tag of its name, an
+// amount the tag of its write. A writer who speaks as an agent writes as an app, with its key; any writer closing is a grant that names
+// them. Needs a server.
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
+import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
+import { failureCode } from '../repositories/postgresError.ts';
+import { erasePersonRows, NOTHING_FOUND } from '../repositories/storeErasure.ts';
+import type { StoreRead } from '../repositories/storeReads.ts';
+import { createScratchDatabase, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
+import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
+import { recordTypes } from '../schema/index.ts';
+import { recordSearch, records, unitHistory, type HistoryReply, type RecordSearchReply, type RecordsReply, type UnitRow } from './tools.ts';
+import { modelRowOf, promptRowOf, rowOf } from './rows.ts';
+import { contextText, directPrompt } from '../answer/prompts.ts';
+import { lexicalText } from './lexical.ts';
+import { allowedFound, searchPassages, searchPassagesAnswering } from '../repositories/passageSearch.ts';
+import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
+import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
+import { FRONT_READ_US, FRONT_STATEMENT_US, FRONT_UNIT_US, readAnswerMaterial, readUnitPage, WALK_US_MOST } from '../repositories/storeReads.ts';
+import { byCodePoint } from '../ingest/document/derived.ts';
+import { sentBy } from '../repositories/testing/vectorPlans.ts';
+import { shownAgain } from '../repositories/testing/shownAgain.ts';
+import { memoriesRead } from '../repositories/testing/memoriesRead.ts';
+import { keptRowOf } from '../repositories/conversationTurns.ts';
+import { sessionProof } from '../repositories/testing/classesWorld.ts';
+import { searchWorld } from '../repositories/testing/searchWorld.ts';
+import { besideDocuments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
+import { stillRead } from '../http/clearRendering.ts';
+
+type Kind = 'states' | 'changes' | 'ends' | 'corrects' | 'proposes';
+type Memory = {
+    readonly id: string; readonly writer: string; readonly said: boolean; readonly stated: string; readonly statedAttested: boolean; readonly ticket: number;
+    readonly covers?: readonly [string, string]; readonly readers?: readonly string[]; readonly text?: string; readonly version?: number;
+    readonly mandate?: boolean; readonly provenance?: string;
+    /** The words of its second passage, the body a record placed there rests on: its first's where none. */
+    readonly body?: string;
+    readonly replaces?: { readonly memory: string; readonly because: 'changed' | 'wrong'; readonly version?: number };
+};
+type Rec = {
+    readonly id: string; readonly memory: string; readonly type: string; readonly key: Readonly<Record<string, string | readonly string[] | null>>;
+    readonly values: Readonly<Record<string, string>>; readonly kind?: Kind; readonly ended?: readonly string[];
+    readonly period?: readonly [string | null, string | null]; readonly at?: string; readonly relative?: { readonly days: number; readonly length: number };
+    readonly wrong?: Readonly<Record<string, string | null>>; readonly place?: string;
+};
+type UnitExpect = {
+    readonly front?: Readonly<Record<string, readonly string[]>>; readonly ended?: readonly string[]; readonly corrected?: readonly string[];
+    readonly proposed?: readonly string[]; readonly planned?: readonly string[]; readonly challenged?: readonly string[]; readonly unplaced?: readonly string[];
+    readonly earlier?: readonly string[]; readonly notCompared?: boolean; readonly nextChange?: string | null; readonly sources?: number;
+    /** The fields whose end stands beside the front undecided, its day a bound. */
+    readonly endUndecided?: readonly string[];
+    /** The values in front whose day shown is a bound, a receipt's. */
+    readonly boundDays?: readonly string[];
+    /** How many statements each list named holds, beyond the newest three it names. */
+    readonly counted?: Readonly<Record<string, number>>;
+    /** Each front value's records: those it names, the newest three, and how many there are where they are more. */
+    readonly saidBy?: Readonly<Record<string, readonly [readonly string[], number | undefined]>>;
+};
+type EntryExpect = { readonly status: string; readonly min: number; readonly max: number; readonly challenged?: boolean };
+type HoldsCase = {
+    readonly name: string; readonly memories: readonly Memory[]; readonly records: readonly Rec[]; readonly reader: string; readonly day: string;
+    readonly window?: readonly [string, string]; readonly authority?: 'own' | 'any';
+    readonly expect: {
+        readonly units?: Readonly<Record<string, UnitExpect>>; readonly entries?: Readonly<Record<string, EntryExpect>>; readonly standalone?: readonly string[];
+        readonly heldIn?: readonly string[]; readonly eventIn?: readonly string[]; readonly since?: Readonly<Record<string, string>>;
+        readonly attestedUntil?: Readonly<Record<string, string>>; readonly startOf?: Readonly<Record<string, string | null>>;
+        readonly search?: SearchExpect;
+        /** What stands beside each memory's row of the search, sorted: why, the memory of its document, the value; and the writers' a search reads. */
+        readonly beside?: Readonly<Record<string, ReadonlyArray<readonly [why: string, memory: string, value: string | null]>>>;
+        readonly besideWriters?: readonly string[];
+        /** A read filtered on what holds, `where` of the records tool, and the units it hands back with their fronts. */
+        readonly handed?: {
+            readonly type: string; readonly where: Readonly<Record<string, unknown>>; readonly units: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+            /** How many units the read counts, where its filter bounds them; null where it counts none. */
+            readonly total?: number | null;
+            /** Of a read over a window, what each unit handed held in it as its row says: by field, each value, the first and last day of a stretch. */
+            readonly window?: Readonly<Record<string, Readonly<Record<string, ReadonlyArray<readonly [value: string, from: string, to: string]>>>>>;
+        };
+        /** How many units the reader reads, of every type the case writes. */
+        readonly count?: number;
+    };
+    /** A closing grant naming every agent of the case: of each type it writes, or of the types named, or of its Space (SPACE_SCOPE). */
+    readonly granted?: boolean | readonly string[];
+    /** The agents the closing grant names, where not every agent of the case. */
+    readonly grantees?: readonly string[];
+    /** The organizations' names each class of the case's one generation holds, the first its root: read at that generation. */
+    readonly classes?: ReadonlyArray<readonly string[]>;
+};
+
+const md5 = (text: string) => createHash('md5').update(text).digest('hex');
+const tagOf = (type: string, name: string) => `[${type}_${md5(`${type}/${name}`).slice(0, 16)}]`;
+/** An identity's tag wherever it stands in a text, as the schema's checks find one. */
+const TAGS = new RegExp(IDENTITY_TAG_ANYWHERE, 'g');
+/** A name a list's element writes in braces: the case writes its organization's tag in its place, as a masking leaves it. */
+const NAMED = /\{([^{}]+)\}/g;
+/** A grant's scope that is the case's Space, not a type. */
+const SPACE_SCOPE = 'the Space';
+const CASES: readonly HoldsCase[] = [...JSON.parse(readFileSync(new URL('./testing/holdsCases.json', import.meta.url), 'utf8')) as HoldsCase[], ...handoffCases(),
+    ...lessonCases()];
+
+/**
+ * The handoff: one agent opens a survey's items, another closes one. Of a type that keeps a common order, the close holds and a read of what
+ * is open never hands the item back; of one that keeps none, the close stands beside the item, challenged, and the item is handed back with
+ * both values, each with its writer and day -- unless a closing grant names both agents, or the closer administers the project.
+ */
+function handoffCases(): HoldsCase[] {
+    const said = (id: string, writer: string, stated: string, ticket: number, more: Partial<Memory> = {}): Memory =>
+        ({ id, writer, said: true, stated, statedAttested: true, ticket, ...more });
+    const item = (id: string, memory: string, type: string, berth: string, status: string, kind?: Kind): Rec =>
+        ({ id, memory, type, key: { berth }, values: { status }, ...(kind === undefined ? {} : { kind }) });
+    const world = (type: string) => ({
+        memories: [said('a1', 'ns-tallow/agent', '2040-03-01', 1), said('b1', 'ns-quill/agent', '2040-03-05', 2)],
+        records: [item('one', 'a1', type, 'berth 1', 'open'), item('two', 'a1', type, 'berth 2', 'open'), item('three', 'a1', type, 'berth 3', 'open'),
+            item('two-closed', 'b1', type, 'berth 2', 'closed', 'changes')],
+    });
+    const open = (berths: readonly string[], type: string, both: boolean) => Object.fromEntries(berths.map((b) => [`${type}:${b}`,
+        { status: both && b === 'berth 2' ? ['closed', 'open'] : ['open'] }]));
+    return [
+        { name: 'handoff: a common order closes another agent\'s item', reader: 'r', day: '2040-03-10', ...world('survey_item'),
+            expect: { handed: { type: 'survey_item', where: { field: { status: 'open' } }, units: open(['berth 1', 'berth 3'], 'survey_item', false) } } },
+        { name: 'handoff: with no common order another agent\'s close is a challenge, the item handed back with both values', reader: 'r', day: '2040-03-10',
+            ...world('survey_note'),
+            expect: { handed: { type: 'survey_note', where: { field: { status: 'open' } }, units: open(['berth 1', 'berth 2', 'berth 3'], 'survey_note', true) },
+                units: { 'survey_note:berth 2': { front: { status: ['closed', 'open'] }, challenged: ['two'] } } } },
+        { name: 'handoff: a closing grant naming both agents closes as a common order does', reader: 'r', day: '2040-03-10', granted: true, ...world('survey_note'),
+            expect: { handed: { type: 'survey_note', where: { field: { status: 'open' } }, units: open(['berth 1', 'berth 3'], 'survey_note', false) } } },
+        { name: 'handoff: a closing grant of the Space the statements stand in closes as one of their type does', reader: 'r', day: '2040-03-10',
+            granted: [SPACE_SCOPE], ...world('survey_note'),
+            expect: { handed: { type: 'survey_note', where: { field: { status: 'open' } }, units: open(['berth 1', 'berth 3'], 'survey_note', false) } } },
+        { name: 'handoff: a closing grant of another type gives no mandate: the close is a challenge, the item handed back with both values',
+            reader: 'r', day: '2040-03-10', granted: ['survey_item'], ...world('survey_note'),
+            expect: { handed: { type: 'survey_note', where: { field: { status: 'open' } }, units: open(['berth 1', 'berth 2', 'berth 3'], 'survey_note', true) },
+                units: { 'survey_note:berth 2': { front: { status: ['closed', 'open'] }, challenged: ['two'] } } } },
+        { name: 'handoff: an administrator\'s close holds; an undated close stands beside the item', reader: 'r', day: '2040-03-10',
+            memories: [said('a1', 'ns-tallow/agent', '2040-03-01', 1), said('p1', 'ns-harbour/person', '2040-03-04', 2, { mandate: true }),
+                { id: 'n1', writer: 'ns-quill/agent', said: false, stated: '2040-03-06', statedAttested: false, ticket: 3 }],
+            records: [item('one', 'a1', 'survey_note', 'berth 1', 'open'), item('two', 'a1', 'survey_note', 'berth 2', 'open'),
+                item('one-closed', 'p1', 'survey_note', 'berth 1', 'closed', 'changes'), item('two-closed', 'n1', 'survey_note', 'berth 2', 'closed', 'changes')],
+            expect: { handed: { type: 'survey_note', where: { field: { status: 'open' } }, units: { 'survey_note:berth 2': { status: ['closed', 'open'] } } },
+                units: { 'survey_note:berth 1': { front: { status: ['closed'] } }, 'survey_note:berth 2': { front: { status: ['closed', 'open'] } } } } },
+    ];
+}
+/**
+ * What testing/holdsCases.json leaves out, through the same read: a class's names one unit; `contains` and a field's value tested on the
+ * front; a reader who may not read a statement learning nothing of it; and the rule read alike in Italian, Greek and Japanese, written with
+ * no space.
+ */
+function lessonCases(): HoldsCase[] {
+    const said = (id: string, stated: string, ticket: number, more: Partial<Memory> = {}): Memory =>
+        ({ id, writer: 'ns-harbour/person', said: true, stated, statedAttested: true, ticket, ...more });
+    /** A document its writer issued on an attested day: its source is itself, so that no later word of one memory closes another's. */
+    const issued = (id: string, stated: string, ticket: number): Memory => ({ id, writer: 'ns-harbour/person', said: false, stated, statedAttested: true, ticket });
+    const fact = (id: string, memory: string, organization: string, attribute: string, value: string, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'organization_fact', key: { organization, attribute }, values: { value }, ...more });
+    const headcounts = { memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+        records: [fact('ltd', 'm1', 'Arrowmill Ltd', 'headcount', '40'), fact('limited', 'm2', 'Arrowmill Limited', 'headcount', '45', { kind: 'changes' })] };
+    const addresses = { memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+        records: [fact('harbour', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('quay', 'm2', 'Arrowmill', 'address', '3 Quay Street', { kind: 'changes' }),
+            fact('bell', 'm1', 'Bellcrest', 'address', 'Harbour Road 7')] };
+    const fronts = { 'organization_fact:Arrowmill/address': { front: { value: ['3 Quay Street'] } },
+        'organization_fact:Bellcrest/address': { front: { value: ['Harbour Road 7'] } } };
+    const agent = (id: string, writer: string, stated: string, ticket: number): Memory => ({ id, writer, said: true, stated, statedAttested: true, ticket });
+    const berth = (id: string, memory: string, name: string, status: string, kind?: Kind): Rec =>
+        ({ id, memory, type: 'survey_item', key: { berth: name }, values: { status }, ...(kind === undefined ? {} : { kind }) });
+    const calibration = (id: string, memory: string, kind?: Kind): Rec => ({ id, memory, type: 'event',
+        key: { name: 'calibration', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {}, ...(kind === undefined ? {} : { kind }) });
+    const note = (id: string, memory: string, name: string): Rec => ({ ...berth(id, memory, name, 'open'), type: 'survey_note' });
+    const twin = (record: Rec): Rec => ({ ...record, type: 'survey_note' });
+    const replacing = (id: string, writer: string, ticket: number, memory: string, more: Partial<Memory> = {}): Memory =>
+        ({ ...agent(id, writer, '2040-03-05', ticket), replaces: { memory, because: 'changed' }, ...more });
+    const PLAN: Memory = { id: 'm-plan', writer: 'ns-harbour/person', said: false, stated: '2040-01-10', statedAttested: true, ticket: 1 };
+    const JULY = 'event:calibration/2040-07-01/west room/crew';
+    /** A notice whose day nothing attests: known only by its receipt. */
+    const DOC_NOTICE: Memory = { id: 'm-notice', writer: 'ns-harbour/person', said: false, stated: '2040-03-05', statedAttested: false, ticket: 2 };
+    const scripts = { memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), agent('b1', 'ns-quill/agent', '2040-03-05', 2)],
+        records: [berth('uno', 'a1', 'banchina uno', 'aperta'), berth('due', 'a1', 'banchina due', 'aperta'), berth('due-chiusa', 'b1', 'banchina due', 'chiusa', 'changes'),
+            berth('ena', 'a1', 'προβλήτα ένα', 'ανοιχτό'), berth('dyo', 'a1', 'προβλήτα δύο', 'ανοιχτό'), berth('dyo-kleisto', 'b1', 'προβλήτα δύο', 'κλειστό', 'changes'),
+            berth('ichi', 'a1', '第一バース', '未完了'), berth('ni', 'a1', '第二バース', '未完了'), berth('ni-kanryo', 'b1', '第二バース', '完了', 'changes')] };
+    /** A ferry's service by its one writer's attested starts: running from January, suspended from April. */
+    const ferry = { memories: [said('k1', '2040-01-01', 1), said('k2', '2040-04-01', 2)],
+        records: [fact('running', 'k1', 'Kestrelford', 'ferry', 'running', { at: '2040-01-01' }),
+            fact('suspended', 'k2', 'Kestrelford', 'ferry', 'suspended', { kind: 'changes', at: '2040-04-01' })] };
+    const FEBRUARY = ['2040-02-01', '2040-02-29'];
+    const surveyed = (id: string, memory: string, name: string, values: Readonly<Record<string, string>>, kind?: Kind): Rec =>
+        ({ id, memory, type: 'survey_item', key: { berth: name }, values, ...(kind === undefined ? {} : { kind }) });
+    const lease = (id: string, memory: string, parties: readonly string[], more: Partial<Rec> = {}, object = 'berth lease'): Rec =>
+        ({ id, memory, type: 'agreement', key: { parties, object, date: '2040-05-01' }, values: {}, ...more });
+    const sailing = (id: string, memory: string, legs: readonly string[], more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'sailing', key: { legs, day: '2040-07-01' }, values: {}, ...more });
+    const twoDays = [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)];
+    const LEGS = ['pier "4" → pier 9', 'pier #4 → slip 2', '第一桟橋から第二桟橋へ', 'من الرصيف ١ إلى الرصيف ٢'];
+    /** A ferry's service from one organization to another, in Japanese written with no space: two identities in one field's words. */
+    const route = (from: string, to: string) => `${tagOf('ORGANIZATION', from)}から${tagOf('ORGANIZATION', to)}への便`;
+    return [
+        { name: 'lesson: an at value kept as words, no day named, holds from no day: its statement a claim on its document\'s day, beside a start', reader: 'r',
+            day: '2040-06-01', memories: [{ id: 'w1', writer: 'ns-harbour/person', said: false, stated: '2040-03-01', statedAttested: true, ticket: 1 },
+                { id: 'w2', writer: 'ns-harbour/person', said: false, stated: '2040-03-10', statedAttested: true, ticket: 2 }],
+            records: [{ id: 'as-of-day', memory: 'w1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'office' }, values: { value: 'room 4' },
+                at: '2040-03-01' },
+                { id: 'as-of-words', memory: 'w2', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'office' }, values: { value: 'room 9' },
+                    at: 'the end of the season' }],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9', 'room 4'] } } } } },
+        { name: 'lesson: two names one class holds are one unit, its front formed across both names\' records', reader: 'r', day: '2040-03-10', ...headcounts,
+            classes: [['Arrowmill Ltd', 'Arrowmill Limited']],
+            expect: { count: 1, units: { 'organization_fact:Arrowmill Ltd/headcount': { front: { value: ['45'] }, earlier: ['ltd'], sources: 1 } } } },
+        { name: 'lesson: two keys whose identities swap places are two units: the roots fill the words in their places', reader: 'r', day: '2040-03-10',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('arrow', 'm1', 'Arrowmill', tagOf('ORGANIZATION', 'Bellcrest'), 'supplier'),
+                fact('bell', 'm2', 'Bellcrest', tagOf('ORGANIZATION', 'Arrowmill'), 'customer', { kind: 'changes' })],
+            expect: { count: 2, units: { 'organization_fact:Arrowmill/Bellcrest': { front: { value: ['supplier'] } },
+                'organization_fact:Bellcrest/Arrowmill': { front: { value: ['customer'] } } } } },
+        { name: 'lesson: each list behind counts its statements and names the newest three, as a value said by more than three does', reader: 'r',
+            day: '2040-03-20',
+            memories: [1, 2, 3, 4, 5].map((d) => said(`m${d}`, `2040-03-0${d}`, d)),
+            records: [fact('c1', 'm1', 'Arrowmill', 'headcount', '10'), ...[2, 3, 4, 5].map((d) => fact(`c${d}`, `m${d}`, 'Arrowmill', 'headcount', String(8 + d),
+                { kind: 'changes' })), ...[1, 2, 3, 4].map((d) => fact(`b${d}`, `m${d}`, 'Bellcrest', 'headcount', '7'))],
+            expect: { units: { 'organization_fact:Arrowmill/headcount': { front: { value: ['13'] }, earlier: ['c2', 'c3', 'c4'], counted: { earlier: 4 } },
+                'organization_fact:Bellcrest/headcount': { front: { value: ['7'] }, saidBy: { 7: [['b4', 'b3', 'b2'], 4] } } } } },
+        { name: 'lesson: a statement whose own period is open below holds from no start, and the later starts still order the field', reader: 'r',
+            day: '2024-06-01', memories: [said('m1', '2021-01-01', 1, { writer: 'ns-alder/person' }), said('m2', '2023-01-01', 2, { writer: 'ns-birch/person', mandate: true }),
+                said('m3', '2022-01-10', 3, { writer: 'ns-cedar/person' })],
+            records: [{ id: 'x', memory: 'm1', type: 'rate', key: { item: 'berth fee' }, values: { value: '10' }, period: ['2021-01-01', null] },
+                { id: 'y', memory: 'm2', type: 'rate', key: { item: 'berth fee' }, values: { value: '12' }, period: ['2023-01-01', null] },
+                { id: 'w', memory: 'm3', type: 'rate', key: { item: 'berth fee' }, values: { value: '11' }, period: [null, '2022-06-30'], kind: 'changes' }],
+            expect: { units: { 'rate:berth fee': { front: { value: ['12'] } } } } },
+        { name: 'lesson: with no class published the two names are two units, each its own front', reader: 'r', day: '2040-03-10', ...headcounts,
+            expect: { count: 2, units: { 'organization_fact:Arrowmill Ltd/headcount': { front: { value: ['40'] }, earlier: [] },
+                'organization_fact:Arrowmill Limited/headcount': { front: { value: ['45'] }, earlier: [] } } } },
+        { name: 'lesson: "contains" tests the front by a part of a value, case aside: a unit an earlier statement chose is not handed', reader: 'r',
+            day: '2040-03-10', ...addresses,
+            expect: { units: fronts, handed: { type: 'organization_fact', where: { contains: { value: 'HARBOUR' } },
+                units: { 'organization_fact:Bellcrest/address': { value: ['Harbour Road 7'] } } } } },
+        { name: 'lesson: a field\'s value tests the front, case aside: the unit whose front holds it is handed', reader: 'r', day: '2040-03-10', ...addresses,
+            expect: { units: fronts, handed: { type: 'organization_fact', where: { field: { value: '3 QUAY STREET' } },
+                units: { 'organization_fact:Arrowmill/address': { value: ['3 Quay Street'] } } } } },
+        { name: 'lesson: a read bounded by a key field hands the units whose front holds a value asked, not those its key chose, and counts none: a count would form every front', reader: 'r',
+            day: '2040-03-10', ...addresses,
+            expect: { units: fronts, handed: { type: 'organization_fact', where: { contains: { attribute: 'address' }, field: { value: '3 QUAY STREET' } },
+                units: { 'organization_fact:Arrowmill/address': { value: ['3 Quay Street'] } }, total: null } } },
+        { name: 'lesson: a bounded read hands no unit a statement of which chose it where its front holds the value no more, and counts none', reader: 'r',
+            day: '2040-03-10', ...addresses,
+            expect: { units: fronts, handed: { type: 'organization_fact', where: { contains: { attribute: 'address' }, field: { value: '12 harbour road' } },
+                units: {}, total: null } } },
+        { name: 'lesson: a planned change its memory\'s replacement withdrew before its day proves nothing: what held before still holds', reader: 'r',
+            day: '2040-03-20', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-02', 2), said('m3', '2040-03-05', 3, { replaces: { memory: 'm2', because: 'changed' } })],
+            records: [fact('a', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('b', 'm2', 'Arrowmill', 'address', '3 Quay Street', { at: '2040-03-10' }),
+                fact('other', 'm3', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['12 Harbour Road'] }, planned: [] },
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] } } } } },
+        { name: 'lesson: a period a document covers, once passed, proves its value held after one attested before it', reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-01-01', 1), { id: 'm2', writer: 'ns-harbour/person', said: false, stated: '2040-03-05', statedAttested: false, ticket: 2,
+                covers: ['2040-02-01', '2040-03-01'] }],
+            records: [fact('north', 'm1', 'Arrowmill', 'workshop', 'north'), fact('east', 'm2', 'Arrowmill', 'workshop', 'east')],
+            expect: { units: { 'organization_fact:Arrowmill/workshop': { front: { value: ['east'] }, earlier: ['north'] } } } },
+        { name: 'lesson: a memory replacing another as wrong puts its own statement of the unit in the place of the one it replaced', reader: 'r',
+            day: '2040-03-20', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('a', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('b', 'm2', 'Arrowmill', 'address', '3 Quay Street')],
+            expect: { since: { 'organization_fact:Arrowmill/address': '2040-03-01' },
+                units: { 'organization_fact:Arrowmill/address': { front: { value: ['3 Quay Street'] }, corrected: ['a'] } } } },
+        { name: 'lesson: another writer\'s correction with no mandate stands beside the value it names, which it challenges', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { writer: 'ns-quay/person' })],
+            records: [fact('a', 'm1', 'Arrowmill', 'address', '12 Harbour Road'),
+                fact('c', 'm2', 'Arrowmill', 'address', '3 Quay Street', { kind: 'corrects', wrong: { value: '12 Harbour Road' } })],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['3 Quay Street', '12 Harbour Road'] }, challenged: ['a'] } } } },
+        { name: 'lesson: the day a front next changes is the day after the last a value holds, or a covered period ends', reader: 'r', day: '2040-06-15',
+            memories: [said('m1', '2040-01-01', 1), { id: 'm2', writer: 'ns-harbour/person', said: false, stated: '2040-06-02', statedAttested: false, ticket: 2,
+                covers: ['2040-06-01', '2040-07-01'] }],
+            records: [{ id: 'fee', memory: 'm1', type: 'rate', key: { item: 'berth fee' }, values: { value: '10' }, period: ['2040-01-01', '2040-12-31'] },
+                fact('june', 'm2', 'Arrowmill', 'opening hours', '06:00-20:00')],
+            expect: { units: { 'rate:berth fee': { front: { value: ['10'] }, nextChange: '2040-12-31' },
+                'organization_fact:Arrowmill/opening hours': { front: { value: ['06:00-20:00'] }, nextChange: '2040-07-01' } } } },
+        { name: 'lesson: two statements of one memory are no later word of each other: both stand', reader: 'r', day: '2040-03-20',
+            memories: [{ id: 'm1', writer: 'ns-harbour/person', said: false, stated: '2040-03-01', statedAttested: true, ticket: 1 }],
+            records: [fact('a', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('b', 'm1', 'Arrowmill', 'address', '3 Quay Street', { place: 'body' })],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['12 Harbour Road', '3 Quay Street'] } } } } },
+        { name: 'lesson: another writer\'s replacement as wrong, with no mandate, undoes no replacement: it challenges the replacer\'s value', reader: 'r',
+            day: '2040-03-20', memories: [said('m1', '2040-03-01', 1, { writer: 'ns-alder/person' }),
+                said('m2', '2040-03-05', 2, { writer: 'ns-birch/person', mandate: true, replaces: { memory: 'm1', because: 'changed' } }),
+                said('m3', '2040-03-07', 3, { writer: 'ns-quay/person', replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('y', 'm2', 'Arrowmill', 'address', '3 Quay Street'),
+                fact('z', 'm3', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['3 Quay Street'] }, earlier: ['x'], challenged: ['y'] },
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] } } } } },
+        { name: 'lesson: of two replacements of one memory one holds, the one as wrong before the one as changed', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { replaces: { memory: 'm1', because: 'changed' } }),
+                said('m3', '2040-03-07', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('y', 'm2', 'Arrowmill', 'address', '3 Quay Street'),
+                fact('z', 'm3', 'Arrowmill', 'address', '5 Mill Lane')],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['5 Mill Lane'] }, corrected: ['x'], earlier: ['y'] } } } },
+        { name: 'lesson: a state\'s day as of a month, a year or a day is its start, never a period it ends with', reader: 'r', day: '2040-06-01',
+            memories: [{ id: 'm1', writer: 'ns-harbour/person', said: false, stated: '2040-03-02', statedAttested: true, ticket: 1 }],
+            records: [fact('month', 'm1', 'Marina', 'berth fee', '12 a night', { at: '2040-03', period: ['2040-03-01', '2040-04-01'] }),
+                fact('year', 'm1', 'Marina', 'mooring', 'buoy 4', { at: '2040', period: ['2040-01-01', '2041-01-01'] })],
+            expect: { units: { 'organization_fact:Marina/berth fee': { front: { value: ['12 a night'] }, ended: [], nextChange: null },
+                'organization_fact:Marina/mooring': { front: { value: ['buoy 4'] }, ended: [] } } } },
+        { name: 'lesson: a document of one day and no day of issue states that day: a change it says starts there', reader: 'r', day: '2040-06-10',
+            memories: [{ id: 'm1', writer: 'ns-harbour/person', said: false, stated: '2040-06-01', statedAttested: true, ticket: 1 },
+                { id: 'm2', writer: 'ns-harbour/person', said: false, stated: '2040-06-08', statedAttested: false, ticket: 2, covers: ['2040-06-05', '2040-06-06'] }],
+            records: [fact('seven', 'm1', 'Arrowmill', 'pool opens', '07:00'), fact('six', 'm2', 'Arrowmill', 'pool opens', '06:00', { kind: 'changes' })],
+            expect: { units: { 'organization_fact:Arrowmill/pool opens': { front: { value: ['06:00'] }, earlier: ['seven'] } } } },
+        { name: 'lesson: held_in hands the units whose front held in the window, not one that held only before or after it', reader: 'r', day: '2040-06-01',
+            window: ['2040-03-01', '2040-03-05'],
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-10', 2), said('m3', '2040-04-05', 3)],
+            records: [fact('a', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('b', 'm2', 'Arrowmill', 'address', '3 Quay Street', { kind: 'changes' }),
+                fact('c', 'm3', 'Bellcrest', 'address', 'Harbour Road 7')],
+            expect: { heldIn: ['organization_fact:Arrowmill/address'] } },
+        { name: 'lesson: a field\'s value that only an earlier statement holds hands no unit', reader: 'r', day: '2040-03-10', ...addresses,
+            expect: { units: fronts, handed: { type: 'organization_fact', where: { field: { value: '12 harbour road' } }, units: {} } } },
+        { name: 'lesson: a statement the reader may not read proves nothing to her: its change, end, correction and plan leave the front as the rest make it',
+            reader: 'r', day: '2040-03-10',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { readers: [] }), said('m3', '2040-03-01', 3),
+                said('m4', '2040-03-06', 4, { readers: [], replaces: { memory: 'm3', because: 'wrong' } }), said('m5', '2040-03-07', 5, { readers: [] })],
+            records: [fact('count-40', 'm1', 'Arrowmill', 'headcount', '40'), fact('count-45', 'm2', 'Arrowmill', 'headcount', '45', { kind: 'changes' }),
+                fact('road', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('road-ended', 'm2', 'Arrowmill', 'address', '', { kind: 'ends', ended: ['value'] }),
+                fact('bell-10', 'm3', 'Bellcrest', 'headcount', '10'), fact('bell-12', 'm4', 'Bellcrest', 'headcount', '12'),
+                fact('bell-road', 'm3', 'Bellcrest', 'address', 'Harbour Road 7'),
+                fact('bell-quay', 'm5', 'Bellcrest', 'address', 'Quay 9', { kind: 'changes', period: ['2040-04-01', null] }),
+                fact('corvid', 'm2', 'Corvid', 'headcount', '7')],
+            expect: { count: 4, units: {
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] }, earlier: [], sources: 1, nextChange: null },
+                'organization_fact:Arrowmill/address': { front: { value: ['12 Harbour Road'] }, ended: [], earlier: [], sources: 1 },
+                'organization_fact:Bellcrest/headcount': { front: { value: ['10'] }, corrected: [], earlier: [], sources: 1 },
+                'organization_fact:Bellcrest/address': { front: { value: ['Harbour Road 7'] }, planned: [], earlier: [], sources: 1, nextChange: null } } } },
+        { name: 'lesson: the rule reads every script alike: Italian, Greek and Japanese written with no space, each unit its words, each close its own',
+            reader: 'r', day: '2040-03-10', ...scripts,
+            expect: { count: 6, units: {
+                'survey_item:banchina uno': { front: { status: ['aperta'] } }, 'survey_item:banchina due': { front: { status: ['chiusa'] }, earlier: ['due'] },
+                'survey_item:προβλήτα ένα': { front: { status: ['ανοιχτό'] } }, 'survey_item:προβλήτα δύο': { front: { status: ['κλειστό'] }, earlier: ['dyo'] },
+                'survey_item:第一バース': { front: { status: ['未完了'] } }, 'survey_item:第二バース': { front: { status: ['完了'] }, earlier: ['ni'] } },
+                handed: { type: 'survey_item', where: { field: { status: '未完了' } }, units: { 'survey_item:第一バース': { status: ['未完了'] } } } } },
+        { name: 'lesson: a part of a word written with no space chooses its units, each handed with its front', reader: 'r', day: '2040-03-10', ...scripts,
+            expect: { handed: { type: 'survey_item', where: { contains: { berth: 'バース' } },
+                units: { 'survey_item:第一バース': { status: ['未完了'] }, 'survey_item:第二バース': { status: ['完了'] } } } } },
+        { name: 'lesson: a value written in another case is the same value, in Greek as in Latin', reader: 'r', day: '2040-03-10', ...scripts,
+            expect: { handed: { type: 'survey_item', where: { field: { status: 'ΑΝΟΙΧΤΌ' } }, units: { 'survey_item:προβλήτα ένα': { status: ['ανοιχτό'] } } } } },
+        { name: 'lesson: a statement replaced as wrong proves, by its later word, the replacing memory\'s statement: the same value closes nothing and holds beside it',
+            reader: 'r', day: '2040-06-01',
+            memories: [said('t1', '2040-03-02', 1), said('t2', '2040-03-03', 2, { replaces: { memory: 't1', because: 'changed' } }),
+                said('t3', '2040-03-04', 3, { replaces: { memory: 't2', because: 'wrong' } })],
+            records: [fact('o4', 't1', 'Arrowmill', 'office', 'room 4'), fact('o9', 't2', 'Arrowmill', 'office', 'room 9'), fact('o4b', 't3', 'Arrowmill', 'office', 'room 4')],
+            expect: { since: { 'organization_fact:Arrowmill/office': '2040-03-02' }, units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] },
+                saidBy: { 'room 4': [['o4b', 'o4'], undefined] }, corrected: ['o9'], earlier: [] } } } },
+        { name: 'lesson: a statement replaced as wrong by another writer\'s memory proves, by its later word, the replacing statement: another value closes what it closed', reader: 'r',
+            day: '2040-06-01',
+            memories: [said('t1', '2040-03-02', 1), said('t2', '2040-03-03', 2, { replaces: { memory: 't1', because: 'changed' } }),
+                said('t3', '2040-03-04', 3, { writer: 'ns-birch/person', mandate: true, replaces: { memory: 't2', because: 'wrong' } })],
+            records: [fact('o4', 't1', 'Arrowmill', 'office', 'room 4'), fact('o9', 't2', 'Arrowmill', 'office', 'room 9'), fact('o5', 't3', 'Arrowmill', 'office', 'room 5')],
+            expect: { since: { 'organization_fact:Arrowmill/office': '2040-03-03' }, units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 5'] },
+                corrected: ['o9'], earlier: ['o4'] } } } },
+        { name: 'lesson: a later start a correction finds wrong proves the right value that takes its place: the same value as the earlier one, it closes nothing',
+            reader: 'r', day: '2040-03-20', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-07', 3)],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('y', 'm2', 'Arrowmill', 'office', 'room 9', { kind: 'changes' }),
+                fact('z', 'm3', 'Arrowmill', 'office', 'room 4', { kind: 'corrects', wrong: { value: 'room 9' } })],
+            expect: { since: { 'organization_fact:Arrowmill/office': '2040-03-01' }, units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] },
+                saidBy: { 'room 4': [['z', 'x'], undefined] }, corrected: ['y'], earlier: [] } } } },
+        { name: 'lesson: a correction of the last of a chain of changes keeps the past: the corrected start proves the right value, which closes what it closed',
+            reader: 'r', day: '2040-03-20', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-02', 2), said('m3', '2040-03-03', 3), said('m4', '2040-03-04', 4)],
+            records: [fact('r1', 'm1', 'Arrowmill', 'office', 'room 1'), fact('r2', 'm2', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('r3', 'm3', 'Arrowmill', 'office', 'room 3', { kind: 'changes' }), fact('r9', 'm4', 'Arrowmill', 'office', 'room 9', { kind: 'corrects' })],
+            expect: { since: { 'organization_fact:Arrowmill/office': '2040-03-03' }, units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9'] },
+                saidBy: { 'room 9': [['r9'], undefined] }, corrected: ['r3'], earlier: ['r1', 'r2'] } } } },
+        { name: 'lesson: a covered period whose value a correction finds wrong proves the right value: the same value as one attested before it, it closes nothing',
+            reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-01-01', 1), { id: 'm2', writer: 'ns-harbour/person', said: false, stated: '2040-03-05', statedAttested: false, ticket: 2,
+                covers: ['2040-02-01', '2040-03-01'] }, said('m3', '2040-03-10', 3)],
+            records: [fact('north', 'm1', 'Arrowmill', 'workshop', 'north'), fact('east', 'm2', 'Arrowmill', 'workshop', 'east'),
+                fact('fix', 'm3', 'Arrowmill', 'workshop', 'north', { kind: 'corrects', wrong: { value: 'east' } })],
+            expect: { since: { 'organization_fact:Arrowmill/workshop': '2040-01-01' }, units: { 'organization_fact:Arrowmill/workshop': { front: { value: ['north'] },
+                saidBy: { north: [['fix', 'north'], undefined] }, corrected: ['east'], earlier: [] } } } },
+        { name: 'lesson: a covered period\'s plain statement holds from a change inside it that a correction set to its value', reader: 'r', day: '2040-04-10',
+            memories: [{ id: 'm1', writer: 'ns-harbour/person', said: false, stated: '2040-04-05', statedAttested: false, ticket: 1, covers: ['2040-02-01', '2040-04-01'] },
+                said('m2', '2040-02-15', 2), said('m3', '2040-03-01', 3)],
+            records: [fact('east', 'm1', 'Arrowmill', 'workshop', 'east'), fact('south', 'm2', 'Arrowmill', 'workshop', 'south', { kind: 'changes' }),
+                fact('fix', 'm3', 'Arrowmill', 'workshop', 'east', { kind: 'corrects', wrong: { value: 'south' } })],
+            expect: { since: { 'organization_fact:Arrowmill/workshop': '2040-02-15' }, units: { 'organization_fact:Arrowmill/workshop': { front: { value: ['east'] },
+                corrected: ['south'] } } } },
+        { name: 'lesson: statements replaced as wrong by memories stating nothing of their field prove nothing: neither a later word nor a covered period closes the value before them',
+            reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-01-01', 1), said('m2', '2040-03-05', 2), { id: 'm3', writer: 'ns-harbour/person', said: false, stated: '2040-03-08', statedAttested: false,
+                ticket: 3, covers: ['2040-02-01', '2040-03-01'] }, said('m4', '2040-03-10', 4, { replaces: { memory: 'm2', because: 'wrong' } }),
+                said('m5', '2040-03-12', 5, { replaces: { memory: 'm3', because: 'wrong' } })],
+            records: [fact('north', 'm1', 'Arrowmill', 'workshop', 'north'), fact('south', 'm2', 'Arrowmill', 'workshop', 'south'), fact('west', 'm3', 'Arrowmill', 'workshop', 'west'),
+                fact('count', 'm4', 'Arrowmill', 'headcount', '40'), fact('hours', 'm5', 'Arrowmill', 'opening hours', '06:00-20:00')],
+            expect: { since: { 'organization_fact:Arrowmill/workshop': '2040-01-01' }, units: { 'organization_fact:Arrowmill/workshop': { front: { value: ['north'] },
+                corrected: ['south', 'west'], earlier: [] } } } },
+        { name: 'lesson: an end replaced as wrong by a memory stating nothing of its field proves nothing: the value it would end still holds', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-07', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('road', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('road-ended', 'm2', 'Arrowmill', 'address', '', { kind: 'ends', ended: ['value'] }),
+                fact('other', 'm3', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/address': { front: { value: ['12 Harbour Road'] }, ended: [], earlier: [] },
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] } } } } },
+        { name: 'lesson: an end replaced as wrong by a memory restating the value proves that value: what it would end holds on', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-07', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('road', 'm1', 'Arrowmill', 'address', '12 Harbour Road'), fact('road-ended', 'm2', 'Arrowmill', 'address', '', { kind: 'ends', ended: ['value'] }),
+                fact('still', 'm3', 'Arrowmill', 'address', '12 Harbour Road')],
+            expect: { since: { 'organization_fact:Arrowmill/address': '2040-03-01' }, units: { 'organization_fact:Arrowmill/address': { front: { value: ['12 Harbour Road'] },
+                saidBy: { '12 Harbour Road': [['still', 'road'], undefined] }, ended: [], earlier: [] } } } },
+        { name: 'lesson: a correction whose memory is replaced as wrong is gone itself: its right value does not hold, and it corrects nothing', reader: 'r',
+            day: '2040-03-20', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-07', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('c', 'm2', 'Arrowmill', 'office', 'room 9', { kind: 'corrects', wrong: { value: 'room 4' } }),
+                fact('other', 'm3', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, corrected: ['c'], earlier: [] },
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] } } } } },
+        { name: 'lesson: an occurrence\'s end replaced as wrong ends nothing: the occurrence stands planned', reader: 'r', day: '2040-06-01',
+            memories: [{ id: 'm-plan', writer: 'ns-harbour/person', said: false, stated: '2040-01-10', statedAttested: true, ticket: 1 },
+                { id: 'm-notice', writer: 'ns-harbour/person', said: false, stated: '2040-05-10', statedAttested: true, ticket: 2 },
+                said('m-fix', '2040-05-20', 3, { replaces: { memory: 'm-notice', because: 'wrong' } })],
+            records: [{ id: 'july', memory: 'm-plan', type: 'event', key: { name: 'calibration', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {} },
+                { id: 'july-off', memory: 'm-notice', type: 'event', key: { name: 'calibration', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {},
+                    kind: 'ends' }],
+            expect: { entries: { 'event:calibration/2040-07-01/west room/crew': { status: 'planned', min: 1, max: 1 } } } },
+        { name: 'lesson: of two replacements of one memory the mandated holds before an earlier one with no mandate', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1, { writer: 'ns-alder/person' }),
+                said('m2', '2040-03-05', 2, { writer: 'ns-quay/person', replaces: { memory: 'm1', because: 'changed' } }),
+                said('m3', '2040-03-07', 3, { writer: 'ns-birch/person', mandate: true, replaces: { memory: 'm1', because: 'changed' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('other', 'm2', 'Arrowmill', 'headcount', '40'), fact('y', 'm3', 'Arrowmill', 'office', 'room 9')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9'] }, earlier: ['x'] } } } },
+        { name: 'lesson: an undo of a replacement holds under the type\'s common order, as under its writer\'s own', reader: 'r', day: '2040-03-20',
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), { ...agent('a2', 'ns-tallow/agent', '2040-03-05', 2), replaces: { memory: 'a1', because: 'changed' } },
+                { ...agent('b1', 'ns-quill/agent', '2040-03-07', 3), replaces: { memory: 'a2', because: 'wrong' } }],
+            records: [berth('open', 'a1', 'berth 1', 'open'), berth('shut', 'a2', 'berth 1', 'closed'), berth('other', 'b1', 'berth 2', 'open')],
+            expect: { units: { 'survey_item:berth 1': { front: { status: ['open'] }, corrected: ['shut'] } } } },
+        { name: 'lesson: an undo of a replacement holds by a closing grant naming both writers, the type keeping no common order', reader: 'r', day: '2040-03-20',
+            granted: true, memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), { ...agent('a2', 'ns-tallow/agent', '2040-03-05', 2),
+                replaces: { memory: 'a1', because: 'changed' } }, { ...agent('b1', 'ns-quill/agent', '2040-03-07', 3), replaces: { memory: 'a2', because: 'wrong' } }],
+            records: [{ ...berth('open', 'a1', 'berth 1', 'open'), type: 'survey_note' }, { ...berth('shut', 'a2', 'berth 1', 'closed'), type: 'survey_note' },
+                { ...berth('other', 'b1', 'berth 2', 'open'), type: 'survey_note' }],
+            expect: { units: { 'survey_note:berth 1': { front: { status: ['open'] }, corrected: ['shut'] } } } },
+        { name: 'lesson: a replacement as changed with no mandate leaves what the replaced statement proves: it challenges it', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-04', 3, { writer: 'ns-quay/person', replaces: { memory: 'm2', because: 'changed' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('y', 'm2', 'Arrowmill', 'office', 'room 9', { kind: 'changes' }),
+                fact('other', 'm3', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9'] }, earlier: ['x'], challenged: ['y'] } } } },
+        { name: 'lesson: an occurrence\'s end known only by its receipt ends nothing', reader: 'r', day: '2040-06-01',
+            memories: [{ id: 'm-plan', writer: 'ns-harbour/person', said: false, stated: '2040-01-10', statedAttested: true, ticket: 1 }, DOC_NOTICE],
+            records: [{ id: 'july', memory: 'm-plan', type: 'event', key: { name: 'calibration', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {} },
+                { id: 'july-off', memory: 'm-notice', type: 'event', key: { name: 'calibration', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {},
+                    kind: 'ends' }],
+            expect: { entries: { 'event:calibration/2040-07-01/west room/crew': { status: 'planned', min: 1, max: 1 } } } },
+        { name: 'lesson: an occurrence a cancellation ended holds again where a statement attested after the cancellation says it takes place', reader: 'r',
+            day: '2040-06-01', memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-20', 3)],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on', 'changes')],
+            expect: { entries: { [JULY]: { status: 'planned', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence a cancellation ended stays ended at a day before a statement says it takes place', reader: 'r', day: '2040-05-15',
+            memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-20', 3)],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on', 'changes')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s cancellation replaced as changed by a memory saying it takes place ends it no longer', reader: 'r', day: '2040-06-01',
+            memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-20', 3, { replaces: { memory: 'm-off', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on')],
+            expect: { entries: { [JULY]: { status: 'planned', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s cancellation replaced as changed on the day it was stated ends nothing', reader: 'r', day: '2040-06-01',
+            memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-10', 3, { replaces: { memory: 'm-off', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on')],
+            expect: { entries: { [JULY]: { status: 'planned', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s cancellation replaced as changed after its day by a memory saying nothing of it still ends it', reader: 'r',
+            day: '2040-06-01', memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-memo', '2040-05-15', 3, { replaces: { memory: 'm-off', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), fact('other', 'm-memo', 'Arrowmill', 'headcount', '40')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 1 } } } },
+        { name: 'lesson: an occurrence\'s cancellation ends it again once what said it takes place is replaced as changed by a memory saying nothing of it',
+            reader: 'r', day: '2040-06-01', memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-20', 3),
+                said('m-memo', '2040-05-25', 4, { replaces: { memory: 'm-on', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on', 'changes'),
+                fact('other', 'm-memo', 'Arrowmill', 'headcount', '40')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s cancellation stands against a statement saying it takes place that a memory replaced as wrong', reader: 'r',
+            day: '2040-06-01', memories: [PLAN, said('m-off', '2040-05-10', 2), said('m-on', '2040-05-20', 3),
+                said('m-memo', '2040-05-25', 4, { replaces: { memory: 'm-on', because: 'wrong' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-on', 'm-on', 'changes'),
+                fact('other', 'm-memo', 'Arrowmill', 'headcount', '40')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 1 } } } },
+        { name: 'lesson: an occurrence\'s cancellation stands against a document known only by its receipt after it that says it takes place', reader: 'r',
+            day: '2040-06-01', memories: [PLAN, said('m-off', '2040-05-10', 2),
+                { id: 'm-copy', writer: 'ns-harbour/person', said: false, stated: '2040-05-20', statedAttested: false, ticket: 3 }],
+            records: [calibration('july', 'm-plan'), calibration('july-off', 'm-off', 'ends'), calibration('july-copy', 'm-copy')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s cancellation stands against a statement of the same day saying it takes place: only a later one says it again',
+            reader: 'r', day: '2040-06-01', memories: [PLAN, said('m-on', '2040-05-10', 2), said('m-off', '2040-05-10', 3)],
+            records: [calibration('july', 'm-plan'), calibration('july-on', 'm-on', 'changes'), calibration('july-off', 'm-off', 'ends')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 2 } } } },
+        { name: 'lesson: an occurrence\'s statement whose memory its writer replaced as wrong stands corrected by the replacing memory, the occurrence held by the others',
+            reader: 'r', day: '2040-08-01',
+            memories: [PLAN, said('m-copy', '2040-02-10', 2, { text: 'The calibration is on 1 July in the west room.' }),
+                said('m-fix', '2040-03-01', 3, { text: 'The note on the calibration was wrong.', replaces: { memory: 'm-copy', because: 'wrong' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-copy', 'm-copy')],
+            expect: { entries: { [JULY]: { status: 'held', min: 1, max: 1 } }, units: { [JULY]: { corrected: ['july-copy'] } },
+                search: { 'm-copy': { displacedBy: 'm-fix', now: 'The note on the calibration was wrong.' } } } },
+        { name: 'lesson: an occurrence\'s statement whose memory its writer replaced as changed stands earlier from the replacing memory\'s day, the occurrence held by the others',
+            reader: 'r', day: '2040-08-01',
+            memories: [PLAN, said('m-copy', '2040-02-10', 2, { text: 'The calibration is on 1 July in the west room.' }),
+                said('m-new', '2040-03-01', 3, { text: 'The workshop moved its stores.', replaces: { memory: 'm-copy', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-copy', 'm-copy')],
+            expect: { entries: { [JULY]: { status: 'held', min: 1, max: 2 } }, units: { [JULY]: { earlier: ['july-copy'] } },
+                search: { 'm-copy': { displacedBy: 'm-new', now: 'The workshop moved its stores.' } } } },
+        { name: 'lesson: an occurrence\'s statement replaced as changed stands until the replacing memory\'s day', reader: 'r', day: '2040-02-20',
+            memories: [PLAN, said('m-copy', '2040-02-10', 2), said('m-new', '2040-03-01', 3, { replaces: { memory: 'm-copy', because: 'changed' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-copy', 'm-copy')],
+            expect: { entries: { [JULY]: { status: 'planned', min: 1, max: 2 } }, units: { [JULY]: { earlier: [] } } } },
+        { name: 'lesson: an occurrence\'s statement its writer replaced as changed no longer stands against another writer\'s end', reader: 'r', day: '2040-06-01',
+            memories: [PLAN, agent('b1', 'ns-quill/agent', '2040-02-10', 2), replacing('b2', 'ns-quill/agent', 3, 'b1'), said('m-off', '2040-05-10', 4)],
+            records: [calibration('july', 'm-plan'), calibration('july-b', 'b1'), calibration('july-off', 'm-off', 'ends')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 1, max: 2, challenged: false } } } },
+        { name: 'lesson: the mandate of a replacement as changed: its writer\'s, an administrator\'s or a common order\'s takes the statement past; none challenges it',
+            reader: 'r', day: '2040-03-10',
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), replacing('a2', 'ns-tallow/agent', 2, 'a1'), agent('a3', 'ns-tallow/agent', '2040-03-01', 3),
+                replacing('p1', 'ns-harbour/person', 4, 'a3', { mandate: true }), agent('a4', 'ns-tallow/agent', '2040-03-01', 5), replacing('q1', 'ns-quill/agent', 6, 'a4'),
+                agent('a5', 'ns-tallow/agent', '2040-03-01', 7), replacing('q2', 'ns-quill/agent', 8, 'a5')],
+            records: [note('w1', 'a1', 'berth 1'), note('w2', 'a3', 'berth 2'), berth('w3', 'a4', 'berth 3', 'open'), note('w4', 'a5', 'berth 4')],
+            expect: { units: { 'survey_note:berth 1': { front: {}, ended: ['status'] }, 'survey_note:berth 2': { front: {}, ended: ['status'] },
+                'survey_item:berth 3': { front: {}, ended: ['status'] }, 'survey_note:berth 4': { front: { status: ['open'] }, challenged: ['w4'] } } } },
+        { name: 'lesson: the mandate of a replacement as changed: a closing grant of the type naming both writers takes the statement past, one naming one only challenges it',
+            reader: 'r', day: '2040-03-10', granted: true,
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), replacing('q1', 'ns-quill/agent', 2, 'a1'), said('m1', '2040-03-01', 3),
+                replacing('q2', 'ns-quill/agent', 4, 'm1')],
+            records: [note('w5', 'a1', 'berth 5'), note('w6', 'm1', 'berth 6')],
+            expect: { units: { 'survey_note:berth 5': { front: {}, ended: ['status'] }, 'survey_note:berth 6': { front: { status: ['open'] }, challenged: ['w6'] } } } },
+        { name: 'lesson: the mandate of a replacement as changed: a closing grant of the replaced memory\'s Space naming both writers takes the statement past',
+            reader: 'r', day: '2040-03-10', granted: [SPACE_SCOPE],
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), replacing('q1', 'ns-quill/agent', 2, 'a1')], records: [note('w7', 'a1', 'berth 7')],
+            expect: { units: { 'survey_note:berth 7': { front: {}, ended: ['status'] } } } },
+        { name: 'lesson: the mandate of a replacement as changed: a closing grant of another type gives none, the statement challenged', reader: 'r',
+            day: '2040-03-10', granted: ['survey_item'],
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), replacing('q1', 'ns-quill/agent', 2, 'a1')], records: [note('w8', 'a1', 'berth 8')],
+            expect: { units: { 'survey_note:berth 8': { front: { status: ['open'] }, challenged: ['w8'] } } } },
+        { name: 'lesson: a statement its source\'s later word closes names that word\'s memory as its closer, which displaces its row', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1, { text: 'The office is room 4.' }), said('m2', '2040-03-05', 2, { text: 'The office moved to room 9.' })],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('y', 'm2', 'Arrowmill', 'office', 'room 9')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9'] }, earlier: ['x'] } },
+                search: { m1: { displacedBy: 'm2', now: 'The office moved to room 9.' }, m2: { displacedBy: null, now: null } } } },
+        { name: 'lesson: a later word closes what came before it until its own replacement as changed takes it past', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2),
+                said('m3', '2040-03-10', 3, { writer: 'ns-birch/person', mandate: true, replaces: { memory: 'm2', because: 'changed' } })],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('y', 'm2', 'Arrowmill', 'office', 'room 9'), fact('z', 'm3', 'Arrowmill', 'office', 'room 7')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 7'] }, earlier: ['x', 'y'] } } } },
+        { name: 'lesson: an end no proof orders against the value in front stands beside it, undecided', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), DOC_NOTICE],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('x-ended', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', ended: ['value'] })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, ended: ['value'], endUndecided: ['value'], earlier: [] } } } },
+        { name: 'lesson: an end known only by its receipt stands beside nothing a change attested after its receipt starts: the change orders it', reader: 'r',
+            day: '2040-03-20', memories: [DOC_NOTICE, said('m2', '2040-03-10', 3)],
+            records: [fact('x-ended', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', ended: ['value'] }), fact('x', 'm2', 'Arrowmill', 'office', 'room 4', { kind: 'changes' })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, ended: [], endUndecided: [] } } } },
+        { name: 'lesson: an end of the whole state known only by its receipt stands beside nothing a claim attested after its receipt states', reader: 'r',
+            day: '2040-03-20', memories: [DOC_NOTICE, said('m2', '2040-03-10', 3)],
+            records: [fact('gone', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', values: {} }), fact('x', 'm2', 'Arrowmill', 'office', 'room 4')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, ended: [], endUndecided: [] } } } },
+        { name: 'lesson: an end known only by its receipt stands beside no value a statement attests after it, though another statement of it is known by its receipt',
+            reader: 'r', day: '2040-03-20',
+            memories: [DOC_NOTICE, said('m2', '2040-03-10', 3), { id: 'm-letter', writer: 'ns-harbour/person', said: false, stated: '2040-03-12', statedAttested: false, ticket: 4 }],
+            records: [fact('x-ended', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', ended: ['value'] }), fact('x', 'm2', 'Arrowmill', 'office', 'room 4'),
+                fact('x-letter', 'm-letter', 'Arrowmill', 'office', 'room 4')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, ended: [], endUndecided: [] } } } },
+        { name: 'lesson: an end known only by its receipt stands beside the values in front undecided where one of them has no start attested after it', reader: 'r',
+            day: '2040-03-20',
+            memories: [DOC_NOTICE, said('m2', '2040-03-10', 3), { id: 'm-letter', writer: 'ns-harbour/person', said: false, stated: '2040-03-12', statedAttested: false, ticket: 4 }],
+            records: [fact('x-ended', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', ended: ['value'] }), fact('x', 'm2', 'Arrowmill', 'office', 'room 4'),
+                fact('x-letter', 'm-letter', 'Arrowmill', 'office', 'room 9')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 9', 'room 4'] }, ended: ['value'], endUndecided: ['value'] } } } },
+        { name: 'lesson: an end received the day a change is attested stands beside it undecided: one day orders neither', reader: 'r', day: '2040-03-20',
+            memories: [DOC_NOTICE, said('m2', '2040-03-05', 3)],
+            records: [fact('x-ended', 'm-notice', 'Arrowmill', 'office', '', { kind: 'ends', ended: ['value'] }), fact('x', 'm2', 'Arrowmill', 'office', 'room 4', { kind: 'changes' })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, ended: ['value'], endUndecided: ['value'] } } } },
+        { name: 'lesson: a field an end closes and another an end stands beside undecided are both named ended, each with its day', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), DOC_NOTICE, said('m2', '2040-03-08', 3)],
+            records: [{ id: 'b', memory: 'm1', type: 'survey_note', key: { berth: 'berth 1' }, values: { status: 'open', finding: 'silt' } },
+                { id: 'b-silt-off', memory: 'm-notice', type: 'survey_note', key: { berth: 'berth 1' }, values: { finding: '' }, kind: 'ends', ended: ['finding'] },
+                { id: 'b-shut', memory: 'm2', type: 'survey_note', key: { berth: 'berth 1' }, values: { status: '' }, kind: 'ends', ended: ['status'] }],
+            expect: { units: { 'survey_note:berth 1': { front: { finding: ['silt'] }, ended: ['status', 'finding'], endUndecided: ['finding'] } } } },
+        { name: 'lesson: a value a report covering a period states shows its day as a bound where the report\'s day is only its receipt', reader: 'r',
+            day: '2040-03-20', memories: [{ id: 'm-report', writer: 'ns-harbour/person', said: false, stated: '2040-03-05', statedAttested: false, ticket: 1,
+                covers: ['2040-02-01', '2040-03-01'] }, said('m1', '2040-03-10', 2)],
+            records: [fact('x', 'm-report', 'Arrowmill', 'office', 'room 4'), fact('y', 'm1', 'Arrowmill', 'headcount', '40')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, boundDays: ['room 4'] },
+                'organization_fact:Arrowmill/headcount': { front: { value: ['40'] }, boundDays: [] } } } },
+        { name: 'lesson: a statement known only by its receipt holds in a window from its receipt on, not before', reader: 'r', day: '2040-03-20',
+            window: ['2000-01-01', '2000-06-01'], memories: [DOC_NOTICE], records: [fact('x', 'm-notice', 'Arrowmill', 'office', 'room 4')],
+            expect: { heldIn: [], units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] } } } } },
+        { name: 'lesson: a correction holds from where what it corrected began, not to where that one\'s own period ended', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('y', 'm1', 'Arrowmill', 'office', 'room 9', { period: ['2040-03-01', '2040-03-10'] }),
+                fact('c', 'm2', 'Arrowmill', 'office', 'room 4', { kind: 'corrects', wrong: { value: 'room 9' } })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, corrected: ['y'] } } } },
+        { name: 'lesson: the front counts its sources: two statements its one writer said are one source', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 4'), fact('y', 'm2', 'Arrowmill', 'office', 'room 4')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, sources: 1 } } } },
+        { name: 'lesson: a correction of a correction holds: the change both found wrong proves what holds after the last, which it does not close', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-03', 2), said('m3', '2040-03-05', 3), said('m4', '2040-03-07', 4)],
+            records: [fact('a', 'm1', 'Arrowmill', 'office', 'room 1'), fact('b', 'm2', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('ca', 'm3', 'Arrowmill', 'office', 'room 1', { kind: 'corrects' }), fact('cc', 'm4', 'Arrowmill', 'office', 'room 3', { kind: 'corrects' })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, saidBy: { 'room 3': [['cc'], undefined] }, corrected: ['b', 'ca'] } } } },
+        { name: 'lesson: a change replaced as wrong proves the value a correction of its replacement holds, and closes no earlier statement of that value', reader: 'r',
+            day: '2040-04-01', memories: [said('m0', '2040-03-01', 1), said('m1', '2040-03-03', 2), said('m2', '2040-03-05', 3, { replaces: { memory: 'm1', because: 'wrong' } }),
+                said('m3', '2040-03-07', 4)],
+            records: [fact('w', 'm0', 'Arrowmill', 'office', 'room 1'), fact('x', 'm1', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('y', 'm2', 'Arrowmill', 'office', 'room 3'), fact('c', 'm3', 'Arrowmill', 'office', 'room 1', { kind: 'corrects', wrong: { value: 'room 3' } })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 1'] }, saidBy: { 'room 1': [['c', 'w'], undefined] }, corrected: ['x', 'y'] } } } },
+        { name: 'lesson: two corrections naming each other\'s value wrong leave the last one\'s right value in front', reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-03', 2), said('m3', '2040-03-05', 3), said('m4', '2040-03-07', 4)],
+            records: [fact('nine', 'm1', 'Arrowmill', 'office', 'room 9'), fact('moved', 'm2', 'Arrowmill', 'office', 'room 4', { kind: 'changes' }),
+                fact('back', 'm3', 'Arrowmill', 'office', 'room 9', { kind: 'corrects', wrong: { value: 'room 4' } }),
+                fact('again', 'm4', 'Arrowmill', 'office', 'room 4', { kind: 'corrects', wrong: { value: 'room 9' } })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 4'] }, saidBy: { 'room 4': [['again'], undefined] }, corrected: ['back', 'moved'] } } } },
+        { name: 'lesson: a correction\'s right value is closed by its source\'s later word, as any statement of the source is', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-10', 3)],
+            records: [fact('five', 'm1', 'Arrowmill', 'budget', '5k'), fact('six', 'm2', 'Arrowmill', 'budget', '6k', { kind: 'corrects', wrong: { value: '5k' } }),
+                fact('seven', 'm3', 'Arrowmill', 'budget', '7k')],
+            expect: { units: { 'organization_fact:Arrowmill/budget': { front: { value: ['7k'] }, corrected: ['five'], earlier: ['six'] } } } },
+        { name: 'lesson: a correction finds wrong nothing stated after it: a later replacement of its wrong value holds', reader: 'r', day: '2040-03-20',
+            memories: [said('m0', '2040-03-01', 1), said('m1', '2040-03-05', 2), said('m2', '2040-03-09', 3, { replaces: { memory: 'm0', because: 'wrong' } })],
+            records: [fact('x', 'm0', 'Arrowmill', 'office', 'room 2'), fact('c', 'm1', 'Arrowmill', 'office', 'room 2', { kind: 'corrects', wrong: { value: 'room 3' } }),
+                fact('y', 'm2', 'Arrowmill', 'office', 'room 3')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, corrected: ['x'], unplaced: ['c'] } } } },
+        { name: 'lesson: a correction naming no wrong value finds wrong nothing stated after it: a later replacement of what it held to holds', reader: 'r',
+            day: '2040-03-20', memories: [said('m0', '2040-03-01', 1), said('m1', '2040-03-05', 2), said('m2', '2040-03-09', 3, { replaces: { memory: 'm0', because: 'wrong' } })],
+            records: [fact('x', 'm0', 'Arrowmill', 'office', 'room 2'), fact('c', 'm1', 'Arrowmill', 'office', 'room 2', { kind: 'corrects' }),
+                fact('y', 'm2', 'Arrowmill', 'office', 'room 3')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, corrected: ['x'], earlier: ['c'] } } } },
+        { name: 'lesson: a correction finds wrong the value its own memory states beside it, wherever in the memory either stands', reader: 'r', day: '2040-03-20',
+            memories: [said('m1', '2040-03-01', 1)],
+            records: [fact('x', 'm1', 'Arrowmill', 'office', 'room 2'), fact('c', 'm1', 'Arrowmill', 'office', 'room 3', { kind: 'corrects', wrong: { value: 'room 2' }, place: 'body' })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, corrected: ['x'] } } } },
+        { name: 'lesson: a correction of a statement holding a wrong one\'s place holds from that statement\'s own word, not from the place it took', reader: 'r',
+            day: '2040-04-01', memories: [said('m0', '2040-03-01', 1), said('m1', '2040-03-03', 2), said('m2', '2040-03-05', 3),
+                said('m3', '2040-03-07', 4, { replaces: { memory: 'm0', because: 'wrong' } }), said('m4', '2040-03-09', 5)],
+            records: [fact('b', 'm0', 'Arrowmill', 'office', 'room B', { kind: 'changes' }), fact('c1', 'm1', 'Arrowmill', 'office', 'room C', { kind: 'corrects', wrong: { value: 'room B' } }),
+                fact('a', 'm2', 'Arrowmill', 'office', 'room A', { kind: 'changes' }), fact('a2', 'm3', 'Arrowmill', 'office', 'room A'),
+                fact('c2', 'm4', 'Arrowmill', 'office', 'room C', { kind: 'corrects', wrong: { value: 'room A' } })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room C'] }, saidBy: { 'room C': [['c2'], undefined] }, corrected: ['a2', 'b'],
+                unplaced: ['c1'] } } } },
+        { name: 'lesson: two writers\' values of one unit stand beside each other: each row carries the other, undecided, with its document', reader: 'r',
+            day: '2040-04-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-quill/agent', '2040-03-05', 2)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in the west wing.', 'The Quay office is in the east wing.'][i] })),
+            records: [fact('w', 'm1', 'Quay', 'office', 'west wing'), fact('e', 'm2', 'Quay', 'office', 'east wing')],
+            expect: { units: { 'organization_fact:Quay/office': { front: { value: ['east wing', 'west wing'] } } },
+                beside: { m1: [['undecided', 'm2', 'east wing']], m2: [['undecided', 'm1', 'west wing']] } } },
+        { name: 'lesson: another writer\'s end with no mandate closes nothing: the row it would end carries it as its challenge, and its row what it challenges', reader: 'r',
+            day: '2040-04-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-quill/agent', '2040-03-05', 2)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 4.', 'The Quay office is closed.'][i] })),
+            records: [fact('r4', 'm1', 'Quay', 'office', 'room 4'), { id: 'shut', memory: 'm2', type: 'organization_fact', key: { organization: 'Quay', attribute: 'office' },
+                values: {}, kind: 'ends', ended: ['value'] }],
+            expect: { units: { 'organization_fact:Quay/office': { front: { value: ['room 4'] }, challenged: ['r4'] } },
+                beside: { m1: [['challenged', 'm2', null]], m2: [['challenges', 'm1', 'room 4']] } } },
+        { name: 'lesson: two writes\' amounts of one unit stand beside each other not compared: each row carries the other so', reader: 'r', day: '2040-04-01',
+            memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-quill/agent', '2040-03-05', 2)].map((m, i) =>
+                ({ ...m, text: `The Quay berth fee is [AMOUNT_quay${i + 1}_1].` })),
+            records: [fact('a', 'm1', 'Quay', 'berth fee', '[AMOUNT_quay1_1]'), fact('b', 'm2', 'Quay', 'berth fee', '[AMOUNT_quay2_1]')],
+            expect: { units: { 'organization_fact:Quay/berth fee': { front: { value: ['[AMOUNT_quay2_1]', '[AMOUNT_quay1_1]'] }, notCompared: true } },
+                beside: { m1: [['not_compared', 'm2', '[AMOUNT_quay2_1]']], m2: [['not_compared', 'm1', '[AMOUNT_quay1_1]']] } } },
+        { name: 'lesson: a row of a search that finds not its rival carries it all the same, from its unit\'s front: a read of one writer\'s rows', reader: 'r',
+            day: '2040-04-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-quill/agent', '2040-03-05', 2)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in the west wing.', 'The Quay office is in the east wing.'][i] })),
+            records: [fact('w', 'm1', 'Quay', 'office', 'west wing'), fact('e', 'm2', 'Quay', 'office', 'east wing')],
+            expect: { beside: { m1: [['undecided', 'm2', 'east wing']] }, besideWriters: ['ns-tallow/agent'] } },
+        { name: 'lesson: two writers\' values in Greek stand beside each other, each row carrying the other', reader: 'r', day: '2040-04-01',
+            memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-quill/agent', '2040-03-05', 2)].map((m, i) =>
+                ({ ...m, text: ['Το γραφείο είναι στην αίθουσα 4.', 'Το γραφείο είναι στην αίθουσα 9.'][i] })),
+            records: [fact('a4', 'm1', 'Λιμάνι', 'γραφείο', 'αίθουσα 4'), fact('a9', 'm2', 'Λιμάνι', 'γραφείο', 'αίθουσα 9')],
+            expect: { beside: { m1: [['undecided', 'm2', 'αίθουσα 9']], m2: [['undecided', 'm1', 'αίθουσα 4']] } } },
+        // @lesson -- red with a displaced row's beside read off its own records alone (storeReads.ts, displacementsOf's `beside`, its branch
+        // of `current`): the statement that displaces it read as what holds, the other value in front beside it nowhere.
+        { name: 'lesson: a row displaced by a change that stands in front beside the value of another writer carries that value beside what displaces it',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-tallow/agent', '2040-03-05', 2),
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office moved to room 4.', 'The Quay office is in room 9.'][i] })),
+            records: [fact('r2', 'm1', 'Quay', 'office', 'room 2'), fact('r4', 'm2', 'Quay', 'office', 'room 4', { kind: 'changes' }), fact('r9', 'm3', 'Quay', 'office', 'room 9')],
+            expect: { units: { 'organization_fact:Quay/office': { front: { value: ['room 9', 'room 4'] } } },
+                search: { m1: { displacedBy: 'm2', now: 'The Quay office moved to room 4.' }, m2: { displacedBy: null, now: null } },
+                beside: { m1: [['undecided', 'm3', 'room 9']], m2: [['undecided', 'm3', 'room 9']], m3: [['undecided', 'm2', 'room 4']] } } },
+        // @lesson -- red with what stands beside a displaced row read off another link of its chain than the last (storeReads.ts,
+        // displacementsOf's `current`): a row two changes displaced carried nothing of the rival of what holds now.
+        { name: 'lesson: a row displaced through a chain carries what stands beside the chain\'s last statement, which holds now, none of an earlier link\'s',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-tallow/agent', '2040-03-05', 2),
+                agent('m3', 'ns-tallow/agent', '2040-03-07', 3), agent('m4', 'ns-quill/agent', '2040-03-08', 4)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office moved to room 4.', 'The Quay office moved again, to room 6.', 'The Quay office is in room 9.'][i] })),
+            records: [fact('r2', 'm1', 'Quay', 'office', 'room 2'), fact('r4', 'm2', 'Quay', 'office', 'room 4', { kind: 'changes' }),
+                fact('r6', 'm3', 'Quay', 'office', 'room 6', { kind: 'changes' }), fact('r9', 'm4', 'Quay', 'office', 'room 9')],
+            expect: { units: { 'organization_fact:Quay/office': { front: { value: ['room 9', 'room 6'] } } },
+                search: { m1: { displacedBy: 'm3', now: 'The Quay office moved again, to room 6.' }, m2: { displacedBy: 'm3', now: 'The Quay office moved again, to room 6.' } },
+                beside: { m1: [['undecided', 'm4', 'room 9']], m2: [['undecided', 'm4', 'room 9']], m3: [['undecided', 'm4', 'room 9']], m4: [['undecided', 'm3', 'room 6']] } } },
+        { name: 'lesson: a row displaced in Greek by a change that stands in front beside the value of another writer carries that value beside what displaces it',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-tallow/agent', '2040-03-05', 2),
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['Το γραφείο είναι στην αίθουσα 2.', 'Το γραφείο μετακόμισε στην αίθουσα 4.', 'Το γραφείο είναι στην αίθουσα 9.'][i] })),
+            records: [fact('a2', 'm1', 'Λιμάνι', 'γραφείο', 'αίθουσα 2'), fact('a4', 'm2', 'Λιμάνι', 'γραφείο', 'αίθουσα 4', { kind: 'changes' }),
+                fact('a9', 'm3', 'Λιμάνι', 'γραφείο', 'αίθουσα 9')],
+            expect: { search: { m1: { displacedBy: 'm2', now: 'Το γραφείο μετακόμισε στην αίθουσα 4.' } },
+                beside: { m1: [['undecided', 'm3', 'αίθουσα 9']], m2: [['undecided', 'm3', 'αίθουσα 9']], m3: [['undecided', 'm2', 'αίθουσα 4']] } } },
+        // @lesson -- red with what stands beside a replacing memory read off a record of it alone (storeReads.ts, displacementsOf's `beside`,
+        // `c.by_record IS NULL`): a passage of no record its memory replaced carries nothing beside the replacing statement in front.
+        { name: 'lesson: a passage of no record that a memory replaces carries what stands beside the statement of that memory in front', reader: 'r',
+            day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), replacing('m2', 'ns-tallow/agent', 2, 'm1'),
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office moved to room 4.', 'The Quay office is in room 9.'][i] })),
+            records: [fact('r4', 'm2', 'Quay', 'office', 'room 4'), fact('r9', 'm3', 'Quay', 'office', 'room 9')],
+            expect: { search: { m1: { displacedBy: 'm2', now: 'The Quay office moved to room 4.' } },
+                beside: { m1: [['undecided', 'm3', 'room 9']], m2: [['undecided', 'm3', 'room 9']], m3: [['undecided', 'm2', 'room 4']] } } },
+        // @lesson -- red with what stands beside every record of a replacing memory carried beside a row its memory replaced (storeReads.ts,
+        // displacementsOf's `beside`, the row's own units): the rival of another unit of that memory read as one of the row's.
+        { name: 'lesson: a row a memory replaced carries what stands beside that memory\'s statements in the row\'s own units alone, none of another unit\'s',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), replacing('m2', 'ns-tallow/agent', 2, 'm1'),
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay ferry leaves at dawn.', 'The Quay ferry leaves at dusk.'][i] })),
+            records: [fact('r2', 'm1', 'Quay', 'office', 'room 2'), fact('f1', 'm2', 'Quay', 'ferry', 'dawn'), fact('f2', 'm3', 'Quay', 'ferry', 'dusk')],
+            expect: { search: { m1: { displacedBy: 'm2', now: 'The Quay ferry leaves at dawn.' } },
+                beside: { m1: [], m2: [['undecided', 'm3', 'dusk']], m3: [['undecided', 'm2', 'dawn']] } } },
+        // @lesson -- red with what stands beside a replacing memory's statement taken from no unit of the row (storeReads.ts, displacementsOf's
+        // `beside`, the row's own units): the rival of the row's own unit, beside the memory's statement of it, lost.
+        { name: 'lesson: a row a memory replaced as wrong carries what stands beside that memory\'s statement of the row\'s own unit',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1),
+                replacing('m2', 'ns-tallow/agent', 2, 'm1', { replaces: { memory: 'm1', because: 'wrong' } }), agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office is in room 4.', 'The Quay office is in room 9.'][i] })),
+            records: [fact('r2', 'm1', 'Quay', 'office', 'room 2'), fact('r4', 'm2', 'Quay', 'office', 'room 4'), fact('r9', 'm3', 'Quay', 'office', 'room 9')],
+            expect: { search: { m1: { displacedBy: 'm2', now: 'The Quay office is in room 4.' } },
+                beside: { m1: [['undecided', 'm3', 'room 9']], m2: [['undecided', 'm3', 'room 9']], m3: [['undecided', 'm2', 'room 4']] } } },
+        // @lesson -- red with what stands beside every statement of the document that displaces a row carried (storeReads.ts, displacementsOf's
+        // `beside`, `h.memory_id = c.by_record`): the rival of another unit of that document read as one of the row's own unit.
+        { name: 'lesson: a displaced row carries what stands beside the statement that displaces it alone, none of what stands beside another statement of its document',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), agent('m2', 'ns-tallow/agent', '2040-03-05', 2),
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office moved to room 4; its phone is 4400.', 'The Quay office is in room 9; its phone is 9900.'][i] })),
+            records: [fact('r2', 'm1', 'Quay', 'office', 'room 2'), fact('r4', 'm2', 'Quay', 'office', 'room 4', { kind: 'changes' }), fact('p4', 'm2', 'Quay', 'phone', '4400'),
+                fact('r9', 'm3', 'Quay', 'office', 'room 9'), fact('p9', 'm3', 'Quay', 'phone', '9900')],
+            expect: { beside: { m1: [['undecided', 'm3', 'room 9']], m2: [['undecided', 'm3', '9900'], ['undecided', 'm3', 'room 9']],
+                m3: [['undecided', 'm2', '4400'], ['undecided', 'm2', 'room 4']] } } },
+        // @lesson -- red with what stands beside a row read as many times as it stands beside the records of what displaces it (storeReads.ts,
+        // displacementsOf's `beside`, its UNION): one value beside a replacing memory's two statements of it carried twice.
+        { name: 'lesson: a passage of no record a memory replaces carries each value beside the replacing statement once, though two records of that memory state it',
+            reader: 'r', day: '2040-06-01', memories: [agent('m1', 'ns-tallow/agent', '2040-03-01', 1), { ...replacing('m2', 'ns-tallow/agent', 2, 'm1'), body: 'Room 4 it is.' },
+                agent('m3', 'ns-quill/agent', '2040-03-06', 3)].map((m, i) =>
+                ({ ...m, text: ['The Quay office is in room 2.', 'The Quay office moved to room 4.', 'The Quay office is in room 9.'][i] })),
+            records: [fact('r4', 'm2', 'Quay', 'office', 'room 4'), fact('r4b', 'm2', 'Quay', 'office', 'room 4', { place: 'body' }), fact('r9', 'm3', 'Quay', 'office', 'room 9')],
+            expect: { beside: { m1: [['undecided', 'm3', 'room 9']], m2: [['undecided', 'm3', 'room 9']], m3: [['undecided', 'm2', 'room 4']] } } },
+        { name: 'lesson: a correction whose memory replaces the corrected one as wrong takes its place, the value it names wrong resolved there', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('c', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } })],
+            expect: { since: { 'organization_fact:Saltmarsh/store': '2040-03-01' }, units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 5'] },
+                corrected: ['x'], unplaced: [] } } } },
+        { name: 'lesson: a correction whose memory replaces another write\'s amount as wrong takes its place whatever amount it names wrong, the two writes\' amounts never compared',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'berth fee', '[AMOUNT_salt1_1]'),
+                fact('c', 'm2', 'Saltmarsh', 'berth fee', '[AMOUNT_salt2_1]', { kind: 'corrects', wrong: { value: '[AMOUNT_salt2_2]' } })],
+            expect: { units: { 'organization_fact:Saltmarsh/berth fee': { front: { value: ['[AMOUNT_salt2_1]'] }, corrected: ['x'], unplaced: [], notCompared: false } } } },
+        { name: 'lesson: an attested change its correction replaces as wrong proves the correction\'s value on its day, which closes the value before it', reader: 'r',
+            day: '2040-04-01', memories: [said('m0', '2040-02-01', 1), said('m1', '2040-03-01', 2), said('m2', '2040-03-05', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('y', 'm0', 'Saltmarsh', 'store', 'bay 1'), fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3', { kind: 'changes' }),
+                fact('c', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } })],
+            expect: { since: { 'organization_fact:Saltmarsh/store': '2040-03-01' }, units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 5'] },
+                earlier: ['y'], corrected: ['x'] } } } },
+        { name: 'lesson: a correction replaced as wrong by a memory that corrects its value carries what it corrected to that memory\'s correction, which closes it', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1, { text: 'The Saltmarsh store is bay 3.' }),
+                said('m2', '2040-03-05', 2, { text: 'The Saltmarsh store is bay 5, not bay 3.' }),
+                said('m3', '2040-03-09', 3, { text: 'The Saltmarsh store is bay 7, not bay 5.', replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('c1', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } }),
+                fact('c2', 'm3', 'Saltmarsh', 'store', 'bay 7', { kind: 'corrects', wrong: { value: 'bay 5' } })],
+            expect: { since: { 'organization_fact:Saltmarsh/store': '2040-03-01' }, units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 7'] },
+                corrected: ['c1', 'x'], unplaced: [] } },
+                search: { m1: { displacedBy: 'm3', now: 'The Saltmarsh store is bay 7, not bay 5.' }, m2: { displacedBy: 'm3', now: 'The Saltmarsh store is bay 7, not bay 5.' },
+                    m3: { displacedBy: null, now: null } } } },
+        { name: 'lesson: a correction replaced as wrong by a memory that states the value it named wrong corrects nothing: that value holds again, said twice', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2), said('m3', '2040-03-09', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('c1', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } }),
+                fact('s', 'm3', 'Saltmarsh', 'store', 'bay 3')],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 3'] }, saidBy: { 'bay 3': [['s', 'x'], undefined] }, corrected: ['c1'] } } } },
+        { name: 'lesson: what a correction replaced as wrong corrected its replacing memory corrects only with that memory\'s mandate; without it, it challenges', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1, { writer: 'ns-alder/person' }), said('m2', '2040-03-05', 2, { writer: 'ns-birch/person', mandate: true }),
+                said('m3', '2040-03-09', 3, { writer: 'ns-birch/person', replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('c1', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } }),
+                fact('c2', 'm3', 'Saltmarsh', 'store', 'bay 7', { kind: 'corrects', wrong: { value: 'bay 5' } })],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 7', 'bay 3'] }, challenged: ['x'], corrected: ['c1'] } } } },
+        { name: 'lesson: a correction finds wrong what holds at its own time, not at the earlier place its memory\'s replacement gives it', reader: 'r', day: '2042-01-01',
+            memories: [said('m1', '2040-01-02', 1), said('m2', '2040-06-02', 2), said('m3', '2041-02-02', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 1', { period: ['2040-01-01', null] }), fact('y', 'm2', 'Saltmarsh', 'store', 'bay 3', { period: ['2040-06-01', null] }),
+                fact('c', 'm3', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' }, period: ['2041-02-01', null] })],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 5'] }, corrected: ['x', 'y'] } } } },
+        { name: 'lesson: a correction its memory\'s replacement places and that finds an older value wrong holds from the earlier of the two places', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-03', 2), said('m3', '2040-03-05', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('y', 'm2', 'Saltmarsh', 'store', 'bay 4'),
+                fact('c', 'm3', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 4' } })],
+            expect: { since: { 'organization_fact:Saltmarsh/store': '2040-03-01' }, units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 5'] },
+                corrected: ['x', 'y'] } } } },
+        // @lesson -- red with a field's identities joined by their roots rather than their places (storeReads.ts, rootsIn): the same two
+        // identities in either order read as one unit, its later statement closing the earlier.
+        { name: 'lesson: one field naming two identities, in one order and in the other, is two units: each fills its place in the field\'s words, in Japanese written with no space',
+            reader: 'r', day: '2040-03-10', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('outbound', 'm1', 'Arrowmill', route('Bellcrest', 'Corvid'), '毎日'),
+                fact('inbound', 'm2', 'Arrowmill', route('Corvid', 'Bellcrest'), '毎週', { kind: 'changes' })],
+            expect: { count: 2, units: { [`organization_fact:Arrowmill/${route('Bellcrest', 'Corvid')}`]: { front: { value: ['毎日'] }, earlier: [] },
+                [`organization_fact:Arrowmill/${route('Corvid', 'Bellcrest')}`]: { front: { value: ['毎週'] }, earlier: [] } } } },
+        // @lesson -- red with a closing grant read for the closer's writer alone (unit_front.sql, a later start's closing grant): a grant
+        // naming the closing agent and another, never the writer of the value it would close, read as a mandate, the close taken past that value.
+        { name: 'lesson: a closing grant naming the closing agent and another, not the agent whose value it would close, gives no mandate: the close is a challenge',
+            reader: 'r', day: '2040-03-10', granted: true, grantees: ['ns-quill/agent', 'ns-wren/agent'],
+            memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), agent('b1', 'ns-quill/agent', '2040-03-05', 2)],
+            records: [note('open', 'a1', 'berth 9'), twin(berth('shut', 'b1', 'berth 9', 'closed', 'changes'))],
+            expect: { units: { 'survey_note:berth 9': { front: { status: ['closed', 'open'] }, challenged: ['open'] } } } },
+        // @lesson -- red with what a gone statement proves followed past two corrections at most (unit_front.sql, the place-taker's walk):
+        // the change read as proving a value a later correction found wrong, which closes the value before it.
+        { name: 'lesson: a change corrected four times over, each correction finding the one before it wrong, proves the last one\'s value: the value before the change, which it does not close',
+            reader: 'r', day: '2040-04-01', memories: [1, 2, 3, 4, 5, 6].map((d) => said(`m${d}`, `2040-03-0${d}`, d)),
+            records: [fact('first', 'm1', 'Arrowmill', 'office', 'room 1'), fact('moved', 'm2', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('c1', 'm3', 'Arrowmill', 'office', 'room 3', { kind: 'corrects', wrong: { value: 'room 2' } }),
+                fact('c2', 'm4', 'Arrowmill', 'office', 'room 4', { kind: 'corrects', wrong: { value: 'room 3' } }),
+                fact('c3', 'm5', 'Arrowmill', 'office', 'room 5', { kind: 'corrects', wrong: { value: 'room 4' } }),
+                fact('c4', 'm6', 'Arrowmill', 'office', 'room 1', { kind: 'corrects', wrong: { value: 'room 5' } })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 1'] }, saidBy: { 'room 1': [['c4', 'first'], undefined] },
+                corrected: ['c1', 'c2', 'c3'], counted: { corrected: 4 }, earlier: [] } } } },
+        // @lesson -- red with a challenge read only after its day (unit_front.sql, the front's challenged): read on the day another agent's
+        // close is attested, the value it challenges stands in front unchallenged.
+        { name: 'lesson: another agent\'s close with no mandate challenges the value from the day it is attested, read that very day: in Greek as in every script',
+            reader: 'r', day: '2040-03-05', memories: [agent('a1', 'ns-tallow/agent', '2040-03-01', 1), agent('b1', 'ns-quill/agent', '2040-03-05', 2)],
+            records: [twin(berth('anoichto', 'a1', 'προβλήτα τρία', 'ανοιχτό')), twin(berth('kleisto', 'b1', 'προβλήτα τρία', 'κλειστό', 'changes'))],
+            expect: { units: { 'survey_note:προβλήτα τρία': { front: { status: ['κλειστό', 'ανοιχτό'] }, challenged: ['anoichto'] } } } },
+        // @lesson -- red with the front's next change taken from the last of its values' ends (unit_front.sql, next_change): a day after the
+        // first of them is gone.
+        { name: 'lesson: of two values in front, each held for its own period, the front next changes where the first of them ends, not the last', reader: 'r',
+            day: '2040-06-01', memories: [said('m1', '2040-01-02', 1, { writer: 'ns-alder/person' }), said('m2', '2040-01-03', 2, { writer: 'ns-birch/person' })],
+            records: [{ id: 'spring', memory: 'm1', type: 'rate', key: { item: 'mooring fee' }, values: { value: '10' }, period: ['2040-01-01', '2040-07-01'] },
+                { id: 'summer', memory: 'm2', type: 'rate', key: { item: 'mooring fee' }, values: { value: '12' }, period: ['2040-01-01', '2040-09-01'] }],
+            expect: { units: { 'rate:mooring fee': { front: { value: ['12', '10'] }, nextChange: '2040-07-01' } } } },
+        // @lesson -- red with the undoing of replacements stopped after its second pass (unit_front.sql, replacements_held): the second memory's
+        // replacement of the first held, though the third undoes the second, the first memory's statement corrected.
+        { name: 'lesson: of four replacements as wrong, each of the memory before, every other one holds: the last, so not the third, so the second, so not the first, and the first memory\'s statement stands',
+            reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-02', 2, { replaces: { memory: 'm1', because: 'wrong' } }),
+                said('m3', '2040-03-03', 3, { replaces: { memory: 'm2', because: 'wrong' } }), said('m4', '2040-03-04', 4, { replaces: { memory: 'm3', because: 'wrong' } }),
+                said('m5', '2040-03-05', 5, { replaces: { memory: 'm4', because: 'wrong' } })],
+            records: [fact('office', 'm1', 'Arrowmill', 'office', 'room 1'), fact('desk', 'm2', 'Arrowmill', 'desk', 'hall 2'),
+                fact('gate', 'm3', 'Arrowmill', 'gate', 'north'), fact('lamp', 'm4', 'Arrowmill', 'lamp', 'green')],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 1'] }, corrected: [] },
+                'organization_fact:Arrowmill/desk': { front: {}, corrected: ['desk'] }, 'organization_fact:Arrowmill/gate': { front: { value: ['north'] }, corrected: [] },
+                'organization_fact:Arrowmill/lamp': { front: {}, corrected: ['lamp'] } } } },
+        // @lesson -- red with the units of the records a read across types names formed by their key alone (storeReads.ts, unitsQuery's
+        // grouping), one type's taken for both: the other's records stand nowhere, their rows displaced by nothing, record_search's unmarked.
+        { name: 'lesson: two types whose keys say the same words are two units, each its own type\'s: read across types, each record stands in its own',
+            reader: 'r', day: '2040-03-10',
+            memories: [said('i1', '2040-03-01', 1, { text: 'The north pier item is open.' }), said('i2', '2040-03-05', 2, { text: 'The north pier item is closed.' }),
+                said('n1', '2040-03-02', 3, { text: 'The north pier note reads open.' }), said('n2', '2040-03-06', 4, { text: 'The north pier note reads closed.' }),
+                said('k1', '2040-03-01', 5, { text: '北の桟橋の項目は開いている。' }), said('k2', '2040-03-05', 6, { text: '北の桟橋の項目は閉じた。' }),
+                said('kn1', '2040-03-02', 7, { text: '北の桟橋の記録は開いている。' }), said('kn2', '2040-03-06', 8, { text: '北の桟橋の記録は閉じた。' })],
+            records: [berth('item', 'i1', 'north pier', 'open'), berth('item-closed', 'i2', 'north pier', 'closed', 'changes'),
+                twin(berth('note', 'n1', 'north pier', 'open')), twin(berth('note-closed', 'n2', 'north pier', 'closed', 'changes')),
+                berth('koumoku', 'k1', '北の桟橋', '開'), berth('koumoku-closed', 'k2', '北の桟橋', '閉', 'changes'),
+                twin(berth('kiroku', 'kn1', '北の桟橋', '開')), twin(berth('kiroku-closed', 'kn2', '北の桟橋', '閉', 'changes'))],
+            expect: { units: { 'survey_item:north pier': { front: { status: ['closed'] }, earlier: ['item'] },
+                'survey_note:north pier': { front: { status: ['closed'] }, earlier: ['note'] },
+                'survey_item:北の桟橋': { front: { status: ['閉'] }, earlier: ['koumoku'] }, 'survey_note:北の桟橋': { front: { status: ['閉'] }, earlier: ['kiroku'] } },
+                search: { i1: { displacedBy: 'i2', now: 'The north pier item is closed.' }, i2: { displacedBy: null, now: null },
+                    n1: { displacedBy: 'n2', now: 'The north pier note reads closed.' }, n2: { displacedBy: null, now: null },
+                    k1: { displacedBy: 'k2', now: '北の桟橋の項目は閉じた。' }, k2: { displacedBy: null, now: null },
+                    kn1: { displacedBy: 'kn2', now: '北の桟橋の記録は閉じた。' }, kn2: { displacedBy: null, now: null } } } },
+        // @lesson -- red with a list's elements a set before their names are their classes' (storeReads.ts, unitFormOf): two names of one
+        // class two elements, the lease its cancellation names a unit apart from the lease signed.
+        { name: 'lesson: a list naming a firm under two names of its class is one unit with the list naming it once: the cancellation of the one ends the other',
+            reader: 'r', day: '2040-06-01', classes: [['Kestrel Haulage', 'Kestrel Haulage Group']], memories: twoDays,
+            records: [lease('signed', 'm1', ['{Kestrel Haulage}', '{Kestrel Haulage Group}']), lease('cancelled', 'm2', ['{Kestrel Haulage}'], { kind: 'ends' })],
+            expect: { count: 1, entries: { 'agreement:Kestrel Haulage/berth lease/2040-05-01': { status: 'ended', min: 1, max: 1 } } } },
+        // @lesson -- red with an element's names filled in an order other than their places' (storeReads.ts, unitFormOf, an element's
+        // rootsIn): a sailing and the sailing back one unit, the cancellation of the one ending the other.
+        { name: 'lesson: each element of a list keeps its names in their places: a sailing from one port to another and the sailing back, written in Japanese with no space, are two units, the one cancelled ending nothing of the other',
+            reader: 'r', day: '2040-06-01', memories: twoDays,
+            records: [sailing('outward', 'm1', ['{北浜港}から{南岬港}へ']), sailing('homeward-off', 'm2', ['{南岬港}から{北浜港}へ'], { kind: 'ends' })],
+            expect: { count: 2, entries: { 'sailing:北浜港から南岬港へ/2040-07-01': { status: 'planned', min: 1, max: 1 },
+                'sailing:南岬港から北浜港へ/2040-07-01': { status: 'ended', min: 0, max: 0 } } } },
+        // @lesson -- red with a list's elements kept as a bag once their names are filled (storeReads.ts, unitFormOf's DISTINCT): a leg named
+        // twice two elements, the sailing a unit apart from the sailing naming the leg once.
+        { name: 'lesson: a leg a list names twice, under two names of each of its ports\' classes, is one element: the sailing is one unit with the sailing naming the leg once',
+            reader: 'r', day: '2040-06-01', classes: [['Kestrel Bay', 'Kestrel Bay Harbour'], ['Ravenholm', 'Ravenholm Quay']], memories: twoDays,
+            records: [sailing('booked', 'm1', ['{Kestrel Bay} → {Ravenholm}', '{Kestrel Bay Harbour} → {Ravenholm Quay}']),
+                sailing('off', 'm2', ['{Kestrel Bay} → {Ravenholm}'], { kind: 'ends' })],
+            expect: { count: 1, entries: { 'sailing:Kestrel Bay → Ravenholm/2040-07-01': { status: 'ended', min: 1, max: 1 } } } },
+        // @lesson -- red with a list's elements ordered as their tags sort, not as their classes fill them (storeReads.ts, unitFormOf's
+        // order): a class's other name sorting its element elsewhere, the lease a unit apart from the lease its cancellation names.
+        { name: 'lesson: a list\'s elements are ordered once their names are their classes\': a lease written in Arabic naming the lessor by another name of its class is one unit with the lease naming it by the first',
+            reader: 'r', day: '2040-06-01', classes: [['شركة الميناء', 'شركة الميناء المحدودة']], memories: twoDays,
+            records: [lease('signed', 'm1', ['{شركة الميناء} مؤجرا', '{دار الشحن} مستأجرا'], {}, 'إيجار رصيف'),
+                lease('cancelled', 'm2', ['{شركة الميناء المحدودة} مؤجرا', '{دار الشحن} مستأجرا'], { kind: 'ends' }, 'إيجار رصيف')],
+            expect: { count: 1, entries: { 'agreement:دار الشحن مستأجرا,شركة الميناء مؤجرا/إيجار رصيف/2040-05-01': { status: 'ended', min: 1, max: 1 } } } },
+        // @lesson -- red with a list's roots ordered apart from the elements that hold them (storeReads.ts, unitFormOf): a lease and the
+        // lease with its parties' roles swapped one unit, the cancellation of the second ending the first.
+        { name: 'lesson: a list keeps each name with its element: a lease naming one firm lessor and another lessee, and one naming them the other way round, are two units, the second cancelled',
+            reader: 'r', day: '2040-06-01', classes: [['Harrow Tug', 'Harrow Tugs Ltd']], memories: twoDays,
+            records: [lease('signed', 'm1', ['{Harrow Tug} as lessor', '{Northgate Freight} as lessee']),
+                lease('swapped-off', 'm2', ['{Northgate Freight} as lessor', '{Harrow Tugs Ltd} as lessee'], { kind: 'ends' })],
+            expect: { count: 2, entries: { 'agreement:Harrow Tug as lessor,Northgate Freight as lessee/berth lease/2040-05-01': { status: 'held', min: 1, max: 1 },
+                'agreement:Harrow Tug as lessee,Northgate Freight as lessor/berth lease/2040-05-01': { status: 'ended', min: 0, max: 0 } } } },
+        // @lesson -- red with a list that names no identity formed in an order other than its stage's set (storeReads.ts, unitFormOf's order):
+        // its form's words then none the words' index holds, its unit's statements found nowhere.
+        { name: 'lesson: a list naming no identity is found by its words\' index, its elements in Latin, Japanese and Arabic, one holding a quote: its statements one unit, a cancellation ending it',
+            reader: 'r', day: '2040-06-01', memories: twoDays,
+            records: [sailing('booked', 'm1', LEGS), sailing('off', 'm2', [...LEGS].reverse(), { kind: 'ends' })],
+            expect: { count: 1, entries: { [`sailing:${[...LEGS].sort().join(',')}/2040-07-01`]: { status: 'ended', min: 1, max: 1 } } } },
+        // @lesson -- red with a value asked over a window tested on the front of the day read (storeReads.ts, frontMatches; unit_front.sql,
+        // `win`): a value that held in the window and changed before that day chooses no unit.
+        { name: 'lesson: held_in with a field\'s value hands a unit whose value held in the window and changed before the day read, its row the front of that day',
+            reader: 'r', day: '2040-06-01', ...ferry,
+            expect: { units: { 'organization_fact:Kestrelford/ferry': { front: { value: ['suspended'] }, earlier: ['running'] } },
+                handed: { type: 'organization_fact', where: { held_in: FEBRUARY, field: { value: 'running' } },
+                    units: { 'organization_fact:Kestrelford/ferry': { value: ['suspended'] } } } } },
+        // @lesson -- red with a statement read in a window from the window's first day whatever its own start (unit_front.sql, `in_from`), or
+        // with the value tested on the front of the day read (storeReads.ts, frontMatches): a value begun after the window chooses its unit.
+        { name: 'lesson: held_in with a field\'s value hands no unit whose value holds at the day read but began after the window', reader: 'r',
+            day: '2040-06-01', ...ferry,
+            expect: { handed: { type: 'organization_fact', where: { held_in: FEBRUARY, field: { value: 'suspended' } }, units: {} } } },
+        // @lesson -- red with a window read on its first day alone (unit_front.sql, the days of the window a statement held): a value begun
+        // inside the window, after that day, chooses no unit.
+        { name: 'lesson: held_in with a field\'s value hands a unit whose value began inside the window after its first day and changed before the day read, in Greek as in Latin',
+            reader: 'r', day: '2040-06-01', memories: [said('g1', '2040-01-01', 1), said('g2', '2040-03-10', 2), said('g3', '2040-05-01', 3)],
+            records: [fact('leitourgia', 'g1', 'Kestrelford', 'πορθμείο', 'σε λειτουργία', { at: '2040-01-01' }),
+                fact('anastoli', 'g2', 'Kestrelford', 'πορθμείο', 'σε αναστολή', { kind: 'changes', at: '2040-03-10' }),
+                fact('xana', 'g3', 'Kestrelford', 'πορθμείο', 'σε λειτουργία', { kind: 'changes', at: '2040-05-01' })],
+            expect: { units: { 'organization_fact:Kestrelford/πορθμείο': { front: { value: ['σε λειτουργία'] } } },
+                handed: { type: 'organization_fact', where: { held_in: ['2040-03-01', '2040-03-31'], field: { value: 'σε αναστολή' } },
+                    units: { 'organization_fact:Kestrelford/πορθμείο': { value: ['σε λειτουργία'] } } } } },
+        // @lesson -- red with "contains" over a window tested on the front of the day read (storeReads.ts, frontMatches): a part of a value held
+        // in the window chooses no unit, and a part of one begun after the window chooses its unit.
+        { name: 'lesson: held_in with "contains" reads the values held in the window alike: a part of one held there hands its unit, a part of one begun after it none, in Japanese written with no space',
+            reader: 'r', day: '2040-06-01', memories: [agent('j1', 'ns-tallow/agent', '2040-03-01', 1), agent('j2', 'ns-quill/agent', '2040-04-01', 2)],
+            records: [berth('san', 'j1', '第三バース', '運用中'), berth('san-heisa', 'j2', '第三バース', '閉鎖中', 'changes'),
+                berth('yon', 'j1', '第四バース', '閉鎖中'), berth('yon-unyo', 'j2', '第四バース', '運用中', 'changes')],
+            expect: { units: { 'survey_item:第三バース': { front: { status: ['閉鎖中'] }, earlier: ['san'] },
+                'survey_item:第四バース': { front: { status: ['運用中'] }, earlier: ['yon'] } },
+                handed: { type: 'survey_item', where: { held_in: ['2040-03-10', '2040-03-20'], contains: { status: '運用' } },
+                    units: { 'survey_item:第三バース': { status: ['閉鎖中'] } } } } },
+        // @lesson -- red with a row of a read over a window saying nothing of what held in it, each statement's days apart or days past the
+        // window (search/tools.ts, heldInWindow; unit_front.sql, the days of the window a statement held).
+        { name: 'lesson: a row of a read over a window says what held in it, field by field: each value with the days it held there, cut to the window, a value\'s statements one stretch',
+            reader: 'r', day: '2040-06-01',
+            memories: [said('e1', '2040-01-01', 1), said('e2', '2040-02-10', 2), said('e3', '2040-03-15', 3), said('e4', '2040-04-20', 4)],
+            records: [fact('runs', 'e1', 'Kestrelford', 'ferry', 'running', { at: '2040-01-01' }), fact('runs-again', 'e2', 'Kestrelford', 'ferry', 'running', { at: '2040-02-10' }),
+                fact('stops', 'e3', 'Kestrelford', 'ferry', 'suspended', { kind: 'changes', at: '2040-03-15' }),
+                fact('resumes', 'e4', 'Kestrelford', 'ferry', 'running', { kind: 'changes', at: '2040-04-20' })],
+            expect: { handed: { type: 'organization_fact', where: { held_in: ['2040-02-01', '2040-03-31'], field: { value: 'suspended' } },
+                units: { 'organization_fact:Kestrelford/ferry': { value: ['running'] } },
+                window: { 'organization_fact:Kestrelford/ferry': { value: [['running', '2040-02-01', '2040-03-14'], ['suspended', '2040-03-15', '2040-03-31']] } } } } },
+        // @lesson -- red with each value asked over a window read on days of its own (storeReads.ts, frontMatches, the days intersected): two
+        // values that held in the window but never on one day choose their unit.
+        { name: 'lesson: held_in with two values asked hands a unit only where both held on one day of the window, whatever holds at the day read', reader: 'r',
+            day: '2040-06-01', memories: [agent('p1', 'ns-tallow/agent', '2040-03-01', 1), agent('p2', 'ns-quill/agent', '2040-03-10', 2),
+                agent('p3', 'ns-tallow/agent', '2040-03-15', 3), agent('p4', 'ns-quill/agent', '2040-04-10', 4), agent('p5', 'ns-quill/agent', '2040-05-01', 5)],
+            records: [berth('seven-open', 'p1', 'berth 7', 'open'), berth('seven-closed', 'p2', 'berth 7', 'closed', 'changes'),
+                surveyed('seven-leak', 'p3', 'berth 7', { finding: 'a leak at the hull' }),
+                surveyed('seven-open-again', 'p5', 'berth 7', { status: 'open', finding: 'a leak at the hull' }, 'changes'),
+                surveyed('eight-open', 'p1', 'berth 8', { status: 'open', finding: 'a leak at the hull' }), berth('eight-closed', 'p4', 'berth 8', 'closed', 'changes')],
+            expect: { units: { 'survey_item:berth 7': { front: { status: ['open'], finding: ['a leak at the hull'] } },
+                'survey_item:berth 8': { front: { status: ['closed'], finding: ['a leak at the hull'] } } },
+                handed: { type: 'survey_item', where: { held_in: ['2040-03-01', '2040-03-31'], field: { status: 'open' }, contains: { finding: 'leak' } },
+                    units: { 'survey_item:berth 8': { status: ['closed'], finding: ['a leak at the hull'] } } } } },
+        // @lesson -- red with a unit held in a window where a statement's start falls before the window's end and its close after the window's
+        // start, though the close comes first (unit_front.sql, `held`): a planned change withdrawn before its day held in no day of any window.
+        { name: 'lesson: held_in hands no unit whose one statement never held: a planned change its memory\'s replacement withdrew before its day',
+            reader: 'r', day: '2040-03-20', window: ['2040-03-01', '2040-03-20'],
+            memories: [said('w1', '2040-03-02', 1), said('w2', '2040-03-05', 2, { replaces: { memory: 'w1', because: 'changed' } })],
+            records: [fact('plan', 'w1', 'Arrowmill', 'address', '3 Quay Street', { at: '2040-03-10' }), fact('count', 'w2', 'Arrowmill', 'headcount', '40')],
+            expect: { heldIn: ['organization_fact:Arrowmill/headcount'] } },
+        // @lesson -- red with a unit page's values asked held to one statement of its unit (storeReads.ts, readUnitPage's `anyValue`): a unit
+        // whose values two of its statements state, one each, chooses no unit, though its front holds both.
+        { name: 'lesson: two values asked of a unit\'s front, each stated by another of its statements, hand the unit: a value chooses its candidates alone',
+            reader: 'r', day: '2040-06-01', memories: [said('q1', '2040-03-01', 1), said('q2', '2040-03-02', 2)],
+            records: [berth('eleven-open', 'q1', 'berth 11', 'open'), surveyed('eleven-leak', 'q2', 'berth 11', { finding: 'a leak at the hull' })],
+            expect: { handed: { type: 'survey_item', where: { field: { status: 'open' }, contains: { finding: 'leak' } },
+                units: { 'survey_item:berth 11': { status: ['open'], finding: ['a leak at the hull'] } } } } },
+        // @lesson -- red with a value's letters' case folded where the front gathers its values (unit_front.sql, fv_cmp): two writers'
+        // readings, millisiemens and milliseconds, and a pier written in Turkish in its two cases, each read as one value.
+        { name: 'lesson: two writers\' values that differ only in their letters\' case are two values, both in front, in Turkish as in Latin', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1, { writer: 'ns-alder/person' }), said('m2', '2040-03-05', 2, { writer: 'ns-birch/person' })],
+            records: [fact('siemens', 'm1', 'Kestrel Yard', 'probe reading', '4 mS'), fact('seconds', 'm2', 'Kestrel Yard', 'probe reading', '4 ms'),
+                fact('dotted', 'm1', 'Kestrel Yard', 'pier', 'İskele 4'), fact('plain', 'm2', 'Kestrel Yard', 'pier', 'iskele 4')],
+            expect: { units: { 'organization_fact:Kestrel Yard/probe reading': { front: { value: ['4 ms', '4 mS'] } },
+                'organization_fact:Kestrel Yard/pier': { front: { value: ['iskele 4', 'İskele 4'] } } } } },
+        // @lesson -- red with a value's letters' case folded in the proof of a later attested start (unit_front.sql, nd and the starts searched
+        // past an item's last day): a gauge's change from megapascals to millipascals, or a Greek store's in another case, read as the value
+        // held, closing nothing.
+        { name: 'lesson: a change to the same letters in another case is a change of value: it closes what held before it, in Greek as in Latin', reader: 'r',
+            day: '2040-04-01', memories: [issued('m1', '2040-03-01', 1), issued('m2', '2040-03-03', 2), issued('m3', '2040-03-05', 3)],
+            records: [fact('mega', 'm1', 'Kestrel Yard', 'gauge scale', 'MPa'), fact('mega-again', 'm2', 'Kestrel Yard', 'gauge scale', 'MPa', { kind: 'changes' }),
+                fact('milli', 'm3', 'Kestrel Yard', 'gauge scale', 'mPa', { kind: 'changes' }), fact('beta', 'm1', 'Κέστρελ', 'αποθήκη', 'Αποθήκη Β'),
+                fact('beta-again', 'm2', 'Κέστρελ', 'αποθήκη', 'Αποθήκη Β', { kind: 'changes' }), fact('beta-small', 'm3', 'Κέστρελ', 'αποθήκη', 'αποθήκη β', { kind: 'changes' })],
+            expect: { units: { 'organization_fact:Kestrel Yard/gauge scale': { front: { value: ['mPa'] }, earlier: ['mega', 'mega-again'] },
+                'organization_fact:Κέστρελ/αποθήκη': { front: { value: ['αποθήκη β'] }, earlier: ['beta', 'beta-again'] } } } },
+        // @lesson -- red with a value's letters' case folded where a source's later word closes its earlier one (unit_front.sql, sl_cmp1 and
+        // cl_cmp, as each word is read and as the source's words are gathered): megalitres and millilitres a day, a call sign whose capitals
+        // turn twice and a tariff a bounded period restates, each read as one value, the earlier words never closed.
+        { name: 'lesson: a source\'s later word in other capitals is another value: it closes the source\'s earlier word, each time the spelling turns and over a period it bounds',
+            reader: 'r', day: '2040-03-15', memories: [1, 5, 9, 12, 14].map((d, k) => said(`m${k + 1}`, `2040-03-${String(d).padStart(2, '0')}`, k + 1)),
+            records: [fact('mega', 'm1', 'Kestrel Yard', 'outflow', '12 Ml/d'), fact('milli', 'm2', 'Kestrel Yard', 'outflow', '12 ml/d'),
+                fact('sign-1', 'm1', 'Kestrel Yard', 'call sign', 'KX-9'), fact('sign-2', 'm2', 'Kestrel Yard', 'call sign', 'Kx-9'),
+                fact('sign-3', 'm3', 'Kestrel Yard', 'call sign', 'KX-9'), { id: 'claimed', memory: 'm4', type: 'rate', key: { item: 'shore power' }, values: { value: 'TB-2' } },
+                { id: 'bounded', memory: 'm5', type: 'rate', key: { item: 'shore power' }, values: { value: 'Tb-2' }, period: ['2040-03-10', '2040-03-20'] }],
+            expect: { units: { 'organization_fact:Kestrel Yard/outflow': { front: { value: ['12 ml/d'] }, earlier: ['mega'] },
+                'organization_fact:Kestrel Yard/call sign': { front: { value: ['KX-9'] }, earlier: ['sign-1', 'sign-2'] },
+                'rate:shore power': { front: { value: ['Tb-2'] }, earlier: ['claimed'] } } } },
+        // @lesson -- red with a value's letters' case folded in a covered period's proofs (unit_front.sql, the covered statement's start and
+        // the period of another value passed): a code in other capitals read as the period's own value, the code before it held on, and the
+        // period's statement held from a change to the other spelling.
+        { name: 'lesson: a covered period\'s value in other capitals is another value: once passed it closes the code before it, and a change to that spelling within it starts nothing of it',
+            reader: 'r', day: '2040-04-01',
+            memories: [said('m1', '2040-01-02', 1), said('m2', '2040-02-15', 2), { id: 'm-report', writer: 'ns-harbour/person', said: false, stated: '2040-03-05',
+                statedAttested: false, ticket: 3, covers: ['2040-02-01', '2040-03-01'] }],
+            records: [fact('old', 'm1', 'Kestrel Yard', 'gate code', 'k7Qe'), fact('report', 'm-report', 'Kestrel Yard', 'gate code', 'K7qE'),
+                fact('shed-change', 'm2', 'Kestrel Yard', 'shed code', 'q4TZ', { kind: 'changes' }), fact('shed-report', 'm-report', 'Kestrel Yard', 'shed code', 'Q4tz')],
+            expect: { since: { 'organization_fact:Kestrel Yard/shed code': '2040-02-01' },
+                units: { 'organization_fact:Kestrel Yard/gate code': { front: { value: ['K7qE'] }, earlier: ['old'] },
+                    'organization_fact:Kestrel Yard/shed code': { front: { value: ['Q4tz', 'q4TZ'] } } } } },
+        // @lesson -- red with a value's letters' case folded where a correction naming no wrong value finds what it corrects (unit_front.sql,
+        // the values that differ from its right one): a call sign set right in its capitals read as the one it corrects, nothing corrected.
+        { name: 'lesson: a correction naming no wrong value finds wrong a value that differs from its own only in its letters\' case', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('mixed', 'm1', 'Kestrel Yard', 'call sign', 'Kx-9'), fact('capitals', 'm2', 'Kestrel Yard', 'call sign', 'KX-9', { kind: 'corrects' })],
+            expect: { units: { 'organization_fact:Kestrel Yard/call sign': { front: { value: ['KX-9'] }, corrected: ['mixed'] } } } },
+        // @lesson -- red with a value's letters' case folded where a correction's wrong value is looked up (unit_front.sql, rcmp and the
+        // statements of the value named wrong): a call sign never stated in those capitals, named wrong, read as the one stated, then closed.
+        { name: 'lesson: a correction naming wrong a value no statement holds in those capitals finds nothing: unplaced, what was stated holds', reader: 'r',
+            day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2)],
+            records: [fact('stated', 'm1', 'Kestrel Yard', 'call sign', 'kx-9'),
+                fact('fix', 'm2', 'Kestrel Yard', 'call sign', 'kx-7', { kind: 'corrects', wrong: { value: 'KX-9' } })],
+            expect: { units: { 'organization_fact:Kestrel Yard/call sign': { front: { value: ['kx-9'] }, unplaced: ['fix'] } } } },
+        // @lesson -- red with a value's letters' case folded where a correction replaced as wrong is read as restating its wrong value
+        // (unit_front.sql, cmp[ci] against the wrong value): the replacing memory's call sign in other capitals read as the one named wrong.
+        { name: 'lesson: a correction replaced as wrong by a memory stating its wrong value in other capitals corrects for that memory: the value stated before is corrected',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2),
+                said('m3', '2040-03-09', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('stated', 'm1', 'Kestrel Yard', 'call sign', 'Kx-9'),
+                fact('fix', 'm2', 'Kestrel Yard', 'call sign', 'Kx-7', { kind: 'corrects', wrong: { value: 'Kx-9' } }), fact('restated', 'm3', 'Kestrel Yard', 'call sign', 'kx-9')],
+            expect: { units: { 'organization_fact:Kestrel Yard/call sign': { front: { value: ['kx-9'] }, corrected: ['fix', 'stated'] } } } },
+        // @lesson -- red with a value's spaces at its ends trimmed where it is compared (unit_front.sql, cmp, rcmp and cmp[ci] against the
+        // wrong value): a code and the same code after a space read as one value, a correction naming a call sign with a space after it
+        // closing the one stated, and a replacing memory's sign with no space read as restating the wrong one, which then holds.
+        { name: 'lesson: a value with a space at an end is another value: two writers\' codes stand beside each other, a correction naming one so finds nothing, and one whose replacing memory states it with no space corrects for that memory',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1, { writer: 'ns-alder/person' }), said('m2', '2040-03-05', 2, { writer: 'ns-birch/person' }),
+                said('m3', '2040-03-07', 3, { writer: 'ns-alder/person' }), said('m4', '2040-03-08', 4, { writer: 'ns-alder/person' }),
+                said('m5', '2040-03-09', 5, { writer: 'ns-alder/person', replaces: { memory: 'm4', because: 'wrong' } })],
+            records: [fact('bare', 'm1', 'Kestrel Yard', 'gate code', 'Q4tz'), fact('spaced', 'm2', 'Kestrel Yard', 'gate code', ' Q4tz'),
+                fact('sign', 'm1', 'Kestrel Yard', 'call sign', 'Kx-9'), fact('fix', 'm3', 'Kestrel Yard', 'call sign', 'Kx-7', { kind: 'corrects', wrong: { value: 'Kx-9 ' } }),
+                fact('posted', 'm1', 'Kestrel Yard', 'berth sign', 'Kx-9 '),
+                fact('recheck', 'm4', 'Kestrel Yard', 'berth sign', 'Kx-7', { kind: 'corrects', wrong: { value: 'Kx-9 ' } }), fact('reposted', 'm5', 'Kestrel Yard', 'berth sign', 'Kx-9')],
+            expect: { units: { 'organization_fact:Kestrel Yard/gate code': { front: { value: [' Q4tz', 'Q4tz'] } },
+                'organization_fact:Kestrel Yard/call sign': { front: { value: ['Kx-9'] }, unplaced: ['fix'] },
+                'organization_fact:Kestrel Yard/berth sign': { front: { value: ['Kx-9'] }, corrected: ['posted', 'recheck'] } } } },
+        // @lesson -- red with an occurrence's reports counted whatever replaces them, or with those a replacement with no mandate challenges
+        // left out (unit_front.sql, the occurrence's count, wr): a list of two reports its writer replaced as wrong still proving two
+        // calibrations where one valid source proves one, or another writer's replacement read as undoing the reports it challenges.
+        { name: 'lesson: an occurrence\'s reports whose memory its writer replaced as wrong prove no occurrence, its count resting on the valid sources alone; another writer\'s replacement with no mandate challenges them, counted',
+            reader: 'r', day: '2040-08-01',
+            memories: [PLAN, said('m-list', '2040-02-10', 2), said('m-fix', '2040-03-01', 3, { replaces: { memory: 'm-list', because: 'wrong' } }),
+                said('m-roster', '2040-02-12', 4), said('m-doubt', '2040-03-02', 5, { writer: 'ns-quay/person', replaces: { memory: 'm-roster', because: 'wrong' } })],
+            records: [calibration('july', 'm-plan'), calibration('july-first', 'm-list'), calibration('july-second', 'm-list'),
+                ...['sept-first', 'sept-second'].map((id) => ({ ...calibration(id, 'm-roster'),
+                    key: { name: 'calibration', date: '2040-09-01', location: 'west room', participants: 'crew' } }))],
+            expect: { entries: { [JULY]: { status: 'held', min: 1, max: 1 },
+                'event:calibration/2040-09-01/west room/crew': { status: 'planned', min: 2, max: 2, challenged: true } },
+                units: { [JULY]: { corrected: ['july-first', 'july-second'] } } } },
+        // @lesson -- red with an occurrence's day taken from a report replaced as wrong (unit_front.sql, the occurrence's day): a lease signed
+        // on the day only a deed its writer found wrong states, read as held where the valid ledger plans it later.
+        { name: 'lesson: an occurrence\'s day rests on its valid sources: a report whose memory is replaced as wrong dates nothing', reader: 'r', day: '2040-05-01',
+            memories: [{ ...issued('m-deed', '2040-02-01', 1), writer: 'ns-alder/person' }, { ...issued('m-ledger', '2040-02-10', 2), writer: 'ns-birch/person' },
+                said('m-fix', '2040-02-20', 3, { writer: 'ns-alder/person', replaces: { memory: 'm-deed', because: 'wrong' } })],
+            records: [{ id: 'deed', memory: 'm-deed', type: 'agreement', key: { parties: 'Kestrel Yard', object: 'berth lease', date: '2040-04-01', reference: 'BL-12' },
+                values: {} }, { id: 'ledger', memory: 'm-ledger', type: 'agreement',
+                key: { parties: 'Kestrel Yard', object: 'berth lease', date: '2040-06-01', reference: 'BL-12' }, values: {} }],
+            expect: { entries: { 'agreement:Kestrel Yard/berth lease/2040-04-01/BL-12': { status: 'planned', min: 1, max: 1 } } } },
+        // @lesson -- red with whether an occurrence was stated read off its valid reports alone (unit_front.sql, occ_any): every report its
+        // writer replaced as wrong by the day read, read as an undated occurrence where those replacements end it.
+        { name: 'lesson: an occurrence every report of which its writer replaced as wrong is ended by those replacements, and counts none', reader: 'r',
+            day: '2040-08-01', memories: [said('m-tally', '2040-02-10', 1), said('m-retract', '2040-03-01', 2, { replaces: { memory: 'm-tally', because: 'wrong' } })],
+            records: [calibration('tally-first', 'm-tally'), calibration('tally-second', 'm-tally')],
+            expect: { entries: { [JULY]: { status: 'ended', min: 0, max: 0 } }, units: { [JULY]: { corrected: ['tally-first', 'tally-second'] } } } },
+        // @lesson -- red with a replaced correction's wrong value looked for in its place-taker alone (unit_front.sql, rsw: each statement of
+        // the replacing memory in the field): a memory that moves the store away and back to the bay named wrong read as finding it wrong.
+        { name: 'lesson: a correction replaced as wrong by a memory that, among other statements of the field, states again the value it named wrong corrects nothing: that value held until the memory\'s own change',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-03', 2),
+                said('m3', '2040-03-15', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('three', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('five', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 3' } }),
+                fact('seven', 'm3', 'Saltmarsh', 'store', 'bay 7', { kind: 'changes', period: ['2040-03-10', null] }),
+                fact('back', 'm3', 'Saltmarsh', 'store', 'bay 3', { kind: 'changes', period: ['2040-03-12', null] })],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 3'] }, saidBy: { 'bay 3': [['back'], undefined] }, corrected: ['five'],
+                earlier: ['seven', 'three'] } } } },
+        // @lesson -- red with a replaced correction that names no wrong value carried to its place-taker (unit_front.sql, the corrections: one
+        // replaced as wrong naming none): the value it set right, another writer's, read as found wrong by the memory that replaced it.
+        { name: 'lesson: a correction naming no wrong value whose memory is replaced as wrong corrects nothing: the value it set right, another writer\'s, stands beside the replacing memory\'s, in Japanese as in Latin',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1, { writer: 'ns-quill/person' }), said('m2', '2040-03-03', 2, { writer: 'ns-birch/person', mandate: true }),
+                said('m3', '2040-03-05', 3, { writer: 'ns-birch/person', mandate: true, replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('five', 'm1', 'Saltmarsh', 'store', 'bay 5'), fact('set', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects' }),
+                fact('seven', 'm3', 'Saltmarsh', 'store', 'bay 7'), fact('go', 'm1', '塩沼', '倉庫', '第五区画'),
+                fact('naoshi', 'm2', '塩沼', '倉庫', '第五区画', { kind: 'corrects' }), fact('nana', 'm3', '塩沼', '倉庫', '第七区画')],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 7', 'bay 5'] }, corrected: ['set'] },
+                'organization_fact:塩沼/倉庫': { front: { value: ['第七区画', '第五区画'] }, corrected: ['naoshi'] } } } },
+        // @lesson -- red with a replacing statement's attested start moved to the replaced one's (unit_front.sql, the place a replacement as
+        // wrong gives): an office its one source moves on 10 March read as held from 1 March, and in a window of 4-6 March.
+        { name: 'lesson: a replacement as wrong that attests its own start holds from there, not from the replaced statement\'s: nothing held before it, in Greek as in Latin',
+            reader: 'r', day: '2040-04-01', window: ['2040-03-04', '2040-03-06'],
+            memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-03', 2, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('dyo', 'm1', 'Λιμάνι', 'γραφείο', 'αίθουσα 2'), fact('ennea', 'm2', 'Λιμάνι', 'γραφείο', 'αίθουσα 9', { kind: 'changes', period: ['2040-03-10', null] }),
+                fact('two', 'm1', 'Arrowmill', 'office', 'room 2'), fact('nine', 'm2', 'Arrowmill', 'office', 'room 9', { kind: 'changes', period: ['2040-03-10', null] })],
+            expect: { heldIn: [], since: { 'organization_fact:Λιμάνι/γραφείο': '2040-03-10', 'organization_fact:Arrowmill/office': '2040-03-10' },
+                units: { 'organization_fact:Λιμάνι/γραφείο': { front: { value: ['αίθουσα 9'] }, corrected: ['dyo'] },
+                    'organization_fact:Arrowmill/office': { front: { value: ['room 9'] }, corrected: ['two'] } } } },
+        // @lesson -- red with a gone statement's attested start proving its place-taker's value though that one attests its own (unit_front.sql,
+        // what takes a gone statement's place): the room held before closed on the day of the change found wrong, nothing held until the next.
+        { name: 'lesson: a change replaced as wrong by a memory attesting a change of its own proves nothing on its day: what held before holds to the replacing change',
+            reader: 'r', day: '2040-04-01', memories: [said('m0', '2040-02-01', 1), said('m1', '2040-03-01', 2),
+                said('m2', '2040-03-12', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('one', 'm0', 'Arrowmill', 'office', 'room 1'), fact('two', 'm1', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('three', 'm2', 'Arrowmill', 'office', 'room 3', { kind: 'changes', period: ['2040-03-10', null] })],
+            expect: { since: { 'organization_fact:Arrowmill/office': '2040-03-10' },
+                units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, earlier: ['one'], corrected: ['two'] } },
+                handed: { type: 'organization_fact', where: { held_in: ['2040-03-04', '2040-03-06'] }, units: { 'organization_fact:Arrowmill/office': { value: ['room 3'] } },
+                    window: { 'organization_fact:Arrowmill/office': { value: [['room 1', '2040-03-04', '2040-03-06']] } } } } },
+        // @lesson -- red with the replacing memory's first statement of the field taking a gone statement's place whatever its start (unit_front.sql,
+        // tk): the change found wrong proving the memory's later attested change, the room it put in its place standing beside the one before.
+        { name: 'lesson: a change replaced as wrong proves, on its day, the replacing memory\'s statement that takes its place, not that memory\'s own later change',
+            reader: 'r', day: '2040-04-01', memories: [said('m0', '2040-02-01', 1), said('m1', '2040-03-01', 2),
+                said('m2', '2040-03-08', 3, { replaces: { memory: 'm1', because: 'wrong' } })],
+            records: [fact('one', 'm0', 'Arrowmill', 'office', 'room 1'), fact('two', 'm1', 'Arrowmill', 'office', 'room 2', { kind: 'changes' }),
+                fact('five', 'm2', 'Arrowmill', 'office', 'room 5'), fact('three', 'm2', 'Arrowmill', 'office', 'room 3', { kind: 'changes', period: ['2040-03-10', null] })],
+            expect: { units: { 'organization_fact:Arrowmill/office': { front: { value: ['room 3'] }, earlier: ['five', 'one'], corrected: ['two'] } },
+                handed: { type: 'organization_fact', where: { held_in: ['2040-03-04', '2040-03-06'] }, units: { 'organization_fact:Arrowmill/office': { value: ['room 3'] } },
+                    window: { 'organization_fact:Arrowmill/office': { value: [['room 5', '2040-03-04', '2040-03-06']] } } } } },
+        // @lesson -- red with the unplaced mark given whatever corrects (unit_front.sql, ci = i): a correction whose memory is replaced as wrong,
+        // its wrong value held nowhere, marked unplaced as a correction of its own would be, though the replacing memory found it wrong.
+        { name: 'lesson: a correction whose memory is replaced as wrong stands corrected, though the value it names wrong holds nowhere: never unplaced',
+            reader: 'r', day: '2040-04-01', memories: [said('m1', '2040-03-01', 1), said('m2', '2040-03-05', 2),
+                said('m3', '2040-03-09', 3, { replaces: { memory: 'm2', because: 'wrong' } })],
+            records: [fact('x', 'm1', 'Saltmarsh', 'store', 'bay 3'), fact('c1', 'm2', 'Saltmarsh', 'store', 'bay 5', { kind: 'corrects', wrong: { value: 'bay 9' } }),
+                fact('s', 'm3', 'Saltmarsh', 'store', 'bay 7')],
+            expect: { units: { 'organization_fact:Saltmarsh/store': { front: { value: ['bay 7'] }, earlier: ['x'], corrected: ['c1'], unplaced: [] } } } },
+        // @lesson -- red with no entry beside a statement in front for an end no source orders against it (unit_front.sql, fv_ends: the ends
+        // kept, the whole state's and the field's), or with one beside a value said after it (fv_late against the end's day).
+        { name: 'lesson: an end known only by its receipt stands beside each statement in front it may close, undecided, with no value: a value said after it carries none, and an end of the whole state stands beside the state\'s',
+            reader: 'r', day: '2040-04-01',
+            memories: [{ ...agent('m1', 'ns-tallow/agent', '2040-03-01', 1), text: 'The Quay office is in room 4.' },
+                { ...agent('m3', 'ns-tallow/agent', '2040-03-02', 2), text: 'The Quay ferry runs at dawn.' },
+                { id: 'm-notice', writer: 'ns-harbour/person', said: false, stated: '2040-03-05', statedAttested: false, ticket: 3,
+                    text: 'The Quay office in room 4 is closed, and the ferry no longer runs.' },
+                { ...agent('m2', 'ns-quill/agent', '2040-03-10', 4), text: 'The Quay office is in room 9.' }],
+            records: [fact('r4', 'm1', 'Quay', 'office', 'room 4'), fact('dawn', 'm3', 'Quay', 'ferry', 'dawn'), fact('r9', 'm2', 'Quay', 'office', 'room 9'),
+                fact('shut', 'm-notice', 'Quay', 'office', 'room 4', { kind: 'ends', ended: ['value'] }),
+                { ...fact('stopped', 'm-notice', 'Quay', 'ferry', ''), values: {}, kind: 'ends' }],
+            expect: { units: { 'organization_fact:Quay/office': { front: { value: ['room 9', 'room 4'] }, ended: ['value'], endUndecided: ['value'] },
+                'organization_fact:Quay/ferry': { front: { value: ['dawn'] }, ended: ['value'], endUndecided: ['value'] } },
+                beside: { m1: [['undecided', 'm-notice', null], ['undecided', 'm2', 'room 9']], m2: [['undecided', 'm1', 'room 4']],
+                    m3: [['undecided', 'm-notice', null]], 'm-notice': [] } } },
+    ];
+}
+/** What a case expects of the search: by memory, the memory displacing its row and `now`, that memory's text; none for a row displaced by none. */
+type SearchExpect = Readonly<Record<string, { readonly displacedBy: string | null; readonly now: string | null }>>;
+/** The two cases whose expected answers read a document's covered period as attesting its statements over it, which the rule does not. */
+const WITHDRAWN = new Set(['periods-prove-a-change', 'year-report-before-the-move']);
+/**
+ * The cases whose memories hold what no write of the product carries, and what the product reads instead: a provenance a memory declares,
+ * which no payload holds, so that two memories of one agent are its own later word; and a version that records no speaker, while every
+ * version records the one its door declared or the credential's own, so that an app's two memories of itself are one unit of its writer.
+ */
+const UNWRITTEN = new Map<string, Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>>([
+    ['agent-relays-two-sources', { 'organization_fact:Arrowmill/pool opens': { value: ['06:00'] } }],
+    ['no-speaker-recorded', { 'preference:self(ns-app)/meetings': { value: ['afternoons'] } }],
+]);
+
+let s: ScratchDatabase;
+/** The vector every passage's question and every record is given: each as near as the others, every one found. */
+const NEAR = [1, ...new Array<number>(EMBEDDING_DIMENSIONS - 1).fill(0)];
+const SPACE = 'space-holds';
+const OWNER = 'owner';
+const READER = 'reader';
+const amountOf = (text: string) => text.replace(/\[(AMOUNT|ADDRESS|DOB)_([a-z0-9]+)_(\d+)\]/g, (_m, t: string, ns: string, n: string) => `[${t}_${md5(ns).slice(0, 16)}_${n}]`);
+const nextDay = (day: string, n = 1) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** A preference of a person, which no base type holds: the cases' own, declared. */
+const PREFERENCE = {
+    typeName: 'preference', version: 1, origin: 'declared' as const, standard: null, description: 'A preference someone states: about what, and what they prefer.',
+    fields: [{ name: 'who', type: 'string', description: 'whose preference', required: false }, { name: 'topic', type: 'string', description: 'about what', required: false },
+        { name: 'value', type: 'string', description: 'what they prefer', required: false }],
+    unitKey: ['who', 'topic'], personalValues: [], period: null, succession: 'state' as const, subject: [['who']], reference: null, commonOrder: false,
+};
+/** A survey's item, one a berth, which agents hand each other: a type that keeps a common order, and its twin that keeps none. */
+const SURVEY = {
+    typeName: 'survey_item', version: 1, origin: 'declared' as const, standard: null, description: 'An item of a survey: a berth, its status and what was found.',
+    fields: [{ name: 'berth', type: 'string', description: 'the berth', required: false }, { name: 'status', type: 'string', description: 'open or closed', required: false },
+        { name: 'finding', type: 'string', description: 'what was found', required: false }],
+    unitKey: ['berth'], personalValues: [], period: null, succession: 'state' as const, subject: [['berth']], reference: null, commonOrder: true,
+};
+const SURVEY_NOTE = { ...SURVEY, typeName: 'survey_note', commonOrder: false };
+/** A rate valid over a span of days, which no base type holds: a state whose period runs from one date to another. */
+const RATE = {
+    typeName: 'rate', version: 1, origin: 'declared' as const, standard: null, description: 'A rate and the days it is valid.',
+    fields: [{ name: 'item', type: 'string', description: 'what it is the rate of', required: false }, { name: 'value', type: 'string', description: 'the rate', required: false },
+        { name: 'valid_from', type: 'date', description: 'from', required: false }, { name: 'valid_to', type: 'date', description: 'to', required: false }],
+    unitKey: ['item'], personalValues: [], period: { from: 'valid_from', to: 'valid_to' }, succession: 'state' as const, subject: [['item']], reference: null,
+    commonOrder: false,
+};
+/** A ferry's sailing, which no base type holds: an occurrence keyed by its legs, each from one port to the next, and its day. */
+const SAILING = {
+    typeName: 'sailing', version: 1, origin: 'declared' as const, standard: null, description: 'A sailing of a ferry: its legs, each from a port to the next, and its day.',
+    fields: [{ name: 'legs', type: 'list', description: 'its legs, each from a port to the next', required: false },
+        { name: 'day', type: 'date', description: 'the day it sails', required: false }],
+    unitKey: ['legs', 'day'], personalValues: [], period: { at: 'day' }, succession: 'each' as const, subject: [['legs']], reference: null, commonOrder: false,
+};
+const CONTRACTS = new Map([...BASE_VOCABULARY, PREFERENCE, SURVEY, SURVEY_NOTE, RATE, SAILING].map((t) => [t.typeName, t]));
+
+/** A case's writer as the product holds it: a person speaks as a subject of her own, an agent as an app with its key. */
+function writerOf(writer: string) {
+    const [ns, speaker] = writer.includes('/') ? writer.split('/') as [string, string] : [writer, 'agent'];
+    return speaker === 'agent'
+        ? { ownerKind: 'app', ownerId: `app_${md5(`app/${ns}`).slice(0, 24)}`, key: `key_${md5(`key/${ns}`).slice(0, 24)}`, speaker }
+        : { ownerKind: 'subject', ownerId: ns, key: null, speaker };
+}
+
+/** A record's fields as its stage writes them: an entity field a tag of its name, every other value as written, the type's period's day. */
+function fieldsOf(r: Rec) {
+    const contract = CONTRACTS.get(r.type)!;
+    const types = new Map(contract.fields.map((f) => [f.name, f.type]));
+    const out: Record<string, unknown> = {};
+    for (const [field, value] of Object.entries(r.key)) {
+        if (value === null) continue;
+        out[field] = typeof value !== 'string' ? value.map((e) => e.replace(NAMED, (_m, name: string) => tagOf('ORGANIZATION', name)))
+            : types.get(field) === 'entity' && value !== 'self' ? tagOf(field === 'holder' ? 'PERSON' : 'ORGANIZATION', value)
+            : types.get(field) === 'list' ? [value] : value;
+    }
+    for (const [field, value] of Object.entries(r.values)) out[field] = amountOf(value);
+    const period = contract.period as Record<string, string> | null;
+    if (period?.within !== undefined && r.period !== undefined) out[period.within] = `[${r.period[0]},${r.period[1]})`;
+    if (period?.at !== undefined && r.at !== undefined) out[period.at] = r.at;
+    if (period?.by !== undefined && r.at !== undefined) out[period.by] = r.at;
+    return out;
+}
+
+/** A record's unit key as its stage writes it: its subject's group whole, else no unit; [type, participants, the keyed words], a list a set in code point order. */
+function unitKeyOf(r: Rec, fields: Record<string, unknown>) {
+    const contract = CONTRACTS.get(r.type)!;
+    if (contract.unitKey.length === 0) return null;
+    const group = contract.subject.find((g) => g.every((f) => fields[f] !== undefined));
+    if (group === undefined) return null;
+    const keyed = contract.reference !== null && fields[contract.reference] !== undefined ? [...group, contract.reference]
+        : contract.unitKey.filter((f) => !contract.subject.some((g) => g !== group && g.includes(f)));
+    const words: Record<string, unknown> = {};
+    for (const f of keyed) if (fields[f] !== undefined) words[f] = Array.isArray(fields[f]) ? [...new Set(fields[f] as string[])].sort(byCodePoint) : fields[f];
+    const handles = [...new Set(JSON.stringify(words).match(TAGS) ?? [])].sort();
+    return [r.type, handles, words];
+}
+
+/** A record's period as its stage writes it: an occurrence's one day both its bounds; a type's `at` or deadline its day; a relative time on an attested day. */
+function periodOf(r: Rec, fields: Record<string, unknown>, m: Memory): string | null {
+    const contract = CONTRACTS.get(r.type)!;
+    const period = contract.period as Record<string, string> | null;
+    if (r.relative !== undefined) {
+        if (!m.statedAttested) return null;
+        const from = nextDay(m.stated, r.relative.days);
+        return `[${from},${nextDay(from, r.relative.length)})`;
+    }
+    // A day of the `at` form wider than a day -- a month, a year --, which the stage writes as the span it names.
+    if (r.at !== undefined && r.period !== undefined) return `[${r.period[0] ?? ''},${r.period[1] ?? ''})`;
+    // A value of the `at` or `by` form that names a day is its period; words that name none the stage keeps as words, with no period.
+    const day = period?.at ?? period?.by;
+    if (day !== undefined && typeof fields[day] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fields[day] as string)) return `[${fields[day]},${nextDay(fields[day] as string)})`;
+    if (contract.succession === 'each' && typeof fields.date === 'string') return `[${fields.date},${nextDay(fields.date)})`;
+    if (r.period !== undefined) return `[${r.period[0] ?? ''},${r.period[1] ?? ''})`;
+    return null;
+}
+
+/** One case's world: its project, its catalog, a document a memory at its third stage, its records, the grant any writer closing names. */
+async function worldOf(c: HoldsCase, n: number) {
+    const project = `prj-holds-${n}`;
+    await s.sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${project}, ${OWNER}, 'Holds')`;
+    await s.sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name) VALUES (${project}, ${SPACE}, 'A Space')`;
+    await s.db.insert(recordTypes).values([...CONTRACTS.values()].map((t) => ({ ...t, projectId: project })));
+    const typeIds = new Map((await s.sql<Array<{ type_name: string; type_id: string }>>`SELECT type_name, type_id FROM core.record_types WHERE project_id = ${project}`)
+        .map((r) => [r.type_name, r.type_id]));
+    const docs = new Map<string, { id: string; version: number; fingerprint: string; owner: ReturnType<typeof writerOf>; published: boolean; memory: Memory }>();
+    for (const m of c.memories) {
+        const id = `doc_${md5(`${c.name}/${m.id}`)}`;
+        docs.set(m.id, { id, version: m.version ?? 1, fingerprint: md5(id).repeat(2), owner: writerOf(m.writer), published: m.readers === undefined, memory: m });
+    }
+    for (const m of c.memories) {
+        const d = docs.get(m.id)!;
+        const replaced = m.replaces === undefined ? undefined : docs.get(m.replaces.memory);
+        const publication = d.published ? spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: d.owner.ownerId, memoryId: d.id, sourceDigest: 'c'.repeat(64) }) : null;
+        const said = m.said;
+        await s.sql`INSERT INTO core.documents ${s.sql({ project_id: project, cluster_id: SPACE, document_id: d.id, owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId,
+            source_doc: said ? `mem_${md5(d.id)}` : `pdf_${md5(d.id).slice(0, 16)}`, received_version: d.version })}`;
+        const issued = !said && m.statedAttested ? m.stated : null;
+        const briefed = issued !== null || m.covers !== undefined;
+        const briefNs = md5(`brief/${d.id}`).slice(0, 16);
+        await s.sql.begin(async (tx) => {
+            if (briefed) {
+                await tx`INSERT INTO core.tier3_namespaces ${tx({ project_id: project, ns: briefNs, owner_kind: 'family', cluster_id: SPACE, memory_id: d.id.slice(4), masked_by: 'TEST' })}`;
+            }
+            await tx`UPDATE core.documents SET version = ${d.version}, stage = 3, version_at = ${`${m.stated}T12:00:00Z`}, version_ticket = ${m.ticket},
+                speaker = ${d.owner.speaker}, source = ${said ? 'said' : 'document'}, source_fingerprint = ${d.fingerprint}, erasure_mark = ${[d.version, 3, 0]},
+                records_mark = 0, coverage = ${tx.json({})}, space_publication = ${publication === null ? null : tx.json(publication)},
+                records_residue = ${tx.json({ sections: 1, unread: 0, saturated: 0, beyondBound: 0, refused: 0, tooLong: 0, dropped: 0, typesAtBound: 0, typesRefused: {} })},
+                brief_residue = ${tx.json({ unread: 0, dropped: 0, tooLong: 0, bare: 0, cut: 0, said: said ? 1 : 0 })},
+                brief = ${briefed ? tx.json({ title: 'A document', kind: 'notice' }) : null}, brief_ns = ${briefed ? briefNs : null},
+                document_period = ${m.covers === undefined ? null : `[${m.covers[0]},${m.covers[1]})`},
+                document_period_label = ${m.covers === undefined ? null : 'as the document says'}, issued = ${issued},
+                administered = ${m.mandate === true}, writer_key = ${d.owner.key},
+                replaces_document = ${replaced?.id ?? null}, replaces_version = ${replaced === undefined ? null : m.replaces!.version ?? replaced.version},
+                replaces_because = ${m.replaces?.because ?? null}
+                WHERE project_id = ${project} AND document_id = ${d.id}`;
+            for (const ordinal of [1, 2]) {
+                const text = (ordinal === 2 ? m.body : undefined) ?? m.text ?? `The memory ${m.id}.`;
+                await tx`INSERT INTO core.passages ${tx({ project_id: project, document_id: d.id, version: d.version, ordinal, page: 1,
+                    text, is_table: false, tags: [], mention_lookup: tx.json([]), space_key: md5(`${project}/${SPACE}`) })}`;
+                await tx`INSERT INTO core.passage_lexicon ${tx({ space_key: md5(`${project}/${SPACE}`), project_id: project, cluster_id: SPACE, document_id: d.id, ordinal,
+                    owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId, space_publication: publication === null ? null : tx.json(publication),
+                    lexicon: lexicalText(text), source: said ? 'said' : 'document' })}`;
+            }
+            for (const r of c.records.filter((x) => x.memory === m.id)) {
+                const fields = fieldsOf(r);
+                const key = unitKeyOf(r, fields);
+                const kind = r.kind ?? 'states';
+                const marks = kind === 'ends' ? Object.fromEntries((r.ended ?? []).map((f) => [f, null]))
+                    : kind === 'corrects' ? Object.fromEntries([...new Set([...Object.keys(r.values), ...Object.keys(r.wrong ?? {})])]
+                        .map((f) => [f, r.wrong?.[f] === undefined || r.wrong[f] === null ? null : amountOf(r.wrong[f]!)])) : null;
+                const memoryId = md5(`${c.name}/${r.id}`);
+                const content = `${r.type} ${JSON.stringify(fields)}`;
+                const tags = [...new Set(`${content} ${JSON.stringify(key)}`.match(TAGS) ?? [])].sort();
+                const ns = memoryId.slice(-16);
+                await tx`INSERT INTO core.tier3_namespaces ${tx({ project_id: project, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: memoryId, masked_by: 'TEST' })}`;
+                await tx`INSERT INTO core.memories ${tx({ project_id: project, cluster_id: SPACE, memory_id: memoryId, owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId,
+                    memory_type: r.type, type_version: 1, type_id: typeIds.get(r.type)!, content, extracted_fields: tx.json(fields as never),
+                    space_publication: !d.published ? null : tx.json(spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: d.owner.ownerId, memoryId,
+                        sourceDigest: 'c'.repeat(64) })), tags, entity_anchors: tags, tier3_ns: ns,
+                    event_period: periodOf(r, fields, m), event_period_label: periodOf(r, fields, m) === null ? null : 'as the record states it',
+                    unit_key: key === null ? null : tx.json(key as never), asserts: kind, mark_fields: marks === null ? null : tx.json(marks as never),
+                    document_id: d.id, document_version: d.version, source_fingerprint: d.fingerprint, passage_ordinal: r.place === 'body' ? 2 : 1, erasure_mark: 0 })}`;
+                await tx`INSERT INTO core.record_vectors ${tx({ space_key: md5(`${project}/${SPACE}`), project_id: project, cluster_id: SPACE, memory_id: memoryId,
+                    embedding: `[${NEAR.join(',')}]`, embedding_model: EMBEDDING_SPACE_STAMP })}`;
+                for (const [i, participant] of ((key?.[1] ?? []) as string[]).entries()) {
+                    await tx`INSERT INTO core.record_participants ${tx({ project_id: project, cluster_id: SPACE, memory_id: memoryId, ordinal: i + 1, participant, role: 'subject' })}`;
+                }
+            }
+        });
+    }
+    if ((c.authority ?? 'own') === 'any' || c.granted !== undefined) {
+        const apps = c.grantees?.map((writer) => writerOf(writer).ownerId).sort()
+            ?? [...new Set([...docs.values()].filter((d) => d.owner.ownerKind === 'app').map((d) => d.owner.ownerId))].sort();
+        const scopes = Array.isArray(c.granted) ? c.granted : [...new Set(c.records.map((r) => r.type))];
+        for (const scope of scopes) {
+            await s.sql`INSERT INTO core.closing_grants ${s.sql({ project_id: project, grant_id: `grt_${md5(`${c.name}/${scope}`).slice(0, 24)}`, writers: apps,
+                type_id: scope === SPACE_SCOPE ? null : typeIds.get(scope)!, cluster_id: scope === SPACE_SCOPE ? SPACE : null, granted_by: OWNER,
+                granted_at: new Date(), idempotency_key_digest: md5(`${project}/${scope}`).repeat(2), request_fingerprint: md5(c.name).repeat(2) })}`;
+        }
+    }
+    // A class of the case's one generation: each name's identity, the first the root of the others.
+    if (c.classes !== undefined) {
+        await s.sql`INSERT INTO core.identity_generations ${s.sql({ project_id: project, generation: 1, published_at: new Date(), erasure_mark: 0 })}`;
+        for (const names of c.classes) {
+            const ids = names.map((name) => tagOf('ORGANIZATION', name).slice(-17, -1));
+            for (const id of ids) {
+                await s.sql`INSERT INTO core.entity_identity ${s.sql({ project_id: project, entity_id: id, entity_class: 'name', entity_type: 'ORGANIZATION', commitment: `${id}${md5(id)}${id}` })}`;
+            }
+            for (const id of ids.slice(1)) await s.sql`INSERT INTO core.identity_roots ${s.sql({ project_id: project, generation: 1, entity_id: id, root_id: ids[0]! })}`;
+        }
+    }
+    const recordOf = new Map(c.records.map((r) => [md5(`${c.name}/${r.id}`), r.id]));
+    return { project, recordOf, docs };
+}
+
+/** The case's reader, in its world's Space, at its generation. */
+const readOf = (c: HoldsCase, project: string): StoreRead & { generation: number } => ({ reader: { kind: 'subject', subject: READER } satisfies MemoryReader,
+    scope: { projectId: project, clusterIds: [SPACE] }, generation: c.classes === undefined ? 0 : 1 });
+
+/** Every unit of a type the case's reader reads at the case's day, page after page to `complete`, each with its case's name. */
+async function unitsOf(c: HoldsCase, project: string, type: string, where: Record<string, unknown> = {}) {
+    const read = readOf(c, project);
+    const rows: UnitRow[] = [];
+    let cursor: unknown;
+    for (;;) {
+        const reply = await records(s.db, read, { type, where, ...(cursor === undefined ? {} : { cursor }) }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+        assert.ok(!('error' in reply), JSON.stringify(reply));
+        if (process.env.HOLDS_DEBUG !== undefined) console.log(JSON.stringify(reply));
+        const page = reply as RecordsReply;
+        rows.push(...page.rows);
+        if (page.complete) return rows;
+        cursor = page.next_cursor;
+    }
+}
+
+/**
+ * The name a case gives a unit: its type, its key's words in the key's order, each tag its class's first name or its own, a list the set of
+ * its elements so named; a `self` its writer's, a flow its period.
+ */
+function nameOf(c: HoldsCase, type: string, row: UnitRow, recordOf: Map<string, string>): string {
+    const contract = CONTRACTS.get(type)!;
+    const words = (row.unit ?? {}) as Record<string, unknown>;
+    const listed = c.records.flatMap((r) => Object.values(r.key).flatMap((v) => (typeof v === 'string' || v === null ? [] : v.flatMap((e) => [...e.matchAll(NAMED)].map((m) => m[1]!)))));
+    const back = (value: unknown): string => {
+        if (Array.isArray(value)) return [...new Set(value.map((e) => String(e).replace(TAGS, (tag) => back(tag))))].sort().join(',');
+        const text = String(value);
+        for (const name of [...c.records.flatMap((r) => Object.values(r.key).filter((v): v is string => typeof v === 'string')), ...listed]) {
+            if (text === tagOf('ORGANIZATION', name) || text === tagOf('PERSON', name)) return c.classes?.find((names) => names.includes(name))?.[0] ?? name;
+        }
+        return text;
+    };
+    const anyRecord = [...Object.values(row.front).flat().flatMap((v) => v.said_by.map((x) => x.id[1])),
+        ...(['earlier', 'corrected', 'proposed', 'planned', 'challenged', 'unplaced'] as const).flatMap((l) => (row[l]?.newest ?? []).map((id) => id[1]))][0];
+    const writer = c.memories.find((m) => m.id === c.records.find((r) => r.id === recordOf.get(anyRecord ?? ''))?.memory)?.writer ?? '';
+    const memory = c.memories.find((m) => m.id === c.records.find((r) => r.id === recordOf.get(anyRecord ?? ''))?.memory)?.id ?? '';
+    const period = contract.period as Record<string, string> | null;
+    const keys = contract.reference !== null && words[contract.reference] !== undefined
+        ? [...(c.records.find((r) => r.type === type && r.key[contract.reference!] === words[contract.reference!]) === undefined ? []
+            : Object.keys(c.records.find((r) => r.type === type && r.key[contract.reference!] === words[contract.reference!])!.key))]
+        : contract.unitKey.filter((f) => f !== period?.within);
+    const source = contract.reference !== null && words[contract.reference] !== undefined
+        ? c.records.find((r) => r.type === type && r.key[contract.reference!] === words[contract.reference!])!.key : undefined;
+    const parts = keys.flatMap((f) => {
+        const value = source !== undefined ? source[f] : words[f];
+        if (value === undefined || value === null) return [];
+        if (value === 'self') return [`self(${writer.includes('/') || UNWRITTEN.has(c.name) ? writer : `${writer}#${memory}`})`];
+        return [source !== undefined ? String(value) : back(value)];
+    });
+    const flow = period?.within !== undefined && typeof words[period.within] === 'string'
+        ? `/${(words[period.within] as string).slice(1, -1).replace(',', '..')}` : '';
+    return `${type}:${parts.join('/')}${flow}`;
+}
+
+const valueBack = (value: string) => value.replace(/\[(AMOUNT|ADDRESS|DOB)_([0-9a-f]{16})_(\d+)\]/g, (m) => {
+    for (const c of CASES) for (const r of c.records) for (const v of [...Object.values(r.values), ...Object.values(r.wrong ?? {})]) {
+        if (v !== null && amountOf(v) === m) return v;
+        for (const t of (v ?? '').match(/\[(AMOUNT|ADDRESS|DOB)_[a-z0-9]+_\d+\]/g) ?? []) if (amountOf(t) === m) return t;
+    }
+    return m;
+});
+
+before(async () => {
+    s = await createScratchDatabase();
+    for (const user of [OWNER, READER]) await s.sql`INSERT INTO core.users (subject) VALUES (${user})`;
+});
+after(async () => { await s?.drop(); });
+
+CASES.forEach((c, n) => {
+    test(`${WITHDRAWN.has(c.name) ? 'withdrawn: ' : ''}${c.name}`, async () => {
+        const { project, recordOf } = await worldOf(c, n);
+        const types = [...new Set(c.records.map((r) => r.type))];
+        const named = new Map<string, UnitRow>();
+        const all: UnitRow[] = [];
+        for (const type of types) for (const row of await unitsOf(c, project, type)) { named.set(nameOf(c, type, row, recordOf), row); all.push(row); }
+        const ids = (list: { newest: Array<readonly [string, string]> } | undefined) => (list?.newest ?? []).map((id) => recordOf.get(id[1]) ?? id[1]).sort();
+        const why: string[] = [];
+        const eq = (got: unknown, want: unknown, what: string) => { try { assert.deepEqual(got, want); } catch { why.push(`${what}: ${JSON.stringify(got)} for ${JSON.stringify(want)}`); } };
+        for (const [name, want] of Object.entries(c.expect.units ?? {})) {
+            const row = named.get(name);
+            if (row === undefined) { why.push(`no unit ${name} among ${[...named.keys()].join(', ')}`); continue; }
+            eq(Object.fromEntries(Object.entries(row.front).map(([f, vs]) => [f, vs.map((v) => valueBack(v.value))])), want.front ?? {}, `${name} front`);
+            for (const list of ['corrected', 'proposed', 'planned', 'challenged', 'unplaced', 'earlier'] as const) {
+                if (want[list] !== undefined) eq(ids(row[list] as never), [...want[list]!].sort(), `${name} ${list}`);
+                else if (list !== 'planned' && list !== 'earlier' && (row[list]?.count ?? 0) > 0) why.push(`${name} ${list}: ${JSON.stringify(ids(row[list] as never))} for none`);
+            }
+            eq((row.ended ?? []).flatMap((e) => e.fields), want.ended ?? [], `${name} ended`);
+            if (want.endUndecided !== undefined) eq((row.ended ?? []).filter((e) => e.undecided === true).flatMap((e) => e.fields), want.endUndecided, `${name} end undecided`);
+            if (want.boundDays !== undefined) {
+                eq(Object.values(row.front).flat().filter((v) => v.day_is === 'bound').map((v) => valueBack(v.value)).sort(), [...want.boundDays].sort(), `${name} bound days`);
+            }
+            if (want.notCompared !== undefined) eq((row.not_compared ?? []).length > 0, want.notCompared, `${name} not compared`);
+            if (want.nextChange !== undefined) eq(row.next_change, want.nextChange, `${name} next change`);
+            if (want.sources !== undefined) eq(row.sources, want.sources, `${name} sources`);
+            for (const [list, n] of Object.entries(want.counted ?? {})) eq((row[list as 'earlier'] as { count: number } | undefined)?.count, n, `${name} ${list} counted`);
+            for (const [value, [ids, total]] of Object.entries(want.saidBy ?? {})) {
+                const shown = Object.values(row.front).flat().find((v) => valueBack(v.value) === value);
+                eq([shown?.said_by.map((x) => recordOf.get(x.id[1])), shown?.said_by_total], [ids, total], `${name} said by`);
+            }
+        }
+        for (const [name, want] of Object.entries(c.expect.entries ?? {})) {
+            const row = named.get(name);
+            if (row === undefined) { why.push(`no entry ${name} among ${[...named.keys()].join(', ')}`); continue; }
+            eq([row.occurrence?.status, ...(row.occurrence?.count ?? [])], [want.status, want.min, want.max], `${name} entry`);
+            if (want.challenged !== undefined) eq(row.occurrence?.challenged === true, want.challenged, `${name} challenged`);
+        }
+        if (c.expect.standalone !== undefined) {
+            const alone = all.filter((row) => row.unit === null).flatMap((row) => Object.values(row.front).flat().flatMap((v) => v.said_by.map((x) => recordOf.get(x.id[1]))));
+            eq(alone.sort(), [...c.expect.standalone].sort(), 'standalone');
+        }
+        if (c.expect.count !== undefined) eq(all.length, c.expect.count, 'units');
+        for (const [name, day] of Object.entries(c.expect.since ?? {})) eq(Object.values(named.get(name)?.since ?? {})[0], day, `${name} since`);
+        for (const [name, day] of Object.entries(c.expect.attestedUntil ?? {})) eq(Object.values(named.get(name)?.attested_until ?? {})[0], day, `${name} attested until`);
+        if (c.expect.handed !== undefined) {
+            const handed: Record<string, Record<string, string[]>> = {};
+            const window: Record<string, Record<string, Array<readonly [string, string, string]>>> = {};
+            for (const row of await unitsOf(c, project, c.expect.handed.type, c.expect.handed.where)) {
+                const name = nameOf(c, c.expect.handed.type, row, recordOf);
+                handed[name] = Object.fromEntries(Object.entries(row.front).map(([f, vs]) => [f, vs.map((v) => v.value)]));
+                window[name] = Object.fromEntries(Object.entries(row.held_in ?? {}).map(([f, held]) => [f, held.map((h) => [h.value, h.from, h.to] as const)]));
+                for (const v of Object.values(row.front).flat()) {
+                    if (v.said_by.some((x) => !('written_at' in x) || x.written_at === null || !('speaker' in x) || x.order === null)) {
+                        why.push('a value handed back without its writer, its day and its place in the day');
+                    }
+                }
+            }
+            eq(handed, c.expect.handed.units, 'handed');
+            if (c.expect.handed.window !== undefined) eq(window, c.expect.handed.window, 'held in the window');
+            if (c.expect.handed.total !== undefined) {
+                const first = await records(s.db, readOf(c, project), { type: c.expect.handed.type, where: c.expect.handed.where }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+                eq((first as RecordsReply).total ?? null, c.expect.handed.total, 'handed total');
+            }
+        }
+        for (const [filter, want] of [['held_in', c.expect.heldIn], ['event_in', c.expect.eventIn]] as const) {
+            if (want === undefined) continue;
+            const held: string[] = [];
+            for (const type of types) for (const row of await unitsOf(c, project, type, { [filter]: c.window })) held.push(nameOf(c, type, row, recordOf));
+            eq(held.sort(), [...want].sort(), filter);
+        }
+        const unwritten = UNWRITTEN.get(c.name);
+        if (unwritten !== undefined) {
+            assert.notDeepEqual(why, [], `${c.name}: what no write carries changes nothing`);
+            for (const [name, front] of Object.entries(unwritten)) {
+                assert.deepEqual(Object.fromEntries(Object.entries(named.get(name)?.front ?? {}).map(([f, vs]) => [f, vs.map((v) => v.value)])), front, name);
+            }
+        } else if (WITHDRAWN.has(c.name)) assert.notDeepEqual(why, [], `${c.name}: the rule reads the covered period as attesting, as the case does`);
+        else assert.deepEqual(why, [], why.join('\n'));
+    });
+});
+
+test('@lesson a person\'s erasure leaves the read nothing of her: a statement whose key held her stands alone, proving nothing of what it ended', async () => {
+    const her = 'Lena Ortiz';
+    const c: HoldsCase = { name: 'lesson: a person\'s erasure', reader: 'r', day: '2040-03-10',
+        memories: [{ id: 'm1', writer: 'ns-harbour/person', said: true, stated: '2040-03-01', statedAttested: true, ticket: 1 },
+            { id: 'm2', writer: 'ns-harbour/person', said: true, stated: '2040-03-05', statedAttested: true, ticket: 2 }],
+        records: [{ id: 'director', memory: 'm1', type: 'person_role', key: { holder: her, role: 'director', organization: 'Arrowmill' }, values: {} },
+            { id: 'left', memory: 'm2', type: 'person_role', key: { holder: her, role: 'director', organization: 'Arrowmill' }, values: {}, kind: 'ends', ended: [] }],
+        expect: {} };
+    const { project, recordOf } = await worldOf(c, 4 * CASES.length + 1);
+    const tag = tagOf('PERSON', her);
+    const before = await unitsOf(c, project, 'person_role');
+    assert.deepEqual([before.length, before[0]!.ended?.flatMap((e) => e.fields), (before[0]!.earlier?.newest ?? []).map((id) => recordOf.get(id[1]))], [1, ['_state'], ['director']]);
+    await erasePersonRows(s.db, { projectId: project, tags: [tag], erasureKeys: [], pieceKeys: [] },
+        async (texts) => texts.map(({ text }) => ({ text: text.replaceAll(tag, REDACTED), pieceKeys: [], entries: [] })), undefined, { unkeyed: { found: NOTHING_FOUND, others: async (texts) => texts.map(({ text }) => ({ text, pieceKeys: [], entries: [] })) } });
+    const after = await unitsOf(c, project, 'person_role');
+    assert.equal(after.length, 2, 'each statement a unit of its own, its key gone with her');
+    assert.ok(!JSON.stringify(after).includes(tag), 'no row names her');
+    assert.deepEqual(after.map((row) => [row.unit, (row.earlier?.count ?? 0)]), [[null, 0], [null, 0]], 'the end proves nothing of the role it ended');
+});
+
+// @lesson -- red with the search's rows carrying no displacement (passageSearch.ts, displacementsOf): a memory a readable replacement
+// closed, or whose records all stand behind, read as if it held, its replacement's words nowhere beside it.
+CASES.forEach((c, n) => {
+    if (c.expect.search === undefined) return;
+    test(`@lesson the search reads what displaces each row as the case says: ${c.name}`, async () => {
+        const { project, docs } = await worldOf(c, CASES.length + n);
+        const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+        const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] } };
+        const rows = await searchPassages(s.db, { ...read, question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR,
+            embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: c.day });
+        const got = Object.fromEntries(Object.keys(c.expect.search!).map((memory) => {
+            const row = rows.find((r) => r.documentId === docs.get(memory)!.id);
+            const by = row?.displaced?.by;
+            return [memory, row === undefined ? 'no row' : { displacedBy: by === undefined ? null : memoryOf.get(by) ?? by, now: row.displaced?.now ?? null }];
+        }));
+        assert.deepEqual(got, c.expect.search);
+    });
+});
+
+// @lesson -- red with a search's rows carrying nothing of what stands beside their statement in its unit (storeReads.ts, displacementsOf's
+// beside; unit_front.sql, the standings' beside), each value read off the unit's sources whether or not their rows were found.
+CASES.forEach((c, n) => {
+    if (c.expect.beside === undefined) return;
+    test(`@lesson the search's rows carry what stands beside them in their units as the case says: ${c.name}`, async () => {
+        const { project, docs } = await worldOf(c, 6 * CASES.length + n);
+        const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+        const writers = (c.expect.besideWriters ?? []).map((w) => writerOf(w).ownerId);
+        const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] },
+            ...(writers.length === 0 ? {} : { filters: { writers } }) };
+        const rows = await searchPassages(s.db, { ...read, question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR,
+            embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: c.day });
+        const got = Object.fromEntries(rows.map((row) => [memoryOf.get(row.documentId)!,
+            row.beside.map((b) => [b.why, memoryOf.get(b.by) ?? b.by, b.value === null ? null : valueBack(b.value)] as const).sort()]));
+        assert.deepEqual(got, c.expect.beside);
+    });
+});
+
+// @lesson -- red with a displaced row's beside left out of a reader of it (storeReads.ts, displacementsOf's `beside`; search/rows.ts, rowOf,
+// modelRowOf and promptRowOf; answer/prompts.ts, numberedRows): the statement that displaces a row given as what holds, its rival nowhere.
+test('@lesson a displaced row carries the rival of the statement that displaces it to every reader: the row, the client row, the model row and the numbered rows of both prompts', async () => {
+    const c = CASES.find((x) => x.name.startsWith('lesson: a row displaced by a change that stands in front beside'))!;
+    const { project, docs } = await worldOf(c, 7 * CASES.length + 4);
+    const rows = await searchPassages(s.db, { ...readOf(c, project), question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR,
+        embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day });
+    const at = rows.findIndex((r) => r.documentId === docs.get('m1')!.id);
+    const row = rows[at]!;
+    const [by, rival] = [docs.get('m2')!.id, docs.get('m3')!.id];
+    assert.deepEqual([row.displaced?.by, row.beside.map((b) => [b.why, b.by, b.value, b.day])], [by, [['undecided', rival, 'room 9', '2040-03-06']]], 'the row');
+    const beside = (shown: Record<string, unknown>) => (shown.undecided as Array<Record<string, unknown>> | undefined)?.map((b) => [b.by, b.value, b.writer]);
+    assert.deepEqual(beside(rowOf(row, null)), [[rival, 'room 9', writerOf('ns-quill/agent').ownerId]], 'the client row');
+    assert.deepEqual(beside(modelRowOf(row))?.map(([document, value]) => [document, value]), [[rival, 'room 9']], 'the model row');
+    const numbered = rows.map(promptRowOf);
+    const context = contextText({ question: 'Where is the Quay office?', day: c.day, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: numbered });
+    for (const [which, prompt] of [['direct', directPrompt('Where is the Quay office?', numbered, c.day).prompt], ['agent', context]] as const) {
+        assert.match(prompt, new RegExp(`\\[${at + 1}\\] document ${row.documentId}, page 1, passage ${row.ordinal}: The Quay office is in room 2\\.\n    also said: 2040-03-01\n`
+            + `    displaced by document ${by}, its day 2040-03-05, by agent [0-9a-f]{6}: The Quay office moved to room 4\\.\n`
+            + `    beside what displaces it in front, undecided: value "room 9", document ${rival}, its day 2040-03-06, by agent [0-9a-f]{6}\n`, 'u'), which);
+    }
+});
+
+// @lesson -- red with a record's mark carrying nothing of what stands beside it (search/tools.ts, besideMembers in markOf and historyRowOf):
+// record_search and a unit's history read a statement as the unit's one value, its rival and its challenge nowhere.
+test('@lesson record_search and a unit\'s history carry beside each statement what stands beside it in its unit: the other writer\'s value, undecided; a challenge and what it challenges', async () => {
+    const memoryOf = (docs: Map<string, { id: string }>) => new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    const undecided = CASES.find((x) => x.name.startsWith('lesson: two writers\' values of one unit stand beside each other'))!;
+    const challenged = CASES.find((x) => x.name.startsWith('lesson: another writer\'s end with no mandate closes nothing'))!;
+    const marks = async (c: HoldsCase, n: number) => {
+        const { project, docs, recordOf } = await worldOf(c, n);
+        const of = memoryOf(docs);
+        const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] }, generation: 0 };
+        const now = () => Date.parse(`${c.day}T12:00:00Z`);
+        const found = await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now }) as RecordSearchReply;
+        const beside = (row: Record<string, unknown>) => (['undecided', 'challenged', 'challenges'] as const).flatMap((why) =>
+            ((row[why] ?? []) as Array<{ document: string; value: string | null }>).map((b) => [why, of.get(b.document) ?? b.document, b.value]));
+        const searched = Object.fromEntries(found.records.map((r) => [recordOf.get(r.id[1]), beside(r as Record<string, unknown>)]));
+        const first = c.records[0]!;
+        const history = await unitHistory(s.db, read, { record: [SPACE, md5(`${c.name}/${first.id}`)] }, { now }) as HistoryReply;
+        return { searched, history: Object.fromEntries(history.rows.map((r) => [recordOf.get(r.id[1]), beside(r as Record<string, unknown>)])) };
+    };
+    const one = await marks(undecided, 7 * CASES.length);
+    assert.deepEqual(one, { searched: { w: [['undecided', 'm2', 'east wing']], e: [['undecided', 'm1', 'west wing']] },
+        history: { w: [['undecided', 'm2', 'east wing']], e: [['undecided', 'm1', 'west wing']] } });
+    const two = await marks(challenged, 7 * CASES.length + 1);
+    assert.deepEqual(two, { searched: { r4: [['challenged', 'm2', null]], shut: [['challenges', 'm1', 'room 4']] },
+        history: { r4: [['challenged', 'm2', null]], shut: [['challenges', 'm1', 'room 4']] } });
+});
+
+// @lesson -- red with a turn asked again reading nothing of what stood beside its rows (passageSearch.ts, shownRowsColumn's beside;
+// storeReads.ts, besideShownAgain), reading its document at a version other than shown, or handing it on where the kernel no longer
+// allows its record (allowedFound's beside).
+test('@lesson a turn asked again reads what stood beside its rows again by the addresses its row keeps -- the record\'s value read again, its document at the version shown -- and hands on only what the kernel still allows', async () => {
+    const c = CASES.find((x) => x.name.startsWith('lesson: two writers\' values of one unit stand beside each other'))!;
+    const { project, docs } = await worldOf(c, 7 * CASES.length + 3);
+    const read = readOf(c, project);
+    const [row] = (await searchPassages(s.db, { ...read, question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP,
+        day: c.day })).filter((r) => r.documentId === docs.get('m1')!.id);
+    // The row as its turn kept it, each entry's document at the version shown, or at another.
+    const kept = (shift: number) => {
+        const [document, ordinal, version, score, alsoSaid, displaced, beside] = keptRowOf(row!);
+        return [[document, ordinal, version, score, alsoSaid, displaced, beside.map(([why, field, by, space, record, at, day]) =>
+            [why, field, by, space, record, at === null ? null : at + shift, day] as const)] as const];
+    };
+    const again = async (shift = 0) => allowedFound(await shownAgain(s.db, project, kept(shift)), read)[0]!.beside
+        .map((b) => [b.why, b.by === docs.get('m2')!.id, b.value]);
+    assert.deepEqual(await again(), [['undecided', true, 'east wing']], 'read again: the rival\'s value and its document');
+    assert.deepEqual(await again(1), [], 'its document shown at another version: none');
+    await s.sql`UPDATE core.memories SET space_publication = NULL WHERE project_id = ${project} AND memory_id = ${row!.beside[0]!.record}`;
+    assert.deepEqual(await again(), [], 'its record no longer read: none');
+});
+
+// @lesson -- red with a record in front marked with nothing of an end no source orders against it (unit_front.sql, fv_ends, read by
+// search/tools.ts's besideMembers), or with a turn asked again reading an end's record as a value (storeReads.ts, besideShownAgain).
+test('@lesson record_search and a unit\'s history mark a record in front with each end no source orders against it, undecided with no value; a turn asked again reads it so again', async () => {
+    const c = CASES.find((x) => x.name.startsWith('lesson: an end known only by its receipt stands beside each statement in front it may close'))!;
+    const { project, docs, recordOf } = await worldOf(c, 8 * CASES.length);
+    const read = readOf(c, project);
+    const of = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    const now = () => Date.parse(`${c.day}T12:00:00Z`);
+    const undecided = (row: Record<string, unknown>) => ((row.undecided ?? []) as Array<{ document: string; value: string | null }>)
+        .map((b) => [of.get(b.document) ?? b.document, b.value] as const).sort();
+    const found = await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now }) as RecordSearchReply;
+    assert.deepEqual(Object.fromEntries(found.records.map((r) => [recordOf.get(r.id[1]), undecided(r as Record<string, unknown>)])),
+        { r4: [['m-notice', null], ['m2', 'room 9']], r9: [['m1', 'room 4']], dawn: [['m-notice', null]], shut: [], stopped: [] }, 'record_search\'s marks');
+    const history = await unitHistory(s.db, read, { record: [SPACE, md5(`${c.name}/r4`)] }, { now }) as HistoryReply;
+    assert.deepEqual(Object.fromEntries(history.rows.map((r) => [recordOf.get(r.id[1]), undecided(r as Record<string, unknown>)])),
+        { r4: [['m-notice', null], ['m2', 'room 9']], r9: [['m1', 'room 4']], shut: [] }, 'the unit\'s history');
+    const [row] = (await searchPassages(s.db, { ...read, question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP,
+        day: c.day })).filter((r) => r.documentId === docs.get('m1')!.id);
+    const kept = [keptRowOf(row!)];
+    assert.deepEqual(allowedFound(await shownAgain(s.db, project, kept), read)[0]!.beside.map((b) => [b.why, of.get(b.by) ?? b.by, b.value]).sort(),
+        [['undecided', 'm-notice', null], ['undecided', 'm2', 'room 9']], 'read again: the end with no value, the rival with its own');
+});
+
+// @lesson -- red with a turn's displaced row read again whatever became of what displaced it (passageSearch.ts, shownRowsColumn's `kept`,
+// allowedFound's whole chain): the row shown standing, or beside it a rival of a statement no longer read.
+test('@lesson a turn asked again hands on a displaced row, with what stood beside the statement that displaced it, only while that statement is found at the version shown and allowed: at another version, or its document no longer read, the row goes', async () => {
+    const c = CASES.find((x) => x.name.startsWith('lesson: a row displaced by a change that stands in front beside'))!;
+    const { project, docs } = await worldOf(c, 7 * CASES.length + 5);
+    const read = readOf(c, project);
+    const [row] = (await searchPassages(s.db, { ...read, question: c.memories.map((m) => m.text ?? '').join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP,
+        day: c.day })).filter((r) => r.documentId === docs.get('m1')!.id);
+    const d = row!.displaced!;
+    // The row as its turn kept it, what displaced it at the version shown or at another.
+    const kept = (shift: number) => { const k = keptRowOf(row!); return [[...k.slice(0, 5), [d.by, d.version + shift, ...k[5]!.slice(2)], k[6]]]; };
+    const again = async (shift = 0) => allowedFound(await shownAgain(s.db, project, kept(shift)), read)
+        .map((shown) => [shown.displaced?.by === docs.get('m2')!.id, shown.beside.map((b) => [b.why, b.by === docs.get('m3')!.id, b.value])]);
+    assert.deepEqual(await again(), [[true, [['undecided', true, 'room 9']]]], 'the control: what displaced it read again, its rival beside it');
+    assert.deepEqual(await again(1), [], 'what displaced it shown at another version: the row goes');
+    await s.sql`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${project} AND document_id = ${d.by}`;
+    assert.deepEqual(await again(), [], 'its document no longer read: the row goes');
+});
+
+/**
+ * A chain of one writer's changes, a world of its own: m1's value changed by m2's, m2's by m3's, each said a day after the one before, each
+ * in its words, its value stored as given; its project, its documents and records by memory, the rows `question` finds, and its reader's read.
+ */
+async function chainOf(n: number, texts: readonly string[], values: readonly string[], question: string) {
+    const c: HoldsCase = { name: `lesson: a chain of changes ${n}`, reader: 'r', day: '2042-01-01', expect: {},
+        memories: texts.map((text, i) => said(`m${i + 1}`, 'ns-quay/agent', `2041-01-0${i + 1}`, i + 1, text)),
+        records: values.map((value, i) => ({ id: `r${i + 1}`, memory: `m${i + 1}`, type: 'organization_fact', key: { organization: 'Quay', attribute: 'office' }, values: { value },
+            ...(i === 0 ? {} : { kind: 'changes' as const }) })) };
+    const { project, docs } = await worldOf(c, n);
+    const read = readOf(c, project);
+    const found = await searchPassages(s.db, { ...read, question, vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day });
+    const ids = ['m1', 'm2', 'm3'].map((m) => docs.get(m)!.id);
+    const records = ['r1', 'r2', 'r3'].map((r) => md5(`${c.name}/${r}`));
+    const name = (by: string) => `m${ids.indexOf(by) + 1}`;
+    const unpublish = async (what: 'document' | 'record', i: number) => {
+        if (what === 'document') await s.sql`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${project} AND document_id = ${ids[i]!}`;
+        else await s.sql`UPDATE core.memories SET space_publication = NULL WHERE project_id = ${project} AND memory_id = ${records[i]!}`;
+    };
+    const kept = new Map<string, unknown>();
+    const restore = async (i: number) => {
+        await s.sql`UPDATE core.documents SET space_publication = ${kept.get(ids[i]!) as never} WHERE project_id = ${project} AND document_id = ${ids[i]!}`;
+        await s.sql`UPDATE core.memories SET space_publication = ${kept.get(records[i]!) as never} WHERE project_id = ${project} AND memory_id = ${records[i]!}`;
+    };
+    for (const i of [0, 1, 2]) {
+        kept.set(ids[i]!, (await s.sql<Array<{ p: unknown }>>`SELECT space_publication AS p FROM core.documents WHERE project_id = ${project} AND document_id = ${ids[i]!}`)[0]!.p);
+        kept.set(records[i]!, (await s.sql<Array<{ p: unknown }>>`SELECT space_publication AS p FROM core.memories WHERE project_id = ${project} AND memory_id = ${records[i]!}`)[0]!.p);
+    }
+    const row = found.find((r) => r.documentId === ids[0]);
+    assert.ok(row !== undefined, 'the row of the chain\'s first memory');
+    return { project, read, found, row, ids, name, unpublish, restore };
+}
+
+// @lesson -- red with what displaces a row read again by the links still read, not by its whole chain (http/clearRendering.ts, stillRead's
+// every link; answer/tools.ts, shownPassages, foundVersions and foundRecords; storeReads.ts, displacementsOf's links, readAnswerMaterial's
+// supports): a row handed on displaced by an earlier link, or by a later one whose closing rested on a link gone.
+test('@lesson the second read hands on a displaced row only with every link of its chain still read -- each passage at the version read, each record --: a chain cut at its end or before it, by a document or a record, proves nothing the row could be shown by, and the row goes', async () => {
+    // The link before the last no row of the search: its words none of the question's.
+    const { project, read, found, row, ids, name, unpublish, restore } = await chainOf(8 * CASES.length + 1,
+        ['The quay office is west.', 'Moved eastward from today on.', 'The quay office is north.'], ['west', 'east', 'north'], 'quay office west north');
+    assert.ok(!found.some((r) => r.documentId === ids[1]), 'the control: the link before the last no row of the search');
+    await searchWorld(s).member(project, SPACE, READER);
+    const session = await sessionProof(s, READER, 'data', Date.parse('2042-01-01T12:00:00Z'));
+    const [{ session_id }] = await s.sql<Array<{ session_id: string }>>`SELECT session_id FROM core.authentication_sessions WHERE token_hash = ${session.tokenHash}`;
+    const clear = { subject: READER, recipient: { kind: 'session' as const, session: session_id! }, want: 'answer' as const, clear: [], at: session.at };
+    const handed = async () => {
+        const again = await readAnswerMaterial(s.db, read, { shown: shownPassages(found), restsOn: [], namespaces: [], results: [], cards: [], documents: found.flatMap(besideDocuments),
+            supports: foundRecords(found), versions: foundVersions(found) }, clear).then((v) => v, (e: unknown) => (e instanceof Error ? e : new Error(String(e))));
+        assert.ok(!(again instanceof Error), `the second read answers, under the reader's rule: ${String(again)}`);
+        const [left] = stillRead([row], again);
+        return left === undefined ? 'gone' : [name(left.displaced!.by), left.displaced!.day, left.displaced!.now, left.displaced!.links.map((l) => name(l.by))];
+    };
+    assert.deepEqual([name(row.displaced!.by), row.displaced!.links.map((l) => name(l.by))], ['m3', ['m2', 'm3']], 'the control: displaced at the end of its chain, each link carried');
+    assert.deepEqual(await handed(), ['m3', '2041-01-03', 'The quay office is north.', ['m2', 'm3']], 'read again whole: what holds now');
+    await unpublish('document', 2);
+    assert.equal(await handed(), 'gone', 'its last link\'s document no longer read');
+    await restore(2);
+    await unpublish('record', 2);
+    assert.equal(await handed(), 'gone', 'its last link\'s record no longer read, its passage still');
+    await restore(2);
+    await unpublish('document', 1);
+    assert.equal(await handed(), 'gone', 'the link before the last no longer read: the last proves nothing the row could be shown by');
+    await restore(1);
+    assert.deepEqual(await handed(), ['m3', '2041-01-03', 'The quay office is north.', ['m2', 'm3']], 'every link read again: what holds now');
+});
+
+// @lesson -- red with a turn's row kept with its chain's last link alone (repositories/conversationTurns.ts, keptRowOf), its chain read again
+// by what is still found and allowed rather than whole (passageSearch.ts, shownRowsColumn's `kept`, allowedFound, linkAllowed): a row handed
+// on displaced by an earlier link, or by a later one whose closing rested on a link gone.
+test('@lesson a turn asked again hands on a displaced row only with every link of the chain its row keeps found at the version shown and allowed -- each passage and document, each record --: a chain cut anywhere, the row goes', async () => {
+    const greek = ['δυτικά', 'ανατολικά', 'βόρεια'];
+    const { project, read, row, name, unpublish, restore } = await chainOf(8 * CASES.length + 2, greek.map((value) => `Το γραφείο της προκυμαίας είναι ${value}.`), greek,
+        `Το γραφείο της προκυμαίας είναι ${greek.join(' ')}`);
+    const again = async (kept: unknown) => {
+        const shown = allowedFound(await shownAgain(s.db, project, [kept]), read);
+        return shown.length === 0 ? 'gone' : [name(shown[0]!.displaced!.by), shown[0]!.displaced!.day, shown[0]!.displaced!.now, shown[0]!.displaced!.links.map((l) => name(l.by))];
+    };
+    const kept = keptRowOf(row);
+    const whole = ['m3', '2041-01-03', 'Το γραφείο της προκυμαίας είναι βόρεια.', ['m2', 'm3']];
+    assert.deepEqual(await again(kept), whole, 'the control: as first shown, each link kept');
+    await unpublish('document', 2);
+    await unpublish('record', 2);
+    assert.equal(await again(kept), 'gone', 'its last link gone');
+    await restore(2);
+    await unpublish('record', 2);
+    assert.equal(await again(kept), 'gone', 'its last link\'s record gone, its document still read');
+    await restore(2);
+    await unpublish('document', 1);
+    assert.equal(await again(kept), 'gone', 'the link before the last gone');
+    await restore(1);
+    assert.deepEqual(await again(kept), whole, 'every link allowed again: as first shown');
+});
+
+// @lesson -- red with the nearest records carrying no mark (search/tools.ts, recordSearch): a record its unit closed read as one that stands,
+// the statement that closed it nowhere.
+CASES.forEach((c, n) => {
+    if (c.expect.search === undefined) return;
+    test(`@lesson record_search marks each record as the records tool places it in its unit at the day, a corrected one with the memory that corrected it: ${c.name}`, async () => {
+        const { project, docs, recordOf } = await worldOf(c, 2 * CASES.length + n);
+        const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+        const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] }, generation: 0 };
+        const reply = await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+        assert.ok(!('error' in reply), JSON.stringify(reply));
+        // Where the records tool places each record: in front, or in the list behind it that names it.
+        const placed = new Map<string, string>();
+        for (const type of new Set(c.records.map((r) => r.type))) {
+            for (const row of await unitsOf(c, project, type)) {
+                for (const value of Object.values(row.front).flat()) for (const by of value.said_by) placed.set(by.id[1], 'front');
+                for (const by of row.occurrence?.said_by ?? []) placed.set(by.id[1], 'front');
+                for (const list of ['earlier', 'corrected', 'proposed', 'planned', 'unplaced', 'challenged'] as const) for (const id of row[list]?.newest ?? []) placed.set(id[1], list);
+            }
+        }
+        const correctedBy = new Map(Object.entries(c.expect.search!).flatMap(([memory, e]) => c.records.filter((r) => r.memory === memory).map((r) => [r.id, e.displacedBy])));
+        const found = (reply as RecordSearchReply).records;
+        const marks = found.map((r) => [recordOf.get(r.id[1]), r.standing, r.standing === 'corrected' ? memoryOf.get(r.closed_by?.document ?? '') ?? null : null]);
+        assert.deepEqual(marks, found.map((r) => [recordOf.get(r.id[1]), placed.get(r.id[1]) ?? null,
+            placed.get(r.id[1]) === 'corrected' ? correctedBy.get(recordOf.get(r.id[1])!) ?? null : null]));
+    });
+});
+
+// @lesson -- red with an occurrence's replaced statement held with no end (unit_front.sql, the occurrence's standings): its history row
+// held open, though its replacing memory took it past on that memory's day.
+test('@lesson an occurrence\'s statement replaced as changed reads in its history as held until its replacing memory\'s day, closed by that memory on it', async () => {
+    const c = CASES.find((x) => x.name.startsWith('lesson: an occurrence\'s statement whose memory its writer replaced as changed'))!;
+    const { project, docs } = await worldOf(c, 4 * CASES.length);
+    const copy = md5(`${c.name}/july-copy`);
+    const reply = await unitHistory(s.db, readOf(c, project), { record: [SPACE, copy] }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+    assert.ok(!('error' in reply), JSON.stringify(reply));
+    const row = (reply as HistoryReply).rows.find((r) => r.id[1] === copy);
+    assert.deepEqual([row?.standing, row?.held?.to, row?.closed_by?.document, row?.closed_by?.day], ['earlier', '2040-02-29', docs.get('m-new')!.id, '2040-03-01']);
+});
+
+// @lesson -- red with what displaces a row read past its reader's rule (storeReads.ts, displacementsOf): a replacement the reader may not read
+// displacing a row it reads, its words in the reply, its record closed by it.
+test('@lesson the reader first: a replacement its reader may not read displaces no row and closes no record it reads, and nothing of it, its words or its document, reaches that reader; its writer reads its row displaced by it', async () => {
+    const c = CASES.find((x) => x.name === 'private-successor')!;
+    const { project, docs } = await worldOf(c, 3 * CASES.length);
+    const [first, second] = [docs.get('t1')!, docs.get('t2')!];
+    const scope = { projectId: project, clusterIds: [SPACE] };
+    const search = (subject: string) => searchPassages(s.db, { reader: { kind: 'subject', subject }, scope, question: c.memories.map((m) => m.text ?? '').join(' '),
+        vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: c.day });
+    const read = await search(READER);
+    assert.deepEqual(read.map((r) => [r.documentId, r.displaced]), [[first.id, null]], 'its reader: the row it reads, displaced by none');
+    const nearest = await recordSearch(s.db, { reader: { kind: 'subject', subject: READER }, scope, generation: 0 }, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP },
+        { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+    assert.deepEqual((nearest as RecordSearchReply).records.map((r) => [r.document, r.standing, r.closed_by ?? null]), [[first.id, 'front', null]], 'its record in front');
+    const shown = JSON.stringify([read, nearest]);
+    assert.ok(!shown.includes(second.id) && !shown.includes(second.memory.text!), 'nothing of the replacement');
+    const own = await search(second.owner.ownerId);
+    assert.deepEqual(own.filter((r) => r.documentId === first.id).map((r) => [r.displaced?.by, r.displaced?.now]), [[second.id, second.memory.text]], 'its writer: displaced by it');
+});
+
+/**
+ * The memory that displaces each memory's row, and `now`, in a search of every memory's words by the reader at the case's day; 'no row' for
+ * none. With `details`, its day and its writer beside them.
+ */
+async function displacements(c: HoldsCase, n: number, more: (project: string) => Promise<void> = async () => {}, details = false) {
+    const { project, docs } = await worldOf(c, n);
+    await more(project);
+    const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    const rows = await searchPassages(s.db, { reader: { kind: 'subject', subject: READER }, scope: { projectId: project, clusterIds: [SPACE] },
+        question: c.memories.map((m) => `${m.text ?? ''} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: c.day });
+    return Object.fromEntries(c.memories.map((m) => {
+        const row = rows.find((r) => r.documentId === docs.get(m.id)!.id);
+        const d = row?.displaced ?? null;
+        const shown = [d === null ? null : memoryOf.get(d.by) ?? d.by, d?.now ?? null];
+        return [m.id, row === undefined ? 'no row' : details ? [...shown, d?.day ?? null, d === null ? null : `${d.ownerKind}:${d.ownerId}`] : shown];
+    }));
+}
+
+const said = (id: string, writer: string, stated: string, ticket: number, text: string, more: Partial<HoldsCase['memories'][number]> = {}) => ({
+    id, writer, said: true, stated, statedAttested: true, ticket, text, ...more });
+
+// @lesson -- red with a row's records read apart from what displaces it (storeReads.ts, displacementsOf): a statement its writer's later
+// one closed, or one a correction corrected, read as standing; the displacing words read off another passage than the one its record rests
+// on; or a replacement of a memory whose records its units' fronts had closed before it read over them, the search and the records apart.
+test('@lesson a row whose records all stand behind is displaced by what closed them, a later statement, a correction or a replacement of its memory, its words those of the passage that statement rests on, as its units\' fronts place them', async () => {
+    const c: HoldsCase = {
+        name: 'records-behind', reader: 'r', day: '2040-06-01', expect: {},
+        memories: [said('m1', 'ns-a/person', '2040-03-02', 1, 'The office is room 4.'),
+            said('m2', 'ns-a/person', '2040-04-02', 2, 'A note of the second meeting.', { body: 'The office moved to room 9.' }),
+            said('m3', 'ns-a/person', '2040-03-02', 3, 'The door code is 4411.'),
+            said('m4', 'ns-a/person', '2040-04-02', 4, 'A note on the doors.', { body: 'The door code was 4412 all along.' }),
+            said('m5', 'ns-a/person', '2040-03-02', 5, 'The canteen opens at noon.'),
+            said('m6', 'ns-a/person', '2040-04-02', 6, 'A note of the canteen.', { body: 'The canteen opens at one.' }),
+            said('m7', 'ns-a/person', '2040-05-02', 7, 'The canteen is closed for good.', { replaces: { memory: 'm5', because: 'changed' } }),
+            said('m8', 'ns-a/person', '2040-03-02', 8, 'The gym opens at six.'),
+            said('m9', 'ns-a/person', '2040-04-02', 9, 'The gym moved to the annex.', { replaces: { memory: 'm8', because: 'changed' } })],
+        records: [
+            { id: 'r1', memory: 'm1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'office' }, values: { value: 'room 4' } },
+            { id: 'r2', memory: 'm2', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'office' }, values: { value: 'room 9' }, kind: 'changes', place: 'body' },
+            { id: 'c1', memory: 'm3', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'door code' }, values: { value: '4411' } },
+            { id: 'c2', memory: 'm4', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'door code' }, values: { value: '4412' }, kind: 'corrects',
+                wrong: { value: '4411' }, place: 'body' },
+            { id: 'k1', memory: 'm5', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'canteen hours' }, values: { value: 'noon' } },
+            { id: 'k2', memory: 'm6', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'canteen hours' }, values: { value: 'one' }, kind: 'changes',
+                place: 'body' },
+            { id: 'g1', memory: 'm8', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'gym hours' }, values: { value: 'six' } }],
+    };
+    // m5's record closed by m6's statement before m7 replaced m5, which states no hours: m6's holds, as the records tool reads it. m8's
+    // record in front until m9 replaced m8: m9, its first words.
+    assert.deepEqual(await displacements(c, 3 * CASES.length + 1), {
+        m1: ['m2', 'The office moved to room 9.'], m2: [null, null], m3: ['m4', 'The door code was 4412 all along.'], m4: [null, null],
+        m5: ['m6', 'The canteen opens at one.'], m6: [null, null], m7: [null, null], m8: ['m9', 'The gym moved to the annex.'], m9: [null, null],
+    });
+});
+
+// @lesson -- red with a replacement read as closing a memory whatever its authority or its day (storeReads.ts, displacementsOf, `memory`):
+// another writer's change with no grant displacing a row, a change displacing before its day, a correction only from its day, a grant of
+// the Space or the project's mandate not read.
+test('@lesson a row with no record is displaced by a replacement alone: its writer\'s, the mandate\'s, or one a grant of its Space names with it; another writer\'s with no grant of its Space never; a change from its day, a correction whatever the day', async () => {
+    const authority: HoldsCase = {
+        name: 'replaced-rows-authority', reader: 'r', day: '2040-06-01', expect: {}, records: [],
+        memories: [said('n1', 'ns-a/person', '2040-03-02', 1, 'The pier opens at nine.'),
+            said('n2', 'ns-a/person', '2040-03-03', 2, 'The pier opens at ten.', { replaces: { memory: 'n1', because: 'changed' } }),
+            said('n3', 'ns-agent-a/agent', '2040-03-02', 3, 'The ferry leaves from berth one.'),
+            said('n4', 'ns-agent-b/agent', '2040-03-03', 4, 'The ferry leaves from berth two.', { replaces: { memory: 'n3', because: 'changed' } }),
+            said('n5', 'ns-agent-a/agent', '2040-03-02', 5, 'The kiosk sells maps.'),
+            said('n6', 'ns-p/person', '2040-03-03', 6, 'The kiosk sells tickets.', { mandate: true, replaces: { memory: 'n5', because: 'changed' } }),
+            said('n7', 'ns-agent-c/agent', '2040-03-02', 7, 'The tide gauge reads high.'),
+            said('n8', 'ns-agent-d/agent', '2040-03-03', 8, 'The tide gauge reads low.', { replaces: { memory: 'n7', because: 'changed' } }),
+            said('n9', 'ns-agent-e/agent', '2040-03-02', 9, 'The crane lifts ten tons.'),
+            said('n10', 'ns-agent-f/agent', '2040-03-03', 10, 'The crane lifts twelve tons.', { replaces: { memory: 'n9', because: 'changed' } })],
+    };
+    // A grant of the Space names the tide gauge's two agents; one of a type, which closes the records it covers, never a memory whole, the crane's.
+    const grants = async (project: string) => {
+        const [type] = await s.sql<Array<{ type_id: string }>>`SELECT type_id FROM core.record_types WHERE project_id = ${project} AND type_name = 'organization_fact'`;
+        for (const [name, scope, writers] of [['space', { cluster_id: SPACE }, ['ns-agent-c', 'ns-agent-d']], ['type', { type_id: type!.type_id }, ['ns-agent-e', 'ns-agent-f']]] as const) {
+            await s.sql`INSERT INTO core.closing_grants ${s.sql({ project_id: project, grant_id: `grt_${md5(`${project}/${name}`).slice(0, 24)}`,
+                writers: writers.map((ns) => writerOf(`${ns}/agent`).ownerId), ...scope, granted_by: OWNER, granted_at: new Date(),
+                idempotency_key_digest: md5(`${project}/${name}`).repeat(2), request_fingerprint: md5(`${project}/${name}`).repeat(2) })}`;
+        }
+    };
+    assert.deepEqual(await displacements(authority, 3 * CASES.length + 2, grants), {
+        n1: ['n2', 'The pier opens at ten.'], n2: [null, null], n3: [null, null], n4: [null, null], n5: ['n6', 'The kiosk sells tickets.'], n6: [null, null],
+        n7: ['n8', 'The tide gauge reads low.'], n8: [null, null], n9: [null, null], n10: [null, null],
+    });
+    const days: HoldsCase = {
+        name: 'replaced-rows-days', reader: 'r', day: '2040-06-01', expect: {}, records: [],
+        memories: [said('d1', 'ns-a/person', '2040-03-02', 1, 'The gate code is red.'),
+            said('d2', 'ns-a/person', '2040-07-01', 2, 'The gate code is blue.', { replaces: { memory: 'd1', because: 'changed' } }),
+            said('d3', 'ns-a/person', '2040-03-02', 3, 'The lamp is green.'),
+            said('d4', 'ns-a/person', '2040-07-01', 4, 'The lamp is amber.', { replaces: { memory: 'd3', because: 'wrong' } })],
+    };
+    assert.deepEqual(await displacements(days, 3 * CASES.length + 3), { d1: [null, null], d2: [null, null], d3: ['d4', 'The lamp is amber.'], d4: [null, null] });
+});
+
+// @lesson -- red with a row's records read as its document's (storeReads.ts, displacementsOf, `own`): a passage whose records stand displaced
+// as one whose records another passage holds; and with the first closer read for the last: a row's words displaced by an earlier statement.
+test('@lesson a row is its passage: displaced where the records it rests on all stand behind, whatever another passage of its document holds; by the statement that closed the last of them', async () => {
+    const c: HoldsCase = {
+        name: 'passage-rows', reader: 'r', day: '2040-06-01', expect: {},
+        memories: [said('p1', 'ns-a/person', '2040-03-02', 1, 'The archive opens at eight.', { body: 'The archive keeps maps.' }),
+            said('p2', 'ns-a/person', '2040-04-02', 2, 'The archive opens at nine.'),
+            said('q1', 'ns-a/person', '2040-03-02', 3, 'The museum opens at ten and closes at five.'),
+            said('q2', 'ns-a/person', '2040-04-02', 4, 'The museum opens at eleven.'),
+            said('q3', 'ns-a/person', '2040-05-02', 5, 'The museum closes at six.')],
+        records: [
+            { id: 'a1', memory: 'p1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'archive hours' }, values: { value: 'eight' } },
+            { id: 'b1', memory: 'p1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'archive holdings' }, values: { value: 'maps' }, place: 'body' },
+            { id: 'a2', memory: 'p2', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'archive hours' }, values: { value: 'nine' }, kind: 'changes' },
+            { id: 'h1', memory: 'q1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'museum opening' }, values: { value: 'ten' } },
+            { id: 'h2', memory: 'q1', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'museum closing' }, values: { value: 'five' } },
+            { id: 'h3', memory: 'q2', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'museum opening' }, values: { value: 'eleven' }, kind: 'changes' },
+            { id: 'h4', memory: 'q3', type: 'organization_fact', key: { organization: 'Arrowmill', attribute: 'museum closing' }, values: { value: 'six' }, kind: 'changes' }],
+    };
+    const { project, docs } = await worldOf(c, 3 * CASES.length + 4);
+    const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    const rows = await searchPassages(s.db, { reader: { kind: 'subject', subject: READER }, scope: { projectId: project, clusterIds: [SPACE] },
+        question: c.memories.map((m) => `${m.text ?? ''} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, generation: 0, day: c.day });
+    const got = Object.fromEntries(rows.filter((r) => ['p1', 'q1'].includes(memoryOf.get(r.documentId)!))
+        .map((r) => [`${memoryOf.get(r.documentId)} ${r.ordinal}`, memoryOf.get(r.displaced?.by ?? '') ?? null]));
+    assert.deepEqual(got, { 'p1 1': 'p2', 'p1 2': null, 'q1 1': 'q3' });
+});
+
+// @lesson -- red with what displaces a row named apart from the words it shows (storeReads.ts, displacementsOf, holding and the reply's
+// facts): the statement that closed it first named beside the words of the one that holds, its writer's and its document's clear read for
+// those words; or the chain stopped at a memory a replacement closed, or begun nowhere where a replacement displaced the row first.
+test('@lesson a row closed in a chain -- of changes, a replacement and a change, a change replaced -- is displaced by the statement that holds at its end: its document, its day, its writer and its words', async () => {
+    const office = { organization: 'Arrowmill', attribute: 'office' };
+    const gate = { organization: 'Arrowmill', attribute: 'gate code' };
+    const desk = { organization: 'Arrowmill', attribute: 'desk' };
+    const lobby = { organization: 'Arrowmill', attribute: 'lobby scent' };
+    // Two worlds, each read whole by the search: its rows the passages of a few memories.
+    const first: HoldsCase = { name: 'lesson: a chain of changes', reader: 'r', day: '2040-06-01',
+        memories: [said('m1', 'ns-a/person', '2040-03-01', 1, 'The office is room 4.'), said('m2', 'ns-a/person', '2040-03-05', 2, 'The office moved to room 9.'),
+            said('m3', 'ns-b/person', '2040-03-09', 3, 'The office moved to room 12.', { mandate: true }),
+            said('n1', 'ns-a/person', '2040-03-01', 4, 'The gate code is red.'),
+            said('n2', 'ns-a/person', '2040-03-05', 5, 'The gate code is blue.', { replaces: { memory: 'n1', because: 'changed' } }),
+            said('n3', 'ns-a/person', '2040-03-09', 6, 'The gate code is green.')],
+        records: [{ id: 'r1', memory: 'm1', type: 'organization_fact', key: office, values: { value: 'room 4' } },
+            { id: 'r2', memory: 'm2', type: 'organization_fact', key: office, values: { value: 'room 9' }, kind: 'changes' },
+            { id: 'r3', memory: 'm3', type: 'organization_fact', key: office, values: { value: 'room 12' }, kind: 'changes' },
+            { id: 'g1', memory: 'n1', type: 'organization_fact', key: gate, values: { value: 'red' } },
+            { id: 'g2', memory: 'n2', type: 'organization_fact', key: gate, values: { value: 'blue' } },
+            { id: 'g3', memory: 'n3', type: 'organization_fact', key: gate, values: { value: 'green' }, kind: 'changes' }],
+        expect: {} };
+    const second: HoldsCase = { name: 'lesson: a chain through replacements', reader: 'r', day: '2040-06-01',
+        memories: [said('o1', 'ns-a/person', '2040-03-01', 1, 'The desk is in hall A.'), said('o2', 'ns-a/person', '2040-03-05', 2, 'The desk moved to hall B.'),
+            said('o3', 'ns-a/person', '2040-03-09', 3, 'The desk moved to hall C.', { replaces: { memory: 'o2', because: 'changed' } }),
+            said('p1', 'ns-a/person', '2040-03-01', 4, 'A note on the lobby.'),
+            said('p2', 'ns-a/person', '2040-03-05', 5, 'The lobby smells of cedar.', { replaces: { memory: 'p1', because: 'changed' } }),
+            said('p3', 'ns-a/person', '2040-03-09', 6, 'The lobby smells of mint.')],
+        records: [{ id: 'd1', memory: 'o1', type: 'organization_fact', key: desk, values: { value: 'hall A' } },
+            { id: 'd2', memory: 'o2', type: 'organization_fact', key: desk, values: { value: 'hall B' }, kind: 'changes' },
+            { id: 'l2', memory: 'p2', type: 'organization_fact', key: lobby, values: { value: 'cedar' } },
+            { id: 'l3', memory: 'p3', type: 'organization_fact', key: lobby, values: { value: 'mint' }, kind: 'changes' }],
+        expect: {} };
+    const [a, b] = ['subject:ns-a', 'subject:ns-b'];
+    assert.deepEqual(await displacements(first, 4 * CASES.length + 2, undefined, true), {
+        m1: ['m3', 'The office moved to room 12.', '2040-03-09', b], m2: ['m3', 'The office moved to room 12.', '2040-03-09', b], m3: [null, null, null, null],
+        n1: ['n3', 'The gate code is green.', '2040-03-09', a], n2: ['n3', 'The gate code is green.', '2040-03-09', a], n3: [null, null, null, null] });
+    assert.deepEqual(await displacements(second, 4 * CASES.length + 4, undefined, true), {
+        o1: ['o3', 'The desk moved to hall C.', '2040-03-09', a], o2: ['o3', 'The desk moved to hall C.', '2040-03-09', a], o3: [null, null, null, null],
+        p1: ['p3', 'The lobby smells of mint.', '2040-03-09', a], p2: ['p3', 'The lobby smells of mint.', '2040-03-09', a], p3: [null, null, null, null] });
+});
+
+// @lesson -- red with the search's units formed at a generation gone (storeReads.ts, displacementsOf's `own`; searchRecords' guard): a row
+// its class's later statement displaced read as standing once the generation is gone, each identity its own root.
+test('@lesson the search and record_search refuse GB013 where their rows\' records form units at a generation gone', async () => {
+    const c: HoldsCase = { name: 'lesson: a generation gone', reader: 'r', day: '2040-03-10', classes: [['Arrowmill Ltd', 'Arrowmill Limited']],
+        memories: [said('g1', 'ns-a/person', '2040-03-01', 1, 'Arrowmill Ltd has forty people.'),
+            said('g2', 'ns-a/person', '2040-03-05', 2, 'Arrowmill Limited now has forty-five people.')],
+        records: [{ id: 'ltd', memory: 'g1', type: 'organization_fact', key: { organization: 'Arrowmill Ltd', attribute: 'headcount' }, values: { value: '40' } },
+            { id: 'lim', memory: 'g2', type: 'organization_fact', key: { organization: 'Arrowmill Limited', attribute: 'headcount' }, values: { value: '45' },
+                kind: 'changes' }],
+        expect: {} };
+    const { project } = await worldOf(c, 4 * CASES.length + 3);
+    const read = readOf(c, project);
+    const search = () => searchPassages(s.db, { ...read, question: c.memories.map((m) => `${m.text ?? ''} ${m.body ?? ''}`).join(' '), vector: NEAR,
+        embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day });
+    const nearest = () => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+    assert.ok((await search()).some((r) => r.displaced !== null), 'the control: a row its class displaces');
+    assert.ok(!('error' in await nearest()), 'the control: record_search answers');
+    await s.sql`INSERT INTO core.identity_generations ${s.sql({ project_id: project, generation: 2, published_at: new Date(), erasure_mark: 0 })}`;
+    await s.sql`DELETE FROM core.identity_generations WHERE project_id = ${project} AND generation = 1`;
+    await assert.rejects(search(), (error: unknown) => failureCode(error) === 'GB013', 'the search');
+    await assert.rejects(nearest(), (error: unknown) => failureCode(error) === 'GB013', 'record_search');
+});
+
+/**
+ * A world of `orgs` organizations' offices, each opened `times` times, each time in a memory of its own, and shut after where `shut` holds
+ * its index: a unit each, its front `open` or `shut`, every one stating `open`.
+ */
+function officesCase(name: string, orgs: number, times: number, shut: (n: number) => boolean): HoldsCase {
+    const memories: Memory[] = [{ id: 'm-shut', writer: 'ns-harbour/person', said: true, stated: '2040-03-20', statedAttested: true, ticket: times + 1 }];
+    const records: Rec[] = [];
+    for (let t = 1; t <= times; t++) memories.push({ id: `m${t}`, writer: 'ns-harbour/person', said: true, stated: `2040-03-0${t}`, statedAttested: true, ticket: t });
+    for (let n = 1; n <= orgs; n++) {
+        const key = { organization: `Quay ${n}`, attribute: 'office' };
+        for (let t = 1; t <= times; t++) records.push({ id: `o${n}-${t}`, memory: `m${t}`, type: 'organization_fact', key, values: { value: 'open' } });
+        if (shut(n)) records.push({ id: `o${n}-shut`, memory: 'm-shut', type: 'organization_fact', key, values: { value: 'shut' }, kind: 'changes' });
+    }
+    return { name, reader: 'r', day: '2040-04-01', memories, records, expect: {} };
+}
+
+/** The records tool's pages of organization_fact, read to the last with the walk `walkMost` allows: each page's units by `field`, its
+ * organization unless named, whether it is complete, whether a cursor follows. */
+async function walkOf(c: HoldsCase, project: string, where: Record<string, unknown>, walkMost?: number, field = 'organization') {
+    const pages: Array<{ readonly units: string[]; readonly complete: boolean; readonly cursor: boolean }> = [];
+    let cursor: unknown;
+    for (let n = 0; n < 50; n++) {
+        const reply = await records(s.db, readOf(c, project), { type: 'organization_fact', where, ...(cursor === undefined ? {} : { cursor }) },
+            { now: () => Date.parse(`${c.day}T12:00:00Z`), ...(walkMost === undefined ? {} : { walkMost }) });
+        assert.ok(!('error' in reply), JSON.stringify(reply));
+        const page = reply as RecordsReply;
+        pages.push({ units: page.rows.map((row) => String((row.unit as Record<string, unknown>)[field])), complete: page.complete, cursor: page.next_cursor !== undefined });
+        if (page.next_cursor === undefined) break;
+        cursor = page.next_cursor;
+    }
+    return pages;
+}
+
+/** How many times each probe of the classes runs in a unit page's statement, its plan read with no sequential scan. */
+async function classProbes(read: Parameters<typeof readUnitPage>[1]): Promise<number[]> {
+    type Node = { 'Relation Name'?: string; 'Actual Loops'?: number; Plans?: Node[] };
+    const statement = await sentBy(s, (db) => readUnitPage(db, read));
+    const plan = await s.sql.begin(async (held) => {
+        await held.unsafe('SET LOCAL enable_seqscan = off');
+        const [row] = await held.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${statement.sql}`, [...statement.params] as never[]);
+        return (row!['QUERY PLAN'] as Array<{ Plan: Node }>)[0]!.Plan;
+    });
+    const nodes = (node: Node): Node[] => [node, ...(node.Plans ?? []).flatMap(nodes)];
+    return nodes(plan).filter((n) => n['Relation Name'] === 'identity_roots').map((n) => n['Actual Loops'] ?? 0);
+}
+
+// @lesson -- red with a filter of what holds read past its walk (storeReads.ts, readUnitPage's `examined`), with its next page started after
+// its last row rather than its last unit examined (readUnitPage's `next`), and with a page of no row said complete (tools.ts, pageOf's `end`).
+test('@lesson a filter of what holds reads the units its walk may examine, then stops: a page of fewer units or none says it is not complete and resumes after the last unit examined; page after page, each unit that matches comes once, in key order, complete only at the end', async () => {
+    const c = officesCase('walk: seven offices opened, three shut since', 7, 1, (n) => n % 3 === 1);
+    const { project } = await worldOf(c, 5 * CASES.length);
+    const whole = await walkOf(c, project, { field: { value: 'open' } });
+    assert.deepEqual(whole.map((p) => [p.units.length, p.complete, p.cursor]), [[4, true, false]], 'the product\'s walk: one page, every open unit');
+    const stepped = await walkOf(c, project, { field: { value: 'open' } }, 1);
+    assert.equal(stepped.length, 7, 'a walk of one unit a page: a page a unit');
+    assert.deepEqual(stepped.flatMap((p) => p.units), whole[0]!.units, 'every open unit once, in key order');
+    assert.deepEqual(stepped.map((p) => [p.complete, p.cursor]), [...new Array(6).fill([false, true]), [true, false]], 'complete at the end alone');
+    assert.ok(stepped.some((p) => p.units.length === 0 && !p.complete), 'a page of no unit that continues');
+    const none = await walkOf(c, project, { held_in: ['1990-01-01', '1990-01-31'] }, 1);
+    assert.deepEqual(none.map((p) => [p.units.length, p.complete]), [...new Array(6).fill([0, false]), [0, true]], 'none holds: seven empty pages, the last complete');
+});
+
+/** A case of `orgs` quays' offices, one statement each: said in January where `early` says, in March elsewhere. */
+function quaysCase(name: string, orgs: number, early: (n: number) => boolean): HoldsCase {
+    const memories: Memory[] = [{ id: 'm-jan', writer: 'ns-harbour/person', said: true, stated: '2040-01-02', statedAttested: true, ticket: 1 },
+        { id: 'm-mar', writer: 'ns-harbour/person', said: true, stated: '2040-03-01', statedAttested: true, ticket: 2 }];
+    const records: Rec[] = Array.from({ length: orgs }, (_, i) => ({ id: `q${i + 1}`, memory: early(i + 1) ? 'm-jan' : 'm-mar', type: 'organization_fact',
+        key: { organization: `Quay ${i + 1}`, attribute: 'office' }, values: { value: 'open' } }));
+    return { name, reader: 'r', day: '2040-04-01', memories, records, expect: {} };
+}
+
+// @lesson -- red with a page that showed rows resuming after its last row, not after the last unit its walk examined (tools.ts, pageOf's
+// `end`): the units walked past its last row were walked again, a page more each time.
+test('@lesson a page whose walk examined units past its last row resumes after the last it examined: thirty units walked three a page take ten pages, each unit that held in January once', async () => {
+    const c = quaysCase('walk: thirty quays, one in five said in January', 30, (n) => n % 5 === 0);
+    const { project } = await worldOf(c, 5 * CASES.length + 4);
+    const pages = await walkOf(c, project, { held_in: ['2040-01-10', '2040-01-20'] }, 2 * (FRONT_UNIT_US + FRONT_STATEMENT_US) + 1);
+    const units = pages.flatMap((p) => p.units);
+    assert.deepEqual([pages.length, units.length, new Set(units).size], [10, 6, 6], 'ten pages; six units, each once');
+});
+
+// @lesson -- red with a unit weighed by its front alone, not by its statements (storeReads.ts, readUnitPage's `weight`): a walk then examined
+// as many units of many statements as of one, past what its bound measures.
+test('@lesson a walk weighs each unit by its statements: within the weight of one unit of one statement and a microsecond, a page examines two units of one statement but one of three', async () => {
+    const pagesOf = async (times: number, at: number) => {
+        const c = officesCase(`walk: four offices, each opened ${times} times`, 4, times, () => false);
+        const { project } = await worldOf(c, 5 * CASES.length + at);
+        return (await walkOf(c, project, { held_in: ['1990-01-01', '1990-01-31'] }, FRONT_UNIT_US + FRONT_STATEMENT_US + 1)).length;
+    };
+    assert.deepEqual([await pagesOf(1, 2), await pagesOf(3, 3)], [2, 4], 'two pages of two units; four of one');
+});
+
+// @lesson -- red with a unit weighed by the statements its filters kept, not by every statement its front reads (storeReads.ts, readUnitPage's
+// `keyed` candidates): a value's filter, or a document's, then examined offices of four statements as if each held one, two a page.
+test('@lesson a walk weighs each unit by every statement its front reads, whatever chose it: offices of four statements, chosen by a value one of them holds or by the document one of them stands in, take a page each, as a window over none does', async () => {
+    const c = officesCase('walk: four offices opened three times, each shut', 4, 3, () => true);
+    const { project, docs } = await worldOf(c, 5 * CASES.length + 20);
+    const most = FRONT_UNIT_US + FRONT_STATEMENT_US + 1;
+    const none = ['1990-01-01', '1990-01-31'];
+    const pages = [await walkOf(c, project, { held_in: none }, most), await walkOf(c, project, { field: { value: 'shut' } }, most),
+        await walkOf(c, project, { doc: docs.get('m-shut')!.id, held_in: none }, most)];
+    assert.deepEqual(pages.map((p) => p.length), [4, 4, 4], 'a page an office, whatever chose it');
+    assert.equal(new Set(pages[1]!.flatMap((p) => p.units)).size, 4, 'each shut office once');
+});
+
+// @lesson -- red with a walk examining every unit of its type, not those its filters chose (storeReads.ts, readUnitPage's `walked`, its
+// `chosen`): an office no statement of which the document asked stands in handed by its front, and weighed by the walk.
+test('@lesson a walk examines only the units its filters chose: an office none of whose statements the document asked stands in is neither handed nor examined, though its front holds the value asked', async () => {
+    const c = officesCase('walk: four offices opened three times, the second and fourth shut', 4, 3, (n) => n % 2 === 0);
+    const { project, docs } = await worldOf(c, 5 * CASES.length + 21);
+    const most = FRONT_UNIT_US + 4 * FRONT_STATEMENT_US + 1;
+    const shut = (await walkOf(c, project, { field: { value: 'shut' } }))[0]!.units;
+    assert.equal(shut.length, 2, 'the control: two offices shut');
+    const inDocument = await walkOf(c, project, { doc: docs.get('m-shut')!.id, field: { value: 'shut' } }, most);
+    assert.deepEqual([inDocument.length, inDocument.flatMap((p) => p.units)], [1, shut], 'the two shut offices, in one page of two');
+    const open = await walkOf(c, project, { doc: docs.get('m-shut')!.id, field: { value: 'open' } }, most);
+    assert.deepEqual([open.length, open.flatMap((p) => p.units)], [1, []], 'no open office stands in that document');
+});
+
+// @lesson -- red with a walking front finding its statements through its identities' tags (storeReads.ts, frontOfUnit's `byAddress`, the
+// units' addresses): each unit of an organization that names many reading every record naming it, a page's reads growing as their square.
+test('@lesson a walk\'s fronts read their statements by the addresses the walk formed them of: a page over sixty attributes of one organization reads each of its records a few times, not once for each of its units', async () => {
+    const memories: Memory[] = [{ id: 'm1', writer: 'ns-harbour/person', said: true, stated: '2040-03-01', statedAttested: true, ticket: 1 }];
+    const facts: Rec[] = Array.from({ length: 60 }, (_, i) => ({ id: `a${i}`, memory: 'm1', type: 'organization_fact',
+        key: { organization: 'Quay', attribute: `attribute ${i}` }, values: { value: 'open' } }));
+    const c: HoldsCase = { name: 'walk: one organization, sixty attributes', reader: 'r', day: '2040-06-01', memories, records: facts, expect: {} };
+    const { project } = await worldOf(c, 5 * CASES.length + 24);
+    await s.sql`ANALYZE core.memories, core.documents`;
+    const { value, read } = await memoriesRead(s.db, (tx) => records(tx, readOf(c, project), { type: 'organization_fact', where: { held_in: ['1990-01-01', '1990-01-31'] } },
+        { now: () => Date.parse(`${c.day}T12:00:00Z`) }));
+    assert.ok(!('error' in value) && (value as RecordsReply).complete, JSON.stringify(value));
+    assert.ok(read < 6 * facts.length, `the page read ${read} rows of core.memories for ${facts.length} records`);
+});
+
+// @lesson -- red with a walk's fronts read by their addresses where a key's field is asked (storeReads.ts, readUnitPage's `whole`): the
+// filter keeps one name of a class, and the unit's statement under its other name, which its front holds, is not read.
+test('@lesson a filter of what holds that asks a key\'s field forms each front of every statement of its unit: a name asked reads the statements of its class\'s other name', async () => {
+    const c: HoldsCase = { name: 'walk: a key\'s field asked, a class of two names', reader: 'r', day: '2040-06-01', classes: [['Arrowmill Ltd', 'Arrowmill Limited']],
+        memories: [said('k1', 'ns-a/person', '2040-03-01', 1, 'Arrowmill Ltd has forty people.'),
+            said('k2', 'ns-a/person', '2040-03-05', 2, 'Arrowmill Limited now has forty-five people.')],
+        records: [{ id: 'ltd', memory: 'k1', type: 'organization_fact', key: { organization: 'Arrowmill Ltd', attribute: 'headcount' }, values: { value: '40' } },
+            { id: 'lim', memory: 'k2', type: 'organization_fact', key: { organization: 'Arrowmill Limited', attribute: 'headcount' }, values: { value: '45' },
+                kind: 'changes' }],
+        expect: {} };
+    const { project } = await worldOf(c, 5 * CASES.length + 25);
+    const reply = await records(s.db, readOf(c, project), { type: 'organization_fact',
+        where: { field: { organization: tagOf('ORGANIZATION', 'Arrowmill Ltd') }, held_in: ['2040-05-01', '2040-05-31'] } }, { now: () => Date.parse(`${c.day}T12:00:00Z`) });
+    assert.ok(!('error' in reply), JSON.stringify(reply));
+    assert.deepEqual((reply as RecordsReply).rows.map((row) => (row.front['value'] ?? []).map((v) => v.value)), [['45']], JSON.stringify(reply));
+});
+
+// @lesson -- red with a walk weighing a unit by its statements alone where its front finds them through its identities' tags (storeReads.ts,
+// readUnitPage's `found`), with the tags of its class's other name left out, or with records its reader may not read counted: a page within
+// three such fronts' weight then examined more units than four, or fewer.
+test('@lesson a walk that asks a key\'s field weighs each unit by every record its front reads through its identities\' tags: a name asked of a class of two, its every record and its other name\'s that the reader reads counted, a page within three fronts\' weight examines four units', async () => {
+    const memory = (id: string, ticket: number, readers?: readonly string[]): Memory => ({ id, writer: 'ns-harbour/person', said: true, stated: '2040-03-01',
+        statedAttested: true, ticket, ...(readers === undefined ? {} : { readers }) });
+    const facts = (memory: string, organization: string, attribute: string, n: number): Rec[] => Array.from({ length: n }, (_, i) => ({
+        id: `${memory}-${i}`, memory, type: 'organization_fact', key: { organization, attribute: `${attribute} ${i}` }, values: { value: 'open' } }));
+    const c: HoldsCase = { name: 'walk: a key\'s field asked, its class\'s other name in many records', reader: 'r', day: '2040-06-01',
+        classes: [['Wharf Ltd', 'Wharf Limited']], memories: [memory('m-ltd', 1), memory('m-lim', 2), memory('m-hidden', 3, [])],
+        records: [...facts('m-ltd', 'Wharf Ltd', 'berth', 12), ...facts('m-lim', 'Wharf Limited', 'slip', 36), ...facts('m-hidden', 'Wharf Limited', 'dock', 48)],
+        expect: {} };
+    const { project } = await worldOf(c, 5 * CASES.length + 26);
+    // Each of the twelve units of the name asked, one statement each, reads its name's twelve records and its other name's thirty-six.
+    const front = FRONT_UNIT_US + FRONT_STATEMENT_US + 48 * FRONT_READ_US;
+    const pages = await walkOf(c, project, { field: { organization: tagOf('ORGANIZATION', 'Wharf Ltd') }, held_in: ['2040-03-02', '2040-03-31'] }, 3 * front + 1,
+        'attribute');
+    assert.deepEqual(pages.map((p) => [p.units.length, p.complete]), [[4, false], [4, false], [4, true]], 'three pages of four units, each held in March');
+    assert.equal(new Set(pages.flatMap((p) => p.units)).size, 12, 'each unit once');
+});
+
+// @lesson -- red with a front's weight read off the constants the lesson's budget is made of (storeReads.ts, FRONT_UNIT_US, FRONT_STATEMENT_US,
+// FRONT_READ_US): a weight doubled doubled the budget derived from it, and the page it examined stayed.
+test('@lesson at a fixed budget of 1,198 µs -- three fronts of a unit, a statement and 48 records at the measured weights, and one -- a walk that asks a name examines four units a page', async () => {
+    const memory = (id: string, ticket: number, readers?: readonly string[]): Memory => ({ id, writer: 'ns-harbour/person', said: true, stated: '2040-03-01',
+        statedAttested: true, ticket, ...(readers === undefined ? {} : { readers }) });
+    const facts = (memory: string, organization: string, attribute: string, n: number): Rec[] => Array.from({ length: n }, (_, i) => ({
+        id: `${memory}-${i}`, memory, type: 'organization_fact', key: { organization, attribute: `${attribute} ${i}` }, values: { value: 'open' } }));
+    const c: HoldsCase = { name: 'walk: a fixed budget, a key\'s field asked, its class\'s other name in many records', reader: 'r', day: '2040-06-01',
+        classes: [['Wharf Ltd', 'Wharf Limited']], memories: [memory('m-ltd', 1), memory('m-lim', 2), memory('m-hidden', 3, [])],
+        records: [...facts('m-ltd', 'Wharf Ltd', 'berth', 12), ...facts('m-lim', 'Wharf Limited', 'slip', 36), ...facts('m-hidden', 'Wharf Limited', 'dock', 48)],
+        expect: {} };
+    const { project } = await worldOf(c, 5 * CASES.length + 27);
+    const pages = await walkOf(c, project, { field: { organization: tagOf('ORGANIZATION', 'Wharf Ltd') }, held_in: ['2040-03-02', '2040-03-31'] }, 1_198, 'attribute');
+    assert.deepEqual(pages.map((p) => [p.units.length, p.complete]), [[4, false], [4, false], [4, true]]);
+});
+
+// @lesson -- red with a key's field asked of a word weighed by every record its units' identities' tags find (storeReads.ts, readUnitPage's
+// `whole`): each unit read through its organization's every record, the walk paid their count before it knew its page.
+test('@lesson a walk that asks a key\'s field of a word reads each unit by its statements\' addresses, weighing them alone: four units a page within three fronts of a statement, however many records their organizations hold, the reader\'s or none\'s', async () => {
+    const memory = (id: string, ticket: number, readers?: readonly string[]): Memory => ({ id, writer: 'ns-harbour/person', said: true, stated: '2040-03-01',
+        statedAttested: true, ticket, ...(readers === undefined ? {} : { readers }) });
+    const ORGANIZATIONS = Array.from({ length: 12 }, (_, i) => `Quay Holding ${String.fromCharCode(65 + i)}`);
+    const facts = (memoryId: string, organization: string, attribute: string, n: number): Rec[] => Array.from({ length: n }, (_, i) => ({
+        id: `${memoryId}-${organization}-${attribute}-${i}`, memory: memoryId, type: 'organization_fact', key: { organization, attribute: n === 1 ? attribute : `${attribute} ${i}` },
+        values: { value: 'open' } }));
+    for (const hidden of [0, 40]) {
+        const c: HoldsCase = { name: `walk: a key's field asked of a word, ${hidden} hidden records an organization`, reader: 'r', day: '2040-06-01',
+            memories: [memory('m-seen', 1), memory('m-hidden', 2, [])],
+            records: ORGANIZATIONS.flatMap((o) => [...facts('m-seen', o, 'headquarters', 1), ...facts('m-seen', o, 'berth', 8), ...facts('m-hidden', o, 'dock', hidden)]),
+            expect: {} };
+        const { project } = await worldOf(c, 5 * CASES.length + 28 + hidden);
+        const pages = await walkOf(c, project, { field: { attribute: 'headquarters' }, held_in: ['2040-03-02', '2040-03-31'] }, 3 * (FRONT_UNIT_US + FRONT_STATEMENT_US) + 1);
+        assert.deepEqual(pages.map((p) => [p.units.length, p.complete]), [[4, false], [4, false], [4, true]], `${hidden} hidden records an organization`);
+    }
+});
+
+// @lesson -- red with a `self` key's records grouped by their writer alone, not by their document too (storeReads.ts, candidatesQuery's
+// discriminator): a person's words of herself and her agent's on her credential read as one speaker's, one unit, the other's statement lost.
+test('@lesson one writer\'s words of itself in two documents of two speakers -- a person\'s, and her agent\'s on her credential -- are two units, each its speaker\'s', async () => {
+    const c: HoldsCase = { name: 'self: one writer, two speakers', reader: 'r', day: '2040-06-01', expect: {},
+        memories: [{ id: 'p1', writer: 'ns-cy/person', said: true, stated: '2040-03-01', statedAttested: true, ticket: 1 },
+            { id: 'p2', writer: 'ns-cy/person', said: true, stated: '2040-03-05', statedAttested: true, ticket: 2 }],
+        records: [{ id: 'hers', memory: 'p1', type: 'preference', key: { who: 'self', topic: 'time' }, values: { value: 'mornings' } },
+            { id: 'agents', memory: 'p2', type: 'preference', key: { who: 'self', topic: 'time' }, values: { value: 'evenings' } }] };
+    const { project, docs } = await worldOf(c, 5 * CASES.length + 22);
+    await s.sql`UPDATE core.documents SET speaker = 'agent' WHERE project_id = ${project} AND document_id = ${docs.get('p2')!.id}`;
+    const fronts = (await unitsOf(c, project, 'preference')).map((u) => Object.values(u.front).flatMap((values) => values.map((v) => v.value)));
+    assert.deepEqual(fronts.sort(), [['evenings'], ['mornings']], 'two units, each its speaker\'s value');
+});
+
+// @lesson -- red with the records tool marking a front's records otherwise than the store's read decided them (storeReads.ts, readUnitPage's
+// decided records, which tools.ts's records reads as they come): the reader's own statement said another's.
+test('@lesson the records tool marks each record a front names as the store\'s read decided it: the reader\'s own statement hers, another writer\'s not', async () => {
+    const key = { organization: 'Pier', attribute: 'office' };
+    const c: HoldsCase = { name: 'marks: two writers of one office', reader: 'r', day: '2040-04-01', expect: {},
+        memories: [{ id: 'own', writer: `${READER}/person`, said: true, stated: '2040-03-01', statedAttested: true, ticket: 1 },
+            { id: 'other', writer: 'ns-wharf/person', said: true, stated: '2040-03-02', statedAttested: true, ticket: 2 }],
+        records: [{ id: 'w', memory: 'own', type: 'organization_fact', key, values: { value: 'west wing' } },
+            { id: 'e', memory: 'other', type: 'organization_fact', key, values: { value: 'east wing' } }] };
+    const { project } = await worldOf(c, 5 * CASES.length + 5);
+    const [row] = await unitsOf(c, project, 'organization_fact');
+    const marks = Object.fromEntries((row!.front.value ?? []).map((v) => [v.value, v.said_by.map((by) => (by as { readonly mine?: boolean }).mine)]));
+    assert.deepEqual(marks, { 'west wing': [true], 'east wing': [false] });
+});
+
+// @lesson -- red with every record's key formed alone (storeReads.ts, candidatesQuery's `raw`) and with every unit's members formed before the
+// page is chosen (frontOfUnit's unit_members): the classes' probes then run once a record and the members' reads once a unit of the type.
+test('@lesson a page of a type forms each raw key once and the members of the units it reads alone: the classes probed once a key, the members read once a unit of the page', async () => {
+    const c = officesCase('walk: six offices, each opened three times', 6, 3, () => false);
+    const { project } = await worldOf(c, 5 * CASES.length + 1);
+    const [type] = await s.sql<Array<{ type_id: string; unit_key: string[] }>>`SELECT type_id, unit_key FROM core.record_types
+        WHERE project_id = ${project} AND type_name = 'organization_fact'`;
+    const read = { ...readOf(c, project), day: c.day, typeName: 'organization_fact', typeId: type!.type_id, keyFields: type!.unit_key, rows: 2,
+        walkMost: WALK_US_MOST };
+    const probes = await classProbes(read);
+    assert.ok(!probes.includes(c.records.length), `no probe of the classes once a record: ${JSON.stringify(probes)}`);
+    assert.ok(probes.includes(read.rows + 1), `the members read once a unit of the page: ${JSON.stringify(probes)}`);
+    assert.equal((await readUnitPage(s.db, read)).units.length, read.rows, 'the page');
+    await assert.rejects(readUnitPage(s.db, { ...read, walkMost: 0 }), /a walk spends a whole number of microseconds/, 'a walk of nothing refused');
+});
+
+// @lesson -- red with a replacement's mandate decided a second time: by the kernel, of the replacement's writer, administration or grants
+// (unit_front.sql, rm), or by a read beside the one it hands core.replacements_held (storeReads.ts, what the kernel takes as replaced_mandated).
+// Read off the kernel Postgres installed and off the read's text, as no record the constraints admit tells a second computation from the first.
+test('@lesson a replacement\'s mandate is decided once, by the read that hands the replacements to core.replacements_held: the kernel takes it as given, compares no writer of a replacement, and each read hands it the held one', async () => {
+    const [kernel] = await s.sql<Array<{ args: string[]; body: string }>>`SELECT p.proargnames AS args, p.prosrc AS body FROM pg_catalog.pg_proc AS p
+        JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace WHERE n.nspname = 'core' AND p.proname = 'unit_front'`;
+    // The kernel's statements, each to its semicolon, its comments out, its white space one space.
+    const statements = kernel!.body.replace(/--[^\n]*/g, '').split(';').map((x) => x.replace(/\s+/g, ' ').trim());
+    assert.deepEqual(statements.filter((x) => /(?<!\w)rm\[[^\]]*\]\s*:=/.test(x)), ['rm[i] := coalesce(replaced_mandated[i], false)'],
+        'the kernel takes the mandate as the read decided it');
+    // A comparison of it, either side of =, <>, != or IS; an assignment's := is no comparison.
+    const compared = /\breplaced_writer\[[^\]]*\]\s*(?:(?<![:<>!])=|<>|!=|IS\b)|(?:(?<![:<>!])=|<>|!=|\bIS(?: NOT)? DISTINCT FROM)\s*replaced_writer\b/;
+    assert.ok(statements.includes('by_writer[i] := replaced_writer[i]'), 'the control: a replacement\'s writer shown as what closed a statement');
+    assert.deepEqual(statements.filter((x) => compared.test(x)), [], 'a replacement\'s writer compared with no writer');
+    assert.deepEqual(kernel!.args.filter((name) => name.startsWith('replaced_')),
+        ['replaced_by', 'replaced_because', 'replaced_day', 'replaced_writer', 'replaced_mandated'], 'nothing else of a replacement reaches the kernel');
+    const read = readFileSync(new URL('../repositories/storeReads.ts', import.meta.url), 'utf8');
+    assert.equal(read.match(/'mandated',/g)?.length, 1, 'the read decides it at one place: the member it hands core.replacements_held');
+    assert.deepEqual([...new Set([...read.matchAll(/(\S+) AS replaced_mandated\b/g)].map((m) => m[1]))], ['p.mandated'],
+        'each read hands the kernel the mandate of the replacement that holds');
+});
+
+// @lesson -- red with the units of records of several types formed by their key alone (storeReads.ts, unitsQuery's grouping), with a unit's
+// key holding its type's name (candidatesQuery's key, whose digest a records cursor holds), and with a records cursor read on any type's page
+// (tools.ts, records' check of its type's id): one type's records stand in no unit; a rename between two pages moves a unit; a place crosses types.
+test('@lesson two types whose keys say the same words are two units, each its own type\'s: record_search marks each record in its own; a type read a unit a page by a cursor that names it by its id, a rename between two pages moving no unit, the other type\'s page refusing that cursor', async () => {
+    const berths = ['east quay', 'west quay', 'dry dock', 'προβλήτα δύο', '第三埠頭'];
+    const c: HoldsCase = { name: 'lesson: two types of one key\'s words, a unit a page', reader: 'r', day: '2040-04-01', expect: {},
+        memories: [{ id: 'm1', writer: 'ns-harbour/person', said: true, stated: '2040-03-01', statedAttested: true, ticket: 1 }],
+        records: ['survey_item', 'survey_note'].flatMap((type) => berths.map((berth, n): Rec => ({ id: `${type} ${n}`, memory: 'm1', type, key: { berth },
+            values: { status: 'open' } }))) };
+    const { project, recordOf } = await worldOf(c, 5 * CASES.length + 6);
+    const read = readOf(c, project);
+    const now = () => Date.parse(`${c.day}T12:00:00Z`);
+    const nearest = await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now }) as RecordSearchReply;
+    assert.deepEqual(nearest.records.map((r) => [recordOf.get(r.id[1]), r.standing]).sort(), c.records.map((r) => [r.id, 'front']).sort(),
+        'record_search: each record in front of its own type\'s unit');
+    // A type's units read a unit a page, a walk of one unit; after each page, `named` says the name the next call gives the type.
+    const where = { field: { status: 'open' } };
+    const walk = async (type: string, named: (page: number) => Promise<string> = async () => type) => {
+        const units: string[] = [];
+        let [name, cursor]: [string, unknown] = [type, undefined];
+        for (let n = 0; n < 20; n++) {
+            const page = await records(s.db, read, { type: name, where, ...(cursor === undefined ? {} : { cursor }) }, { now, walkMost: 1 });
+            assert.ok(!('error' in page), JSON.stringify(page));
+            units.push(...(page as RecordsReply).rows.map((row) => String((row.unit as Record<string, unknown>).berth)));
+            if ((page as RecordsReply).next_cursor === undefined) return units;
+            [name, cursor] = [await named(n), (page as RecordsReply).next_cursor];
+        }
+        return assert.fail('no last page in 20');
+    };
+    const notes = await walk('survey_note');
+    assert.deepEqual([...notes].sort(), [...berths].sort(), 'the control: each unit once');
+    const rename = (from: string, to: string) => s.sql.begin(async (tx) => {
+        await tx`UPDATE core.record_types SET type_name = ${to} WHERE project_id = ${project} AND type_name = ${from}`;
+        await tx`UPDATE core.memories SET memory_type = ${to}, unit_key = pg_catalog.jsonb_set(unit_key, '{0}', pg_catalog.to_jsonb(${to}::text))
+            WHERE project_id = ${project} AND memory_type = ${from}`;
+    });
+    try {
+        const renamed = await walk('survey_note', async (n) => { if (n === 0) await rename('survey_note', 'survey_log'); return 'survey_log'; });
+        assert.deepEqual(renamed, notes, 'a rename between two pages: each unit once, in its order');
+    } finally {
+        await rename('survey_log', 'survey_note');
+    }
+    // One type's cursor handed to the other's page, whose units of the same words have the same digests: refused by its type's id.
+    const first = await records(s.db, read, { type: 'survey_note', where }, { now, walkMost: 1 }) as RecordsReply;
+    const crossed = await records(s.db, read, { type: 'survey_item', where, cursor: first.next_cursor }, { now, walkMost: 1 });
+    assert.match(String((crossed as { readonly error?: unknown }).error), /^"cursor" takes/, 'another type\'s cursor refused');
+});
+
+// @lesson -- red with the memory of a document a search shows beside its rows left out (passageSearch.ts, searchPassagesAnswering's
+// `memories`; storeReads.ts, the client's id of what displaces a row and of what stands beside it): a fact its thread lists shown by its
+// document's id where it displaces a row or stands beside one, one memory under two ids.
+test('@lesson the search for an answer names the memory of every document it shows -- a row\'s, the one that displaces it, the one beside it --, neither of the two a row of the reader\'s own rows read', async () => {
+    const quay = { organization: 'Quay', attribute: 'office' };
+    const office = (id: string, memory: string, value: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'organization_fact', key: quay, values: { value }, ...more });
+    const cases: Array<readonly [HoldsCase, 'displaced' | 'beside']> = [
+        [{ name: 'memories: a row displaced by an administrator\'s memory', reader: 'r', day: '2040-04-01', expect: {},
+            memories: [said('row', `${READER}/person`, '2040-03-01', 1, 'The Quay office is in the west wing.'),
+                said('by', 'admin/person', '2040-03-05', 2, 'The Quay office moved to the east wing.', { mandate: true })],
+            records: [office('w', 'row', 'west wing'), office('e', 'by', 'east wing', { kind: 'changes' })] }, 'displaced'],
+        [{ name: 'memories: a row beside another writer\'s memory', reader: 'r', day: '2040-04-01', expect: {},
+            memories: [said('row', `${READER}/person`, '2040-03-01', 1, 'The Quay office is in the west wing.'),
+                said('by', 'ns-pier/person', '2040-03-05', 2, 'The Quay office is in the east wing.')],
+            records: [office('w', 'row', 'west wing'), office('e', 'by', 'east wing')] }, 'beside'],
+    ];
+    for (const [n, [c, how]] of cases.entries()) {
+        const { project, docs } = await worldOf(c, 5 * CASES.length + 7 + n);
+        const [row, by] = [docs.get('row')!.id, docs.get('by')!.id];
+        const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] },
+            filters: { writers: ['mine'] } };
+        const found = await searchPassagesAnswering(s.db, { ...read, question: 'The Quay office west east wing', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP,
+            generation: 0, day: c.day });
+        const shown = how === 'displaced' ? found.rows[0]?.displaced?.by : found.rows[0]?.beside[0]?.by;
+        assert.deepEqual([found.rows.map((r) => r.documentId), shown], [[row], by], `${how}: the control, its row alone, the other document ${how}`);
+        assert.deepEqual([...found.memories.keys()].sort(), [row, by].sort(), `${how}: the memory of each`);
+    }
+});
+
+// @lesson -- red with a unit's front filling the places of every statement its members find (storeReads.ts, frontOfUnit's `outside`):
+// the classes then probed for each statement of the type that names the unit's identity, another unit's as its own.
+test('@lesson a unit\'s front fills the places of its own statements alone: one of its type that names its identity under other words, of a value or beside a list, is turned away by its words outside its lists', async () => {
+    const memories: Memory[] = [1, 2].map((t) => ({ id: `m${t}`, writer: 'ns-harbour/person', said: true, stated: `2040-03-0${t}`, statedAttested: true, ticket: t }));
+    const records: Rec[] = [1, 2].flatMap((t) => [1, 2, 3, 4].flatMap((n): Rec[] => [
+        { id: `fact-${n}-${t}`, memory: `m${t}`, type: 'organization_fact', key: { organization: 'Quay 1', attribute: `berth ${n}` }, values: { value: `open ${t}` } },
+        { id: `sailing-${n}-${t}`, memory: `m${t}`, type: 'sailing', key: { legs: [`{Quay 1} → {Quay ${n + 1}}`], day: `2040-07-0${n}` }, values: {} }]));
+    const c: HoldsCase = { name: 'siblings: four units of each type naming one quay, each stated twice', reader: 'r', day: '2040-04-01', memories, records, expect: {} };
+    const { project } = await worldOf(c, 5 * CASES.length + 9);
+    for (const [type, tags] of [['organization_fact', 1], ['sailing', 2]] as const) {
+        const [row] = await s.sql<Array<{ type_id: string; unit_key: string[] }>>`SELECT type_id, unit_key FROM core.record_types WHERE project_id = ${project} AND type_name = ${type}`;
+        const read = { ...readOf(c, project), day: c.day, typeName: type, typeId: row!.type_id, keyFields: row!.unit_key, rows: 2, walkMost: WALK_US_MOST };
+        const probes = await classProbes(read);
+        // The page's three units, each of two statements; the type's eight statements each name the quay.
+        assert.ok(probes.includes((read.rows + 1) * 2 * tags), `${type}: the places filled once a statement of the page's units: ${JSON.stringify(probes)}`);
+        assert.ok(!probes.includes((read.rows + 1) * 8 * tags), `${type}: never once a statement of the type the members find: ${JSON.stringify(probes)}`);
+        assert.equal((await readUnitPage(s.db, read)).units.length, read.rows, `${type}: the page`);
+    }
+});

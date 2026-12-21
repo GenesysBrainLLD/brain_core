@@ -1,0 +1,28 @@
+# The masker's NER runtime (server.py): its Python dependencies, each pinned with its sha256 in uv.lock. Installed with
+# `uv sync --frozen` from this directory, never from an unlocked resolution. The model's weights are not a dependency:
+# they are fetched by revision and checked file by file against model.json before the runtime loads them.
+[project]
+name = "genesysbrain-ner-runtime"
+version = "1"
+license = "LicenseRef-brain-core-1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "gliner2[local]==2.1.0",
+    "torch==2.14.1",
+    "transformers==5.16.1",
+]
+
+[tool.uv]
+exclude-newer = "2026-10-27T00:00:00Z"
+package = false
+
+# On Linux, torch's CPU wheel from PyTorch's own index, and nothing else from it: the runtime runs on the CPU, and
+# PyPI's Linux wheel pulls torch's CUDA stack, 19 packages and about 2.5 GB, the NVIDIA libraries under NVIDIA's own
+# licences. macOS keeps PyPI's wheel, which is the CPU's.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

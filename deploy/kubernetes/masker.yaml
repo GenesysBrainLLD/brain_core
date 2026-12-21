@@ -1,0 +1,185 @@
+# The masker, one a deployment (a StatefulSet of one replica, never two at once, an update's among them), and its two runtimes beside it as
+# the pod's sidecars, the NER and the judge, each on a share of the node's GPU, all three under one user, as the runtimes' sockets ask:
+# started before it, held to their health (deploy/images/runtime-health.py), and ended after it. Its pod's start copies its secrets for that
+# user alone, mode 0400 (gb-own), and makes the sockets' folder that user's alone; it tolerates a GPU node's taint. The masker reads the
+# runtimes' identities at its start (runtimeIdentity.ts). Its edge's answers end within 116 s of SIGTERM, under a grace of 120. Its settings:
+# the `masker` ConfigMap; its files: the `masker` Secret. Each runtime is given its load's RUNTIME_READY_MS, 300 s, sixty looks 5 s apart,
+# each look's 10 s its interpreter's start and its socket's 5; the masker those 300 s and 20 more past its own start, measured within 2 s;
+# the rest Kubernetes's own periods. One replica keeps a second masker away: a scale to two would run two books, two releases' holds.
+apiVersion: v1
+kind: Service
+metadata:
+  name: masker
+  labels: { app.kubernetes.io/name: masker }
+spec:
+  selector: { app.kubernetes.io/name: masker }
+  ports:
+    - { name: channel, port: 8443, targetPort: channel }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: masker-edge
+  labels: { app.kubernetes.io/name: masker }
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: masker }
+  ports:
+    - { name: edge, port: 9443, targetPort: edge }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: masker
+  labels: { app.kubernetes.io/name: masker }
+spec:
+  serviceName: masker-edge
+  replicas: 1
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels: { app.kubernetes.io/name: masker }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: masker }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        fsGroup: 10002
+      # A GPU node a cluster keeps for GPU work, tainted as NVIDIA's device plugin tolerates (deploy/cluster/nvidia-device-plugin.yaml).
+      tolerations:
+        - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
+      initContainers:
+        - name: own
+          image: genesysbrain/masker
+          command:
+            - sh
+            - -c
+            - >-
+              gb-own 10002 /run/masker/given /run/masker/own secrets tls-key edge-tls-key model-key anchor tls-cert tls-ca edge-tls-cert
+              'release-key?' && chown 10002:10002 /run/masker/runtimes && chmod 0700 /run/masker/runtimes
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "FOWNER"] }
+          volumeMounts:
+            - { name: given, mountPath: /run/masker/given, readOnly: true }
+            - { name: own, mountPath: /run/masker/own }
+            - { name: runtimes, mountPath: /run/masker/runtimes }
+        - name: ner
+          image: genesysbrain/ner
+          restartPolicy: Always
+          args: ["--uds", "/run/masker/runtimes/ner.sock"]
+          env:
+            - { name: TZ, value: UTC }
+            - { name: HOME, value: /tmp }
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+          startupProbe:
+            exec:
+              command: ["python3", "-I", "/opt/genesysbrain/runtime-health.py", "/run/masker/runtimes/ner.sock"]
+            periodSeconds: 5
+            timeoutSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["python3", "-I", "/opt/genesysbrain/runtime-health.py", "/run/masker/runtimes/ner.sock"]
+            timeoutSeconds: 10
+          securityContext: &runtime
+            runAsUser: 10002
+            runAsGroup: 10002
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: runtimes, mountPath: /run/masker/runtimes }
+            - { name: scratch, mountPath: /tmp }
+        - name: judge
+          image: genesysbrain/judge
+          restartPolicy: Always
+          args: ["--uds", "/run/masker/runtimes/judge.sock"]
+          env:
+            - { name: TZ, value: UTC }
+            - { name: HOME, value: /tmp }
+          resources:
+            limits: { nvidia.com/gpu: 1 }
+          # Its first start on a GPU compiles mlx's kernels before it says it is ready: some 97 s, within its 300 s.
+          startupProbe:
+            exec:
+              command: ["python3", "-I", "/opt/genesysbrain/runtime-health.py", "/run/masker/runtimes/judge.sock"]
+            periodSeconds: 5
+            timeoutSeconds: 10
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["python3", "-I", "/opt/genesysbrain/runtime-health.py", "/run/masker/runtimes/judge.sock"]
+            timeoutSeconds: 10
+          securityContext: *runtime
+          volumeMounts:
+            - { name: runtimes, mountPath: /run/masker/runtimes }
+            - { name: judge-cache, mountPath: /var/cache/judge }
+            - { name: scratch, mountPath: /tmp }
+      containers:
+        - name: masker
+          image: genesysbrain/masker
+          command: ["node", "services/masker/src/server/main.ts", "--beside-its-runtimes"]
+          envFrom:
+            - configMapRef: { name: masker }
+          env:
+            - { name: TZ, value: UTC }
+            - { name: GENESYSBRAIN_MASKER_SECRETS_FILE, value: /run/masker/own/secrets }
+            - { name: GENESYSBRAIN_MASKER_ANCHOR_FILE, value: /run/masker/own/anchor }
+            - { name: GENESYSBRAIN_MASKER_TLS_CERT_FILE, value: /run/masker/own/tls-cert }
+            - { name: GENESYSBRAIN_MASKER_SECRET_TLS_KEY_FILE, value: /run/masker/own/tls-key }
+            - { name: GENESYSBRAIN_MASKER_TLS_CA_FILE, value: /run/masker/own/tls-ca }
+            - { name: GENESYSBRAIN_MASKER_SECRET_MODEL_KEY_FILE, value: /run/masker/own/model-key }
+            - { name: GENESYSBRAIN_MASKER_HOST, value: 0.0.0.0 }
+            - { name: GENESYSBRAIN_MASKER_PORT, value: "8443" }
+            - { name: GENESYSBRAIN_MASKER_NER_SOCKET, value: /run/masker/runtimes/ner.sock }
+            - { name: GENESYSBRAIN_MASKER_JUDGE_SOCKET, value: /run/masker/runtimes/judge.sock }
+            - { name: GENESYSBRAIN_MASKER_EDGE_HOST, value: 0.0.0.0 }
+            - { name: GENESYSBRAIN_MASKER_EDGE_PORT, value: "9443" }
+            - { name: GENESYSBRAIN_MASKER_EDGE_TLS_CERT_FILE, value: /run/masker/own/edge-tls-cert }
+            - { name: GENESYSBRAIN_MASKER_SECRET_EDGE_TLS_KEY_FILE, value: /run/masker/own/edge-tls-key }
+            - { name: GENESYSBRAIN_MASKER_CORE_ORIGIN, value: "https://core-internal:8443" }
+          ports:
+            - { name: channel, containerPort: 8443 }
+            - { name: edge, containerPort: 9443 }
+          # Its health: the hosted MCP's protected resource's metadata, its bytes made at the edge's start, which calls neither the core nor
+          # a runtime, answered once it serves.
+          startupProbe:
+            httpGet: { path: /.well-known/oauth-protected-resource/mcp, port: edge, scheme: HTTPS }
+            periodSeconds: 5
+            failureThreshold: 64
+          readinessProbe:
+            httpGet: { path: /.well-known/oauth-protected-resource/mcp, port: edge, scheme: HTTPS }
+          livenessProbe:
+            httpGet: { path: /.well-known/oauth-protected-resource/mcp, port: edge, scheme: HTTPS }
+          securityContext: *runtime
+          volumeMounts:
+            - { name: own, mountPath: /run/masker/own, readOnly: true }
+            - { name: runtimes, mountPath: /run/masker/runtimes }
+      volumes:
+        - name: given
+          secret: { secretName: masker, defaultMode: 0400 }
+        # In memory, 1 MiB each, past what they hold: the secrets' copies, 6.5 KB measured on the single host; the runtimes' two sockets.
+        - name: own
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: runtimes
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        # The runtimes' caches, CUDA's, mlx's and torch's: 11.6 MB measured once both had started; 1 GiB, room for a model's or a driver's
+        # next, past which Kubernetes evicts the pod.
+        - name: scratch
+          emptyDir: { sizeLimit: 1Gi }
+  # The judge's compiled kernels, kept for its next start: 102 MB measured on a 24 GB card; 2 Gi, room for a driver's or a model's next.
+  volumeClaimTemplates:
+    - metadata:
+        name: judge-cache
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

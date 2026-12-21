@@ -1,0 +1,342 @@
+{
+ "class": "astral-digit-sum",
+ "row": "Some writings of a sum stay in clear where the model does not read them either",
+ "cases": [
+  {
+   "id": "astral-digit-sum-math-dollar",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud835\udfd30.00"
+    }
+   ],
+   "note": "\"$1,2\", the mathematical bold digit five, \"0.00\": the sum alone"
+  },
+  {
+   "id": "astral-digit-sum-math-pound",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud835\udfce"
+    }
+   ],
+   "note": "the pound sign, \"257.4\" and the mathematical bold digit zero"
+  },
+  {
+   "id": "astral-digit-sum-math-euro-code",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud835\udfd55 EUR"
+    }
+   ],
+   "note": "\"2,450.\", the mathematical bold digit seven, \"5 EUR\""
+  },
+  {
+   "id": "astral-digit-sum-adlam-dollar",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud83a\udd550.00"
+    }
+   ],
+   "note": "\"$1,2\", the Adlam digit five, \"0.00\": the sum alone"
+  },
+  {
+   "id": "astral-digit-sum-adlam-pound",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud83a\udd50"
+    }
+   ],
+   "note": "the pound sign, \"257.4\" and the Adlam digit zero"
+  },
+  {
+   "id": "astral-digit-sum-adlam-euro-code",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud83a\udd575 EUR"
+    }
+   ],
+   "note": "\"2,450.\", the Adlam digit seven, \"5 EUR\""
+  },
+  {
+   "id": "astral-digit-sum-osmanya-dollar",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud801\udca50.00"
+    }
+   ],
+   "note": "\"$1,2\", the Osmanya digit five, \"0.00\": the sum alone"
+  },
+  {
+   "id": "astral-digit-sum-osmanya-pound",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud801\udca0"
+    }
+   ],
+   "note": "the pound sign, \"257.4\" and the Osmanya digit zero"
+  },
+  {
+   "id": "astral-digit-sum-osmanya-euro-code",
+   "layout": "plain",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud801\udca75 EUR"
+    }
+   ],
+   "note": "\"2,450.\", the Osmanya digit seven, \"5 EUR\""
+  },
+  {
+   "id": "astral-digit-sum-dob",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/19\ud835\udfd68"
+    }
+   ],
+   "note": "a date of birth holding a mathematical bold eight in its year"
+  },
+  {
+   "id": "astral-digit-sum-dob-long-osmanya",
+   "layout": "plain",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "1\ud801\udca7 June 1988"
+    }
+   ],
+   "note": "a date of birth in words holding an Osmanya seven in its day"
+  },
+  {
+   "id": "astral-digit-sum-ascii-dollar",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$1,250.00"
+    }
+   ],
+   "note": "positive control: the sum in ASCII digits"
+  },
+  {
+   "id": "astral-digit-sum-ascii-pound",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.40"
+    }
+   ],
+   "note": "positive control: the sum in ASCII digits"
+  },
+  {
+   "id": "astral-digit-sum-ascii-euro-code",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "2,450.75 EUR"
+    }
+   ],
+   "note": "positive control: the sum in ASCII digits"
+  },
+  {
+   "id": "astral-digit-sum-ascii-dob",
+   "layout": "plain",
+   "role": "control",
+   "parts": [
+    {
+     "c": "Date of birth"
+    },
+    ": ",
+    {
+     "e": "DOB",
+     "t": "17/06/1988"
+    }
+   ],
+   "note": "positive control: the date in ASCII digits"
+  },
+  {
+   "id": "astral-digit-sum-crlf",
+   "layout": "crlf",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ":\r\n",
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud835\udfd30.00"
+    },
+    "\r\nThank you for your order."
+   ],
+   "note": "CRLF between the label and the sum, and after it"
+  },
+  {
+   "id": "astral-digit-sum-tab",
+   "layout": "tab",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    "\t",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud83a\udd50"
+    }
+   ],
+   "note": "a tab between the label and the sum with an Adlam zero"
+  },
+  {
+   "id": "astral-digit-sum-nbsp",
+   "layout": "nbsp",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud835\udfd55\u00a0EUR"
+    }
+   ],
+   "note": "a no-break space inside the sum, between its number and its code"
+  },
+  {
+   "id": "astral-digit-sum-zero-width",
+   "layout": "zero-width",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": \u200b",
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud801\udca50.00"
+    }
+   ],
+   "note": "a zero-width space right before the sum with an Osmanya five"
+  },
+  {
+   "id": "astral-digit-sum-direction-mark",
+   "layout": "direction-mark",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": \u200e",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud835\udfce"
+    },
+    "\u200e"
+   ],
+   "note": "left-to-right marks around the sum"
+  },
+  {
+   "id": "astral-digit-sum-fullwidth",
+   "layout": "fullwidth-digits",
+   "parts": [
+    {
+     "c": "Total"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "$\uff11,\uff12\ud835\udfd3\uff10.\uff10\uff10"
+    }
+   ],
+   "note": "constructed: the mathematical five among full-width digits"
+  },
+  {
+   "id": "astral-digit-sum-start",
+   "layout": "start",
+   "parts": [
+    {
+     "e": "AMOUNT",
+     "t": "$1,2\ud835\udfd30.00"
+    },
+    " was charged to the card on Friday."
+   ],
+   "note": "the sum first in the text"
+  },
+  {
+   "id": "astral-digit-sum-end",
+   "layout": "end",
+   "parts": [
+    "The balance carried forward is ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud83a\udd575 EUR"
+    }
+   ],
+   "note": "the sum with an Adlam seven last in the text"
+  },
+  {
+   "id": "astral-digit-sum-page-edge",
+   "layout": "page-edge",
+   "parts": [
+    "Statement, page 1 of 2\nEvery card payment of the period is listed above.\n",
+    {
+     "c": "Carried forward"
+    },
+    ": ",
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud835\udfce",
+     "same": "cf"
+    },
+    {
+     "page": true
+    },
+    {
+     "e": "AMOUNT",
+     "t": "\u00a3257.4\ud835\udfce",
+     "same": "cf"
+    },
+    " brought forward from page 1\nNo further payments were made."
+   ],
+   "note": "one sum on both sides of a page break: it ends page 1 and starts page 2, the same value (same key)"
+  },
+  {
+   "id": "astral-digit-sum-window-edge",
+   "layout": "window-edge",
+   "parts": [
+    "Thank you for sending the paperwork for the quarter so promptly. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. Please keep this note with your papers. I have now been through the receipts, the bank exports and the invoices you forwarded, and most of it reconciles without any trouble.\n\nFirst, a handful of card payments appear on the statement but have no receipt attached to them. If you can find the receipts, please scan them and send them over; if they are lost, a short note of what each payment was for will usually do. Second, two of the supplier invoices were paid twice, once by transfer and once by card. The supplier has confirmed that one of the payments will be refunded, and I will watch for the refund on the next statement. Third, the mileage log stops halfway through the quarter. I assume you simply forgot to keep it up, which happens to everyone, but the claim can only cover the journeys that are written down. If you have a diary for the missing weeks, we can usually rebuild the log from it.\n\nOn the income side everything matches the invoices you raised, and the late payments from last quarter have now all cleared. I have kept the figures in the same layout as before, so you can compare them line by line with the previous return. Please read them carefully and tell me if anything looks wrong to you, even if it is only a hunch. It is much easier to correct a figure now than after the return has been submitted.\n\nA word about the new expenses policy: from now on, any single purchase above the usual limit needs a second signature before it is paid. This is not a sign that anyone has done anything wrong; it is simply what the insurers asked for at the last renewal. The same applies to refunds issued to customers, which should be approved in writing and kept with the original invoice. That gives us time to chase missing paperwork before it becomes a problem.\n\nFinally, the summary you asked for is set out below, exactly as it came out of the accounting software, so nothing has been rounded or adjusted by hand.\n\nThe total for the quarter is ",
+    {
+     "e": "AMOUNT",
+     "t": "2,450.\ud835\udfd55 EUR"
+    },
+    ", payable in the usual way."
+   ],
+   "note": "The sum with a mathematical seven after a letter: the cut is at the space between its number and its code. The page is 3031 UTF-16 units; the first cut of windowsOf(text, WINDOW_PLAN) is at 3000, inside the entity at [2991, 3004); the filler before it is a letter with no entity in it."
+  }
+ ]
+}

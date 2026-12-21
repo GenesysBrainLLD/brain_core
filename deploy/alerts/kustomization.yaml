@@ -1,0 +1,11 @@
+# The alerts, an installation's choice beside the watch's component: this component named in its
+# kustomization after deploy/watch, a ConfigMap `alerts` of the mail server's settings and the addresses, and a Secret `alerts` of its
+# credentials and, where the server's certificate is of an authority of the installation's own, that authority. Each change the watch says
+# is mailed; an installation that names no mail server names no component, and its watch says each change on its line alone.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - network.yaml
+patches:
+  - path: watch.yaml
+    target: { group: apps, version: v1, kind: Deployment, name: watch }
