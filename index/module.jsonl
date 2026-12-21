@@ -1748,7 +1748,7 @@
 {"path":"tools/watch/database.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":136,"is_test":false}
 {"path":"tools/watch/main.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":705,"is_test":true}
 {"path":"tools/watch/main.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":false}
-{"path":"tools/watch/probes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":406,"is_test":true}
+{"path":"tools/watch/probes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":405,"is_test":true}
 {"path":"tools/watch/probes.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":265,"is_test":false}
 {"path":"tools/watch/settings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":120,"is_test":true}
 {"path":"tools/watch/settings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":207,"is_test":false}
