@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { Agent as HttpAgent, createServer as createHttpServer, type Server } from 'node:http';
-import { Agent as HttpsAgent, createServer as createHttpsServer } from 'node:https';
+import { Agent as HttpsAgent, createServer as createHttpsServer, get as httpsGet } from 'node:https';
 import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -301,10 +301,15 @@ test('@lesson a part probed at its address is asked no server name in the handsh
 
 const [ROOT, STRANGER] = [testIdentity({ commonName: 'TEST watch root' }), testIdentity({ commonName: 'TEST watch stranger' })];
 const between = (commonName: string, issuer: TestIdentity, terms: Partial<CertificateTerms> = {}) => testIdentity({ commonName: `TEST watch ${commonName}`, issuer, authority: true, ...terms });
-const [ABOVE, ENDED, STRANGERS] = [between('intermediate', ROOT), between('ended intermediate', ROOT, { notAfter: '210101000000Z' }), between('stranger intermediate', STRANGER)];
+const [ABOVE, ENDED] = [between('intermediate', ROOT), between('ended intermediate', ROOT, { notAfter: '210101000000Z' })];
+const [STRANGERS, STRANGERS_ENDED] = [between('stranger intermediate', STRANGER), between('stranger ended intermediate', STRANGER, { notAfter: '210101000000Z' })];
 const leaf = (commonName: string, terms: Partial<CertificateTerms> = {}) => testIdentity({ commonName: `TEST watch ${commonName}`, dnsName: 'core.test', issuer: ROOT, ...terms });
+/** What a client of this Node's gets at the name core.test, verifying by its defaults: the answer's status, or its error's code. */
+const plainly = (url: string): Promise<unknown> => new Promise((resolve) => {
+    httpsGet(url, { servername: 'core.test', agent: false }, (answer) => { answer.resume(); resolve(answer.statusCode); }).on('error', (error: NodeJS.ErrnoException) => { resolve(error.code); });
+});
 /** Certificates a client that trusts ROOT refuses, asked by the name core.test: what each is, why it is refused, it and what its server sends above it. */
-const REFUSED: ReadonlyArray<readonly [string, object, TestIdentity, ...TestIdentity[]]> = [
+const REFUSED: ReadonlyArray<readonly [string, { readonly why: string; readonly expiresAt?: string }, TestIdentity, ...TestIdentity[]]> = [
     ['of another name', { why: 'certificate_name', expiresAt: '2031-05-06T07:08:09.000Z' }, leaf('other', { dnsName: 'other.test', notAfter: '310506070809Z' })],
     ['past its end', { why: 'certificate_expired' }, leaf('ended', { notAfter: '210101000000Z' })],
     ['under an intermediate past its end', { why: 'certificate_expired' }, leaf('under an ended one', { issuer: ENDED }), ENDED],
@@ -314,14 +319,20 @@ const REFUSED: ReadonlyArray<readonly [string, object, TestIdentity, ...TestIden
     ['of an authority not trusted, alone', { why: 'certificate_authority' }, leaf('strange alone', { issuer: STRANGER })],
     ['signed by itself', { why: 'certificate_authority' }, testIdentity({ commonName: 'TEST watch itself', dnsName: 'core.test', authority: false })],
     ['whose chain comes without its intermediate', { why: 'certificate_authority' }, leaf('short', { issuer: ABOVE })],
+    ['of an authority that has a trusted one\'s name and another key, as one made again', { why: 'certificate_authority' }, leaf('made again', { signedBy: STRANGER.key })],
     ['of a client\'s use alone', { why: 'certificate_refused' }, leaf('client', { usage: 'clientAuth' })],
-    ['signed by another key than its authority\'s', { why: 'certificate_refused' }, leaf('forged', { signedBy: STRANGER.key })],
     ['with a critical extension no client knows', { why: 'certificate_refused' }, leaf('critical', { critical: '1.2.3.4.5' })],
+    // Two at once, one said: its own dates before its authority, its authority before its name and before an intermediate's dates.
+    ['past its end and of an authority not trusted', { why: 'certificate_expired' }, leaf('ended strange', { issuer: STRANGER, notAfter: '210101000000Z' })],
+    ['past its end and of another name', { why: 'certificate_expired' }, leaf('ended other', { dnsName: 'other.test', notAfter: '210101000000Z' })],
+    ['of another name and of an authority not trusted', { why: 'certificate_authority' }, leaf('strange other', { dnsName: 'other.test', issuer: STRANGER })],
+    ['under an intermediate past its end of an authority not trusted', { why: 'certificate_authority' }, leaf('under a strange ended one', { issuer: STRANGERS_ENDED }), STRANGERS_ENDED],
 ];
 for (const [what, failure, own, ...above] of REFUSED) test(`@lesson a certificate ${what} is refused, as a client refuses it, and said by why, its end where the refusal hands it; nothing is asked under it`, async (t) => {
     trusting(t, ROOT);
     const { url, seen } = await served(t, own, ...above);
     assert.deepEqual([await probeHttp({ url, name: 'core.test' }), seen], [{ ok: false, ...failure }, []]);
+    assert.equal(failureOf({ code: await plainly(url) }).why, failure.why, 'a client\'s own reason');
 });
 
 test('@lesson a certificate a client takes is taken: its intermediate sent, a name of a wildcard, one asked in capitals; of an authority of the installation\'s own, once this process is given it', async (t) => {
@@ -330,7 +341,7 @@ test('@lesson a certificate a client takes is taken: its intermediate sent, a na
     const whole = await served(t, leaf('whole', { issuer: ABOVE }), ABOVE);
     const wild = await served(t, leaf('wildcard', { dnsName: '*.installation.test' }));
     const installation = await served(t, leaf('installation', { issuer: STRANGERS }), STRANGERS);
-    assert.deepEqual(await probeHttp({ url: whole.url, name: 'core.test' }), answered);
+    assert.deepEqual([await probeHttp({ url: whole.url, name: 'core.test' }), await plainly(whole.url)], [answered, 200]);
     assert.deepEqual(await probeHttp({ url: wild.url, name: 'CORE.installation.test' }), answered);
     assert.deepEqual(await probeHttp({ url: installation.url, name: 'core.test' }), { ok: false, why: 'certificate_authority' });
     trusting(t, STRANGER);
@@ -364,7 +375,7 @@ test('@lesson a failure is said by its code\'s kind alone: each code a probe mee
         constructor: 'other', toString: 'other', 'TEST remote words': 'other', ERR_TLS_CERT_ALTNAME_INVALID: 'certificate_name',
         CERT_HAS_EXPIRED: 'certificate_expired', CERT_NOT_YET_VALID: 'certificate_not_yet_valid', DEPTH_ZERO_SELF_SIGNED_CERT: 'certificate_authority',
         SELF_SIGNED_CERT_IN_CHAIN: 'certificate_authority', UNABLE_TO_GET_ISSUER_CERT: 'certificate_authority', UNABLE_TO_GET_ISSUER_CERT_LOCALLY: 'certificate_authority',
-        UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'certificate_authority', CERT_UNTRUSTED: 'certificate_authority', CERT_SIGNATURE_FAILURE: 'certificate_refused',
+        UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'certificate_authority', CERT_UNTRUSTED: 'certificate_authority', CERT_SIGNATURE_FAILURE: 'certificate_authority',
         UNABLE_TO_DECRYPT_CERT_SIGNATURE: 'certificate_refused', UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY: 'certificate_refused', ERROR_IN_CERT_NOT_BEFORE_FIELD: 'certificate_refused',
         ERROR_IN_CERT_NOT_AFTER_FIELD: 'certificate_refused', CERT_CHAIN_TOO_LONG: 'certificate_refused', PATH_LENGTH_EXCEEDED: 'certificate_refused',
         INVALID_CA: 'certificate_refused', INVALID_PURPOSE: 'certificate_refused', CERT_REJECTED: 'certificate_refused', UNSPECIFIED: 'certificate_refused',

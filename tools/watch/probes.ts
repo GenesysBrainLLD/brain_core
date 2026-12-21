@@ -19,8 +19,8 @@ export const PROBE_MS = 5_000;
 
 /**
  * A server's certificate refused, by why a client refuses it: it or one of its chain past its end, or before its beginning; of another name
- * than the one asked; of an authority this process does not trust, a chain that comes without its intermediate among them; or for anything
- * else that does not hold in it, a signature or a use.
+ * than the one asked; of an authority this process does not trust, among them one that has a trusted one's name and another key, and a chain
+ * that comes without its intermediate; or for anything else that does not hold in it, its key or its use.
  */
 export const CERTIFICATE_FAILURES = ['certificate_expired', 'certificate_not_yet_valid', 'certificate_name', 'certificate_authority', 'certificate_refused'] as const;
 /**
@@ -48,9 +48,9 @@ const FAILURE_CODES: ReadonlyMap<string, ProbeFailure> = new Map([
     ['ENOTDIR', 'unresolved'], ['EPROTO', 'tls'], ['ERR_CHILD_PROCESS_STDIO_MAXBUFFER', 'too_large'],
     ['CERT_HAS_EXPIRED', 'certificate_expired'], ['CERT_NOT_YET_VALID', 'certificate_not_yet_valid'], ['ERR_TLS_CERT_ALTNAME_INVALID', 'certificate_name'],
     ...['DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_GET_ISSUER_CERT', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
-        'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'CERT_UNTRUSTED'].map((code) => [code, 'certificate_authority'] as const),
-    ...['CERT_SIGNATURE_FAILURE', 'UNABLE_TO_DECRYPT_CERT_SIGNATURE', 'UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY', 'ERROR_IN_CERT_NOT_BEFORE_FIELD', 'ERROR_IN_CERT_NOT_AFTER_FIELD',
-        'CERT_CHAIN_TOO_LONG', 'PATH_LENGTH_EXCEEDED', 'INVALID_CA', 'INVALID_PURPOSE', 'CERT_REJECTED', 'UNSPECIFIED'].map((code) => [code, 'certificate_refused'] as const),
+        'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'CERT_SIGNATURE_FAILURE', 'CERT_UNTRUSTED'].map((code) => [code, 'certificate_authority'] as const),
+    ...['UNABLE_TO_DECRYPT_CERT_SIGNATURE', 'UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY', 'ERROR_IN_CERT_NOT_BEFORE_FIELD', 'ERROR_IN_CERT_NOT_AFTER_FIELD', 'CERT_CHAIN_TOO_LONG',
+        'PATH_LENGTH_EXCEEDED', 'INVALID_CA', 'INVALID_PURPOSE', 'CERT_REJECTED', 'UNSPECIFIED'].map((code) => [code, 'certificate_refused'] as const),
 ]);
 
 /** An error as a failure: its code's kind, else a handshake's (OpenSSL's and Node's TLS codes) or an HTTP answer's parse (llhttp's), else other. */
