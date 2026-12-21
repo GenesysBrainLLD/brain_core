@@ -65,7 +65,11 @@ export async function relayOf(t: TestContext, connect: string) {
             const passed = await fetch(`${connect}${request.url ?? '/'}`, { method: request.method ?? 'GET', headers, ...(body.length === 0 ? {} : { body }) });
             response.writeHead(passed.status, Object.fromEntries([...passed.headers].filter(([name]) => name !== 'content-length' && name !== 'content-encoding' && name !== 'transfer-encoding')));
             response.end(Buffer.from(await passed.arrayBuffer()));
-        })().catch((error: unknown) => { response.writeHead(502); response.end(String(error)); });
+        })().catch((error: unknown) => {
+            // An answer begun is cut, so that no client takes it for whole: a second head would throw.
+            if (response.headersSent) response.destroy();
+            else response.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }).end(String(error));
+        });
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     t.after(() => new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); }));
