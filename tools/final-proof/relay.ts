@@ -1,10 +1,11 @@
 // The final proof's relays, its own, on this machine's loopback: one where the product's calls to the models' provider leave the machine,
-// one before the core's public port, where the clients' requests reach it. Each forwards every request whole, its answer whole back, and
-// records what crossed it, each exchange a record: what a request held, its body as text, and its answer's status. NEVER A HEADER: the
-// provider's key travels in one, so no record holds one; a record holding a run of the credential its request carried is refused, its
-// bodies and its query left out and its refusal said; and a credential the product mints or is sent in a JSON body, a form or a query --
-// a key, a session, a host's token -- is written [REDACTED] in the record, never kept; a page of HTML is kept as it came. NEVER A
-// RELEASE'S OPENING: the masker's random value is checked in memory and a mark stands in its place (ReleaseOpenings).
+// one before the core's public port, where the clients' requests reach it. Each forwards every request whole to its own upstream, its
+// answer whole back, and records what crossed it, each exchange a record: what a request held, its body as text, and its answer's status.
+// TO NO OTHER SERVER: a request whose target is no path of the upstream, one that names a host among them, is answered 400 and sent
+// nowhere. NEVER A HEADER: the provider's key travels in one, so no record holds one; a record holding a run of the credential its request
+// carried is refused, its bodies and its query left out and its refusal said; and a credential the product mints or is sent in a JSON
+// body, a form or a query -- a key, a session, a host's token -- is written [REDACTED] in the record, never kept; a page of HTML is kept
+// as it came. NEVER A RELEASE'S OPENING: the masker's random value is checked in memory and a mark stands in its place (ReleaseOpenings).
 
 import { request as httpRequest, createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -13,8 +14,9 @@ import { holdsRun } from '../../packages/model-client/src/settings.ts';
 import { RELEASE_OPENING_BYTES } from '../../services/masker/src/model/release.ts';
 
 /**
- * What crossed a relay once: the request's method, path and body, and its answer's status and, where the relay keeps it, its body; or,
- * where the record would have held a run of the request's credential, its bodies left out and why (`refused`).
+ * What crossed a relay once: the request's method, path and body, and its answer's status and, where the relay keeps it, its body. Less
+ * where `refused` says why: its bodies and its query left out, where the record would have held a run of the request's credential; its
+ * target too, the path empty, where the relay sent the request nowhere and answered 400 itself.
  */
 export type Exchange = {
     readonly at: string;
@@ -126,6 +128,16 @@ const bodyOf = (stream: IncomingMessage): Promise<Buffer> => new Promise((resolv
 });
 
 /**
+ * A request's target at the upstream: the scheme, the host and the port the upstream's alone, the path and the query the target's. Null
+ * where the target is no path: `*`, a whole address, or one whose second character is a slash or a backslash, after which a URL reads a
+ * host. The slash that ends the host is written here, so that nothing of the target's can be read as part of it.
+ */
+function addressAt(upstream: URL, target: string): URL | null {
+    const path = /^\/(?![/\\])(.*)$/su.exec(target)?.[1];
+    return path === undefined ? null : new URL(`${upstream.origin}/${path}`);
+}
+
+/**
  * A relay on the loopback to `upstream`, a base address whose path its own repeats: what the product is given in its place is `url`. Each
  * exchange is handed to `record`, the answer's body kept where `keep` says so, a credential in a body [REDACTED]; one that holds a run of
  * the credential its request's authorization carried (packages/model-client, holdsRun) is recorded with no body, and why.
@@ -142,10 +154,19 @@ export async function recordingRelay(options: {
     const server = createServer({ requestTimeout: 0, headersTimeout: 120_000 }, (request: IncomingMessage, response: ServerResponse) => {
         const started = performance.now();
         void (async () => {
+            const forwarded = addressAt(upstream, request.url ?? '/');
+            if (forwarded === null) {
+                response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+                response.end('This relay sends a request to its own upstream alone: ask for a path of it, opened by one slash.\n');
+                options.record({
+                    at: new Date().toISOString(), method: request.method ?? '', path: '', status: 400, request: '', response: null, ms: Math.round(performance.now() - started),
+                    refused: 'a target that is no path of the upstream',
+                });
+                return;
+            }
             const body = await bodyOf(request);
             const headers: Record<string, string | string[]> = {};
             for (const [name, value] of Object.entries(request.headers)) if (value !== undefined && !HOP.has(name)) headers[name] = value;
-            const forwarded = new URL(request.url ?? '/', upstream.origin);
             const answer = await new Promise<{ status: number; headers: Record<string, string | string[]>; body: Buffer }>((resolve) => {
                 const out = send(forwarded, { method: request.method, headers: { ...headers, 'content-length': String(body.length) } }, (reply) => {
                     void bodyOf(reply).then((replied) => {
