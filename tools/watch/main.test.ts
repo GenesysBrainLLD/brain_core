@@ -2,11 +2,12 @@
 // answers, a part that stops answering its own check past it, said by a code alone, the API's processes counted against those the
 // installation runs; the runtimes' and the fill's sidecars; the rounds' cadence in virtual time, and the watch's health by its last round.
 //
-// @lesson -- red where a round calls an installation well with a part down or a process missing, reads a part it does not name or skips
-// one it does, the slowest among them, asks a public part by another name or an address otherwise than a URL writes it, takes an answer
-// past its bound or of another form, lets a word a part answers into a check or one source's fault into another's; where a change is not
-// said or told, a command takes a setting refused or more words, a sidecar answers otherwise than its form; where the rounds begin
-// otherwise than a period apart, start to start, or the watch calls itself well with no round ended or its last one long past.
+// @lesson -- red where a round calls an installation well with a part down, its certificate one a client refuses or a process missing, reads
+// a part it does not name or skips one it does, the slowest among them, asks a public part by another name or an address otherwise than a
+// URL writes it, takes an answer past its bound or of another form, lets a word a part answers into a check or one source's fault into
+// another's; where a change is not said or told, a command takes a setting refused or more words, a sidecar answers otherwise than its form;
+// where the rounds begin otherwise than a period apart, start to start, or the watch calls itself well with no round ended or its last one
+// long past.
 
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -18,13 +19,14 @@ import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { keyPem, testIdentity } from '../../packages/masker-wire/src/testing/certificates.ts';
+import { keyPem, testIdentity, type CertificateTerms } from '../../packages/masker-wire/src/testing/certificates.ts';
 import { createScratchDatabase, maintenanceUrl } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { WORKER_CHANNELS } from './database.ts';
 import { copiesAnswered, copiesStatusOf, every, fillAnswered, healthy, readAll, round, ROUND_LATE_MS } from './main.ts';
 import type { WatchSettings } from './settings.ts';
 import { DEFAULT_BOUNDS, evaluate, Watcher, type Change, type Check } from './states.ts';
 import { closedPort } from './testing/closedPort.ts';
+import { trusting } from './testing/trusting.ts';
 
 /** The psql the suites' cluster is read by, the CI's own; the one on the PATH where none is given. */
 const PSQL = process.env['GENESYSBRAIN_PSQL'] ?? 'psql';
@@ -262,8 +264,16 @@ test('@lesson the public parts asked by their public names: the masker\'s edge b
 
 test('@lesson a handshake\'s certificate read over TLS: the masker\'s edge\'s, the front\'s by the core\'s name alone, the issuer\'s; an issuer over https that does not answer, refused', { timeout: 30_000 }, async (t) => {
     const seen: string[] = [];
-    const identity = testIdentity({ commonName: 'TEST front', notAfter: '310506070809Z' });
-    const server = createHttpsServer({ key: keyPem(identity), cert: identity.certificate }, (q, r) => { seen.push(`${q.headers.host} ${q.url}`); r.writeHead(200).end('{}'); });
+    const authority = testIdentity({ commonName: 'TEST round authority' });
+    trusting(t, authority);
+    const under = (commonName: string, terms: Partial<CertificateTerms>) => {
+        const identity = testIdentity({ commonName, issuer: authority, ...terms });
+        return { key: keyPem(identity), cert: identity.certificate };
+    };
+    // Each name's certificate where the handshake asks it, the address's where it asks none, each with an end of its own.
+    const server = createHttpsServer(under('TEST round address', { ipAddress: '127.0.0.1', notAfter: '310506070809Z' }), (q, r) => { seen.push(`${q.headers.host} ${q.url}`); r.writeHead(200).end('{}'); });
+    server.addContext('core.test', under('TEST round core', { dnsName: 'core.test', notAfter: '320607080910Z' }));
+    server.addContext('edge.test', under('TEST round edge', { dnsName: 'edge.test', notAfter: '330708091011Z' }));
     const [port, gone] = [await listen(server), await closedPort(t)];
     const base = `https://127.0.0.1:${port}`;
     const none = nothingNamed(folderOf(t));
@@ -276,15 +286,61 @@ test('@lesson a handshake\'s certificate read over TLS: the masker\'s edge\'s, t
         const byCore = await read({ ...none, maskerEdge: `${base}/ready`, front: `${base}/`, issuer: base, coreHost: 'core.test' });
         assert.deepEqual(byCore.seen, ['127.0.0.1 /.well-known/openid-configuration', '127.0.0.1 /ready', 'core.test /v1/masker/certificates']);
         assert.equal(byCore.values['front.health'], 'answers');
-        for (const part of ['edge', 'front', 'issuer']) assert.match(byCore.values[`${part}.certificate`] ?? '', /days left, until 2031-05-06$/, part);
+        for (const [part, end] of [['edge', '2031-05-06'], ['front', '2032-06-07'], ['issuer', '2031-05-06']] as const) assert.match(byCore.values[`${part}.certificate`] ?? '', new RegExp(`^\\d+ days left, until ${end}$`), part);
         // The front asked by the edge's name alone, whose certificate is not the core's; an issuer over https whose port is closed.
-        const byEdge = await read({ ...none, front: `${base}/`, issuer: `https://127.0.0.1:${gone}`, edgeHost: 'edge.test' });
-        assert.deepEqual(byEdge.seen, ['edge.test /.well-known/oauth-protected-resource/mcp']);
+        const byEdge = await read({ ...none, maskerEdge: `${base}/ready`, front: `${base}/`, issuer: `https://127.0.0.1:${gone}`, edgeHost: 'edge.test' });
+        assert.deepEqual(byEdge.seen, ['edge.test /.well-known/oauth-protected-resource/mcp', 'edge.test /ready']);
+        assert.match(byEdge.values['edge.certificate'] ?? '', /^\d+ days left, until 2033-07-08$/, 'the edge\'s by its own name');
         assert.equal(byEdge.values['front.certificate'], undefined);
         assert.equal(byEdge.values['issuer.certificate'], 'refused');
     } finally {
         server.close();
     }
+});
+
+test('@lesson a part whose certificate a client refuses is down, and its certificate past its bound: the masker\'s edge held to its public name, or to its address where it is given none, the front to both its names, the issuer to its own', { timeout: 30_000 }, async (t) => {
+    const authority = testIdentity({ commonName: 'TEST refused authority' });
+    const own = testIdentity({ commonName: 'TEST refused address', ipAddress: '127.0.0.1', issuer: authority, notAfter: '310506070809Z' });
+    const server = createHttpsServer({ key: keyPem(own), cert: own.certificate }, (_q, r) => r.writeHead(200).end('{}'));
+    const base = `https://127.0.0.1:${await listen(server)}`;
+    t.after(() => { server.close(); });
+    const settings: WatchSettings = { ...nothingNamed(folderOf(t)), maskerEdge: `${base}/ready`, front: `${base}/`, issuer: base, coreHost: 'core.test' };
+    const read = async (edgeHost: string | null) => {
+        const checks = checksOf(await readAll({ ...settings, edgeHost }));
+        return Object.fromEntries(['masker.health', 'edge.certificate', 'front.health', 'front.certificate', 'issuer.health', 'issuer.certificate']
+            .map((key) => [key, [checks[key]?.ok, checks[key]?.value.replace(/\d+ days/, 'N days')]]));
+    };
+    const [unknown, name, days] = ['certificate_authority', 'certificate_name', 'N days left, until 2031-05-06'];
+    assert.deepEqual(await read('edge.test'), {
+        'masker.health': [false, `0 of 1 answer; ${unknown}`], 'edge.certificate': [false, unknown], 'front.health': [false, `0 of 2 answer; ${unknown}`],
+        'front.certificate': [false, unknown], 'issuer.health': [false, `0 of 1 answer; ${unknown}`], 'issuer.certificate': [false, unknown],
+    }, 'of an authority the watch does not trust');
+    trusting(t, authority);
+    assert.deepEqual(await read('edge.test'), {
+        'masker.health': [false, `0 of 1 answer; ${name}`], 'edge.certificate': [false, `${name}; ${days}`], 'front.health': [false, `0 of 2 answer; ${name}`],
+        'front.certificate': [false, `${name}; ${days}`], 'issuer.health': [true, 'answers'], 'issuer.certificate': [true, days],
+    }, 'the certificate of the address alone, asked by two names it does not hold');
+    const byAddress = await read(null);
+    assert.deepEqual([byAddress['masker.health'], byAddress['edge.certificate']], [[true, 'answers'], [true, days]]);
+});
+
+test('@lesson an authority of the installation\'s own is trusted once the watch is given it at its start by NODE_EXTRA_CA_CERTS; until then its certificates are refused, whatever NODE_TLS_REJECT_UNAUTHORIZED says', { timeout: 30_000 }, async (t) => {
+    const dir = folderOf(t);
+    const authority = testIdentity({ commonName: 'TEST installation authority' });
+    const edge = testIdentity({ commonName: 'TEST installation edge', dnsName: 'edge.test', issuer: authority, notAfter: '310506070809Z' });
+    const server = createHttpsServer({ key: keyPem(edge), cert: `${edge.certificate}${authority.certificate}` }, (_q, r) => r.writeHead(200).end());
+    const port = await listen(server);
+    t.after(() => { server.close(); });
+    writeFileSync(join(dir, 'authorities.pem'), authority.certificate);
+    writeFileSync(join(dir, 'database-url'), 'postgresql://watch@127.0.0.1/genesysbrain\n', { mode: 0o600 });
+    const once = async (env: Record<string, string>) => {
+        const { lines } = await command(['once'], { GENESYSBRAIN_WATCH_DATABASE_URL_FILE: join(dir, 'database-url'), GENESYSBRAIN_WATCH_DATABASE_HOST: dir,
+            GENESYSBRAIN_WATCH_GPU: 'off', GENESYSBRAIN_WATCH_MASKER_EDGE: `https://127.0.0.1:${port}/`, EDGE_HOST: 'edge.test', ...env });
+        return ['masker.health', 'edge.certificate'].map((key) => lines.find((l) => l['key'] === key)).map((l) => [l?.['ok'], String(l?.['value']).replace(/\d+ days/, 'N days')]);
+    };
+    const [alone, unverified, given] = await Promise.all([once({}), once({ NODE_TLS_REJECT_UNAUTHORIZED: '0' }), once({ NODE_EXTRA_CA_CERTS: join(dir, 'authorities.pem') })]);
+    const refused = [[false, '0 of 1 answer; certificate_authority'], [false, 'certificate_authority']];
+    assert.deepEqual([alone, unverified, given], [refused, refused, [[true, 'answers'], [true, 'N days left, until 2031-05-06']]]);
 });
 
 test('@lesson a part that answers other than 200 is none whatever its body, its status said; one that does not answer refused; a status of no form malformed, a volume not there unresolved, the key certificates unknown where no process answers; a certificates\' file read', { timeout: 30_000 }, async (t) => {

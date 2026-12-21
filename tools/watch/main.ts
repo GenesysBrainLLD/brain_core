@@ -57,7 +57,7 @@ function jsonOf(a: Answer): { value: unknown } | Failure {
         return { why: 'malformed' };
     }
 }
-/** A handshake's certificate, where the URL is over TLS: its end, or why the handshake failed; none over plain HTTP. */
+/** A handshake's certificate, where the URL is over TLS: its end, why a client refuses it, or why the handshake failed; none over plain HTTP. */
 const handshakeOf = (url: string, a: Answer): Answer | undefined => (!url.startsWith('https:') ? undefined : a.expiresAt !== undefined ? a : { ok: false, ...failed(a) });
 
 /**

@@ -148,6 +148,10 @@ export type WatchSettings = {
     readonly corePort: number;
     /** The API's processes the installation runs (the base's two): fewer found is a process down, whatever answered. */
     readonly coreProcesses: number;
+    /**
+     * The masker's edge's address: over https its certificate is held to `edgeHost`, or, where none is given, to this address's own host, as
+     * a client of it holds it; a name of the cluster's alone, which no public certificate names, is refused so.
+     */
     readonly maskerEdge: string | null;
     readonly runtimes: string | null;
     readonly pooler: { host: string; port: number } | null;
