@@ -18,6 +18,7 @@ import { getTableConfig, IndexedColumn, PgDialect, pgEnum, pgView, text, type Pg
 import {
     CATALOG_FUNCTIONS, deferredFaults, emitDdl, emittedTables, qualified, unrendered, type DeferredForeignKey, type Table,
 } from '../../services/core/src/schema/emit.ts';
+import { processMs, spentSince } from '../../services/core/src/testing/cost.ts';
 import { expressionText } from '../db/oracle-declared.ts';
 import { DDL, REPO, emitted } from './emit.ts';
 import { importFixture, type Fixture } from './fixture.ts';
@@ -437,6 +438,20 @@ test("gate 13's oracle reads each text's parentheses as the emitter does, with a
         const oracle = expressionText(sql.raw(text), new Set());
         assert.equal(verdictOf('why' in oracle ? oracle.why : undefined), verdictOf(emitter), text);
     }
+});
+
+test("@lesson an E'...' string followed by a run of dashes is read in a time that grows with the run, not with the ways to part it into comments: twenty-two pairs well under a second", () => {
+    // A pattern that may part the run in every way takes over twice as long for each pair: seconds at twenty-two, where it still ends. The
+    // bound is read on the process's CPU time, which a loaded machine's other processes do not stretch.
+    const started = processMs();
+    for (let pairs = 1; pairs <= 22; pairs++) {
+        for (const [text, wrong] of [[`a <> E'x'${'--'.repeat(pairs)}`, 'a comment'], [`a <> E'x'${'--'.repeat(pairs)}\n'y'`, 'continues']] as const) {
+            const [place, table, refusal] = placed(sql.raw(text))[0];
+            assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${text}`);
+        }
+    }
+    const elapsed = spentSince(started);
+    assert.ok(elapsed < 1_000, `${Math.round(elapsed)} ms of the process`);
 });
 
 test("the schema as committed: every expression's parentheses balance, and the same rule refuses the unbalanced key in the same run", () => {

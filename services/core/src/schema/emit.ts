@@ -153,11 +153,11 @@ function closedAt(text: string, from: number, quote: string, backslash: boolean)
 }
 
 /**
- * Whether a string goes on at the start of `text`: whitespace that breaks the line, -- comments among it,
- * then a quote. Postgres reads what follows as more of the same string, in its form: for E'...', with
- * its backslashes.
+ * Whether a string goes on at the start of `text`: whitespace that breaks the line, -- comments among it, then a quote. Postgres reads what
+ * follows as more of the same string, in its form: for E'...', with its backslashes. A comment runs to its line's end, so one at most stands
+ * before the first line break: each character is read one way alone, in a time linear in the text.
  */
-const GOES_ON = /^(?:[ \t\f]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\v]|--[^\n\r]*[\n\r])*'/;
+const GOES_ON = /^[ \t\f]*(?:--[^\n\r]*)?[\n\r](?:[ \t\n\r\f\v]|--[^\n\r]*[\n\r])*'/;
 
 /** The delimiter of a dollar-quoted string that starts at `at`, $tag$ or $$, or undefined: a parameter's $1 opens none. */
 function dollarAt(text: string, at: number): string | undefined {

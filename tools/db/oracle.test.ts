@@ -22,10 +22,12 @@ import {
 import ts from 'typescript';
 import { createScratchDatabase } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { UNSAMPLED_KINDS } from '../../services/core/src/schema/columns.ts';
+import { processMs, spentSince } from '../../services/core/src/testing/cost.ts';
 import { makePsql } from './check.ts';
 import {
     admit, dollar, expressionText, primaryKeyName, readDeferred, replicaSteps, setNullColumns, UNSAMPLED, valueDefault, type Declared,
 } from './oracle-declared.ts';
+import { GOES_ON_AS_E, tokenEnd } from './oracle-tokens.ts';
 import {
     audit, comparisonKinds, findingId, inventoryLine, kindOf, oracleSql, OTHER_CATALOGS, plan, POLICY, readOutput, realUnits, script, settingsDisagreement,
     TREATMENTS, type Psql, type Unit,
@@ -109,6 +111,18 @@ test("a text whose parentheses do not balance outside its literals, quoted ident
         ["a <> 'x", 'holds'], ["a <> 'it''s", 'holds'], ["a <> E'x\\'", 'holds'], ["a <> U&'x", 'holds'], ['"a', 'holds'], ['"a""', 'holds'],
         ['U&"a', 'holds'], ['a <> $$x', 'holds'], ['a <> $q$x$$', 'holds'], ['a > 0 /* x', 'holds'], ['a > 0 /* /* */', 'holds'], ['a > 0 -- x', 'holds'],
     ]) assert.equal(verdict(text), wrong, text);
+});
+
+test("@lesson an E'...' string followed by a run of dashes is read in a time that grows with the run, not with the ways to part it into comments: twenty-two pairs well under a second", () => {
+    // A pattern that may part the run in every way takes over twice as long for each pair: seconds at twenty-two, where it still ends. The
+    // bound is read on the process's CPU time, which a loaded machine's other processes do not stretch.
+    const started = processMs();
+    for (let pairs = 1; pairs <= 22; pairs++) {
+        const dashes = '--'.repeat(pairs);
+        assert.deepEqual([tokenEnd(`E'x'${dashes}`, 0), tokenEnd(`E'x'${dashes}\n'y'`, 0)], ["E'x'".length, GOES_ON_AS_E], `${pairs} pairs`);
+    }
+    const elapsed = spentSince(started);
+    assert.ok(elapsed < 1_000, `${Math.round(elapsed)} ms of the process`);
 });
 
 // --------------------------------------------------------------------------------- value defaults
