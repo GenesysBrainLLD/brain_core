@@ -2,10 +2,11 @@
 // one before the core's public port, where the clients' requests reach it. Each forwards every request whole to its own upstream, its
 // answer whole back, and records what crossed it, each exchange a record: what a request held, its body as text, and its answer's status.
 // TO NO OTHER SERVER: a request whose target is no path of the upstream, one that names a host among them, is answered 400 and sent
-// nowhere. NEVER A HEADER: the provider's key travels in one, so no record holds one; a record holding a run of the credential its request
-// carried is refused, its bodies and its query left out and its refusal said; and a credential the product mints or is sent in a JSON
-// body, a form or a query -- a key, a session, a host's token -- is written [REDACTED] in the record, never kept; a page of HTML is kept
-// as it came. NEVER A RELEASE'S OPENING: the masker's random value is checked in memory and a mark stands in its place (ReleaseOpenings).
+// nowhere, so it leaves no record. NEVER A HEADER: the provider's key travels in one, so no record holds one; a record holding a run of the
+// credential its request carried is refused, its bodies and its query left out and its refusal said; and a credential the product mints or
+// is sent in a JSON body, a form or a query -- a key, a session, a host's token -- is written [REDACTED] in the record, never kept; a page
+// of HTML is kept as it came. NEVER A RELEASE'S OPENING: the masker's random value is checked in memory and a mark stands in its place
+// (ReleaseOpenings).
 
 import { request as httpRequest, createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -14,9 +15,8 @@ import { holdsRun } from '../../packages/model-client/src/settings.ts';
 import { RELEASE_OPENING_BYTES } from '../../services/masker/src/model/release.ts';
 
 /**
- * What crossed a relay once: the request's method, path and body, and its answer's status and, where the relay keeps it, its body. Less
- * where `refused` says why: its bodies and its query left out, where the record would have held a run of the request's credential; its
- * target too, the path empty, where the relay sent the request nowhere and answered 400 itself.
+ * What crossed a relay once: the request's method, path and body, and its answer's status and, where the relay keeps it, its body; or,
+ * where the record would have held a run of the request's credential, its bodies left out and why (`refused`).
  */
 export type Exchange = {
     readonly at: string;
@@ -158,10 +158,6 @@ export async function recordingRelay(options: {
             if (forwarded === null) {
                 response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
                 response.end('This relay sends a request to its own upstream alone: ask for a path of it, opened by one slash.\n');
-                options.record({
-                    at: new Date().toISOString(), method: request.method ?? '', path: '', status: 400, request: '', response: null, ms: Math.round(performance.now() - started),
-                    refused: 'a target that is no path of the upstream',
-                });
                 return;
             }
             const body = await bodyOf(request);

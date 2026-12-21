@@ -63,8 +63,8 @@ const asked = (relay: string, method: string, target: string, headers: Record<st
 });
 
 // @lesson -- red with a request sent where its target says (relay.ts, addressAt): one that names a host, whole or after two slashes, sent
-// there with the header that carries the provider's key; or with it refused unsaid, or its target, which may hold a credential, recorded.
-test('@lesson a request whose target is no path of the upstream is answered 400 and sent nowhere, its record saying so with neither its target nor a header', async (t) => {
+// there with the header that carries the provider's key; or with it refused unsaid, or recorded, which would count it as one received.
+test('@lesson a request whose target is no path of the upstream is answered 400, what to ask for its answer, sent nowhere and not recorded', async (t) => {
     const [upstream, other] = [await receiving(t, 'TEST upstream'), await receiving(t, 'TEST other')];
     const records: Exchange[] = [];
     const relay = await recordingRelay({ upstream: `http://${upstream.host}/v1`, keep: 'both', record: (e) => records.push(e) });
@@ -80,10 +80,7 @@ test('@lesson a request whose target is no path of the upstream is answered 400 
         came.push([what, answer.status, answer.type, /ask for a path/u.test(answer.text), other.received.splice(0).length, upstream.received.splice(0).length]);
     }
     assert.deepEqual(came, targets.map(([what]) => [what, 400, 'text/plain; charset=utf-8', true, 0, 0]), 'its answer says what to ask for; the other server and the upstream receive nothing');
-    assert.deepEqual(records.map(({ at: _, ms: __, ...record }) => record), targets.map(([, method]) => ({
-        method, path: '', status: 400, request: '', response: null, refused: 'a target that is no path of the upstream',
-    })));
-    for (const held of [KEY.slice(3, 15), 'TEST-code', other.host]) assert.ok(!JSON.stringify(records).includes(held), `no record holds ${held}`);
+    assert.deepEqual(records, []);
 });
 
 // @lesson -- red with an ordinary request changed on the way to the upstream (relay.ts, addressAt, recordingRelay): its method, its path, a
