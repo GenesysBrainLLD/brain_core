@@ -1408,8 +1408,8 @@ The steps, in turn:
    turn, archives the new timeline's history and takes a whole copy on it, so that a restore after it follows that timeline.
 7. **The checks**: the masker says `masker_started`, and a project of before reads whole -- where the masker lacks the lost ring (step
    4), each request of such a project is answered `500 internal`, the masker refusing it `wrap_key_unknown` --; the watch, where it is on
-   (section 11), says each part within its bounds (`main.ts once`), a `certificate_authority` there saying that it was not given step 3's
-   authority; a follower's old cursor is refused `invalid_cursor` and its read from the start is whole.
+   (section 11), given step 3's authority where the restore has one of its own, says each part within its bounds (`main.ts once`); a
+   follower's old cursor is refused `invalid_cursor` and its read from the start is whole.
 8. **The restored host as the installation**: its copies turned on (section 9) -- its cluster's system identifier is its own, and its
    copies a series of their own in the same place, the lost one's keeping its days --, and its folder copied at once.
 
@@ -1503,20 +1503,21 @@ not there), a certificate refused by one of the five below, `tls` (a handshake t
 than 200, or a command's exit status), `malformed`, `too_large` (an answer past its bound), `closed`, `other`; the copies' failures by
 theirs, `store_refused`, `store_unreachable`, `store_slow`, `source_failed`, `setting_refused`, `copy_refused`, `other`.
 
-The front, the masker's edge and the issuer are verified as a client verifies them, and no setting turns that off: each certificate within
-its dates; its chain ending at an authority the watch trusts, Node's own or one it is given (below); the name asked among its names --
-`CORE_HOST` and `EDGE_HOST` at the front, `EDGE_HOST` at the edge, or, where the watch is given none, its address's own host, and at the
-issuer its address's. A certificate refused turns the part's health red, and its certificate's check whatever days it has left. Both say
-why, one reason at a time, the dates before the authority and the authority before the name; the certificate's end stands beside
-`certificate_name` alone, as no other refusal hands it:
+What the watch asks over https it verifies as a client does, and no setting turns that off: the front, the masker's edge, the issuer, and
+any other address it is given so. The certificate is within its dates; its chain ends at an authority the watch trusts, Node's own or one
+it is given (below); the name asked is among its names -- `CORE_HOST` and `EDGE_HOST` at the front, `EDGE_HOST` at the edge, and, at the
+issuer and wherever no name is given, the address's own host. One refused turns the part's health red, and its certificate's check
+whatever days it has left (`front.certificate` is `CORE_HOST`'s, `edge.certificate` `EDGE_HOST`'s). Both say why, one reason at a time,
+so that one put right may uncover another; the certificate's end stands beside `certificate_name` alone, as no other refusal hands it. It
+is put right in the installation's folder, then `kubectl apply -k` (section 7); the issuer's, where the issuer runs:
 
 | Reason | What it says | What to do |
 |---|---|---|
-| `certificate_expired` | it, or a certificate above it in its chain, is past its end | it, or the one above it, renewed in the folder and `kubectl apply -k` (section 7); where both are within their dates, the clock of the watch's node, ahead |
+| `certificate_expired` | it, or a certificate above it in its chain, is past its end | it, or the one above it, renewed; where both are within their dates, the clock of the watch's node, ahead |
 | `certificate_not_yet_valid` | it, or one above it, is before its beginning | the clock of the watch's node, behind; else a certificate made again, its beginning past |
-| `certificate_authority` | its chain ends at no authority the watch trusts, or comes without its intermediate | the chain complete in its file, leaf first, every intermediate after it (section 1); or an authority of the installation's own given to the watch (below) |
+| `certificate_authority` | its chain ends at no authority the watch trusts, one of the same name and another key among them, or comes without its intermediate | the chain complete in its file, leaf first, every intermediate after it (section 1); or an authority of the installation's own given to the watch, one made again in the place of the one before (below) |
 | `certificate_name` | the name asked is none of its names | a certificate for that name; or the name put right where the installation says it, `front.env` or the issuer's address in `core.env` |
-| `certificate_refused` | anything else in it does not hold: a signature, its use, an extension | a certificate made again by its authority, for a server's use |
+| `certificate_refused` | anything else in it does not hold: its key, its use, an extension | a certificate made again by its authority, for a server's use |
 
 | Check | Its bound | What to do |
 |---|---|---|
@@ -1529,7 +1530,7 @@ why, one reason at a time, the dates before the authority and the authority befo
 | `deletions.erasures` | an erasure finished within an hour of its due: its confirmation, or, for an account's erasure that waits by design for the reads of its sign-ins, that wait's end | `gb erasures get <erasureId>`, whose `lastFailure` keeps the last attempt's code; the worker's and the masker's lines |
 | `host.memory`, `host.disk.node`, `host.disk.database` | a tenth free | the node's disk holds the pods' own folders; the database's volume its data, and its log waiting for the archive where it makes copies |
 | `host.gpu.<n>.memory`, `host.gpu.<n>.temperature`, `host.gpu` | 98 % of its memory, 85 °C; the driver answering, each round; none where `GENESYSBRAIN_WATCH_GPU` is `off` | the runtimes' lines; the host's cooling; the driver's code; `unresolved`, a watch's pod not given NVIDIA's runtime: its runtime class (section 1) |
-| `front.certificate`, `edge.certificate`, `issuer.certificate`, `channel-ca.certificate`, `core-channel.certificate`, `masker-channel.certificate`, `masker-keys.certificate` | 14 days left; the front's, the edge's and the issuer's one a client takes, whatever its days | the certificate renewed in the folder and `kubectl apply -k` (section 7); the masker's key certificates by their ceremony; one refused, by its reason above: `certificate_expired`, `certificate_not_yet_valid`, `certificate_authority`, `certificate_name`, `certificate_refused` |
+| `front.certificate`, `edge.certificate`, `issuer.certificate`, `channel-ca.certificate`, `core-channel.certificate`, `masker-channel.certificate`, `masker-keys.certificate` | 14 days left; the front's, the edge's and the issuer's one a client takes, whatever its days | the certificate renewed in the folder and `kubectl apply -k` (section 7), the issuer's where the issuer runs; the masker's key certificates by their ceremony; one refused, by its reason above: `certificate_expired`, `certificate_not_yet_valid`, `certificate_authority`, `certificate_name`, `certificate_refused` |
 | `copies.<name>.health`, `copies.<name>.whole`, `copies.<name>.prune` | each database's status answering, of its form; a whole copy done within 26 hours, none failed since; the last prune of the days kept done, none failed since (`held back` shown) | the sidecar's and the database's lines (`copies_whole_failed`, `copies_prune_failed`, `copies_prune_held_back`): the place, its credentials -- a prune deletes --, the way out |
 | `copies.<name>.folder` | a whole copy of the folder, none failed since, of the version the database runs | the folder copied (section 9), after its change or an upgrade; `copies_folder_failed` says why |
 | `copies.<name>.archive`, `copies.archive` | the server archives its log, its queue read (`unread` and `off` are past it); the product's archive's last try archived | the database's lines (`copies_log_failed`): the place, the way out |
@@ -1547,8 +1548,10 @@ reading as not ready.
 **An authority of the installation's own.** Where the front's, the edge's or the issuer's certificate is of an authority no public client
 trusts, the watch is given that authority too, as its other clients are. Until it is, the parts under it are red though they answer:
 `front.health`, `masker.health` and `issuer.health`, and `front.certificate`, `edge.certificate` and `issuer.certificate`, each
-`certificate_authority`. The authority's certificate, or several one after another, is `authorities.pem` in the installation's folder; the
-installation's kustomization gives it to the watch's Deployment, which starts again once, then and at each change of the file:
+`certificate_authority`. The root's certificate, an intermediate's alone not being enough, or several roots' one after another, is
+`authorities.pem` in the installation's folder; a root made again under the same name takes the place of the one before, as with both
+there a client may try the wrong one alone. These entries, added to the lists the installation's kustomization holds, give the file to the
+watch's Deployment, which starts again once, then and at each change of it:
 
 ```yaml
 configMapGenerator:
