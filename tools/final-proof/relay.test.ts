@@ -70,16 +70,17 @@ test('@lesson a request whose target is no path of the upstream is answered 400 
     const relay = await recordingRelay({ upstream: `http://${upstream.host}/v1`, keep: 'both', record: (e) => records.push(e) });
     t.after(() => relay.close());
     const targets = [
-        ['GET', `//${other.host}/v1/x?code=TEST-code`], ['POST', `http://${other.host}/v1/x?code=TEST-code`], ['GET', `/\\${other.host}/v1/x?code=TEST-code`],
-        ['GET', `//TEST-name:TEST-code@${other.host}/v1/x`], ['GET', `http://${upstream.host}/v1/x?code=TEST-code`], ['OPTIONS', '*'],
+        ['two slashes and another host', 'GET', `//${other.host}/v1/x?code=TEST-code`], ['another server\'s whole address', 'POST', `http://${other.host}/v1/x?code=TEST-code`],
+        ['a slash, a backslash and another host', 'GET', `/\\${other.host}/v1/x?code=TEST-code`], ['another host with a name and a password', 'GET', `//TEST-name:TEST-code@${other.host}/v1/x`],
+        ['the upstream\'s own whole address', 'GET', `http://${upstream.host}/v1/x?code=TEST-code`], ['the server whole, no path', 'OPTIONS', '*'],
     ] as const;
-    for (const [method, target] of targets) {
+    const came: unknown[] = [];
+    for (const [what, method, target] of targets) {
         const answer = await asked(relay.url, method, target, { authorization: `Bearer ${KEY}` }, method === 'POST' ? '{"TEST":"body"}' : '');
-        assert.deepEqual([other.received, upstream.received], [[], []], `${target}: no server receives it`);
-        assert.deepEqual([answer.status, answer.type], [400, 'text/plain; charset=utf-8'], target);
-        assert.match(answer.text, /ask for a path/u, `${target}: what to ask for instead`);
+        came.push([what, answer.status, answer.type, /ask for a path/u.test(answer.text), other.received.splice(0).length, upstream.received.splice(0).length]);
     }
-    assert.deepEqual(records.map(({ at: _, ms: __, ...record }) => record), targets.map(([method]) => ({
+    assert.deepEqual(came, targets.map(([what]) => [what, 400, 'text/plain; charset=utf-8', true, 0, 0]), 'its answer says what to ask for; the other server and the upstream receive nothing');
+    assert.deepEqual(records.map(({ at: _, ms: __, ...record }) => record), targets.map(([, method]) => ({
         method, path: '', status: 400, request: '', response: null, refused: 'a target that is no path of the upstream',
     })));
     for (const held of [KEY.slice(3, 15), 'TEST-code', other.host]) assert.ok(!JSON.stringify(records).includes(held), `no record holds ${held}`);
