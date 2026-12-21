@@ -1341,9 +1341,10 @@ The steps, in turn:
    starts. What no copy holds is placed again by its holder, each file the plan listed: the model provider's key (`secrets/model-key`) and
    the release's, and the files the settings' list left out -- the place's writing credentials where the restored installation makes copies
    (section 9), the mail server's where it sends alerts. Beside the installation it was copied from, a restore takes names, a port and
-   certificates of its own (section 4) under an authority of its own, made there, its issuer's client of the core sent back to the core's
-   callback at them (section 1), and its copies stay off until it is the installation: the component `copies`, or `copies-to-folder`, out
-   of its kustomization, and the Secret of the place's writing credentials with it.
+   certificates of its own (section 4) under an authority of its own, made there and given to its watch too, where it is on (section 11),
+   its issuer's client of the core sent back to the core's callback at them (section 1), and its copies stay off until it is the
+   installation: the component `copies`, or `copies-to-folder`, out of its kustomization, and the Secret of the place's writing
+   credentials with it.
 4. **The masker's custody**: a new masker's secrets document -- a ceremony's, or, on TEST material, the provisioning's, into a folder
    of its own (section 4) -- given the lost masker's K_wrap ring from the backup the folder holds, by the recovery key's holder, on
    the machine where that key is:
@@ -1407,8 +1408,8 @@ The steps, in turn:
    turn, archives the new timeline's history and takes a whole copy on it, so that a restore after it follows that timeline.
 7. **The checks**: the masker says `masker_started`, and a project of before reads whole -- where the masker lacks the lost ring (step
    4), each request of such a project is answered `500 internal`, the masker refusing it `wrap_key_unknown` --; the watch, where it is on
-   (section 11), says each part within its bounds (`main.ts once`); a follower's old cursor is refused `invalid_cursor` and its read from
-   the start is whole.
+   (section 11), says each part within its bounds (`main.ts once`), a `certificate_authority` there saying that it was not given step 3's
+   authority; a follower's old cursor is refused `invalid_cursor` and its read from the start is whole.
 8. **The restored host as the installation**: its copies turned on (section 9) -- its cluster's system identifier is its own, and its
    copies a series of their own in the same place, the lost one's keeping its days --, and its folder copied at once.
 
@@ -1498,9 +1499,24 @@ value is shown rounded toward its alarm. A part that answers in no form its chec
 the round goes on; a check an earlier round read that a round does not read is `unknown`, and alerts, never its last green. A failure
 is said by its code alone, never by a word a part answers: `refused` (nothing listens, or the database refused the watch's role),
 `timeout` (no answer within 5 s, the database's read within 10 s), `reset`, `unresolved` (a host, socket, file, folder or command that is
-not there), `tls`, `status <n>` (an HTTP status other than 200, or a command's exit status), `malformed`, `too_large` (an answer past its
-bound), `closed`, `other`; the copies' failures by theirs, `store_refused`, `store_unreachable`, `store_slow`, `source_failed`,
-`setting_refused`, `copy_refused`, `other`.
+not there), a certificate refused by one of the five below, `tls` (a handshake that failed otherwise), `status <n>` (an HTTP status other
+than 200, or a command's exit status), `malformed`, `too_large` (an answer past its bound), `closed`, `other`; the copies' failures by
+theirs, `store_refused`, `store_unreachable`, `store_slow`, `source_failed`, `setting_refused`, `copy_refused`, `other`.
+
+The front, the masker's edge and the issuer are verified as a client verifies them, and no setting turns that off: each certificate within
+its dates; its chain ending at an authority the watch trusts, Node's own or one it is given (below); the name asked among its names --
+`CORE_HOST` and `EDGE_HOST` at the front, `EDGE_HOST` at the edge, or, where the watch is given none, its address's own host, and at the
+issuer its address's. A certificate refused turns the part's health red, and its certificate's check whatever days it has left. Both say
+why, one reason at a time, the dates before the authority and the authority before the name; the certificate's end stands beside
+`certificate_name` alone, as no other refusal hands it:
+
+| Reason | What it says | What to do |
+|---|---|---|
+| `certificate_expired` | it, or a certificate above it in its chain, is past its end | it, or the one above it, renewed in the folder and `kubectl apply -k` (section 7); where both are within their dates, the clock of the watch's node, ahead |
+| `certificate_not_yet_valid` | it, or one above it, is before its beginning | the clock of the watch's node, behind; else a certificate made again, its beginning past |
+| `certificate_authority` | its chain ends at no authority the watch trusts, or comes without its intermediate | the chain complete in its file, leaf first, every intermediate after it (section 1); or an authority of the installation's own given to the watch (below) |
+| `certificate_name` | the name asked is none of its names | a certificate for that name; or the name put right where the installation says it, `front.env` or the issuer's address in `core.env` |
+| `certificate_refused` | anything else in it does not hold: a signature, its use, an extension | a certificate made again by its authority, for a server's use |
 
 | Check | Its bound | What to do |
 |---|---|---|
@@ -1513,7 +1529,7 @@ bound), `closed`, `other`; the copies' failures by theirs, `store_refused`, `sto
 | `deletions.erasures` | an erasure finished within an hour of its due: its confirmation, or, for an account's erasure that waits by design for the reads of its sign-ins, that wait's end | `gb erasures get <erasureId>`, whose `lastFailure` keeps the last attempt's code; the worker's and the masker's lines |
 | `host.memory`, `host.disk.node`, `host.disk.database` | a tenth free | the node's disk holds the pods' own folders; the database's volume its data, and its log waiting for the archive where it makes copies |
 | `host.gpu.<n>.memory`, `host.gpu.<n>.temperature`, `host.gpu` | 98 % of its memory, 85 °C; the driver answering, each round; none where `GENESYSBRAIN_WATCH_GPU` is `off` | the runtimes' lines; the host's cooling; the driver's code; `unresolved`, a watch's pod not given NVIDIA's runtime: its runtime class (section 1) |
-| `front.certificate`, `edge.certificate`, `issuer.certificate`, `channel-ca.certificate`, `core-channel.certificate`, `masker-channel.certificate`, `masker-keys.certificate` | 14 days left | the certificate renewed in the folder and `kubectl apply -k` (section 7); the masker's key certificates by their ceremony |
+| `front.certificate`, `edge.certificate`, `issuer.certificate`, `channel-ca.certificate`, `core-channel.certificate`, `masker-channel.certificate`, `masker-keys.certificate` | 14 days left; the front's, the edge's and the issuer's one a client takes, whatever its days | the certificate renewed in the folder and `kubectl apply -k` (section 7); the masker's key certificates by their ceremony; one refused, by its reason above: `certificate_expired`, `certificate_not_yet_valid`, `certificate_authority`, `certificate_name`, `certificate_refused` |
 | `copies.<name>.health`, `copies.<name>.whole`, `copies.<name>.prune` | each database's status answering, of its form; a whole copy done within 26 hours, none failed since; the last prune of the days kept done, none failed since (`held back` shown) | the sidecar's and the database's lines (`copies_whole_failed`, `copies_prune_failed`, `copies_prune_held_back`): the place, its credentials -- a prune deletes --, the way out |
 | `copies.<name>.folder` | a whole copy of the folder, none failed since, of the version the database runs | the folder copied (section 9), after its change or an upgrade; `copies_folder_failed` says why |
 | `copies.<name>.archive`, `copies.archive` | the server archives its log, its queue read (`unread` and `off` are past it); the product's archive's last try archived | the database's lines (`copies_log_failed`): the place, the way out |
@@ -1527,6 +1543,29 @@ saying why. A mail says each change's part, state, value and bound, and the line
 document or any value of the data. The watch's readiness (`/health`) is its last round's: unready until its first round ends, and
 whenever its last ended more than its period and a minute ago, so that `kubectl -n genesysbrain get pods` shows a watch that stopped
 reading as not ready.
+
+**An authority of the installation's own.** Where the front's, the edge's or the issuer's certificate is of an authority no public client
+trusts, the watch is given that authority too, as its other clients are. Until it is, the parts under it are red though they answer:
+`front.health`, `masker.health` and `issuer.health`, and `front.certificate`, `edge.certificate` and `issuer.certificate`, each
+`certificate_authority`. The authority's certificate, or several one after another, is `authorities.pem` in the installation's folder; the
+installation's kustomization gives it to the watch's Deployment, which starts again once, then and at each change of the file:
+
+```yaml
+configMapGenerator:
+  - { name: watch-authorities, namespace: genesysbrain, files: [authorities.pem] }
+patches:
+  - target: { group: apps, version: v1, kind: Deployment, name: watch }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: NODE_EXTRA_CA_CERTS, value: /run/watch/authorities/authorities.pem }
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value: { name: authorities, mountPath: /run/watch/authorities, readOnly: true }
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value: { name: authorities, configMap: { name: watch-authorities } }
+```
 
 **Work put off.** A piece of the worker's queued work that cannot finish is put off and tried again after a pause that doubles from 5 s
 to 10 minutes, each put-off one `work_put_off` line: the work (`space_deletion`, `project_deletion`, `end_user_deletion`, `kept_names`,
@@ -1549,8 +1588,6 @@ pass of the erasures' runner that fails writes `work_pass_failed`, its `work` `e
 goes, as nothing of the product checks it from outside the machine; a watch that ends alone is started again by its Deployment and says
 nothing of the minutes between. It reads no folder place's free space: a share that fills is told only by the copies' failures
 (`copies.<name>.archive`, `copies.<name>.whole`). It holds the folder's copy to the version the database runs and to its last outcome
-alone (`tools/watch/states.ts`), so a setting or a secret changed and not copied is told by no check. The front's, the edge's
-and the issuer's probes read their certificate's end date alone: they check neither its name nor its chain to an authority, so a
-certificate for another name, or of an authority a client does not trust, is not told. The lock waits it counts are its own role's,
-the core's: Postgres hides another role's waits from a role that is not granted `pg_read_all_stats`. With `GENESYSBRAIN_WATCH_GPU` `off`
-it reads no GPU: one that fills its memory or heats is told by the runtimes' health alone, once they fail.
+alone (`tools/watch/states.ts`), so a setting or a secret changed and not copied is told by no check. The lock waits it counts are its own
+role's, the core's: Postgres hides another role's waits from a role that is not granted `pg_read_all_stats`. With `GENESYSBRAIN_WATCH_GPU`
+`off` it reads no GPU: one that fills its memory or heats is told by the runtimes' health alone, once they fail.

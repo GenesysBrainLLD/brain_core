@@ -3,16 +3,20 @@
 // beside the masker as its user, their sockets read-only; the fill's beside the database, an empty folder of its volume read-only; and an
 // installation that names it not -- the base's, the example's -- running no watch, none of its sidecars and none of the ways it adds.
 //
-// @lesson -- red where the base or the example runs a watch, where its pod holds a key or a service account's token, where it reads a part by
-// a name the installation does not serve, where a sidecar reaches more than it reads, where a part takes it in on a port it does not read,
-// or where the example names a bound or the GPUs' switch otherwise than by its setting at its default, or the guide leaves the switch out,
-// or gives the watch NVIDIA's runtime class neither pinned to the masker's node, which the base only prefers, nor its GPUs' check off.
+// @lesson -- red where the base or the example runs a watch, where its pod holds a key or a service account's token, reads a part by a name
+// the installation does not serve or is taken in on a port it does not read, or a sidecar reaches more than it reads; where the example
+// names a bound or the GPUs' switch otherwise than by its setting at its default; where the guide leaves the switch out, or gives the watch
+// NVIDIA's runtime class neither pinned to the masker's node, which the base only prefers, nor its GPUs' check off; or where it leaves out
+// a reason a certificate is refused by, or gives the watch an authority of the installation's own by lines that do not reach its process.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { documentsOf } from '../copies/yaml.ts';
+import { PROBE_FAILURES } from '../watch/probes.ts';
 import { BOUND_NAMES, WATCH_NAMES } from '../watch/settings.ts';
 import { DEFAULT_BOUNDS } from '../watch/states.ts';
+import { guideBlock } from './testing/guide.ts';
 import { manifests, patched, type Manifest } from './testing/manifests.ts';
 
 const component = manifests('deploy/watch/kustomization.yaml')[0] as Manifest;
@@ -168,4 +172,33 @@ test('@lesson where a patch gives the watch NVIDIA\'s runtime class, the guide p
         ['the base, which pins it nowhere', /\(the base only prefers that node\)/],
         ['or none given and its GPUs\' check off', new RegExp(`or else the watch is given no runtime class and its \`${WATCH_NAMES.gpu}\` is \`off\``)],
     ] as const) assert.match(item, words, what);
+});
+
+test('@lesson the guide says each failure the watch says, and of each reason a certificate is refused by what it is and what to do, the certificates\' line of its table naming each', () => {
+    const guide = readFileSync('deploy/README.md', 'utf8');
+    const section = guide.slice(guide.indexOf('\n## 11. '));
+    for (const why of PROBE_FAILURES) assert.ok(section.includes(`\`${why}\``) || section.includes(`\`${why} <n>\``), why);
+    const refusals = PROBE_FAILURES.filter((why) => why.startsWith('certificate_'));
+    const told = [...section.matchAll(/^\| `(certificate_[a-z_]+)` \| ([^|]+) \| ([^|]+) \|$/gm)];
+    assert.deepEqual([told.length > 0, told.map(([, why]) => why).sort()], [true, [...refusals].sort()]);
+    const line = section.split('\n').find((l) => l.startsWith('| `front.certificate`')) ?? '';
+    assert.deepEqual(refusals.filter((why) => !line.includes(`\`${why}\``)), []);
+});
+
+test('@lesson the guide\'s lines for an authority of the installation\'s own give its file to the watch\'s process, its mail on or not, and change nothing else of its pod', () => {
+    const kustomization = documentsOf(guideBlock('NODE_EXTRA_CA_CERTS', 'yaml'))[0] as Manifest;
+    const [generated, more] = kustomization['configMapGenerator'] as Manifest[];
+    const [entry, another] = kustomization['patches'] as Manifest[];
+    assert.deepEqual([generated?.['namespace'], generated?.['files'], more, another], ['genesysbrain', ['authorities.pem'], undefined, undefined]);
+    assert.deepEqual(entry?.['target'], { group: 'apps', version: 'v1', kind: deployment['kind'], name: deployment['metadata']['name'] });
+    const lines = documentsOf(entry?.['patch'])[0] as unknown as Manifest[];
+    for (const given of [deployment, patched(deployment, manifests('deploy/alerts/watch.yaml')[0] as unknown as Manifest[])]) {
+        const spec = patched(given, lines)['spec']['template']['spec'] as Manifest;
+        const process = spec['containers'][0] as Manifest;
+        const [env, mount, volume] = [process['env'].pop(), process['volumeMounts'].pop(), spec['volumes'].pop()] as [Manifest, Manifest, Manifest];
+        assert.deepEqual([process['name'], env], ['watch', { name: 'NODE_EXTRA_CA_CERTS', value: `${mount['mountPath']}/authorities.pem` }]);
+        assert.deepEqual([mount['readOnly'], volume], [true, { name: mount['name'], configMap: { name: generated?.['name'] } }]);
+        assert.deepEqual(spec, given['spec']['template']['spec'], 'the rest as it was');
+        assert.equal(process['volumeMounts'].some((m: Manifest) => m['mountPath'] === mount['mountPath']) || spec['volumes'].some((v: Manifest) => v['name'] === volume['name']), false);
+    }
 });
