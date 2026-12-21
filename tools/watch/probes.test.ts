@@ -322,7 +322,8 @@ const REFUSED: ReadonlyArray<readonly [string, { readonly why: string; readonly 
     ['of an authority that has a trusted one\'s name and another key, as one made again', { why: 'certificate_authority' }, leaf('made again', { signedBy: STRANGER.key })],
     ['of a client\'s use alone', { why: 'certificate_refused' }, leaf('client', { usage: 'clientAuth' })],
     ['with a critical extension no client knows', { why: 'certificate_refused' }, leaf('critical', { critical: '1.2.3.4.5' })],
-    // Two at once, one said: its own dates before its authority, its authority before its name and before an intermediate's dates.
+    // Two at once, one said: its own dates before its authority, its authority before its name and, its root not sent, before an
+    // intermediate's dates.
     ['past its end and of an authority not trusted', { why: 'certificate_expired' }, leaf('ended strange', { issuer: STRANGER, notAfter: '210101000000Z' })],
     ['past its end and of another name', { why: 'certificate_expired' }, leaf('ended other', { dnsName: 'other.test', notAfter: '210101000000Z' })],
     ['of another name and of an authority not trusted', { why: 'certificate_authority' }, leaf('strange other', { dnsName: 'other.test', issuer: STRANGER })],
