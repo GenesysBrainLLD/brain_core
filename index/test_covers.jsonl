@@ -3942,6 +3942,8 @@
 {"test_file":"tools/clients/store.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/store.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/clients/store.test.ts","module":"tools/tests/testing/within.ts","kind":"lesson"}
+{"test_file":"tools/clients/testing/lyingCore.test.ts","module":"tools/clients/testing/lyingCore.ts","kind":"lesson"}
+{"test_file":"tools/clients/testing/lyingCore.test.ts","module":"tools/watch/testing/closedPort.ts","kind":"lesson"}
 {"test_file":"tools/clients/typedWrites.test.ts","module":"apps/cli/src/commands/describe.ts","kind":"lesson"}
 {"test_file":"tools/clients/typedWrites.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/typedWrites.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
@@ -4046,9 +4048,11 @@
 {"test_file":"tools/db/check.test.ts","module":"tools/db/sql-census.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"services/core/src/schema/columns.ts","kind":"lesson"}
+{"test_file":"tools/db/oracle.test.ts","module":"services/core/src/testing/cost.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"tools/db/check.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"tools/db/oracle-cases.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"tools/db/oracle-declared.ts","kind":"lesson"}
+{"test_file":"tools/db/oracle.test.ts","module":"tools/db/oracle-tokens.ts","kind":"lesson"}
 {"test_file":"tools/db/oracle.test.ts","module":"tools/db/oracle.ts","kind":"lesson"}
 {"test_file":"tools/db/ownPath.test.ts","module":"tools/db/oracle.ts","kind":"lesson"}
 {"test_file":"tools/db/sql-census.test.ts","module":"tools/db/sql-census.ts","kind":"lesson"}
@@ -4081,6 +4085,7 @@
 {"test_file":"tools/ddl/preamble.test.ts","module":"tools/db/check.ts","kind":"lesson"}
 {"test_file":"tools/ddl/preamble.test.ts","module":"tools/ddl/emit.ts","kind":"lesson"}
 {"test_file":"tools/ddl/render.test.ts","module":"services/core/src/schema/emit.ts","kind":"lesson"}
+{"test_file":"tools/ddl/render.test.ts","module":"services/core/src/testing/cost.ts","kind":"lesson"}
 {"test_file":"tools/ddl/render.test.ts","module":"tools/db/oracle-declared.ts","kind":"lesson"}
 {"test_file":"tools/ddl/render.test.ts","module":"tools/ddl/emit.ts","kind":"lesson"}
 {"test_file":"tools/ddl/render.test.ts","module":"tools/ddl/fixture.ts","kind":"lesson"}
@@ -4102,7 +4107,10 @@
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"tools/rehearsal/counter.ts","kind":"lesson"}
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"tools/rehearsal/environment.ts","kind":"lesson"}
 {"test_file":"tools/deploy/restore.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
+{"test_file":"tools/deploy/watch.test.ts","module":"tools/copies/yaml.ts","kind":"lesson"}
+{"test_file":"tools/deploy/watch.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
+{"test_file":"tools/deploy/watch.test.ts","module":"tools/watch/probes.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/watch/settings.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/watch/states.ts","kind":"lesson"}
 {"test_file":"tools/edge/agentScenario.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"spec"}
@@ -5546,11 +5554,13 @@
 {"test_file":"tools/watch/main.test.ts","module":"tools/watch/settings.ts","kind":"lesson"}
 {"test_file":"tools/watch/main.test.ts","module":"tools/watch/states.ts","kind":"lesson"}
 {"test_file":"tools/watch/main.test.ts","module":"tools/watch/testing/closedPort.ts","kind":"lesson"}
+{"test_file":"tools/watch/main.test.ts","module":"tools/watch/testing/trusting.ts","kind":"lesson"}
 {"test_file":"tools/watch/probes.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
 {"test_file":"tools/watch/probes.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"tools/watch/probes.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"tools/watch/probes.test.ts","module":"tools/watch/probes.ts","kind":"lesson"}
 {"test_file":"tools/watch/probes.test.ts","module":"tools/watch/testing/closedPort.ts","kind":"lesson"}
+{"test_file":"tools/watch/probes.test.ts","module":"tools/watch/testing/trusting.ts","kind":"lesson"}
 {"test_file":"tools/watch/settings.test.ts","module":"packages/masker-wire/src/settingFiles.ts","kind":"lesson"}
 {"test_file":"tools/watch/settings.test.ts","module":"tools/watch/settings.ts","kind":"lesson"}
 {"test_file":"tools/watch/settings.test.ts","module":"tools/watch/states.ts","kind":"lesson"}
@@ -5559,6 +5569,7 @@
 {"test_file":"tools/watch/smtp.test.ts","module":"tools/watch/testing/closedPort.ts","kind":"lesson"}
 {"test_file":"tools/watch/states.test.ts","module":"tools/copies/main.ts","kind":"lesson"}
 {"test_file":"tools/watch/states.test.ts","module":"tools/watch/database.ts","kind":"lesson"}
+{"test_file":"tools/watch/states.test.ts","module":"tools/watch/probes.ts","kind":"lesson"}
 {"test_file":"tools/watch/states.test.ts","module":"tools/watch/states.ts","kind":"lesson"}
 {"test_file":"tools/whiteRuns.test.ts","module":"tools/files.ts","kind":"lesson"}
 {"test_file":"tools/work/computation.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
