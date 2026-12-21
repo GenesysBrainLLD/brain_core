@@ -8149,7 +8149,7 @@
 {"name":"REFUSED","kind":"const","module":"tools/copies/yaml.ts","file":"tools/copies/yaml.ts","line":27,"exported":false}
 {"name":"REFUSED","kind":"const","module":"tools/ddl/render.test.ts","file":"tools/ddl/render.test.ts","line":165,"exported":false}
 {"name":"REFUSED","kind":"const","module":"tools/edge/hostedMcp.test.ts","file":"tools/edge/hostedMcp.test.ts","line":55,"exported":false}
-{"name":"REFUSED","kind":"const","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":307,"exported":false}
+{"name":"REFUSED","kind":"const","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":312,"exported":false}
 {"name":"REFUSED_CODES","kind":"const","module":"packages/model-client/src/outcomes.ts","file":"packages/model-client/src/outcomes.ts","line":153,"exported":false}
 {"name":"REFUSED_EVERYWHERE","kind":"const","module":"tools/clients/joseImports.ts","file":"tools/clients/joseImports.ts","line":29,"exported":false}
 {"name":"REFUSED_IPV4","kind":"const","module":"services/core/src/oauth/addresses.ts","file":"services/core/src/oauth/addresses.ts","line":64,"exported":true}
@@ -12037,7 +12037,7 @@
 {"name":"[A, B, H, H2, X, Y, Z]","kind":"const","module":"services/core/src/repositories/identityErasure.test.ts","file":"services/core/src/repositories/identityErasure.test.ts","line":30,"exported":false}
 {"name":"[A, B, LUMA, KEY]","kind":"const","module":"tools/identity-bench/g3.test.ts","file":"tools/identity-bench/g3.test.ts","line":29,"exported":false}
 {"name":"[A, B]","kind":"const","module":"tools/clients/endUsers.test.ts","file":"tools/clients/endUsers.test.ts","line":17,"exported":false}
-{"name":"[ABOVE, ENDED, STRANGERS]","kind":"const","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":304,"exported":false}
+{"name":"[ABOVE, ENDED]","kind":"const","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":304,"exported":false}
 {"name":"[ADDED, SAID, AFTER]","kind":"const","module":"tools/rehearsal/testing/faults/answers.ts","file":"tools/rehearsal/testing/faults/answers.ts","line":52,"exported":false}
 {"name":"[AGREEMENT, ITS_HISTORY]","kind":"const","module":"tools/rehearsal/testing/faults/documents.ts","file":"tools/rehearsal/testing/faults/documents.ts","line":118,"exported":false}
 {"name":"[ALPHA, BETA, GAMMA, GONE, DELTA, ABSENT]","kind":"const","module":"services/core/src/http/spacesRoute.test.ts","file":"services/core/src/http/spacesRoute.test.ts","line":26,"exported":false}
@@ -12152,6 +12152,7 @@
 {"name":"[STANDS, NAMED]","kind":"const","module":"tools/rehearsal/testing/faults/answers.ts","file":"tools/rehearsal/testing/faults/answers.ts","line":54,"exported":false}
 {"name":"[START, STILL, TYPES, SEARCH, PRIVATE]","kind":"const","module":"tools/rehearsal/testing/faults/agents.ts","file":"tools/rehearsal/testing/faults/agents.ts","line":179,"exported":false}
 {"name":"[STRANGE, EXPIRED]","kind":"const","module":"tools/rehearsal/testing/faults/refusals.ts","file":"tools/rehearsal/testing/faults/refusals.ts","line":12,"exported":false}
+{"name":"[STRANGERS, STRANGERS_ENDED]","kind":"const","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":305,"exported":false}
 {"name":"[SUBJECT_KEY_ID, AUTHORITY_KEY_ID]","kind":"const","module":"packages/masker-wire/src/settingFiles.ts","file":"packages/masker-wire/src/settingFiles.ts","line":205,"exported":false}
 {"name":"[TAG, OTHER]","kind":"const","module":"tools/rehearsal/rehearsal.test.ts","file":"tools/rehearsal/rehearsal.test.ts","line":161,"exported":false}
 {"name":"[TWO, SHUT, GONE, ABSENT]","kind":"const","module":"tools/sealed/oneEntry.test.ts","file":"tools/sealed/oneEntry.test.ts","line":34,"exported":false}
@@ -17955,7 +17956,7 @@
 {"name":"leadOf","kind":"function","module":"services/masker/src/pipeline/propagation.ts","file":"services/masker/src/pipeline/propagation.ts","line":225,"exported":false}
 {"name":"leaf","kind":"const","module":"packages/masker-wire/src/settingFiles.test.ts","file":"packages/masker-wire/src/settingFiles.test.ts","line":83,"exported":false}
 {"name":"leaf","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":21,"exported":false}
-{"name":"leaf","kind":"function","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":305,"exported":false}
+{"name":"leaf","kind":"function","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":306,"exported":false}
 {"name":"leaks","kind":"function","module":"services/masker/src/testing/corpus/score.ts","file":"services/masker/src/testing/corpus/score.ts","line":164,"exported":false}
 {"name":"learned","kind":"function","module":"services/core/src/repositories/documentStageGeneration.test.ts","file":"services/core/src/repositories/documentStageGeneration.test.ts","line":25,"exported":false}
 {"name":"lease","kind":"function","module":"services/core/src/repositories/ingestJobs.test.ts","file":"services/core/src/repositories/ingestJobs.test.ts","line":60,"exported":false}
@@ -20165,6 +20166,7 @@
 {"name":"plain","kind":"function","module":"tools/final-proof/count.ts","file":"tools/final-proof/count.ts","line":32,"exported":false}
 {"name":"plainJson","kind":"function","module":"packages/masker-wire/src/plan.ts","file":"packages/masker-wire/src/plan.ts","line":88,"exported":false}
 {"name":"plainOf","kind":"function","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":397,"exported":false}
+{"name":"plainly","kind":"function","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":308,"exported":false}
 {"name":"plan","kind":"function","module":"packages/masker-wire/src/computeBounds.test.ts","file":"packages/masker-wire/src/computeBounds.test.ts","line":31,"exported":false}
 {"name":"plan","kind":"function","module":"services/masker/src/pipeline/mask.ts","file":"services/masker/src/pipeline/mask.ts","line":790,"exported":false}
 {"name":"plan","kind":"function","module":"tools/copies/restore.ts","file":"tools/copies/restore.ts","line":369,"exported":false}

@@ -1324,8 +1324,8 @@
 {"path":"tools/final-proof/questions.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":43,"is_test":true}
 {"path":"tools/final-proof/questions.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":53,"is_test":false}
 {"path":"tools/final-proof/readings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":49,"is_test":false}
-{"path":"tools/final-proof/relay.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":195,"is_test":true}
-{"path":"tools/final-proof/relay.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":208,"is_test":false}
+{"path":"tools/final-proof/relay.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":192,"is_test":true}
+{"path":"tools/final-proof/relay.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":204,"is_test":false}
 {"path":"tools/final-proof/run.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":103,"is_test":true}
 {"path":"tools/final-proof/run.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":664,"is_test":false}
 {"path":"tools/final-proof/runPython.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":25,"is_test":true}
@@ -1748,7 +1748,7 @@
 {"path":"tools/watch/database.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":136,"is_test":false}
 {"path":"tools/watch/main.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":705,"is_test":true}
 {"path":"tools/watch/main.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":false}
-{"path":"tools/watch/probes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":394,"is_test":true}
+{"path":"tools/watch/probes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":405,"is_test":true}
 {"path":"tools/watch/probes.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":265,"is_test":false}
 {"path":"tools/watch/settings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":120,"is_test":true}
 {"path":"tools/watch/settings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":207,"is_test":false}
