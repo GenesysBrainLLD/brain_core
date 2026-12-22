@@ -167,7 +167,7 @@ const UNSTORABLE = /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF
 
 /**
  * True for text a column cannot hold as it is: Postgres refuses a NUL in text (22021) and in jsonb (22P05), and an unpaired surrogate in
- * jsonb (22P02), and in a text column the driver writes one as U+FFFD, so 'doc\uD800' and 'doc\uDFFF' would be one value (Postgres 17.11).
+ * jsonb (22P02), and in a text column the driver writes one as U+FFFD, so 'doc\uD800' and 'doc\uDFFF' would be one value (Postgres 17.12).
  */
 export function holdsUnstorableCharacter(text: string): boolean {
     return UNSTORABLE.test(text);

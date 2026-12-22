@@ -373,7 +373,10 @@ export const KITCHEN_MUTATIONS: readonly Mutation[] = [
     m('attstattarget', [`ALTER TABLE ${K}.ks_pair ALTER COLUMN b SET STATISTICS 500`], [
         'differs | pg_attribute ks_pair.2 | attstattarget',
     ]),
-    m('attoptions', [`ALTER TABLE ${K}.ks_pair ALTER COLUMN b SET (n_distinct = 5)`], [
+    m('attoptions: n_distinct', [`ALTER TABLE ${K}.ks_pair ALTER COLUMN b SET (n_distinct = 5)`], [
+        'differs | pg_attribute ks_pair.2 | attoptions',
+    ]),
+    m('attoptions: n_distinct_inherited', [`ALTER TABLE ${K}.ks_pair ALTER COLUMN b SET (n_distinct_inherited = 5)`], [
         'differs | pg_attribute ks_pair.2 | attoptions',
     ]),
     m('attfdwoptions, set in the catalog', [`UPDATE pg_attribute SET attfdwoptions = '{oracle=battery}' WHERE ${ATT('ks_pair', 'b')}`], [

@@ -1,8 +1,9 @@
 // The alerts' mail (deploy/alerts): one message through the mail server the installation names, by SMTP's own
-// protocol -- STARTTLS on the submission port or TLS from the first byte, the server's certificate verified, AUTH PLAIN only once the
-// channel is encrypted --, any server that speaks it, a provider's or the installation's own. Each recipient is asked for in turn and the
-// message goes to those the server takes; it answers those refused for good and those refused for now apart, and the server's last word
-// on the message, its queue's id where it gives one. The server's words it keeps say no address, and nothing of the credentials it read.
+// protocol -- STARTTLS on the submission port or TLS from the first byte, the server's certificate verified whatever the environment
+// says, AUTH PLAIN only once the channel is encrypted --, any server that speaks it, a provider's or the installation's own. Each
+// recipient is asked for in turn and the message goes to those the server takes; it answers those refused for good and those refused for
+// now apart, and the server's last word on the message, its queue's id where it gives one. The server's words it keeps say no address,
+// and nothing of the credentials it read.
 
 import { randomBytes } from 'node:crypto';
 import net from 'node:net';
@@ -121,7 +122,7 @@ export async function sendMail(mail: Mail, now = new Date()): Promise<Sent> {
     const message = messageOf(mail, now);
     const helo = mail.helo ?? 'genesysbrain-watch';
     let socket: net.Socket = mail.security === 'tls'
-        ? tls.connect({ host: mail.host, port: mail.port, ...(net.isIP(mail.host) ? {} : { servername: mail.host }), ...(mail.ca === undefined ? {} : { ca: mail.ca }) })
+        ? tls.connect({ host: mail.host, port: mail.port, rejectUnauthorized: true, ...(net.isIP(mail.host) ? {} : { servername: mail.host }), ...(mail.ca === undefined ? {} : { ca: mail.ca }) })
         : net.connect({ host: mail.host, port: mail.port });
     let replies = new Replies();
     let failed: Error | null = null;
@@ -153,7 +154,7 @@ export async function sendMail(mail: Mail, now = new Date()): Promise<Sent> {
             replies = new Replies();
             socket = await new Promise<tls.TLSSocket>((resolve, reject) => {
                 // The host named, so that the certificate is checked against it, a name or an address, as on a connection of its own.
-                const secured = tls.connect({ socket: plain, host: mail.host, ...(net.isIP(mail.host) ? {} : { servername: mail.host }), ...(mail.ca === undefined ? {} : { ca: mail.ca }) }, () => resolve(secured));
+                const secured = tls.connect({ socket: plain, host: mail.host, rejectUnauthorized: true, ...(net.isIP(mail.host) ? {} : { servername: mail.host }), ...(mail.ca === undefined ? {} : { ca: mail.ca }) }, () => resolve(secured));
                 secured.once('error', reject);
             });
             listen(socket);

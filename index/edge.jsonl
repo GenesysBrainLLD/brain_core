@@ -8088,6 +8088,7 @@
 {"from_module":"tools/deploy/audits.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/copies.test.ts","to_module":"tools/copies/settings.ts","kind":"import"}
 {"from_module":"tools/deploy/copies.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
+{"from_module":"tools/deploy/front.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/left.test.ts","to_module":"packages/masker-wire/src/testing/certificates.ts","kind":"import"}
 {"from_module":"tools/deploy/left.test.ts","to_module":"tools/deploy/left.ts","kind":"import"}
 {"from_module":"tools/deploy/left.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}

@@ -52,7 +52,7 @@ jobs:
     # its own; written once here and named below.
     services:
       postgres: &postgres
-        image: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -78,13 +78,13 @@ jobs:
           fetch-depth: 0
 
       # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and
-      # Node 24.22.1 refuses a key pair that 24.21.0 takes. It rises on purpose, in a commit of its own with the whole CI,
+      # Node 24.24.0 refuses a key pair that 24.21.0 takes. It rises on purpose, in a commit of its own with the whole CI,
       # and the local runs take the same Node through GENESYSBRAIN_NODE_BIN. tools/tests/summary.test.ts refuses a
       # setup-node whose version is not x.y.z, or not the one every other names.
       - &setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
 
       # The repository's lock, each package at its version and held to its integrity: the same dependencies in every job, the deploy's
       # images and a developer's install, and none enters without a commit (tools/deploy/images.test.ts).
@@ -339,7 +339,7 @@ jobs:
     timeout-minutes: 15
     env:
       IDP_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
-      IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+      IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
       GENESYSBRAIN_IDP_URL: https://127.0.0.1:18443
       GENESYSBRAIN_IDP_REALM: genesysbrain-test
       GENESYSBRAIN_IDP_ADMIN_USERNAME: TEST-admin
@@ -494,7 +494,7 @@ jobs:
       - uses: actions/setup-node@v5
         if: ${{ always() }}
         with:
-          node-version: '24.22.1'
+          node-version: '24.24.0'
       # Every account of the attempt in one download, the shards', the real model's, the live identity provider's and the Python SDK's:
       # the action has ended 174.8 s past its last line, every artifact down (run 46447280658), once a step that runs it.
       - uses: actions/download-artifact@v7

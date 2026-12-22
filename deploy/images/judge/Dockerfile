@@ -3,14 +3,14 @@
 # with the product; its weights at the manifest's revision, each file held to its size and sha256 (tools/gold/weights.ts). It runs
 # as the masker's user, beside it, on the socket the masker reads. Built from the repository's root:
 #   buildah build -f deploy/images/judge/Dockerfile -t genesysbrain/judge:<commit> .
-FROM docker.io/library/node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c AS weights
+FROM docker.io/library/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS weights
 WORKDIR /src
 COPY tools/script.ts tools/
 COPY tools/gold/weights.ts tools/gold/
 COPY services/masker/judge-runtime/model.json services/masker/judge-runtime/
 RUN node tools/gold/weights.ts fetch /weights services/masker/judge-runtime/model.json
 
-FROM docker.io/library/python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+FROM docker.io/library/python:3.11.18-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254
 COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /usr/local/bin/uv
 
 ENV TZ=UTC UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/judge/env

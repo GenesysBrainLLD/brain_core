@@ -356,7 +356,7 @@ test('ON DELETE SET NULL is refused over a key no column of which can hold NULL,
 });
 
 test('a name holding a double quote is refused, whatever it names, by table and name; the same name without the quote is written', () => {
-    // SQL takes the quote doubled, but Drizzle writes a name into its queries as it is (render.test.ts).
+    // The emitter writes a name between double quotes as it is, and SQL would end it at one of its own (render.test.ts).
     const odd = 'x" text, "y';
     const refusal = (at: string, what: string) => `${at}: the name of ${what} ${odd} holds a double quote, which the emitter does not write`;
     const cases: Array<[Table, string]> = [

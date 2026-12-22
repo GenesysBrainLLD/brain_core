@@ -37,7 +37,7 @@ export type StatementPolicy = {
     /**
      * Each statement with parameters sent outside a transaction prepared on its connection, as a named statement: one round trip at each
      * run after its first, where an unnamed one costs two at every run. A transaction's statements go through the driver's transaction,
-     * which this does not reach: unprepared.
+     * which this does not reach: unprepared, as Drizzle asks for one given no name.
      */
     readonly prepare: boolean;
     /**
@@ -271,7 +271,7 @@ type Parser = ((text: string) => unknown) & { array?: boolean };
 type DriverOptions = { readonly parsers: Record<string, Parser | undefined>; readonly shared: { typeArrayMap: Record<string, number> } };
 
 /** The array types the driver leaves unread, each with its element's type, by the OIDs the catalog fixes (pg_type.dat): timestamp[], date[],
- * timestamptz[] and numeric[], which Drizzle reads as their texts on the client it is handed, setting their writing too (drizzle-orm 0.44.6,
+ * timestamptz[] and numeric[], which Drizzle reads as their texts on the client it is handed, setting their writing too (drizzle-orm 0.45.4,
  * postgres-js/driver.js, construct); and record[], a pseudo-type's array, outside the category by which the driver reads the catalog's array
  * types (postgres 3.4.9, src/connection.js, fetchArrayTypes). */
 const LEFT_UNREAD: ReadonlyArray<readonly [array: number, element: number]> = [[1115, 1114], [1182, 1082], [1185, 1184], [1231, 1700], [2287, 2249]];
@@ -391,7 +391,7 @@ export function connectDatabase(url: string, options: ConnectOptions = {}): Data
             connection: parameters, onclose: () => { for (const told of [...closed]) told(); },
         });
         WHEN_CLOSED.set(client, closed);
-        // Drizzle sets the parsers it reads its rows with on the client it is handed (drizzle-orm 0.44.6,
+        // Drizzle sets the parsers it reads its rows with on the client it is handed (drizzle-orm 0.45.4,
         // postgres-js/driver.js, construct), and the client its arrays' (setArrayTypes): on each connection's own, which reads the rows.
         drizzle(client);
         setArrayTypes(client);
@@ -513,16 +513,17 @@ export function connectDatabase(url: string, options: ConnectOptions = {}): Data
 const READ_COMMITTED = 'isolation level read committed';
 
 /**
- * What Drizzle is handed: each unsafe() a statement on a connection of the pool's, prepared when the policy prepares unless its caller
- * says otherwise, and each begin() a transaction on one, at READ COMMITTED unless named (above). Ended with `signal` when it is a
- * request's: a statement as `forRequest` says, a transaction only while it waits for its connection.
+ * What Drizzle is handed: each unsafe() a statement on a connection of the pool's, prepared when the policy prepares and never otherwise --
+ * Drizzle's own word, which asks it of a statement given a name and forbids it to every other, is not taken --, and each begin() a
+ * transaction on one, at READ COMMITTED unless named (above). Ended with `signal` when it is a request's: a statement as `forRequest` says,
+ * a transaction only while it waits for its connection.
  */
 function pooledClient(pool: ConnectionPool, policy: StatementPolicy, signal: AbortSignal | null, ending: Ending, timeLeft: (() => number) | null): postgres.Sql {
     return {
         // Where Drizzle sets its parsers on the client it is handed: each connection's client has them (connectDatabase).
         options: { parsers: {}, serializers: {} },
         unsafe: (query: string, params?: unknown, options?: Record<string, unknown>) =>
-            new PooledStatement(pool, signal, [query, params, policy.prepare ? { prepare: true, ...options } : options], ending, timeLeft),
+            new PooledStatement(pool, signal, [query, params, { ...options, prepare: policy.prepare }], ending, timeLeft),
         begin: async (options: unknown, fn?: unknown) => {
             const client = await pool.acquire(signal);
             if (signal?.aborted) {

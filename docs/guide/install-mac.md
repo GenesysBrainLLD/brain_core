@@ -69,16 +69,16 @@ The repository runs its TypeScript on Node 24, which needs no build step. Node's
 
 ```sh
 cd "$GB/downloads"
-curl -fsSLO https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.xz
-echo "654ba79de6155647e22321932b45f2a1ccb705976cc337c9b8e278beb085a628  node-v24.22.1-darwin-arm64.tar.xz" | shasum -a 256 -c -
-mkdir -p "$GB/node" && tar -xJf node-v24.22.1-darwin-arm64.tar.xz -C "$GB/node" --strip-components 1
+curl -fsSLO https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.xz
+echo "b44dda7ea8b483f634fc68905757ce3f75f20a52467d748a12dfc364eb605960  node-v24.24.0-darwin-arm64.tar.xz" | shasum -a 256 -c -
+mkdir -p "$GB/node" && tar -xJf node-v24.24.0-darwin-arm64.tar.xz -C "$GB/node" --strip-components 1
 export PATH="$GB/node/bin:$PATH"
 node --version
 ```
 
 The core's processes and the masker's read Unicode 17.0, and check the runtime as they load: a process ends at its start, before it
 writes any line, with `UnicodeRuntimeRefused` on its standard error, where its Node reports a Unicode older than 17.0, or a later one
-that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node 24.22.1 passes it; another Node may not.
+that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node 24.24.0 passes it; another Node may not.
 
 ## 3. The repository
 
@@ -112,15 +112,15 @@ own, or keep the other databases' transactions short.
 
 ```sh
 cd "$GB/downloads"
-curl -fsSLO https://ftp.postgresql.org/pub/source/v17.11/postgresql-17.11.tar.bz2
-echo "dd27f2b3c59e73ed14aa3324901242bf69a032a6347805f274e6260322d42979  postgresql-17.11.tar.bz2" | shasum -a 256 -c -
-tar -xjf postgresql-17.11.tar.bz2 && cd postgresql-17.11
+curl -fsSLO https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.bz2
+echo "9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55  postgresql-17.12.tar.bz2" | shasum -a 256 -c -
+tar -xjf postgresql-17.12.tar.bz2 && cd postgresql-17.12
 ./configure --prefix="$GB/postgres" --without-icu --without-readline > "$GB/downloads/postgres-configure.log"
 make -j "$(sysctl -n hw.ncpu)" > "$GB/downloads/postgres-make.log" && make install > "$GB/downloads/postgres-install.log"
 cd "$GB/downloads"
 curl -fsSL -o pgvector-0.8.7.tar.gz https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.7.tar.gz
 echo "cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85  pgvector-0.8.7.tar.gz" | shasum -a 256 -c -
-tar -xzf pgvector-0.8.7.tar.gz && cd pgvector-0.8.7
+rm -rf pgvector-0.8.7 && tar -xzf pgvector-0.8.7.tar.gz && cd pgvector-0.8.7
 make PG_CONFIG="$GB/postgres/bin/pg_config" > "$GB/downloads/pgvector-make.log" && make install PG_CONFIG="$GB/postgres/bin/pg_config"
 cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"
 ```
@@ -304,32 +304,72 @@ cost more.
 
 ## 11. Upgrading
 
-Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped: the
-folder `$GB/up` and the server's data together, neither of any use without the other, in a folder named after the commit they belong to --
-on a server of yours, the copy line copies the folder alone, `mkdir "$B" && cp -Rp "$GB/up" "$B/"`, and that server's own means copy its
-database, in the place of the block's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move
-it aside first: `mkdir` refuses a folder that is there, and the line stops. Going back is that copy put in place: with the product and the
-server stopped, its `up` and `postgres-data` in the place of `$GB/up` and `$GB/postgres-data` -- on a server of yours, its `up` and the
-database put back by that server's own means --, and the clone at the commit it names, its packages and its runtimes brought to their locks
-by the block's own lines. Then bring the clone to the new commit, its packages and its runtimes to its locks, and start it again. The start
-brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
-(`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
-tree leads from: give another folder`, and the clone goes back to the commit it came from. Do not follow its last words: a new folder is a
-new installation, and the documents stay in the old one's database. A weights' file the manifest still names is kept where it is right.
+Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped, in a
+folder named after the commit it belongs to: the folder `$GB/up` and the server's data, neither of any use without the other, copied, and
+the Node and the Postgres they run on, moved there, so that the new commit's go into folders of their own. On a server of yours the fifth
+line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in the place of this
+section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move it aside first: `mkdir`
+refuses a folder that is there, and the block stops at it, the clone still at its commit. A fetch that fails, or a commit it does not find,
+stops it before `$B` is made.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
 pg_ctl -D "$GB/postgres-data" stop
-B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"
-mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/"
-pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
-cd "$GB/genesysbrain" && git fetch && git checkout <the new commit> && npm ci --no-audit --no-fund
+B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"; NEW=<the new commit>
+cd "$GB/genesysbrain" && git fetch && git rev-parse --verify "$NEW^{commit}" &&
+  mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
+  git checkout "$NEW"
+```
+
+Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
+step's own block again. Run twice, it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say
+which one came before, which a step below asks. In a new terminal, read `env.sh` and set `B` to the `$GB/before-` folder this block made.
+
+Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
+Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
+pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
+wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
+page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new commit's
+locks; a weights' file the manifest still names is kept where it is right:
+
+```sh
+pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
+cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
 UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
 UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
 ./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
 ./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
-./tools/up "$GB/up" --settings "$GB/settings.env"
 ```
+
+Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, or what you noted of a server of yours,
+rebuild the database's GIN indexes, once, before the product starts: those releases could lose a row from such an index, or lead it to
+another row, as they cleaned it, which nothing shows, and by these indexes the product finds, among other things, the rows that a person's
+erasure rewrites. The start takes up an erasure not yet ended, and over an index that lacks a row the erasure can end with that row as it
+was. 17.12's notes ask nothing else of a database that ran on 17.11 and whose indexes no one but the product has rebuilt: no dump and
+restore, no other index; their warning on incremental backups is not for the copy above, which is whole. Where a server of yours ran on an
+older one, read the notes of the releases between too.
+
+```sh
+psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
+SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
+  JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
+EOF
+```
+
+Then the start, as in [section 8](#8-starting-and-stopping):
+
+```sh
+cd "$GB/genesysbrain" && ./tools/up "$GB/up" --settings "$GB/settings.env"
+```
+
+It brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
+(`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
+tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
+documents stay in the old one's database.
+
+**Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
+place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
+commit it names, its packages and its runtimes brought to their locks by the lines above.
 
 ## 12. Removing it
 

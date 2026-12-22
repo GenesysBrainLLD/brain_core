@@ -450,9 +450,9 @@ service's role in its database at every start, so that a session a pooler resets
 
 **Unprepared, custom plans.** The statements run unprepared (`STATEMENT_POLICY`, `prepare: false`): Drizzle hands each to the driver's
 `unsafe`, which sends it unnamed, two round trips, with a custom plan made afresh at every run. Preparing is that module's switch: a
-statement sent outside a transaction is then prepared on its connection, one round trip at each run after its first, and, with the
-policy's `planCacheMode` set to `auto`, may run the server's generic plan; a transaction's statements stay unprepared. Prepared
-statements need a pooler that keeps a connection's named statements, as session mode does (`deploy/kubernetes/pooler.ini`).
+statement sent outside a transaction is then prepared on its connection, one round trip at each run after its first, and, with the policy's
+`planCacheMode` set to `auto`, may run the server's generic plan; a transaction's statements, given no name in Drizzle, stay unprepared.
+Prepared statements need a pooler that keeps a connection's named statements, as session mode does (`deploy/kubernetes/pooler.ini`).
 
 The custom plan matters for the partitions. Postgres 17 locks every partition of a generic plan as its executor starts, and the foreign
 keys into a Space's partitions carry the Space's key (`passage_lexicon_passage_fk`, `record_vectors_record_fk`, with `space_key`), so a

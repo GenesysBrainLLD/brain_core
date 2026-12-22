@@ -1526,7 +1526,7 @@ async function endPagesLeft(tx: Transaction, stage: { readonly jobId: string; re
             eq(ingestJobs.state, 'held'), lte(ingestJobs.documentVersion, stage.version), sql`NOT ${readBy}`))
         .orderBy(asc(ingestJobs.jobId)).for('update'));
     // The page's own version's first stage, where it ended without its commit: its state and its outcome, which the page ends with. Its
-    // version by the pages' CTE's name, written out: a column in the statement's SET is written unqualified (drizzle-orm 0.44.6), and
+    // version by the pages' CTE's name, written out: a column in the statement's SET is written unqualified (drizzle-orm 0.45.4), and
     // there the subquery's own table would take it, every first stage of the document then its own.
     const ownState = sql`(SELECT o.state FROM core.ingest_jobs AS o WHERE o.project_id = ${stage.projectId} AND o.document_id = ${stage.documentId}
         AND o.kind = 'stage' AND o.stage = 1 AND o.document_version = left_pages.page_version AND o.state IN ('refused', 'failed', 'abandoned') LIMIT 1)`;
@@ -1653,7 +1653,7 @@ async function inTransactionTried<T>(db: Database, work: (tx: Transaction) => Pr
 
 /**
  * Drizzle's rollback, thrown by `tx.rollback()` to end the transaction: no failure of the stage's. Told by its class, its name being its
- * parent's, DrizzleError (drizzle-orm 0.44.6, errors.js), so that a stage whose mark moved under it reads again rather than failing its
+ * parent's, DrizzleError (drizzle-orm 0.45.4, errors.js), so that a stage whose mark moved under it reads again rather than failing its
  * attempt (documentStageMarks.test.ts, between the stage's read and its transition).
  */
 function isRollback(error: unknown): boolean {

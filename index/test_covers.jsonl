@@ -4096,6 +4096,7 @@
 {"test_file":"tools/deploy/audits.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
 {"test_file":"tools/deploy/copies.test.ts","module":"tools/copies/settings.ts","kind":"lesson"}
 {"test_file":"tools/deploy/copies.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
+{"test_file":"tools/deploy/front.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
 {"test_file":"tools/deploy/left.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"tools/deploy/left.test.ts","module":"tools/deploy/left.ts","kind":"lesson"}
 {"test_file":"tools/deploy/left.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}

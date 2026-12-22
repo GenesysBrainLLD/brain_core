@@ -640,8 +640,22 @@ function what(catalog: string, r: Row): string {
         pg_partitioned_table: 'partitioning' }[catalog] ?? catalog;
 }
 
-/** pg_constraint's SET NULL and SET DEFAULT columns as the set the action clears: with no list, the whole key. */
+/**
+ * What the server writes by itself among a column's options, since Postgres 17.12: the column's version, another for each relation it makes
+ * (src/include/catalog/pg_attribute.h, ATTRIBUTE_VERSION_ATTOPTION). No statement sets it: ALTER COLUMN's SET and RESET pass it over.
+ */
+const COLUMN_VERSION = 'pg_attver=';
+
+/**
+ * A row as it is compared: a column's options without the server's own, null where it stood alone; pg_constraint's SET NULL and SET DEFAULT
+ * columns as the set the action clears, with no list the whole key.
+ */
 function normalized(catalog: string, r: Row): Row {
+    if (catalog === 'pg_attribute') {
+        const options = (r.attoptions ?? []) as readonly string[];
+        const set = options.filter((option) => !option.startsWith(COLUMN_VERSION));
+        return set.length === options.length ? r : { ...r, attoptions: set.length === 0 ? null : set };
+    }
     if (catalog !== 'pg_constraint') return r;
     const clears = ['n', 'd'].includes(String(r.confdeltype));
     const set = clears ? [...((r.confdelsetcols ?? r.conkey ?? []) as number[])].sort((a, b) => a - b) : r.confdelsetcols;
