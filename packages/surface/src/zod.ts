@@ -5,9 +5,8 @@
 // names it by, and `notes`, what a schema says beside its constraints; never `.describe()` or `.meta()`, zod's global registry, which
 // reaches no description. A NOTE BELONGS TO ONE INSTANCE: a place with a note of its own holds a clone of the component (`annotatedRef`),
 // and a registry's `get` answers a clone with its parent's entry merged in, so whether a schema holds its own is `has`. AN EXCLUSIVE
-// UNION: zod's union is JSON Schema's anyOf, the first branch that matches; one declared `exclusive` is written oneOf, and services/core's
-// suites and the gate hold its branches apart. A union whose branches no value matches twice is not oneOf by that alone: HandleResult is
-// such a one, and is declared plain (schemas/common.ts).
+// UNION: zod's union is JSON Schema's anyOf, the first branch that matches; one declared `exclusive` is written oneOf. A union whose branches
+// no value matches twice is not oneOf by that alone: HandleResult is such a one, and is declared plain (schemas/common.ts).
 
 import * as z from './units.ts';
 
