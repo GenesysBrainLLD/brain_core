@@ -133,7 +133,7 @@ WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/9' ORDER BY 1, 2, 3, 4;
 | A length counted another way | Patch | It goes towards the wider of the two counts: what was taken still is |
 | A fix of the masking, or of how the records are read | Patch | The three things of [What is already stored](#what-is-already-stored) |
 | A fix of a rule of the identities; another runtime of the judge or of the names' model | Patch where it fixes, else minor | The measures before and after, and the time the judging takes |
-| A column or a table gone, or any other change of the schema | With one that moves the schema anyway | Its step, and `Way back: a copy alone` |
+| A column or a table gone, or any other change of the schema that can wait | With one that moves the schema anyway | Its step, and `Way back: a copy alone` |
 | Node, Postgres or a package at a patched version | Patch | A line under Security where it closes a vulnerability; the guides' steps, where it has any |
 | A major of Node, or of the images' Debian | Minor | A line under Changed |
 | A name never promised, gone from the documents | Any | A line under Removed |

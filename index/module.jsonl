@@ -1220,7 +1220,7 @@
 {"path":"tools/compare/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":false}
 {"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":277,"is_test":true}
 {"path":"tools/compare/documents.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":499,"is_test":false}
-{"path":"tools/compare/gate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":152,"is_test":false}
+{"path":"tools/compare/gate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":153,"is_test":false}
 {"path":"tools/compare/random.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":148,"is_test":true}
 {"path":"tools/compare/readers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":175,"is_test":true}
 {"path":"tools/compare/readers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":167,"is_test":false}

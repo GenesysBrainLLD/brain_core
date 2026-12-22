@@ -19,7 +19,8 @@ import { membersOf, nodeOf, refuses, requiredOf } from './schemas.ts';
 
 /**
  * Whether the policy refuses a difference on the way from one release to another. A major may break. A minor may let an answer grow, and
- * may change an operation the last release served as preview, which promised less; 1.0.0 called so all it served, and promised it all.
+ * may change an operation the last release served as preview, which promised less; 1.0.0 called so most of what it served, and promised
+ * it all.
  */
 export function refused(finding: Finding, last: Version, next: Version, preview: ReadonlySet<string>): boolean {
     const verdict = verdictOf(finding);

@@ -48,8 +48,8 @@ only of what they would notice. Its line goes under Unreleased, in the section f
 Security. It says what is different for them, and names what changed in a code span: the operation, the member, the command.
 
 A change of the public documents that a program may meet, and that no line tells, is refused by gate 17, `./tools/check-compare`, which
-says the names to tell it by.
-So is one that would break a program written on the last release: [what each verdict asks](docs/architecture/releases.md#the-gate).
+says the names to tell it by. So is one that would break a program written on the last release: [what each verdict
+asks](docs/architecture/releases.md#the-gate).
 
 ## What the CI asks
 
