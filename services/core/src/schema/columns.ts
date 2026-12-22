@@ -110,7 +110,7 @@ export const TRIMMED = '\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u20
 export const notBlank = (column: string): SQL => sql.raw(`${column} ~ '[^${TRIMMED}]'`);
 
 /**
- * `z.string().min(n)`, counted as zod counts, in UTF-16 units, where char_length counts code points: a value's units are its code points and,
+ * The surface's `z.string().min(n)`, counted as it counts, in UTF-16 units, where char_length counts code points: a value's units are its code points and,
  * once more, its characters outside the basic plane; between parentheses, so that a constraint ANDing it reads it as one term.
  * services/core/src/repositories/stringRules.test.ts holds every constraint written with it to its rule, on every code point.
  */

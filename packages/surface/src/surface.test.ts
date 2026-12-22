@@ -7,23 +7,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { z as z3 } from 'zod/v3';
 import { MAX_PAYLOAD_BYTES, SIGNATURE_BYTES, encodeBase64url, nesting } from '../../anchor/src/index.ts';
 import { ANSWER_MOST_DEPTH } from '../../seal/src/formats.ts';
 import { certify, mintTestAnchor, signRevocation } from '../../anchor/src/testing/testAnchor.ts';
-import { z } from 'zod/v4';
 import { EXIT_FAMILIES, SEALED_CLEAR, TLS_CLEAR, exitsOf, familyExits, JOB_FIELDS_MAX_CHARACTERS, nameRelease, type ExitFamily } from '../../masker-wire/src/index.ts';
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../masker-wire/src/tools.ts';
 import { ACTIONS, FamilyExit, Presentation } from './schemas/common.ts';
 import { isObject, resolverOf, validate, type Resolver } from './jsonSchema.ts';
-import { annotate, component } from './zod.ts';
+import { annotate, component, z } from './zod.ts';
 import {
     BOUNDARY_CODES, NOT_ON_THE_WIRE, PARAMETERS, PROBLEMS, SessionExchangeBound, SURFACE, canonical, describe, emit, EMISSIONS, jsonPointer, problemOf, projectDocument,
     schemaIssueList, type DeclarationDocument, type Json,
 } from './index.ts';
 import { Job, JobAccepted } from './schemas/jobs.ts';
-import { ReadableSpace } from './schemas/projects.ts';
+import { ProjectCreate, ReadableSpace } from './schemas/projects.ts';
 import { SearchRow, TurnMemory } from './schemas/content.ts';
 import { Certificates, GBKEY_COMPACT } from './schemas/oauth.ts';
 import { DeclarationRefused } from './describe.ts';
@@ -488,4 +487,37 @@ test('@lesson a tuple is written as its places, minItems and maxItems their coun
     for (const [what, schema] of [['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])]] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
     }
+});
+
+/** Every schema `value` holds, itself, its parts and theirs, each once. */
+function schemasIn(value: unknown, seen: Set<unknown> = new Set()): z.ZodType[] {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return [];
+    seen.add(value);
+    const parts = Object.values(value instanceof z.ZodType ? value._zod.def : value).flatMap((part) => schemasIn(part, seen));
+    return value instanceof z.ZodType ? [value, ...parts] : parts;
+}
+
+// @lesson -- red with a text's bound counted as zod's v4 form counts it, in code points (units.ts): a project's name of two emoji, four units
+// where three are the least, refused, and one of 199 letters and an emoji, a unit past the most, taken.
+test('@lesson every bound of a length in the surface counts a text\'s UTF-16 units: of the declaration and of each schema its modules export, a text of emoji as long as the bound taken by it, one unit past it refused by it, given in a list\'s place too', async () => {
+    const folder = new URL('./schemas/', import.meta.url);
+    const modules = await Promise.all(readdirSync(folder).filter((file) => file.endsWith('.ts')).map((file) => import(new URL(file, folder).href) as Promise<object>));
+    const units = (n: number) => '\u{1F600}'.repeat(n >> 1) + 'a'.repeat(n % 2);
+    let bounds = 0;
+    for (const bounded of schemasIn([SURFACE, ...modules.map((module) => ({ ...module }))])) {
+        const def = bounded._zod.def as { readonly type: string; readonly checks?: ReadonlyArray<{ readonly _zod: { readonly def: { minimum?: number; maximum?: number; length?: number } } }> };
+        if (def.type !== 'string' && def.type !== 'array') continue;
+        for (const { _zod: { def: { minimum, maximum, length } } } of def.checks ?? []) {
+            const told = (n: number) => (bounded.safeParse(units(n)).error?.issues ?? []).filter((issue) => (issue.code === 'too_small' && issue.minimum === (minimum ?? length))
+                || (issue.code === 'too_big' && issue.maximum === (maximum ?? length))).map((issue) => issue.code);
+            const least = minimum ?? length;
+            const most = maximum ?? length;
+            if (least !== undefined) assert.deepEqual([told(least), least > 0 ? told(least - 1) : ['too_small']], [[], ['too_small']], `at least ${least}`);
+            if (most !== undefined) assert.deepEqual([told(most), told(most + 1)], [[], ['too_big']], `at most ${most}`);
+            bounds += (least === undefined ? 0 : 1) + (most === undefined ? 0 : 1);
+        }
+    }
+    assert.ok(bounds > 50, `the control: the bounds are found, ${bounds}`);
+    const named = (name: string) => ProjectCreate.safeParse({ name }).success;
+    assert.deepEqual([units(4), 'a'.repeat(199) + units(2), 'a'.repeat(198) + units(2), units(2)].map(named), [true, false, true, false], 'a project\'s name');
 });

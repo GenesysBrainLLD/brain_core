@@ -1,15 +1,14 @@
-// How the declaration's schemas are written: zod/v4, which zod 3.25.76 ships beside its v3 API and which alone has toJSONSchema,
-// so that one schema is both what a route validates with and what the descriptions say; the repository's other modules import
-// 'zod', the v3 API, and the surface nothing of zod but 'zod/v4'. TWO REGISTRIES, BOTH THE SURFACE'S: `components`, a component
-// with its id, written as a `$ref` wherever it is embedded, and `notes`, what a schema says beside its constraints, which
-// toJSONSchema merges into it. The surface never calls `.describe()` or `.meta()`: they write to zod's global registry, which
-// reaches no description. A NOTE BELONGS TO ONE INSTANCE: one on a component would be on every place that embeds it, so a place
-// with a note of its own holds a clone (`annotatedRef`); a registry's `get` answers a clone with its parent's entry merged in, so
-// whether a schema holds an entry of its own is `has`. AN EXCLUSIVE UNION: zod's union is JSON Schema's anyOf, which is what it
-// validates, the first branch that matches; one whose branches no value matches twice is written oneOf (`exclusive`), which says
-// so to a reader and to a generator, and services/core's suites and the gate hold each such union's branches apart.
+// How the declaration's schemas are written: zod's v4 form, which alone has toJSONSchema, so that one schema is both what a route
+// validates with and what the descriptions say. WHICH FORM A MODULE TAKES: the surface's, v4 through units.ts, whose texts count UTF-16
+// units; the ingest's contract and the permissions' rule, 'zod/v3'; none the bare 'zod', which is v4 counting code points
+// (.dependency-cruiser.cjs, zod-v4-only-behind-the-surface). TWO REGISTRIES, BOTH THE SURFACE'S: `components`, each with the id a `$ref`
+// names it by, and `notes`, what a schema says beside its constraints; never `.describe()` or `.meta()`, zod's global registry, which
+// reaches no description. A NOTE BELONGS TO ONE INSTANCE: a place with a note of its own holds a clone of the component (`annotatedRef`),
+// and a registry's `get` answers a clone with its parent's entry merged in, so whether a schema holds its own is `has`. AN EXCLUSIVE
+// UNION: zod's union is JSON Schema's anyOf, the first branch that matches; one whose branches no value matches twice is written oneOf
+// (`exclusive`), and services/core's suites and the gate hold each such union's branches apart.
 
-import { z } from 'zod/v4';
+import * as z from './units.ts';
 
 export { z };
 
