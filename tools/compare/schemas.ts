@@ -729,7 +729,9 @@ function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: strin
     }
     const more = is.filter((value) => !was.some((known) => jeq(known, value)));
     const less = was.filter((value) => !is.some((known) => jeq(known, value)));
-    if ('const' in x.node && 'const' in y.node && more.length > 0) {
+    // One constant in place of another: a value more and one less, where what stands beside them takes it all the same.
+    const open = (r.side === 'request' ? beyond?.takes(was[0] as Json) : beyond?.took(is[0] as Json)) === 'taken';
+    if ('const' in x.node && 'const' in y.node && more.length > 0 && !open) {
         // A constant with a space in it is a sentence for a person: its words change, and nothing tells the answer apart by them.
         const sentence = typeof was[0] === 'string' && typeof is[0] === 'string' && was[0].includes(' ') && is[0].includes(' ');
         say(r.side === 'request' ? 'request.value.less' : sentence ? 'answer.sentence' : 'answer.constant', changed(was[0], is[0]), [String(was[0]), String(is[0])], shown(is[0] as Json));
