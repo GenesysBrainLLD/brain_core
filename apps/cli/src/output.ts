@@ -399,7 +399,9 @@ export function projectionOf(output: CliOutput, response: Readonly<Record<string
     const resolve = resolverOf(stdout);
     const { value, left } = known(Object.fromEntries(Object.entries(response).filter(([name, member]) => !omitted.has(name) && !(member instanceof Secret))), [stdout], resolve);
     const printed = { ...(value as Readonly<Record<string, unknown>>), stored };
-    const errors = validate(printed as unknown as Json, opened(stdout, { resolve }), resolve);
+    // Its own components resolved in the opened schema, not in the closed one it was made of.
+    const read = opened(stdout, { resolve });
+    const errors = validate(printed as unknown as Json, read, resolverOf(read));
     if (errors.length > 0) {
         throw refusedHere('projection_invalid', 'none', 'The projection does not hold the stdout the view declares', errors.slice(0, 3).join('; '));
     }
