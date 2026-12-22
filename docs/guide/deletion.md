@@ -42,8 +42,9 @@ of the catalog the deletion holds, withdraws or leaves without its texts, or who
 ## A Space and a project
 
 An administrator deletes a Space; its owner alone deletes a project. Either is gone for every reader and writer at the commit of its
-deletion, and no operation of the product brings either back: only a restore of the whole installation from its copies, to a point
-before the deletion, does, unless its operator asks the deletion again (What a deletion cannot take back, below).
+deletion, and no operation of the product brings either back: only a restore of the whole installation does, from its copies or from the one
+made before an upgrade, to a point before the deletion, unless its operator asks the deletion again (What a deletion cannot take back,
+below).
 The deletion of a Space revokes, in the same transaction, every key whose write cone names it.
 Their rows are deleted afterwards by the worker, two minutes after the mark, in steps: a step that fails is put off and tried again, and
 the rest waits for it.

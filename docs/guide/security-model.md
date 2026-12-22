@@ -70,7 +70,8 @@ on it or on a version of its type it took among them, each with every later answ
 A deletion fences its source, so that a write admitted before it cannot bring it back.
 An installation's copies, optional, hold what a deletion or an erasure took for their days and as far past them as [the installation's
 guide](../../deploy/README.md) says (section 9), and a restore of the whole installation from them to a point before it brings it back
-unless its operator asks it again (section 10; [Deletion](deletion.md)).
+unless its operator asks it again (section 10; [Deletion](deletion.md)). So does the copy made before an upgrade, which is not sealed: it
+holds what was there until its operator removes it (section 6).
 The text of a passage, a record or a message, and a document's brief, holds every identity tag it names in that row's own list of tags,
 which the database's own constraints check, so that an erasure finds by a person's tags every such row that names them by a tag. A
 table's lines, which keep no list, are found by their passage's, and a typed write's records still in flight on their document's row by
