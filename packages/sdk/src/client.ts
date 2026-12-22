@@ -1047,8 +1047,8 @@ export class GenesysBrain {
 
     /**
      * A page's answer as the document flow reads it: its body parsed; an envelope refused for the clock correcting it once, by its Date.
-     * A refusal's body reaches the flow only as a problem that holds its declaration, since the flow reads its retryable and its action:
-     * one that does not is no body, the page refused, and the stop read as problemOf reads it -- response_invalid.
+     * A refusal's body reaches the flow only as a problem the client reads (problemFault), since the flow reads its retryable and its
+     * action: one it does not is no body, the page refused, and the stop read as problemOf reads it -- response_invalid.
      */
     #documentAnswer(answer: Answer, clock: { corrected: boolean }): DocumentAnswer {
         let body: unknown = null;

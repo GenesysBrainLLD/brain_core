@@ -274,8 +274,8 @@ SDK of 1.0.1 or later takes them all, and hands the program the answer as it cam
   `action` meets, one day, a value it has no branch for: it says so and goes on, or stops there, by its own choice. TypeScript's types list
   the values of the SDK's own release, so a `switch` closed by `never` compiles, and still meets another value as it runs.
 - **A client generated from the served document** (`GET /v1/openapi.json`) reads what the document says: exactly what its release answers,
-  the objects closed (`additionalProperties: false`), the lists of values as `enum`. Where its generator makes readers that refuse the rest,
-  tell the generator to ignore what they do not know -- members, values, forms --, or the first addition stops the program.
+  many of its objects closed (`additionalProperties: false`), its lists of values an `enum`. Where its generator makes readers that refuse
+  the rest, tell the generator to ignore what they do not know -- members, values, forms --, or the first addition stops the program.
 - **An SDK of 1.0.0 stops at the first addition**: it refuses the whole answer, `response_invalid`, a write's among them, once the write is
   done. No 1.0.x release sends one. Before an installation goes to a release that does, 1.1.0 or later, bring each program's SDK, each
   person's CLI and each host's MCP server to 1.0.1 or later; the core's lines say which keys still call from an older one.

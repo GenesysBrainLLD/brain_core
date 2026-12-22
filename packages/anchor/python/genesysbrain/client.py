@@ -1654,8 +1654,8 @@ class GenesysBrain:
 
     def _document_answer(self, answer, clock):
         """A page's answer as the document flow reads it: its body parsed, or None; an envelope refused for the clock correcting it once,
-        by its Date. A refusal's body reaches the flow only as a problem that holds its declaration, since the flow reads its retryable
-        and its action: one that does not is no body, the page refused, the stop read as _problem_of reads it."""
+        by its Date. A refusal's body reaches the flow only as a problem the client reads (_problem_fault), since the flow reads its
+        retryable and its action: one it does not is no body, the page refused, the stop read as _problem_of reads it."""
         try:
             body = None if answer.text == "" else _answer_json(answer.text)
         except ValueError:
@@ -1678,10 +1678,10 @@ class GenesysBrain:
         return True
 
     def _accepted(self, operation, answer, opening):
-        """A success read: its status one the operation declares, its body the declared schema's, its secrets held in a Secret. An
-        encrypted answer opened first with `opening`, the call's reply key and the proof its request was sent with, its plaintext held to
-        the plaintext's schema; the masker's rendering beside it (gbreply/1) under a reply-signing key the anchor vouches for, each value
-        beside its tag from the frame alone."""
+        """A success read: its status one the operation declares, its body held to what the declared schema asks, its secrets held in a
+        Secret. An encrypted answer opened first with `opening`, the call's reply key and the proof its request was sent with, its
+        plaintext held to what the plaintext's schema asks; the masker's rendering beside it (gbreply/1) under a reply-signing key the
+        anchor vouches for, each value beside its tag from the frame alone."""
         # Each refusal of the answer carries its request's id, which its code's step has its caller report it with.
         said = {"request_id": _request_id_of(answer.headers)}
         response = next((r for r in operation["responses"] if r["status"] == str(answer.status)), None)
