@@ -144,6 +144,8 @@ leaves in the database's pages until they are written over pass into the copies 
 A restore of the installation from its copies, to a point within their days, gives back its data as it stood at that point: one to a
 point before a deletion or an erasure brings back what it took, unless its operator asks it again, from a record of the operator's own,
 before the restored installation opens to its users (the installation's guide, section 10). No restore takes back one deletion alone.
+The copy its operator makes before an upgrade holds what is deleted after it too, until the operator removes it, and going back to it
+brings that back in the same way (section 6; on a Mac, [Upgrading](install-mac.md#11-upgrading)).
 The words and numbers a model copied into an answer from a row later taken out of its reader's reach are not followed: the answers the
 product kept are retired by what they rested on, with the later answers of their threads, not by their words.
 A document sent again after its deletion, or a text written after an erasure that names the person, is a new write, masked anew.
