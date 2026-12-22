@@ -695,9 +695,8 @@ SELECT format('REINDEX INDEX CONCURRENTLY %s', i.indexrelid::regclass) FROM pg_i
 EOF
 ```
 
-A rebuild cut short can leave an invalid index beside the one it was rebuilding, of its name with `_ccnew` after it, the index itself as it
-was: drop it (`DROP INDEX core.<its name>`) and run the rebuild again; or with `_ccold`, the index itself rebuilt: drop it the same way, and
-no more.
+A rebuild cut short leaves the indexes it had not come to as they were, and can leave an invalid one beside the index it was at, of its name
+with `_ccnew` or `_ccold` after it: drop that one (`DROP INDEX core.<its name>`), and run the rebuild again.
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
