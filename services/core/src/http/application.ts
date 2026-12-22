@@ -169,7 +169,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const edgeList = createEdgeIdentityListRoute({ database, now });
     // A question's vector, its text cut told on a line of the request it is for.
     const queryEmbedding = {
-        embed: (masked: string, project: { readonly id: string }, signal: AbortSignal, lines: RequestLines | undefined) => queryEmbedder.embedQuery(masked, project.id, { signal, ...queryEmbedderLines(lines) }),
+        embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) }),
         embeddingModel: queryEmbedder.embeddingModel,
     };
     // One cache of the readers' views for both search routes and the opened tools': a view's summary is the same whichever route asks it.

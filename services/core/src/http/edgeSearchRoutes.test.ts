@@ -23,6 +23,7 @@ import { KNOWN_IDENTITIES_BOUND } from '../repositories/sealedIngestFacts.ts';
 import { TEST_CLIENT_ID, insertEdgeChild, insertEdgeMcpToken, insertRefreshFamily } from '../repositories/testing/edgeCredentials.ts';
 import { spacePublicationOf } from '../../../../packages/kernel-authorization/src/index.ts';
 import { lexicalText, lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
+import { embeddingDouble } from '../embedding/testing/transport.ts';
 import { mintTicket } from './admissionTicket.ts';
 import { countStructure, twice } from './bodyStructure.ts';
 import { CARRIED_ROOTS_MOST, EDGE_SEARCH_LARGEST_STRUCTURE, anchorsOf, createEdgeSearchRoutes } from './edgeSearchRoutes.ts';
@@ -33,12 +34,15 @@ const WAITS = { timeout: 30_000 };
 const masker = SERVICE_IDENTITY.masker;
 
 let h: Harness;
+/** The vectors' double the searches embed their questions with, each request it was asked in order. */
+const vectors = embeddingDouble();
 /** Every completion the masker was asked, in order; each answered by a lesson's `completing`, and with none of it the masker is unavailable. */
 const completions: CompletionRequest[] = [];
 let completing: ((request: CompletionRequest) => CompletionAnswer | Error) | null = null;
 
 before(async () => {
     h = await startHarness({
+        embeddings: vectors,
         relay: { holding: 'cancel' },
         masker: maskerWith({
             completion: async (request) => {
@@ -257,6 +261,19 @@ test('@lesson the edge\'s search refuses before its body a peer that is not the 
     h.clock.advance(300_000);
     const expired = await search(ticket);
     assert.deepEqual([expired.status, expired.outcome, expired.statements], [401, { reason: 'ticket_expired' }, []]);
+});
+
+// @lesson -- red with the composition's embedder handed no project (application.ts, queryEmbedding): a gateway in front of the vectors' model
+// read no project on a question's call, and could tell neither whose configuration nor whose budget it was.
+test('@lesson a search question\'s vector is asked for its project: its id and its incarnation, the pair a document\'s vectors carry', WAITS, async () => {
+    const { bearer } = await child('member');
+    const admitted = await admitSearch(bearer, ['default']);
+    assert.equal(admitted.status, 200, JSON.stringify(admitted.body));
+    const before = vectors.requests.length;
+    const asked = await search(String((admitted.body as { ticket: string }).ticket));
+    assert.equal(asked.status, 200, JSON.stringify(asked.body));
+    const [{ incarnation }] = await h.scratch.sql<Array<{ incarnation: string }>>`SELECT incarnation_id AS incarnation FROM core.projects WHERE project_id = 'prj'`;
+    assert.deepEqual(vectors.requests.slice(before).map((request) => request.project), [{ id: 'prj', incarnation }]);
 });
 
 // @lesson -- one embedder serves every request of its process: a question's text cut to what one input holds is said on a line of the
