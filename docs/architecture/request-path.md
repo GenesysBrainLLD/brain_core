@@ -89,8 +89,9 @@ reset under a client still sending, the answer lost.
 
 A JSON body's depth, values and keys are counted on its bytes before it is decoded (`services/core/src/http/bodyStructure.ts`).
 `JSON.parse` makes every value before anything can refuse it, and brackets nested millions deep exhaust the heap inside the parse. Each
-route bounds that structure at twice its largest valid body's; a body past it is 400 `body_too_complex`. A body that is not JSON is 415;
-a malformed one, `malformed_body`.
+route bounds that structure at twice its largest valid body's, the masked ingest's at twice a page's at its bounds (`LARGEST_INGEST_BODY`,
+`services/core/src/http/ingestBody.ts`); a body past it is 400 `body_too_complex`. A body that is not JSON is 415; a malformed one,
+`malformed_body`.
 
 ### Deadlines
 

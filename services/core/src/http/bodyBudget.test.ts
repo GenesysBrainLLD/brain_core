@@ -2,8 +2,8 @@
 // (services/core/src/http/testing/bodyServer.ts): a body nested five million deep, five million numbers, 650,000 keys no schema
 // names -- refused before the parse, whether the masked ingest's peer is the masker or none --, and a session's route's body nested
 // deep within its bound, refused before it is read when its bearer or its proof is missing, and at its structure when both are
-// there; the process alive after each. And their controls, a flat body of 10 MB and the largest valid ingest and exchange, which
-// still reach the route. What each answer cost the process is its peak memory, said in the test's diagnostics.
+// there; the process alive after each. And their controls, a flat body of 10 MB, a page's ingest at its bounds and the largest
+// valid exchange, which still reach the route. What each answer cost the process is its peak memory, said in the test's diagnostics.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -89,7 +89,7 @@ const ORIGIN = 'https://api.suite.example';
 const IAT = 1_800_000_000;
 
 
-test('the bodies that would exhaust a parse, under a heap of 256 MiB: refused before any parse, and the process alive after each; a flat body of 10 MB, the largest valid ingest and the largest valid exchange still reach their route', WAITS, async (t) => {
+test('the bodies that would exhaust a parse, under a heap of 256 MiB: refused before any parse, and the process alive after each; a flat body of 10 MB, a page\'s ingest at its bounds and the largest valid exchange still reach their route', WAITS, async (t) => {
     const c = await child(t);
     const largestBody = JSON.stringify(largestIngest());
     // Built as text: a value five million deep is past what JSON.stringify can recurse through.
@@ -133,7 +133,7 @@ test('the bodies that would exhaust a parse, under a heap of 256 MiB: refused be
         ]),
         // The controls: read, and on to the route's statement, or the identity port.
         ['a flat body of 10 MB', CHANNEL, withKey(), flat, 500, (a) => a.outcome?.failure === 'DatabaseReached'],
-        ['the largest valid ingest', CHANNEL, withKey(), largestBody, 500, (a) => a.outcome?.failure === 'DatabaseReached'],
+        ['a page\'s ingest at its bounds', CHANNEL, withKey(), largestBody, 500, (a) => a.outcome?.failure === 'DatabaseReached'],
         ['the largest valid exchange', '/v1/sessions', {}, JSON.stringify({
             providerToken, clientKey: key.publicJwk, nonceSalt: newNonceSalt(), proof: await exchangeProof(key, { origin: ORIGIN, iat: IAT, providerToken, closeCompromise: true }), closeCompromise: true,
         }), 401, (a) => a.verified === 1],

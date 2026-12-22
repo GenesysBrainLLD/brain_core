@@ -157,6 +157,7 @@
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/common.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/content.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/jobs.ts","kind":"lesson"}
+{"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/keys.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/oauth.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/schemas/projects.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/served.ts","kind":"lesson"}

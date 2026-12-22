@@ -11,10 +11,10 @@
 
 import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
-import type { z } from 'zod/v4';
 import type { Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import type { Namespace, NamespaceKind } from '../../../../packages/kernel-authorization/src/index.ts';
 import { AbandonedOutcome, FailedOutcome, RefusedOutcome, SucceededOutcome, type FinishedJob, type JobOutcome } from '../../../../packages/surface/src/index.ts';
+import type { z } from '../../../../packages/surface/src/zod.ts';
 import type { ApiKey, ApiKeyProof } from '../keys/apiKeys.ts';
 import { INGEST_JOB_ATTEMPTS, INGEST_JOB_PENDING_STATES, documents, enclaveWraps, entityIdentity, ingestJobs, projects, clusters, type IngestJobState } from '../schema/index.ts';
 import type { Session, SessionProof, SessionRefusal } from '../session/ports.ts';

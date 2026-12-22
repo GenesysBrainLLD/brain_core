@@ -234,17 +234,15 @@ that is not UTF-8, and holds the declaration and every document to the surface's
   operations that answer it.
 - **A secret is marked on its own string schema.** A `$ref` admits a `description` beside it and nothing else (`jsonSchema.ts`), and
   the walks of the secrets, gate 16's and the CLI probe's, read `x-gb-secret` on the node a `$ref` names, never beside it.
-- **No property is named `__proto__`.** zod's `toJSONSchema` builds `properties` by assignment, which drops that name: an optional one
-  reaches no emitted document while the route's zod schema takes it, so neither gate 16 nor the CLI's probe sees it, and a required one
-  leaves its name in `required` alone, which gate 16 refuses.
+- **No property is named `__proto__`.** zod's `toJSONSchema` writes that name among the `properties`, and its parse never reads it: a body
+  that leaves out a required one, or gives it a value of another type, passes the route's schema, and what it gave is dropped. Neither
+  gate 16 nor the CLI's probe sees it.
 - **A union that names one component twice doubles the gate's work.** The walks whose answer depends on the way to a node --
   `secretWalk`, `branches` and `singleValue` in `tools/surface/rules.ts`, and `alternativesOf` in `tools/surface/cliProbe.ts` -- read a
   component once on each way to it, ending only at a `$ref` already followed on that way, and memoise nothing. Unions that each name
   one component twice, nested n deep, cost 2^n visits: such a declaration runs the gate long and times it out, never passes.
-- **An exclusive union of an `annotatedRef` is emitted `anyOf`.** The emitter writes an exclusive union as `oneOf` through zod's
-  `override` (`normalise` in `packages/surface/src/describe.ts`), which zod does not call for the component an `annotatedRef` clone
-  points to. `HandleResult`, declared exclusive (`packages/surface/src/schemas/common.ts`), is emitted `anyOf` in every document that
-  holds it, and gate 16 does not compare a component's emitted exclusivity with its declaration.
+- **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound of the place's own, as `Component.max(9)`, is
+  written with that bound beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
 
 ## The generated files
 

@@ -13,6 +13,11 @@ import { APP_ID, CLOSING_GRANT_ID, KEY_ID, Operation, PublicJwk, TYPE_ID } from 
 const CLEAR = z.enum(['on_request', 'forbidden']);
 const instant = () => z.iso.datetime();
 
+/** An instant a caller gives, to the second or to the minute, 2026-12-22T09:00Z, which zod's own reading of an instant refuses. */
+const TO_THE_SECOND = z.regexes.datetime({});
+const TO_THE_MINUTE = z.regexes.datetime({ precision: -1 });
+const givenInstant = () => z.stringFormat('datetime', (text) => TO_THE_SECOND.test(text) || TO_THE_MINUTE.test(text));
+
 export const ApiKey = component('ApiKey', annotate(z.looseObject({
     keyId: z.string(),
     appId: z.string(),
@@ -56,7 +61,7 @@ export const ApiKeyCreate = component('ApiKeyCreate', annotate(z.strictObject({
     }).optional(),
     clientKey: PublicJwk,
     clientKeyProof: annotate(z.string(), { description: "The bound client key's ES256 JWS over the request's { htm, htu, iat, ath }." }),
-    expiresAt: instant().optional(),
+    expiresAt: givenInstant().optional(),
     replaces: annotate(z.string().regex(KEY_ID), {
         description: 'A live key of the same project and app, which only its holder rotates, once; the rotation inherits both its cones, its operations '
             + 'and both levels, and names them unchanged: another scope is 400 scope_changed, its message the next step.',

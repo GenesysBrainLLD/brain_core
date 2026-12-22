@@ -7,23 +7,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { z as z3 } from 'zod';
+import { readFileSync, readdirSync } from 'node:fs';
+import { z as z3 } from 'zod/v3';
 import { MAX_PAYLOAD_BYTES, SIGNATURE_BYTES, encodeBase64url, nesting } from '../../anchor/src/index.ts';
 import { ANSWER_MOST_DEPTH } from '../../seal/src/formats.ts';
 import { certify, mintTestAnchor, signRevocation } from '../../anchor/src/testing/testAnchor.ts';
-import { z } from 'zod/v4';
 import { EXIT_FAMILIES, SEALED_CLEAR, TLS_CLEAR, exitsOf, familyExits, JOB_FIELDS_MAX_CHARACTERS, nameRelease, type ExitFamily } from '../../masker-wire/src/index.ts';
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../masker-wire/src/tools.ts';
 import { ACTIONS, FamilyExit, Presentation } from './schemas/common.ts';
 import { isObject, resolverOf, validate, type Resolver } from './jsonSchema.ts';
-import { annotate, component } from './zod.ts';
+import { annotate, annotatedRef, component, exclusive, z } from './zod.ts';
 import {
     BOUNDARY_CODES, NOT_ON_THE_WIRE, PARAMETERS, PROBLEMS, SessionExchangeBound, SURFACE, canonical, describe, emit, EMISSIONS, jsonPointer, problemOf, projectDocument,
     schemaIssueList, type DeclarationDocument, type Json,
 } from './index.ts';
 import { Job, JobAccepted } from './schemas/jobs.ts';
-import { ReadableSpace } from './schemas/projects.ts';
+import { ApiKeyCreate } from './schemas/keys.ts';
+import { ProjectCreate, ProjectUpdate, ReadableSpace } from './schemas/projects.ts';
 import { SearchRow, TurnMemory } from './schemas/content.ts';
 import { Certificates, GBKEY_COMPACT } from './schemas/oauth.ts';
 import { DeclarationRefused } from './describe.ts';
@@ -476,16 +476,117 @@ test('@lesson the chat\'s turn and its history are no MCP tool: sendMessage, rea
     assert.deepEqual(view.tools.filter((tool) => tool.operations.some((o) => ids.has(o.operationId))).map((tool) => tool.name), []);
 });
 
-// @lesson -- red with a tuple written as zod writes it (describe.ts, normalise): its places alone, which bound no length, so that a record
-// of one place or of three passes the public schema; or with a tuple of a rest or of an optional place written, which zod's parse reads
-// to another length than its places.
+// @lesson -- red with a tuple written as zod writes it (describe.ts, normalise), `items: false` beside the maxItems that says it; with its
+// length left out, so that a record of one place or of three passes the public schema; or with a tuple written whose length, there or as its
+// parse reads it, is not its places: of a rest, of an optional place or one with a default, or with a bound of its own. Red with the `items`
+// of a list taken away where its note names places.
 test('@lesson a tuple is written as its places, minItems and maxItems their count: its places taken, a list one short or one past them refused; a tuple of a rest or of an optional place refused', () => {
     const declared = (schema: z.ZodType) => describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, TestPair: schema } } });
-    const pair = (declared(z.tuple([z.string(), z.number()])).components as { schemas: Record<string, Json> }).schemas.TestPair!;
+    const written = (schema: z.ZodType) => (declared(schema).components as { schemas: Record<string, Json> }).schemas.TestPair!;
+    const pair = written(z.tuple([z.string(), z.number()]));
     assert.deepEqual(pair, { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], minItems: 2, maxItems: 2 });
+    const places = { prefixItems: [{ type: 'string' }] };
+    assert.deepEqual(written(annotate(z.array(z.string()), places)), { type: 'array', items: { type: 'string' }, ...places });
     const resolve = resolverOf({});
     assert.deepEqual([['one', 2], ['one'], ['one', 2, 3], [2, 'one']].map((list) => validate(list, pair, resolve).length === 0), [true, false, false, false]);
-    for (const [what, schema] of [['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])]] as const) {
+    for (const [what, schema] of [
+        ['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])],
+        ['a default', z.tuple([z.string(), z.number().default(1)])], ['a default read as it is given', z.tuple([z.string(), z.number().prefault(1).nullable()])],
+        ['a place read as an optional one', z.tuple([z.string(), z.unknown().pipe(z.number().optional())])], ['a bound of its own', z.tuple([z.string(), z.string()]).check(z.maxLength(5))],
+        ['a rest its note hides', annotate(z.tuple([z.string()], z.number()), { maxItems: 1 })],
+    ] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
     }
+});
+
+// @lesson -- red with the emitter's normalisations made as zod calls its `override`, on a component embedded with a note before its parts, so
+// that a part is read in zod's own form (describe.ts, normalise); and with an exclusive union not said so by its definition (zod.ts,
+// exclusive). Red with a bound the place gives taken away beside the `$ref`: no document would hold it, and gate 16 would not refuse it.
+test('@lesson a component embedded with a note is its $ref and the note, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
+    const part = component('TestPart', z.strictObject({ name: z.literal('a') }));
+    const forms: ReadonlyArray<readonly [z.ZodType, Json]> = [
+        [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.number().int().nullable(), { type: ['integer', 'null'] }], [z.iso.datetime(), { type: 'string', format: 'date-time' }],
+        [z.string().nullable(), { type: ['string', 'null'] }], [z.tuple([z.number().int()]).nullable(), { type: ['array', 'null'], prefixItems: [{ type: 'integer' }], minItems: 1, maxItems: 1 }],
+        [z.tuple([z.string()]), { type: 'array', prefixItems: [{ type: 'string' }], minItems: 1, maxItems: 1 }],
+        [annotate(z.string().nullable(), { enum: ['a'] }), { type: ['string', 'null'], enum: ['a', null] }],
+        [z.record(z.iso.datetime(), z.number().int()), { type: 'object', propertyNames: { type: 'string', format: 'date-time' }, additionalProperties: { type: 'integer' } }],
+        [z.array(z.intersection(z.number(), z.number().int())), { type: 'array', items: { allOf: [{ type: 'number' }, { type: 'integer' }] } }],
+        [annotatedRef(part, { description: 'There.' }).nullable(), { anyOf: [{ $ref: '#/components/schemas/TestPart', description: 'There.' }, { type: 'null' }] }],
+        [z.strictObject({ none: z.never().optional() }), { type: 'object', properties: { none: false }, additionalProperties: false }],
+        [exclusive([part, z.string()]), { oneOf: [{ $ref: '#/components/schemas/TestPart' }, { type: 'string' }] }],
+    ];
+    const written = (id: string, form: z.ZodType, place: z.ZodType) => {
+        const schemas = { ...SURFACE.components.schemas, TestPart: part, [id]: form, TestHolder: z.strictObject({ place }) };
+        const document = describe({ ...SURFACE, components: { ...SURFACE.components, schemas } }).components as { schemas: Record<string, { properties: { place: { [word: string]: Json } } }> };
+        return [document.schemas[id], document.schemas.TestHolder!.properties.place] as const;
+    };
+    for (const [i, [form, json]] of forms.entries()) {
+        const id = `TestNoted${i}`;
+        component(id, form);
+        assert.deepEqual(written(id, form, annotatedRef(form, { description: 'Here.' })), [json, { $ref: `#/components/schemas/${id}`, description: 'Here.' }], JSON.stringify(json));
+    }
+    const name = component('TestName', z.string().max(9));
+    assert.deepEqual(written('TestName', name, name.max(2)), [{ type: 'string', maxLength: 9 }, { $ref: '#/components/schemas/TestName', maxLength: 2 }]);
+});
+
+/** Every schema `value` holds, itself, its parts and theirs, one it gives when it is asked (`z.lazy`) too, each once. */
+function schemasIn(value: unknown, seen: Set<unknown> = new Set()): z.ZodType[] {
+    if (value === null || typeof value !== 'object' || seen.has(value)) return [];
+    seen.add(value);
+    const held = value instanceof z.ZodLazy ? [value.unwrap()] : Object.values(value instanceof z.ZodType ? value._zod.def : value);
+    const parts = held.flatMap((part) => schemasIn(part, seen));
+    return value instanceof z.ZodType ? [value, ...parts] : parts;
+}
+
+// @lesson -- red with a text's bound counted as zod's v4 form counts it, in code points (units.ts): a project's name of two emoji, four units
+// where three are the least, refused, and one of 199 letters and an emoji, a unit past the most, taken. Red with an issue of another form than
+// zod's own for the same length; with what is checked after it left unread, or read where the bound aborts; with what is no text not left to
+// zod, which counts a list's entries; and with a length bounded on what is neither a text nor a list, as a nullable, where no document writes
+// the bound.
+test('@lesson every bound of a length in the surface counts a text\'s UTF-16 units: of the declaration and of each schema its modules export, a text of emoji as long as the bound taken by it, one unit past it refused by it, given in a list\'s place too', async () => {
+    const folder = new URL('./schemas/', import.meta.url);
+    const modules = await Promise.all(readdirSync(folder).filter((file) => file.endsWith('.ts')).map((file) => import(new URL(file, folder).href) as Promise<object>));
+    const units = (n: number) => '\u{1F600}'.repeat(n >> 1) + 'a'.repeat(n % 2);
+    const bounds = { string: 0, array: 0 };
+    for (const bounded of schemasIn([SURFACE, ...modules.map((module) => ({ ...module }))])) {
+        const { type, checks } = bounded._zod.def as { readonly type: string; readonly checks?: ReadonlyArray<{ readonly _zod: { readonly def: { minimum?: number; maximum?: number; length?: number } } }> };
+        for (const { _zod: { def: { minimum, maximum, length } } } of checks ?? []) {
+            if (minimum === undefined && maximum === undefined && length === undefined) continue;
+            assert.ok(type === 'string' || type === 'array', `a length bounded on a schema of the kind ${type}`);
+            const told = (n: number) => (bounded.safeParse(units(n)).error?.issues ?? []).filter((issue) => (issue.code === 'too_small' && issue.minimum === (minimum ?? length))
+                || (issue.code === 'too_big' && issue.maximum === (maximum ?? length))).map((issue) => issue.code);
+            const least = minimum ?? length;
+            const most = maximum ?? length;
+            if (least !== undefined) assert.deepEqual([told(least), least > 0 ? told(least - 1) : ['too_small']], [[], ['too_small']], `at least ${least}`);
+            if (most !== undefined) assert.deepEqual([told(most), told(most + 1)], [[], ['too_big']], `at most ${most}`);
+            bounds[type] += (least === undefined ? 0 : 1) + (most === undefined ? 0 : 1);
+        }
+    }
+    assert.ok(bounds.string > 50 && bounds.array > 50, `the control: the bounds are found, ${JSON.stringify(bounds)}`);
+    const given = z.string();
+    assert.ok(schemasIn(z.lazy(() => given)).includes(given), 'the control: a schema given by z.lazy is found');
+    const issues = (text: () => z.ZodString, value: unknown) => [text().min(3), text().max(3), text().length(3), text().max(0), text().max(3).regex(/b/), text().max(3, { abort: true }).refine(() => false)]
+        .map((bounded) => bounded.safeParse(value).error?.issues);
+    for (const value of ['aa', 'aaaa', ['a', 'a'], ['a', 'a', 'a', 'a']]) assert.deepEqual(issues(() => z.string(), value), issues(() => z.z.string(), value), `zod's own issues of ${JSON.stringify(value)}`);
+    const named = (name: string) => ProjectCreate.safeParse({ name }).success;
+    assert.deepEqual([units(4), 'a'.repeat(199) + units(2), 'a'.repeat(198) + units(2), units(2)].map(named), [true, false, true, false], 'a project\'s name');
+});
+
+// @lesson -- red with a key's end read as zod reads an instant (schemas/keys.ts, givenInstant), its seconds asked: an end a caller gave to the
+// minute refused.
+test('@lesson a key\'s end is an instant in UTC to the second or to the minute, written as a date-time; any other is refused with one issue', () => {
+    const { expiresAt } = ApiKeyCreate.shape;
+    const told = (end: unknown) => schemaIssueList(expiresAt.safeParse(end).error?.issues ?? [], end);
+    for (const end of ['2026-12-22T09:00Z', '2026-12-22T09:00:00Z', '2026-12-22T09:00:00.123Z', '2028-02-29T23:59Z']) assert.deepEqual([told(end), expiresAt.parse(end)], [[], end]);
+    for (const end of ['2026-12-22T09:00', '2026-12-22T09:00+01:00', '2026-12-22T09:00:00+01:00', '2026-12-22 09:00Z', '2026-12-22T09Z', '2026-12-22T24:00Z', '2027-02-29T09:00Z', '2026-12-22', ''])
+        assert.deepEqual(told(end), [{ path: '', code: 'invalid_format', message: 'Invalid ISO datetime' }], end);
+    assert.deepEqual(told(1), [{ path: '', code: 'invalid_type', message: 'Invalid input: expected string, received number' }]);
+    const { schemas } = describe(SURFACE).components as { schemas: Record<string, { properties: Record<string, Json> }> };
+    assert.deepEqual(schemas.ApiKeyCreate!.properties.expiresAt, { type: 'string', format: 'date-time' });
+});
+
+test('a change of the masking profile that names a category twice is refused with one issue, at its place: the body names a setting, and none is asked for', () => {
+    const told = (body: unknown) => schemaIssueList(ProjectUpdate.safeParse(body).error?.issues ?? [], body).map(({ path, message }) => [path, message]);
+    assert.deepEqual(told({ masking: { off: ['person', 'person'] } }), [['/masking/off', 'Each category once']]);
+    assert.deepEqual([told({ masking: { off: ['person', 'city'] } }), told({})], [[], [['', 'A setting to change: recordExtraction, masking, or both']]]);
 });

@@ -2,12 +2,13 @@
 // makes every value of a body before anything can refuse it, and a body within its route's bytes holds as many as its bytes allow:
 // brackets nested millions deep can exhaust the heap inside the parse, which no catch holds, and millions of numbers or keys take
 // hundreds of MiB, before any credential is read. So each route that reads a body bounds its structure (Handler.bodyStructure, server.ts),
-// twice its largest valid body's, and the boundary refuses a body past it before decoding it. WHAT IS COUNTED, outside the strings: the
-// depth, one deeper at each [ and {; the values, an upper bound of those a parse makes -- the root, one for each comma and each
-// container, an empty one counted once too many --; and the keys, one for each colon. A string is passed over whole, so that a bracket, a
-// comma or a colon inside one counts nothing. Every structural character is ASCII, and no byte of a character of more than one byte in
-// UTF-8 is, so the bytes are counted as they came, valid UTF-8 or not. A text the parse refuses may be counted wrong, one it takes never;
-// and the count of a prefix of a text is at most the whole's, so a parse that fails late has made no more than the count allows.
+// twice its largest valid body's -- the masked ingest's, twice a page's at its bounds (ingestBody.ts, LARGEST_INGEST_BODY) --, and the
+// boundary refuses a body past it before decoding it. WHAT IS COUNTED, outside the strings: the depth, one deeper at each [ and {; the
+// values, an upper bound of those a parse makes -- the root, one for each comma and each container, an empty one counted once too many --;
+// and the keys, one for each colon. A string is passed over whole, so that a bracket, a comma or a colon inside one counts nothing. Every
+// structural character is ASCII, and no byte of a character of more than one byte in UTF-8 is, so the bytes are counted as they came, valid
+// UTF-8 or not. A text the parse refuses may be counted wrong, one it takes never; and the count of a prefix of a text is at most the
+// whole's, so a parse that fails late has made no more than the count allows.
 
 /** The most of each a body may hold. */
 export type StructureBudget = { readonly depth: number; readonly values: number; readonly keys: number };
@@ -92,7 +93,7 @@ export function structureOver(bytes: Uint8Array, budget: StructureBudget): Struc
     return countStructure(bytes, budget).over;
 }
 
-/** Twice a body's structure: the budget of a route, from its largest valid body. */
+/** Twice a body's structure: a route's budget. */
 export function twice(largest: StructureCount): StructureBudget {
     return Object.freeze({ depth: 2 * largest.depth, values: 2 * largest.values, keys: 2 * largest.keys });
 }

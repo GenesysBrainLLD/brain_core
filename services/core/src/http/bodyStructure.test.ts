@@ -1,8 +1,8 @@
 // The count of a JSON text's structure on its bytes (services/core/src/http/bodyStructure.ts), against what JSON.parse makes
 // of the same text: its depth and its keys exactly, its values exactly but for one more for each empty container; what a
 // string holds -- brackets, commas, colons, escaped quotes and backslashes, characters of several bytes -- counting nothing.
-// And each route's budget, twice its largest valid body's, the body built at the contract's bounds and taken by the
-// route's own reading. Pure: no server, no database.
+// And the budgets of the masked ingest, the exchange and the rotation, each twice the structure of a body counted here, the
+// ingest's a page's at its bounds and taken by the route's own reading. Pure: no server, no database.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -97,7 +97,7 @@ test('the count stops at the first bound a text passes, and a prefix never count
     }
 });
 
-test('an ingest\'s budget is twice its largest valid body\'s: every field given, each list at its bound, what was sealed at its own, taken by the route\'s reading and within the budget', () => {
+test('an ingest\'s budget is twice a page\'s at its bounds: each list of its source at its own, what was sealed at its own, taken by the route\'s reading and within the budget', () => {
     const largest = largestIngest();
     const read = readIngestBody(largest);
     assert.ok(read.ok, JSON.stringify(read.ok ? null : read.answer.body));

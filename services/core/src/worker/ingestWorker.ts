@@ -9,10 +9,10 @@
 // What an attempt comes to -- refused, failed for good, deferred uncounted to its horizon, tried again after its pause --, a closing
 // worker's hand-back and the lines it writes are ingestWorker.test.ts's lessons, case by case; the bounds are the constants below.
 
-import type { z } from 'zod/v4';
 import type { DatabaseHandle, Listening } from '../../../../packages/db/src/index.ts';
 import type { WireWrap } from '../../../../packages/masker-wire/src/index.ts';
 import { FailedOutcome, type ABANDON_REASONS } from '../../../../packages/surface/src/index.ts';
+import type { z } from '../../../../packages/surface/src/zod.ts';
 import { ModelCallDeferred, ModelCallFailure, type ProjectRef, JsonCompletion, type JsonLineup, type JsonRequests, type ChatTransport } from '../../../../packages/model-client/src/index.ts';
 import { FactEmbedder } from '../embedding/factEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';

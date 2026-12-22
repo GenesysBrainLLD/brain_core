@@ -93,7 +93,7 @@ const ASTRAL = '[\\U00010000-\\U0010FFFF]';
 
 /**
  * The kernel's rule for an id of a publication (packages/kernel-authorization/src/memoryRead.ts, publicationId): 1 to 1500
- * UTF-16 code units, which is how zod counts a string's length, and no '/'. Evaluated on the
+ * UTF-16 code units, which is how zod's v3 form counts a string's length, and no '/'. Evaluated on the
  * row's own column, which the publication must name; a column, never a template that holds one.
  */
 function publicationId(column: FactColumn) {

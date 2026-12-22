@@ -188,7 +188,9 @@ const branch = () => annotate(z.enum(['yes', 'no']).nullable(), {
     description: "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
 });
 
-export const HandleResult = component('HandleResult', annotate(exclusive([
+// A plain union, though its kind holds its branches apart: the published documents write it anyOf, and an exclusive one would be oneOf there,
+// another public form.
+export const HandleResult = component('HandleResult', annotate(z.union([
     z.strictObject({ kind: z.literal('number'), unread: count, all: count, value: z.number(), unit, branch: branch() }),
     z.strictObject({ kind: z.literal('boolean'), unread: count, all: count, answer: z.enum(['yes', 'no']), branch: branch() }),
     z.strictObject({

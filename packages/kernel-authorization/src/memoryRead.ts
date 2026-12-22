@@ -8,7 +8,7 @@
 // an app, whose id a key's first statement composes from the app's and her row, so that no two apps' end users share one. The facts
 // are read off the row by the repository that holds it; nothing here takes a token or a request.
 
-import { z } from 'zod';
+import { z } from 'zod/v3';
 
 /** The kinds of a namespace, a closed set: a subject's own, an app's, and an end user's of an app. */
 export const NAMESPACE_KINDS = ['subject', 'app', 'app_end_user'] as const;
@@ -155,7 +155,7 @@ export type MemoryReadDecision =
     | { readonly readable: false; readonly reason: MemoryReadRefusal };
 
 // A stored publication as the rule parses it: strict, so an extra key refuses it, and an id is 1 to 1500 UTF-16 code units, which is
-// how zod counts a string's length, without a '/'.
+// how zod's v3 form counts a string's length, without a '/'.
 const publicationId = z.string().min(1).max(1500).refine((value) => !value.includes('/'));
 const spacePublication = z.object({
     version: z.literal(1),

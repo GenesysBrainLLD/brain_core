@@ -817,11 +817,13 @@
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/common.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/content.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/jobs.ts","kind":"import"}
+{"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/keys.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/oauth.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/schemas/projects.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/served.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/zod.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"tools/surface/variants/helpers.ts","kind":"import"}
+{"from_module":"packages/surface/src/zod.ts","to_module":"packages/surface/src/units.ts","kind":"import"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"services/core/src/answer/agent.ts","kind":"import"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
@@ -3658,6 +3660,7 @@
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"packages/surface/src/zod.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"services/core/src/keys/apiKeys.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"services/core/src/repositories/apiKeys.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/ingestJobs.ts","to_module":"services/core/src/repositories/authenticationSessions.ts","kind":"import"}
@@ -5023,6 +5026,7 @@
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"packages/surface/src/zod.ts","kind":"import-type"}
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"services/core/src/embedding/factEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"services/core/src/embedding/transport.ts","kind":"import-type"}
 {"from_module":"services/core/src/worker/ingestWorker.ts","to_module":"services/core/src/http/server.ts","kind":"import"}

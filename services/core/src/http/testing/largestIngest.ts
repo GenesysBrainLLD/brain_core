@@ -1,8 +1,8 @@
-// The largest masked ingest the contract takes, as the budget's suites build it (services/core/src/http/bodyStructure.test.ts, which counts
-// it, and services/core/src/http/bodyBudget.test.ts, which sends it): every field given -- the page's provenance typed, the connector
-// item's six keys in its metadata --, each list at its bound, the content holding a Tier 3 tag for each mark, its vocabulary's entries,
-// counted and not, at theirs together, and what the masker sealed beside it at its own: 512 identities, a value each at its width, the
-// most pieces of a dictionary each at the most a piece takes.
+// The masked ingest the route's budget is made from (services/core/src/http/ingestBody.ts, LARGEST_INGEST_BODY, which says what it leaves out),
+// as its suites take it, services/core/src/http/bodyStructure.test.ts, which counts it, and services/core/src/http/bodyBudget.test.ts, which
+// sends it: a page's -- its provenance typed, the connector item's six keys in its metadata --, each list of its source at its bound, the
+// content holding a Tier 3 tag for each mark, its vocabulary's entries, counted and not, at theirs together, and what the masker sealed beside
+// it at its own: 512 identities, a value each at its width, the most pieces of a dictionary each at the most a piece takes.
 
 import {
     MAX_DICTIONARY_BLOB_BYTES, MAX_DICTIONARY_PIECES, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, MAX_WRITE_ENTRIES, MAX_WRITE_KEYS, MAX_WRITE_TIER3_TAGS,

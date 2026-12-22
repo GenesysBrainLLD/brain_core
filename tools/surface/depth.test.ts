@@ -259,7 +259,7 @@ test('topProperties at every depth: a property 21 levels down a nest of unions c
 });
 
 test('topRequired at every depth: a name required 20 levels down a nest of allOf is required, as one 3 down is', BOUND, () => {
-    // zod writes nested intersections as one allOf: the case is the JSON form's, as the variants are
+    // zod folds nested intersections of objects into one: the case is the JSON form's, as the variants are
     const requiresKind = (levels: number): DeclarationDocument => {
         const d = honestJson();
         let part: JsonObject = { properties: { kind: { type: 'string', const: 'ingest' } }, required: ['kind'] };

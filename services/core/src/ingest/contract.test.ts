@@ -6,6 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { z } from 'zod/v3';
 import { CLIENT_MEMORY_ID, MAX_CONTENT_UNITS, MAX_TEXT_ENTRIES, MEMORY_ID } from '../../../../packages/masker-wire/src/index.ts';
 import { jsonPointer } from '../../../../packages/surface/src/index.ts';
 import { readIngestBody } from '../http/ingestBody.ts';
@@ -18,6 +19,8 @@ import {
     HALF_SMALLEST,
     MAX_ENTITY_ANCHOR_CHARACTERS,
     REJECTION_STATUS,
+    SealedMaterialSchema,
+    TextIngestionRequestSchema,
     UNSUPPORTED_FIELDS,
     compileMentionLookup,
     parseIngestionRequest,
@@ -528,6 +531,92 @@ test('the bound of 512 anchors counts the list as sent: 513 entries of two ancho
     const read = readIngestBody({ ...text({ entityAnchors: twoRepeated(512) }), sealed: sealedFor([PERSON, ORG]) });
     assert.equal(read.ok, true);
     if (read.ok) assert.deepEqual(read.request.entityAnchors, [PERSON, ORG]);
+});
+
+type Place = { readonly path: ReadonlyArray<string | number>; readonly schema: z.ZodTypeAny };
+
+/** The places of a body a schema of the contract's reads, in its order, a list's own entry its second, one that takes any value left out; a kind this walk does not know fails it. */
+function placesOf(schema: z.ZodTypeAny, path: Place['path'] = []): Place[] {
+    const def = schema._def;
+    switch (def.typeName) {
+        case 'ZodOptional': case 'ZodDefault': return placesOf(def.innerType, path);
+        case 'ZodEffects': return placesOf(def.schema, path);
+        case 'ZodObject':
+            assert.equal(def.catchall._def.typeName, 'ZodNever', `an object of members this walk does not read, at ${jsonPointer(path)}`);
+            return [{ path, schema }, ...Object.entries(def.shape()).flatMap(([name, member]) => placesOf(member as z.ZodTypeAny, [...path, name]))];
+        case 'ZodRecord': return [{ path, schema }, ...placesOf(def.valueType, [...path, 'member'])];
+        case 'ZodArray': return [{ path, schema }, ...placesOf(def.type, [...path, 1])];
+        case 'ZodString': case 'ZodNumber': case 'ZodBoolean': case 'ZodLiteral': case 'ZodEnum': return [{ path, schema }];
+        case 'ZodAny': case 'ZodUnknown': return [];
+        default: assert.fail(`a kind of schema this walk does not read: ${def.typeName} at ${jsonPointer(path)}`);
+    }
+}
+
+/** `holder` with `value` at a place of it: what holds the place copied, or made where it is not there, and nothing else of it read. */
+function withAt(holder: unknown, [step, ...rest]: Place['path'], value: unknown): unknown {
+    if (step === undefined) return value;
+    const copy = (Array.isArray(holder) ? [...holder] : { ...(holder as object | undefined) }) as Record<string | number, unknown>;
+    copy[step] = withAt(copy[step], rest, value);
+    return copy;
+}
+
+// @lesson -- red with a list of the contract's left unstopped, one added tomorrow too (services/core/src/http/ingestBody.ts, LISTS; contract.ts,
+// withinBound): 182,008 issues of a body of the size the route takes. Red with one of `sealed` or `typed` counted before the contract reads the
+// body, told in place of what is wrong before it; with one told a place short of its bound, in other words, or where what stands in its place
+// is no list; and with an unsupported field or a zone told out of its turn.
+test('@lesson a list of a masked ingest past its bound is one issue, none of its entries read, told in the contract\'s order among what else is wrong: one of the source alone and first, what was sealed before the request, an unsupported field and a zone alone', () => {
+    const typed = { type: { id: `typ_${'0'.repeat(24)}`, version: 1 }, records: [{ member: 'TEST' }, { member: 'TEST' }], at: [0, 1], macs: ['A'.repeat(43), 'B'.repeat(43)] };
+    const whole = { ...text({}, { writing: { zone: 0 }, typed }), sealed: sealedFor([PERSON, personAnchor(1)]) };
+    assert.ok(readIngestBody(whole).ok, 'the body each fault is given is whole');
+
+    // Each fault a value at one place, in the contract's order, with the issue the place's own schema makes of it, and the turn the route tells
+    // it at: together with the others of its turn, and with none of a later one.
+    type Fault = { readonly path: Place['path']; readonly value: unknown; readonly turn: number; readonly issue: { readonly code: string; readonly message?: string } };
+    const SEALED = 0, UNSUPPORTED = 1, ZONE = 2, REQUEST = 3;
+    const faultAt = ({ path, schema }: Place, value: unknown): Fault => {
+        const { code, message } = schema.safeParse(value).error!.issues[0]!;
+        return { path, value, turn: path[0] === 'sealed' ? SEALED : REQUEST, issue: { code, message } };
+    };
+    const [, ...request] = placesOf(TextIngestionRequestSchema); // The first is the body itself.
+    const places = [...placesOf(SealedMaterialSchema, ['sealed']), ...request];
+    const faults = places.flatMap((place, index): Fault[] => {
+        const { path, schema } = place;
+        if (!(schema instanceof z.ZodArray)) return path.slice(0, -1).reduce<any>((holder, step) => holder?.[step], whole) === undefined ? [] : [faultAt(place, null)];
+        const name = jsonPointer(path);
+        const bound = (schema._def.exactLength ?? schema._def.maxLength)?.value;
+        assert.ok(bound !== undefined, `${name}: a list with no bound`);
+        const nulls = (length: number) => Array.from({ length }, () => null);
+        assert.doesNotMatch(JSON.stringify(readIngestBody(withAt(whole, path, nulls(bound)))), /too_big/, `${name}: at its bound`);
+        const unread = new Proxy(nulls(bound + 1), { get: (list, key) => (key === 'length' ? list.length : assert.fail(`${name}: ${String(key)} is read`)) });
+        const long = path[0] === 'source' ? { path, value: unread, turn: index - places.length, issue: { code: 'too_big', message: `a list of at most ${bound} entries` } }
+            : { ...faultAt(place, nulls(bound + 1)), value: unread };
+        return [faultAt(place, { length: bound + 1 }), long];
+    });
+    assert.ok(['/sealed/identities/1/words', '/source/entityAnchors', '/typed/macs'].every((known) => places.some(({ path }) => jsonPointer(path) === known)), 'the walk reaches every depth');
+    faults.push({ path: ['writing', 'zone'], value: 841, turn: ZONE, issue: { code: 'zone_invalid' } }, ...UNSUPPORTED_FIELDS.map((path) => ({ path, value: null, turn: UNSUPPORTED, issue: { code: 'unsupported_field' } })));
+
+    const answered = (...given: readonly Fault[]) => {
+        const read = readIngestBody(given.reduce<unknown>((body, { path, value }) => withAt(body, path, value), whole));
+        const turn = Math.min(...given.map((fault) => fault.turn));
+        const issues = given.filter((fault) => fault.turn === turn).map(({ path, issue }) => ({ path: jsonPointer(path), ...issue }));
+        assert.deepEqual(read.ok ? null : [read.answer.status, read.answer.body], [400, turn === ZONE ? refusal('zone_invalid') : refusal('invalid_request', { issues })],
+            given.map((fault) => `${Array.isArray(fault.value) ? 'a list past its bound' : typeof fault.value} at ${jsonPointer(fault.path)}`).join(', '));
+    };
+    const holds = (one: Fault, other: Fault) => one.path.every((step, i) => step === other.path[i]);
+    for (const [at, first] of faults.entries()) {
+        answered(first);
+        for (const next of faults.slice(at + 1)) if (!holds(first, next) && !holds(next, first)) answered(first, next);
+    }
+});
+
+// @lesson -- red with the lists of a source counted where no source is, or a body's members read where there is no body
+// (services/core/src/http/ingestBody.ts, readIngestBody): each throws, a 500 of the route.
+test('@lesson a masked ingest with no source, or with no body at all, is refused for what it lacks', () => {
+    for (const [body, lacking] of [[{ sealed: sealedFor([PERSON]) }, '/source'], [null, '/sealed'], [undefined, '/sealed']] as const) {
+        const read = readIngestBody(body);
+        const issues = [{ path: lacking, code: 'invalid_type', message: 'Required' }];
+        assert.deepEqual(read.ok ? null : [read.answer.status, read.answer.body], [400, refusal('invalid_request', { issues })], lacking);
+    }
 });
 
 // ---------------------------------------------------------------- a document sent whole, and an empty page
