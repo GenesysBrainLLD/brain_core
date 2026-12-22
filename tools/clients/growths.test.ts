@@ -20,7 +20,7 @@ import { WIDER_FORMS } from '../../packages/surface/src/widerForms.ts';
 import type { CommandRun, Context, Handler } from '../../apps/cli/src/context.ts';
 import { history, send } from '../../apps/cli/src/commands/chat.ts';
 import { listIdentities } from '../../apps/cli/src/commands/identities.ts';
-import { search } from '../../apps/cli/src/commands/search.ts';
+import { printReply, search } from '../../apps/cli/src/commands/search.ts';
 import { TOOL_HANDLERS } from '../../apps/cli/src/commands/tools.ts';
 import { projectionOf } from '../../apps/cli/src/output.ts';
 import { forTheSdks } from './generate.ts';
@@ -172,10 +172,10 @@ const PRINTERS: Readonly<Record<string, Handler<never>>> = Object.freeze({
     ...Object.fromEntries(CLI_COMMANDS.flatMap((view) => { const handler = TOOL_HANDLERS[view.command.split(' ').slice(1).join(' ')]; return handler === undefined ? [] : [[view.operationId, handler as Handler<never>]]; })),
 });
 
-// @lesson -- red with a printer that reads a member not every form of an answer holds (apps/cli/src/commands/search.ts), or a credential's
-// projection held to a list of this release's (apps/cli/src/output.ts, projectionOf): the command ends in `internal`, or refused, its turn
-// written or its key made.
-test('@lesson each of the CLI\'s printers prints each growth of the answer it reads, in each format: JSON as it came, NDJSON and text to their end; and a credential\'s, its known members alone', async () => {
+// @lesson -- red with a printer that reads a member not every form of an answer holds, or lets one take another's line (apps/cli/src/commands/
+// search.ts), one that leaves out of NDJSON what a reply adds (tools.ts), or a credential's projection held to a list of this release's
+// (apps/cli/src/output.ts, projectionOf): the command ends in `internal`, or refused, its turn written or its key made.
+test('@lesson each of the CLI\'s printers prints each growth of the answer it reads, in each format: JSON as it came, NDJSON with what it adds, text by what it holds; and a credential\'s, its known members alone', async () => {
     let printed = 0;
     for (const g of CORE.filter((one) => GROWS.has(one.kind) && one.operationId in PRINTERS)) {
         for (const format of ['json', 'ndjson', 'text'] as const) {
@@ -185,11 +185,22 @@ test('@lesson each of the CLI\'s printers prints each growth of the answer it re
             const ended = await PRINTERS[g.operationId]!.run(ctx, run, {} as never).catch((error: unknown) => error);
             assert.equal(ended, 0, `${said(g)}, ${format}: ${String(ended)}`);
             if (format === 'json') assert.deepEqual(JSON.parse(out.join('')), g.changed, said(g));
-            if (g.kind === 'form' && g.place === 'SearchResult.answer') assert.ok(out.join('').includes(format === 'text' ? 'later: TEST' : '"later":"TEST"'), `${format}: a form's own member printed`);
+            if (format === 'ndjson' && (g.kind === 'form' || g.kind === 'member')) assert.ok(out.join('').includes('"later":"TEST"'), `${said(g)}: what it adds on no line`);
             printed += 1;
         }
     }
     assert.ok(printed > 300, `${printed} printed`);
+    // An answer a later release gives in text, for a person: by what it holds, a member named as a line of this CLI's a line more; said to come from
+    // where it says, never as the memory's; and with no text, still why none came.
+    const inText = (answer: object): readonly string[] => {
+        const out: string[] = [];
+        printReply({ format: 'text', io: { streams: { out: (text: string) => out.push(text), err: () => {} } } } as unknown as Context, { data: [], partial: false, answer });
+        return out.join('').trimEnd().split('\n').slice(0, -2);
+    };
+    const kept = { want: 'answer', reasoned: false, steps: 1 };
+    assert.deepEqual(inText({ ...kept, clarify: 'TEST which depot?' }), ['clarify: TEST which depot?']);
+    assert.deepEqual(inText({ ...kept, text: 'TEST it did.', from: 'web', restsOn: [{ step: 1 }], rows: 3, answer: 'TEST' }), ['answer, from web: TEST it did.', 'rows: [{"step":1}]', 'rows: 3', 'answer: TEST']);
+    assert.deepEqual(inText({ ...kept, noAnswer: { cause: 'quota_spent', action: 'ask_later' } }), ['no answer (quota_spent, ask_later): ']);
     const credentials = CLI_COMMANDS.flatMap((view) => view.outputs.flatMap((output) => (output.kind === 'projection' ? [{ view, output }] : [])));
     assert.equal(credentials.length, 4, 'the control: the four commands that make or adopt a credential');
     for (const { view, output } of credentials) {

@@ -50,12 +50,13 @@ export function toolHandler(operation: ClientOperation): Handler<Record<string, 
                 printMaskedStep(ctx.io.streams, ctx.format, reply);
                 return EXIT.ok;
             }
-            const data = isObject(reply.data) ? reply.data : {};
+            const { data: held, ...beside } = reply;
+            const data = isObject(held) ? held : {};
             const list = LISTS.find((name) => Array.isArray(data[name]));
             const items = list === undefined ? [] : data[list] as readonly unknown[];
             for (const item of items) printResult(ctx.io.streams, 'json', item);
             const rest = Object.fromEntries(Object.entries(data).filter(([name]) => name !== list));
-            printResult(ctx.io.streams, 'json', { ...rest, presentation: reply.presentation });
+            printResult(ctx.io.streams, 'json', { ...rest, ...beside });
             return EXIT.ok;
         },
     };

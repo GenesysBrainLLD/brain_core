@@ -54,16 +54,19 @@ export function printReply(ctx: Context, reply: Readonly<Record<string, unknown>
             .map((line) => `${line.documentId} ${line.table}/${line.line} ${line.value ?? 'no value'}${line.day === null ? '' : ` (${line.day})`}`).join('; ')}`
             + `${unit.valuesTotal === undefined ? '' : ` (${unit.valuesTotal} values in all)`}`);
         const said = asked.noAnswer !== undefined ? `no answer (${asked.noAnswer.cause}, ${asked.noAnswer.action})`
-            : asked.from === 'knowledge' ? 'answer, from what the model knows' : asked.from === 'unknown' ? 'answer, the model does not know' : 'answer';
-        printResult(ctx.io.streams, ctx.format, {
-            ...(asked.text === undefined ? {} : { [said]: asked.text }), ...(asked.handles === undefined ? {} : { handles: listed(asked.handles, String) }),
+            : asked.from === 'knowledge' ? 'answer, from what the model knows' : asked.from === 'unknown' ? 'answer, the model does not know'
+                : asked.from === undefined || asked.from === 'memory' ? 'answer' : `answer, from ${String(asked.from)}`;
+        const lines = (of: Readonly<Record<string, unknown>>) => { if (Object.keys(of).length > 0) printResult(ctx.io.streams, ctx.format, of); };
+        lines({
+            ...(asked.text === undefined && asked.noAnswer === undefined ? {} : { [said]: asked.text ?? '' }), ...(asked.handles === undefined ? {} : { handles: listed(asked.handles, String) }),
             ...(asked.restsOn === undefined ? {} : { rows: asked.restsOn }), ...(asked.complete === undefined ? {} : { complete: asked.complete }),
             ...(asked.partialReads === undefined ? {} : { 'partial reads': listed(asked.partialReads, (read) => `step ${read.step} ${read.tool} (${read.why})`) }),
             ...(twice === undefined ? {} : { 'stated twice': `${twice.join(' | ')}${asked.unitsStatedTwiceTotal === undefined ? '' : ` (${asked.unitsStatedTwiceTotal} units counted)`}` }),
             ...(asked.marksUnused === undefined ? {} : { 'marked names not shown to the model': asked.marksUnused }),
             ...(asked.releasedPart === undefined ? {} : { 'found by the release': asked.releasedPart.text, 'what it found comes from': asked.releasedPart.from }),
-            ...Object.fromEntries(Object.entries(asked).filter(([name]) => !KNOWN.has(name))),
         });
+        // Apart, so that a member named as a line above is a line more, and takes the place of none.
+        lines(Object.fromEntries(Object.entries(asked).filter(([name]) => !KNOWN.has(name))));
     }
     printResult(ctx.io.streams, ctx.format, found);
     if (ctx.format === 'ndjson') {
