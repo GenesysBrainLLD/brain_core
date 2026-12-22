@@ -16,7 +16,7 @@ import { EXIT_FAMILIES, SEALED_CLEAR, TLS_CLEAR, exitsOf, familyExits, JOB_FIELD
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../masker-wire/src/tools.ts';
 import { ACTIONS, FamilyExit, Presentation } from './schemas/common.ts';
 import { isObject, resolverOf, validate, type Resolver } from './jsonSchema.ts';
-import { annotate, component, z } from './zod.ts';
+import { annotate, annotatedRef, component, exclusive, z } from './zod.ts';
 import {
     BOUNDARY_CODES, NOT_ON_THE_WIRE, PARAMETERS, PROBLEMS, SessionExchangeBound, SURFACE, canonical, describe, emit, EMISSIONS, jsonPointer, problemOf, projectDocument,
     schemaIssueList, type DeclarationDocument, type Json,
@@ -490,6 +490,26 @@ test('@lesson a tuple is written as its places, minItems and maxItems their coun
         ['a default', z.tuple([z.string(), z.number().default(1)])], ['a default read as it is given', z.tuple([z.string(), z.number().prefault(1).nullable()])],
     ] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
+    }
+});
+
+// @lesson -- red with what zod leaves beside a component's `$ref` where the component's own form is normalised (describe.ts, normalise): an
+// integer's bound, an instant's pattern, a nullable's type and an exclusive union's branches stand there again, and gate 16 refuses the
+// declaration. Red with every word but a note dropped there: a bound the place gives a component is in no document, and nothing says so.
+test('@lesson a component embedded with a note is its $ref and the note alone, whatever its form, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
+    const named = { type: 'object', properties: { name: { type: 'string', const: 'a' } }, required: ['name'], additionalProperties: false };
+    const forms: ReadonlyArray<readonly [z.ZodType, Json]> = [
+        [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.iso.datetime(), { type: 'string', format: 'date-time' }], [z.string().nullable(), { type: ['string', 'null'] }],
+        [exclusive([z.strictObject({ name: z.literal('a') }), z.string()]), { oneOf: [named, { type: 'string' }] }], [z.string().max(9), { type: 'string', maxLength: 9 }],
+    ];
+    const written = (id: string, form: z.ZodType, place: z.ZodType) => (describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, [id]: form, TestHolder: z.strictObject({ place }) } } })
+        .components as { schemas: Record<string, { properties: { place: Json } }> }).schemas;
+    for (const [i, [form, json]] of forms.entries()) {
+        const id = `TestNoted${i}`;
+        component(id, form);
+        const document = written(id, form, annotatedRef(form, { description: 'Here.' }));
+        assert.deepEqual([document[id], document.TestHolder!.properties.place], [json, { $ref: `#/components/schemas/${id}`, description: 'Here.' }], JSON.stringify(json));
+        if (form instanceof z.ZodString) assert.deepEqual(written(id, form, form.max(2)).TestHolder!.properties.place, { $ref: `#/components/schemas/${id}`, maxLength: 2 });
     }
 });
 

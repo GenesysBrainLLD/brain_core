@@ -239,11 +239,8 @@ that is not UTF-8, and holds the declaration and every document to the surface's
   `secretWalk`, `branches` and `singleValue` in `tools/surface/rules.ts`, and `alternativesOf` in `tools/surface/cliProbe.ts` -- read a
   component once on each way to it, ending only at a `$ref` already followed on that way, and memoise nothing. Unions that each name
   one component twice, nested n deep, cost 2^n visits: such a declaration runs the gate long and times it out, never passes.
-- **An exclusive union is embedded with no note of the place's own.** The emitter writes an exclusive union as `oneOf` through zod's
-  `override` (`normalise` in `packages/surface/src/describe.ts`), the component's before that of an `annotatedRef` clone. At the clone's
-  place zod leaves out only what the component says in the same words, so the branches stand there again, as `anyOf` beside the `$ref`,
-  which gate 16 refuses. `HandleResult` (`packages/surface/src/schemas/common.ts`), which `TagValue` embeds with a note, is a plain union,
-  emitted `anyOf`, though its `kind` holds its branches apart.
+- **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound or a rule of the place's own, as
+  `Component.max(9)`, can be written with words beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
 
 ## The generated files
 

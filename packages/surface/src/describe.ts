@@ -6,8 +6,8 @@
 // keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; a nullable of a
 // typed schema as `type: [T, 'null']`, null added to an enum, a secret's form; an exclusive union as oneOf (zod.ts); no bound of an
 // integer at Number's safe range, which zod adds to every integer; no pattern beside a date-time's format; no empty `properties` nor
-// `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; and a member no value may hold, which zod
-// writes `not: {}`, as `false`; and no `items: false` of a tuple, whose maxItems says it.
+// `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; a member no value may hold, which zod writes
+// `not: {}`, as `false`; no `items: false` of a tuple, whose maxItems says it; and, beside a component's `$ref`, the place's note alone.
 
 import { z, components, isExclusive, notes } from './zod.ts';
 import type { Declaration } from './model.ts';
@@ -55,6 +55,13 @@ function isPlainObject(value: unknown): value is JsonSchema {
 /** The normalisations of the header, on one schema zod has written, in place. */
 function normalise(zodSchema: z.ZodType, json: JsonSchema): void {
     const def = zodSchema._zod.def as { type: string };
+    if (json.$ref !== undefined && zodSchema._zod.parent?._zod.def === def) {
+        // A component embedded as it is, with a note: zod leaves there each word of the component's that its own normalising has changed since.
+        // One given a bound of the place's own is another definition: its bound stays, and gate 16 refuses it beside the `$ref`.
+        const note = notes.get(zodSchema) ?? {};
+        for (const word of Object.keys(json)) if (word !== '$ref' && !Object.hasOwn(note, word)) delete json[word];
+        return;
+    }
     if (def.type === 'nullable' && Array.isArray(json.anyOf) && json.anyOf.length === 2) {
         const [inner, nul] = json.anyOf;
         const typed = isPlainObject(inner) && typeof inner.type === 'string' && !('$ref' in inner) && !('const' in inner);
