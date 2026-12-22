@@ -45,6 +45,12 @@ function listing(defs: JsonObject, ...more: readonly string[]): void {
 /** A member of what one operation answers, in both releases, each with its own schema. */
 const kinds = ({ d, was }: Parts, before: Json, after: Json): void => { for (const [{ core }, schema] of [[was, before], [d, after]] as const) at(core, 'components', 'schemas', 'Space', 'properties').kind = schema; };
 
+/** What makes a thing answers it open, in both releases and in every document that holds it. */
+const opened = ({ d, was }: Parts): void => { for (const documents of [was, d]) for (const defs of [at(documents.core, 'components', 'schemas'), at(documents.edge, 'components', 'schemas'), held(documents)]) delete at(defs, 'Thing').additionalProperties; };
+
+/** What a command prints of its answer. */
+const prints = ({ cli }: Documents): JsonObject => at(first(first(cli.commands).outputs), 'stdout', 'properties');
+
 const said = (finding: Finding): string => `${verdictOf(finding)}, ${finding.rule}: ${finding.place}${finding.detail === '' ? '' : ` (${finding.detail})`}`;
 
 /** Each change by the rules it calls for. */
@@ -143,11 +149,13 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['an item twice in an answer', ({ S }) => { delete S('Thing', 'properties', 'tags').uniqueItems; }, 'grows, answer.repeats: Thing.tags'],
     ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf none is 2)'],
     // ---- what a command prints, and a tool answers
-    ['a member more of an answer that a command prints without its secret', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; }, 'grows, answer.member.more: gb things create output.name'],
+    ['a member more of an open answer that a command prints without its secret', (parts) => { opened(parts); parts.S('Thing', 'properties').colour = { type: 'string' }; }, 'adds, answer.member.more.open: Thing.colour', 'grows, answer.member.more: gb things create output.colour'],
+    ['the same, and the new command prints it', (parts) => { opened(parts); parts.S('Thing', 'properties').colour = { type: 'string' }; prints(parts.d).colour = { type: 'string' }; }, 'adds, answer.member.more.open: Thing.colour', 'grows, answer.member.more: gb things create output.colour'],
+    ['one that the command alone says', ({ d }) => { prints(d).name = { type: 'string' }; }, 'adds, output.more: gb things create output.name (a member more in an answer, its object declared closed)'],
     ['one within what the command says of its own', ({ d, was }) => { for (const [{ cli }, more] of [[was, {}], [d, { path: { type: 'string' } }]] as const) at(first(first(cli.commands).outputs), 'stdout', 'properties').stored = { type: 'object', additionalProperties: false, properties: more }; },
         'adds, output.more: gb things create output.stored.path (a member more in an answer, its object declared closed)'],
-    ['one of what another command prints', ({ d, was }) => { for (const { cli } of [d, was]) first(first(cli.commands).outputs).kind = 'response'; at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; },
-        'adds, output.more: gb things create output.name (a member more in an answer, its object declared closed)'],
+    ['one of what another command prints', (parts) => { for (const { cli } of [parts.d, parts.was]) first(first(cli.commands).outputs).kind = 'response'; opened(parts); parts.S('Thing', 'properties').colour = { type: 'string' }; prints(parts.d).colour = { type: 'string' }; },
+        'adds, answer.member.more.open: Thing.colour', 'adds, output.more: gb things create output.colour (a member more in an answer, its object declared closed)'],
     ['a value more of it', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties', 'state').enum = ['open', 'done']; }, 'adds, output.more: gb things create output.state (a value more in an answer: done)'],
     ['a member less of it', ({ d }) => { delete at(first(first(d.cli.commands).outputs), 'stdout', 'properties').state; }, 'break, answer.member.less: gb things create output.state'],
     ['one of its members that may be absent, and one gone from an object now open', ({ d }) => { const printed = at(first(first(d.cli.commands).outputs), 'stdout'); printed.required = []; delete at(printed, 'properties').state; delete printed.additionalProperties; },

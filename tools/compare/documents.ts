@@ -7,9 +7,9 @@
 // What is left unsaid here is said by nobody: a member of an operation, of a command, of a tool or of a document that no rule reads is
 // said to have changed, for a person to read.
 
-import { isObject, jeq, own, resolverOf, sortedJson, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
+import { has, isObject, jeq, own, resolverOf, sortedJson, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { RULES, type Finding, type RuleId } from './rules.ts';
-import { changed, compareSchemas, mark, printed, type Found, type Place, type Reading, type Side } from './schemas.ts';
+import { changed, compareSchemas, mark, membersOf, nodeOf, printed, refuses, type Found, type Place, type Reading, type Side } from './schemas.ts';
 
 export type Documents = { readonly core: JsonObject; readonly edge: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: JsonObject };
 
@@ -104,6 +104,18 @@ export function answerOf(response: JsonObject): { readonly schema: Json | undefi
 const responsesOf = (operation: Operation, resolve: Resolver): ReadonlyMap<string, Response> => new Map(Object.entries(object(operation.said.responses)).map(([status, response]) =>
     [status, { place: `${operation.id} ${status}`, shared: sharedAs('response', response), said: resolved(response, resolve) }]));
 
+/** The schema of what an operation answers with a status, its references followed: false where it answers nothing so. */
+type Roots = (operation: string, status: string) => JsonObject | false;
+
+function rootsOf(document: JsonObject): Roots {
+    const [operations, resolve] = [operationsOf(document), resolverOf(document)];
+    return (id, status) => {
+        const operation = operations.get(id);
+        const response = operation === undefined ? undefined : responsesOf(operation, resolve).get(status);
+        return response !== undefined && nodeOf(answerOf(response.said).schema, resolve);
+    };
+}
+
 function heldOf(operation: Operation, resolve: Resolver): ReadonlyMap<string, Held> {
     const held: Held[] = [];
     const { said, id } = operation;
@@ -194,7 +206,11 @@ export function compareDocuments(before: Documents, after: Documents): readonly 
     }
     compareRefusals(before.problems, after.problems, findings);
     const teller: Teller = { findings, answered, of: (operations) => (rule, place, detail = '', names = [place], marks = []) => findings.add({ rule, place, detail, names, operations, marks }) };
-    compareCommands(before.cli, after.cli, teller);
+    const [answers, later] = [before.core, after.core].map(rootsOf) as [Roots, Roots];
+    compareCommands(before.cli, after.cli, teller, (operation, status) => {
+        const [was, is] = [answers(operation, status), later(operation, status)];
+        return was === false || is === false ? [] : Object.keys(membersOf(is)).filter((name) => !has(membersOf(was), name) && !refuses(was, name));
+    });
     compareTools(before.mcp, after.mcp, teller);
     return findings.all();
 }
@@ -422,7 +438,8 @@ function compareUsage(say: Say, command: string, was: ReadonlyMap<string, Taken>
 
 const byName = (list: Json | undefined, nameOf: (one: JsonObject) => string): ReadonlyMap<string, JsonObject> => new Map(objects(list).map((one) => [nameOf(one), one]));
 
-function compareCommands(before: JsonObject, after: JsonObject, teller: Teller): void {
+/** `came`: the members an operation answers with a status, and neither did in the last release nor refused. */
+function compareCommands(before: JsonObject, after: JsonObject, teller: Teller, came: (operation: string, status: string) => readonly string[]): void {
     const line = teller.of([]);
     for (const list of ['commands', 'localCommands']) {
         const [a, b] = [before[list], after[list]].map((commands) => byName(commands, (command) => String(command.command))) as [ReadonlyMap<string, JsonObject>, ReadonlyMap<string, JsonObject>];
@@ -446,7 +463,12 @@ function compareCommands(before: JsonObject, after: JsonObject, teller: Teller):
                 const [x, y] = [outputs.get(status), others.get(status)];
                 parts(say, 'command.other', name, `outputs ${status}`, x && without(x, 'stdout'), y && without(y, 'stdout'));
                 const place: Place = { text: `${name} output`, names: [name], component: null };
-                if (x?.stdout !== undefined || y?.stdout !== undefined) compareSchemas(ownReading(teller, object(x?.stdout), object(y?.stdout), 'answer', name, operations, x?.kind === 'projection' ? place : null), x?.stdout, y?.stdout, place);
+                // The last release's CLI held an answer whose secret it does not print to a schema of its own: it refuses the whole for a member
+                // its SDK took, whatever the new one prints of it.
+                const refused = x?.kind === 'projection' ? operations.flatMap((operation) => came(operation, status)) : [];
+                for (const member of refused) say('answer.member.more', `${place.text}.${member}`, '', [member]);
+                const own = ownReading(teller, object(x?.stdout), object(y?.stdout), 'answer', name, operations, refused.map((member) => `${place.text}.${member}`));
+                if (x?.stdout !== undefined || y?.stdout !== undefined) compareSchemas(own, x?.stdout, y?.stdout, place);
             }
             for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['usage', 'outputs'].includes(member)) parts(say, 'command.other', name, member, was[member], is[member]);
         }
@@ -487,18 +509,17 @@ function compareTools(before: JsonObject, after: JsonObject, teller: Teller): vo
 /**
  * The reading of a schema that stands whole where it is, a tool's or a command's, whose answers no reader of the last release holds to
  * one. A change of a component its operation holds too is the operation's, said there; and what the tool says more of one that an
- * operation answers, and the operation does not, is how it is declared. `projected`: where the last release's CLI held an answer that
- * carried a secret, all of it but the secret, to what it prints: a member more of the answer it refused, whatever its SDK took.
+ * operation answers, and the operation does not, is how it is declared. `told`: the places of members already said to come.
  */
-function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[], projected: Place | null = null): Reading {
+function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[], told: readonly string[] = []): Reading {
     return {
         before: resolverOf(before), after: resolverOf(after), side, printed: side === 'answer' ? answered : null, holder: name, read: new Set(),
         say: ({ rule, place, detail, names }) => {
             const more = side === 'answer' && place.component !== null && answered.has(place.component) && ['grows', 'adds'].includes(RULES[rule].verdict);
-            const refused = projected !== null && rule === 'answer.member.more' && place.text === `${projected.text}.${names[0]}`;
-            const told = refused ? rule : more ? 'output.declared' : printed(rule);
-            if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (told === 'output.declared' && findings.components.has(place.component)))) return;
-            findings.add({ rule: told, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: told === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
+            const own = more ? 'output.declared' : printed(rule);
+            if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (own === 'output.declared' && findings.components.has(place.component)))) return;
+            if (own === 'output.more' && place.component === null && told.includes(place.text)) return;
+            findings.add({ rule: own, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: own === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
         },
     };
 }

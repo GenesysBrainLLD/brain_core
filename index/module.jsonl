@@ -1218,8 +1218,8 @@
 {"path":"tools/clients/vectors.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":2219,"is_test":false}
 {"path":"tools/compare/answers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":225,"is_test":false}
 {"path":"tools/compare/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":false}
-{"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":334,"is_test":true}
-{"path":"tools/compare/documents.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":504,"is_test":false}
+{"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":342,"is_test":true}
+{"path":"tools/compare/documents.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":525,"is_test":false}
 {"path":"tools/compare/gate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":154,"is_test":false}
 {"path":"tools/compare/random.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":169,"is_test":true}
 {"path":"tools/compare/readers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":190,"is_test":true}
