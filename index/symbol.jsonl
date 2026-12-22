@@ -60,7 +60,7 @@
 {"name":"ADDRESS","kind":"const","module":"packages/masker-wire/src/ledger.test.ts","file":"packages/masker-wire/src/ledger.test.ts","line":17,"exported":false}
 {"name":"ADDRESS","kind":"const","module":"tools/census/waitReadings.test.ts","file":"tools/census/waitReadings.test.ts","line":140,"exported":false}
 {"name":"ADDRESS","kind":"const","module":"tools/rehearsal/testing/masking.ts","file":"tools/rehearsal/testing/masking.ts","line":17,"exported":false}
-{"name":"ADDRESS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":62,"exported":true}
+{"name":"ADDRESS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":63,"exported":true}
 {"name":"ADDRESSES","kind":"const","module":"tools/tests/confinement.ts","file":"tools/tests/confinement.ts","line":52,"exported":false}
 {"name":"ADDRESS_GAP","kind":"const","module":"services/masker/src/pipeline/address.ts","file":"services/masker/src/pipeline/address.ts","line":20,"exported":false}
 {"name":"ADDRESS_PARTS","kind":"const","module":"services/masker/src/categories.ts","file":"services/masker/src/categories.ts","line":60,"exported":true}
@@ -595,7 +595,7 @@
 {"name":"Answer","kind":"type","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":155,"exported":false}
 {"name":"Answer","kind":"type","module":"tools/sealed/sealedRender.test.ts","file":"tools/sealed/sealedRender.test.ts","line":610,"exported":false}
 {"name":"Answer","kind":"type","module":"tools/watch/probes.ts","file":"tools/watch/probes.ts","line":39,"exported":true}
-{"name":"Answer","kind":"type","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":22,"exported":false}
+{"name":"Answer","kind":"type","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":23,"exported":false}
 {"name":"AnswerAsked","kind":"type","module":"services/core/src/answer/serve.ts","file":"services/core/src/answer/serve.ts","line":54,"exported":true}
 {"name":"AnswerCounts","kind":"type","module":"services/core/src/answer/serve.ts","file":"services/core/src/answer/serve.ts","line":108,"exported":true}
 {"name":"AnswerDeps","kind":"type","module":"services/core/src/answer/serve.ts","file":"services/core/src/answer/serve.ts","line":46,"exported":true}
@@ -1291,7 +1291,7 @@
 {"name":"CLOSES_A_CELL","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":299,"exported":false}
 {"name":"CLOSE_ARRAY","kind":"const","module":"services/core/src/http/bodyStructure.ts","file":"services/core/src/http/bodyStructure.ts","line":24,"exported":false}
 {"name":"CLOSE_LIST","kind":"const","module":"services/masker/src/calls/structure.ts","file":"services/masker/src/calls/structure.ts","line":10,"exported":false}
-{"name":"CLOSE_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":114,"exported":false}
+{"name":"CLOSE_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":115,"exported":false}
 {"name":"CLOSE_OBJECT","kind":"const","module":"services/core/src/http/bodyStructure.ts","file":"services/core/src/http/bodyStructure.ts","line":26,"exported":false}
 {"name":"CLOSE_OBJECT","kind":"const","module":"services/masker/src/calls/structure.ts","file":"services/masker/src/calls/structure.ts","line":11,"exported":false}
 {"name":"CLOSINGS","kind":"const","module":"services/masker/src/testing/corpus/kinds.ts","file":"services/masker/src/testing/corpus/kinds.ts","line":247,"exported":false}
@@ -5405,11 +5405,11 @@
 {"name":"MAIL","kind":"const","module":"services/core/src/repositories/pageRelations.test.ts","file":"services/core/src/repositories/pageRelations.test.ts","line":33,"exported":false}
 {"name":"MAIL","kind":"const","module":"services/masker/src/detectors/table.sheets.test.ts","file":"services/masker/src/detectors/table.sheets.test.ts","line":50,"exported":false}
 {"name":"MAIL","kind":"const","module":"tools/masking-benchmark/lot.test.ts","file":"tools/masking-benchmark/lot.test.ts","line":18,"exported":false}
-{"name":"MAIL","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":66,"exported":false}
+{"name":"MAIL","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":67,"exported":false}
 {"name":"MAIL_CHANGES_MOST","kind":"const","module":"tools/watch/alerts.ts","file":"tools/watch/alerts.ts","line":83,"exported":true}
 {"name":"MAIL_DOMAINS","kind":"const","module":"services/masker/src/testing/corpus/values.ts","file":"services/masker/src/testing/corpus/values.ts","line":62,"exported":true}
 {"name":"MAIL_EVERY_MS","kind":"const","module":"tools/watch/alerts.ts","file":"tools/watch/alerts.ts","line":89,"exported":true}
-{"name":"MAIL_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":109,"exported":false}
+{"name":"MAIL_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":110,"exported":false}
 {"name":"MAIN","kind":"const","module":"services/masker/src/server/compose.test.ts","file":"services/masker/src/server/compose.test.ts","line":36,"exported":false}
 {"name":"MAIN","kind":"const","module":"tools/copies/main.test.ts","file":"tools/copies/main.test.ts","line":36,"exported":false}
 {"name":"MAIN","kind":"const","module":"tools/copies/recovery.test.ts","file":"tools/copies/recovery.test.ts","line":26,"exported":false}
@@ -5773,8 +5773,8 @@
 {"name":"MadeKey","kind":"type","module":"apps/cli/src/commands/keys.ts","file":"apps/cli/src/commands/keys.ts","line":47,"exported":false}
 {"name":"MadeRow","kind":"type","module":"services/core/src/repositories/conversations.ts","file":"services/core/src/repositories/conversations.ts","line":51,"exported":true}
 {"name":"MadeValue","kind":"type","module":"services/masker/src/calls/copies.ts","file":"services/masker/src/calls/copies.ts","line":13,"exported":true}
-{"name":"Mail","kind":"type","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":11,"exported":true}
-{"name":"MailRefused","kind":"class","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":46,"exported":true}
+{"name":"Mail","kind":"type","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":12,"exported":true}
+{"name":"MailRefused","kind":"class","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":47,"exported":true}
 {"name":"MalformedCall","kind":"class","module":"services/masker/src/calls/refusal.ts","file":"services/masker/src/calls/refusal.ts","line":29,"exported":true}
 {"name":"Manifest","kind":"type","module":"apps/cli/src/profile.ts","file":"apps/cli/src/profile.ts","line":38,"exported":true}
 {"name":"Manifest","kind":"type","module":"services/masker/src/judge/testing/judgeDouble.ts","file":"services/masker/src/judge/testing/judgeDouble.ts","line":12,"exported":false}
@@ -7926,7 +7926,7 @@
 {"name":"QUESTION_RULES","kind":"const","module":"services/masker/src/pipeline/question.ts","file":"services/masker/src/pipeline/question.ts","line":27,"exported":true}
 {"name":"QUESTION_WAITING","kind":"const","module":"services/masker/src/server/server.ts","file":"services/masker/src/server/server.ts","line":86,"exported":true}
 {"name":"QUESTION_WANTS","kind":"const","module":"packages/masker-wire/src/answer.ts","file":"packages/masker-wire/src/answer.ts","line":12,"exported":true}
-{"name":"QUEUED_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":36,"exported":false}
+{"name":"QUEUED_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":37,"exported":false}
 {"name":"QUEUE_AT","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":325,"exported":false}
 {"name":"QUEUE_LESSON_MS","kind":"const","module":"services/masker/src/calls/turns.test.ts","file":"services/masker/src/calls/turns.test.ts","line":35,"exported":false}
 {"name":"QUEUE_LESSON_MS","kind":"const","module":"services/masker/src/server/server.test.ts","file":"services/masker/src/server/server.test.ts","line":157,"exported":false}
@@ -7936,7 +7936,7 @@
 {"name":"QUILL","kind":"const","module":"services/core/src/repositories/spaceCascades.test.ts","file":"services/core/src/repositories/spaceCascades.test.ts","line":38,"exported":false}
 {"name":"QUILL","kind":"const","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":42,"exported":false}
 {"name":"QUILL","kind":"const","module":"services/core/src/search/toolsBounds.test.ts","file":"services/core/src/search/toolsBounds.test.ts","line":23,"exported":false}
-{"name":"QUIT_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":113,"exported":false}
+{"name":"QUIT_MS","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":114,"exported":false}
 {"name":"QUOTA","kind":"const","module":"services/core/src/worker/ingestWorker.test.ts","file":"services/core/src/worker/ingestWorker.test.ts","line":3806,"exported":false}
 {"name":"QUOTE","kind":"const","module":"packages/db/src/index.ts","file":"packages/db/src/index.ts","line":312,"exported":false}
 {"name":"QUOTE","kind":"const","module":"services/core/src/http/bodyStructure.ts","file":"services/core/src/http/bodyStructure.ts","line":21,"exported":false}
@@ -8133,7 +8133,7 @@
 {"name":"REFUSALS","kind":"const","module":"tools/rehearsal/steps/refusals.ts","file":"tools/rehearsal/steps/refusals.ts","line":26,"exported":true}
 {"name":"REFUSALS","kind":"const","module":"tools/surface/gate.ts","file":"tools/surface/gate.ts","line":50,"exported":true}
 {"name":"REFUSALS_FAULTS","kind":"const","module":"tools/rehearsal/testing/faults/refusals.ts","file":"tools/rehearsal/testing/faults/refusals.ts","line":60,"exported":true}
-{"name":"REFUSAL_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":35,"exported":false}
+{"name":"REFUSAL_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":36,"exported":false}
 {"name":"REFUSED","kind":"const","module":"services/core/src/http/erasureRoutes.test.ts","file":"services/core/src/http/erasureRoutes.test.ts","line":150,"exported":false}
 {"name":"REFUSED","kind":"const","module":"services/core/src/http/identityRoutes.test.ts","file":"services/core/src/http/identityRoutes.test.ts","line":91,"exported":false}
 {"name":"REFUSED","kind":"const","module":"services/core/src/http/peopleRoutes.test.ts","file":"services/core/src/http/peopleRoutes.test.ts","line":92,"exported":false}
@@ -8875,9 +8875,9 @@
 {"name":"ReplacesBecause","kind":"type","module":"packages/masker-wire/src/completion.ts","file":"packages/masker-wire/src/completion.ts","line":22,"exported":true}
 {"name":"Replay","kind":"type","module":"services/core/src/http/turnRoute.ts","file":"services/core/src/http/turnRoute.ts","line":605,"exported":false}
 {"name":"Replay","kind":"type","module":"tools/identity-bench/replay.ts","file":"tools/identity-bench/replay.ts","line":29,"exported":true}
-{"name":"Replies","kind":"class","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":80,"exported":false}
-{"name":"Replies.feed","kind":"method","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":85,"exported":false}
-{"name":"Replies.next","kind":"method","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":99,"exported":false}
+{"name":"Replies","kind":"class","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":81,"exported":false}
+{"name":"Replies.feed","kind":"method","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":86,"exported":false}
+{"name":"Replies.next","kind":"method","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":100,"exported":false}
 {"name":"Reply","kind":"type","module":"packages/surface/src/model.ts","file":"packages/surface/src/model.ts","line":64,"exported":true}
 {"name":"Reply","kind":"type","module":"services/core/src/answer/private.test.ts","file":"services/core/src/answer/private.test.ts","line":214,"exported":false}
 {"name":"Reply","kind":"type","module":"services/core/src/http/testing/harness.ts","file":"services/core/src/http/testing/harness.ts","line":204,"exported":true}
@@ -9815,7 +9815,7 @@
 {"name":"SUBJECTS","kind":"const","module":"services/core/src/repositories/spaceWriteFacts.test.ts","file":"services/core/src/repositories/spaceWriteFacts.test.ts","line":139,"exported":false}
 {"name":"SUBJECTS","kind":"const","module":"services/core/src/repositories/storeErasure.test.ts","file":"services/core/src/repositories/storeErasure.test.ts","line":79,"exported":false}
 {"name":"SUBJECT_MAX_BYTES","kind":"const","module":"services/core/src/session/sessions.ts","file":"services/core/src/session/sessions.ts","line":38,"exported":true}
-{"name":"SUBJECT_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":37,"exported":false}
+{"name":"SUBJECT_MOST","kind":"const","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":38,"exported":false}
 {"name":"SUBJECT_PLACEHOLDER","kind":"const","module":"packages/auth-server/src/configuration.ts","file":"packages/auth-server/src/configuration.ts","line":38,"exported":true}
 {"name":"SUBJECT_TRANSACTION","kind":"const","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":190,"exported":false}
 {"name":"SUBJECT_TRANSACTION_MODULE","kind":"const","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":191,"exported":false}
@@ -10049,7 +10049,7 @@
 {"name":"Sent","kind":"type","module":"tools/clients/sdkVectors.test.ts","file":"tools/clients/sdkVectors.test.ts","line":87,"exported":false}
 {"name":"Sent","kind":"type","module":"tools/final-proof/protections.ts","file":"tools/final-proof/protections.ts","line":145,"exported":false}
 {"name":"Sent","kind":"type","module":"tools/sealed/oneEntry.test.ts","file":"tools/sealed/oneEntry.test.ts","line":54,"exported":false}
-{"name":"Sent","kind":"type","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":31,"exported":true}
+{"name":"Sent","kind":"type","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":32,"exported":true}
 {"name":"SentDocument","kind":"type","module":"tools/final-proof/occurrences.ts","file":"tools/final-proof/occurrences.ts","line":20,"exported":true}
 {"name":"SentPage","kind":"type","module":"tools/final-proof/occurrences.ts","file":"tools/final-proof/occurrences.ts","line":18,"exported":true}
 {"name":"Sentinel","kind":"type","module":"tools/tests/confinementRun.test.ts","file":"tools/tests/confinementRun.test.ts","line":75,"exported":false}
@@ -12664,7 +12664,7 @@
 {"name":"arithmetic","kind":"function","module":"services/core/src/answer/private.ts","file":"services/core/src/answer/private.ts","line":400,"exported":false}
 {"name":"arithmetic","kind":"function","module":"services/masker/src/compute/evaluate.ts","file":"services/masker/src/compute/evaluate.ts","line":249,"exported":false}
 {"name":"armed","kind":"function","module":"tools/tests/testing/within.test.ts","file":"tools/tests/testing/within.test.ts","line":19,"exported":false}
-{"name":"armed","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":308,"exported":false}
+{"name":"armed","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":335,"exported":false}
 {"name":"arming","kind":"const","module":"services/core/src/http/lingeringClose.test.ts","file":"services/core/src/http/lingeringClose.test.ts","line":34,"exported":false}
 {"name":"armsOf","kind":"function","module":"services/core/src/repositories/readRule.ts","file":"services/core/src/repositories/readRule.ts","line":240,"exported":false}
 {"name":"armsTimer","kind":"function","module":"tools/tests/testing/within.test.ts","file":"tools/tests/testing/within.test.ts","line":34,"exported":false}
@@ -12946,7 +12946,7 @@
 {"name":"authenticationRequest","kind":"function","module":"tools/idp/keycloak.ts","file":"tools/idp/keycloak.ts","line":411,"exported":false}
 {"name":"authenticationSessions","kind":"const","module":"services/core/src/schema/identity-access.ts","file":"services/core/src/schema/identity-access.ts","line":387,"exported":true}
 {"name":"authority","kind":"const","module":"services/core/src/http/testing/bodyServer.ts","file":"services/core/src/http/testing/bodyServer.ts","line":174,"exported":false}
-{"name":"authority","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":20,"exported":false}
+{"name":"authority","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":21,"exported":false}
 {"name":"authorization","kind":"const","module":"services/core/src/http/testing/bodyServer.ts","file":"services/core/src/http/testing/bodyServer.ts","line":89,"exported":false}
 {"name":"authorizationQuery","kind":"function","module":"services/core/src/oauth/testing/authorizationWorld.ts","file":"services/core/src/oauth/testing/authorizationWorld.ts","line":35,"exported":true}
 {"name":"authorizationWorld","kind":"function","module":"services/core/src/oauth/testing/authorizationWorld.ts","file":"services/core/src/oauth/testing/authorizationWorld.ts","line":80,"exported":true}
@@ -17956,7 +17956,7 @@
 {"name":"layoutWork","kind":"function","module":"services/masker/src/calls/replyRender.test.ts","file":"services/masker/src/calls/replyRender.test.ts","line":14,"exported":false}
 {"name":"leadOf","kind":"function","module":"services/masker/src/pipeline/propagation.ts","file":"services/masker/src/pipeline/propagation.ts","line":225,"exported":false}
 {"name":"leaf","kind":"const","module":"packages/masker-wire/src/settingFiles.test.ts","file":"packages/masker-wire/src/settingFiles.test.ts","line":83,"exported":false}
-{"name":"leaf","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":21,"exported":false}
+{"name":"leaf","kind":"const","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":22,"exported":false}
 {"name":"leaf","kind":"function","module":"tools/watch/probes.test.ts","file":"tools/watch/probes.test.ts","line":306,"exported":false}
 {"name":"leaks","kind":"function","module":"services/masker/src/testing/corpus/score.ts","file":"services/masker/src/testing/corpus/score.ts","line":164,"exported":false}
 {"name":"learned","kind":"function","module":"services/core/src/repositories/documentStageGeneration.test.ts","file":"services/core/src/repositories/documentStageGeneration.test.ts","line":25,"exported":false}
@@ -18746,7 +18746,7 @@
 {"name":"messageAt","kind":"function","module":"tools/sealed/chatMaintenance.test.ts","file":"tools/sealed/chatMaintenance.test.ts","line":78,"exported":false}
 {"name":"messageOf","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":830,"exported":false}
 {"name":"messageOf","kind":"function","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":394,"exported":false}
-{"name":"messageOf","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":68,"exported":true}
+{"name":"messageOf","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":69,"exported":true}
 {"name":"messageTexts","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2047,"exported":true}
 {"name":"messageValues","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":982,"exported":false}
 {"name":"messages","kind":"function","module":"tools/sealed/turnRoute.test.ts","file":"tools/sealed/turnRoute.test.ts","line":70,"exported":false}
@@ -21405,7 +21405,7 @@
 {"name":"refusal","kind":"function","module":"tools/rehearsal/testing/faults/shared.ts","file":"tools/rehearsal/testing/faults/shared.ts","line":46,"exported":true}
 {"name":"refusal","kind":"function","module":"tools/sealed/oneEntry.test.ts","file":"tools/sealed/oneEntry.test.ts","line":85,"exported":false}
 {"name":"refusal","kind":"function","module":"tools/tests/files.test.ts","file":"tools/tests/files.test.ts","line":55,"exported":false}
-{"name":"refusal","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":70,"exported":false}
+{"name":"refusal","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":71,"exported":false}
 {"name":"refusalAnswer","kind":"function","module":"services/core/src/http/edgeRoutes.test.ts","file":"services/core/src/http/edgeRoutes.test.ts","line":433,"exported":false}
 {"name":"refusalAnswer","kind":"function","module":"services/core/src/masker/refusals.ts","file":"services/core/src/masker/refusals.ts","line":123,"exported":true}
 {"name":"refusalAsks","kind":"function","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":1350,"exported":true}
@@ -22495,7 +22495,7 @@
 {"name":"scripted","kind":"function","module":"tools/copies/s3.test.ts","file":"tools/copies/s3.test.ts","line":61,"exported":false}
 {"name":"scripted","kind":"function","module":"tools/edge/edgeSearch.test.ts","file":"tools/edge/edgeSearch.test.ts","line":74,"exported":false}
 {"name":"scripted","kind":"function","module":"tools/sealed/searchAnswer.test.ts","file":"tools/sealed/searchAnswer.test.ts","line":75,"exported":false}
-{"name":"scripted","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":24,"exported":false}
+{"name":"scripted","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":25,"exported":false}
 {"name":"scriptedFetch","kind":"function","module":"tools/clients/sdkVectors.test.ts","file":"tools/clients/sdkVectors.test.ts","line":380,"exported":false}
 {"name":"scriptedKeySetEndpoint","kind":"function","module":"packages/auth-server/src/testing/keySetHarness.ts","file":"packages/auth-server/src/testing/keySetHarness.ts","line":42,"exported":true}
 {"name":"scriptedProvider","kind":"function","module":"packages/auth-server/src/admission.test.ts","file":"packages/auth-server/src/admission.test.ts","line":34,"exported":false}
@@ -22708,7 +22708,7 @@
 {"name":"send","kind":"function","module":"tools/edge/mintedIds.test.ts","file":"tools/edge/mintedIds.test.ts","line":31,"exported":false}
 {"name":"send","kind":"function","module":"tools/sealed/documentVersions.test.ts","file":"tools/sealed/documentVersions.test.ts","line":49,"exported":false}
 {"name":"sendAlone","kind":"function","module":"tools/sealed/documentVersions.test.ts","file":"tools/sealed/documentVersions.test.ts","line":490,"exported":false}
-{"name":"sendMail","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":120,"exported":true}
+{"name":"sendMail","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":121,"exported":true}
 {"name":"sendMessage","kind":"const","module":"packages/surface/src/operations/content.ts","file":"packages/surface/src/operations/content.ts","line":315,"exported":true}
 {"name":"sendPage","kind":"function","module":"tools/sealed/documentVersions.test.ts","file":"tools/sealed/documentVersions.test.ts","line":61,"exported":false}
 {"name":"sendTo","kind":"function","module":"tools/edge/testing/world.ts","file":"tools/edge/testing/world.ts","line":210,"exported":true}
@@ -24471,6 +24471,7 @@
 {"name":"untouched","kind":"function","module":"services/core/src/http/personRequestRoutes.test.ts","file":"services/core/src/http/personRequestRoutes.test.ts","line":79,"exported":false}
 {"name":"untyped","kind":"function","module":"services/masker/src/identity/names.ts","file":"services/masker/src/identity/names.ts","line":248,"exported":false}
 {"name":"unusable","kind":"function","module":"tools/rehearsal/counter.ts","file":"tools/rehearsal/counter.ts","line":112,"exported":false}
+{"name":"unverifying","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":252,"exported":false}
 {"name":"unvisited","kind":"function","module":"tools/surface/rules.ts","file":"tools/surface/rules.ts","line":128,"exported":false}
 {"name":"unvouched","kind":"function","module":"services/core/src/repositories/vocabularyStore.test.ts","file":"services/core/src/repositories/vocabularyStore.test.ts","line":292,"exported":false}
 {"name":"unwaited","kind":"function","module":"services/core/src/repositories/administratorRemoval.test.ts","file":"services/core/src/repositories/administratorRemoval.test.ts","line":130,"exported":false}
@@ -24538,7 +24539,7 @@
 {"name":"userText","kind":"function","module":"services/masker/src/identity/nodes.ts","file":"services/masker/src/identity/nodes.ts","line":205,"exported":false}
 {"name":"users","kind":"const","module":"services/core/src/schema/core-hierarchy.ts","file":"services/core/src/schema/core-hierarchy.ts","line":89,"exported":true}
 {"name":"usesKeys","kind":"function","module":"tools/tests/summary.test.ts","file":"tools/tests/summary.test.ts","line":570,"exported":false}
-{"name":"usual","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":67,"exported":false}
+{"name":"usual","kind":"function","module":"tools/watch/smtp.test.ts","file":"tools/watch/smtp.test.ts","line":68,"exported":false}
 {"name":"utc","kind":"function","module":"packages/masker-wire/src/testing/certificates.ts","file":"packages/masker-wire/src/testing/certificates.ts","line":41,"exported":false}
 {"name":"utcDay","kind":"function","module":"services/core/src/answer/private.test.ts","file":"services/core/src/answer/private.test.ts","line":205,"exported":false}
 {"name":"utf8","kind":"function","module":"packages/anchor/src/testing/vectors.ts","file":"packages/anchor/src/testing/vectors.ts","line":83,"exported":false}
@@ -25075,7 +25076,7 @@
 {"name":"wordsOf","kind":"function","module":"tools/rehearsal/steps/agents.ts","file":"tools/rehearsal/steps/agents.ts","line":39,"exported":false}
 {"name":"wordsOf","kind":"function","module":"tools/rehearsal/testing/records.ts","file":"tools/rehearsal/testing/records.ts","line":119,"exported":true}
 {"name":"wordsOf","kind":"function","module":"tools/sealed/sealedIngest.test.ts","file":"tools/sealed/sealedIngest.test.ts","line":1076,"exported":false}
-{"name":"wordsOf","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":43,"exported":false}
+{"name":"wordsOf","kind":"function","module":"tools/watch/smtp.ts","file":"tools/watch/smtp.ts","line":44,"exported":false}
 {"name":"wordsOfIdentifier","kind":"function","module":"services/masker/src/pipeline/derived.ts","file":"services/masker/src/pipeline/derived.ts","line":1543,"exported":true}
 {"name":"wordsOutside","kind":"function","module":"services/core/src/repositories/storeReads.ts","file":"services/core/src/repositories/storeReads.ts","line":1740,"exported":false}
 {"name":"wordsSpaced","kind":"function","module":"services/masker/src/ner/spaced.ts","file":"services/masker/src/ner/spaced.ts","line":17,"exported":true}

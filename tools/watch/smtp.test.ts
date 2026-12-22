@@ -1,15 +1,16 @@
 // The mail's client (smtp.ts) against servers that say what a lesson scripts, on the loopback: implicit TLS on its own port with the
-// authority named, a recipient forwarded, refused for good or for now, a queue's long words cut; no credential to a server that offers no
-// AUTH PLAIN; replies injected before STARTTLS's handshake never read after it; a line that is no reply, a server that closes or stays
-// silent, a port that refuses, each a failure of its own and never a wait; the message's headers, its identifier and its subject's bound.
+// authority named, a recipient forwarded, refused for good or for now, a queue's long words cut; no credential to a server not verified or
+// that offers no AUTH PLAIN; replies injected before STARTTLS's handshake never read after it; a line that is no reply, a server that
+// closes or stays silent, a port that refuses, each a failure of its own, never a wait; the message's headers, its identifier and subject.
 //
-// @lesson -- red where a credential goes to a server that did not offer AUTH PLAIN, half of one or in the clear, a reply sent before the
-// handshake is taken for one after it, a failure becomes a wait to the bound, a refusal's code or words are lost, say an address or take
-// more than their length's time, one refused recipient stops the others or none taken passes for a mail sent, a host named is not asked
-// for by its name in the handshake or an address is, a bound is another than its own or its timer outlives the mail, or the connection is
-// not ended once the mail is over.
+// @lesson -- red where a credential goes to a server not verified or that did not offer AUTH PLAIN, half of one or in the clear, a reply
+// sent before the handshake is taken for one after it, a failure becomes a wait to the bound, a refusal's code or words are lost, say an
+// address or take more than their length's time, one refused recipient stops the others or none taken passes for a mail sent, a host named
+// is not asked for by its name in the handshake or an address is, a bound is another than its own or its timer outlives the mail, or the
+// connection is not ended once the mail is over.
 
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { createServer, type AddressInfo, type Socket } from 'node:net';
 import { test } from 'node:test';
 import { TLSSocket, createSecureContext, createServer as createTlsServer } from 'node:tls';
@@ -244,6 +245,32 @@ test('@lesson a credential goes whole and encrypted or not at all: half of one s
         assert.deepEqual(clear.commands, ['EHLO genesysbrain-watch']);
     } finally {
         await Promise.all([server.close(), clear.close()]);
+    }
+});
+
+/** What each of `mails` comes to, sent by a process whose environment tells Node to verify no certificate: the server's words on it, or its failure's code. */
+const unverifying = (mails: readonly Mail[]): Promise<string[]> => new Promise((resolve, reject) => {
+    const script = `import { sendMail } from ${JSON.stringify(new URL('./smtp.ts', import.meta.url).href)};
+        const sent = JSON.parse(process.argv[1]).map((mail) => sendMail(mail).then(({ queued }) => queued, (error) => error.code));
+        console.log(JSON.stringify(await Promise.all(sent)));`;
+    const env = { PATH: process.env['PATH'], TZ: 'UTC', NODE_TLS_REJECT_UNAUTHORIZED: '0' };
+    execFile(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(mails)], { env, timeout: 20_000 }, (error, stdout) => (error === null ? resolve(JSON.parse(stdout) as string[]) : reject(error)));
+});
+
+test('@lesson the server is verified though NODE_TLS_REJECT_UNAUTHORIZED is 0, on either TLS: one of an authority not given refused before a credential goes, the same one taken once its authority is given', { timeout: 30_000 }, async () => {
+    const other = testIdentity({ commonName: 'TEST another mail authority' });
+    const offering = usual((line, encrypted) => line === 'STARTTLS' ? { starttls: '220 go ahead\r\n' } : line.startsWith('EHLO') && !encrypted ? '250-scripted.test\r\n250 STARTTLS\r\n' : null);
+    for (const [security, before] of [['tls', []], ['starttls', ['EHLO genesysbrain-watch', 'STARTTLS']]] as const) {
+        const server = await scripted('220 scripted\r\n', offering, security === 'tls');
+        const mail = { ...MAIL, port: server.port, security, username: 'TEST-user', password: 'TEST-pass' };
+        try {
+            assert.deepEqual(await unverifying([{ ...mail, ca: undefined } as unknown as Mail, { ...mail, ca: other.certificate }]), ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE'], security);
+            assert.deepEqual(server.commands.splice(0).sort(), [...before, ...before].sort(), `${security}: nothing said to the server past its certificate`);
+            assert.deepEqual(await unverifying([mail]), ['queued TEST-1'], security);
+            assert.ok(server.commands.some((c) => c.startsWith('AUTH PLAIN ')), `${security}: the credential gone to the server verified`);
+        } finally {
+            await server.close();
+        }
     }
 });
 
