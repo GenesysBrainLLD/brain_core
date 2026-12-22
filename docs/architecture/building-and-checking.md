@@ -91,9 +91,10 @@ start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and 
 image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
 
 Gate 13's oracle ([what it compares](data.md#what-gate-13-compares)) holds a column's row of `pg_attribute` in the installed schema to
-its temporary replica's, `attoptions` compared whole (`TREATMENTS` in `tools/db/oracle.ts`): a server that writes a value of its own
-there, other for the replica than for the installed column, turns gate 13 and `tools/ddl/oracleParity.test.ts` red on the same SQL.
-Before the image moves to another server, run both on it.
+its temporary replica's. Beside the options a statement sets, Postgres since 17.12 keeps an entry of its own in `attoptions`: the
+column's version, `pg_attver`, other for the replica than for the installed column. The oracle leaves that entry out and compares every
+other (`normalized` in `tools/db/oracle.ts`). A server that writes another value of its own into a catalogue row turns gate 13 and
+`tools/ddl/oracleParity.test.ts` red on the same SQL: before the image moves to another server, run both on it.
 
 ## `./tools/ci` and its parts
 
