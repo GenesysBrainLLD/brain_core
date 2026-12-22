@@ -1352,8 +1352,9 @@ test('@lesson the folder\'s copy\'s version, its database image\'s tag: the root
 });
 
 // @lesson -- red with the images' tag taken off the commit alone (deploy/README.md, section 3), so that an installation of a release names no
-// release, or with a tag the folder's copy or a restore's `git checkout` does not take.
-test('@lesson the tag the guide builds the images under -- the release\'s own at its tag, git\'s name for a commit past it, the commit\'s twelve digits in a clone with no tag -- names the folder\'s copy, and git checks the source out by the version read back from that name', async () => {
+// release; with a tag the folder's copy or a restore's `git checkout` does not take; or with a restore's images under the name git gives that
+// day (section 10), another than the folder's once the commit has a tag of its own, so that its pods find no image.
+test('@lesson the tag the guide builds the images under -- the release\'s own at its tag, git\'s name for a commit past it, the commit\'s twelve digits in a clone with no tag -- names the folder\'s copy; git checks the source out by the version read back from that name, and a restore builds under that version, whatever tags came since', async () => {
     const root = scratch();
     const { recipient } = keys();
     const [line = ''] = /^TAG=.*$/mu.exec(guideBlock('TAG=$(')) ?? [];
@@ -1362,7 +1363,10 @@ test('@lesson the tag the guide builds the images under -- the release\'s own at
         assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
         return run.stdout.trim();
     };
-    const tagIn = (at: string): string => spawnSync('sh', ['-eu', '-c', `${line}\nprintf %s "$TAG"`], { cwd: at, encoding: 'utf8' }).stdout;
+    const tagIn = (at: string, by = line): string => spawnSync('sh', ['-eu', '-c', `${by}\nprintf %s "$TAG"`], { cwd: at, encoding: 'utf8' }).stdout;
+    // The line a restore writes in its place (section 10, step 2).
+    const [, restoring = ''] = /^2\. \*\*A host\*\*[^`]*`(TAG=<version>)`/mu.exec(readFileSync(join(import.meta.dirname, '../../deploy/README.md'), 'utf8')) ?? [];
+    assert.notEqual(restoring, '', 'the step says the tag its images are built under');
     try {
         const source = join(root, 'source');
         mkdirSync(source);
@@ -1381,6 +1385,9 @@ test('@lesson the tag the guide builds the images under -- the release\'s own at
         git(root, 'clone', '-q', '--no-tags', source, tagless);
         built.push([source, tagIn(source), past], [tagless, tagIn(tagless), past]);
         assert.deepEqual(built.map(([, tag]) => tag), ['v1.0.1', `v1.0.1-1-g${past.slice(0, 12)}`, past.slice(0, 12)]);
+        // The commit past the release tagged once the images were built: git names it otherwise from then on.
+        git(source, 'tag', 'v1.0.2');
+        assert.equal(tagIn(source), 'v1.0.2');
         for (const [at, tag, head] of built) {
             const tar = Buffer.concat([entryOf('kustomization.yaml', `images:\n  - { name: genesysbrain/database, newTag: "${tag}" }\n`, '0'), Buffer.alloc(1024)]);
             const { name } = await copyFolder(heldPlace(), recipient, sourceOf(tar), [], AT);
@@ -1389,6 +1396,7 @@ test('@lesson the tag the guide builds the images under -- the release\'s own at
             assert.equal(copy?.version, tag);
             git(at, 'checkout', '-q', String(copy?.version));
             assert.equal(git(at, 'rev-parse', 'HEAD'), head, tag);
+            assert.equal(tagIn(at, restoring.replace('<version>', String(copy?.version))), tag);
         }
     } finally {
         rmSync(root, { recursive: true, force: true });

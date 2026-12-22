@@ -1365,8 +1365,9 @@ The steps, in turn:
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
-   version. On an empty host each of these is a step of its own (below); beside a running installation they are there, the images built
-   from the source at the version, their layers kept from before.
+   version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a tag set
+   since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
+   beside a running installation they are there, the images built from the source at the version, their layers kept from before.
 3. **The folder**, as its newest whole copy before the point held it, into a new folder of the operator's, named by a path with no
    symbolic link on the way, empty or not there, its parent the restoring user's to write:
 
@@ -1503,9 +1504,9 @@ standing in for public ones (step 3); and a larger copy, log or data takes longe
 
 **An empty host.** A restore beside a running installation proves the copies and the steps, not the host: on an empty host, before step
 3, each of these is a step of its own, in this order -- the system (section 1); NVIDIA's driver, then its container runtime; the cluster
-(section 2), and its GPU's device plugin; the images built from the source at the version (section 3), some 12 GB fetched the first
-time; the names in the DNS, or a resolver's, for the core, the hosted MCP and the issuer, and their certificates (section 4). The
-restore's own commands make none of these: each is its own section's.
+(section 2), and its GPU's device plugin; the images built from the source at the version (section 3) and under its name (step 2), some
+12 GB fetched the first time; the names in the DNS, or a resolver's, for the core, the hosted MCP and the issuer, and their certificates
+(section 4). The restore's own commands make none of these: each is its own section's.
 
 ## 11. The watch and its alerts
 
