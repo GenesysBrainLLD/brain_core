@@ -58,7 +58,7 @@ release is never made again: a bad one is followed by another, and marked `[YANK
 each, so that whoever reads several finds the same thing in the same place:
 
 - what to do or to know first, where there is anything: a fault a script may have relied on, now a refusal; a fix marked **Breaking**; the
-  programs of 1.0.0, to bring on before the server;
+  programs still of 1.0.0, which go to a later release before the server does;
 - what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
   product working with what it runs on, or adds or changes a function;
 - the releases it is installed over;
@@ -145,7 +145,7 @@ A memory whose id begins with a digit from `8` to `f` is a fact a chat remembere
 | A major of Node, or of the images' Debian | Minor | A line under Changed |
 | A name never promised, gone from the documents | Any | A line under Removed |
 | An operation gone, an old number of a format no longer taken | Major | [Taking something away](#taking-something-away) |
-| A vulnerability whose fix breaks a promise | Minor, at once | The first line of the notes, under Security, marked **Breaking**; its entry in `tools/compare/accepted.json` |
+| A vulnerability whose fix breaks a promise | Minor, at once | The notes' head says it first, and its line under Security is marked **Breaking**; its entry in `tools/compare/accepted.json` |
 
 ## The gate
 
