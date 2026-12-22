@@ -117,7 +117,6 @@ refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that re
 answers of its thread, a note in the place of each saying that a source it rested on is withheld by the project's masking profile, while
 the turns of a conversation stay as they were masked.
 Each change of the profile writes its audit line, kept as long as the project.
-A change that names a category twice is refused 400 with one issue, "Each category once", at its place.
 
 ## Who may see what in clear
 
