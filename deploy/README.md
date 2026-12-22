@@ -696,7 +696,8 @@ EOF
 ```
 
 A rebuild cut short can leave an invalid index beside the one it was rebuilding, of its name with `_ccnew` after it, the index itself as it
-was: drop it (`DROP INDEX`) and run the rebuild again; or with `_ccold`, the index itself rebuilt: drop it, and no more.
+was: drop it (`DROP INDEX core.<its name>`) and run the rebuild again; or with `_ccold`, the index itself rebuilt: drop it the same way, and
+no more.
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
