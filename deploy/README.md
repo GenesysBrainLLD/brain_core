@@ -92,7 +92,9 @@ manifests' revisions, each file held to its sha256.
 file complete, leaf first, every intermediate after it, no certificate expired, and its key. The front serves the core's, the masker's
 edge its own. The front tells the two apart by the name a client's TLS hello asks (SNI), read within 10 s: it ends the core's TLS itself,
 TLS 1.2 or later with no session tickets, and passes the hosted MCP's through whole to the masker's edge, which ends it itself, TLS 1.2
-or later, asking no client certificate; a hello that names neither name, or none, is refused (`kubernetes/front.cfg`). **The core's host
+or later, asking no client certificate; a hello that names neither name, or none, is refused (`kubernetes/front.cfg`). Both names take
+HTTP/1.1 alone, which every client speaks: HTTP/2 would be one protocol more to attack on the open port, and nothing in the product needs
+it. A client that offers both settles on HTTP/1.1; one that opens HTTP/2 without asking is answered an HTTP/1.1 error. **The core's host
 name serves the core alone**: no other HTTPS on any port of it, Kubernetes's node ports unreachable from outside among them (section 2),
 and no origin under its registrable domain serving what strangers write, since the OAuth flow's two cookies are the host's, not an
 origin's (`__Host-gb_state`, `__Host-gb_consent`). A cookie names no port, so a server on any port of the core's host name reads them and
