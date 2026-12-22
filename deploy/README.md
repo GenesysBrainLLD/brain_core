@@ -670,8 +670,8 @@ done
 
 Where the Postgres before was older than 17.12, rebuild the database's GIN indexes now, with the core still stopped: those releases could
 lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes the product finds,
-among other things, the rows that a person's erasure rewrites. The worker takes up an erasure not yet ended as soon as it starts, and over
-an index that lacks a row the erasure can end with that row as it was.
+among other things, the rows that a person's erasure rewrites. Once back, the worker takes up each erasure not yet ended, and over an index
+that lacks a row the erasure can end with that row as it was.
 
 ```sh
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 <<'EOF'
@@ -693,11 +693,11 @@ kubectl -n genesysbrain rollout status deployment/core-worker --timeout=600s
 Every process of the commit before has ended, within its 27 s, a request in flight answered or refused as at any end, before the first
 apply, which takes every object of the installation but the core's: the database, the pooler, the masker and the front are replaced by
 their new commit's, each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their
-identities, the judge compiling its kernels anew where the GPU's driver changed. The database keeps its volume: a Postgres 17 opens what
-another 17 wrote, and its image holds pgvector and pg_textsearch built for it. Only then does the second apply put the core's two
+identities, the judge compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two
 Deployments back, at the new commit, their pods' schema's step bringing the schema to the new commit's with no process of the one
 before on it, its rows kept. Then the folder, which names the new tags, is copied at once where the installation makes copies (section
-9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs.
+9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs. The database
+keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The rebuild, where
