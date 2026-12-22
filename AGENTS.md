@@ -1,9 +1,10 @@
 # AGENTS.md
 
-For a coding agent working in this repository: where things are, the commands, the gates and the rules. What the product does is what
-its code, its tests and its gates say. How it is used is [the guide](docs/guide/README.md); how the code is laid out, travelled, stored,
-built and checked is [the architecture](docs/architecture/README.md). `./tools/check-agents` holds this file to 150 lines, so that it is
-always read whole: an address goes here, knowledge goes in the code, a test or a page of the architecture.
+For a coding agent working in this repository: where things are, the commands, the gates and the rules. What the product
+does is what its code, its tests and its gates say. How it is used is [the guide](docs/guide/README.md); how the code is
+laid out, travelled, stored, built and checked is [the architecture](docs/architecture/README.md).
+`./tools/check-agents` holds this file to 150 lines, so that it is always read whole: an address goes here, knowledge
+goes in the code, a test or a page of the architecture.
 
 ## Where things are
 
@@ -18,12 +19,13 @@ always read whole: an address goes here, knowledge goes in the code, a test or a
 | `index/` | The code index, generated from the repository's syntax tree |
 | `docs/` | The guide, for whoever uses the product, and the architecture, for whoever changes the code |
 
-What each folder may import is `.dependency-cruiser.cjs`'s; [the repository's map](docs/architecture/repository.md) says it in words.
+What each folder may import is `.dependency-cruiser.cjs`'s; [the repository's map](docs/architecture/repository.md) says
+it in words.
 
 ## Ask the index
 
-The index is derived from the syntax tree, and the CI refuses a committed copy that does not match the tree. Asking it is meant to be
-easier than a search of the text: where it is not, say so.
+The index is derived from the syntax tree, and the CI refuses a committed copy that does not match the tree. Asking it
+is meant to be easier than a search of the text: where it is not, say so.
 
 ```sh
 ./tools/codemap list                                   # every named query
@@ -51,10 +53,10 @@ npm ci                       # the lock, once; Node 24 brings npm
 ./tools/ci                   # every gate and every lesson, the script the CI runs
 ```
 
-`./tools/ci` needs a Postgres 17 with pgvector and pg_textsearch preloaded, reached as a superuser over TCP with a SCRAM password, which
-it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; and the Python of the gates' suites
-(`GENESYSBRAIN_PYTHON`). [Building and checking](docs/architecture/building-and-checking.md) says how to have each, what every gate
-holds, and how each generated file is made again.
+`./tools/ci` needs a Postgres 17 with pgvector and pg_textsearch preloaded, reached as a superuser over TCP with a SCRAM
+password, which it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; and the Python of the gates' suites
+(`GENESYSBRAIN_PYTHON`). [Building and checking](docs/architecture/building-and-checking.md) says how to have each, what
+every gate holds, and how each generated file is made again.
 
 ## The rules, and what holds each
 
@@ -79,22 +81,24 @@ holds, and how each generated file is made again.
 | What the code does is what its suites say, each run under the tests' guard, which refuses a Node or Python process the run starts any connection off the machine, except in the cases the header of `tools/tests/confinement.ts` lists | `./tools/run-tests` |
 | Never `git push` unless the person you work for asked | nothing mechanical: this one is yours |
 
-Each gate chooses its own inputs, and reads a file as you left it, staged or not; `./tools/check-gitignore` asks git's index what is
-tracked, and `./tools/check-english` reads every commit message reachable from the head too. A passing rule and an enforced rule are
-not the same statement: a rule is held once a deliberate violation was seen red under it.
+Each gate chooses its own inputs, and reads a file as you left it, staged or not; `./tools/check-gitignore` asks git's
+index what is tracked, and `./tools/check-english` reads every commit message reachable from the head too. A passing
+rule and an enforced rule are not the same statement: a rule is held once a deliberate violation was seen red under it.
 
 ## Where knowledge lands
 
-In a test or in a constraint, never in a new comment: a comment that carries a fact nobody checks goes stale while it looks true. The
-type says the shape, the schema's constraint what is always true, the test what the code does, and the comment why, in at most ten
-lines at a file's head and five elsewhere. A test written because something broke carries `@lesson` in its header, which is how
-`./tools/codemap q tests-for` tells a lesson from a specification. What the product declares it does not do, or does only in part, is
-a limit: it goes in [docs/guide/limits.md](docs/guide/limits.md), or for an installation in [the deploy's guide](deploy/README.md).
+In a test or in a constraint, never in a new comment: a comment that carries a fact nobody checks goes stale while it
+looks true. The type says the shape, the schema's constraint what is always true, the test what the code does, and the
+comment why, in at most ten lines at a file's head and five elsewhere. A test written because something broke carries
+`@lesson` in its header, which is how `./tools/codemap q tests-for` tells a lesson from a specification. What the
+product declares it does not do, or does only in part, is a limit: it goes in
+[docs/guide/limits.md](docs/guide/limits.md), or for an installation in [the deploy's guide](deploy/README.md).
 
 ## Before you start
 
 - `./tools/codemap q owner <path>` says whose a path is. Two agents never hold a path to write in common.
-- `packages/kernel-authorization/` holds the one copy of the authorization rule, which its importers reach through its entry point
-  alone (`./tools/codemap q impact packages/kernel-authorization/src/index.ts` lists them): work on it is serial, one writer at a time
-  and its importers changed with it, and a duplicated authorization rule is the shortest way to a hole.
+- `packages/kernel-authorization/` holds the one copy of the authorization rule, which its importers reach through its
+  entry point alone (`./tools/codemap q impact packages/kernel-authorization/src/index.ts` lists them): work on it is
+  serial, one writer at a time and its importers changed with it, and a duplicated authorization rule is the shortest
+  way to a hole.
 - Do not adjust a number so that it matches what you expected. A divergence is a result: explain it.
