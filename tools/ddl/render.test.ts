@@ -18,6 +18,7 @@ import { getTableConfig, IndexedColumn, PgDialect, pgEnum, pgView, text, type Pg
 import {
     CATALOG_FUNCTIONS, deferredFaults, emitDdl, emittedTables, qualified, unrendered, type DeferredForeignKey, type Table,
 } from '../../services/core/src/schema/emit.ts';
+import { processMs, spentSince } from '../../services/core/src/testing/cost.ts';
 import { expressionText } from '../db/oracle-declared.ts';
 import { DDL, REPO, emitted } from './emit.ts';
 import { importFixture, type Fixture } from './fixture.ts';
@@ -108,7 +109,7 @@ test('a jsonb default of the string "x" is written as JSON.stringify writes it, 
     const ddl = ddlOf('jsonString');
     assert.equal(JSON.stringify('"x"'), String.raw`"\"x\""`);
     assert.ok(holds(ddl, String.raw`    "value" jsonb DEFAULT '"\"x\""'`), ddl.join('\n'));
-    assert.ok(holds(ddl, `    "as_was" jsonb DEFAULT ('"x"')`), 'an SQL default is its text, the form the value used to be written in');
+    assert.ok(holds(ddl, `    "as_was" jsonb DEFAULT ('"x"')`), 'an SQL default is its text');
 });
 
 /** Each column of value_defaults: what its encoder hands the driver for its default, and the literal the DDL writes. */
@@ -346,11 +347,11 @@ test("the DDL's first statement sets standard_conforming_strings on, and its ses
     assert.match(made, /::extensions\.halfvec\(1536\)\) extensions\.halfvec_cosine_ops\)/, 'the control: an HNSW key and its operator class, read');
 });
 
-// @lesson -- a path that leaves pg_temp out has it searched first for types, so pg_temp.halfvec, a type any session may make, stood
-// for pgvector's in every statement the session ran after it (42601); listed last, it is searched after pgvector's schema. @lesson --
-// a path naming "$user" and public let an overload made there, cardinality(text[]), stand for the catalog's in the DDL's CHECKs; and
-// the file's opening ran under the session's or the database's path before setting its own, which let an <> and a format() made in
-// public run in place of the catalog's. The opening's path is the catalog and pg_temp; tools/ddl/preamble.test.ts runs both cases.
+// @lesson -- a path that leaves pg_temp out has it searched first for types: a pg_temp.halfvec, which any session may make, stands for
+// pgvector's in each of its statements after it (42601); listed last, it is searched after pgvector's schema. A path that names "$user" and
+// public lets an overload of an exact type made there, cardinality(text[]), stand for the catalog's. In the file's opening, under the path
+// the session or the database gives it, an <> and a format() made in public can do the same: so the file sets its own path, the catalog and
+// pg_temp, before its first check, and tools/ddl/preamble.test.ts runs that opening beside both.
 test('the search path the DDL gives every session is the catalog, pgvector\'s schema and pg_temp, last, and nothing else; its own, the catalog and pg_temp', () => {
     const ddl = emitted().get(DDL)!;
     const set = [...ddl.matchAll(/(?:ALTER DATABASE %I SET search_path = |^SET search_path TO )([^;']+)/gm)].map((m) => m[1].trim());
@@ -396,6 +397,8 @@ const BALANCED = [
     'char_length(a)', '(a + (b)) * 2', "a <> ')'", "a <> 'it''s ('", "a <> E'\\')'", "a <> E'\\\\' AND (b)", "a <> '\\' AND (b)",
     "a <> U&'d\\0061t)'", 'U&"a)" IS NULL', 'a <> $$)$$', 'a <> $q$ ) $$ ( $q$', 'x$y$ > (0)', '"we)ird" IS NULL', '"a""(" IS NULL',
     'a > 0 -- a note (\n', 'a > 0 /* ) /* ( */ ) */', "a <> B'101' AND (b)", '$1 > (0)', "a <> 'x'\n'y)'",
+    // An E'...' string that does not go on: a comment after it ends at a line feed or a carriage return alike, and no quote follows it.
+    "a <> E'x' -- a note\rAND b <>\n'y'", "a <> E'x' -- a note\nAND b <>\r'y'", "a <> E'x'\n-- a note\rAND b <>\n'y'", "a <> E'x'\n-- a note\nAND b <>\r'y'",
 ];
 
 /** Texts the DDL cannot write inside parentheses of its own, each with what it leaves wrong. */
@@ -403,7 +406,11 @@ const UNBALANCED: Array<[text: string, wrong: string]> = [
     // @lesson -- an E'...' string continued on another line is more of it to Postgres, a backslash escaping there too:
     // E'x' then '\'' is x', which a reader taking '\'' for a string of its own refuses as a string it does not close.
     // Both readers refuse the continuation itself.
-    ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+    ["a <> E'x'\n'\\''", 'continues'], ["a <> e'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+    // What the emitter takes it on past, each whitespace, line's end and comment by itself, one with a quote in it too, a form feed and a
+    // vertical tab below: a reader that leaves one out ends the string there. Postgres goes on past a vertical tab before the line's end as
+    // well, which neither reader does: gate 13's oracle refuses a declared text that holds one.
+    ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', " -- it's\n", '\n\t', '\n--\n', '\n-- a note\r', "\n-- it's\n"].map((between): [string, string] => [`a <> E'x'${between}'y'`, 'continues']),
     ['char_length(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
     ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
     ["a <> 'x", 'a string'], ["a <> 'it''s", 'a string'], ["a <> E'x\\'", 'a string'], ["a <> U&'x", 'a string'],
@@ -421,22 +428,44 @@ const whyOf = (wrong: string): string => (wrong === 'closes'
 
 test('a text whose parentheses do not balance outside its literals, quoted identifiers and comments is refused in each place an expression is written; one whose parentheses balance there is written', () => {
     for (const text of BALANCED) {
-        for (const [place, table] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [], `${place}: ${text}`);
+        for (const [place, table] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [], `${place}: ${JSON.stringify(text)}`);
     }
     for (const [text, wrong] of UNBALANCED) {
-        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${text}`);
+        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${JSON.stringify(text)}`);
+    }
+});
+
+test("@lesson an E'...' string goes on past a form feed too, and past a vertical tab after its line's end: the emitter refuses it for that, gate 13's oracle for the control character, before it reads the string", () => {
+    for (const between of ['\f\n', '\n\f', '\n\v']) {
+        const text = `a <> E'x'${between}'y'`;
+        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf('continues'))], `${place}: ${JSON.stringify(text)}`);
+        assert.deepEqual(expressionText(sql.raw(text), new Set()), { why: 'holds a control character in its text' }, JSON.stringify(text));
     }
 });
 
 test("gate 13's oracle reads each text's parentheses as the emitter does, with a reader of its own", () => {
-    // By the refusal's first word: written, closes, opens, or holds what it does not close.
+    // By the refusal's first word: written, closes, opens, continues, or holds what it does not close.
     const verdictOf = (why: string | undefined): string => (why === undefined ? 'written' : why.split(' ')[0]);
     for (const text of [...BALANCED, ...UNBALANCED.map(([t]) => t)]) {
         const [, table] = placed(sql.raw(text))[0];
         const emitter = unrendered(table)[0]?.replace(/^core\.probe: the CHECK probe_ck /, '');
         const oracle = expressionText(sql.raw(text), new Set());
-        assert.equal(verdictOf('why' in oracle ? oracle.why : undefined), verdictOf(emitter), text);
+        assert.equal(verdictOf('why' in oracle ? oracle.why : undefined), verdictOf(emitter), JSON.stringify(text));
     }
+});
+
+test("@lesson an E'...' string followed by a run of dashes is read in a time that grows with the run, not with the ways to part it into comments: twenty-two pairs well under a second", () => {
+    // A pattern that may part the run in every way takes over twice as long for each pair: seconds at twenty-two, where it still ends. The
+    // bound is read on the process's CPU time, which a loaded machine's other processes do not stretch.
+    const started = processMs();
+    for (let pairs = 1; pairs <= 22; pairs++) {
+        for (const [text, wrong] of [[`a <> E'x'${'--'.repeat(pairs)}`, 'a comment'], [`a <> E'x'${'--'.repeat(pairs)}\n'y'`, 'continues']] as const) {
+            const [place, table, refusal] = placed(sql.raw(text))[0];
+            assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${text}`);
+        }
+    }
+    const elapsed = spentSince(started);
+    assert.ok(elapsed < 1_000, `${Math.round(elapsed)} ms of the process`);
 });
 
 test("the schema as committed: every expression's parentheses balance, and the same rule refuses the unbalanced key in the same run", () => {

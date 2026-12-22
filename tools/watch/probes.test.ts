@@ -1,33 +1,46 @@
-// The watch's probes on doubles of the suite's own (probes.ts): a part's path answered 200 or not, over HTTP and over TLS with its certificate's
-// end read in the same handshake whatever signed it, a Postgres server's first byte asked before any user is named, the certificates of a
-// file and the masker's key certificates' ends, the host's memory, a GPU driver's answer, a runtime's health on its socket.
+// The watch's probes on doubles of the suite's own (probes.ts): a part's path answered 200 or not, over HTTP and over TLS as a client
+// verifies it, its certificate's end read in the same handshake and one a client refuses said by why, a Postgres server's first byte asked
+// before any user is named, the certificates of a file and the masker's key certificates' ends, the host's memory, a GPU driver's answer, a
+// runtime's health on its socket.
 //
-// @lesson -- red where a probe calls a part up that does not answer 200, misses a certificate's end or reads a later one of a chain, names a
-// user to the pooler, or takes a driver's answer of another form; where its bound is not five seconds or outlives its answer, a URL that
-// names no port is asked at another than its scheme's, an address is sent as a server's name, a runtime's answer is cut, a body past its
-// bound is kept, or a failure is said by anything but its code: an error's words or an answer's bytes.
+// @lesson -- red where a probe calls a part up that does not answer 200 or whose certificate a client refuses, refuses one a client takes,
+// reads a later end of a chain, names a user to the pooler, or takes a driver's answer of another form; where its bound is not five seconds
+// or outlives its answer, a URL that names no port is asked at another than its scheme's, an address is sent as a server's name, a runtime's
+// answer is cut, a body past its bound is kept, or a failure is said by anything but its code: an error's words or an answer's bytes.
 
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { Agent as HttpAgent, createServer as createHttpServer, type Server } from 'node:http';
-import { Agent as HttpsAgent, createServer as createHttpsServer } from 'node:https';
+import { Agent as HttpsAgent, createServer as createHttpsServer, get as httpsGet } from 'node:https';
 import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { certify, mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
-import { keyPem, testIdentity } from '../../packages/masker-wire/src/testing/certificates.ts';
+import { keyPem, testIdentity, type CertificateTerms, type TestIdentity } from '../../packages/masker-wire/src/testing/certificates.ts';
 import { maintenanceUrl } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import {
     certificatesFileExpiry, failureOf, gpusOf, keyCertificatesExpiry, memoryOf, PROBE_FAILURES, probeHttp, probePostgres, probeRuntime, readGpus,
 } from './probes.ts';
 import { closedPort } from './testing/closedPort.ts';
+import { trusting } from './testing/trusting.ts';
 
 const listening = (server: Server | ReturnType<typeof createNetServer>, at: string | number = 0): Promise<number> =>
     new Promise((resolve) => { server.listen(at as number, ...(typeof at === 'number' ? ['127.0.0.1'] : []), () => resolve(typeof at === 'number' ? (server.address() as AddressInfo).port : 0)); });
 
-test('@lesson a part is up where its path answers 200, over HTTP or TLS; over TLS its certificate\'s end, the leaf\'s, read whoever signed it', async (t) => {
+/** A server over TLS that answers 200 under a certificate and what stands above it in its chain, closed after the lesson: its address, and each request it received. */
+async function served(t: TestContext, own: TestIdentity, ...above: readonly TestIdentity[]): Promise<{ readonly url: string; readonly seen: unknown[] }> {
+    const seen: unknown[] = [];
+    const server = createHttpsServer({ key: keyPem(own), cert: [own, ...above].map((identity) => identity.certificate).join('') }, (request, response) => {
+        seen.push((request.socket as import('node:tls').TLSSocket & { servername?: string }).servername);
+        response.writeHead(200).end();
+    });
+    t.after(() => { server.close(); });
+    return { url: `https://127.0.0.1:${await listening(server)}/ready`, seen };
+}
+
+test('@lesson a part is up where its path answers 200, over HTTP or TLS; over TLS, verified as a client verifies it, its certificate\'s end, the leaf\'s', async (t) => {
     const seen: string[] = [];
     const plain = createHttpServer((request, response) => {
         seen.push(`${request.headers.host} ${request.url}`);
@@ -35,8 +48,9 @@ test('@lesson a part is up where its path answers 200, over HTTP or TLS; over TL
     });
     const port = await listening(plain);
     const authority = testIdentity({ commonName: 'TEST watch authority' });
-    const leaf = testIdentity({ commonName: 'core.test', issuer: authority, notAfter: '310506070809Z' });
-    const secure = createHttpsServer({ key: keyPem(leaf), cert: `${leaf.certificate}${authority.certificate}` }, (request, response) => {
+    trusting(t, authority);
+    const own = testIdentity({ commonName: 'TEST watch core', dnsName: 'core.test', issuer: authority, notAfter: '310506070809Z' });
+    const secure = createHttpsServer({ key: keyPem(own), cert: `${own.certificate}${authority.certificate}` }, (request, response) => {
         seen.push(`${request.headers.host} ${request.url} ${(request.socket as import('node:tls').TLSSocket & { servername?: string }).servername}`);
         response.writeHead(200).end();
     });
@@ -271,20 +285,67 @@ test('@lesson a URL that names no port is asked at its scheme\'s own, 80 over HT
     assert.deepEqual(ports, [80, 443]);
 });
 
-test('@lesson a part probed at its address is asked no server name in the handshake, as RFC 6066 has it', async () => {
-    const seen: unknown[] = [];
-    const leaf = testIdentity({ commonName: 'core.test', notAfter: '310506070809Z' });
-    const secure = createHttpsServer({ key: keyPem(leaf), cert: leaf.certificate }, (request, response) => {
-        seen.push((request.socket as import('node:tls').TLSSocket & { servername?: string }).servername);
-        response.writeHead(200).end();
-    });
-    const port = await listening(secure);
-    try {
-        assert.deepEqual(await probeHttp({ url: `https://127.0.0.1:${port}/ready` }), { ok: true, status: 200, expiresAt: '2031-05-06T07:08:09.000Z' });
-        assert.deepEqual(seen, [false], 'no name where the probe asks an address');
-    } finally {
-        secure.close();
-    }
+test('@lesson a part probed at its address is asked no server name in the handshake, as RFC 6066 has it, its certificate held to that address, or to the one the probe is given', async (t) => {
+    const authority = testIdentity({ commonName: 'TEST watch address authority' });
+    trusting(t, authority);
+    const [end, notAfter] = ['2031-05-06T07:08:09.000Z', '310506070809Z'];
+    const own = await served(t, testIdentity({ commonName: 'TEST watch address', ipAddress: '127.0.0.1', issuer: authority, notAfter }));
+    const other = await served(t, testIdentity({ commonName: 'TEST watch other address', ipAddress: '192.0.2.1', issuer: authority, notAfter }));
+    assert.deepEqual(await probeHttp({ url: own.url }), { ok: true, status: 200, expiresAt: end });
+    assert.deepEqual(own.seen, [false], 'no name where the probe asks an address');
+    assert.deepEqual(await probeHttp({ url: other.url }), { ok: false, why: 'certificate_name', expiresAt: end });
+    // The address given in the place of the URL's, as a public one before an address of the cluster.
+    assert.deepEqual(await probeHttp({ url: own.url, name: '192.0.2.1' }), { ok: false, why: 'certificate_name', expiresAt: end });
+    assert.deepEqual(await probeHttp({ url: other.url, name: '192.0.2.1' }), { ok: true, status: 200, expiresAt: end });
+});
+
+const [ROOT, STRANGER] = [testIdentity({ commonName: 'TEST watch root' }), testIdentity({ commonName: 'TEST watch stranger' })];
+const between = (commonName: string, issuer: TestIdentity, terms: Partial<CertificateTerms> = {}) => testIdentity({ commonName: `TEST watch ${commonName}`, issuer, authority: true, ...terms });
+const [ABOVE, ENDED] = [between('intermediate', ROOT), between('ended intermediate', ROOT, { notAfter: '210101000000Z' })];
+const [STRANGERS, STRANGERS_ENDED] = [between('stranger intermediate', STRANGER), between('stranger ended intermediate', STRANGER, { notAfter: '210101000000Z' })];
+const leaf = (commonName: string, terms: Partial<CertificateTerms> = {}) => testIdentity({ commonName: `TEST watch ${commonName}`, dnsName: 'core.test', issuer: ROOT, ...terms });
+/** What a client of this Node's gets at the name core.test, verifying whatever NODE_TLS_REJECT_UNAUTHORIZED says: the answer's status, or its error's code. */
+const plainly = (url: string): Promise<unknown> => new Promise((resolve) => {
+    httpsGet(url, { servername: 'core.test', agent: false, rejectUnauthorized: true }, (answer) => { answer.resume(); resolve(answer.statusCode); }).on('error', (error: NodeJS.ErrnoException) => { resolve(error.code); });
+});
+/** Certificates a client that trusts ROOT refuses, asked by the name core.test: what each is, why it is refused, it and what its server sends above it. */
+const REFUSED: ReadonlyArray<readonly [string, { readonly why: string; readonly expiresAt?: string }, TestIdentity, ...TestIdentity[]]> = [
+    ['of another name', { why: 'certificate_name', expiresAt: '2031-05-06T07:08:09.000Z' }, leaf('other', { dnsName: 'other.test', notAfter: '310506070809Z' })],
+    ['past its end', { why: 'certificate_expired' }, leaf('ended', { notAfter: '210101000000Z' })],
+    ['under an intermediate past its end', { why: 'certificate_expired' }, leaf('under an ended one', { issuer: ENDED }), ENDED],
+    ['before its beginning', { why: 'certificate_not_yet_valid' }, leaf('early', { notBefore: '480101000000Z' })],
+    ['of an authority not trusted, its chain whole', { why: 'certificate_authority' }, leaf('strange', { issuer: STRANGER }), STRANGER],
+    ['of an authority not trusted, its intermediate sent', { why: 'certificate_authority' }, leaf('strange below', { issuer: STRANGERS }), STRANGERS],
+    ['of an authority not trusted, alone', { why: 'certificate_authority' }, leaf('strange alone', { issuer: STRANGER })],
+    ['signed by itself', { why: 'certificate_authority' }, testIdentity({ commonName: 'TEST watch itself', dnsName: 'core.test', authority: false })],
+    ['whose chain comes without its intermediate', { why: 'certificate_authority' }, leaf('short', { issuer: ABOVE })],
+    ['of an authority that has a trusted one\'s name and another key, as one made again', { why: 'certificate_authority' }, leaf('made again', { signedBy: STRANGER.key })],
+    ['of a client\'s use alone', { why: 'certificate_refused' }, leaf('client', { usage: 'clientAuth' })],
+    ['with a critical extension no client knows', { why: 'certificate_refused' }, leaf('critical', { critical: '1.2.3.4.5' })],
+    // Two at once: the one said is the one a client says.
+    ['past its end and of an authority not trusted', { why: 'certificate_expired' }, leaf('ended strange', { issuer: STRANGER, notAfter: '210101000000Z' })],
+    ['past its end and of another name', { why: 'certificate_expired' }, leaf('ended other', { dnsName: 'other.test', notAfter: '210101000000Z' })],
+    ['of another name and of an authority not trusted', { why: 'certificate_authority' }, leaf('strange other', { dnsName: 'other.test', issuer: STRANGER })],
+    ['under an intermediate past its end of an authority not trusted', { why: 'certificate_authority' }, leaf('under a strange ended one', { issuer: STRANGERS_ENDED }), STRANGERS_ENDED],
+];
+for (const [what, failure, own, ...above] of REFUSED) test(`@lesson a certificate ${what} is refused, as a client refuses it, and said by why, its end where the refusal hands it; nothing is asked under it`, async (t) => {
+    trusting(t, ROOT);
+    const { url, seen } = await served(t, own, ...above);
+    assert.deepEqual([await probeHttp({ url, name: 'core.test' }), seen], [{ ok: false, ...failure }, []]);
+    assert.equal(failureOf({ code: await plainly(url) }).why, failure.why, 'a client\'s own reason');
+});
+
+test('@lesson a certificate a client takes is taken: its intermediate sent, a name of a wildcard, one asked in capitals; of an authority of the installation\'s own, once this process is given it', async (t) => {
+    trusting(t, ROOT);
+    const answered = { ok: true, status: 200, expiresAt: '2049-01-01T00:00:00.000Z' };
+    const whole = await served(t, leaf('whole', { issuer: ABOVE }), ABOVE);
+    const wild = await served(t, leaf('wildcard', { dnsName: '*.installation.test' }));
+    const installation = await served(t, leaf('installation', { issuer: STRANGERS }), STRANGERS);
+    assert.deepEqual([await probeHttp({ url: whole.url, name: 'core.test' }), await plainly(whole.url)], [answered, 200]);
+    assert.deepEqual(await probeHttp({ url: wild.url, name: 'CORE.installation.test' }), answered);
+    assert.deepEqual(await probeHttp({ url: installation.url, name: 'core.test' }), { ok: false, why: 'certificate_authority' });
+    trusting(t, STRANGER);
+    assert.deepEqual(await probeHttp({ url: installation.url, name: 'core.test' }), answered);
 });
 
 test('@lesson a runtime\'s answer is read to its end, so that its socket is let go at once, not held to the probe\'s bound', async () => {
@@ -305,13 +366,19 @@ test('@lesson a runtime\'s answer is read to its end, so that its socket is let 
     }
 });
 
-test('@lesson a failure is said by its code\'s kind alone: each code a probe meets its own, a handshake\'s and an answer\'s parse theirs, any other other', () => {
+test('@lesson a failure is said by its code\'s kind alone: each code a probe meets its own, a certificate\'s refusal among them, a handshake\'s and an answer\'s parse theirs, any other other', () => {
     const coded = (code: unknown) => failureOf(Object.assign(new Error('TEST remote words'), { code })).why;
     const kinds: Record<string, string> = {
         ECONNREFUSED: 'refused', ETIMEDOUT: 'timeout', ECONNRESET: 'reset', EPIPE: 'reset', ECONNABORTED: 'reset', ENOTFOUND: 'unresolved', EAI_AGAIN: 'unresolved',
         EAI_FAIL: 'unresolved', EAI_NONAME: 'unresolved', ENOENT: 'unresolved', ENOTDIR: 'unresolved', EPROTO: 'tls', ERR_SSL_WRONG_VERSION_NUMBER: 'tls',
-        ERR_TLS_CERT_ALTNAME_INVALID: 'tls', HPE_INVALID_CONSTANT: 'malformed', ERR_CHILD_PROCESS_STDIO_MAXBUFFER: 'too_large', EACCES: 'other',
-        constructor: 'other', toString: 'other', 'TEST remote words': 'other',
+        ERR_TLS_HANDSHAKE_TIMEOUT: 'tls', HPE_INVALID_CONSTANT: 'malformed', ERR_CHILD_PROCESS_STDIO_MAXBUFFER: 'too_large', EACCES: 'other',
+        constructor: 'other', toString: 'other', 'TEST remote words': 'other', ERR_TLS_CERT_ALTNAME_INVALID: 'certificate_name',
+        CERT_HAS_EXPIRED: 'certificate_expired', CERT_NOT_YET_VALID: 'certificate_not_yet_valid', DEPTH_ZERO_SELF_SIGNED_CERT: 'certificate_authority',
+        SELF_SIGNED_CERT_IN_CHAIN: 'certificate_authority', UNABLE_TO_GET_ISSUER_CERT: 'certificate_authority', UNABLE_TO_GET_ISSUER_CERT_LOCALLY: 'certificate_authority',
+        UNABLE_TO_VERIFY_LEAF_SIGNATURE: 'certificate_authority', CERT_UNTRUSTED: 'certificate_authority', CERT_SIGNATURE_FAILURE: 'certificate_authority',
+        UNABLE_TO_DECRYPT_CERT_SIGNATURE: 'certificate_refused', UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY: 'certificate_refused', ERROR_IN_CERT_NOT_BEFORE_FIELD: 'certificate_refused',
+        ERROR_IN_CERT_NOT_AFTER_FIELD: 'certificate_refused', CERT_CHAIN_TOO_LONG: 'certificate_refused', PATH_LENGTH_EXCEEDED: 'certificate_refused',
+        INVALID_CA: 'certificate_refused', INVALID_PURPOSE: 'certificate_refused', CERT_REJECTED: 'certificate_refused', UNSPECIFIED: 'certificate_refused',
     };
     for (const [code, kind] of Object.entries(kinds)) assert.equal(coded(code), kind, code);
     for (const code of [undefined, null, 9]) assert.equal(coded(code), 'other', String(code));

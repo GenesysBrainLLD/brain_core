@@ -18,31 +18,49 @@ import tls from 'node:tls';
 export const PROBE_MS = 5_000;
 
 /**
- * A probe's failure by its kind: refused, no answer within its bound, the connection reset, a name (a host's, a file's, a command's) that
- * names nothing, a failed handshake, another status than the one asked (its number beside it), an answer not of its form or past its
- * bound of bytes, the connection closed with no answer, or any other.
+ * A server's certificate refused, by why a client refuses it: it or one of its chain past its end, or before its beginning; of another name
+ * than the one asked; of an authority this process does not trust, among them one that has a trusted one's name and another key, and a chain
+ * that comes without its intermediate; or for anything else that does not hold in it, its key or its use.
  */
-export const PROBE_FAILURES = ['refused', 'timeout', 'reset', 'unresolved', 'tls', 'status', 'malformed', 'too_large', 'closed', 'other'] as const;
+export const CERTIFICATE_FAILURES = ['certificate_expired', 'certificate_not_yet_valid', 'certificate_name', 'certificate_authority', 'certificate_refused'] as const;
+/**
+ * A probe's failure by its kind: refused, no answer within its bound, the connection reset, a name (a host's, a file's, a command's) that
+ * names nothing, the server's certificate refused, a handshake failed otherwise, another status than the one asked (its number beside it),
+ * an answer not of its form or past its bound of bytes, the connection closed with no answer, or any other.
+ */
+export const PROBE_FAILURES = ['refused', 'timeout', 'reset', 'unresolved', ...CERTIFICATE_FAILURES, 'tls', 'status', 'malformed', 'too_large', 'closed', 'other'] as const;
 export type ProbeFailure = (typeof PROBE_FAILURES)[number];
 export type Failure = { readonly why: ProbeFailure; readonly status?: number };
 
-/** A probe's answer: ok, or why not; over TLS the certificate's end; the body where the probe keeps one, null where it ran past its bound. */
+/**
+ * A probe's answer: ok, or why not; over TLS the end of the certificate, where it is accepted or refused for its name alone, as Node hands
+ * none refused otherwise; the body where the probe keeps one, null where it ran past its bound.
+ */
 export type Answer = { readonly ok: boolean; readonly status?: number; readonly why?: ProbeFailure; readonly expiresAt?: string; readonly body?: string | null };
 
-/** Node's and the system's error codes a probe meets, by the failure each is (the errno names, Node's own, getaddrinfo's). */
+/**
+ * Node's and the system's error codes a probe meets, by the failure each is: the errno names, Node's own, getaddrinfo's, and the names Node
+ * gives OpenSSL's refusals of a chain, `UNSPECIFIED` each it has no name for.
+ */
 const FAILURE_CODES: ReadonlyMap<string, ProbeFailure> = new Map([
     ['ECONNREFUSED', 'refused'], ['ETIMEDOUT', 'timeout'], ['ECONNRESET', 'reset'], ['EPIPE', 'reset'], ['ECONNABORTED', 'reset'],
     ['ENOTFOUND', 'unresolved'], ['EAI_AGAIN', 'unresolved'], ['EAI_FAIL', 'unresolved'], ['EAI_NONAME', 'unresolved'], ['ENOENT', 'unresolved'],
     ['ENOTDIR', 'unresolved'], ['EPROTO', 'tls'], ['ERR_CHILD_PROCESS_STDIO_MAXBUFFER', 'too_large'],
+    ['CERT_HAS_EXPIRED', 'certificate_expired'], ['CERT_NOT_YET_VALID', 'certificate_not_yet_valid'], ['ERR_TLS_CERT_ALTNAME_INVALID', 'certificate_name'],
+    ...['DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_GET_ISSUER_CERT', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+        'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'CERT_SIGNATURE_FAILURE', 'CERT_UNTRUSTED'].map((code) => [code, 'certificate_authority'] as const),
+    ...['UNABLE_TO_DECRYPT_CERT_SIGNATURE', 'UNABLE_TO_DECODE_ISSUER_PUBLIC_KEY', 'ERROR_IN_CERT_NOT_BEFORE_FIELD', 'ERROR_IN_CERT_NOT_AFTER_FIELD', 'CERT_CHAIN_TOO_LONG',
+        'PATH_LENGTH_EXCEEDED', 'INVALID_CA', 'INVALID_PURPOSE', 'CERT_REJECTED', 'UNSPECIFIED'].map((code) => [code, 'certificate_refused'] as const),
 ]);
 
-/** An error as a failure: its code's kind, a handshake's (OpenSSL's and Node's TLS codes) or an HTTP answer's parse (llhttp's), else other. */
+/** An error as a failure: its code's kind, else a handshake's (OpenSSL's and Node's TLS codes) or an HTTP answer's parse (llhttp's), else other. */
 export function failureOf(error: unknown): Failure {
     const code = (error as { code?: unknown } | null)?.code;
     if (typeof code !== 'string') return { why: 'other' };
+    const known = FAILURE_CODES.get(code);
+    if (known !== undefined) return { why: known };
     if (code.startsWith('ERR_SSL_') || code.startsWith('ERR_TLS_')) return { why: 'tls' };
-    if (code.startsWith('HPE_')) return { why: 'malformed' };
-    return { why: FAILURE_CODES.get(code) ?? 'other' };
+    return { why: code.startsWith('HPE_') ? 'malformed' : 'other' };
 }
 
 /** A status's answer: ok at the one asked, else a failure that says its number. */
@@ -50,7 +68,10 @@ const statusAnswer = (status: number): Answer => (status === 200 ? { ok: true, s
 
 export type HttpProbe = {
     readonly url: string;
-    /** The name the handshake asks for and the request's Host: the URL's host unless given, as a public name behind an in-cluster address. */
+    /**
+     * The name the handshake asks for, the certificate is held to and the request's Host is: the URL's host unless given, as a public name
+     * behind an in-cluster address.
+     */
     readonly name?: string;
     /** The most bytes of the body read, for a probe that reads it (the masker's certificates, a sidecar's answer); none unless given. */
     readonly keep?: number;
@@ -59,8 +80,8 @@ export type HttpProbe = {
 
 /**
  * An HTTP or HTTPS GET as a client makes it, on the scheme's own port (80, 443) where the URL names none, one connection closed after it:
- * ok where the answer is 200. Over TLS the server's certificate's expiry is read in the same handshake, whatever authority signed it -- the
- * probe reads a date, it trusts nothing it reads. A body kept whole within its bound, null once it runs past it, and the rest not read.
+ * ok at 200; a body kept whole within its bound, null past it, the rest unread. TLS as a client verifies it, whatever the environment says:
+ * the certificate's dates, the name asked, its chain to an authority of Node's or of NODE_EXTRA_CA_CERTS; its end is read in that handshake.
  */
 export function probeHttp(probe: HttpProbe): Promise<Answer> {
     const url = new URL(probe.url);
@@ -81,7 +102,11 @@ export function probeHttp(probe: HttpProbe): Promise<Answer> {
         const options = {
             host, port: Number(url.port || (secure ? 443 : 80)), path: `${url.pathname}${url.search}`, method: 'GET', agent: false,
             headers: { host: name, accept: 'application/json', 'user-agent': 'genesysbrain-watch' },
-            ...(secure ? { rejectUnauthorized: false, ...(net.isIP(name) ? {} : { servername: name }) } : {}),
+            ...(secure ? {
+                rejectUnauthorized: true, ...(net.isIP(name) ? {} : { servername: name }),
+                // Held to the name asked, an address too, which no handshake asks for: Node would hold it to the URL's host.
+                checkServerIdentity: (_host: string, certificate: tls.PeerCertificate) => tls.checkServerIdentity(name, certificate),
+            } : {}),
         };
         const request = (secure ? https : http).request(options, (response) => {
             const answer = statusAnswer(response.statusCode ?? 0);
@@ -97,7 +122,10 @@ export function probeHttp(probe: HttpProbe): Promise<Answer> {
             response.on('error', (error) => done({ ok: false, ...failureOf(error) }));
         });
         if (secure) request.on('socket', (socket) => socket.once('secureConnect', () => { expiresAt = expiryOf((socket as tls.TLSSocket).getPeerX509Certificate()); }));
-        request.on('error', (error) => done({ ok: false, ...failureOf(error) }));
+        request.on('error', (error: Error & { readonly cert?: tls.PeerCertificate }) => {
+            if (error.cert !== undefined) expiresAt = expiryOf(new X509Certificate(error.cert.raw));
+            done({ ok: false, ...failureOf(error) });
+        });
         request.end();
     });
 }

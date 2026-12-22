@@ -372,11 +372,12 @@ a signal: remove them by hand. Its scratch databases stay too, and the next run 
 - **A cost reads CPU time.** A test that bounds a cost reads the process's CPU time, user and system (`process.cpuUsage()`). It never
   reads the wall clock, which a loaded machine decides, nor a thread's own CPU time, which Linux brings up to date only at the
   scheduler's events, so a short call reads 0 on the CI's runners. The masker's suites use `services/masker/src/testing/cost.ts`; the
-  core's use `services/core/src/testing/cost.ts` (`spentSince`), because gate 2's `core-reaches-no-masker` keeps the core's suites from
-  every module of the masker. The masker's helper takes the least of `ROUNDS` (seven) rounds, each reading at least `READING_MS` of
-  calls. A cost is linear when four times the input costs under `LINEAR_RATIO` (eight) times as much, and a ratio past its limit is read
-  once more before the test fails. A clock that does not move fails the test: nothing read over `STILL_CALLS` calls, or a least reading
-  under `FLOOR_MS`. A load still reaches the process's time, so the margins are measured, never promised.
+  core's, and those of the tools that read its schema's SQL, use `services/core/src/testing/cost.ts` (`spentSince`), because gate 2's
+  `core-reaches-no-masker` keeps the core's suites from every module of the masker. The masker's helper takes the least of `ROUNDS`
+  (seven) rounds, each reading at least `READING_MS` of calls. A cost is linear when four times the input costs under `LINEAR_RATIO`
+  (eight) times as much, and a ratio past its limit is read once more before the test fails. A clock that does not move fails the test:
+  nothing read over `STILL_CALLS` calls, or a least reading under `FLOOR_MS`. A load still reaches the process's time, so the margins
+  are measured, never promised.
 - **A request's cost is pinned.** Lessons pin a request's database statements and round trips, and its calls to the masker and the
   model. They read the server's own statement log through a relay (`services/core/src/repositories/testing/statementLog.ts`) and count
   round trips on the socket (`services/core/src/repositories/testing/heldRelay.ts`), warm, through the real boundary: the sealed

@@ -1,13 +1,14 @@
-// The shell blocks of the deploy's guide, for the lessons that run them as an operator pastes them.
+// The blocks of the deploy's guide, for the lessons that take them as an operator pastes them: a shell's run, a kustomization's lines applied.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from './manifests.ts';
 
-/** The one block of the guide's that holds `mark`. */
-export function guideBlock(mark: string): string {
-    const blocks = [...readFileSync(join(REPO, 'deploy/README.md'), 'utf8').matchAll(/^```sh\n([\s\S]*?)^```$/gm)].map(([, block]) => block as string).filter((block) => block.includes(mark));
+/** The one block of the guide's, of a shell's lines unless said otherwise, that holds `mark`. */
+export function guideBlock(mark: string, language: 'sh' | 'yaml' = 'sh'): string {
+    const blocks = [...readFileSync(join(REPO, 'deploy/README.md'), 'utf8').matchAll(/^```([a-z]*)\n([\s\S]*?)^```$/gm)]
+        .filter(([, of, block]) => of === language && (block as string).includes(mark)).map(([, , block]) => block as string);
     assert.equal(blocks.length, 1, `one block of the guide holds ${mark}`);
     return blocks[0] as string;
 }

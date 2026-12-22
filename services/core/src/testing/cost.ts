@@ -1,6 +1,6 @@
 // The CPU time the core's cost tests read, and the proof that it moved: the core's twin of the masker's helper
 // (services/masker/src/testing/cost.ts), which the boundaries keep the core from importing. The suites that bound a cost of
-// the core -- the policy's patterns and the limiter's ratio -- read this one clock, and a bound read on a
+// the core, or of the tools that read its schema's SQL, read this one clock, and a bound read on a
 // clock that does not move passes whatever the code does: so a reading of zero is red here, never green.
 
 import assert from 'node:assert/strict';

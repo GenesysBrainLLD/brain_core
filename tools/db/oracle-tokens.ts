@@ -33,10 +33,11 @@ export function quotedEnd(text: string, start: number, quote: string, escapes: b
 export const GOES_ON_AS_E = -2;
 
 /**
- * A line break in whitespace, -- comments among it, then a quote, at the start of `rest`: Postgres
- * reads the string before it on into the one after, in the first one's form.
+ * A line break in whitespace, -- comments among it, then a quote, at the start of `rest`: Postgres reads the string before it on into the
+ * one after, in the first one's form. One comment at most stands before that break, since it runs to its line's end, so that a run of dashes
+ * is read one way alone, in a time linear in it.
  */
-const continuation = (rest: string): boolean => /^(?:[ \t\f]|--[^\n\r]*)*[\n\r](?:[ \t\n\r\f\v]|--[^\n\r]*[\n\r])*'/.test(rest);
+const continuation = (rest: string): boolean => /^[ \t\f]*(?:--[^\n\r]*)?[\n\r](?:[ \t\n\r\f\v]|--[^\n\r]*[\n\r])*'/.test(rest);
 
 /**
  * Where the token at `i` ends when Postgres reads it whole: a string, a quoted identifier, a dollar-quoted string, a comment, or a word, E'...',

@@ -1,10 +1,10 @@
-// The final proof's recording relay (relay.ts) before OpenAI's double: what crosses it forwarded whole both ways, each exchange a record
-// of what the request held and how it was answered, and never a header -- the provider's key travels in one --, nor a body that holds a
-// run of the credential its request carried, nor a credential the product mints.
+// The final proof's recording relay (relay.ts) before OpenAI's double: what crosses it forwarded whole both ways, to its own upstream
+// alone whatever its target names, each exchange a record of what the request held and how it was answered, and never a header -- the
+// provider's key travels in one --, nor a body that holds a run of the credential its request carried, nor a credential the product mints.
 
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest, type IncomingHttpHeaders } from 'node:http';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import { chatAnswer, openaiDouble } from '../../packages/model-client/src/testing/openaiDouble.ts';
 import { OPENING_KEPT, ReleaseOpenings, recordingRelay, withoutCredentials, type Exchange } from './relay.ts';
@@ -30,6 +30,77 @@ test('@lesson the relay forwards each request whole and its answer whole back, i
     assert.deepEqual([records[0]!.path, records[0]!.request, records[0]!.status], ['/v1/chat/completions', body, 200]);
     assert.ok(!JSON.stringify(records).includes(KEY.slice(3, 15)), 'no record holds the key');
     assert.ok(!Object.keys(records[0]!).some((member) => /header/i.test(member)), 'no record holds a header');
+});
+
+type Received = { readonly method: string; readonly target: string; readonly headers: IncomingHttpHeaders; readonly body: string };
+
+/** A server on the loopback that keeps each request it receives and answers 200, its name the body. */
+async function receiving(t: TestContext, name: string): Promise<{ readonly host: string; readonly received: Received[] }> {
+    const received: Received[] = [];
+    const server = createServer((request, response) => {
+        const chunks: Buffer[] = [];
+        request.on('data', (chunk: Buffer) => chunks.push(chunk));
+        request.on('end', () => {
+            received.push({ method: request.method ?? '', target: request.url ?? '', headers: request.headers, body: Buffer.concat(chunks).toString('utf8') });
+            response.end(name);
+        });
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    t.after(() => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }));
+    return { host: `127.0.0.1:${(server.address() as { port: number }).port}`, received };
+}
+
+/** A request whose target goes as it is written, where fetch would write a path of its own, and its answer. */
+const asked = (relay: string, method: string, target: string, headers: Record<string, string>, body = ''): Promise<{ readonly status: number | undefined; readonly type: string | undefined; readonly text: string }> => new Promise((resolve, reject) => {
+    const request = httpRequest({ host: '127.0.0.1', port: new URL(relay).port, agent: false, method, path: target, headers: { ...headers, 'content-length': Buffer.byteLength(body) } }, (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => resolve({ status: response.statusCode, type: response.headers['content-type'], text: Buffer.concat(chunks).toString('utf8') }));
+        response.on('error', reject);
+    });
+    request.on('error', reject);
+    request.end(body);
+});
+
+// @lesson -- red with a request sent where its target says (relay.ts, addressAt): one that names a host, whole or after two slashes, sent
+// there with the header that carries the provider's key; or with it refused unsaid, or recorded, which would count it as one received.
+test('@lesson a request whose target is no path of the upstream is answered 400, what to ask for its answer, sent nowhere and not recorded', async (t) => {
+    const [upstream, other] = [await receiving(t, 'TEST upstream'), await receiving(t, 'TEST other')];
+    const records: Exchange[] = [];
+    const relay = await recordingRelay({ upstream: `http://${upstream.host}/v1`, keep: 'both', record: (e) => records.push(e) });
+    t.after(() => relay.close());
+    const targets = [
+        ['two slashes and another host', 'GET', `//${other.host}/v1/x?code=TEST-code`], ['another server\'s whole address', 'POST', `http://${other.host}/v1/x?code=TEST-code`],
+        ['a slash, a backslash and another host', 'GET', `/\\${other.host}/v1/x?code=TEST-code`], ['another host with a name and a password', 'GET', `//TEST-name:TEST-code@${other.host}/v1/x`],
+        ['the upstream\'s own whole address', 'GET', `http://${upstream.host}/v1/x?code=TEST-code`], ['the server whole, no path', 'OPTIONS', '*'],
+    ] as const;
+    const came: unknown[] = [];
+    for (const [what, method, target] of targets) {
+        const answer = await asked(relay.url, method, target, { authorization: `Bearer ${KEY}` }, method === 'POST' ? '{"TEST":"body"}' : '');
+        came.push([what, answer.status, answer.type, /ask for a path/u.test(answer.text), other.received.splice(0).length, upstream.received.splice(0).length]);
+    }
+    assert.deepEqual(came, targets.map(([what]) => [what, 400, 'text/plain; charset=utf-8', true, 0, 0]), 'its answer says what to ask for; the other server and the upstream receive nothing');
+    assert.deepEqual(records, []);
+});
+
+// @lesson -- red with an ordinary request changed on the way to the upstream (relay.ts, addressAt, recordingRelay): its method, its path, a
+// query that holds an address or a host's two slashes, its body or a header but the hop's own; or with a path past the first refused.
+test('@lesson a request for a path of the upstream arrives whole, its method, its path, its query, its body and its headers but the hop\'s, and is recorded so', async (t) => {
+    const upstream = await receiving(t, 'TEST upstream');
+    const records: Exchange[] = [];
+    const relay = await recordingRelay({ upstream: `http://${upstream.host}/v1`, keep: 'both', record: (e) => records.push(e) });
+    t.after(() => relay.close());
+    const body = '{"TEST":"£ asked"}';
+    const targets = [['PUT', '/v1/spaces/a%2Fb//c?q=a%20b&from=http://127.0.0.1:1/x'], ['DELETE', '/v1'], ['POST', '/'], ['PATCH', '/?q=//127.0.0.1:1/x']] as const;
+    for (const [method, target] of targets) {
+        const answer = await asked(relay.url, method, target, { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'x-test': 'TEST', te: 'trailers' }, body);
+        assert.deepEqual([answer.status, answer.text], [200, 'TEST upstream'], target);
+    }
+    assert.deepEqual(upstream.received, targets.map(([method, target]) => ({
+        method, target, body,
+        headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json', 'x-test': 'TEST', 'content-length': String(Buffer.byteLength(body)), host: upstream.host, connection: 'keep-alive' },
+    })));
+    assert.deepEqual(records.map(({ at: _, ms: __, ...record }) => record), targets.map(([method, path]) => ({ method, path, status: 200, request: body, response: 'TEST upstream' })));
 });
 
 // @lesson -- red with a release's opening kept in a record (relay.ts, ReleaseOpenings): the masker's random value, which no core may read,

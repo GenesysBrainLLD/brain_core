@@ -7732,6 +7732,8 @@
 {"from_module":"tools/clients/testing/historyTurns.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import-type"}
 {"from_module":"tools/clients/testing/historyTurns.ts","to_module":"services/core/src/repositories/derivedAnswers.ts","kind":"import"}
 {"from_module":"tools/clients/testing/historyTurns.ts","to_module":"services/masker/src/model/testing/releaseDouble.ts","kind":"import"}
+{"from_module":"tools/clients/testing/lyingCore.test.ts","to_module":"tools/clients/testing/lyingCore.ts","kind":"import"}
+{"from_module":"tools/clients/testing/lyingCore.test.ts","to_module":"tools/watch/testing/closedPort.ts","kind":"import"}
 {"from_module":"tools/clients/testing/lyingCore.ts","to_module":"packages/anchor/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/testing/lyingCore.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
 {"from_module":"tools/clients/testing/lyingCore.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
@@ -7943,9 +7945,11 @@
 {"from_module":"tools/db/oracle-declared.ts","to_module":"tools/db/oracle-tokens.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
+{"from_module":"tools/db/oracle.test.ts","to_module":"services/core/src/testing/cost.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"tools/db/check.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"tools/db/oracle-cases.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"tools/db/oracle-declared.ts","kind":"import"}
+{"from_module":"tools/db/oracle.test.ts","to_module":"tools/db/oracle-tokens.ts","kind":"import"}
 {"from_module":"tools/db/oracle.test.ts","to_module":"tools/db/oracle.ts","kind":"import"}
 {"from_module":"tools/db/oracle.ts","to_module":"tools/db/oracle-declared.ts","kind":"import"}
 {"from_module":"tools/db/ownPath.test.ts","to_module":"tools/db/oracle.ts","kind":"import"}
@@ -8070,6 +8074,7 @@
 {"from_module":"tools/ddl/preamble.test.ts","to_module":"tools/db/check.ts","kind":"import"}
 {"from_module":"tools/ddl/preamble.test.ts","to_module":"tools/ddl/emit.ts","kind":"import"}
 {"from_module":"tools/ddl/render.test.ts","to_module":"services/core/src/schema/emit.ts","kind":"import"}
+{"from_module":"tools/ddl/render.test.ts","to_module":"services/core/src/testing/cost.ts","kind":"import"}
 {"from_module":"tools/ddl/render.test.ts","to_module":"tools/db/oracle-declared.ts","kind":"import"}
 {"from_module":"tools/ddl/render.test.ts","to_module":"tools/ddl/emit.ts","kind":"import"}
 {"from_module":"tools/ddl/render.test.ts","to_module":"tools/ddl/fixture.ts","kind":"import"}
@@ -8094,7 +8099,10 @@
 {"from_module":"tools/deploy/restore.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/testing/guide.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/testing/manifests.ts","to_module":"tools/copies/yaml.ts","kind":"import"}
+{"from_module":"tools/deploy/watch.test.ts","to_module":"tools/copies/yaml.ts","kind":"import"}
+{"from_module":"tools/deploy/watch.test.ts","to_module":"tools/deploy/testing/guide.ts","kind":"import"}
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
+{"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/probes.ts","kind":"import"}
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/settings.ts","kind":"import"}
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/states.ts","kind":"import"}
 {"from_module":"tools/edge/agentScenario.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
@@ -10760,6 +10768,7 @@
 {"from_module":"tools/watch/main.test.ts","to_module":"tools/watch/settings.ts","kind":"import-type"}
 {"from_module":"tools/watch/main.test.ts","to_module":"tools/watch/states.ts","kind":"import"}
 {"from_module":"tools/watch/main.test.ts","to_module":"tools/watch/testing/closedPort.ts","kind":"import"}
+{"from_module":"tools/watch/main.test.ts","to_module":"tools/watch/testing/trusting.ts","kind":"import"}
 {"from_module":"tools/watch/main.ts","to_module":"packages/masker-wire/src/settingFiles.ts","kind":"import"}
 {"from_module":"tools/watch/main.ts","to_module":"tools/copies/main.ts","kind":"import"}
 {"from_module":"tools/watch/main.ts","to_module":"tools/script.ts","kind":"import"}
@@ -10773,6 +10782,7 @@
 {"from_module":"tools/watch/probes.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"tools/watch/probes.test.ts","to_module":"tools/watch/probes.ts","kind":"import"}
 {"from_module":"tools/watch/probes.test.ts","to_module":"tools/watch/testing/closedPort.ts","kind":"import"}
+{"from_module":"tools/watch/probes.test.ts","to_module":"tools/watch/testing/trusting.ts","kind":"import"}
 {"from_module":"tools/watch/settings.test.ts","to_module":"packages/masker-wire/src/settingFiles.ts","kind":"import"}
 {"from_module":"tools/watch/settings.test.ts","to_module":"tools/watch/settings.ts","kind":"import"}
 {"from_module":"tools/watch/settings.test.ts","to_module":"tools/watch/states.ts","kind":"import"}
@@ -10784,11 +10794,13 @@
 {"from_module":"tools/watch/smtp.test.ts","to_module":"tools/watch/testing/closedPort.ts","kind":"import"}
 {"from_module":"tools/watch/states.test.ts","to_module":"tools/copies/main.ts","kind":"import-type"}
 {"from_module":"tools/watch/states.test.ts","to_module":"tools/watch/database.ts","kind":"import"}
+{"from_module":"tools/watch/states.test.ts","to_module":"tools/watch/probes.ts","kind":"import-type"}
 {"from_module":"tools/watch/states.test.ts","to_module":"tools/watch/states.ts","kind":"import"}
 {"from_module":"tools/watch/states.ts","to_module":"tools/copies/main.ts","kind":"import-type"}
 {"from_module":"tools/watch/states.ts","to_module":"tools/watch/database.ts","kind":"import"}
-{"from_module":"tools/watch/states.ts","to_module":"tools/watch/probes.ts","kind":"import-type"}
+{"from_module":"tools/watch/states.ts","to_module":"tools/watch/probes.ts","kind":"import"}
 {"from_module":"tools/watch/testing/smtpDouble.ts","to_module":"packages/masker-wire/src/testing/certificates.ts","kind":"import"}
+{"from_module":"tools/watch/testing/trusting.ts","to_module":"packages/masker-wire/src/testing/certificates.ts","kind":"import-type"}
 {"from_module":"tools/whiteRuns.test.ts","to_module":"tools/files.ts","kind":"import"}
 {"from_module":"tools/work/computation.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/work/computation.test.ts","to_module":"services/masker/src/codec/result.ts","kind":"import"}

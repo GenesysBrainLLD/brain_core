@@ -2,17 +2,18 @@
 // past its bound the rounds in a row the bounds ask, or the fewer it asks, a reminder each day it stays so, its return after the rounds they
 // ask of one -- each saying its part, its state, its value and its bound, and nothing of the product's data.
 //
-// @lesson -- red where a check is called within its bound past it or past it within, by a unit of what it reads, or shows a value that
-// reads within a bound it is past; where an alert is told at a part's first failed round or told again each round and not each day, or its
-// return at its first round within its bound; where a check a round stops reading keeps its last green, or the driver's check is not
-// read every round; where the copies' folder, archive, orphans or log off the machine go unsaid, or the log past its bound is told later
-// than its first round, or a lower bound of its age reads as the age; where a check says anything but counts, durations, dates, expected
-// names and a failure's code.
+// @lesson -- red where a check is called within its bound past it or past it within, by a unit of what it reads, a certificate a client
+// refuses held to its days alone, or shows a value that reads within a bound it is past; where an alert is told at a part's first failed
+// round or again each round and not each day, or its return at its first round within its bound; where a check a round stops reading keeps
+// its last green, or the driver's is not read every round; where the copies' folder, archive, orphans or log off the machine go unsaid, the
+// log past its bound told later than its first round or a lower bound of its age read as the age; where a check says anything but counts,
+// durations, dates, expected names and a failure's code.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CopiesStatus } from '../copies/main.ts';
 import { KEPT_MS, ROUND, WORKER_CHANNELS, type Round } from './database.ts';
+import type { Answer } from './probes.ts';
 import { DEFAULT_BOUNDS, evaluate, Watcher, type Check, type Readings } from './states.ts';
 
 const NOW = Date.parse('2026-12-18T12:00:00Z');
@@ -249,6 +250,23 @@ test('@lesson a check says counts, durations, dates, expected names and a failur
     }), DEFAULT_BOUNDS, NOW);
     for (const check of checks) {
         assert.match(`${check.value} | ${check.bound}`, /^[A-Za-z0-9 .,:;%°_()'\-|]*$/, `${check.key}: ${check.value}`);
+    }
+});
+
+test('@lesson a certificate a client refuses is past its bound whatever its days, said by why, before its days where its end is known; one it takes is held to its days alone, whatever its part answers under it', () => {
+    const expiresAt = new Date(NOW + 300 * 86_400_000).toISOString();
+    const certificate = (answer: Answer, bounds = DEFAULT_BOUNDS) => {
+        const check = read({ certificates: { edge: answer } }, bounds)['edge.certificate'];
+        return [check?.ok, check?.value, check?.bound];
+    };
+    const [days, bound] = ['300 days left, until 2027-10-14', '14 days left at least'];
+    for (const why of ['certificate_expired', 'certificate_not_yet_valid', 'certificate_name', 'certificate_authority', 'certificate_refused'] as const) {
+        assert.deepEqual(certificate({ ok: false, why }), [false, why, bound]);
+        assert.deepEqual(certificate({ ok: false, why, expiresAt }), [false, `${why}; ${days}`, bound]);
+        assert.deepEqual(certificate({ ok: false, why, expiresAt }, { ...DEFAULT_BOUNDS, certificateDaysLeast: 0 }), [false, `${why}; ${days}`, '0 days left at least'], 'its days within any bound');
+    }
+    for (const answer of [{ ok: true }, { ok: false, why: 'status', status: 503 }, { ok: false, why: 'reset' }, { ok: false, why: 'timeout' }] as const) {
+        assert.deepEqual(certificate({ ...answer, expiresAt }), [true, days, bound], JSON.stringify(answer));
     }
 });
 

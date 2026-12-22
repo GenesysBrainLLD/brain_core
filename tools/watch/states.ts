@@ -6,7 +6,7 @@
 // integers it reads; what a check shows is rounded toward its alarm's side, so that it never reads within a bound it is past.
 
 import type { CopiesStatus } from '../copies/main.ts';
-import type { Answer, Failure, Fill, Gpu } from './probes.ts';
+import { CERTIFICATE_FAILURES, type Answer, type Failure, type Fill, type Gpu } from './probes.ts';
 import { KEPT_MS, WORKER_CHANNELS, type Round } from './database.ts';
 
 export type Bounds = {
@@ -65,7 +65,10 @@ export type Check = {
 export type Readings = {
     /** Each part's health, by the part's name; the core's API by its processes, each one's answer. */
     readonly health: Readonly<Record<string, Answer | readonly Answer[]>>;
-    /** Each certificate's end, by the name the check gives it: a handshake's, a file's, the masker's key certificates'; null where unread. */
+    /**
+     * Each certificate's end, by the name the check gives it: a handshake's, or why a client refuses it, a file's, the masker's key
+     * certificates'; null where unread.
+     */
     readonly certificates: Readonly<Record<string, Answer | null>>;
     readonly memory: Fill | null;
     readonly volumes: Readonly<Record<string, Fill | Failure>>;
@@ -118,7 +121,10 @@ export function evaluate(readings: Readings, bounds: Bounds, now: number): Check
             continue;
         }
         const left = Date.parse(answer.expiresAt) - now;
-        checks.push({ key: `${name}.certificate`, part: name, ok: left >= least * 86_400_000, value: `${Math.floor(left / 86_400_000)} days left, until ${answer.expiresAt.slice(0, 10)}`, bound });
+        const days = `${Math.floor(left / 86_400_000)} days left, until ${answer.expiresAt.slice(0, 10)}`;
+        // One a client refuses is past its bound whatever its days, why before them.
+        const refused = CERTIFICATE_FAILURES.some((why) => why === answer.why);
+        checks.push({ key: `${name}.certificate`, part: name, ok: !refused && left >= least * 86_400_000, value: refused ? `${reasonOf(answer)}; ${days}` : days, bound });
     }
     checks.push(fill('host.memory', 'host', readings.memory, bounds.memoryFreeLeast));
     for (const [name, f] of Object.entries(readings.volumes)) checks.push(fill(`host.disk.${name}`, 'host', f, bounds.diskFreeLeast));

@@ -22,10 +22,12 @@ import {
 import ts from 'typescript';
 import { createScratchDatabase } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { UNSAMPLED_KINDS } from '../../services/core/src/schema/columns.ts';
+import { processMs, spentSince } from '../../services/core/src/testing/cost.ts';
 import { makePsql } from './check.ts';
 import {
     admit, dollar, expressionText, primaryKeyName, readDeferred, replicaSteps, setNullColumns, UNSAMPLED, valueDefault, type Declared,
 } from './oracle-declared.ts';
+import { GOES_ON_AS_E, tokenEnd } from './oracle-tokens.ts';
 import {
     audit, comparisonKinds, findingId, inventoryLine, kindOf, oracleSql, OTHER_CATALOGS, plan, POLICY, readOutput, realUnits, script, settingsDisagreement,
     TREATMENTS, type Psql, type Unit,
@@ -88,8 +90,8 @@ test('every piece of an expression that is neither its text nor a column of its 
 });
 
 test("a text whose parentheses do not balance outside its literals, quoted identifiers and comments is refused, by what it leaves wrong; one whose parentheses balance there is not", () => {
-    // @lesson -- a unique index's key `lower(a)) WHERE (b IS NULL` closed the parenthesis the replica and the install
-    // both write around it: each built a partial index, and the two agreed on what neither declares.
+    // @lesson -- a unique index's key `lower(a)) WHERE (b IS NULL` closes the parenthesis the replica and the install
+    // both write around it: each builds a partial index, and the two agree on what neither declares.
     const own = new Set<unknown>();
     const verdict = (text: string): string => {
         const w = expressionText(sql.raw(text), own);
@@ -99,16 +101,37 @@ test("a text whose parentheses do not balance outside its literals, quoted ident
         'lower(a)', '(a + (b)) * 2', "a <> ')'", "a <> 'it''s ('", "a <> E'\\')'", "a <> E'\\\\' AND (b)", "a <> '\\' AND (b)",
         "a <> U&'d\\0061t)'", 'U&"a)" IS NULL', 'a <> $$)$$', 'a <> $q$ ) $$ ( $q$', 'x$y$ > (0)', '"we)ird" IS NULL', '"a""(" IS NULL',
         'a > 0 -- a note (\n', 'a > 0 /* ) /* ( */ ) */', "a <> B'101' AND (b)", '$1 > (0)', "a <> 'x'\n'y)'",
-    ]) assert.equal(verdict(text), 'admitted', text);
+        // An E'...' string that does not go on: a comment after it ends at a line feed or a carriage return alike, and no quote follows it.
+        "a <> E'x' -- a note\rAND b <>\n'y'", "a <> E'x' -- a note\nAND b <>\r'y'", "a <> E'x'\n-- a note\rAND b <>\n'y'", "a <> E'x'\n-- a note\nAND b <>\r'y'",
+    ]) assert.equal(verdict(text), 'admitted', JSON.stringify(text));
     for (const [text, wrong] of [
         // @lesson -- Postgres reads an E'...' string continued on another line as more of it, backslashes and all: E'x' then '\''
         // installs as x', which a reader taking '\'' for a string of its own refuses as one it does not close.
-        ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+        ["a <> E'x'\n'\\''", 'continues'], ["a <> e'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+        // What this reader takes it on past, each whitespace, line's end and comment by itself, one with a quote in it too, a form feed and a
+        // vertical tab below: a reader that leaves one out ends the string there.
+        ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', " -- it's\n", '\n\t', '\n--\n', '\n-- a note\r', "\n-- it's\n"].map((between) => [`a <> E'x'${between}'y'`, 'continues']),
         ['lower(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
         ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
         ["a <> 'x", 'holds'], ["a <> 'it''s", 'holds'], ["a <> E'x\\'", 'holds'], ["a <> U&'x", 'holds'], ['"a', 'holds'], ['"a""', 'holds'],
         ['U&"a', 'holds'], ['a <> $$x', 'holds'], ['a <> $q$x$$', 'holds'], ['a > 0 /* x', 'holds'], ['a > 0 /* /* */', 'holds'], ['a > 0 -- x', 'holds'],
-    ]) assert.equal(verdict(text), wrong, text);
+    ]) assert.equal(verdict(text), wrong, JSON.stringify(text));
+});
+
+test("@lesson an E'...' string goes on past a form feed too, and past a vertical tab after its line's end, asked of the reader itself: a declared text that holds either is refused before it is read", () => {
+    for (const between of ['\f\n', '\n\f', '\n\v']) assert.equal(tokenEnd(`E'x'${between}'y'`, 0), GOES_ON_AS_E, JSON.stringify(between));
+});
+
+test("@lesson an E'...' string followed by a run of dashes is read in a time that grows with the run, not with the ways to part it into comments: twenty-two pairs well under a second", () => {
+    // A pattern that may part the run in every way takes over twice as long for each pair: seconds at twenty-two, where it still ends. The
+    // bound is read on the process's CPU time, which a loaded machine's other processes do not stretch.
+    const started = processMs();
+    for (let pairs = 1; pairs <= 22; pairs++) {
+        const dashes = '--'.repeat(pairs);
+        assert.deepEqual([tokenEnd(`E'x'${dashes}`, 0), tokenEnd(`E'x'${dashes}\n'y'`, 0)], ["E'x'".length, GOES_ON_AS_E], `${pairs} pairs`);
+    }
+    const elapsed = spentSince(started);
+    assert.ok(elapsed < 1_000, `${Math.round(elapsed)} ms of the process`);
 });
 
 // --------------------------------------------------------------------------------- value defaults
