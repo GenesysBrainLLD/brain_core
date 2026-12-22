@@ -733,9 +733,10 @@ function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: strin
     const less = was.filter((value) => !is.some((known) => jeq(known, value)));
     // One constant in place of another: a value more and one less, where what stands beside them takes it all the same.
     const open = (r.side === 'request' ? beyond?.takes(was[0] as Json) : beyond?.took(is[0] as Json)) === 'taken';
-    if ('const' in x.node && 'const' in y.node && more.length > 0 && !open) {
-        // A constant with a space in it is a sentence for a person: its words change, and nothing tells the answer apart by them.
-        const sentence = typeof was[0] === 'string' && typeof is[0] === 'string' && was[0].includes(' ') && is[0].includes(' ');
+    const constants = 'const' in x.node && 'const' in y.node && more.length > 0;
+    // A constant with a space in it is a sentence for a person: its words change, and nothing tells the answer apart by them.
+    const sentence = constants && r.side === 'answer' && [...was, ...is].every((value) => typeof value === 'string' && value.includes(' '));
+    if (constants && !open) {
         say(r.side === 'request' ? 'request.value.less' : sentence ? 'answer.sentence' : 'answer.constant', changed(was[0], is[0]), [String(was[0]), String(is[0])], shown(is[0] as Json));
         return;
     }
@@ -744,7 +745,7 @@ function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: strin
         else say(ends === null ? 'request.value.more' : ends.has(String(value)) ? 'answer.state.end' : 'answer.state.more', quoted(value), [String(value)], shown(value));
     }
     for (const value of less) {
-        if (r.side === 'request' && beyond?.takes(value) === 'taken') say('words', `${quoted(value)} is listed no more`);
+        if (sentence || (r.side === 'request' && beyond?.takes(value) === 'taken')) say('words', `${quoted(value)} is listed no more`);
         else say(`${r.side}.value.less`, quoted(value), [String(value)]);
     }
 }

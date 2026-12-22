@@ -18904,7 +18904,7 @@
 {"name":"members","kind":"function","module":"services/masker/src/calls/toolMembers.ts","file":"services/masker/src/calls/toolMembers.ts","line":32,"exported":false}
 {"name":"members","kind":"function","module":"services/masker/src/custody/secretStore.ts","file":"services/masker/src/custody/secretStore.ts","line":99,"exported":false}
 {"name":"members","kind":"function","module":"tools/clients/identities.test.ts","file":"tools/clients/identities.test.ts","line":30,"exported":false}
-{"name":"members","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":752,"exported":false}
+{"name":"members","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":753,"exported":false}
 {"name":"members","kind":"function","module":"tools/surface/cliProbe.ts","file":"tools/surface/cliProbe.ts","line":362,"exported":false}
 {"name":"membersOf","kind":"function","module":"tools/boundaries/policyObjects.test.ts","file":"tools/boundaries/policyObjects.test.ts","line":99,"exported":false}
 {"name":"membersOf","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":230,"exported":true}
@@ -20575,7 +20575,7 @@
 {"name":"printed","kind":"function","module":"tools/clients/nextSteps.test.ts","file":"tools/clients/nextSteps.test.ts","line":216,"exported":false}
 {"name":"printed","kind":"function","module":"tools/clients/printed.test.ts","file":"tools/clients/printed.test.ts","line":468,"exported":false}
 {"name":"printed","kind":"function","module":"tools/clients/secrets.test.ts","file":"tools/clients/secrets.test.ts","line":37,"exported":false}
-{"name":"printed","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":791,"exported":true}
+{"name":"printed","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":792,"exported":true}
 {"name":"printedForms","kind":"function","module":"tools/clients/problems.test.ts","file":"tools/clients/problems.test.ts","line":85,"exported":false}
 {"name":"printedProblem","kind":"function","module":"apps/cli/src/output.ts","file":"apps/cli/src/output.ts","line":100,"exported":true}
 {"name":"prints","kind":"function","module":"tools/compare/compare.test.ts","file":"tools/compare/compare.test.ts","line":53,"exported":false}
