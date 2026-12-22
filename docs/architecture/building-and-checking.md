@@ -262,7 +262,8 @@ and asks. The gate is `tools/compare/`:
   its side, a request's or an answer's, once for each: the same difference is worth two things there. A part no rule reads is said to have
   changed, for a person to read, and never passes in silence.
 - `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value, form and
-  length it may hold. `readers.ts` and `read.py` hand them to the last release's two SDKs through their public clients, as the core would answer.
+  length it may hold. `readers.ts` and `read.py` hand them to the last release's two SDKs, through their public clients, as the core would
+  answer.
 - `gate.ts` holds the findings to the policy, and the two halves to each other: an answer an SDK refuses, and of which the comparison says
   nothing, is a defect of the gate itself.
 

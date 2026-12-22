@@ -141,10 +141,10 @@ Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 
 | Verdict | What it means | What it asks |
 | --- | --- | --- |
-| `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
+| `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead. In a minor, one that `preview` operations alone meet passes, told in the changelog |
 | `grows` | An answer holds what a program has to ignore, and what an SDK of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
 | `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives | Refused until a person has read who meets it and accepted it |
-| `adds` | An addition no reader refuses | It passes, told in the changelog |
+| `adds` | An addition no reader refuses | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |
 | `declared` | An answer declared tighter or looser, which no reader refuses, and nothing new is sent | It passes |
 | `unpromised` | A name never promised, new or changed | It passes |

@@ -41,8 +41,8 @@ upgrade lengthens it.
 - **First, a copy**, made as that guide says; on a server, keep the images that run too.
 - **The server or its programs first?** Either, but for one case. An SDK, a CLI or an MCP server of 1.0.0 stops at an answer that holds
   anything new, and a write is done by then: bring each to 1.0.1 or later before a server goes to 1.1. Where the programs are others', stay
-  a while on the last 1.0.x first: from 1.0.1 on, the server's log says which release each call comes from, but for 1.0.0's, which say
-  nothing, and with which key.
+  a while on the last 1.0.x first: from 1.0.1 on, the server's log names the release of the program that calls and its key, and for a
+  program of 1.0.0 the key alone.
 - **Can I go back?** The notes say how far: `Way back: 1.0.1` would mean that 1.0.1 starts again on the data as the new release leaves it.
   To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is lost, and what
   was deleted, erased or revoked after it is there again.

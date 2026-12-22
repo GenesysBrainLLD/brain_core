@@ -1,4 +1,4 @@
-<!-- The title and this text become the commit on main. The title: `type(scope): what it does`, at most 72 characters. CONTRIBUTING.md says the rest. -->
+<!-- The title and this text become the commit on main: take these comments out as you answer them. The title: `type(scope): what it does`, at most 72 characters. CONTRIBUTING.md says the rest. -->
 
 ## Summary
 

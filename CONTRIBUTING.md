@@ -36,8 +36,8 @@ Upgrade notes, what whoever installs or calls the product has to do, or meets ot
 one commit, whose message is its title and its text: write them for somebody who will read them in the history of `main` and does not know
 the project.
 
-The type decides the next release's number: a `fix` goes in a patch, a `feat` in a minor. Whoever reviews the change checks that it is what
-its type says.
+The type decides the next release's number: a `fix` goes in a patch, a `feat` in a minor, and any other, such as `docs`, `test` or `ci`,
+changes nothing for whoever uses the product. Whoever reviews the change checks that it is what its type says.
 
 ## The changelog
 
