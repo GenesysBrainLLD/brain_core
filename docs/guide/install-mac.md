@@ -321,6 +321,10 @@ cd "$GB/genesysbrain" && git fetch && git rev-parse --verify "$NEW^{commit}" &&
   git checkout "$NEW"
 ```
 
+Once it has ended, this block is not run again for the same upgrade: where a later step fails, run that step's own block again. Run twice,
+it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say which one came before, which a step
+below asks. In a new terminal, read `env.sh` and set `B` to the folder the first run made.
+
 Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
