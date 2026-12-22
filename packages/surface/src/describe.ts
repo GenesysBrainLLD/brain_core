@@ -70,10 +70,10 @@ function normalise(zodSchema: z.ZodType, json: JsonSchema): void {
         delete json.anyOf;
     }
     if (def.type === 'tuple') {
-        // Each place required and none past them, which minItems and maxItems say: `items: false` beside them says it again, and a rest or an
-        // optional place, whose length zod's parse reads otherwise, is refused.
+        // Each place required and none past them, which minItems and maxItems say: `items: false` beside them says it again, and a rest, or a
+        // place that is optional or has a default, whose length zod's parse reads otherwise, is refused.
         const { items, rest } = zodSchema._zod.def as unknown as { readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
-        if (rest !== null || items.some((item) => item._zod.optin === 'optional')) throw new DeclarationRefused('a tuple with a rest or an optional place: its places, each required');
+        if (rest !== null || items.some((item) => item._zod.optin !== undefined)) throw new DeclarationRefused('a tuple with a rest or an optional place: its places, each required');
         delete json.items;
     }
     if (json.type === 'integer') {

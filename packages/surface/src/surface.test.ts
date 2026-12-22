@@ -477,15 +477,18 @@ test('@lesson the chat\'s turn and its history are no MCP tool: sendMessage, rea
 });
 
 // @lesson -- red with a tuple written as zod writes it (describe.ts, normalise), `items: false` beside the maxItems that says it; with its
-// length left out, so that a record of one place or of three passes the public schema; or with a tuple of a rest or of an optional place
-// written, which zod's parse reads to another length than its places.
+// length left out, so that a record of one place or of three passes the public schema; or with a tuple of a rest, of an optional place or
+// of one with a default written, which zod's parse reads to another length than its places.
 test('@lesson a tuple is written as its places, minItems and maxItems their count: its places taken, a list one short or one past them refused; a tuple of a rest or of an optional place refused', () => {
     const declared = (schema: z.ZodType) => describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, TestPair: schema } } });
     const pair = (declared(z.tuple([z.string(), z.number()])).components as { schemas: Record<string, Json> }).schemas.TestPair!;
     assert.deepEqual(pair, { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], minItems: 2, maxItems: 2 });
     const resolve = resolverOf({});
     assert.deepEqual([['one', 2], ['one'], ['one', 2, 3], [2, 'one']].map((list) => validate(list, pair, resolve).length === 0), [true, false, false, false]);
-    for (const [what, schema] of [['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])]] as const) {
+    for (const [what, schema] of [
+        ['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])],
+        ['a default', z.tuple([z.string(), z.number().default(1)])], ['a default read as it is given', z.tuple([z.string(), z.number().prefault(1).nullable()])],
+    ] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
     }
 });
