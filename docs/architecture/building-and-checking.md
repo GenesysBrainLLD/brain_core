@@ -143,7 +143,7 @@ in the module's header: a process of another language than Python, a native addo
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
-| 17 | `./tools/check-compare` | The public documents break nobody who has the last release, as its tag holds it; in a 1.0.x no answer grows into one that an SDK of 1.0.0 refuses; the changelog tells each change a program may meet; and the last release's SDKs read every answer the tree's core may give them ([below](#gate-17-the-last-release)) |
+| 17 | `./tools/check-compare` | The public documents break nobody who has the last release, as its tag holds it; in a 1.0.x no answer grows into one that an SDK or the CLI of 1.0.0 refuses; the changelog tells each change a program may meet; and the last release's SDKs read every answer the tree's core may give them ([below](#gate-17-the-last-release)) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
 (`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
@@ -259,12 +259,15 @@ and asks. The gate is `tools/compare/`:
   behind the head but the tree's own; what the changelog tells; and what a person accepted (`accepted.json`). It takes the last release's
   `package.json` and `packages/` out of git into a temporary folder.
 - `documents.ts` and `schemas.ts` compare the four public documents, and give each difference its rule in `rules.ts`. A schema is read by
-  its side, a request's or an answer's, once for each: the same difference is worth two things there. A part no rule reads is said to have
-  changed, for a person to read, and never passes in silence. A trial at random, the same at each run (`random.test.ts`), holds the
-  comparison to the validator the SDKs carry.
+  its side, a request's or an answer's, once for each: the same difference is worth two things there. What a tool answers and a command
+  prints is read after the operations' own answers, and what either alone says otherwise is only told (`declared`); but a member more of
+  what a command prints without the answer's secret is one that the CLI of 1.0.0 refuses. A part no rule reads is said to have changed,
+  for a person to read, and never passes in silence. A trial at random, the same at each run (`random.test.ts`), holds the comparison to
+  the validator the SDKs carry.
 - `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value, form and length
-  it may hold; one it cannot write is a refusal. `readers.ts` and `read.py` hand them to the last release's two SDKs, through their public
-  clients, as the core would answer.
+  it may hold; one it cannot write is a refusal. Their texts are written from each `pattern` by `texts.ts`, which the comparison asks too
+  whether a later pattern takes what the earlier did. `readers.ts` and `read.py` hand the answers to the last release's two SDKs, through
+  their public clients, as the core would answer.
 - `gate.ts` holds the findings to the policy, and the two halves to each other: an answer an SDK refuses, and of which the comparison says
   nothing, is a defect of the gate itself.
 
