@@ -1,8 +1,9 @@
-// zod's v4 form as the surface takes it: all of it, but that a text's length is counted in UTF-16 units, where zod counts code points. A
-// bound of the surface is of units, as the guide says of a name and as the database holds its least (services/core/src/schema/columns.ts,
-// atLeastUnits), and the count is made here, once, for every bound the declaration writes. The check stays zod's by its definition, which
-// toJSONSchema writes as `minLength` and `maxLength`, and by its issue; zod's compiler (`compile`) writes a check from that definition
-// alone, in code points, so no schema of the surface is compiled. The surface's suite tries each bound on both sides, in emoji.
+// zod's v4 form as the surface takes it: all of it, but that `string` and `array` count a text's length in UTF-16 units, where zod counts
+// code points. A bound of the surface is of units, as the guide says of a name and as the database holds its least
+// (services/core/src/schema/columns.ts, atLeastUnits). The check stays zod's by its definition, which toJSONSchema writes as `minLength`
+// and `maxLength`, and by its issue. WHAT STILL COUNTS CODE POINTS: whatever else of zod's bounds a length (`check(maxLength(n))`,
+// `stringFormat`, `coerce.string`), and its compiler (`compile`), which writes a check from the definition alone. The surface takes none of
+// them, and its suite tries each bound it declares on both sides, in emoji.
 
 import { ZodArray, ZodString, core } from 'zod/v4';
 
@@ -20,7 +21,7 @@ function ofUnits<C extends core.$ZodCheckMinLength | core.$ZodCheckMaxLength | c
         if (text.length < least || text.length > most) {
             payload.issues.push({
                 origin: 'string', ...(text.length > most ? { code: 'too_big', maximum: most } : { code: 'too_small', minimum: least }), inclusive: true,
-                ...(least === most ? { exact: true } : {}), input: text, inst: check, continue: def.abort !== true,
+                ...(def.check === 'length_equals' ? { exact: true } : {}), input: text, inst: check, continue: def.abort !== true,
             });
         }
         return undefined;
@@ -32,20 +33,20 @@ const atLeast = (n: number, params?: string | core.$ZodCheckMinLengthParams) => 
 const atMost = (n: number, params?: string | core.$ZodCheckMaxLengthParams) => ofUnits(core._maxLength(n, params), 0, n);
 const exactly = (n: number, params?: string | core.$ZodCheckLengthEqualsParams) => ofUnits(core._length(n, params), n, n);
 
-const Text: core.$constructor<ZodString> = core.$constructor<ZodString>('Text', (inst, def) => { ZodString.init(inst, def); }, {
-    min(n, params) { return this.check(atLeast(n, params)); },
-    max(n, params) { return this.check(atMost(n, params)); },
-    length(n, params) { return this.check(exactly(n, params)); },
-});
+/** What a check is added to, a text's schema or a list's, itself with the check given back. */
+type Bounded<T> = { check(...checks: Array<core.$ZodCheck<never>>): T };
+
+/** The bounds of a length: a text's, and a list's, which asks its length of a text given in its place too. */
+const bounds = {
+    min<T>(this: Bounded<T>, n: number, params?: string | core.$ZodCheckMinLengthParams): T { return this.check(atLeast(n, params)); },
+    max<T>(this: Bounded<T>, n: number, params?: string | core.$ZodCheckMaxLengthParams): T { return this.check(atMost(n, params)); },
+    length<T>(this: Bounded<T>, n: number, params?: string | core.$ZodCheckLengthEqualsParams): T { return this.check(exactly(n, params)); },
+};
+const Text: core.$constructor<ZodString> = core.$constructor<ZodString>('Text', (inst, def) => { ZodString.init(inst, def); }, bounds);
+const List: core.$constructor<ZodArray> = core.$constructor<ZodArray>('List', (inst, def) => { ZodArray.init(inst, def); }, bounds);
 
 /** A text: zod's `string`, its bounds of units. */
 export const string = (params?: string | core.$ZodStringParams): ZodString => core._string(Text, params);
 
-const List: core.$constructor<ZodArray> = core.$constructor<ZodArray>('List', (inst, def) => { ZodArray.init(inst, def); }, {
-    min(n, params) { return this.check(atLeast(n, params)); },
-    max(n, params) { return this.check(atMost(n, params)); },
-    length(n, params) { return this.check(exactly(n, params)); },
-});
-
-/** A list: zod's `array`, which asks its length of a text given in its place too. */
+/** A list: zod's `array`. */
 export const array = <T extends core.$ZodType>(element: T, params?: string | core.$ZodArrayParams): ZodArray<T> => core._array(List, element, params) as ZodArray<T>;
