@@ -824,6 +824,10 @@
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"packages/surface/src/zod.ts","kind":"import"}
 {"from_module":"packages/surface/src/surface.test.ts","to_module":"tools/surface/variants/helpers.ts","kind":"import"}
 {"from_module":"packages/surface/src/zod.ts","to_module":"packages/surface/src/units.ts","kind":"import"}
+{"from_module":"services/core/src/accounts/client.test.ts","to_module":"services/core/src/accounts/client.ts","kind":"import"}
+{"from_module":"services/core/src/accounts/client.test.ts","to_module":"services/core/src/accounts/testing/service.ts","kind":"import"}
+{"from_module":"services/core/src/accounts/client.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/accounts/testing/service.ts","to_module":"services/core/src/accounts/client.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"services/core/src/answer/agent.ts","kind":"import"}
 {"from_module":"services/core/src/answer/agent.test.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
@@ -1334,6 +1338,7 @@
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
+{"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/embedding/testing/transport.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/http/admissionTicket.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/http/bodyStructure.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.test.ts","to_module":"services/core/src/http/edgeSearchRoutes.ts","kind":"import"}
@@ -2733,9 +2738,10 @@
 {"from_module":"services/core/src/process/settings.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"packages/masker-wire/src/settingFiles.ts","kind":"import"}
-{"from_module":"services/core/src/process/settings.ts","to_module":"packages/model-client/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/process/settings.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/process/settings.ts","to_module":"services/core/src/accounts/client.ts","kind":"import-type"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"services/core/src/http/server.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"services/core/src/masker/channel.ts","kind":"import-type"}
 {"from_module":"services/core/src/process/settings.ts","to_module":"services/core/src/model/policy.ts","kind":"import"}
@@ -2768,6 +2774,16 @@
 {"from_module":"services/core/src/repositories/accountErasure.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountErasure.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountErasure.ts","to_module":"services/core/src/repositories/writerRows.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/accountPort.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/deletions.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/ingestJobs.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/stepAsks.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/accounts/client.ts","kind":"import-type"}
+{"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/repositories/administration.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/repositories/ingestJobs.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"services/core/src/repositories/accountSweep.ts","kind":"import"}
@@ -4544,6 +4560,8 @@
 {"from_module":"services/core/src/repositories/writerRowsPlan.test.ts","to_module":"services/core/src/repositories/testing/searchWorld.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/writerRowsPlan.test.ts","to_module":"services/core/src/repositories/writerRows.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/writerRowsPlan.test.ts","to_module":"services/core/src/worker/ingestWorker.ts","kind":"import"}
+{"from_module":"services/core/src/schema/account-port.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
+{"from_module":"services/core/src/schema/account-port.ts","to_module":"services/core/src/schema/schemas.ts","kind":"import"}
 {"from_module":"services/core/src/schema/actorKinds.test.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"services/core/src/schema/actorKinds.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/schema/apiKeyColumns.test.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
@@ -4604,6 +4622,7 @@
 {"from_module":"services/core/src/schema/identity-steps.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"services/core/src/schema/identity-steps.ts","to_module":"services/core/src/schema/core-hierarchy.ts","kind":"import"}
 {"from_module":"services/core/src/schema/identity-steps.ts","to_module":"services/core/src/schema/schemas.ts","kind":"import"}
+{"from_module":"services/core/src/schema/index.ts","to_module":"services/core/src/schema/account-port.ts","kind":"re-export"}
 {"from_module":"services/core/src/schema/index.ts","to_module":"services/core/src/schema/clear-vocabulary.ts","kind":"re-export"}
 {"from_module":"services/core/src/schema/index.ts","to_module":"services/core/src/schema/columns.ts","kind":"re-export"}
 {"from_module":"services/core/src/schema/index.ts","to_module":"services/core/src/schema/conversations.ts","kind":"re-export"}
@@ -7973,6 +7992,7 @@
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/ingest/document/stageThree.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/masker/testing/untold.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/accountErasure.ts","kind":"import"}
+{"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/accountPort.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/accountSweep.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/administration.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/apiKeys.ts","kind":"import"}

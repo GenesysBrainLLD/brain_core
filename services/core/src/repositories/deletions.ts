@@ -135,6 +135,34 @@ FROM caller`);
     return { caller: administrationCallerOf(row), owner: row?.owner === true, deleted: (row?.deleted ?? 0) > 0 };
 }
 
+/** Who a project's deletion the account service told is audited as: no person asked it here. */
+export const ACCOUNTS_ACTOR = Object.freeze({ kind: 'system', id: 'accounts' } as const);
+
+/**
+ * The live project `projectId` of the incarnation `incarnation` marked deleted at `at` on the account service's word, as deleteProject marks
+ * its owner's: its row taken, its audit line beside the mark, the runner told. Whether it marked it: none under another incarnation, a
+ * project made anew under the same id, nor one marked already, so that the same word told again changes nothing.
+ */
+export async function deleteProjectGone(db: Executor, projectId: string, incarnation: string, at: number): Promise<boolean> {
+    const [row] = await rowsOf<{ readonly deleted: number }>(db, sql`WITH locked AS (
+    SELECT p.project_id FROM core.projects p WHERE p.project_id = ${projectId} AND p.incarnation_id = ${incarnation}::pg_catalog.uuid AND p.deleted_at IS NULL FOR UPDATE
+),
+gone AS (
+    UPDATE core.projects p SET deleted_at = greatest(${iso(at)}::pg_catalog.timestamptz, p.created_at)
+    FROM locked l
+    WHERE p.project_id = l.project_id
+    RETURNING p.project_id, p.incarnation_id
+),
+audited AS (
+    INSERT INTO core.deletion_audits (project_ref, project_incarnation_id, actor_kind, actor_id, kind)
+    SELECT g.project_id, g.incarnation_id, ${ACCOUNTS_ACTOR.kind}, ${ACCOUNTS_ACTOR.id}, 'project' FROM gone g
+    RETURNING 1
+)
+SELECT (SELECT pg_catalog.count(*) FROM gone)::pg_catalog.int4 AS "deleted",
+    (SELECT pg_catalog.count(*) FROM (SELECT pg_catalog.pg_notify(${DELETIONS_CHANNEL}, '') FROM gone) AS n)::pg_catalog.int4 AS "told"`);
+    return (row?.deleted ?? 0) > 0;
+}
+
 /** A mark the worker deletes: a Space's, by its project and its id; an app's end user's, by her project and hers; or a project's, which names neither. */
 export type PurgeMark = { readonly projectId: string; readonly spaceId: string | null; readonly endUserId: string | null };
 

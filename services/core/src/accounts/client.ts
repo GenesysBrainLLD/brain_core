@@ -7,7 +7,7 @@
 // reason a closed code: never the address, the credential, a subject or a word of the service's.
 
 import { Buffer } from 'node:buffer';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { PROJECT_ID } from '../../../../packages/masker-wire/src/index.ts';
 
 /** The account service as the settings give it: its base address, whose path every call keeps, and this core's credential there. */
@@ -51,7 +51,7 @@ export class AccountsUnavailable extends Error {
 export type AccountProject = { readonly project: string; readonly incarnation: string };
 
 const project = z.string().regex(PROJECT_ID);
-const incarnation = z.guid().transform((id) => id.toLowerCase());
+const incarnation = z.string().uuid().transform((id) => id.toLowerCase());
 const subject = z.string().min(1).max(2_000);
 
 const Account = z.object({ id: z.string().min(1).max(ACCOUNT_ID_MOST), name: z.string().max(ACCOUNT_NAME_MOST) });
