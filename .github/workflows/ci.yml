@@ -73,8 +73,8 @@ jobs:
       - &checkout
         uses: actions/checkout@v5
         with:
-          # The English gate reads every commit message reachable from HEAD, so a
-          # shallow clone would silently check fewer of them.
+          # The whole history, with its tags: the English gate reads every commit message reachable from HEAD, of which a shallow clone
+          # would silently check fewer, and gate 17 compares the tree with the last release's tag.
           fetch-depth: 0
 
       # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and

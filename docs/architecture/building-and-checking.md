@@ -17,9 +17,9 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | `tools/python-suites` and the `python` part |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites` and the `python` part |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
-| The whole history | a clone that is not shallow | gate 8, which reads every commit message; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
+| The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17, which reads the last release at its tag; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
 | Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
@@ -143,9 +143,10 @@ in the module's header: a process of another language than Python, a native addo
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
+| 17 | `./tools/check-compare` | The public documents break nobody who has the last release, as its tag holds it, no answer grows in a 1.0.x, the changelog tells each public change, and the last release's SDKs read every answer the tree's core may give ([below](#gate-17-the-last-release)) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
-(`tools/indexer/freshShared.test.ts`). After gate 16, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
+(`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
 SDK's suite and the guard's own lessons, each through `tools/tests/confinement.py`, whatever the others did. With no
 `GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be green of nothing. Gates 8, 10 and 11 choose their files among
 those git lists and does not ignore, tracked or not (`repoFiles` in `tools/files.ts`), so a file just written is read before it is
@@ -248,6 +249,25 @@ writes none of them among an operation's members (`DECLARATIONS_OWN` in `package
   one component twice, nested n deep, cost 2^n visits: such a declaration runs the gate long and times it out, never passes.
 - **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound of the place's own, as `Component.max(9)`, is
   written with that bound beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
+
+### Gate 17: the last release
+
+[What a release may change](releases.md) is the policy, and [its section on the gate](releases.md#the-gate) says what each verdict means
+and asks. The gate is `tools/compare/`:
+
+- `release.ts` says which release the tree is on its way to, `version` in `package.json`; which is the last, the nearest tag `vX.Y.Z` behind
+  the head but the tree's own; what the changelog tells; and what a person accepted (`accepted.json`). It takes the last release's
+  `package.json` and `packages/` out of git into a temporary folder.
+- `documents.ts` and `schemas.ts` compare the four public documents, and give each difference its rule in `rules.ts`. A schema is read by
+  its side, a request's or an answer's, once for each: the same difference is worth two things there. A part no rule reads is said to have
+  changed, for a person to read, and never passes in silence.
+- `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value, form and
+  length it may hold. `readers.ts` and `read.py` hand them to the last release's two SDKs through their public clients, as the core would answer.
+- `gate.ts` holds the findings to the policy, and the two halves to each other: an answer an SDK refuses, and of which the comparison says
+  nothing, is a defect of the gate itself.
+
+It runs on `GENESYSBRAIN_PYTHON`, and refuses without it: half a reading is none. The first commit after a release is compared with that
+release, so its `version` names the next number, or the gate refuses it.
 
 ## The generated files
 
