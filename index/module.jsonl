@@ -389,7 +389,7 @@
 {"path":"services/core/src/http/turnThread.test.ts","service":"core","layer":"service","owner":"core/service","loc":191,"is_test":true}
 {"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":478,"is_test":true}
 {"path":"services/core/src/http/typeRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":292,"is_test":false}
-{"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":947,"is_test":true}
+{"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":957,"is_test":true}
 {"path":"services/core/src/ingest/contract.ts","service":"core","layer":"service","owner":"core/service","loc":794,"is_test":false}
 {"path":"services/core/src/ingest/document/brief.test.ts","service":"core","layer":"service","owner":"core/service","loc":510,"is_test":true}
 {"path":"services/core/src/ingest/document/brief.ts","service":"core","layer":"service","owner":"core/service","loc":431,"is_test":false}
