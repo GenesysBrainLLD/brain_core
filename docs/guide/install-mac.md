@@ -322,9 +322,9 @@ cd "$GB/genesysbrain" && git fetch && git checkout <the new commit>
 Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
-wrote. On a server of yours leave section 4's block out, and bring that server to the Postgres the page names by its own means, both
-extensions built again for it. Then the server, and the packages and the runtimes at the new commit's locks; a weights' file the manifest
-still names is kept where it is right:
+wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
+page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new commit's
+locks; a weights' file the manifest still names is kept where it is right:
 
 ```sh
 pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
@@ -335,10 +335,11 @@ UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 
 ./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
 ```
 
-Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, rebuild the database's GIN indexes, once:
-those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes
-the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes ask nothing else of this database: no dump
-and restore, no other index rebuilt; their warning on incremental backups is not for the copy above, which is whole.
+Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, or what you noted of a server of yours,
+rebuild the database's GIN indexes, once: those releases could lose a row from such an index, or lead it to another row, as they cleaned it,
+which nothing shows, and by these indexes the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes
+ask nothing else of a database that ran on 17.11: no dump and restore, no other index rebuilt; their warning on incremental backups is not
+for the copy above, which is whole. Where a server of yours ran on an older one, read the notes of the releases between too.
 
 ```sh
 psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
