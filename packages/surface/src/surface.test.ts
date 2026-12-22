@@ -537,23 +537,25 @@ function schemasIn(value: unknown, seen: Set<unknown> = new Set()): z.ZodType[] 
 
 // @lesson -- red with a text's bound counted as zod's v4 form counts it, in code points (units.ts): a project's name of two emoji, four units
 // where three are the least, refused, and one of 199 letters and an emoji, a unit past the most, taken. Red with an issue of another form than
-// zod's own for the same length, or what is checked after it left unread.
+// zod's own for the same length, or what is checked after it left unread; and with a length bounded on what is neither a text nor a list, as a
+// nullable, where no document writes the bound.
 test('@lesson every bound of a length in the surface counts a text\'s UTF-16 units: of the declaration and of each schema its modules export, a text of emoji as long as the bound taken by it, one unit past it refused by it, given in a list\'s place too', async () => {
     const folder = new URL('./schemas/', import.meta.url);
     const modules = await Promise.all(readdirSync(folder).filter((file) => file.endsWith('.ts')).map((file) => import(new URL(file, folder).href) as Promise<object>));
     const units = (n: number) => '\u{1F600}'.repeat(n >> 1) + 'a'.repeat(n % 2);
     const bounds = { string: 0, array: 0 };
     for (const bounded of schemasIn([SURFACE, ...modules.map((module) => ({ ...module }))])) {
-        const def = bounded._zod.def as { readonly type: string; readonly checks?: ReadonlyArray<{ readonly _zod: { readonly def: { minimum?: number; maximum?: number; length?: number } } }> };
-        if (def.type !== 'string' && def.type !== 'array') continue;
-        for (const { _zod: { def: { minimum, maximum, length } } } of def.checks ?? []) {
+        const { type, checks } = bounded._zod.def as { readonly type: string; readonly checks?: ReadonlyArray<{ readonly _zod: { readonly def: { minimum?: number; maximum?: number; length?: number } } }> };
+        for (const { _zod: { def: { minimum, maximum, length } } } of checks ?? []) {
+            if (minimum === undefined && maximum === undefined && length === undefined) continue;
+            assert.ok(type === 'string' || type === 'array', `a length bounded on a schema of the kind ${type}`);
             const told = (n: number) => (bounded.safeParse(units(n)).error?.issues ?? []).filter((issue) => (issue.code === 'too_small' && issue.minimum === (minimum ?? length))
                 || (issue.code === 'too_big' && issue.maximum === (maximum ?? length))).map((issue) => issue.code);
             const least = minimum ?? length;
             const most = maximum ?? length;
             if (least !== undefined) assert.deepEqual([told(least), least > 0 ? told(least - 1) : ['too_small']], [[], ['too_small']], `at least ${least}`);
             if (most !== undefined) assert.deepEqual([told(most), told(most + 1)], [[], ['too_big']], `at most ${most}`);
-            bounds[def.type] += (least === undefined ? 0 : 1) + (most === undefined ? 0 : 1);
+            bounds[type] += (least === undefined ? 0 : 1) + (most === undefined ? 0 : 1);
         }
     }
     assert.ok(bounds.string > 50 && bounds.array > 50, `the control: the bounds are found, ${JSON.stringify(bounds)}`);

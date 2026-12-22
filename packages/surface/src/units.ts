@@ -2,8 +2,8 @@
 // code points. A bound of the surface is of units, as the guide says of a name and as the database holds its least
 // (services/core/src/schema/columns.ts, atLeastUnits). The check stays zod's by its definition, which toJSONSchema writes as `minLength`
 // and `maxLength`, and by its issue. WHAT STILL COUNTS CODE POINTS: whatever else of zod's bounds a length (`check(maxLength(n))`,
-// `stringFormat`, `coerce.string`), and its compiler (`compile`), which writes a check from the definition alone. The surface takes none of
-// them, and its suite tries each bound it declares on both sides, in emoji.
+// `stringFormat`, `coerce.string`), and its compiler (`compile`), which writes a check from the definition alone. The surface bounds no
+// length by any of them, and its suite tries each bound it declares on both sides, in emoji.
 
 import { ZodArray, ZodString, core } from 'zod/v4';
 
