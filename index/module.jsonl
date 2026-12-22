@@ -76,7 +76,7 @@
 {"path":"packages/client/src/testing/vectors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1425,"is_test":false}
 {"path":"packages/client/src/vectors.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":706,"is_test":true}
 {"path":"packages/client/src/workflow.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":29,"is_test":true}
-{"path":"packages/db/src/index.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":1138,"is_test":false}
+{"path":"packages/db/src/index.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":1139,"is_test":false}
 {"path":"packages/db/src/installer.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":36,"is_test":false}
 {"path":"packages/gbtag/src/escape.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":413,"is_test":true}
 {"path":"packages/gbtag/src/escape.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":179,"is_test":false}
@@ -634,7 +634,7 @@
 {"path":"services/core/src/repositories/stageNets.test.ts","service":"core","layer":"data","owner":"core/data","loc":548,"is_test":true}
 {"path":"services/core/src/repositories/statementFailures.test.ts","service":"core","layer":"data","owner":"core/data","loc":37,"is_test":true}
 {"path":"services/core/src/repositories/statementFailures.ts","service":"core","layer":"data","owner":"core/data","loc":79,"is_test":false}
-{"path":"services/core/src/repositories/statementPolicy.test.ts","service":"core","layer":"data","owner":"core/data","loc":1133,"is_test":true}
+{"path":"services/core/src/repositories/statementPolicy.test.ts","service":"core","layer":"data","owner":"core/data","loc":1137,"is_test":true}
 {"path":"services/core/src/repositories/statisticsWithheld.test.ts","service":"core","layer":"data","owner":"core/data","loc":80,"is_test":true}
 {"path":"services/core/src/repositories/stepAsks.ts","service":"core","layer":"data","owner":"core/data","loc":127,"is_test":false}
 {"path":"services/core/src/repositories/storeErasure.test.ts","service":"core","layer":"data","owner":"core/data","loc":2538,"is_test":true}
@@ -704,7 +704,7 @@
 {"path":"services/core/src/schema/conversations.ts","service":"core","layer":"schema","owner":"core/schema","loc":160,"is_test":false}
 {"path":"services/core/src/schema/core-hierarchy.ts","service":"core","layer":"schema","owner":"core/schema","loc":995,"is_test":false}
 {"path":"services/core/src/schema/deletion-audits.ts","service":"core","layer":"schema","owner":"core/schema","loc":33,"is_test":false}
-{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1287,"is_test":false}
+{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1286,"is_test":false}
 {"path":"services/core/src/schema/end-users.ts","service":"core","layer":"schema","owner":"core/schema","loc":39,"is_test":false}
 {"path":"services/core/src/schema/endUserColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":17,"is_test":true}
 {"path":"services/core/src/schema/exitSwitchColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":27,"is_test":true}
