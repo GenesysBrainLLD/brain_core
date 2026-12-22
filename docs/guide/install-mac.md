@@ -321,9 +321,9 @@ cd "$GB/genesysbrain" && git fetch && git rev-parse --verify "$NEW^{commit}" &&
   git checkout "$NEW"
 ```
 
-Once it has ended, this block is not run again for the same upgrade: where a later step fails, run that step's own block again. Run twice,
-it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say which one came before, which a step
-below asks. In a new terminal, read `env.sh` and set `B` to the folder the first run made.
+Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
+step's own block again. Run twice, it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say
+which one came before, which a step below asks. In a new terminal, read `env.sh` and set `B` to the `$GB/before-` folder this block made.
 
 Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
@@ -333,7 +333,7 @@ page names by its own means, both extensions built again for it. Then the server
 locks; a weights' file the manifest still names is kept where it is right:
 
 ```sh
-pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
+pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
 cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
 UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
 UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
@@ -359,7 +359,7 @@ EOF
 Then the start, as in [section 8](#8-starting-and-stopping):
 
 ```sh
-./tools/up "$GB/up" --settings "$GB/settings.env"
+cd "$GB/genesysbrain" && ./tools/up "$GB/up" --settings "$GB/settings.env"
 ```
 
 It brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
