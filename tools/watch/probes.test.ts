@@ -304,9 +304,9 @@ const between = (commonName: string, issuer: TestIdentity, terms: Partial<Certif
 const [ABOVE, ENDED] = [between('intermediate', ROOT), between('ended intermediate', ROOT, { notAfter: '210101000000Z' })];
 const [STRANGERS, STRANGERS_ENDED] = [between('stranger intermediate', STRANGER), between('stranger ended intermediate', STRANGER, { notAfter: '210101000000Z' })];
 const leaf = (commonName: string, terms: Partial<CertificateTerms> = {}) => testIdentity({ commonName: `TEST watch ${commonName}`, dnsName: 'core.test', issuer: ROOT, ...terms });
-/** What a client of this Node's gets at the name core.test, verifying by its defaults: the answer's status, or its error's code. */
+/** What a client of this Node's gets at the name core.test, verifying whatever NODE_TLS_REJECT_UNAUTHORIZED says: the answer's status, or its error's code. */
 const plainly = (url: string): Promise<unknown> => new Promise((resolve) => {
-    httpsGet(url, { servername: 'core.test', agent: false }, (answer) => { answer.resume(); resolve(answer.statusCode); }).on('error', (error: NodeJS.ErrnoException) => { resolve(error.code); });
+    httpsGet(url, { servername: 'core.test', agent: false, rejectUnauthorized: true }, (answer) => { answer.resume(); resolve(answer.statusCode); }).on('error', (error: NodeJS.ErrnoException) => { resolve(error.code); });
 });
 /** Certificates a client that trusts ROOT refuses, asked by the name core.test: what each is, why it is refused, it and what its server sends above it. */
 const REFUSED: ReadonlyArray<readonly [string, { readonly why: string; readonly expiresAt?: string }, TestIdentity, ...TestIdentity[]]> = [
