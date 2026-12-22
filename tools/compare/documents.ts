@@ -9,7 +9,7 @@
 
 import { isObject, jeq, own, resolverOf, sortedJson, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { RULES, type Finding, type RuleId } from './rules.ts';
-import { changed, compareSchemas, mark, printed, type Found, type Reading, type Side } from './schemas.ts';
+import { changed, compareSchemas, mark, printed, type Found, type Place, type Reading, type Side } from './schemas.ts';
 
 export type Documents = { readonly core: JsonObject; readonly edge: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: JsonObject };
 
@@ -445,7 +445,8 @@ function compareCommands(before: JsonObject, after: JsonObject, teller: Teller):
             for (const status of new Set([...outputs.keys(), ...others.keys()])) {
                 const [x, y] = [outputs.get(status), others.get(status)];
                 parts(say, 'command.other', name, `outputs ${status}`, x && without(x, 'stdout'), y && without(y, 'stdout'));
-                if (x?.stdout !== undefined || y?.stdout !== undefined) compareSchemas(ownReading(teller, object(x?.stdout), object(y?.stdout), 'answer', name, operations), x?.stdout, y?.stdout, { text: `${name} output`, names: [name], component: null });
+                const place: Place = { text: `${name} output`, names: [name], component: null };
+                if (x?.stdout !== undefined || y?.stdout !== undefined) compareSchemas(ownReading(teller, object(x?.stdout), object(y?.stdout), 'answer', name, operations, x?.kind === 'projection' ? place : null), x?.stdout, y?.stdout, place);
             }
             for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['usage', 'outputs'].includes(member)) parts(say, 'command.other', name, member, was[member], is[member]);
         }
@@ -486,14 +487,16 @@ function compareTools(before: JsonObject, after: JsonObject, teller: Teller): vo
 /**
  * The reading of a schema that stands whole where it is, a tool's or a command's, whose answers no reader of the last release holds to
  * one. A change of a component its operation holds too is the operation's, said there; and what the tool says more of one that an
- * operation answers, and the operation does not, is how it is declared.
+ * operation answers, and the operation does not, is how it is declared. `projected`: where the last release's CLI held an answer that
+ * carried a secret, all of it but the secret, to what it prints: a member more of the answer it refused, whatever its SDK took.
  */
-function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[]): Reading {
+function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[], projected: Place | null = null): Reading {
     return {
         before: resolverOf(before), after: resolverOf(after), side, printed: side === 'answer' ? answered : null, holder: name, read: new Set(),
         say: ({ rule, place, detail, names }) => {
             const more = side === 'answer' && place.component !== null && answered.has(place.component) && ['grows', 'adds'].includes(RULES[rule].verdict);
-            const told = more ? 'output.declared' : printed(rule);
+            const refused = projected !== null && rule === 'answer.member.more' && place.text === `${projected.text}.${names[0]}`;
+            const told = refused ? rule : more ? 'output.declared' : printed(rule);
             if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (told === 'output.declared' && findings.components.has(place.component)))) return;
             findings.add({ rule: told, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: told === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
         },

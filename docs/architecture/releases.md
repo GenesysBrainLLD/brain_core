@@ -35,8 +35,11 @@ it away, with its command and its tool, and the changelog says so; a patch may n
 
 ## Which release a change goes in
 
-- **A patch** fixes, and sends nothing that an SDK of 1.0.0 refuses. It adds only where that is the fix itself: a refusal in place of a 500,
-  an optional input, or a member of an answer's object that its schema leaves open, which those SDKs take. No other answer grows before 1.1.
+- **A patch** fixes, and sends nothing that an SDK or the CLI of 1.0.0 refuses. It adds only where that is the fix itself: a refusal in
+  place of a 500, an optional input, an operation with its command and its tool, or a member of an answer's object that its schema leaves
+  open, which those SDKs take. Four answers take no such member: those of `gb auth login`, `gb auth edge-token`, `gb keys create` and
+  `gb keys adopt`, which the CLI of 1.0.0 refuses with anything new in them, the session or the key made by then. Before 1.1 no other answer
+  grows, but for who asks for it with a new input.
 - **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold.
 - **A major** breaks.
 
@@ -66,7 +69,7 @@ each, so that whoever reads several finds the same thing in the same place:
 | A change of | Comes with |
 | --- | --- |
 | A setting, or an optional input | A default that does what is done today |
-| An answer that would grow | In a 1.0.x, a new input that asks for it, so that who does not ask is answered as before; but for a member of an object whose schema has no `additionalProperties: false`, which the SDKs of 1.0.0 take. From 1.1 on, nothing: those of 1.0.1 and later take what they do not know |
+| An answer that would grow | In a 1.0.x, a new input that asks for it, so that who does not ask is answered as before; a member of an object whose schema has no `additionalProperties: false` needs none, but in [four answers](#which-release-a-change-goes-in). From 1.1 on, nothing: the programs of 1.0.1 and later take what they do not know |
 | A refusal | A code of its own in `packages/surface/src/problems.ts`, with one of the actions there are and its next step |
 | The database's schema | A step from the schema before ([a change of the schema](data.md#a-change-of-the-schema)). The release before no longer starts on a database a step has moved, so the notes of the one that brings the step say `Way back: a copy alone`: a step that can wait goes with one that cannot, and `ddl.sql` never changes for a comment alone, which moves the schema's mark too |
 | What the masker computes again to compare ([below](#what-is-already-stored)) | A bridge from the stored form, and a lesson on rows the release before wrote |
@@ -157,7 +160,7 @@ Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 | Verdict | What it means | What it asks |
 | --- | --- | --- |
 | `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
-| `grows` | An answer holds what a program has to ignore, and what an SDK of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
+| `grows` | An answer holds what a program has to ignore, and what an SDK or the CLI of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
 | `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives, two forms that nothing tells apart | Refused until a person has read who meets it and accepted it |
 | `adds` | An addition no reader refuses, a member of an answer's open object among them | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |

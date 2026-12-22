@@ -143,7 +143,10 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['an item twice in an answer', ({ S }) => { delete S('Thing', 'properties', 'tags').uniqueItems; }, 'grows, answer.repeats: Thing.tags'],
     ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf none is 2)'],
     // ---- what a command prints, and a tool answers
-    ['a member more of what a command prints', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; },
+    ['a member more of an answer that a command prints without its secret', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; }, 'grows, answer.member.more: gb things create output.name'],
+    ['one within what the command says of its own', ({ d, was }) => { for (const [{ cli }, more] of [[was, {}], [d, { path: { type: 'string' } }]] as const) at(first(first(cli.commands).outputs), 'stdout', 'properties').stored = { type: 'object', additionalProperties: false, properties: more }; },
+        'adds, output.more: gb things create output.stored.path (a member more in an answer, its object declared closed)'],
+    ['one of what another command prints', ({ d, was }) => { for (const { cli } of [d, was]) first(first(cli.commands).outputs).kind = 'response'; at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; },
         'adds, output.more: gb things create output.name (a member more in an answer, its object declared closed)'],
     ['a value more of it', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties', 'state').enum = ['open', 'done']; }, 'adds, output.more: gb things create output.state (a value more in an answer: done)'],
     ['a member less of it', ({ d }) => { delete at(first(first(d.cli.commands).outputs), 'stdout', 'properties').state; }, 'break, answer.member.less: gb things create output.state'],

@@ -7,7 +7,7 @@
 
 /**
  * break       a program, or an SDK of ours, right by the last release's documents stops working: refused in every 1.x
- * grows       an answer holds what a program must ignore, and an SDK of 1.0.0 refuses: refused in a 1.0.x
+ * grows       an answer holds what a program must ignore, and an SDK of 1.0.0, or its CLI, refuses: refused in a 1.0.x
  * person      only a person can say what it does: refused until one accepts it (accepted.json)
  * adds        an addition no reader refuses: passes, told in the changelog
  * gone        a name never promised that goes: passes, told in the changelog
@@ -101,7 +101,8 @@ export const RULES = {
     'answer.closed': passes('declared', 'an answer holds no member of another name'),
     'answer.repeats': grows("an answer's list may repeat an item"),
     'answer.distinct': passes('declared', "an answer's list repeats no item"),
-    // ---- what a command prints and a tool answers, whose reader holds no schema of the last release's
+    // ---- what a command prints and a tool answers, whose reader holds no schema of the last release's, but for the CLI's own where it
+    // prints an answer without its secret (documents.ts, ownReading)
     'output.more': passes('adds', 'more in what a command prints or a tool answers'),
     'output.declared': passes('declared', 'what a command prints or a tool answers, declared otherwise'),
     // ---- either side

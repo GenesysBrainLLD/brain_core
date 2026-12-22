@@ -5,8 +5,9 @@
 // wrong, and the gate refuses that too: a comparison that calls nothing what an SDK in use refuses would pass a break, and an SDK that
 // was not really asked would pass everything. An answer nobody could write is a refusal as well: no SDK has read it.
 //
-// What it does not see: what no document says (a case answered with another code, an exit status, a setting, a stored form), whether a
-// text that stays the same still says the truth, and the edge's answers, which no SDK reads.
+// What it does not see: what no document says (a case answered with another code, an exit status, a setting, a stored form), and whether
+// a text that stays the same still says the truth. The answers of the edge and those of the sign-in's five operations, which no SDK
+// reads, are the comparison's alone.
 
 import type { Json, JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { isObject, resolverOf } from '../../packages/surface/src/jsonSchema.ts';
