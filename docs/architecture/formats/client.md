@@ -359,10 +359,13 @@ The client checks, in this order, each with its own code, a code of the client's
 4. the AEAD, with the reply key's private half: `reply_unauthentic`;
 
 and then the plaintext, at most `ANSWER_MOST_DEPTH` (64) lists and objects deep as every JSON text a client reads of the core's,
-against the operation's schema: past either, `response_invalid`. The vectors' `replies` hold the honest replies byte for byte, for a fixed
-ephemeral key and IV, and one refused case a check, in this order. What it gives is the reply's confidentiality against whoever
-lacks the reply key's private half; its integrity stays TLS's: the reply key and the proof are public, and whoever sees both can
-encrypt a reply of their own for them, which the client takes. The profile signs nothing.
+against what the operation's schema asks of an answer: past either, `response_invalid`. What it asks is what no release of 1.x takes away
+(`packages/surface/src/opened.ts`): each member's type, the members required, the form of each id, day and tag, and of a union what every
+form requires. A later release adds to the plaintext alone -- a member, a value, a form --, and a client takes that and hands it on as it
+came; the body, the header and a rendering's head and frame hold exactly their members, whatever the release. The vectors' `replies` hold
+the honest replies byte for byte, for a fixed ephemeral key and IV, and one refused case a check, in this order. What it gives is the
+reply's confidentiality against whoever lacks the reply key's private half; its integrity stays TLS's: the reply key and the proof are
+public, and whoever sees both can encrypt a reply of their own for them, which the client takes. The profile signs nothing.
 
 ## The rendered reply, `gbreply/1`
 
