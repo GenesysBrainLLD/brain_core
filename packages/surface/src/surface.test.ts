@@ -23,7 +23,7 @@ import {
 } from './index.ts';
 import { Job, JobAccepted } from './schemas/jobs.ts';
 import { ApiKeyCreate } from './schemas/keys.ts';
-import { ProjectCreate, ReadableSpace } from './schemas/projects.ts';
+import { ProjectCreate, ProjectUpdate, ReadableSpace } from './schemas/projects.ts';
 import { SearchRow, TurnMemory } from './schemas/content.ts';
 import { Certificates, GBKEY_COMPACT } from './schemas/oauth.ts';
 import { DeclarationRefused } from './describe.ts';
@@ -534,4 +534,10 @@ test('@lesson a key\'s end is an instant in UTC to the second or to the minute, 
     assert.deepEqual(told(1), [{ path: '', code: 'invalid_type', message: 'Invalid input: expected string, received number' }]);
     const { schemas } = describe(SURFACE).components as { schemas: Record<string, { properties: Record<string, Json> }> };
     assert.deepEqual(schemas.ApiKeyCreate!.properties.expiresAt, { type: 'string', format: 'date-time' });
+});
+
+test('a change of the masking profile that names a category twice is refused with one issue, at its place: the body names a setting, and none is asked for', () => {
+    const told = (body: unknown) => schemaIssueList(ProjectUpdate.safeParse(body).error?.issues ?? [], body).map(({ path, message }) => [path, message]);
+    assert.deepEqual(told({ masking: { off: ['person', 'person'] } }), [['/masking/off', 'Each category once']]);
+    assert.deepEqual([told({ masking: { off: ['person', 'city'] } }), told({})], [[], [['', 'A setting to change: recordExtraction, masking, or both']]]);
 });
