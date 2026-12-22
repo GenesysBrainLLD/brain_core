@@ -1,9 +1,11 @@
 // Which release the tree is on its way to, the one it is compared with, and what is told of the difference: `version` in package.json,
 // the tags behind the head, CHANGELOG.md, and the changes a person accepted (accepted.json).
 //
-// THE LAST RELEASE IS THE NEAREST TAG BEHIND THE HEAD, vX.Y.Z, but the tree's own: the commit that makes 1.0.1 is compared with 1.0.0
-// before it is tagged and after, and the commit after it, which names the next number, with 1.0.1. Where the clone cannot tell, the gate
-// refuses and says what to run: a comparison with an older release than the last passes what the last one's readers refuse.
+// THE LAST RELEASE IS THE HIGHEST NUMBER TAGGED BEHIND THE HEAD, vX.Y.Z, but the tree's own: the commit that makes 1.0.1 is compared with
+// 1.0.0 before it is tagged and after, and the commit after it, which names the next number, with 1.0.1. By the number and not by the
+// distance: a fix released from an older commit and merged after is nearer than the release it does not hold. Where the clone cannot tell,
+// or the last release the changelog tells is not behind the head, the gate refuses and says what to do: a comparison with an older
+// release than the last passes what the last one's readers refuse.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
@@ -32,7 +34,7 @@ export function versionOf(text: string): Version | null {
 
 export const numberOf = ({ major, minor, patch }: Version): string => `${major}.${minor}.${patch}`;
 
-const after = (one: Version, other: Version): boolean => (one.major - other.major || one.minor - other.minor || one.patch - other.patch) > 0;
+const order = (one: Version, other: Version): number => one.major - other.major || one.minor - other.minor || one.patch - other.patch;
 
 /** The last release: its tag, its commit and its number. */
 export type Release = { readonly tag: string; readonly commit: string; readonly version: Version };
@@ -60,14 +62,15 @@ export function lastRelease(repo: string, named: Version, changelog: readonly Se
     });
     const made = behind.find(({ tag }) => tag === own);
     if (made !== undefined && (named.dev || made.commit !== head)) throw new NotComparable(`${own} is released, and package.json still names ${numberOf(named)}: name the number after it, with -dev`);
-    const told = changelog.find(({ name }) => versionOf(name) !== null && name !== numberOf(named));
-    const all = new Set(git(repo, 'tag', '--list', 'v*').split('\n'));
-    if (told !== undefined && !all.has(`v${told.name}`)) throw new NotComparable(`CHANGELOG.md tells ${told.name}, and this clone lacks its tag: ${FETCH}`);
-    const others = behind.filter(({ tag }) => tag !== own).map((release) => ({ release, commits: Number(git(repo, 'rev-list', '--count', `${release.commit}..HEAD`)) }));
-    const [nearest] = others.sort((a, b) => a.commits - b.commits || (after(b.release.version, a.release.version) ? 1 : -1));
-    if (nearest === undefined) throw new NotComparable(`no release's tag is behind the head, in this clone: ${FETCH}`);
-    if (!after(named, nearest.release.version)) throw new NotComparable(`package.json names ${numberOf(named)}, and ${nearest.release.tag} is behind the head: name the number after it, with -dev`);
-    return nearest.release;
+    const [told] = changelog.flatMap(({ name }) => versionOf(name) ?? []).filter((version) => numberOf(version) !== numberOf(named)).sort((one, other) => order(other, one));
+    if (told !== undefined && !behind.some(({ tag }) => tag === `v${numberOf(told)}`)) {
+        const here = git(repo, 'tag', '--list', `v${numberOf(told)}`) !== '';
+        throw new NotComparable(`CHANGELOG.md tells ${numberOf(told)}, and ${here ? `v${numberOf(told)} is not behind the head: merge the commit it is on, which is what that release holds` : `this clone lacks its tag: ${FETCH}`}`);
+    }
+    const [highest] = behind.filter(({ tag }) => tag !== own).sort((one, other) => order(other.version, one.version));
+    if (highest === undefined) throw new NotComparable(`no release's tag is behind the head, in this clone: ${FETCH}`);
+    if (order(named, highest.version) <= 0) throw new NotComparable(`package.json names ${numberOf(named)}, and ${highest.tag} is behind the head: name the number after it, with -dev`);
+    return highest;
 }
 
 /** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */

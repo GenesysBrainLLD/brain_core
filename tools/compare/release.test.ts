@@ -34,7 +34,7 @@ function repository(body: (at: { readonly dir: string; readonly git: (...given: 
 const last = (dir: string): string => lastRelease(dir, namedVersion(dir), sectionsOf(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'))).tag;
 const refuses = (dir: string, words: RegExp): void => { assert.throws(() => last(dir), (error: unknown) => error instanceof NotComparable && words.test(error.message)); };
 
-test('the last release is the nearest behind the head, from its own commit to the next one', () => {
+test('the last release, from its own commit to the next one', () => {
     repository(({ dir, git, commit }) => {
         commit('1.0.0', '1.0.0');
         refuses(dir, /no release's tag is behind the head, in this clone: git fetch https:/);
@@ -87,6 +87,35 @@ test('a clone that cannot tell which release is the last is refused, with the co
     });
 });
 
+test('the last release is the highest number behind the head, however near another is', () => {
+    repository(({ dir, git, commit }) => {
+        commit('1.0.1', 'Unreleased', '1.0.1');
+        git('tag', 'v1.0.1');
+        // A fix released from a commit of its own, which main took as another: what it holds is not behind the head.
+        git('checkout', '-q', '-b', 'fix');
+        commit('1.0.2', 'Unreleased', '1.0.2', '1.0.1');
+        git('tag', 'v1.0.2');
+        git('checkout', '-q', 'main');
+        commit('1.0.2-dev', 'Unreleased', '1.0.1');
+        commit('1.0.2', 'Unreleased', '1.0.2', '1.0.1');
+        assert.equal(last(dir), 'v1.0.1', 'the commit that makes it, on main');
+        commit('1.1.0-dev', 'Unreleased', '1.0.2', '1.0.1');
+        refuses(dir, /tells 1\.0\.2, and v1\.0\.2 is not behind the head: merge the commit it is on/);
+        git('merge', '-q', '-s', 'ours', '-m', 'the release', 'v1.0.2');
+        assert.equal(last(dir), 'v1.0.2');
+        // One released later from an older commit, and merged: nearer than the release of a higher number it does not hold.
+        commit('1.1.0', 'Unreleased', '1.1.0', '1.0.2', '1.0.1');
+        git('tag', 'v1.1.0');
+        git('checkout', '-q', 'fix');
+        for (const number of ['1.0.3-dev', '1.0.3-dev', '1.0.3']) commit(number, 'Unreleased', '1.0.3', '1.0.2', '1.0.1');
+        git('tag', 'v1.0.3');
+        git('checkout', '-q', 'main');
+        git('merge', '-q', '-s', 'ours', '-m', 'the fix', 'v1.0.3');
+        commit('1.2.0-dev', 'Unreleased', '1.0.3', '1.1.0', '1.0.2', '1.0.1');
+        assert.equal(last(dir), 'v1.1.0');
+    });
+});
+
 test("a release's packages are taken from its commit, not from the tree", () => {
     repository(({ dir, git, commit }) => {
         commit('1.0.0', '1.0.0');
@@ -126,7 +155,8 @@ test('what is refused, by the number the tree is on its way to', () => {
     ];
     for (const [rule, served, ...expected] of table) assert.deepEqual(NEXT.map((next) => refused(finding(rule), RELEASE.version, version(next), served)), expected, rule);
     assert.equal(refused(finding('answer.member.less', { operations: ['readThing', 'another'] }), RELEASE.version, version('1.1.0'), preview), true, 'one operation of the two was promised');
-    assert.equal(refused(finding('command.less', { operations: [] }), RELEASE.version, version('1.1.0'), preview), true, 'a command is no preview');
+    assert.equal(refused(finding('command.less'), RELEASE.version, version('1.1.0'), preview), false, 'a command goes with its operation');
+    assert.equal(refused(finding('command.less', { operations: [] }), RELEASE.version, version('1.1.0'), preview), true, 'one of no operation is promised');
     const document: JsonObject = { paths: { '/v1/thing': { get: { operationId: 'readThing', 'x-gb-stability': 'preview' }, put: { operationId: 'writeThing', 'x-gb-stability': 'stable' } } } };
     assert.deepEqual([...previewOf(version('1.0.1'), [document])], ['readThing']);
     assert.deepEqual([...previewOf(version('1.0.0'), [document])], [], '1.0.0 called so what it promised');

@@ -3960,6 +3960,10 @@
 {"test_file":"tools/compare/compare.test.ts","module":"tools/compare/rules.ts","kind":"spec"}
 {"test_file":"tools/compare/compare.test.ts","module":"tools/compare/schemas.ts","kind":"spec"}
 {"test_file":"tools/compare/compare.test.ts","module":"tools/compare/smallSurface.ts","kind":"spec"}
+{"test_file":"tools/compare/random.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"spec"}
+{"test_file":"tools/compare/random.test.ts","module":"tools/compare/answers.ts","kind":"spec"}
+{"test_file":"tools/compare/random.test.ts","module":"tools/compare/rules.ts","kind":"spec"}
+{"test_file":"tools/compare/random.test.ts","module":"tools/compare/schemas.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/answers.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/check.ts","kind":"spec"}

@@ -7822,6 +7822,10 @@
 {"from_module":"tools/compare/gate.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/compare/gate.ts","to_module":"tools/compare/rules.ts","kind":"import"}
 {"from_module":"tools/compare/gate.ts","to_module":"tools/compare/schemas.ts","kind":"import"}
+{"from_module":"tools/compare/random.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
+{"from_module":"tools/compare/random.test.ts","to_module":"tools/compare/answers.ts","kind":"import"}
+{"from_module":"tools/compare/random.test.ts","to_module":"tools/compare/rules.ts","kind":"import"}
+{"from_module":"tools/compare/random.test.ts","to_module":"tools/compare/schemas.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/answers.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/check.ts","kind":"import"}
