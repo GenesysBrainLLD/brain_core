@@ -397,6 +397,8 @@ const BALANCED = [
     'char_length(a)', '(a + (b)) * 2', "a <> ')'", "a <> 'it''s ('", "a <> E'\\')'", "a <> E'\\\\' AND (b)", "a <> '\\' AND (b)",
     "a <> U&'d\\0061t)'", 'U&"a)" IS NULL', 'a <> $$)$$', 'a <> $q$ ) $$ ( $q$', 'x$y$ > (0)', '"we)ird" IS NULL', '"a""(" IS NULL',
     'a > 0 -- a note (\n', 'a > 0 /* ) /* ( */ ) */', "a <> B'101' AND (b)", '$1 > (0)', "a <> 'x'\n'y)'",
+    // An E'...' string that does not go on: a comment after it ends at a line feed or a carriage return alike, and no quote follows it.
+    "a <> E'x' -- a note\rAND b <>\n'y'", "a <> E'x' -- a note\nAND b <>\r'y'", "a <> E'x'\n-- a note\rAND b <>\n'y'", "a <> E'x'\n-- a note\nAND b <>\r'y'",
 ];
 
 /** Texts the DDL cannot write inside parentheses of its own, each with what it leaves wrong. */
@@ -405,6 +407,9 @@ const UNBALANCED: Array<[text: string, wrong: string]> = [
     // E'x' then '\'' is x', which a reader taking '\'' for a string of its own refuses as a string it does not close.
     // Both readers refuse the continuation itself.
     ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+    // What it goes on past, each whitespace, line's end and comment by itself, a form feed and a vertical tab below: a reader that leaves
+    // one out ends the string there.
+    ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', '\n\t', '\n--\n', '\n-- a note\r'].map((between): [string, string] => [`a <> E'x'${between}'y'`, 'continues']),
     ['char_length(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
     ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
     ["a <> 'x", 'a string'], ["a <> 'it''s", 'a string'], ["a <> E'x\\'", 'a string'], ["a <> U&'x", 'a string'],
@@ -422,10 +427,18 @@ const whyOf = (wrong: string): string => (wrong === 'closes'
 
 test('a text whose parentheses do not balance outside its literals, quoted identifiers and comments is refused in each place an expression is written; one whose parentheses balance there is written', () => {
     for (const text of BALANCED) {
-        for (const [place, table] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [], `${place}: ${text}`);
+        for (const [place, table] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [], `${place}: ${JSON.stringify(text)}`);
     }
     for (const [text, wrong] of UNBALANCED) {
-        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${text}`);
+        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf(wrong))], `${place}: ${JSON.stringify(text)}`);
+    }
+});
+
+test("@lesson an E'...' string goes on past a form feed too, and past a vertical tab after its line's end: the emitter refuses it for that, gate 13's oracle for the control character, before it reads the string", () => {
+    for (const between of ['\f\n', '\n\f', '\n\v']) {
+        const text = `a <> E'x'${between}'y'`;
+        for (const [place, table, refusal] of placed(sql.raw(text))) assert.deepEqual(unrendered(table), [refusal(whyOf('continues'))], `${place}: ${JSON.stringify(text)}`);
+        assert.deepEqual(expressionText(sql.raw(text), new Set()), { why: 'holds a control character in its text' }, JSON.stringify(text));
     }
 });
 
@@ -436,7 +449,7 @@ test("gate 13's oracle reads each text's parentheses as the emitter does, with a
         const [, table] = placed(sql.raw(text))[0];
         const emitter = unrendered(table)[0]?.replace(/^core\.probe: the CHECK probe_ck /, '');
         const oracle = expressionText(sql.raw(text), new Set());
-        assert.equal(verdictOf('why' in oracle ? oracle.why : undefined), verdictOf(emitter), text);
+        assert.equal(verdictOf('why' in oracle ? oracle.why : undefined), verdictOf(emitter), JSON.stringify(text));
     }
 });
 

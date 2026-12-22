@@ -101,16 +101,25 @@ test("a text whose parentheses do not balance outside its literals, quoted ident
         'lower(a)', '(a + (b)) * 2', "a <> ')'", "a <> 'it''s ('", "a <> E'\\')'", "a <> E'\\\\' AND (b)", "a <> '\\' AND (b)",
         "a <> U&'d\\0061t)'", 'U&"a)" IS NULL', 'a <> $$)$$', 'a <> $q$ ) $$ ( $q$', 'x$y$ > (0)', '"we)ird" IS NULL', '"a""(" IS NULL',
         'a > 0 -- a note (\n', 'a > 0 /* ) /* ( */ ) */', "a <> B'101' AND (b)", '$1 > (0)', "a <> 'x'\n'y)'",
-    ]) assert.equal(verdict(text), 'admitted', text);
+        // An E'...' string that does not go on: a comment after it ends at a line feed or a carriage return alike, and no quote follows it.
+        "a <> E'x' -- a note\rAND b <>\n'y'", "a <> E'x' -- a note\nAND b <>\r'y'", "a <> E'x'\n-- a note\rAND b <>\n'y'", "a <> E'x'\n-- a note\nAND b <>\r'y'",
+    ]) assert.equal(verdict(text), 'admitted', JSON.stringify(text));
     for (const [text, wrong] of [
         // @lesson -- Postgres reads an E'...' string continued on another line as more of it, backslashes and all: E'x' then '\''
         // installs as x', which a reader taking '\'' for a string of its own refuses as one it does not close.
         ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+        // What it goes on past, each whitespace, line's end and comment by itself, a form feed and a vertical tab below: a reader that
+        // leaves one out ends the string there.
+        ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', '\n\t', '\n--\n', '\n-- a note\r'].map((between) => [`a <> E'x'${between}'y'`, 'continues']),
         ['lower(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
         ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
         ["a <> 'x", 'holds'], ["a <> 'it''s", 'holds'], ["a <> E'x\\'", 'holds'], ["a <> U&'x", 'holds'], ['"a', 'holds'], ['"a""', 'holds'],
         ['U&"a', 'holds'], ['a <> $$x', 'holds'], ['a <> $q$x$$', 'holds'], ['a > 0 /* x', 'holds'], ['a > 0 /* /* */', 'holds'], ['a > 0 -- x', 'holds'],
-    ]) assert.equal(verdict(text), wrong, text);
+    ]) assert.equal(verdict(text), wrong, JSON.stringify(text));
+});
+
+test("@lesson an E'...' string goes on past a form feed too, and past a vertical tab after its line's end, asked of the reader itself: a declared text that holds either is refused before it is read", () => {
+    for (const between of ['\f\n', '\n\f', '\n\v']) assert.equal(tokenEnd(`E'x'${between}'y'`, 0), GOES_ON_AS_E, JSON.stringify(between));
 });
 
 test("@lesson an E'...' string followed by a run of dashes is read in a time that grows with the run, not with the ways to part it into comments: twenty-two pairs well under a second", () => {
