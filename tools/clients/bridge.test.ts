@@ -134,17 +134,17 @@ test('the CLI bridge: a POSIX shell program with no SDK runs gb from its PATH, f
 
 // @lesson -- red with a state the program does not know taken for no state, or for no end (testing/bridge.sh, the stream): it calls cut short the
 // stream of a job that ended, once a later release's jobs have a state more. Its `gb` here is a stand-in, which prints such a stream.
-test('@lesson the program shows a state it does not know as it shows the others and, where the stream ends there, takes it for an end it cannot name; a stream that ends queued or running is cut short', () => {
+test('@lesson the program shows a state it does not know as it shows the others and, where the stream ends there, takes it for an end it cannot name; a stream that ends queued or running is cut short, however gb ended', () => {
     const dir = mkdtempSync(join(tmpdir(), 'gb-bridge-'));
     const job = `job_${'0'.repeat(32)}`;
     try {
-        const streamed = (states: readonly string[]): readonly string[] => {
+        const streamed = (states: readonly string[], status = 0): readonly string[] => {
             writeFileSync(join(dir, 'gb'), `#!/bin/sh
 case "$1 \${2:-}" in
     --version*) echo '{"name":"gb","version":"1.9.0"}' ;;
     describe*) echo "{\\"command\\":\\"gb $2 $3\\"}" ;;
     'memories ingest') echo '{"status":"Accepted","jobId":"${job}","state":"queued","repeated":false}' ;;
-    'jobs get') for state in ${states.join(' ')}; do echo "{\\"jobId\\":\\"${job}\\",\\"state\\":\\"$state\\"}"; done ;;
+    'jobs get') for state in ${states.join(' ')}; do echo "{\\"jobId\\":\\"${job}\\",\\"state\\":\\"$state\\"}"; done; exit ${status} ;;
 esac
 `, { mode: 0o700 });
             const { stdout } = spawnSync('sh', [SCRIPT], {
@@ -154,9 +154,10 @@ esac
         };
         assert.deepEqual(streamed(['queued', 'postponed', 'archived']),
             ['stream: line 1 queued', 'stream: line 2 postponed', 'stream: line 3 archived', 'stream: closed at line 3 by a state this program does not know']);
-        for (const last of ['queued', 'running']) {
-            assert.equal(streamed(['postponed', last]).at(-1), `bridge: FAIL the stream ended without the job's end, its last state ${last}: incomplete`);
+        for (const [last, status] of [['queued', 0], ['running', 143]] as const) {
+            assert.equal(streamed(['postponed', last], status).at(-1), `bridge: FAIL the stream ended without the job's end, its last state ${last}: incomplete`);
         }
+        assert.equal(streamed(['queued', 'postponed'], 143).at(-1), 'bridge: FAIL the stream ended 143');
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

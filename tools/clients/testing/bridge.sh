@@ -118,10 +118,12 @@ while IFS= read -r line; do
 done <"$stream"
 ended=0
 wait "$following" || ended=$?
+case $last in
+    queued | running | '') fail "the stream ended without the job's end, its last state ${last:-none}: incomplete" ;;
+esac
 [ "$ended" = 0 ] || fail "the stream ended $ended"
 case $last in
     succeeded | refused | failed | abandoned) printf 'stream: closed by %s at line %s\n' "$last" "$lines" ;;
-    queued | running | '') fail "the stream ended without the job's end, its last state ${last:-none}: incomplete" ;;
     *) printf 'stream: closed at line %s by a state this program does not know\n' "$lines" ;;
 esac
 
