@@ -15,13 +15,15 @@ give no reason. A vulnerability is never told in an issue or a pull request: [SE
 1. Make the change on a branch of your own, in small commits, one subject each, [in the form below](#commits-and-pull-requests). What a
    change may do in the next release, and what it brings with it, is [What a release may change](docs/architecture/releases.md).
 2. Where whoever uses the product would notice it, write its line in [the changelog](#the-changelog).
-3. Before you open a pull request, run `./tools/ci`, every gate and every lesson by the same script the CI runs.
-   [Building and checking](docs/architecture/building-and-checking.md) says what it needs and what each gate checks.
+3. Before you open a pull request, run `./tools/ci`, every gate and every lesson by the same script the CI runs. [Building and
+   checking](docs/architecture/building-and-checking.md) says what it needs and what each gate checks. For a page of the documentation
+   alone, `./tools/check-pointers` and `./tools/check-english` are enough, which need Node and nothing else. What you could not run, say
+   under Testing: the CI runs it.
 4. Open the pull request: one subject, its text in the sections of the template. It enters `main` only with every check green.
 5. Every contribution from outside GenesysBrain, LLC is taken only under the brain_core Contributor Agreement
    ([CONTRIBUTOR-AGREEMENT.md](CONTRIBUTOR-AGREEMENT.md)): you keep your copyright, and give the licensor the licenses it needs to
-   ship your work under the brain_core License ([LICENSE.md](LICENSE.md)), its paid licenses, and its Continuity Grant. Sign it as
-   its [How to Sign](CONTRIBUTOR-AGREEMENT.md#how-to-sign) section says.
+   ship your work under the brain_core License ([LICENSE.md](LICENSE.md)), its paid licenses, and its Continuity Grant. Sign it as its [How
+   to Sign](CONTRIBUTOR-AGREEMENT.md#how-to-sign) section says: the last section of the template is the place.
 6. The licensor decides which contributions to take.
 
 ## Commits and pull requests
@@ -31,10 +33,10 @@ does`, the subject in the imperative, at most 72 characters, with no full stop, 
 says why, where the subject does not make it plain. A change that breaks whoever uses the product has `!` before the colon, and a line
 `BREAKING CHANGE:` that says what they do.
 
-A pull request's title has the same form, and its text four sections, which its template opens: Summary, what it changes and why; Changes;
-Upgrade notes, what whoever installs or calls the product has to do, or meets otherwise than before; Testing. A pull request is merged as
-one commit, whose message is its title and its text: write them for somebody who will read them in the history of `main` and does not know
-the project.
+A pull request's title has the same form, and its text the sections its template opens: Summary, what it changes and why; Changes; Upgrade
+notes, what whoever installs or calls the product has to do, or meets otherwise than before; Testing; and, only from who is not one of us,
+the Contributor Agreement, signed there. A pull request is merged as one commit, whose message is its title and its text: write them for
+somebody who will read them in the history of `main` and does not know the project.
 
 The type decides the next release's number: a `fix` goes in a patch, a `feat` in a minor, and any other, such as `docs`, `test` or `ci`,
 changes nothing for whoever uses the product. Whoever reviews the change checks that it is what its type says.
@@ -45,7 +47,8 @@ changes nothing for whoever uses the product. Whoever reviews the change checks 
 only of what they would notice. Its line goes under Unreleased, in the section for its kind: Added, Changed, Deprecated, Removed, Fixed,
 Security. It says what is different for them, and names what changed in a code span: the operation, the member, the command.
 
-A change of the public documents that no line tells is refused by gate 17, `./tools/check-compare`, which says the names to tell it by.
+A change of the public documents that a program may meet, and that no line tells, is refused by gate 17, `./tools/check-compare`, which
+says the names to tell it by.
 So is one that would break a program written on the last release: [what each verdict asks](docs/architecture/releases.md#the-gate).
 
 ## What the CI asks

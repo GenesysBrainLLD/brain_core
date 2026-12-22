@@ -75,7 +75,7 @@ gate holds, and how each generated file is made again.
 | The committed DDL and grants are the schema's emission, byte for byte | `./tools/check-ddl` |
 | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) | `./tools/check-additive` |
 | The API's surface is declared once (`packages/surface/src/`), and every document emitted from it keeps its contract | `./tools/check-surface` |
-| No change breaks who has the last release, and each public one is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |
+| No change breaks who has the last release, and each one a program may meet is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |
 | Commits and pull requests in the form of Conventional Commits, `type(scope): what it does`, in the imperative, at most 72 characters ([the form](CONTRIBUTING.md#commits-and-pull-requests)) | nothing mechanical: this one is yours |
 | This file stays short enough to read whole | `./tools/check-agents` |
 | What the code does is what its suites say, each run under the tests' guard, which refuses a Node or Python process the run starts any connection off the machine, except in the cases the header of `tools/tests/confinement.ts` lists | `./tools/run-tests` |
