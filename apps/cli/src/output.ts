@@ -358,10 +358,10 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
     for (const issue of issues as ReadonlyArray<Readonly<Record<string, unknown>>>) {
         if (issue === null || typeof issue !== 'object' || typeof issue.code !== 'string') continue;
         const message = typeof issue.message === 'string' ? `: ${issue.message}` : '';
-        const parameter = issue.name === '' ? String(issue.in) : `${String(issue.in)} ${String(issue.name)}`;
         // A later release's issue may say its place otherwise than by either: its code and its words, no place.
-        const place = typeof issue.name === 'string' ? `${parameter}: ` : typeof issue.path === 'string' ? `body ${issue.path}: ` : '';
-        say`gb: issue: ${place}${issue.code}${message}`;
+        const place = typeof issue.name === 'string' ? [issue.in, issue.name].filter((part) => typeof part === 'string' && part !== '').join(' ')
+            : typeof issue.path === 'string' ? `body ${issue.path}` : '';
+        say`gb: issue: ${place === '' ? '' : `${place}: `}${issue.code}${message}`;
     }
     if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
     else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;

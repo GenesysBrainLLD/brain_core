@@ -484,9 +484,9 @@ test('@lesson an issue the core names by its place -- a query\'s pair, a body\'s
         'gb: issue: query: unknown_parameter: the query\'s pair at place 2, from 0, names no parameter of the operation',
         'gb: issue: body /writing: unrecognized_keys: the member at place 0, from 0, is none the object declares',
     ], err);
-    // A later release's, which says its place by neither: its code and its words, and no place made up.
-    const elsewhere = await refusalOf(problemOf(400, 'invalid_request', 'fix_request', { issues: [{ code: 'later_code', message: 'TEST of a page', page: 3 }] }), 400);
-    assert.deepEqual(printed(elsewhere, 'json').err.split('\n').filter((line) => line.startsWith('gb: issue: ')), ['gb: issue: later_code: TEST of a page']);
+    // A later release's, which says its place by neither, or by a name alone: its code and its words, and no place made up.
+    const elsewhere = await refusalOf(problemOf(400, 'invalid_request', 'fix_request', { issues: [{ code: 'later_code', message: 'TEST of a page', page: 3 }, { code: 'later_code', name: 'limit' }] }), 400);
+    assert.deepEqual(printed(elsewhere, 'json').err.split('\n').filter((line) => line.startsWith('gb: issue: ')), ['gb: issue: later_code: TEST of a page', 'gb: issue: limit: later_code']);
 });
 
 test('a refusal keeps no list of a member the declaration does not name, and prints a declared one\'s first PRINTED_ITEMS_MAX items, however many a peer wrote, its detail cut; the longest list the core answers, 50 positions, and one past it, printed whole', async () => {
