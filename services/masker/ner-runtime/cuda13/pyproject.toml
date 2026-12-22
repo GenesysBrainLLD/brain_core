@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [tool.uv]
-exclude-newer = "2026-10-27T00:00:00Z"
+exclude-newer = "2026-12-08T00:00:00Z"
 package = false
 # The machine an NVIDIA GPU runs it on: Linux on x86-64.
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]

@@ -19,7 +19,7 @@ dependencies = [
 cuda13 = ["mlx[cuda13]==0.32.4"]
 
 [tool.uv]
-exclude-newer = "2026-11-22T00:00:00Z"
+exclude-newer = "2026-12-08T00:00:00Z"
 package = false
 # The machines mlx runs on: Apple silicon, and Linux on x86-64 or ARM.
 environments = [
