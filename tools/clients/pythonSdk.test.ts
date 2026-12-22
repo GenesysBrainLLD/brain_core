@@ -22,7 +22,7 @@ import { extractedVersion } from './testing/catalog.ts';
 import { PYTHON, PYTHON_MISSING } from './testing/python.ts';
 import { PERSON, REPO, clientsWorld, type ClientsWorld } from './testing/world.ts';
 import { INJECTED, NAME, QUESTION, SUM, listLies, lyingCases, relayOf, type Honest, type ListPage } from './testing/lyingCore.ts';
-import { LATER_JOB, guideRun, heldToItsEnd } from './testing/guidePrograms.ts';
+import { LATER_JOBS, guideRuns, heldToTheirEnds } from './testing/guidePrograms.ts';
 import { judgeDouble } from '../../services/masker/src/judge/testing/judgeDouble.ts';
 import { SharedRereads } from '../../packages/anchor/src/index.ts';
 import { answerWritten, callWritten, chatWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
@@ -832,14 +832,15 @@ test('@lesson a list a core lies of, through the Python SDK, on its JSON body\'s
     }
 });
 
-// @lesson -- red with the guide's program waiting on any state but the four a job ends in (docs/guide/sdks.md, Python): it reads a job that ended
-// in a later release's state for ever; or with the SDK's requests named the runtime's, its own name and release on no line of the core's.
-test('@lesson the guide\'s Python program, run as it is written, waits on a state it does not know while the answer carries Retry-After, takes it for the job\'s end without one, and goes on to its search; each of its requests the Python SDK\'s on the core\'s lines, of this release', {
+// @lesson -- red with the guide's program waiting on any state but the four a job ends in, or on one of those while its answer carries a
+// Retry-After (docs/guide/sdks.md, Python): it reads for ever a job that ended; or with the SDK's requests named the runtime's, its own name and
+// release on no line of the core's.
+test('@lesson the guide\'s Python program, run as it is written, waits on a state it does not know while the answer carries Retry-After, takes it for the job\'s end without one, ends at a state a job ends in whatever the answer carries, and goes on to its search; each of its requests the Python SDK\'s on the core\'s lines, of this release', {
     skip: PYTHON === '' ? PYTHON_MISSING : false,
 }, async (t) => {
     let lines: ReadonlyArray<Record<string, unknown>> = [];
     let from = 0;
-    heldToItsEnd(await guideRun(t, 'Python', 'python', LATER_JOB, (world, program, spaceId) => {
+    heldToTheirEnds(await guideRuns(t, 'Python', 'python', LATER_JOBS, (world, program, spaceId) => {
         [lines, from] = [world.h.lines, world.h.lines.length];
         const started = join(world.home, 'started.py');
         writeFileSync(started, `import sys, time\ntime.time_ns = lambda: ${world.h.clock.now()} * 1_000_000\nsys.argv = sys.argv[1:]\nexec(compile(open(sys.argv[0], encoding="utf-8").read(), sys.argv[0], "exec"))\n`);

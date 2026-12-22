@@ -24,14 +24,21 @@ function guideProgram(heading: string, language: string): string {
     return program;
 }
 
+/** A run of the program: what it printed, and how many reads of its job it made. */
+type GuideRun = { readonly run: CliRun; readonly made: number };
+
+/** The most a run of the program takes: past it the program is ended, as one that reads its job for ever is. */
+const RUN_MOST_MS = 60_000;
+
 /**
- * The guide's program under `heading` run by `command`, on a key of the ingest and the search, its job's reads answered as `reads` says, the
- * last one again where it reads on: what it printed, and how many reads it made. `command` is given the world, the program and its Space.
+ * The guide's program under `heading` run by `command` once for each of `jobs`, on a key of the ingest and the search, its job's reads
+ * answered as that one says, the last one again where it reads on. `command` is given the world, the program and its Space.
  */
-export async function guideRun(t: TestContext, heading: string, language: string, reads: readonly JobRead[],
-    command: (world: ClientsWorld, program: string, spaceId: string) => readonly [string, readonly string[]]): Promise<{ readonly run: CliRun; readonly made: number }> {
+export async function guideRuns(t: TestContext, heading: string, language: string, jobs: readonly (readonly JobRead[])[],
+    command: (world: ClientsWorld, program: string, spaceId: string) => readonly [string, readonly string[]]): Promise<readonly GuideRun[]> {
     const world = await clientsWorld(t);
     world.model.script = (attempt) => ({ text: JSON.stringify(attempt.purpose === 'answer' ? directWritten('', [], 'knowledge') : answerWritten('TEST The memory does not hold it.', [], 'knowledge')) });
+    let reads: readonly JobRead[] = [];
     let made = 0;
     const relay = await relayOf(t, world.connect, (answer) => {
         if (answer.method !== 'GET' || answer.status !== 200 || !/\/jobs\/job_[0-9a-f]{32}$/u.test(answer.path)) return answer;
@@ -49,25 +56,37 @@ export async function guideRun(t: TestContext, heading: string, language: string
     symlinkSync(REPO, join(installed, 'genesysbrain'));
     const program = join(world.workdir, language === 'ts' ? 'first.mts' : 'first.py');
     writeFileSync(program, guideProgram(heading, language));
-    const [executable, args] = command(world, program, spaceId);
-    const child = spawn(executable, args, { cwd: world.workdir, env: { ...process.env, ...world.env({ GB: installed, GB_CREDENTIALS: key }) } });
-    t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });
-    let [stdout, stderr] = ['', ''];
-    child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8'); });
-    child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8'); });
-    const run = await new Promise<CliRun>((resolve, reject) => { child.on('error', reject); child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr })); });
-    return { run, made };
+    const runs: GuideRun[] = [];
+    for (const job of jobs) {
+        [reads, made] = [job, 0];
+        const [executable, args] = command(world, program, spaceId);
+        const child = spawn(executable, args, { cwd: world.workdir, env: { ...process.env, ...world.env({ GB: installed, GB_CREDENTIALS: key }) }, timeout: RUN_MOST_MS, killSignal: 'SIGKILL' });
+        t.after(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); });
+        let [stdout, stderr] = ['', ''];
+        child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8'); });
+        child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString('utf8'); });
+        const run = await new Promise<CliRun>((resolve, reject) => { child.on('error', reject); child.on('close', (status, signal) => resolve({ status, signal, stdout, stderr })); });
+        runs.push({ run, made });
+    }
+    return runs;
 }
 
-/** What a job's reads are answered in the lesson of either program: a state of a later release's while the core asks for another read, then one it asks none of. */
-export const LATER_JOB: readonly JobRead[] = [['running', '1'], ['postponed', '1'], ['archived', null]];
+/**
+ * What a job's reads are answered in the lesson of either program: a state of a later release's while the core asks for another read, then
+ * one it asks none of; and a state a job ends in, another read asked for beside it, as a later release may.
+ */
+export const LATER_JOBS: readonly (readonly JobRead[])[] = [[['running', '1'], ['postponed', '1'], ['archived', null]], [['running', '1'], ['succeeded', '1']]];
 
-/** The program ran to its end, its job waited for as LATER_JOB says and no longer: the state it ended in, the search and the refusal after it. */
-export function heldToItsEnd({ run, made }: { readonly run: CliRun; readonly made: number }): void {
-    assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-    assert.equal(made, LATER_JOB.length, 'read again while the answer asked for it, and no more');
-    const lines = run.stdout.trimEnd().split('\n');
-    assert.match(lines[0]!, /^job archived doc_[a-f0-9]{32} 1$/u, run.stdout);
-    assert.match(lines[1]!, /^rows 0 answer (false|False) TEST The memory does not hold it\.$/u, run.stdout);
-    assert.match(lines.at(-1)!, /^refused 40[34] [a-z_]+ [a-z_]+ (false|False) \S/u, run.stdout);
+/** Each run ended by itself, its job waited for as LATER_JOBS says and no longer: the state it ended in, the search and the refusal after it. */
+export function heldToTheirEnds(runs: readonly GuideRun[]): void {
+    assert.equal(runs.length, LATER_JOBS.length);
+    for (const [at, { run, made }] of runs.entries()) {
+        const job = LATER_JOBS[at]!;
+        assert.equal(run.status, 0, `${JSON.stringify(run.signal)} ${run.stdout}${run.stderr}`);
+        assert.equal(made, job.length, 'read again while the answer asked for it, and no more');
+        const lines = run.stdout.trimEnd().split('\n');
+        assert.match(lines[0]!, new RegExp(`^job ${job.at(-1)![0]} doc_[a-f0-9]{32} 1$`, 'u'), run.stdout);
+        assert.match(lines[1]!, /^rows 0 answer (false|False) TEST The memory does not hold it\.$/u, run.stdout);
+        assert.match(lines.at(-1)!, /^refused 40[34] [a-z_]+ [a-z_]+ (false|False) \S/u, run.stdout);
+    }
 }

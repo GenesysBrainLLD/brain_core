@@ -91,11 +91,13 @@ const projectId = held.GB_PROJECT;
 const spaceId = process.argv[2];
 
 const accepted = await client.ingestMemory({ projectId, spaceId, content: 'Ostrava Freight moved its depot to Harbour Road.' });
-// Waited for while it is queued or running; in a state this program does not know, only while the answer asks for another read.
+// Waited for while it is queued or running, to one of the states it ends in; in a state this program does not know, only while the answer
+// asks for another read.
+const ended = ['succeeded', 'refused', 'failed', 'abandoned'];
 let asked = false;
 const readJob = () => client.getJob({ projectId, jobId: accepted.jobId }, { answered: (_status, headers) => { asked = headers.has('retry-after'); } });
 let job = await readJob();
-while (job.state === 'queued' || job.state === 'running' || asked) {
+while (job.state === 'queued' || job.state === 'running' || (asked && !ended.includes(job.state))) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     job = await readJob();
 }
@@ -157,7 +159,9 @@ project_id = held["GB_PROJECT"]
 space_id = sys.argv[1]
 
 accepted = client.ingest_memory(project_id=project_id, space_id=space_id, content="Ostrava Freight hired Lumo Vettel as its depot manager.")
-# Waited for while it is queued or running; in a state this program does not know, only while the answer asks for another read.
+# Waited for while it is queued or running, to one of the states it ends in; in a state this program does not know, only while the answer
+# asks for another read.
+ended = ("succeeded", "refused", "failed", "abandoned")
 asked = []
 
 
@@ -166,13 +170,13 @@ def read_job():
 
 
 job = read_job()
-while job["state"] in ("queued", "running") or asked[-1]:
+while job["state"] in ("queued", "running") or (asked[-1] and job["state"] not in ended):
     time.sleep(1)
     job = read_job()
 print("job", job["state"], job["documentId"], job["version"])
 
 found = client.search(project_id=project_id, spaces=[space_id], question="Who manages the depot?", want="answer")
-print("rows", len(found["data"]), "answer", found["answer"]["stated"], found["answer"]["text"])
+print("rows", len(found["data"]), "answer", found["answer"].get("stated"), found["answer"].get("text"))
 
 for version in client.paginate("listTypes", project_id=project_id):
     print("type", version["name"], version["version"], version["origin"])

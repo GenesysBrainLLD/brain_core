@@ -18,7 +18,7 @@ import { clientNamed } from '../../packages/surface/src/userAgent.ts';
 import type { Context } from '../../apps/cli/src/context.ts';
 import { followJob } from '../../apps/cli/src/commands/memories.ts';
 import { guideBlock } from '../deploy/testing/guide.ts';
-import { LATER_JOB, guideRun, heldToItsEnd, type JobRead } from './testing/guidePrograms.ts';
+import { LATER_JOBS, guideRuns, heldToTheirEnds, type JobRead } from './testing/guidePrograms.ts';
 import { relayOf, type Relayed } from './testing/lyingCore.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
 import { GB_ENTRY, PERSON, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
@@ -211,10 +211,10 @@ test('@lesson a job followed to its end: a state this CLI does not know is waite
     assert.deepEqual(ends.err.trimEnd().split('\n'), ['gb: the job is in a state this CLI does not know, and the core asks for no other read of it: it is taken for the job\'s end', NEXT_STEP]);
 });
 
-// @lesson -- red with the guide's program waiting on any state but the four a job ends in (docs/guide/sdks.md, TypeScript): it reads a job that
-// ended in a later release's state for ever. The Python program's is pythonSdk.test.ts's.
-test('@lesson the guide\'s TypeScript program, run as it is written, waits on a state it does not know while the answer carries Retry-After, takes it for the job\'s end without one, and goes on to its search', async (t) => {
-    heldToItsEnd(await guideRun(t, 'TypeScript', 'ts', LATER_JOB, (world, program, spaceId) =>
+// @lesson -- red with the guide's program waiting on any state but the four a job ends in, or on one of those while its answer carries a
+// Retry-After (docs/guide/sdks.md, TypeScript): it reads for ever a job that ended. The Python program's is pythonSdk.test.ts's.
+test('@lesson the guide\'s TypeScript program, run as it is written, waits on a state it does not know while the answer carries Retry-After, takes it for the job\'s end without one, ends at a state a job ends in whatever the answer carries, and goes on to its search', async (t) => {
+    heldToTheirEnds(await guideRuns(t, 'TypeScript', 'ts', LATER_JOBS, (world, program, spaceId) =>
         [process.execPath, ['--import', `data:text/javascript,Date.now = () => ${world.h.clock.now()}`, program, spaceId]]));
 });
 
