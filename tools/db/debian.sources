@@ -1,4 +1,6 @@
 # Debian 12's packages as its archive held them at the instant the URIs name (snapshot.debian.org), each signed by Debian's own key.
+# The instant comes after the build of every base that takes them: a package of an earlier one may ask for its library at that very
+# version, where the base already holds a newer one, and apt would refuse it.
 Types: deb
 URIs: http://snapshot.debian.org/archive/debian/20261221T000000Z
 Suites: bookworm bookworm-updates
