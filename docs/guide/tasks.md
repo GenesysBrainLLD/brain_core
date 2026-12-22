@@ -4,11 +4,11 @@ This page covers the tasks an administrator and an agent's developer meet every 
 agents; a key for each agent, and a type the agents share; the masking profile and the policy of the clear; a document written and deleted;
 a conversation read again and deleted; a person erased; a key rotated. Each command is an operation, named after its block, which the SDKs
 call by the same name ([The two SDKs](sdks.md)). The commands run in the folder of [Start here](start-here.md), whose manifest names the
-project and its Space; each prints the ids the next one takes, those of this installation and this project. On a server that keeps copies, a
-deletion, an erasure or an access taken away holds for the installation as it runs: its copies keep what it took for their days, and a
-restore to an earlier point brings it back, unless the operator asks it again before the restored installation opens to its users
-([Deletion](deletion.md), [`deploy/README.md`](../../deploy/README.md) section 10) -- keep the ids of what you delete, erase or revoke, for
-that operator.
+project and its Space; each prints the ids the next one takes, those of this installation and this project. A deletion, an erasure or an
+access taken away holds for the installation as it runs: the copies a server keeps hold what it took for their days, the one made before an
+upgrade until it is removed, and going back to either brings it back, unless the operator asks it again before the restored installation
+opens to its users ([Deletion](deletion.md), [`deploy/README.md`](../../deploy/README.md) sections 6 and 10) -- keep the ids of what you
+delete, erase or revoke, for that operator.
 
 ## A Space and the keys of its agents
 

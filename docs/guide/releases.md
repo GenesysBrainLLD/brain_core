@@ -51,8 +51,8 @@ upgrade lengthens it.
   To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is lost, and what
   was deleted, erased or revoked after it is there again.
 - **What is already stored** stays as it was masked and read. Where a fix concerns it, the notes give a query that lists the texts done
-  before: whoever wrote a document sends it again, whoever wrote a memory writes it again under its id, and a chat's message can only be
-  deleted.
+  before: whoever wrote a document sends it again, whoever wrote a memory writes it again under its id, and a chat's message, or a fact
+  the chat remembered, can only be deleted.
 
 ## Fixes and vulnerabilities
 
