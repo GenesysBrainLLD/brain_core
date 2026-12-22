@@ -675,6 +675,23 @@ The masker's pod is ready once its two runtimes have loaded their models again, 
 driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
+The database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it. Where
+the Postgres before was older than 17.12 -- `kubectl -n genesysbrain exec database-0 -c postgres -- postgres --version` says it, before the
+block --, rebuild the database's GIN indexes once, after the block, the core answering meanwhile, and again after a restore to a point
+before that: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by
+these indexes the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes ask nothing else of this
+database: no dump and restore, no other index rebuilt; their warning on incremental backups is not for section 9's copies, which are whole.
+
+```sh
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 <<'EOF'
+SELECT format('REINDEX INDEX CONCURRENTLY %s', i.indexrelid::regclass) FROM pg_index i
+  JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
+EOF
+```
+
+A rebuild cut short leaves the index as it was, and beside it an invalid one of its name with `_ccnew` or `_ccold` after it: drop that one
+(`DROP INDEX`), then run the block again.
+
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
 is made only on a database that holds neither it nor a mark, another comment taken for none; one whose mark no step leads from, one with
