@@ -42,6 +42,7 @@ test('the texts of a form: one for each of its choices, and each of the form', (
     assert.deepEqual(textsOf('^\\d{2}\\.[\\x41-Z]+$'), ['00.A']);
     assert.deepEqual([textsOf('^[^a]{2}$'), textsOf('^[^^a]$'), textsOf('^[\\]x]$')], [['^^'], ['A'], [']']]);
     assert.throws(() => textsOf('^a(?=b)$'), (error: unknown) => error instanceof Unwritten && /a text of the form \^a\(\?=b\)\$/.test(error.message));
+    assert.throws(() => textsOf('^(?:a|[])$'), (error: unknown) => error instanceof Unwritten && /whose classes holds nothing/.test(error.message));
 });
 
 test('a later form of a text takes what the earlier one wrote, or it does not', () => {

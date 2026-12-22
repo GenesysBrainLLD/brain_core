@@ -53,7 +53,10 @@ export function textsOf(pattern: string, each = false): readonly string[] {
         }
         if (character !== '[') return [character];
         const first = pattern[at++] === '\\' ? escaped() : (pattern[at - 1] as string);
-        while (pattern[at] !== ']') at += pattern[at] === '\\' ? 2 : 1;
+        while (pattern[at] !== ']') {
+            if (at >= pattern.length) throw new Unwritten(`a text of the form ${pattern}, one of whose classes holds nothing`);
+            at += pattern[at] === '\\' ? 2 : 1;
+        }
         return held(pattern.slice(from, ++at), first);
     };
     const repeated = (texts: readonly string[]): readonly string[] => {
