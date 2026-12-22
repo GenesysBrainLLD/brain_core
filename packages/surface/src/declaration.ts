@@ -13,6 +13,7 @@ import type { Declaration } from './model.ts';
 import { z, components } from './zod.ts';
 import { PARAMETERS } from './parameters.ts';
 import { BOUNDARY_CODES, EDGE_CODES, MCP_REVISION, PROFILE_ADD } from './problems.ts';
+import { RELEASE } from './release.ts';
 import * as changes from './schemas/changes.ts';
 import * as common from './schemas/common.ts';
 import * as content from './schemas/content.ts';
@@ -88,7 +89,7 @@ export const SURFACE: Declaration = {
     jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema',
     info: {
         title: 'GenesysBrain API',
-        version: '2026-10-25',
+        version: RELEASE,
         summary: "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
         description: 'Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the '
             + 'request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound '
