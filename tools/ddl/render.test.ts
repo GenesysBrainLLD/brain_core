@@ -109,7 +109,7 @@ test('a jsonb default of the string "x" is written as JSON.stringify writes it, 
     const ddl = ddlOf('jsonString');
     assert.equal(JSON.stringify('"x"'), String.raw`"\"x\""`);
     assert.ok(holds(ddl, String.raw`    "value" jsonb DEFAULT '"\"x\""'`), ddl.join('\n'));
-    assert.ok(holds(ddl, `    "as_was" jsonb DEFAULT ('"x"')`), 'an SQL default is its text, the form the value used to be written in');
+    assert.ok(holds(ddl, `    "as_was" jsonb DEFAULT ('"x"')`), 'an SQL default is its text');
 });
 
 /** Each column of value_defaults: what its encoder hands the driver for its default, and the literal the DDL writes. */
@@ -347,11 +347,11 @@ test("the DDL's first statement sets standard_conforming_strings on, and its ses
     assert.match(made, /::extensions\.halfvec\(1536\)\) extensions\.halfvec_cosine_ops\)/, 'the control: an HNSW key and its operator class, read');
 });
 
-// @lesson -- a path that leaves pg_temp out has it searched first for types, so pg_temp.halfvec, a type any session may make, stood
-// for pgvector's in every statement the session ran after it (42601); listed last, it is searched after pgvector's schema. @lesson --
-// a path naming "$user" and public let an overload made there, cardinality(text[]), stand for the catalog's in the DDL's CHECKs; and
-// the file's opening ran under the session's or the database's path before setting its own, which let an <> and a format() made in
-// public run in place of the catalog's. The opening's path is the catalog and pg_temp; tools/ddl/preamble.test.ts runs both cases.
+// @lesson -- a path that leaves pg_temp out has it searched first for types: a pg_temp.halfvec, which any session may make, stands for
+// pgvector's in each statement after it (42601); listed last, it is searched after pgvector's schema. A path that names "$user" and public
+// lets an overload of an exact type made there, cardinality(text[]), stand for the catalog's. In the file's opening, under the path the
+// session or the database gives it, an <> and a format() made in public can do the same: so the file sets its own path, the catalog and
+// pg_temp, before its first check, and tools/ddl/preamble.test.ts runs that opening beside both.
 test('the search path the DDL gives every session is the catalog, pgvector\'s schema and pg_temp, last, and nothing else; its own, the catalog and pg_temp', () => {
     const ddl = emitted().get(DDL)!;
     const set = [...ddl.matchAll(/(?:ALTER DATABASE %I SET search_path = |^SET search_path TO )([^;']+)/gm)].map((m) => m[1].trim());

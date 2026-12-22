@@ -90,8 +90,8 @@ test('every piece of an expression that is neither its text nor a column of its 
 });
 
 test("a text whose parentheses do not balance outside its literals, quoted identifiers and comments is refused, by what it leaves wrong; one whose parentheses balance there is not", () => {
-    // @lesson -- a unique index's key `lower(a)) WHERE (b IS NULL` closed the parenthesis the replica and the install
-    // both write around it: each built a partial index, and the two agreed on what neither declares.
+    // @lesson -- a unique index's key `lower(a)) WHERE (b IS NULL` closes the parenthesis the replica and the install
+    // both write around it: each builds a partial index, and the two agree on what neither declares.
     const own = new Set<unknown>();
     const verdict = (text: string): string => {
         const w = expressionText(sql.raw(text), own);

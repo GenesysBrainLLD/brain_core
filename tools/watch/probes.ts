@@ -80,9 +80,8 @@ export type HttpProbe = {
 
 /**
  * An HTTP or HTTPS GET as a client makes it, on the scheme's own port (80, 443) where the URL names none, one connection closed after it:
- * ok where the answer is 200. Over TLS the server is verified as a client verifies it, whatever the environment says: its dates, its name
- * the one asked, its chain to an authority of Node's or of NODE_EXTRA_CA_CERTS; its certificate's end is read in that handshake. A body
- * kept whole within its bound, null once it runs past it, and the rest not read.
+ * ok at 200; a body kept whole within its bound, null past it, the rest unread. TLS as a client verifies it, whatever the environment says:
+ * the certificate's dates, the name asked, its chain to an authority of Node's or of NODE_EXTRA_CA_CERTS; its end is read in that handshake.
  */
 export function probeHttp(probe: HttpProbe): Promise<Answer> {
     const url = new URL(probe.url);
