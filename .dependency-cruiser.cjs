@@ -583,6 +583,18 @@ const forbidden = [
     },
 
     {
+      name: 'zod-v4-only-behind-the-surface',
+      comment:
+        'zod ships two forms, which count a text\'s length apart: v3 in UTF-16 units, as the database\'s bounds do, v4 in code points. The '
+        + 'bare \'zod\' is v4, so a module that takes it moves each limit it writes, and nothing says so. packages/surface/src/units.ts alone '
+        + 'imports v4, and counts units there for the whole surface, which takes it from packages/surface/src/zod.ts; every other module takes '
+        + '\'zod/v3\'.',
+      severity: 'error',
+      from: { pathNot: '^packages/surface/src/units\\.ts$' },
+      to: { path: NPM('zod'), pathNot: '(^|/)node_modules/zod/v3/|^zod/v3(/|$)' },
+    },
+
+    {
       name: 'contracts-carry-no-behaviour',
       comment:
         'packages/kernel-contract holds contracts with no behaviour -- types, schemas, the logger, error helpers --, '

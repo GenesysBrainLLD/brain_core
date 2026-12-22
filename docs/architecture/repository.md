@@ -47,7 +47,7 @@ entry alone, by a rule each: `packages/kernel-authorization` (`kernel-authorizat
 | --- | --- | --- |
 | `drizzle-orm` | `packages/db/src/`, and the core's `src/schema/` and `src/repositories/` | `orm-only-in-the-data-layer` |
 | `postgres` | `packages/db/src/` | `no-raw-sql-outside-repositories`, which admits a service's `src/repositories/` too |
-| `zod` | `packages/kernel-authorization`, `packages/surface` and the core | the masker's rules: the masker reaches no package |
+| `zod` | `packages/kernel-authorization`, `packages/surface` and the core | `zod-v4-only-behind-the-surface`, and the masker's rules: the masker reaches no package |
 | `jose` | `packages/auth-server/src/jwks.ts` and `oidcVerifier.ts` | `oidc-only-behind-the-server-barrier` |
 | `oidc-client-ts` | `apps/cli/src/auth/authClient.ts` | `oidc-only-behind-the-client-barrier` |
 | `typescript`, `ts-morph`, `dependency-cruiser`, `@types/node` | modules of `tools/`, and suites | `not-to-dev-dep`, and both services' lists |
@@ -351,6 +351,7 @@ A test that runs both services, the masker minting and the core storing, is neit
 | `masker-imports-nothing-unresolved` | a specifier of the masker that resolves to nothing | a package not installed stays a bare specifier, which no path can tell from Node's own |
 | `masker-loads-no-module-by-name` | the masker reaching `module`, `vm`, `worker_threads`, `sqlite`, `inspector`, `inspector/promises`, `repl`, `cluster` or `wasi`, through any module between, its suites included | each loads or runs code by a name the cruise cannot follow; `node:sqlite` is a database client of Node's own |
 | `judgment-builtins-in-the-judgment-alone` | a module of `services/` or `packages/` importing `child_process` or `stream`, but `packages/masker-wire/src/settingFiles.ts`, a suite or a `testing/` module | both services reach those two through that file alone, which starts one process |
+| `zod-v4-only-behind-the-surface` | zod's v4 form, `zod/v4` or the bare `zod`, imported by any module but `packages/surface/src/units.ts`, a type of it and a suite included | v4 counts a text's length in code points, where `units.ts`, v3 and the database's bounds count UTF-16 units: a bound written with it would be another |
 
 | Service | Node's modules its product code may reach, by either name, with or without `node:` (`PRODUCT_BUILTINS`) |
 | --- | --- |
