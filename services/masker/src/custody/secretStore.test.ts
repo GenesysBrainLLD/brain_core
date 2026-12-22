@@ -173,10 +173,9 @@ test('an entry whose kid is not its key\'s is refused: another key\'s thumbprint
 });
 
 test('@lesson a private key whose public part is another key\'s is refused alike on every runtime: the key read from d alone, the public key it gives held to the one written', () => {
-    // Measured: Node 24.21.0 and BoringSSL (the repository's Node) import a private JWK whose x and y are another key's
-    // and report them as the key's own, so without the check the masker would hold a key under the thumbprint, and the
-    // certificate, of a key it is not; Node 24.22.1, which CI runs, refuses that JWK itself. The store reads the key from
-    // d alone, so the outcome is one here and in CI.
+    // Measured: Node 24.21.0 imports a private JWK whose x and y are another key's and reports them as the key's own, so
+    // without the check the masker would hold a key under the thumbprint, and the certificate, of a key it is not; Node
+    // 24.24.0, which CI runs, refuses that JWK itself. The store reads the key from d alone, so the outcome is one on both.
     for (const use of USES) {
         const doc = copy();
         const entry = ((doc.keys as Json)[use] as Json[])[0];
@@ -191,7 +190,7 @@ test('@lesson a private key whose public part is another key\'s is refused alike
 });
 
 test('@lesson a P-256 private scalar is from 1 to n - 1, refused outside it before any library reads it: there the runtimes part ways', () => {
-    // Measured: BoringSSL refuses n + 1 and 2^256 - 1, which OpenSSL takes as the key d mod n; Node 24.22.1 imports 0
+    // Measured: BoringSSL refuses n + 1 and 2^256 - 1, which OpenSSL takes as the key d mod n; Node 24.24.0 imports 0
     // and n, fails their export, and leaves an error behind that fails the next import. Each is written here beside the
     // public key of d mod n where there is one, so that only the store's own check refuses it on every runtime; the
     // controls run after the refusals, 1 and n - 1, load, so no error was left behind.

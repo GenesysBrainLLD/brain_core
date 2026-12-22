@@ -865,7 +865,7 @@ nothing of them changed (`schema_refused`).
   `TZ=UTC`, and a process started any other way is given it. The core's and the masker's processes read Unicode 17.0, and check their
   runtime as they load, before any text is read: a process whose Node reports a Unicode older than 17.0, or a later one that reads a
   character of 17.0 otherwise, ends at its start, before it writes any line, with `UnicodeRuntimeRefused` on its standard error
-  (`packages/gbtag/src/unicode.ts`). The images pin Node 24.22.1, which passes it; a process run on another Node may not.
+  (`packages/gbtag/src/unicode.ts`). The images pin Node 24.24.0, which passes it; a process run on another Node may not.
 
 ## 8. The rehearsal
 

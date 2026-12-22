@@ -122,7 +122,7 @@ function coordinate(value: unknown, at: string): string {
 // computes the public key from d alone.
 const PKCS8_P256_PREFIX = Buffer.from('3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420', 'hex');
 // The order of P-256's group. A private scalar is from 1 to n - 1, checked here before any library reads it: outside
-// that range the libraries part ways -- BoringSSL refuses n + 1, which OpenSSL takes, and Node 24.22.1 leaves an error
+// that range the libraries part ways -- BoringSSL refuses n + 1, which OpenSSL takes, and Node 24.24.0 leaves an error
 // behind for 0 and for n that fails the next call (measured).
 const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 

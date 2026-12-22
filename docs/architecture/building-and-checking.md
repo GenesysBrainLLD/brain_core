@@ -30,10 +30,10 @@ suites that need them, where the others pass.
 
 `tools/node` runs the runtime `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH`, else VS Code's bundled Electron as Node
 (`ELECTRON_RUN_AS_NODE=1`), and checks no version. The CI runs one exact version: every `setup-node` step of the workflow names
-`24.22.1`, and `tools/tests/summary.test.ts` (`setupNodeFindings`) refuses a major alone, a range, a version file, or a version that is
+`24.24.0`, and `tools/tests/summary.test.ts` (`setupNodeFindings`) refuses a major alone, a range, a version file, or a version that is
 not the same in every job. A runtime that moves under the suites with no commit can turn a suite of keys red, so the version rises on
 purpose, in a commit of its own, with the whole CI run on it. A local run is on the CI's runtime only where the Node `tools/node` runs,
-the one `GENESYSBRAIN_NODE_BIN` names or else the `node` on the `PATH`, is 24.22.1: the release's archive from nodejs.org, checked
+the one `GENESYSBRAIN_NODE_BIN` names or else the `node` on the `PATH`, is 24.24.0: the release's archive from nodejs.org, checked
 against its `SHASUMS256.txt`. VS Code's Electron is another runtime, with another library of cryptography.
 
 Three things follow the runtime:
@@ -506,7 +506,7 @@ letter's case share one group, and a push to either cancels the other's run.
 | `summary` | 10 minutes | the run's verdict, the check to wait for before a merge (which checks `main` requires is its administrator's setting on GitHub, in no file of the repository); it needs the five others and runs whatever they did (`always()`) |
 
 Every job runs on `ubuntu-24.04`, one family, so a move of the runner is made on purpose. Each checks out the whole history and installs
-Node 24.22.1. Each installs the lock with `npm ci` but two: `idp-live` installs it only where its oracle must run, and `summary` runs
+Node 24.24.0. Each installs the lock with `npm ci` but two: `idp-live` installs it only where its oracle must run, and `summary` runs
 `tools/tests/summary.ts` with none installed. The jobs that run a part of `./tools/ci` have a Postgres service of their own, the pinned
 image on port 54329, into which `sh tools/db/textsearch.sh container <id>` builds pg_textsearch and preloads it. The shards keep the
 runner's own `psql`, 16. `GENESYSBRAIN_TEST_CONCURRENCY` is 1 for the whole workflow. uv is pinned to one version, its archive checked

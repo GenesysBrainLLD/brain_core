@@ -878,7 +878,7 @@
 {"path":"services/masker/src/custody/resealBackup.ts","service":"masker","layer":"service","owner":"masker/service","loc":73,"is_test":false}
 {"path":"services/masker/src/custody/restoreDocument.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":153,"is_test":true}
 {"path":"services/masker/src/custody/restoreDocument.ts","service":"masker","layer":"service","owner":"masker/service","loc":62,"is_test":false}
-{"path":"services/masker/src/custody/secretStore.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":336,"is_test":true}
+{"path":"services/masker/src/custody/secretStore.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":335,"is_test":true}
 {"path":"services/masker/src/custody/secretStore.ts","service":"masker","layer":"service","owner":"masker/service","loc":332,"is_test":false}
 {"path":"services/masker/src/custody/start.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":130,"is_test":true}
 {"path":"services/masker/src/custody/start.ts","service":"masker","layer":"service","owner":"masker/service","loc":99,"is_test":false}

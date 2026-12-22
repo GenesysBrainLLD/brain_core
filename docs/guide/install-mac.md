@@ -69,16 +69,16 @@ The repository runs its TypeScript on Node 24, which needs no build step. Node's
 
 ```sh
 cd "$GB/downloads"
-curl -fsSLO https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.xz
-echo "654ba79de6155647e22321932b45f2a1ccb705976cc337c9b8e278beb085a628  node-v24.22.1-darwin-arm64.tar.xz" | shasum -a 256 -c -
-mkdir -p "$GB/node" && tar -xJf node-v24.22.1-darwin-arm64.tar.xz -C "$GB/node" --strip-components 1
+curl -fsSLO https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.xz
+echo "b44dda7ea8b483f634fc68905757ce3f75f20a52467d748a12dfc364eb605960  node-v24.24.0-darwin-arm64.tar.xz" | shasum -a 256 -c -
+mkdir -p "$GB/node" && tar -xJf node-v24.24.0-darwin-arm64.tar.xz -C "$GB/node" --strip-components 1
 export PATH="$GB/node/bin:$PATH"
 node --version
 ```
 
 The core's processes and the masker's read Unicode 17.0, and check the runtime as they load: a process ends at its start, before it
 writes any line, with `UnicodeRuntimeRefused` on its standard error, where its Node reports a Unicode older than 17.0, or a later one
-that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node 24.22.1 passes it; another Node may not.
+that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node 24.24.0 passes it; another Node may not.
 
 ## 3. The repository
 
