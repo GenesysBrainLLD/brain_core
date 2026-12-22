@@ -348,9 +348,9 @@ test("the DDL's first statement sets standard_conforming_strings on, and its ses
 });
 
 // @lesson -- a path that leaves pg_temp out has it searched first for types: a pg_temp.halfvec, which any session may make, stands for
-// pgvector's in each statement after it (42601); listed last, it is searched after pgvector's schema. A path that names "$user" and public
-// lets an overload of an exact type made there, cardinality(text[]), stand for the catalog's. In the file's opening, under the path the
-// session or the database gives it, an <> and a format() made in public can do the same: so the file sets its own path, the catalog and
+// pgvector's in each of its statements after it (42601); listed last, it is searched after pgvector's schema. A path that names "$user" and
+// public lets an overload of an exact type made there, cardinality(text[]), stand for the catalog's. In the file's opening, under the path
+// the session or the database gives it, an <> and a format() made in public can do the same: so the file sets its own path, the catalog and
 // pg_temp, before its first check, and tools/ddl/preamble.test.ts runs that opening beside both.
 test('the search path the DDL gives every session is the catalog, pgvector\'s schema and pg_temp, last, and nothing else; its own, the catalog and pg_temp', () => {
     const ddl = emitted().get(DDL)!;
@@ -444,7 +444,7 @@ test("@lesson an E'...' string goes on past a form feed too, and past a vertical
 });
 
 test("gate 13's oracle reads each text's parentheses as the emitter does, with a reader of its own", () => {
-    // By the refusal's first word: written, closes, opens, or holds what it does not close.
+    // By the refusal's first word: written, closes, opens, continues, or holds what it does not close.
     const verdictOf = (why: string | undefined): string => (why === undefined ? 'written' : why.split(' ')[0]);
     for (const text of [...BALANCED, ...UNBALANCED.map(([t]) => t)]) {
         const [, table] = placed(sql.raw(text))[0];
