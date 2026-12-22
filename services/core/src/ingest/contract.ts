@@ -6,7 +6,7 @@
 // header, never opened here (`SealedMaterial`). What a write becomes is the ingest by document's (ingest/document/).
 
 import { createHash } from 'node:crypto';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { isVocabularyEntry, parseTags } from '../../../../packages/gbtag/src/index.ts';
 import {
     BLOB_FIXED_BYTES, DOCUMENT_ID, DOCUMENT_VERSION, ERASURE_KEY, MAX_CONTENT_TAGS, MAX_DICTIONARY_PIECE_BYTES, MAX_DICTIONARY_PIECES as WIRE_DICTIONARY_PIECES, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_PAGE_NUMBER,

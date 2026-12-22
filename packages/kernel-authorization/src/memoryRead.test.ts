@@ -277,7 +277,7 @@ test('refusal: publication_does_not_cover_the_row -- a publication that does not
 });
 
 test('an id the publication\'s schema refuses refuses the publication, whichever of the four it is: empty, a slash, or past 1500 UTF-16 code units', () => {
-    // 1500 code units is the bound; an astral character is two of them, as zod counts.
+    // 1500 code units is the bound; an astral character is two of them, as zod's v3 form counts.
     const atBound = 'x'.repeat(1498) + '\u{1F600}';
     const pastBound = 'x'.repeat(1499) + '\u{1F600}';
     assert.equal(atBound.length, 1500);

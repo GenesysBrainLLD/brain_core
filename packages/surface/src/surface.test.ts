@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { z as z3 } from 'zod';
+import { z as z3 } from 'zod/v3';
 import { MAX_PAYLOAD_BYTES, SIGNATURE_BYTES, encodeBase64url, nesting } from '../../anchor/src/index.ts';
 import { ANSWER_MOST_DEPTH } from '../../seal/src/formats.ts';
 import { certify, mintTestAnchor, signRevocation } from '../../anchor/src/testing/testAnchor.ts';
