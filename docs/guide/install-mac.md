@@ -310,7 +310,7 @@ the Node and the Postgres they run on, moved there, so that the new commit's go 
 line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in the place of this
 section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move it aside first: `mkdir`
 refuses a folder that is there, and the block stops at it, the clone still at its commit. A fetch that fails, or a commit it does not find,
-stops it before the copy.
+stops it before `$B` is made.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
