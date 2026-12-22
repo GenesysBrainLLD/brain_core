@@ -26,10 +26,10 @@ export const INGEST_BODY_LIMIT_BYTES = 10 * 1024 * 1024;
 /**
  * The structure, as the boundary counts it, of the masked ingest the budget is made from: a page's, each list of its source at its bound --
  * 512 anchors, 1,024 lookup pairs, 512 URL writings, 10,000 keys of each kind, 10,000 Tier 3 marks, 30,000 vocabulary entries --, and what
- * was sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. Not the largest the contract takes. Left out are the keys of the words
- * of a person's name, which each identity may carry a level deeper and the double below holds, and a typed write's records, whose members the
- * contract does not bound and the double does. services/core/src/http/bodyStructure.test.ts counts it, as
- * services/core/src/http/testing/largestIngest.ts builds it.
+ * was sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. Not the largest the contract takes: it holds no key of the words of a
+ * person's name, which each identity may carry a level deeper, no value a mark copies, no name a chat's fact keeps, for which the double below
+ * has room, and no typed write's records, whose members the contract does not bound and the double does.
+ * services/core/src/http/bodyStructure.test.ts counts it, as services/core/src/http/testing/largestIngest.ts builds it.
  */
 export const LARGEST_INGEST_BODY: StructureCount = Object.freeze({ depth: 4, values: 91_449, keys: 28_225 });
 
