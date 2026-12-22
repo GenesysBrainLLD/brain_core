@@ -609,6 +609,16 @@ test('@lesson a list of a masked ingest past its bound is one issue, none of its
     }
 });
 
+// @lesson -- red with the lists of a source counted where no source is, or a body's members read where there is no body
+// (services/core/src/http/ingestBody.ts, readIngestBody): each throws, a 500 of the route.
+test('@lesson a masked ingest with no source, or with no body at all, is refused for what it lacks', () => {
+    for (const [body, lacking] of [[{ sealed: sealedFor([PERSON]) }, '/source'], [null, '/sealed'], [undefined, '/sealed']] as const) {
+        const read = readIngestBody(body);
+        const issues = [{ path: lacking, code: 'invalid_type', message: 'Required' }];
+        assert.deepEqual(read.ok ? null : [read.answer.status, read.answer.body], [400, refusal('invalid_request', { issues })], lacking);
+    }
+});
+
 // ---------------------------------------------------------------- a document sent whole, and an empty page
 
 test('a page of a document sent whole names its version\'s pages and id, in either shape: read strictly, the page among them, the two together, never without a page nor beside an item', () => {
