@@ -557,8 +557,8 @@ const standing = (path: ReadonlyArray<string | number>, value: unknown) => path.
 
 // @lesson -- red with a list of the contract's left out of the route's count (services/core/src/http/ingestBody.ts, pastBound), one added
 // tomorrow too: the schema reads each entry of a list past its bound and makes an issue of each it refuses, 182,008 of a body of the size
-// the route takes. Red with one counted a place short, a write the contract takes refused; and with a typed write's counted before what was
-// sealed is read, told in place of what the contract refuses first.
+// the route takes. Red with one counted a place short, a write the contract takes refused; with a typed write's counted before what was
+// sealed is read, told in place of what the contract refuses first; and with one told only beside other issues, the write taken without it.
 test('@lesson every list of a masked ingest is counted before a schema reads it: one past its bound refused with one issue, the first the schema gives it, and none of its entries read; one at its bound left to the schema', () => {
     const body = { ...TextIngestionRequestSchema._def.schema.shape, sealed: SealedMaterialSchema };
     const lists = Object.entries(body).flatMap(([name, member]) => listsOf(member, [name]));
@@ -575,14 +575,14 @@ test('@lesson every list of a masked ingest is counted before a schema reads it:
         };
         const nulls = (length: number) => Array.from({ length }, () => null);
         const first = z.object(body).strict().safeParse(standing(path, nulls(bound + 1))).error!.issues.find((issue) => jsonPointer(issue.path) === place)!;
-        const message = path[0] === 'source' ? `a list of at most ${bound} entries` : first.message;
-        assert.deepEqual(told(unread, { sealed }), [400, refusal('invalid_request', { issues: [{ path: place, code: 'too_big', message }] })], place);
+        const past = { path: place, code: 'too_big', message: path[0] === 'source' ? `a list of at most ${bound} entries` : first.message };
+        assert.deepEqual(told(unread, { sealed }), [400, refusal('invalid_request', { issues: [past] })], place);
         assert.equal(first.code, 'too_big', place);
         assert.doesNotMatch(JSON.stringify(told(nulls(bound), { sealed })), /too_big/, `${place}: at its bound`);
         if (path[0] !== 'typed') continue;
-        for (const [beside, issue] of [[{}, { path: '/sealed', code: 'invalid_type', message: 'Required' }], [{ sealed, userContext: {} }, { path: '/userContext', code: 'unsupported_field' }]] as const) {
-            assert.deepEqual(told(unread, beside), [400, refusal('invalid_request', { issues: [issue] })], `${place}: beside ${issue.path}`);
-        }
+        for (const [beside, issue] of [
+            [{ ...text(), sealed }, past], [{}, { path: '/sealed', code: 'invalid_type', message: 'Required' }], [{ sealed, userContext: {} }, { path: '/userContext', code: 'unsupported_field' }],
+        ] as const) assert.deepEqual(told(unread, beside), [400, refusal('invalid_request', { issues: [issue] })], `${place}: beside ${Object.keys(beside).join()}`);
     }
 });
 
