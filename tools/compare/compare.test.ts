@@ -112,7 +112,7 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a member more where every name was held to a schema', ({ S }) => { S('ThingCreate', 'properties', 'labels').properties = { size: { type: 'integer' } }; },
         'adds, request.member.more: ThingCreate.labels.size', 'adds, request.type.more: ThingCreate.labels.size (integer)', 'break, request.type.less: ThingCreate.labels.size (string)'],
     ['a sealed request, read as another is', ({ S }) => { S('Question', 'properties').since = { type: 'string' }; S('Question').required = ['text', 'since']; }, 'break, request.member.more.required: Question.since'],
-    // A type beside a schema held whole, and a name refused by itself.
+    // What stands beside a schema held whole, a name refused by itself, what asks nothing, and what is taken still.
     ['a type beside a schema held whole, which leaves out some of what it took', (parts) => { const any: Json = { anyOf: [{ type: 'string' }, { type: ['array', 'number'] }, { type: 'object' }] }; asks(parts, any, { type: ['object', 'integer'], description: 'It.', allOf: [any] }); },
         'break, request.type.less: ThingCreate.word (array)', 'break, request.type.less: ThingCreate.word (number is integer)', 'break, request.type.less: ThingCreate.word (string)', 'words, words: ThingCreate.word'],
     ['one that leaves out nothing', (parts) => { asks(parts, { type: 'string', maxLength: 9 }, { type: 'string', allOf: [{ type: 'string', maxLength: 9 }] }); }],
@@ -120,6 +120,17 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
         'break, request.type.less: ThingCreate.word (any value, or none)'],
     ['a name refused by itself, which was taken', (parts) => { asks(parts, { type: 'object' }, { type: 'object', properties: { a: false } }); }, 'break, request.member.less: ThingCreate.word.a'],
     ['one refused no more', (parts) => { asks(parts, { type: 'object', properties: { a: false } }, { type: 'object' }); }, 'adds, request.member.more: ThingCreate.word.a'],
+    ['a member more where any was said to be taken', (parts) => { asks(parts, { type: 'object', additionalProperties: true }, { type: 'object', additionalProperties: true, properties: { a: { type: 'string' } } }); }, 'person, request.member.more.open: ThingCreate.word.a'],
+    ['a value beside a text that is taken still, and wider', (parts) => { asks(parts, { type: 'string', maxLength: 9 }, { description: 'It.', anyOf: [{ const: '-' }, { type: 'string', maxLength: 12 }] }); },
+        'adds, request.bound.wider: ThingCreate.word (maxLength 9 is 12)', 'adds, request.form.more: ThingCreate.word (-)', 'words, words: ThingCreate.word'],
+    ['a text beside another', (parts) => { asks(parts, { type: 'string' }, { anyOf: [{ type: 'string', pattern: '^@' }, { type: 'string', description: 'Any.' }] }); }, 'adds, request.form.more: ThingCreate.word (string)', 'words, words: ThingCreate.word'],
+    ['a form, a type and a value that another takes', (parts) => { asks(parts, { anyOf: [{ type: 'string', maxLength: 3 }, { type: 'string', maxLength: 5 }, { type: 'integer' }, { type: 'number' }] }, { anyOf: [{ type: 'string', maxLength: 5 }, { type: 'number' }] }); parts.S('ThingCreate').required = ['name']; },
+        'words, words: ThingCreate.word (integer is said by itself no more)', 'words, words: ThingCreate.word (string is said by itself no more)'],
+    ['a value listed no more, beside any text', (parts) => { asks(parts, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }, { type: 'string', anyOf: [{ enum: ['a'] }, {}] }); }, 'words, words: ThingCreate.word (b is listed no more)'],
+    ['a word no longer taken beside a date', (parts) => { asks(parts, { anyOf: [{ const: 'now' }, { type: 'string', format: 'date-time' }] }, { type: 'string', format: 'date-time' }); }, 'break, request.form.less: ThingCreate.word (now)'],
+    ['one beside a date held whole', (parts) => { const date: Json = { allOf: [{ type: 'string', format: 'date-time' }, { maxLength: 40 }] }; asks(parts, { anyOf: [{ const: 'now' }, date] }, { anyOf: [date] }); }, 'break, request.type.less: ThingCreate.word (string)'],
+    ['a bound that asks nothing', (parts) => { asks(parts, { type: ['string', 'array'] }, { type: ['string', 'array'], minLength: 0, minItems: 0, uniqueItems: false }); }, 'words, words: ThingCreate.word (minItems none is 0)', 'words, words: ThingCreate.word (minLength none is 0)'],
+    ['a bound beside members, of a schema that names no type', (parts) => { asks(parts, { properties: {}, maxLength: 2 }, { properties: {}, maxLength: 1 }); }, 'break, request.bound.narrower: ThingCreate.word (maxLength 2 is 1)'],
     // ---- a component on two sides
     ['a value more of a list both sides hold', ({ S }) => { S('State').enum = ['open', 'done', 'kept']; }, 'grows, answer.value.more: State (kept)', 'adds, request.value.more: State (kept)'],
     ['a value less of it', ({ S }) => { S('State').enum = ['open']; }, 'person, answer.value.less: State (done)', 'break, request.value.less: State (done)'],
@@ -157,6 +168,17 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['an answer declared open, one closed', ({ S }) => { delete S('Job').additionalProperties; S('Space').additionalProperties = false; }, 'declared, answer.closed: Space', 'grows, answer.open: Job'],
     ['an item twice in an answer', ({ S }) => { delete S('Thing', 'properties', 'tags').uniqueItems; }, 'grows, answer.repeats: Thing.tags'],
     ['a name refused by itself no more, and one refused', (parts) => { kinds(parts, { type: 'object', properties: { a: false } }, { type: 'object', properties: { b: false } }); }, 'grows, answer.member.more: Space.kind.a', 'declared, answer.closed: Space.kind.b'],
+    ['values listed in place of a text of a form, each read by it', (parts) => { kinds(parts, { type: 'string', pattern: '^[a-z]+$', maxLength: 5 }, { type: 'string', enum: ['done', 'not yet', 'waiting'] }); },
+        'declared, answer.values.closed: Space.kind', 'grows, answer.value.more: Space.kind (not yet)', 'grows, answer.value.more: Space.kind (waiting)'],
+    ['a word beside a date', (parts) => { const date = { type: 'string', format: 'date-time' }; kinds(parts, date, { anyOf: [{ const: 'never' }, date] }); }, 'person, answer.text: Space.kind (never)'],
+    ['a word in place of a date', (parts) => { kinds(parts, { type: 'string', format: 'date-time' }, { enum: ['never'] }); }, 'declared, answer.values.closed: Space.kind', 'person, answer.text: Space.kind (never)'],
+    ['a text beside a date', (parts) => { const date = { type: 'string', format: 'date-time' }; kinds(parts, date, { anyOf: [{ type: 'string' }, date] }); }, 'person, answer.text: Space.kind (string)'],
+    ['a word more of those known beside a date', (parts) => { const known = (...values: string[]): Json => ({ anyOf: [{ enum: values }, { type: 'string', format: 'date-time' }] }); kinds(parts, known('a'), known('a', 'b')); }, 'person, answer.text: Space.kind (b)'],
+    ['values listed of a text that may be any', (parts) => { kinds(parts, { type: 'string' }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'words, words: Space.kind (a, b is said by itself)'],
+    ['a form more, and one less, among those known of what may be any value', (parts) => { const known = (...names: readonly string[]): Json => ({ anyOf: [...names.map((name) => ({ type: 'object', required: [name] })), {}] }); kinds(parts, known('a', 'b'), known('a', 'c')); },
+        'person, answer.form.less: Space.kind ({b})', 'adds, answer.form.more.open: Space.kind ({c})'],
+    ['one that holds a secret', (parts) => { kinds(parts, { anyOf: [{ type: 'object' }, {}] }, { anyOf: [{ type: 'object' }, { type: 'object', required: ['k'], properties: { k: { type: 'string', 'x-gb-secret': true } } }, {}] }); }, 'break, answer.secret.more: Space.kind ({k})'],
+    ['a type that another takes', (parts) => { kinds(parts, { anyOf: [{ type: 'integer' }, { type: 'number' }] }, { type: 'number' }); }, 'words, words: Space.kind (integer is said by itself no more)'],
     ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf none is 2)'],
     // ---- what a command prints, and a tool answers
     ['a member more of an open answer that a command prints without its secret', (parts) => { opened(parts); parts.S('Thing', 'properties').colour = { type: 'string' }; }, 'adds, answer.member.more.open: Thing.colour', 'grows, answer.member.more: gb things create output.colour'],
@@ -175,7 +197,7 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a tool that no longer says what it answers', ({ d, was }) => { first(was.mcp.tools).outputSchema = { type: 'object' }; delete first(d.mcp.tools).outputSchema; }, 'person, tool.other: things_create (local) (outputSchema {"type":"object"} is none)'],
     ['a tool whose answer lists what is known beside any other', ({ d }) => { listing(held(d)); }, 'declared, output.declared: things_create: Thing (it says less than it did)'],
     ['a value more in it, the operation\'s too', ({ d, was, S }) => { S('State').enum = ['open', 'done', 'kept']; listing(held(was)); listing(held(d), 'kept'); }, 'grows, answer.value.more: State (kept)', 'adds, request.value.more: State (kept)'],
-    ['one the operation does not answer', ({ d, was }) => { listing(held(was)); listing(held(d), 'kept'); }, 'declared, output.declared: things_create: State (a value more in an answer: kept)'],
+    ['one the operation does not answer', ({ d, was }) => { listing(held(was)); listing(held(d), 'kept'); }, 'declared, output.declared: things_create: State (a value more in an answer, among those known of one that may be another: kept)'],
     ['a text of a form that takes what the other took, and one of another', ({ d }) => { Object.assign(at(held(d), 'Thing', 'properties', 'id'), { pattern: '^thing_[a-z]{4,}$', maxLength: 40 }); at(held(d), 'Thing', 'properties', 'note').pattern = '^a'; },
         'declared, answer.bound.narrower: things_create: Thing.id (maxLength none is 40)', 'declared, output.declared: things_create: Thing.id (pattern ^thing_[a-z]{4}$ is ^thing_[a-z]{4,}$)', 'person, answer.text: things_create: Thing.note (pattern none is ^a)'],
     ['a component a tool alone holds', ({ d, was }) => { for (const [documents, values] of [[was, ['a']], [d, ['a', 'b']]] as const) { held(documents).Own = { enum: [...values] }; at(held(documents), 'Thing', 'properties').own = { $ref: '#/$defs/Own' }; } },
@@ -187,10 +209,11 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
         at(first(at(held(d), 'Origin').oneOf), 'properties').line = { type: 'integer' };
     }, 'declared, output.declared: things_create: Origin (two forms of an answer that nothing tells apart, of which one alone might hold: one of both at once may be sent: {type, path} and {type, page})',
         'declared, output.declared: things_create: Origin, the form {type, path}.line (a member more in an answer, its object declared open)'],
-    ['a value more among what an operation knows of an answer, beside any other', (parts) => { kinds(parts, { type: 'string', anyOf: [{ enum: ['a'] }, {}] }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'grows, answer.value.more: Space.kind (b)'],
+    ['a value more among what an operation knows of an answer, beside any other', (parts) => { kinds(parts, { type: 'string', anyOf: [{ enum: ['a'] }, {}] }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'adds, answer.value.more.open: Space.kind (b)'],
+    ['one of a list held to less than the rest of its schema', (parts) => { const known = (...values: readonly string[]): Json => ({ type: 'string', maxLength: 9, anyOf: [{ type: 'string', maxLength: 3, enum: [...values] }, {}] }); kinds(parts, known('a'), known('a', 'b')); }, 'adds, answer.value.more.open: Space.kind (b)'],
     ['one that the rest of its schema refuses', (parts) => { kinds(parts, { type: 'integer', anyOf: [{ enum: ['a'] }, {}] }, { type: 'integer', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'words, words: Space.kind'],
     ['a form more among what is known, of objects that may hold what the rest of its schema refuses', (parts) => { const known = (...names: readonly string[]): Json => ({ type: 'object', properties: { n: { type: 'integer' } }, anyOf: [...names.map((name) => ({ type: 'object', required: [name] })), {}] }); kinds(parts, known('a'), known('a', 'b')); }, 'words, words: Space.kind'],
-    ['a list grown, where another stands beside any text', (parts) => { kinds(parts, { anyOf: [{ enum: ['a'] }, { type: 'string', maxLength: 9 }] }, { anyOf: [{ type: 'string', maxLength: 9 }, { enum: ['a', 'b'] }] }); }, 'grows, answer.value.more: Space.kind (b)'],
+    ['a list grown, where another stands beside any text', (parts) => { kinds(parts, { anyOf: [{ enum: ['a'] }, { type: 'string', maxLength: 9 }] }, { anyOf: [{ type: 'string', maxLength: 9 }, { enum: ['a', 'b', 'more than nine'] }] }); }, 'grows, answer.value.more: Space.kind (more than nine)', 'adds, answer.value.more.open: Space.kind (b)'],
     ['a tool whose answer is declared open', ({ d }) => { const tool = first(d.mcp.tools); tool.outputSchema = { type: 'object', required: ['id'] }; }, 'declared, output.declared: things_create (local) output (it says less than it did)'],
     // ---- an operation
     ['an operation more', ({ d }) => { at(d.core, 'paths')['/v1/new'] = { get: { operationId: 'readNew', responses: {} } }; }, 'adds, operation.more: readNew (GET /v1/new)'],
@@ -319,7 +342,7 @@ test('a schema that only says less, and one that says more', () => {
         [forms, forms], [forms, {}], [forms, { type: ['object', 'null'], required: ['a'] }], [forms, { anyOf: [{ type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } }, { type: 'null' }] }],
         [list, { type: 'array' }], [list, { type: 'array', items: { type: 'string' } }], [{ type: 'integer' }, { type: 'number' }], [{ type: 'object', additionalProperties: { type: 'string' } }, { type: 'object' }],
         // The same forms, of which one alone may hold, in another order; one thing less asked of a value beside its form.
-        [{ type: 'object', allOf: [closed as Json] }, closed as Json], [closed as Json, { type: 'object', allOf: [closed as Json] }],
+        [text, { type: 'string', minLength: 0 }], [{ type: 'object', allOf: [closed as Json] }, closed as Json], [closed as Json, { type: 'object', allOf: [closed as Json] }],
         [{ oneOf: [short, text] }, { oneOf: [text, short] }], [{ allOf: [short, { minLength: 1 }, text] }, { allOf: [text, short] }], [{ type: 'object', oneOf: [named, closed] }, { type: 'object' }],
     ];
     const MORE: ReadonlyArray<readonly [Json, Json]> = [

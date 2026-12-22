@@ -156,6 +156,9 @@ const PAIRS: ReadonlyArray<readonly [Side, Json, Json, readonly string[], Json?]
     ['request', { oneOf: [{ oneOf: [SHORT, LONG] }, TEXT] }, { oneOf: [{ anyOf: [SHORT, LONG] }, TEXT] }, ['request.form.both'], 'a'],
     ['answer', { oneOf: [{ anyOf: [SHORT, LONG] }, TEXT] }, { oneOf: [{ oneOf: [SHORT, LONG] }, TEXT] }, ['answer.form.both'], 'a'],
     ['request', { oneOf: [{ oneOf: [SHORT, LONG] }, TEXT] }, { oneOf: [SHORT, LONG, TEXT] }, ['request.form.both'], 'a'],
+    // One of the forms gone, or two, of which another takes each value, but the value of both.
+    ['answer', { oneOf: [SHORT, TEXT] }, { oneOf: [TEXT] }, ['answer.form.both', 'words'], 'a'],
+    ['request', { oneOf: [SHORT, TEXT] }, { oneOf: [TEXT] }, ['words']],
     // One of the forms gone where any value is taken after it, but the value of two.
     ['answer', { oneOf: [SHORT, LONG] }, { anyOf: [SHORT, {}] }, ['answer.form.both', 'answer.type.more', 'words'], 'a'],
     // A schema that names no type takes what is no object, whatever it says of members; one that names one no longer does.

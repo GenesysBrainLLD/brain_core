@@ -13,7 +13,7 @@
 // nothing tells two of them apart, a change of either is a person's to read (atOnce).
 
 import { createHash } from 'node:crypto';
-import { deref, has, isObject, jeq, jsonType, sortedJson, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
+import { deref, has, isObject, jeq, jsonType, sortedJson, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { RULES, type RuleId } from './rules.ts';
 import { takesTexts } from './texts.ts';
 
@@ -79,6 +79,10 @@ const BOUNDS: Readonly<Record<string, Bounds>> = { string: LENGTH, array: COUNT,
 const BY_PART = new Set(['type', 'properties', 'required', 'items', 'prefixItems', 'enum', 'const', ...UNIONS, 'allOf', 'additionalProperties', 'propertyNames', '$defs', 'default', 'deprecated', ...WORDS]);
 
 type Form = { readonly node: JsonObject; readonly type: string; readonly name: string | null };
+
+/** What a keyword says where it asks nothing, as if it were not there. */
+const NOTHING: Readonly<Record<string, Json>> = { minLength: 0, minItems: 0, uniqueItems: false };
+const asks = (node: JsonObject, word: string): Json | undefined => (node[word] === NOTHING[word] ? undefined : node[word]);
 
 /** The keywords of a node that holds another schema whole, under an `allOf` of one, and asks nothing beside it but its type. */
 const WRAPPER = new Set(['type', 'allOf', '$defs', 'default', 'deprecated', ...WORDS]);
@@ -189,7 +193,7 @@ function known(node: JsonObject, resolve: Resolver): JsonObject {
     knownAs.set(node, node);
     const asked = Object.fromEntries(asks.map((key) => [key, node[key] as Json]));
     const beside = Object.fromEntries(Object.entries(node).filter(([key]) => key !== 'anyOf' && !asks.includes(key)));
-    const takes = taking(resolve, resolve);
+    const takes = taking(resolve, resolve, { bounds: true });
     const union = named.every((form) => takes(form, asked)) ? { ...beside, anyOf: [...named, asked] } : { ...beside, ...asked, $comment: [node.$comment ?? null, ...named] };
     knownAs.set(node, union);
     return union;
@@ -275,7 +279,11 @@ const quoted = (value: Json | undefined): string => {
 export const changed = (was: Json | undefined, is: Json | undefined): string => `${was === undefined ? 'none' : quoted(was)} is ${is === undefined ? 'none' : quoted(is)}`;
 
 /** A form in a finding's words: the component it is, the members it requires, or its type. */
-const said = ({ node, type, name }: Form): string => name ?? (type === 'object' ? `{${[...requiredOf(node)].join(', ')}}` : 'const' in node ? quoted(node.const) : type);
+const said = (form: Form): string => {
+    const { node, type, name } = form;
+    const values = type === 'null' ? null : valuesOf(form);
+    return name ?? (type === 'object' ? `{${[...requiredOf(node)].join(', ')}}` : values === null ? type : values.map(quoted).join(', '));
+};
 
 const NUMBERS = new Set(['integer', 'number']);
 const kindOf = (type: string): string => (NUMBERS.has(type) ? 'number' : type);
@@ -301,14 +309,18 @@ function paired(before: readonly Form[], after: readonly Form[], r: Reading): Pa
     const same = (one: Iterable<unknown>, other: Iterable<unknown>): boolean => sortedJson([...one].map(String).sort()) === sortedJson([...other].map(String).sort());
     const of = (forms: Iterable<Form>, type: string): number => [...forms].filter((form) => kindOf(form.type) === kindOf(type)).length;
     const lists = (forms: Iterable<Form>, type: string): number => of([...forms].filter((form) => valuesOf(form) !== null), type);
+    const others = (forms: Iterable<Form>, type: string): number => of(forms, type) - lists(forms, type);
+    const wordless = ({ node, type }: Form): string => sortedJson({ ...Object.fromEntries(Object.entries(node).filter(([key]) => !BESIDE.has(key))), type });
     pair((x, y) => x.name !== null && x.name === y.name);
     pair((x, y) => sortedJson(x.node) === sortedJson(y.node));
+    pair((x, y) => wordless(x) === wordless(y));
     pair((x, y) => { const [a, b] = [valuesOf(x), valuesOf(y)]; return a !== null && b !== null && same(a.map(sortedJson), b.map(sortedJson)); });
     pair((x) => of(before, x.type) === 1 && of(after, x.type) === 1);
     pair((x, y) => { const [a, b] = constants(x, y); return a.size > 0 && same(a, b); });
     pair((x, y) => x.type === 'object' && requiredOf(x.node).size > 0 && same(requiredOf(x.node), requiredOf(y.node)));
     pair((x) => x.type !== 'object' && of(less, x.type) === 1 && of(more, x.type) === 1);
     pair((x, y) => valuesOf(x) !== null && valuesOf(y) !== null && lists(less, x.type) === 1 && lists(more, x.type) === 1);
+    pair((x, y) => x.type !== 'object' && valuesOf(x) === null && valuesOf(y) === null && others(less, x.type) === 1 && others(more, x.type) === 1);
     pair((x, y) => {
         const [a, b] = constants(x, y);
         const [one, other] = [Object.keys(membersOf(x.node)), Object.keys(membersOf(y.node))];
@@ -349,12 +361,15 @@ const once = (seen: Set<string>, one: ReadonlyArray<object>, other: ReadonlyArra
 
 type Takes = (one: Json | undefined, other: Json | undefined) => boolean;
 
+/** What else than itself takes a text's form, one that writes what the other did (`texts`), or a bound, a wider one (`bounds`); or `formats` set aside. */
+type Looser = { readonly texts?: boolean; readonly bounds?: boolean; readonly formats?: boolean };
+
 /**
  * Whether a later schema takes each value an earlier one takes. Read by structure, so that a schema said another way may be called one
  * that does not, and never the reverse; but, with `texts`, for a text's form, which is held to the texts the earlier one writes. `back`
  * is the same asked the other way about, and `held` what the two have found: a pair met again within itself is taken for true.
  */
-function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held: Map<string, boolean> = new Map()): Takes {
+function taking(from: Resolver, to: Resolver, looser: Looser = {}, back?: Takes, held: Map<string, boolean> = new Map()): Takes {
     const takes: Takes = (one, other) => {
         const [a, b] = [nodeOf(one, from), nodeOf(other, to)];
         if (a === false || b === false) return a === false;
@@ -369,7 +384,7 @@ function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held:
         held.set(pair, false);
         return false;
     };
-    const reverse = back ?? taking(to, from, texts, takes, held);
+    const reverse = back ?? taking(to, from, looser, takes, held);
     const takesNode = (one: Json | undefined, other: Json | undefined, a: JsonObject, b: JsonObject): boolean => {
         const [forms, later] = [formsOf(one, from).forms, formsOf(other, to).forms];
         if (rivals(other, to).length === 0) return forms.every((x) => later.some((y) => takesForm(x, y)));
@@ -385,7 +400,8 @@ function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held:
         if (y.type !== 'any' && y.type !== x.type && !(y.type === 'number' && x.type === 'integer')) return false;
         if (typeless(a) && b.type !== undefined) return false;
         if (is !== null && (was === null || was.some((value) => !is.some((known) => jeq(known, value))))) return false;
-        const alike = (key: string): boolean => jeq(a[key], b[key]) || (texts && key === 'pattern' && typeof a.pattern === 'string' && takesTexts(a.pattern, String(b.pattern)));
+        const wider = (key: string): boolean => (BOUNDS.any as Bounds).some(([word, more]) => word === key && typeof a[key] === 'number' && (Number(b[key]) - a[key]) * more >= 0);
+        const alike = (key: string): boolean => asks(b, key) === undefined || jeq(a[key], b[key]) || (looser.bounds === true && wider(key)) || (looser.formats === true && key === 'format') || (looser.texts === true && key === 'pattern' && typeof a.pattern === 'string' && takesTexts(a.pattern, String(b.pattern)));
         if (Object.keys(b).some((key) => !BY_PART.has(key) && !alike(key))) return false;
         // What a value is of beside its own form: a component one of them names may have changed under the same name.
         if (!together(b).every((y) => together(a).some((x) => takes(x, y))) || !unionsOf(b).every((word) => a[word] !== undefined && takes(alone(a, word), alone(b, word)))) return false;
@@ -402,6 +418,35 @@ function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held:
             && (b.propertyNames === undefined || takes(a.propertyNames, b.propertyNames));
     };
     return takes;
+}
+
+/** How a schema takes a value, or all that is of a form. No SDK reads a text's `format`, and a program may: what is taken but for one is no more of the same. */
+type Taken = 'taken' | 'format' | 'refused';
+
+/** A schema that takes no text for its format, at any depth: a form that no text has stands in each one's place. */
+const unformatted = new WeakMap<object, JsonObject>();
+function withoutFormats(schema: Json | undefined): Json | undefined {
+    if (Array.isArray(schema)) return schema.map((one) => withoutFormats(one) as Json);
+    if (!isObject(schema)) return schema;
+    const { format, ...others } = schema;
+    const read = typeof format === 'string' ? { ...others, pattern: '^(?!)' } : schema;
+    const made = unformatted.get(schema) ?? Object.fromEntries(Object.entries(read).map(([key, one]) => [key, key === 'enum' || key === 'const' ? one : withoutFormats(one) as Json]));
+    unformatted.set(schema, made);
+    return made;
+}
+
+function takenValue(value: Json, schema: Json | undefined, resolve: Resolver): Taken {
+    if (validate(value, schema ?? ANY, resolve).length > 0) return 'refused';
+    return validate(value, withoutFormats(schema) ?? ANY, (reference) => withoutFormats(resolve(reference))).length === 0 ? 'taken' : 'format';
+}
+
+/** How the other release's schema takes whatever is of a form: each of its values, where it lists them, and else by structure. */
+function takenBy(form: Form, from: Resolver, schema: Json | undefined, to: Resolver): Taken {
+    const { node, type } = form;
+    const each = valuesOf(form)?.map((value) => takenValue(value, schema, to));
+    if (each !== undefined) return (['refused', 'format'] as const).find((one) => each.includes(one)) ?? 'taken';
+    const takes = (formats: boolean): boolean => taking(from, to, { bounds: true, formats })(type === 'any' || typeless(node) ? node : { ...node, type }, schema);
+    return takes(false) ? 'taken' : takes(true) ? 'format' : 'refused';
 }
 
 /**
@@ -440,7 +485,7 @@ export function saysLess(before: Json | undefined, from: Resolver, after: Json |
         return always(one).every((name) => there.has(name)) && [...known].every(([part, forms]) => later.has(part) && keepsAll(forms, later.get(part) as readonly Form[]));
     };
     const [one, other] = [formsOf(before, from).forms, formsOf(after, to).forms];
-    return taking(from, to, texts)(before, after) && names(one, other) && (!whole || keepsAll(one, other));
+    return taking(from, to, { texts })(before, after) && names(one, other) && (!whole || keepsAll(one, other));
 }
 
 /** Whether no value is of both forms, for certain: of two types, of other values, or of a member one asks for and the other refuses, or holds to other values. */
@@ -481,23 +526,25 @@ function rivals(schema: Json | undefined, resolve: Resolver): readonly Rivals[] 
 /**
  * A value of two forms at once is refused where one alone may hold. Of two that nothing tells apart for certain, whatever changes in
  * either moves what is refused so, and so does the other word: a request of both that was taken is refused once they are rivals, and an
- * answer of both that was never sent may be once they no longer are; within a form of another such union, either way. A form that goes is
- * said by itself, but where any value is taken after it (`free`), and of two that both come, what they move is said of the others.
+ * answer of both that was never sent may be once they no longer are; within a form of another such union, either way. A form that is taken
+ * no more (`gone`) is said by itself, and of two that both come, what they move is said of the others.
  */
-function atOnce(r: Reading, was: readonly Rivals[], is: readonly Rivals[], { both }: Paired, free: boolean, place: Place): void {
+function atOnce(r: Reading, was: readonly Rivals[], is: readonly Rivals[], { both }: Paired, gone: readonly Form[], place: Place): void {
     const request = r.side === 'request';
     const same = (x: Form, y: Form): boolean => x.type === y.type && saysLess(x.node, r.before, y.node, r.after) && saysLess(y.node, r.after, x.node, r.before);
-    const tell = (held: readonly Rivals[], others: readonly Rivals[], partner: ReadonlyMap<string, Form>, passes: (...partners: ReadonlyArray<Form | undefined>) => boolean, alike: (one: Form, other: Form) => boolean): void => {
+    const tell = (held: readonly Rivals[], others: readonly Rivals[], partner: ReadonlyMap<string, Form>, passes: (form: Form, other: Form) => boolean, alike: (one: Form, other: Form) => boolean): void => {
         for (const { pair: [x, y], depth } of held) {
             const [one, other] = [partner.get(keyOf(x)), partner.get(keyOf(y))];
-            if (passes(one, other)) continue;
+            if (passes(x, y)) continue;
             const still = one !== undefined && other !== undefined && alike(x, one) && alike(y, other) && others.some((rival) => rival.depth === depth && rival.pair.every((form) => [keyOf(one), keyOf(other)].includes(keyOf(form))));
             const marks = [x, y, one, other].flatMap((form) => (form === undefined ? [] : [mark(form.node, 'any')]));
             if (!still) r.say({ rule: `${r.side}.form.both`, place, detail: `${said(x)} and ${said(y)}`, names: place.names, marks });
         }
     };
-    tell(was.filter(({ depth }) => depth > 0 || !request), is, new Map(both.map(([x, y]) => [keyOf(x), y])), (...partners) => !free && partners.includes(undefined), same);
-    tell(is.filter(({ depth }) => depth > 0 || request), was, new Map(both.map(([x, y]) => [keyOf(y), x])), (...partners) => partners.every((form) => form === undefined), (y, x) => same(x, y));
+    const [later, earlier] = [new Map(both.map(([x, y]) => [keyOf(x), y])), new Map(both.map(([x, y]) => [keyOf(y), x]))];
+    const less = new Set(gone.map(keyOf));
+    tell(was.filter(({ depth }) => depth > 0 || !request), is, later, (...forms) => forms.some((form) => less.has(keyOf(form))), same);
+    tell(is.filter(({ depth }) => depth > 0 || request), was, earlier, (...forms) => forms.every((form) => !earlier.has(keyOf(form))), (y, x) => same(x, y));
 }
 
 /** The ends of a job, off the member that maps each to its outcome, and the member that says the state, whose values hold them all. */
@@ -554,29 +601,45 @@ export function compareSchemas(r: Reading, before: Json | undefined, after: Json
     // Any value at all, but for one that is of another form as well, where one alone may hold.
     const any = (forms: readonly Form[], held: readonly Rivals[]): boolean => forms.some((form) => free(form) && !held.some(({ pair }) => pair.some((rival) => keyOf(rival) === keyOf(form))));
     const [took, takes] = [any(one.forms, was), any(other.forms, is)];
-    atOnce(r, was, is, pairs, takes, place);
+    // What is taken still is no loss of a caller's; of an answer, a program may wait for a form or a value by its name.
+    const still = (form: Form): boolean => (r.side === 'request' || (form.type !== 'object' && valuesOf(form) === null)) && (takes || takenBy(form, r.before, after, r.after) === 'taken');
+    const gone = pairs.less.filter((form) => !still(form));
+    atOnce(r, was, is, pairs, takes ? [] : gone, place);
     const [word, later] = [a, b].map((node) => (unionOf(node) === null ? undefined : unionsOf(node)[0]));
     if (word !== undefined && later !== undefined && word !== later) say('words', `${word} is ${later}`);
     const several = [one, other].some(({ forms }) => forms.filter(({ type }) => type === 'object').length > 1);
+    const beyond: Beyond | null = one.forms.length + other.forms.length > 2 ? { of: `${idOf(a)} ${idOf(b)}`, took: (value) => takenValue(value, before, r.before), takes: (value) => takenValue(value, after, r.after) } : null;
     for (const [x, y] of pairs.both) {
         const named = x.name !== null && x.name === y.name ? { text: x.name, names: [x.name, ...place.names], component: x.name } : place;
         const own = several && x.type === 'object' && named === place ? { ...place, text: `${place.text}, the form ${said(x)}` } : named;
-        compareForms(r, x, y, own, ends);
+        compareForms(r, x, y, own, ends, beyond);
     }
     const [typesBefore, typesAfter] = [new Set(one.forms.map(({ type }) => type)), new Set(other.forms.map(({ type }) => type))];
-    for (const form of took ? [] : pairs.more) {
+    // From any value to some, or from some to any, what else comes or goes is within that.
+    for (const form of took && !takes ? [] : pairs.more) {
         const constants = [...constantsOf(form, r.after).values()].map((value) => String(JSON.parse(value)));
         const told = [...(form.name === null ? [] : [form.name]), ...(constants.length > 0 ? constants : requiredOf(form.node)), ...(form.type === 'object' ? [] : place.names)];
         const shown = [mark(form.node, 'type', form.type), mark(form.node, 'any')];
-        if (!typesBefore.has(form.type)) say(`${r.side}.type.more`, form.type, [], shown);
+        const secret = r.side === 'answer' && holdsSecret(form.node, r.after);
+        const taken = r.side === 'request' || secret ? 'refused' : took ? 'taken' : takenBy(form, r.after, before, r.before);
+        if (taken === 'taken') {
+            // Nothing its schema refused: one more of those it named, or a value listed of what it named none.
+            if (form.type === 'object' || one.forms.length > 1) say('answer.form.more.open', said(form), told, shown);
+            else say('words', `${said(form)} is said by itself`);
+        } else if (taken === 'format') say('answer.text', said(form), told, shown);
+        else if (!typesBefore.has(form.type)) say(`${r.side}.type.more`, form.type, [], shown);
         else if (r.side === 'request') say('request.form.more', said(form), told);
-        else if (holdsSecret(form.node, r.after)) say('answer.secret.more', said(form), told, shown);
+        else if (secret) say('answer.secret.more', said(form), told, shown);
         else say(keeps(form, one.forms, r) ? 'answer.form.more' : 'answer.form.other', said(form), told, shown);
     }
-    for (const form of takes ? [] : pairs.less) {
-        say(typesAfter.has(form.type) ? `${r.side}.form.less` : `${r.side}.type.less`, typesAfter.has(form.type) ? said(form) : form.type);
+    for (const form of takes && !took ? [] : pairs.less) {
+        if (!gone.includes(form)) say('words', `${said(form)} is said by itself no more`);
+        else say(typesAfter.has(form.type) ? `${r.side}.form.less` : `${r.side}.type.less`, typesAfter.has(form.type) ? said(form) : form.type);
     }
 }
+
+/** What a schema of several forms takes beside two of them that are paired, by both releases: `of` names the two schemas. */
+type Beyond = { readonly of: string; readonly took: (value: Json) => Taken; readonly takes: (value: Json) => Taken };
 
 /** The schemas a value is of all together: those of two nodes are read one with one, and where one has more of them than the other, by a person. */
 const together = (node: JsonObject): readonly Json[] => (Array.isArray(node.allOf) ? node.allOf : []);
@@ -597,14 +660,15 @@ function annotations(r: Reading, a: JsonObject, b: JsonObject, place: Place): vo
 }
 
 /** Two forms of one type: their values, their bounds, their text's form, their items, their members, and the unions beside them. */
-function compareForms(r: Reading, x: Form, y: Form, place: Place, ends: ReadonlySet<string> | null): void {
-    const pair = `${r.side} ${idOf(x.node)} ${idOf(y.node)} ${x.type}${ends === null ? '' : ' of a job'}${place.component === null ? ` ${r.holder}` : ''}`;
+function compareForms(r: Reading, x: Form, y: Form, place: Place, ends: ReadonlySet<string> | null, beyond: Beyond | null): void {
+    const pair = `${r.side} ${idOf(x.node)} ${idOf(y.node)} ${x.type}${ends === null ? '' : ' of a job'}${place.component === null ? ` ${r.holder}` : ''}${beyond === null ? '' : ` among ${beyond.of}`}`;
     if (r.read.has(pair)) return;
     r.read.add(pair);
     const say = (rule: RuleId, detail = '', names: readonly string[] = [], marks: readonly string[] = []) => r.say({ rule, place, detail, names: names.length > 0 ? names : place.names, marks });
     const { side } = r;
-    // A form of any type may say something of the values of each.
-    const of = (type: string): boolean => x.type === type || x.type === 'any';
+    // A form of any type may say something of the values of each, and so may one that names none.
+    const open = x.type === 'any' || typeless(x.node) || typeless(y.node);
+    const of = (type: string): boolean => x.type === type || open;
     annotations(r, x.node, y.node, place);
     const [all, others] = [together(x.node), together(y.node)];
     if (all.length !== others.length) say('schema.keyword', `allOf ${changed(x.node.allOf, y.node.allOf)}`, [], [mark(y.node, 'any')]);
@@ -612,14 +676,19 @@ function compareForms(r: Reading, x: Form, y: Form, place: Place, ends: Readonly
     // A schema that speaks of members and names no type allows whatever is no object as well.
     if (x.type === 'object' && y.type === 'object' && (x.node.type === undefined) !== (y.node.type === undefined)) say('schema.keyword', `type ${changed(x.node.type, y.node.type)}`, [], [mark(y.node, 'any')]);
     if (x.type !== y.type) say(y.type === 'number' ? `${side}.type.more` : `${side}.type.less`, `${x.type} is ${y.type}`, [], [mark(y.node, 'type', y.type)]);
-    values(r, x, y, say, ends);
-    for (const [word, more] of BOUNDS[x.type] ?? []) {
-        const [was, is] = [x.node[word], y.node[word]] as [number | undefined, number | undefined];
-        if (was === is) continue;
+    values(r, x, y, say, ends, beyond);
+    // Of values listed where any was held, each is read by what was asked of them, and nothing else is.
+    const closed = valuesOf(x) === null && valuesOf(y) !== null;
+    for (const [word, more] of closed ? [] : BOUNDS[open ? 'any' : x.type] ?? []) {
+        const [was, is] = [asks(x.node, word), asks(y.node, word)] as [number | undefined, number | undefined];
+        if (was === is) {
+            if (x.node[word] !== y.node[word]) say('words', `${word} ${changed(x.node[word], y.node[word])}`);
+            continue;
+        }
         const wider = is === undefined || (was !== undefined && (is - was) * more > 0);
         say(`${side}.bound.${wider ? 'wider' : 'narrower'}`, `${word} ${changed(was, is)}`, [], [mark(y.node, 'bound', word), mark(y.node, 'type', y.type)]);
     }
-    if (of('string')) {
+    if (of('string') && !closed) {
         for (const word of ['pattern', 'format']) {
             const [was, is] = [x.node[word], y.node[word]];
             if (was === is) continue;
@@ -645,12 +714,17 @@ function compareForms(r: Reading, x: Form, y: Form, place: Place, ends: Readonly
     }
 }
 
-function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: string, names?: readonly string[], marks?: readonly string[]) => void, ends: ReadonlySet<string> | null): void {
+function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: string, names?: readonly string[], marks?: readonly string[]) => void, ends: ReadonlySet<string> | null, beyond: Beyond | null): void {
     const [was, is] = [valuesOf(x), valuesOf(y)];
     const shown = (value: Json): readonly string[] => [mark(y.node, 'value', sortedJson(value))];
     if (was === null && is === null) return;
+    const another = (value: Json, taken: Taken): void => say(taken === 'taken' ? 'answer.value.more.open' : taken === 'format' ? 'answer.text' : 'answer.value.more', quoted(value), [String(value)], shown(value));
     if (was === null || is === null) {
         say(was === null ? `${r.side}.values.closed` : `${r.side}.values.open`, '', [], is === null ? [mark(y.node, 'text'), mark(y.node, 'any')] : []);
+        for (const value of r.side === 'answer' && is !== null ? is : []) {
+            const taken = (beyond?.took ?? ((one) => takenValue(one, x.node, r.before)))(value);
+            if (taken !== 'taken') another(value, taken);
+        }
         return;
     }
     const more = is.filter((value) => !was.some((known) => jeq(known, value)));
@@ -662,10 +736,13 @@ function values(r: Reading, x: Form, y: Form, say: (rule: RuleId, detail?: strin
         return;
     }
     for (const value of more) {
-        const rule = r.side === 'request' || ends === null ? `${r.side}.value.more` as const : ends.has(String(value)) ? 'answer.state.end' : 'answer.state.more';
-        say(rule, quoted(value), [String(value)], shown(value));
+        if (r.side === 'answer' && ends === null) another(value, beyond?.took(value) ?? 'refused');
+        else say(ends === null ? 'request.value.more' : ends.has(String(value)) ? 'answer.state.end' : 'answer.state.more', quoted(value), [String(value)], shown(value));
     }
-    for (const value of less) say(`${r.side}.value.less`, quoted(value), [String(value)]);
+    for (const value of less) {
+        if (r.side === 'request' && beyond?.takes(value) === 'taken') say('words', `${quoted(value)} is listed no more`);
+        else say(`${r.side}.value.less`, quoted(value), [String(value)]);
+    }
 }
 
 function members(r: Reading, a: JsonObject, b: JsonObject, place: Place, say: (rule: RuleId, detail?: string, names?: readonly string[], marks?: readonly string[]) => void): void {
@@ -678,7 +755,7 @@ function members(r: Reading, a: JsonObject, b: JsonObject, place: Place, say: (r
     for (const [name, schema] of Object.entries(is)) {
         if (has(was, name)) continue;
         const shown = [mark(b, 'member', name)];
-        const known = refuses(a, name) ? null : a.additionalProperties;
+        const known = refuses(a, name) ? null : a.additionalProperties === true ? undefined : a.additionalProperties;
         if (side === 'request') sayAt(asks.has(name) ? 'request.member.more.required' : known === undefined && asking(schema, r.after) ? 'request.member.more.open' : 'request.member.more', name);
         else if (holdsSecret(schema, r.after)) sayAt('answer.secret.more', name, shown);
         else if (asks.has(name)) sayAt('answer.member.more.required', name, shown);
