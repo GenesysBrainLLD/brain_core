@@ -14,7 +14,7 @@ import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type
 import { opened } from '../../../packages/surface/src/opened.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
-import { EXIT_LEVELS, isPresentation, type FamilyExit } from '../../../packages/masker-wire/src/policy.ts';
+import { EXIT_LEVELS } from '../../../packages/masker-wire/src/policy.ts';
 import { CLEAR_STEPS } from '../../../packages/surface/src/problems.ts';
 import { ANSWER_MOST_DEPTH } from '../../../packages/seal/src/formats.ts';
 import { GenesysBrainError, SCHEMAS, Secret, redact, refusedHere, shownText, type CliOutput, type TagValue } from '../../../packages/sdk/src/index.ts';
@@ -185,17 +185,25 @@ export function printDiagnostic(streams: Pick<Streams, 'err'>): (words: Template
  */
 export function printClearSteps(streams: Pick<Streams, 'err'>, presentations: readonly unknown[]): void {
     const reasons: string[] = [];
-    const exits: FamilyExit[] = [];
+    const forbidding = new Set<unknown>();
     for (const presentation of presentations) {
-        if (!isPresentation(presentation) || presentation.effective !== 'masked' || presentation.requested === 'masked' || presentation.degradedReason === 'MODE_UNSUPPORTED') continue;
-        if (!reasons.includes(presentation.degradedReason)) reasons.push(presentation.degradedReason);
-        exits.push(...Object.values(presentation.families));
+        // Read member by member, never held to this release's form of one: a later release's may hold more, and still says why.
+        if (!isObject(presentation) || presentation.effective !== 'masked' || presentation.requested === 'masked') continue;
+        const { degradedReason, families } = presentation;
+        if (typeof degradedReason !== 'string' || degradedReason === 'MODE_UNSUPPORTED') continue;
+        if (!reasons.includes(degradedReason)) reasons.push(degradedReason);
+        for (const exit of isObject(families) ? Object.values(families) : []) {
+            if (isObject(exit) && exit.exit === 'forbidden' && Array.isArray(exit.by)) for (const level of exit.by) forbidding.add(level);
+        }
     }
     if (reasons.length === 0) return;
-    const levels = EXIT_LEVELS.filter((level) => exits.some((exit) => exit.exit === 'forbidden' && exit.by.includes(level)));
+    const levels = EXIT_LEVELS.filter((level) => forbidding.has(level));
+    const others = [...forbidding].filter((level) => !(EXIT_LEVELS as readonly unknown[]).includes(level));
     const say = printDiagnostic(streams);
-    say`gb: the reply is masked, ${reasons.join(', ')}: the clear is forbidden by ${levels.join(', ')}`;
+    say`gb: the reply is masked, ${reasons.join(', ')}${levels.length + others.length === 0 ? '' : `: the clear is forbidden by ${[...levels, ...others].join(', ')}`}`;
     for (const level of levels) say`gb: next step: ${whole(CLEAR_STEPS[level])}`;
+    // A level a later release has, or a reason no level gives: what opens the clear is in that release's CLI.
+    if (levels.length === 0 || others.length > 0) say`gb: next step: ${whole(TO_ITS_RELEASE)}.`;
 }
 
 /** A reply's step in text (printClearSteps); none in JSON or NDJSON, whose program reads the reply's presentation itself. */

@@ -139,6 +139,21 @@ test('@lesson a reply asked in clear and answered masked by a level says, in tex
     for (const level of ['project', 'key', 'app', 'host'] as const) assert.match(CLEAR_STEPS[level], /\bgb --admin \S+/u, `${level}: the command that opens it`);
 });
 
+// @lesson -- red with a presentation read by this release's form of one alone (apps/cli/src/output.ts, printClearSteps): one member more in a later
+// release's, and a person who asked the clear reads tags with no word of why.
+test('@lesson a later release\'s reply masked by a level still says why: a member more in its presentation or in an exit, a level more said beside the others\', a reason no level gives; what this CLI cannot open, by the release to bring it to', async () => {
+    const CLEAR_STEPS = await clearSteps();
+    const later = 'gb: next step: bring the CLI to the release the installation runs, the version gb describe prints under info.';
+    const one = forbiddenBy(['key'], 'POLICY_REQUIRES_MASKED');
+    const families = Object.fromEntries(Object.entries(one.presentation.families).map(([family, exit]) => [family, { ...exit, later: 'TEST' }]));
+    assert.deepEqual(await stepsOf('text', { ...one, presentation: { ...one.presentation, families, later: 'TEST' } }),
+        ['gb: the reply is masked, POLICY_REQUIRES_MASKED: the clear is forbidden by key', `gb: next step: ${CLEAR_STEPS.key}`]);
+    const more = { ...one.presentation, families: { ...one.presentation.families, CARD: { exit: 'forbidden', by: ['key', 'region'] } } };
+    assert.deepEqual(await stepsOf('text', { ...one, presentation: more }),
+        ['gb: the reply is masked, POLICY_REQUIRES_MASKED: the clear is forbidden by key, region', `gb: next step: ${CLEAR_STEPS.key}`, later]);
+    assert.deepEqual(await stepsOf('text', { ...one, presentation: { requested: 'app_encrypted.v1', effective: 'masked', degradedReason: 'WINDOW_CLOSED' } }), ['gb: the reply is masked, WINDOW_CLOSED', later]);
+});
+
 // @lesson -- red with the step of a walk said a page at a time (apps/cli/src/output.ts, printClearSteps): a walk of many pages repeated its
 // reason and its steps for each, or said the levels of one page alone where another level forbade the next.
 test('@lesson the step of several replies, a walk\'s pages: each reason and each level that forbids said once, the levels in their order whatever the pages\' order; none where no reply came masked by a level', async () => {
