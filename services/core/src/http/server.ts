@@ -110,8 +110,8 @@ export type Handler = {
      */
     readonly media?: 'application/jose' | 'application/x-www-form-urlencoded';
     /**
-     * The most structure its body may hold, counted before it is parsed (bodyStructure.ts): twice its largest valid
-     * body's. A route that reads a body declares one, or the boundary refuses it.
+     * The most structure its body may hold, counted before it is parsed (bodyStructure.ts). A route that reads a body
+     * declares one, or the boundary refuses it.
      */
     readonly bodyStructure?: StructureBudget;
     /** What the route refuses from its headers and its channel's peer alone, before its body is read; null to read it. Sends nothing anywhere. */

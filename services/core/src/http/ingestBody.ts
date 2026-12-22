@@ -2,13 +2,13 @@
 // SealedMaterialSchema), with what the masker sealed beside it, read before any statement and any model. A body refused here has cost
 // its bytes, the count of its structure on them (services/core/src/http/bodyStructure.ts), and the parse of a structure that count
 // bounded; its route reads a body of the masker's alone, by its certificate and an admission's ticket (services/core/src/http/ingestRoute.ts).
-// THE BOUNDS: every list a body carries -- 512 entity anchors, 1,024 mention lookup pairs -- and its provenance's fields, not its content,
-// which the body's bytes alone bound (INGEST_BODY_LIMIT_BYTES); and its structure, counted before it is parsed (INGEST_BODY_STRUCTURE). A
-// list past its bound is one issue, and none of its entries is read: one of `source` is counted here, before the contract reads anything
-// (LISTS), one of `sealed` or of `typed` stopped by its own schema (contract.ts, withinBound). A refusal is a 400: invalid_request, its
-// issues by their JSON Pointers, cut as every answer's are; zone_invalid, a speaker's zone off its bounds; or memory_id_reserved, a memory
-// id of the reserved form (packages/masker-wire, CLIENT_MEMORY_ID), refused here before any statement binds it: a code of its own, the id
-// being of the grammar and only its form refused, as the sealed route answers it too.
+// THE BOUNDS: the contract's, of every list it names -- 512 entity anchors, 1,024 mention lookup pairs -- and of a provenance's fields; and the
+// route's, of the body's bytes (INGEST_BODY_LIMIT_BYTES) and of its structure, counted before it is parsed (INGEST_BODY_STRUCTURE), which
+// alone bound a content and a typed record's members. A list past its bound is one issue, and none of its entries is read: one of `source` is
+// counted here, before the contract reads anything (LISTS), one of `sealed` or of `typed` stopped by its own schema (contract.ts,
+// withinBound). A refusal is a 400: invalid_request, its issues by their JSON Pointers, cut as every answer's are; zone_invalid, a speaker's
+// zone off its bounds; or memory_id_reserved, a memory id of the reserved form (packages/masker-wire, CLIENT_MEMORY_ID), refused here before
+// any statement binds it: a code of its own, the id being of the grammar and only its form refused, as the sealed route answers it too.
 
 import { CLIENT_MEMORY_ID } from '../../../../packages/masker-wire/src/index.ts';
 import { jsonPointer } from '../../../../packages/surface/src/index.ts';
@@ -26,9 +26,10 @@ export const INGEST_BODY_LIMIT_BYTES = 10 * 1024 * 1024;
 /**
  * The structure, as the boundary counts it, of the masked ingest the budget is made from: a page's, each list of its source at its bound --
  * 512 anchors, 1,024 lookup pairs, 512 URL writings, 10,000 keys of each kind, 10,000 Tier 3 marks, 30,000 vocabulary entries --, and what
- * was sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. Not the largest the contract takes: the keys of the words of a
- * person's name, which each identity may carry a level deeper, are left out, and the double below holds them.
- * services/core/src/http/bodyStructure.test.ts counts it, as services/core/src/http/testing/largestIngest.ts builds it.
+ * was sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. Not the largest the contract takes. Left out are the keys of the words
+ * of a person's name, which each identity may carry a level deeper and the double below holds, and a typed write's records, whose members the
+ * contract does not bound and the double does. services/core/src/http/bodyStructure.test.ts counts it, as
+ * services/core/src/http/testing/largestIngest.ts builds it.
  */
 export const LARGEST_INGEST_BODY: StructureCount = Object.freeze({ depth: 4, values: 91_449, keys: 28_225 });
 
