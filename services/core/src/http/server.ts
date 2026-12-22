@@ -988,7 +988,8 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         const logged = (reply: RouteAnswer, code: ProblemCode | null, wrote: boolean) => {
             if (log === undefined) return;
             try {
-                const named = clientNamed(req.headersDistinct[USER_AGENT]);
+                // No client on the line of an answer that minted a session, whose outcome names it: a session's id leads to its person.
+                const named = reply.outcome !== undefined && 'minted' in reply.outcome ? null : clientNamed(req.headersDistinct[USER_AGENT]);
                 log.logger.request(traceId, answerSeverity(reply.status), 'http_answered', {
                     plane, operation, method: req.method ?? '', status: reply.status, durationMs: clock() - arrived, written: wrote,
                     ...(named === null && key === null ? {} : { caller: { ...named, ...(key === null ? {} : { key }) } }),

@@ -224,10 +224,11 @@ test('@lesson on the core\'s lines, each request of the CLI and of its local MCP
     const world = await clientsWorld(t);
     const { projectId, keyId, agent } = await personMakesAgent(world);
     await laterProfile(world, world.connect);
-    const callers = () => world.h.lines.filter((line) => line.message === 'http_answered').map((line) => line.caller);
+    // Every request's caller but a sign-in's, whose line names the session it minted and so no client.
+    const callers = () => world.h.lines.filter((line) => line.message === 'http_answered' && line.operation !== 'createSession').map((line) => line.caller);
     const ours = (name: string) => clientNamed([`${name}/${RELEASE}`]);
     assert.ok(ours('gb') !== null);
-    assert.deepEqual([...new Set(callers().map((caller) => JSON.stringify(caller)))], [JSON.stringify(ours('gb'))], 'a person\'s sign-in and administration through the CLI: gb, and no one');
+    assert.deepEqual([...new Set(callers().map((caller) => JSON.stringify(caller)))], [JSON.stringify(ours('gb'))], 'a person\'s administration through the CLI: gb, and no one');
     const from = callers().length;
     ok(await world.gb(['spaces', 'list'], agent), 'gb spaces list');
     const env = { GB_CREDENTIALS: join(world.home, 'later-key') };

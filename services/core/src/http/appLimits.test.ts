@@ -109,9 +109,10 @@ test('on each route a key takes, past its app\'s requests a minute: 429 rate_lim
     }
 });
 
-// @lesson -- red with a session's id, or whose it is, told to its request's line (server.ts, calledWith; log/events.ts, CALLER), or a key told
-// before its request is found its holder's: the log says when a person works, or that a key called where a thief did.
-test('on each of those routes, a person\'s session\'s line names no one: the client alone where the request says its own, no id of the session nor of the person; and a key\'s bearer under another client\'s proof, or one no longer live, names no key', WAITS, async () => {
+// @lesson -- red with a session's id, or whose it is, told to its request's line (server.ts, calledWith; log/events.ts, CALLER), a client named on
+// the line of a session's minting (server.ts, logged), or a key told before its request is found its holder's: the log ties a person to her
+// client, or says that a key called where a thief did.
+test('on each of those routes, a person\'s session\'s line names no one: the client alone where the request says its own, no id of the session nor of the person, and no client on the line of a session\'s minting; and a key\'s bearer under another client\'s proof, or one no longer live, names no key', WAITS, async () => {
     const taking = takingOf('session').filter((operationId) => operationId in ROUTES);
     assert.ok(taking.length > 8, taking.join(' '));
     const signed = await h.signIn('owner');
@@ -129,6 +130,14 @@ test('on each of those routes, a person\'s session\'s line names no one: the cli
     }
     await as(session, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
     assert.deepEqual(calledBy(), ['listSpaces', own], 'the client and its release, and nothing of the person');
+    // The lines that name a session, by the id its minting gave it: a sign-in's and an edge token's. No client stands beside that id.
+    const { body } = await h.exchangeBody('owner', { use: 'data' });
+    const minted = () => (h.lines.findLast((one) => one.message === 'http_answered')?.outcome as { minted?: unknown } | undefined)?.minted;
+    assert.equal((await h.request('POST', '/v1/sessions', { body, headers: { 'user-agent': 'gb/1.0.1' } })).status, 201);
+    assert.deepEqual([calledBy(), typeof minted()], [['createSession', undefined], 'string']);
+    const edge = await as(session, 'POST', '/v1/edge-tokens', { headers: { 'user-agent': 'gb/1.0.1' }, body: { replyKey: (await generateReplyKey()).publicJwk } });
+    assert.equal(edge.reply.status, 201, JSON.stringify(edge.reply.body));
+    assert.deepEqual([calledBy(), typeof minted()], [['createEdgeToken', undefined], 'string']);
     const { key } = await appAt(60);
     const [held, other, ended] = [await key(), await key(), await key()];
     await as(held, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
