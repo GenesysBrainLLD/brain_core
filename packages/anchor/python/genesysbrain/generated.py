@@ -21617,7 +21617,7 @@ READ_SCHEMAS: dict[str, Any] = {
                             ],
                         },
                         "writer": {
-                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
                             "type": "string",
                         },
                     },
@@ -21665,7 +21665,7 @@ READ_SCHEMAS: dict[str, Any] = {
                             ],
                         },
                         "writer": {
-                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
                             "type": "string",
                         },
                     },
@@ -21707,7 +21707,7 @@ READ_SCHEMAS: dict[str, Any] = {
                         "type": "string",
                     },
                     "writer": {
-                        "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                        "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
                         "type": "string",
                     },
                 },
@@ -21771,7 +21771,7 @@ READ_SCHEMAS: dict[str, Any] = {
                             ],
                         },
                         "writer": {
-                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
                             "type": "string",
                         },
                     },
@@ -21858,7 +21858,7 @@ READ_SCHEMAS: dict[str, Any] = {
                             ],
                         },
                         "writer": {
-                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
                             "type": "string",
                         },
                     },
