@@ -123,13 +123,16 @@ const AUTHENTICATE_ACTIONS: ReadonlySet<string> = new Set(['reauthenticate', 're
 /** The actions of exit status 6: a conflict a retry does not answer, or one left after the retries. */
 const CONFLICT_ACTIONS: ReadonlySet<string> = new Set(['use_new_idempotency_key', 'reseal', 'refresh_certificates']);
 
-/** The exit status of a refusal, by its action, and by its status for what is not found. */
+/**
+ * The exit status of a refusal, by its action; by whether a retry may answer it, which a later release's says beside an action the CLI reads
+ * as none; and by its status for what is not found.
+ */
 export function exitStatusOf(error: GenesysBrainError): number {
     if (error.action === 'fix_request') return EXIT.usage;
     if (AUTHENTICATE_ACTIONS.has(error.action)) return EXIT.authenticate;
     if (error.action === 'ask_admin') return EXIT.askAdmin;
     if (CONFLICT_ACTIONS.has(error.action)) return EXIT.conflict;
-    if (error.action === 'retry') return EXIT.retryable;
+    if (error.action === 'retry' || error.retryable) return EXIT.retryable;
     if (error.status === 404) return EXIT.notFound;
     return EXIT.other;
 }
@@ -348,7 +351,9 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
         if (issue === null || typeof issue !== 'object' || typeof issue.code !== 'string') continue;
         const message = typeof issue.message === 'string' ? `: ${issue.message}` : '';
         const parameter = issue.name === '' ? String(issue.in) : `${String(issue.in)} ${String(issue.name)}`;
-        say`gb: issue: ${typeof issue.name === 'string' ? parameter : `body ${String(issue.path)}`}: ${issue.code}${message}`;
+        // A later release's issue may say its place otherwise than by either: its code and its words, no place.
+        const place = typeof issue.name === 'string' ? `${parameter}: ` : typeof issue.path === 'string' ? `body ${issue.path}: ` : '';
+        say`gb: issue: ${place}${issue.code}${message}`;
     }
     if (typeof problem.recovery === 'string') say`gb: to recover: ${whole(problem.recovery)}`;
     else if (typeof problem.recoveryTemplate === 'string') say`gb: to recover, <path> a new file of yours: ${whole(problem.recoveryTemplate)}`;

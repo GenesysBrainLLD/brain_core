@@ -77,6 +77,9 @@ test('the exit status of each class of outcome, from the problem\'s action and s
     assert.equal(status('retry', 'unavailable', 503), EXIT.retryable);
     for (const action of ['close_version', 'use_new_memory_id'] as const) assert.equal(status(action, 'x', 409), EXIT.other, action);
     assert.equal(status('none', 'internal', 500), EXIT.other);
+    // A later release's refusal, its action read as none: to be asked again where it says so, whatever its status.
+    const retried = (http: number) => exitStatusOf(new GenesysBrainError({ code: 'x', action: 'none', retryable: true, title: 'x', status: http }));
+    assert.deepEqual([retried(503), retried(404)], [EXIT.retryable, EXIT.retryable]);
     // Every code the core answers falls in one class, its class the table's action's.
     const classes = new Map<number, string[]>();
     for (const [code, spec] of Object.entries(PROBLEMS)) {

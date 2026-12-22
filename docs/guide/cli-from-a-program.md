@@ -168,8 +168,8 @@ output it reads to no secret's form.
   be given; and last `gb: next step: <step>`. And the exit status of its class.
 - The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
   another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
-  release's is read: its `code` as it came; an `action` this CLI does not know as `none`, so that the exit status is its status's, 5 for a
-  404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
+  release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
+  for a 404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
 - No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
   500 characters, a list or an object at its first 64 items, the cut said by a last item `… N more`. On the standard error and in the text
   format a character a terminal acts on is written as its `\uXXXX` escape.
