@@ -196,11 +196,13 @@ function* itemsApart(items: readonly Shown[], schema: Json | undefined, resolve:
 /** How far from a text's end a number is written in it. */
 const NEAR_THE_END = 100;
 
-/** A value with a number in the place of a text or of a part of it, in hexadecimal digits, in decimal ones and in letters, or in one of its members. */
+const inLetters = (count: number): string => `${count < 26 ? '' : inLetters(Math.floor(count / 26))}${String.fromCharCode(0x61 + (count % 26))}`;
+
+/** A value with a number in the place of a text or of a part of it, in hexadecimal digits, in decimal ones and in letters, small or capital, or in one of its members. */
 function* withNumber(value: Json, count: number): Generator<Json> {
     if (typeof value === 'number') yield value + count;
     if (typeof value === 'string') {
-        const digits = [count.toString(16), String(count), [...String(count)].map((digit) => 'abcdefghij'[Number(digit)]).join('')];
+        const digits = new Set([count.toString(16), String(count), inLetters(count)].flatMap((one) => [one, one.toUpperCase()]));
         yield* digits;
         for (const one of digits) for (let at = value.length - one.length; at >= Math.max(0, value.length - NEAR_THE_END); at--) yield `${value.slice(0, at)}${one}${value.slice(at + one.length)}`;
     }
@@ -208,9 +210,13 @@ function* withNumber(value: Json, count: number): Generator<Json> {
 }
 
 function textValues(node: JsonObject): readonly Shown[] {
-    if (typeof node.pattern === 'string') return textsOf(node.pattern).map((text) => shown(text));
-    if (node.format === 'date-time') return [shown(DATE_TIME)];
     const [least, most] = [node.minLength, node.maxLength] as [number | undefined, number | undefined];
+    if (typeof node.pattern === 'string') {
+        const texts = textsOf(node.pattern).filter(({ length }) => length >= (least ?? 0) && length <= (most ?? Infinity));
+        if (texts.length === 0) throw new Unwritten(`a text of the form ${node.pattern}, from ${least ?? 0} characters to ${most ?? 'any'}`);
+        return texts.map((text) => shown(text));
+    }
+    if (node.format === 'date-time') return [shown(DATE_TIME)];
     const one = Math.max(least ?? 0, Math.min(1, most ?? 1));
     const longest = most === undefined || most > LONGEST ? Math.max(one, PAST.characters) : most;
     return [...new Set([one, least ?? 0, longest])].map((length) => shown('x'.repeat(length), ...atBound(node, length, 'minLength'), ...(length === longest ? [mark(node, 'bound', 'maxLength')] : [])));

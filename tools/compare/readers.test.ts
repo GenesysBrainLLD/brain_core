@@ -171,7 +171,7 @@ test('an answer that its own document refuses is asked of nobody, and told by it
 
 test('an answer nobody can write is told by its operations, and those beside it are read', () => {
     const UNWRITTEN: ReadonlyArray<readonly [JsonObject, RegExp]> = [
-        [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
+        [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ type: 'string', pattern: '^[a-z]+$', minLength: 3 }, /^a text of the form \^\[a-z\]\+\$, from 3 characters to any$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
         [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/], [{ $ref: '#/components/schemas/Endless' }, /holds another of itself$/],
     ];
     const Endless: JsonObject = { type: 'object', required: ['of'], properties: { of: { $ref: '#/components/schemas/Endless' } } };
@@ -224,7 +224,7 @@ test('a list of distinct items is filled with items of its own', () => {
     assert.deepEqual(lengths({ type: 'array', maxItems: 10_000, uniqueItems: true, items: { type: 'string', pattern: '^id_[0-9a-f]{4}$' } }), [0, 1, 10_000]);
     // Where no bound is, longer than any; of a few values, all of them; and each list is one its schema allows.
     const OF: ReadonlyArray<readonly [Json, readonly number[]]> = [
-        [{ type: 'string' }, [0, 1, 1, 1, PAST.items]], [{ type: 'string', pattern: '^id_[a-j]{3}$' }, [0, 1, PAST.items]], [{ type: 'string', pattern: '^\\[[a-z]{4}_[1-9][0-9]{0,3}\\]$' }, [0, 1, 1, PAST.items]], [{ type: 'integer' }, [0, 1, 1, 1, PAST.items]],
+        [{ type: 'string' }, [0, 1, 1, 1, PAST.items]], [{ type: 'string', pattern: '^id_[a-z]{3}$' }, [0, 1, PAST.items]], [{ type: 'string', pattern: '^[A-Z]{2}$' }, [0, 1, PAST.items]], [{ type: 'string', pattern: '^[0-9A-F]{4}$' }, [0, 1, PAST.items]], [{ type: 'string', pattern: '^\\[[a-z]{4}_[1-9][0-9]{0,3}\\]$' }, [0, 1, 1, PAST.items]], [{ type: 'integer' }, [0, 1, 1, 1, PAST.items]],
         [{ type: 'object', additionalProperties: false, required: ['kind', 'id'], properties: { kind: { const: 'a' }, id: { type: 'string', pattern: '^[0-9]{4}$' } } }, [0, 1, PAST.items]], [{ enum: ['a', 'b', 'c'] }, [0, 1, 1, 1, 3]], [{ type: 'boolean' }, [0, 1, 1, 2]],
     ];
     for (const [items, expected] of OF) {
