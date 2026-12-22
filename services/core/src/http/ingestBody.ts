@@ -4,16 +4,16 @@
 // bounded; its route reads no body of a request whose bearer has no session's shape (services/core/src/http/answers.ts). THE BOUNDS:
 // every list a body carries -- 512 entity anchors, 1,024 mention lookup pairs -- and its provenance's fields, not its content, which
 // 10 MB bound (INGEST_BODY_LIMIT_BYTES); its structure twice the largest body the contract takes (INGEST_BODY_STRUCTURE), counted
-// before it is parsed; and the lists counted at their bound before the schema reads them, since the schema makes an issue of each entry
-// it refuses. A refusal is 400 invalid_request, its issues the contract's by their JSON Pointers, cut as every answer's are. A memory
+// before it is parsed; and every list counted at its bound before a schema reads it (boundedLists), since the schema makes an issue of each
+// entry it refuses. A refusal is 400 invalid_request, its issues the contract's by their JSON Pointers, cut as every answer's are. A memory
 // id of the reserved form (packages/masker-wire, CLIENT_MEMORY_ID) is refused here, 400 memory_id_reserved, before any statement binds
 // it: a code of its own, the id being of the grammar and only its form refused, as the sealed route answers it too.
 
-import { CLIENT_MEMORY_ID } from '../../../../packages/masker-wire/src/index.ts';
+import { CLIENT_MEMORY_ID, TYPED_RECORDS_MOST, WORD_KEYS_MOST } from '../../../../packages/masker-wire/src/index.ts';
 import { jsonPointer } from '../../../../packages/surface/src/index.ts';
 import {
-    MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, MAX_WRITE_ENTRIES, MAX_WRITE_KEYS, MAX_WRITE_TIER3_TAGS, SealedMaterialSchema, copiesOthers, marksHoldContent, parseIngestionRequest,
-    proposedTypes, type IngestionRequest, type IngestRejection, type SealedMaterial,
+    MAX_DICTIONARY_PIECES, MAX_ENTITY_ANCHORS, MAX_MENTION_LOOKUP_PAIRS, MAX_URL_WRITINGS, MAX_WRITE_ENTRIES, MAX_WRITE_KEYS, MAX_WRITE_TIER3_TAGS, SealedMaterialSchema, copiesOthers,
+    marksHoldContent, parseIngestionRequest, proposedTypes, type IngestionRequest, type IngestRejection, type SealedMaterial,
 } from '../ingest/contract.ts';
 import { internal } from './answers.ts';
 import { twice, type StructureCount } from './bodyStructure.ts';
@@ -32,17 +32,36 @@ export const LARGEST_INGEST_BODY: StructureCount = Object.freeze({ depth: 4, val
 /** The most structure an ingest's body may hold, counted before it is parsed: twice the largest's. Provisional. */
 export const INGEST_BODY_STRUCTURE = twice(LARGEST_INGEST_BODY);
 
-/** The lists of a text ingest's body, each at its contract's bound. */
-const LISTS: ReadonlyArray<readonly [path: string, read: (source: Record<string, unknown>) => unknown, bound: number]> = [
-    ['/source/entityAnchors', (source) => source.entityAnchors, MAX_ENTITY_ANCHORS],
-    ['/source/mentionLookupV1', (source) => source.mentionLookupV1, MAX_MENTION_LOOKUP_PAIRS],
-    ['/source/urlWritingsV1', (source) => source.urlWritingsV1, MAX_URL_WRITINGS],
-    ['/source/erasureKeys', (source) => source.erasureKeys, MAX_WRITE_KEYS],
-    ['/source/pieceKeys', (source) => source.pieceKeys, MAX_WRITE_KEYS],
-    ['/source/tier3Tags', (source) => source.tier3Tags, MAX_WRITE_TIER3_TAGS],
-    ['/source/vocabulary', (source) => source.vocabulary, MAX_WRITE_ENTRIES],
-    ['/source/uncounted', (source) => source.uncounted, MAX_WRITE_ENTRIES],
+/** The lists of a text's source, each with its contract's bound; a typed write's are of TYPED_RECORDS_MOST each. */
+const SOURCE_LISTS: ReadonlyArray<readonly [name: string, bound: number]> = [
+    ['entityAnchors', MAX_ENTITY_ANCHORS], ['mentionLookupV1', MAX_MENTION_LOOKUP_PAIRS], ['urlWritingsV1', MAX_URL_WRITINGS], ['erasureKeys', MAX_WRITE_KEYS],
+    ['pieceKeys', MAX_WRITE_KEYS], ['tier3Tags', MAX_WRITE_TIER3_TAGS], ['vocabulary', MAX_WRITE_ENTRIES], ['uncounted', MAX_WRITE_ENTRIES],
 ];
+const TYPED_LISTS = ['records', 'at', 'macs'];
+
+/** The members of an object, none of anything else. */
+const membersOf = (value: unknown): Readonly<Record<string, unknown>> => (value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {});
+
+/**
+ * Every list of a body, in the contract's order: its place, what stands there, its bound, and the message of its refusal: the schema's own
+ * for what was sealed and for a typed write, one of its own for the source. Given one at a time, so that no identity is read for its words
+ * before the identities are within their bound.
+ */
+function* boundedLists(body: Readonly<Record<string, unknown>>): Generator<readonly [path: string, list: unknown, bound: number, past: string]> {
+    const atMost = (bound: number) => `Array must contain at most ${bound} element(s)`;
+    const source = membersOf(body.source);
+    for (const [name, bound] of SOURCE_LISTS) yield [`/source/${name}`, source[name], bound, `a list of at most ${bound} entries`];
+    const { identities, dictionary, values, kept } = membersOf(body.sealed);
+    yield ['/sealed/identities', identities, MAX_ENTITY_ANCHORS, atMost(MAX_ENTITY_ANCHORS)];
+    for (const [i, identity] of Array.isArray(identities) ? identities.entries() : []) {
+        yield [`/sealed/identities/${i}/words`, membersOf(identity).words, WORD_KEYS_MOST, `Array must contain exactly ${WORD_KEYS_MOST} element(s)`];
+    }
+    yield ['/sealed/dictionary', dictionary, MAX_DICTIONARY_PIECES, atMost(MAX_DICTIONARY_PIECES)];
+    yield ['/sealed/values', values, MAX_ENTITY_ANCHORS, atMost(MAX_ENTITY_ANCHORS)];
+    yield ['/sealed/kept', kept, MAX_ENTITY_ANCHORS, atMost(MAX_ENTITY_ANCHORS)];
+    const typed = membersOf(body.typed);
+    for (const name of TYPED_LISTS) yield [`/typed/${name}`, typed[name], TYPED_RECORDS_MOST, atMost(TYPED_RECORDS_MOST)];
+}
 
 export type IngestBodyReading =
     | { readonly ok: true; readonly request: IngestionRequest; readonly sealed: SealedMaterial; readonly job: Readonly<Record<string, unknown>> }
@@ -67,16 +86,11 @@ export function refusedBody(rejection: IngestRejection): Extract<IngestBodyReadi
  * and a client's memory id of a client's form (else 400 memory_id_reserved); a turn's fact's (`fact`) is the masker's channel's to hold.
  */
 export function readIngestBody(raw: unknown, fact = false, copies: readonly string[] = []): IngestBodyReading {
-    const { sealed: rawSealed, ...job } = (raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
-    const source = job.source;
-    if (source !== null && typeof source === 'object' && !Array.isArray(source)) {
-        for (const [path, read, bound] of LISTS) {
-            const list = read(source as Record<string, unknown>);
-            if (Array.isArray(list) && list.length > bound) {
-                return refusedBody({ reason: 'invalid_request', issues: [{ path, code: 'too_big', message: `a list of at most ${bound} entries` }] });
-            }
-        }
+    const body = membersOf(raw);
+    for (const [path, list, bound, past] of boundedLists(body)) {
+        if (Array.isArray(list) && list.length > bound) return refusedBody({ reason: 'invalid_request', issues: [{ path, code: 'too_big', message: past }] });
     }
+    const { sealed: rawSealed, ...job } = body;
     const parsedSealed = SealedMaterialSchema.safeParse(rawSealed);
     if (!parsedSealed.success) return { ok: false, answer: invalidRequest(schemaIssues(parsedSealed.error.issues, rawSealed).map((issue) => ({ ...issue, path: `/sealed${issue.path}` })), 'invalid_request') };
     const sealed = parsedSealed.data;

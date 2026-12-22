@@ -6,6 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { z } from 'zod/v3';
 import { CLIENT_MEMORY_ID, MAX_CONTENT_UNITS, MAX_TEXT_ENTRIES, MEMORY_ID } from '../../../../packages/masker-wire/src/index.ts';
 import { jsonPointer } from '../../../../packages/surface/src/index.ts';
 import { readIngestBody } from '../http/ingestBody.ts';
@@ -18,6 +19,8 @@ import {
     HALF_SMALLEST,
     MAX_ENTITY_ANCHOR_CHARACTERS,
     REJECTION_STATUS,
+    SealedMaterialSchema,
+    TextIngestionRequestSchema,
     UNSUPPORTED_FIELDS,
     compileMentionLookup,
     parseIngestionRequest,
@@ -528,6 +531,48 @@ test('the bound of 512 anchors counts the list as sent: 513 entries of two ancho
     const read = readIngestBody({ ...text({ entityAnchors: twoRepeated(512) }), sealed: sealedFor([PERSON, ORG]) });
     assert.equal(read.ok, true);
     if (read.ok) assert.deepEqual(read.request.entityAnchors, [PERSON, ORG]);
+});
+
+type V3 = { readonly _def: { readonly typeName: string; readonly innerType?: V3; readonly schema?: V3; readonly type?: V3; readonly valueType?: V3; readonly shape?: () => Record<string, V3>; readonly maxLength?: Bound; readonly exactLength?: Bound } };
+type Bound = { readonly value: number } | null;
+type BoundedList = { readonly path: ReadonlyArray<string | number>; readonly bound: number | undefined };
+
+/** Every list a schema of the contract's holds, at any depth, a list's own entry taken as its second; a kind this walk does not know fails it. */
+function listsOf(schema: V3, path: ReadonlyArray<string | number> = []): BoundedList[] {
+    const def = schema._def;
+    switch (def.typeName) {
+        case 'ZodObject': return Object.entries(def.shape!()).flatMap(([name, member]) => listsOf(member, [...path, name]));
+        case 'ZodOptional': case 'ZodNullable': case 'ZodDefault': return listsOf(def.innerType!, path);
+        case 'ZodEffects': return listsOf(def.schema!, path);
+        case 'ZodRecord': return listsOf(def.valueType!, [...path, 'member']);
+        case 'ZodArray': return [{ path, bound: (def.exactLength ?? def.maxLength)?.value }, ...listsOf(def.type!, [...path, 1])];
+        case 'ZodString': case 'ZodNumber': case 'ZodBoolean': case 'ZodLiteral': case 'ZodEnum': case 'ZodUnknown': case 'ZodAny': return [];
+        default: assert.fail(`a kind of schema this walk does not read: ${def.typeName} at ${jsonPointer(path)}`);
+    }
+}
+
+/** A value at a place of a body that holds nothing else: an entry of a list its second, the first an empty object. */
+const standing = (path: ReadonlyArray<string | number>, value: unknown): unknown => path.reduceRight((inner, step) => (typeof step === 'number' ? [{}, inner] : { [step]: inner }), value);
+
+// @lesson -- red with a list of the contract's left out of the route's count (services/core/src/http/ingestBody.ts, boundedLists), one added
+// tomorrow too: the schema reads each entry of a list past its bound and makes an issue of each it refuses, 182,008 of a body of the size
+// the route takes.
+test('@lesson every list of a masked ingest is counted before a schema reads it: one past its bound refused with one issue, the first the schema gives it, and none of its entries read', () => {
+    const body = { ...TextIngestionRequestSchema._def.schema.shape, sealed: SealedMaterialSchema };
+    const lists = Object.entries(body).flatMap(([name, member]) => listsOf(member as unknown as V3, [name]));
+    assert.ok(['/source/entityAnchors', '/sealed/identities', '/sealed/identities/1/words', '/typed/macs'].every((known) => lists.some(({ path }) => jsonPointer(path) === known)), 'the walk reaches every depth');
+    for (const { path, bound } of lists) {
+        const place = jsonPointer(path);
+        assert.ok(bound !== undefined, `${place}: a list with no bound`);
+        const unread = Array.from({ length: bound + 1 });
+        for (const entry of unread.keys()) Object.defineProperty(unread, entry, { get: () => assert.fail(`${place}: its entry ${entry} is read`) });
+        const answered = readIngestBody(standing(path, unread));
+        const own = z.object(body).strict().safeParse(standing(path, Array.from({ length: bound + 1 }, () => null)));
+        const first = own.error!.issues.find((issue) => jsonPointer(issue.path) === place)!;
+        const message = path[0] === 'source' ? `a list of at most ${bound} entries` : first.message;
+        assert.deepEqual(answered.ok ? null : [answered.answer.status, answered.answer.body], [400, refusal('invalid_request', { issues: [{ path: place, code: 'too_big', message }] })], place);
+        assert.equal(first.code, 'too_big', place);
+    }
 });
 
 // ---------------------------------------------------------------- a document sent whole, and an empty page
