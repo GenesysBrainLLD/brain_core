@@ -1277,7 +1277,7 @@
 {"path":"tools/ddl/installed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":177,"is_test":true}
 {"path":"tools/ddl/oracleParity.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/ddl/preamble.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":163,"is_test":true}
-{"path":"tools/ddl/render.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":588,"is_test":true}
+{"path":"tools/ddl/render.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":589,"is_test":true}
 {"path":"tools/deploy/alerts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/deploy/audits.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":true}
 {"path":"tools/deploy/copies.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":130,"is_test":true}
