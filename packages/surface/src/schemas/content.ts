@@ -249,7 +249,10 @@ const dayMembers = () => ({
 });
 
 /** A writer's class as a row says it: an agent's app by its id, person, person_agent, or host_ and six hex digits of the host that wrote for its person. */
-const WRITER_CLASS = new RegExp(`^(person|person_agent|host_[a-f0-9]{6})$|${APP_ID.source}`);
+export const WRITER_CLASS = new RegExp(`^(person|person_agent|host_[a-f0-9]{6})$|${APP_ID.source}`);
+
+/** The same grammar with any class, a later release's among them, alone or before its id: what a client holds a writer to (widerForms.ts). */
+export const ANY_WRITER = /^[a-z]+(?:_[a-z0-9]+)*$/;
 
 /** What stands beside a row's statement in its unit, as one list of the row's: the field, the value as stored, its document and record, day, writer. */
 const besideMember = (what: string) => annotate(z.array(z.strictObject({
