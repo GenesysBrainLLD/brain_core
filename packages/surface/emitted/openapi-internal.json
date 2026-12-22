@@ -361,7 +361,7 @@
   "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. An operation not built yet is planned, and is not served. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "2026-10-25"
+  "version": "1.0.1-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",
@@ -1108,7 +1108,7 @@
   "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
   "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
   "units": "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.",
-  "versioning": "/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+  "versioning": "/v1 in the path; additive changes alone within v1: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
  },
  "x-gb-plane": "internal",
  "x-gb-public": false,

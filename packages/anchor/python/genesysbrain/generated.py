@@ -7,6 +7,9 @@ from typing import TYPE_CHECKING, Any, Literal, Optional, Required, TypedDict, U
 if TYPE_CHECKING:
     from .secret import Secret
 
+# The release this SDK is of, which each request says and the server's document names as its own.
+RELEASE = "1.0.1-dev"
+
 # Each operation, as the clients call it, by its operationId.
 OPERATIONS: dict[str, Any] = {
     "addAdministrator": {
@@ -10575,7 +10578,7 @@ OPERATIONS: dict[str, Any] = {
     },
 }
 
-# The schemas the operations reach, as the served document declares them: what the SDK validates every answer against.
+# The schemas the operations reach, as the served document declares them: what the SDK holds a request to.
 SCHEMAS: dict[str, Any] = {
     "AbandonedOutcome": {
         "additionalProperties": False,
@@ -19409,6 +19412,3019 @@ SCHEMAS: dict[str, Any] = {
         "required": [
             "identity",
             "other",
+        ],
+        "type": "object",
+    },
+}
+
+# The schemas the SDK reads an answer and a refusal by, by the same names: opened, so that what a later release adds is taken.
+READ_SCHEMAS: dict[str, Any] = {
+    "Administrator": {
+        "properties": {
+            "grantedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "grantedBy": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "role": {
+                "type": "string",
+            },
+            "subject": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "subject",
+            "role",
+            "grantedBy",
+            "grantedAt",
+        ],
+        "type": "object",
+    },
+    "AdministratorPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/Administrator",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "ApiKey": {
+        "properties": {
+            "appId": {
+                "type": "string",
+            },
+            "clear": {
+                "type": "string",
+            },
+            "clientKeyThumbprint": {
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "heldBy": {
+                "type": "string",
+            },
+            "keyId": {
+                "type": "string",
+            },
+            "lineageId": {
+                "type": "string",
+            },
+            "name": {
+                "type": "string",
+            },
+            "operations": {
+                "items": {
+                    "$ref": "#/components/schemas/Operation",
+                },
+                "type": "array",
+            },
+            "readClear": {
+                "type": "string",
+            },
+            "readSpaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "replaceKind": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "replaces": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "revokedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "spaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "keyId",
+            "appId",
+            "spaces",
+            "readSpaces",
+            "operations",
+            "clear",
+            "readClear",
+            "clientKeyThumbprint",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "ApiKeyCreated": {
+        "properties": {
+            "apiKey": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "appId": {
+                "type": "string",
+            },
+            "clear": {
+                "type": "string",
+            },
+            "clientKeyThumbprint": {
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "heldBy": {
+                "type": "string",
+            },
+            "keyId": {
+                "type": "string",
+            },
+            "lineageId": {
+                "type": "string",
+            },
+            "name": {
+                "type": "string",
+            },
+            "operations": {
+                "items": {
+                    "$ref": "#/components/schemas/Operation",
+                },
+                "type": "array",
+            },
+            "readClear": {
+                "type": "string",
+            },
+            "readSpaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "readSpacesDropped": {
+                "items": {
+                    "type": "integer",
+                },
+                "type": "array",
+            },
+            "replaceKind": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "replaces": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "revokedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "secretShown": {
+                "type": "boolean",
+            },
+            "spaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "keyId",
+            "appId",
+            "spaces",
+            "readSpaces",
+            "operations",
+            "clear",
+            "readClear",
+            "clientKeyThumbprint",
+            "createdAt",
+            "apiKey",
+            "secretShown",
+        ],
+        "type": "object",
+    },
+    "ApiKeyPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ApiKey",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "App": {
+        "properties": {
+            "appId": {
+                "type": "string",
+            },
+            "approval": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "clear": {
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "kind": {
+                "type": "string",
+            },
+            "limits": {
+                "properties": {
+                    "requestsPerMinute": {
+                        "type": "integer",
+                    },
+                },
+                "type": "object",
+            },
+            "mcpClientId": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "name": {
+                "type": "string",
+            },
+            "revision": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "appId",
+            "name",
+            "kind",
+            "clear",
+            "revision",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "AppPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/App",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "Certificates": {
+        "properties": {
+            "certificates": {
+                "items": {
+                    "pattern": "^[A-Za-z0-9_-]{2,2731}\\.[A-Za-z0-9_-]{86}$",
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "rootRevocations": {
+                "items": {
+                    "pattern": "^[A-Za-z0-9_-]{2,2731}\\.[A-Za-z0-9_-]{86}$",
+                    "type": "string",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "certificates",
+        ],
+        "type": "object",
+    },
+    "Change": {
+        "properties": {
+            "change": {
+                "type": "string",
+            },
+            "changes": {
+                "type": "integer",
+            },
+            "documentId": {
+                "pattern": "^doc_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "replaces": {
+                "pattern": "^doc_[a-f0-9]{32}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "source": {
+                "type": "string",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "stage": {
+                "type": "integer",
+            },
+            "typeIds": {
+                "items": {
+                    "pattern": "^typ_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "version": {
+                "type": "integer",
+            },
+            "writer": {
+                "type": "string",
+            },
+            "written": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "documentId",
+            "spaceId",
+            "version",
+            "stage",
+            "change",
+            "changes",
+            "writer",
+            "source",
+            "written",
+            "typeIds",
+            "replaces",
+        ],
+        "type": "object",
+    },
+    "ChangePage": {
+        "properties": {
+            "cursor": {
+                "type": "string",
+            },
+            "fromStart": {
+                "type": "boolean",
+            },
+            "items": {
+                "items": {
+                    "$ref": "#/components/schemas/Change",
+                },
+                "type": "array",
+            },
+            "narrowed": {
+                "type": "boolean",
+            },
+            "nextPollMs": {
+                "type": "integer",
+            },
+            "reread": {
+                "type": "boolean",
+            },
+            "truncated": {
+                "type": "boolean",
+            },
+        },
+        "required": [
+            "items",
+            "cursor",
+            "nextPollMs",
+            "truncated",
+            "narrowed",
+            "reread",
+            "fromStart",
+        ],
+        "type": "object",
+    },
+    "ChatResult": {
+        "properties": {
+            "answer": {
+                "properties": {
+                    "marksUnused": {
+                        "type": "integer",
+                    },
+                    "reasoned": {
+                        "type": "boolean",
+                    },
+                    "steps": {
+                        "type": "integer",
+                    },
+                    "want": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "want",
+                    "reasoned",
+                    "steps",
+                ],
+                "type": "object",
+            },
+            "conversationId": {
+                "pattern": "^conv_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/SearchRow",
+                },
+                "type": "array",
+            },
+            "memory": {
+                "$ref": "#/components/schemas/TurnMemory",
+            },
+            "message": {
+                "pattern": "^[0-7][a-f0-9]{31}$",
+                "type": "string",
+            },
+            "partial": {
+                "type": "boolean",
+            },
+            "presentation": {
+                "$ref": "#/components/schemas/Presentation",
+            },
+        },
+        "required": [
+            "conversationId",
+            "message",
+            "data",
+            "partial",
+            "presentation",
+            "memory",
+        ],
+        "type": "object",
+    },
+    "ClosingGrant": {
+        "properties": {
+            "grantId": {
+                "pattern": "^grt_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "grantedAt": {
+                "type": "string",
+            },
+            "grantedBy": {
+                "type": "string",
+            },
+            "spaceId": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "typeId": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "writers": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "grantId",
+            "writers",
+            "typeId",
+            "spaceId",
+            "grantedBy",
+            "grantedAt",
+        ],
+        "type": "object",
+    },
+    "ClosingGrantPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ClosingGrant",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "Conversation": {
+        "properties": {
+            "conversationId": {
+                "pattern": "^conv_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "offRecord": {
+                "type": "boolean",
+            },
+            "private": {
+                "type": "boolean",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "conversationId",
+            "spaceId",
+            "private",
+            "offRecord",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "Credential": {
+        "properties": {
+            "appId": {
+                "type": "string",
+            },
+            "bound": {
+                "type": "boolean",
+            },
+            "clear": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": "string",
+            },
+            "families": {
+                "properties": {
+                    "ADDRESS": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "AMOUNT": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "CARD": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "DOB": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "DOMAIN": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "EMAIL": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "IDENTIFIER": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "LOCATION": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "ORGANIZATION": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "PERSON": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                    "PHONE": {
+                        "$ref": "#/components/schemas/FamilyExit",
+                    },
+                },
+                "required": [
+                    "PERSON",
+                    "ORGANIZATION",
+                    "LOCATION",
+                    "EMAIL",
+                    "PHONE",
+                    "IDENTIFIER",
+                    "DOMAIN",
+                    "AMOUNT",
+                    "ADDRESS",
+                    "DOB",
+                    "CARD",
+                ],
+                "type": "object",
+            },
+            "keyId": {
+                "type": "string",
+            },
+            "kind": {
+                "type": "string",
+            },
+            "lineageId": {
+                "type": "string",
+            },
+            "operations": {
+                "items": {
+                    "$ref": "#/components/schemas/Operation",
+                },
+                "type": "array",
+            },
+            "projectId": {
+                "type": "string",
+            },
+            "readClear": {
+                "type": "string",
+            },
+            "readSpaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "release": {
+                "$ref": "#/components/schemas/NameRelease",
+            },
+            "sessionUse": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "spaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "subject": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "kind",
+            "bound",
+            "expiresAt",
+        ],
+        "type": "object",
+    },
+    "DryRunResult": {
+        "properties": {
+            "wouldAccept": {
+                "type": "boolean",
+            },
+        },
+        "required": [
+            "wouldAccept",
+        ],
+        "type": "object",
+    },
+    "EdgeTokenCreated": {
+        "properties": {
+            "audience": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": "string",
+            },
+            "token": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "token",
+            "expiresAt",
+            "audience",
+        ],
+        "type": "object",
+    },
+    "EndUser": {
+        "properties": {
+            "createdAt": {
+                "type": "string",
+            },
+            "endUserId": {
+                "pattern": "^eu_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "endUserId",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "ErasureAccepted": {
+        "properties": {
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "repeated": {
+                "type": "boolean",
+            },
+            "state": {
+                "type": "string",
+            },
+            "status": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "status",
+            "erasureId",
+            "state",
+            "repeated",
+        ],
+        "type": "object",
+    },
+    "ErasureCandidate": {
+        "properties": {
+            "identity": {
+                "type": "string",
+            },
+            "passage": {
+                "properties": {
+                    "documentId": {
+                        "type": "string",
+                    },
+                    "ordinal": {
+                        "type": "integer",
+                    },
+                    "text": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "documentId",
+                    "ordinal",
+                    "text",
+                ],
+                "type": [
+                    "object",
+                    "null",
+                ],
+            },
+            "relation": {
+                "type": "string",
+            },
+            "type": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "identity",
+            "type",
+            "relation",
+            "passage",
+        ],
+        "type": "object",
+    },
+    "ErasureProposal": {
+        "properties": {
+            "candidates": {
+                "items": {
+                    "$ref": "#/components/schemas/ErasureCandidate",
+                },
+                "type": "array",
+            },
+            "generation": {
+                "type": "integer",
+            },
+            "identity": {
+                "type": "string",
+            },
+            "truncated": {
+                "type": "boolean",
+            },
+        },
+        "required": [
+            "generation",
+            "identity",
+            "candidates",
+            "truncated",
+        ],
+        "type": "object",
+    },
+    "ErasureRecipients": {
+        "properties": {
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "recipients": {
+                "items": {
+                    "properties": {
+                        "day": {
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "type": "string",
+                        },
+                        "destination": {
+                            "type": "string",
+                        },
+                        "releases": {
+                            "type": "integer",
+                        },
+                    },
+                    "required": [
+                        "destination",
+                        "day",
+                        "releases",
+                    ],
+                    "type": "object",
+                },
+                "type": [
+                    "array",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "erasureId",
+            "recipients",
+        ],
+        "type": "object",
+    },
+    "ErasureState": {
+        "properties": {
+            "attempts": {
+                "type": "integer",
+            },
+            "confirmedAt": {
+                "type": "string",
+            },
+            "erasureId": {
+                "pattern": "^era_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "finishedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "generation": {
+                "type": "integer",
+            },
+            "lastFailure": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "outcome": {
+                "type": [
+                    "object",
+                    "null",
+                ],
+            },
+            "state": {
+                "type": "string",
+            },
+            "steps": {
+                "items": {
+                    "properties": {
+                        "done": {
+                            "type": "boolean",
+                        },
+                        "name": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "name",
+                        "done",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "erasureId",
+            "generation",
+            "state",
+            "steps",
+            "attempts",
+            "lastFailure",
+            "confirmedAt",
+            "finishedAt",
+            "outcome",
+        ],
+        "type": "object",
+    },
+    "FamilyExit": {
+        "properties": {
+            "exit": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "exit",
+        ],
+        "type": "object",
+    },
+    "Forgetting": {
+        "properties": {
+            "forgotten": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "notForgotten": {
+                "items": {
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                        },
+                        "why": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "id",
+                        "why",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "forgotten",
+            "notForgotten",
+        ],
+        "type": "object",
+    },
+    "HistoryResult": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/MaskedMessage",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "presentation": {
+                "$ref": "#/components/schemas/Presentation",
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+            "presentation",
+        ],
+        "type": "object",
+    },
+    "IdentityClass": {
+        "properties": {
+            "members": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "root": {
+                "type": "string",
+            },
+            "type": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "root",
+            "type",
+            "members",
+        ],
+        "type": "object",
+    },
+    "IdentityClasses": {
+        "properties": {
+            "classes": {
+                "items": {
+                    "$ref": "#/components/schemas/IdentityClass",
+                },
+                "type": "array",
+            },
+            "generation": {
+                "type": "integer",
+            },
+            "refused": {
+                "items": {
+                    "$ref": "#/components/schemas/RefusedLink",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "generation",
+            "classes",
+            "refused",
+        ],
+        "type": "object",
+    },
+    "IdentityList": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ListedIdentity",
+                },
+                "type": "array",
+            },
+            "generation": {
+                "type": "integer",
+            },
+            "nextCursor": {
+                "pattern": "^[0-9a-f]{16}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "pairs": {
+                "type": "integer",
+            },
+            "presentation": {
+                "$ref": "#/components/schemas/Presentation",
+            },
+        },
+        "required": [
+            "generation",
+            "data",
+            "nextCursor",
+            "pairs",
+            "presentation",
+        ],
+        "type": "object",
+    },
+    "Job": {
+        "properties": {
+            "attempts": {
+                "type": "integer",
+            },
+            "documentId": {
+                "pattern": "^doc_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "enqueuedAt": {
+                "type": "string",
+            },
+            "finishedAt": {
+                "type": "string",
+            },
+            "jobId": {
+                "pattern": "^job_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "kind": {
+                "type": "string",
+            },
+            "outcome": {
+                "$ref": "#/components/schemas/JobOutcome",
+            },
+            "state": {
+                "type": "string",
+            },
+            "version": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "jobId",
+            "state",
+        ],
+        "type": "object",
+    },
+    "JobAccepted": {
+        "properties": {
+            "documentId": {
+                "pattern": "^doc_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "jobId": {
+                "pattern": "^job_[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "repeated": {
+                "type": "boolean",
+            },
+            "replacement": {
+                "type": "string",
+            },
+            "state": {
+                "type": "string",
+            },
+            "status": {
+                "type": "string",
+            },
+            "version": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "status",
+            "jobId",
+            "state",
+            "repeated",
+        ],
+        "type": "object",
+    },
+    "JobOutcome": {
+        "properties": {},
+        "type": "object",
+    },
+    "KeyAdopted": {
+        "properties": {
+            "apiKey": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "appId": {
+                "type": "string",
+            },
+            "clear": {
+                "type": "string",
+            },
+            "clientKeyThumbprint": {
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "heldBy": {
+                "type": "string",
+            },
+            "keyId": {
+                "type": "string",
+            },
+            "lineageId": {
+                "type": "string",
+            },
+            "name": {
+                "type": "string",
+            },
+            "operations": {
+                "items": {
+                    "$ref": "#/components/schemas/Operation",
+                },
+                "type": "array",
+            },
+            "readClear": {
+                "type": "string",
+            },
+            "readSpaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "readSpacesDropped": {
+                "items": {
+                    "type": "integer",
+                },
+                "type": "array",
+            },
+            "replaceKind": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "replaced": {
+                "properties": {
+                    "keyId": {
+                        "pattern": "^key_[a-f0-9]{24}$",
+                        "type": "string",
+                    },
+                    "revokedAt": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "keyId",
+                    "revokedAt",
+                ],
+                "type": "object",
+            },
+            "replaces": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "revokedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "secretShown": {
+                "type": "boolean",
+            },
+            "spaces": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "keyId",
+            "appId",
+            "spaces",
+            "readSpaces",
+            "operations",
+            "clear",
+            "readClear",
+            "clientKeyThumbprint",
+            "createdAt",
+            "apiKey",
+            "secretShown",
+            "replaced",
+        ],
+        "type": "object",
+    },
+    "KeyRevocationResult": {
+        "properties": {
+            "revoked": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "revoked",
+        ],
+        "type": "object",
+    },
+    "ListedIdentity": {
+        "properties": {
+            "documents": {
+                "type": "integer",
+            },
+            "forms": {
+                "type": "integer",
+            },
+            "identity": {
+                "pattern": "^[0-9a-f]{16}$",
+                "type": "string",
+            },
+            "members": {
+                "items": {
+                    "pattern": "^[0-9a-f]{16}$",
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "passages": {
+                "type": "integer",
+            },
+            "root": {
+                "pattern": "^[0-9a-f]{16}$",
+                "type": "string",
+            },
+            "tag": {
+                "pattern": "^\\[[A-Z]+(?:_[A-Z]+)*_[0-9a-f]{16}\\]$",
+                "type": "string",
+            },
+            "type": {
+                "type": "string",
+            },
+            "writings": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "identity",
+            "type",
+            "tag",
+            "root",
+            "members",
+            "documents",
+            "passages",
+            "writings",
+            "forms",
+        ],
+        "type": "object",
+    },
+    "MaskedMessage": {
+        "properties": {
+            "answer": {
+                "properties": {
+                    "marksUnused": {
+                        "type": "integer",
+                    },
+                    "reasoned": {
+                        "type": "boolean",
+                    },
+                    "steps": {
+                        "type": "integer",
+                    },
+                    "want": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "want",
+                    "reasoned",
+                    "steps",
+                ],
+                "type": "object",
+            },
+            "memory": {
+                "$ref": "#/components/schemas/TurnMemory",
+            },
+            "position": {
+                "type": "integer",
+            },
+            "role": {
+                "type": "string",
+            },
+            "speaker": {
+                "type": "string",
+            },
+            "text": {
+                "type": "string",
+            },
+            "writtenAt": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "position",
+            "role",
+            "writtenAt",
+            "text",
+        ],
+        "type": "object",
+    },
+    "MaskedMessagePage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/MaskedMessage",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "MaskingProfile": {
+        "properties": {
+            "off": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "version": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "version",
+            "off",
+        ],
+        "type": "object",
+    },
+    "Member": {
+        "properties": {
+            "addedAt": {
+                "type": "string",
+            },
+            "addedBy": {
+                "type": "string",
+            },
+            "subject": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "subject",
+            "addedBy",
+            "addedAt",
+        ],
+        "type": "object",
+    },
+    "MemberPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/Member",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "NameRelease": {
+        "properties": {
+            "LOCATION": {
+                "type": "string",
+            },
+            "ORGANIZATION": {
+                "type": "string",
+            },
+            "PERSON": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "PERSON",
+            "ORGANIZATION",
+            "LOCATION",
+        ],
+        "type": "object",
+    },
+    "Operation": {
+        "type": "string",
+    },
+    "PersonRequest": {
+        "properties": {
+            "askedAt": {
+                "type": "string",
+            },
+            "closedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "identity": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "kind": {
+                "type": "string",
+            },
+            "other": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "requestId": {
+                "pattern": "^req_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "requestId",
+            "kind",
+            "identity",
+            "other",
+            "state",
+            "askedAt",
+            "closedAt",
+        ],
+        "type": "object",
+    },
+    "PersonRequestEntry": {
+        "properties": {
+            "askedAt": {
+                "type": "string",
+            },
+            "askedBy": {
+                "properties": {
+                    "appId": {
+                        "type": "string",
+                    },
+                    "id": {
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "kind": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "kind",
+                    "id",
+                ],
+                "type": "object",
+            },
+            "closedAt": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "identity": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "kind": {
+                "type": "string",
+            },
+            "other": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "requestId": {
+                "pattern": "^req_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "state": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "requestId",
+            "kind",
+            "identity",
+            "other",
+            "state",
+            "askedAt",
+            "closedAt",
+            "askedBy",
+        ],
+        "type": "object",
+    },
+    "PersonRequestPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/PersonRequestEntry",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "Policy": {
+        "properties": {
+            "families": {
+                "properties": {
+                    "ADDRESS": {
+                        "type": "string",
+                    },
+                    "AMOUNT": {
+                        "type": "string",
+                    },
+                    "CARD": {
+                        "type": "string",
+                    },
+                    "DOB": {
+                        "type": "string",
+                    },
+                    "DOMAIN": {
+                        "type": "string",
+                    },
+                    "EMAIL": {
+                        "type": "string",
+                    },
+                    "IDENTIFIER": {
+                        "type": "string",
+                    },
+                    "LOCATION": {
+                        "type": "string",
+                    },
+                    "ORGANIZATION": {
+                        "type": "string",
+                    },
+                    "PERSON": {
+                        "type": "string",
+                    },
+                    "PHONE": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "PERSON",
+                    "ORGANIZATION",
+                    "LOCATION",
+                    "EMAIL",
+                    "PHONE",
+                    "IDENTIFIER",
+                    "DOMAIN",
+                    "AMOUNT",
+                    "ADDRESS",
+                    "DOB",
+                    "CARD",
+                ],
+                "type": "object",
+            },
+            "projectId": {
+                "pattern": "^prj_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "release": {
+                "properties": {
+                    "LOCATION": {
+                        "type": "string",
+                    },
+                    "ORGANIZATION": {
+                        "type": "string",
+                    },
+                    "PERSON": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "PERSON",
+                    "ORGANIZATION",
+                    "LOCATION",
+                ],
+                "type": "object",
+            },
+        },
+        "required": [
+            "projectId",
+            "families",
+            "release",
+        ],
+        "type": "object",
+    },
+    "Presentation": {
+        "properties": {
+            "effective": {
+                "type": "string",
+            },
+            "requested": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "requested",
+            "effective",
+        ],
+        "type": "object",
+    },
+    "Problem": {
+        "properties": {
+            "action": {
+                "type": "string",
+            },
+            "code": {
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "type": "string",
+            },
+            "currentEpoch": {
+                "type": "integer",
+            },
+            "detail": {
+                "type": "string",
+            },
+            "heir": {
+                "pattern": "^key_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "instance": {
+                "type": "string",
+            },
+            "issues": {
+                "items": {
+                    "properties": {
+                        "code": {
+                            "type": "string",
+                        },
+                        "message": {
+                            "type": "string",
+                        },
+                        "position": {
+                            "type": "integer",
+                        },
+                    },
+                    "required": [
+                        "code",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "nextStep": {
+                "type": "string",
+            },
+            "openVersion": {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string",
+            },
+            "readSpacePositions": {
+                "items": {
+                    "type": "integer",
+                },
+                "type": "array",
+            },
+            "retryable": {
+                "type": "boolean",
+            },
+            "spacePositions": {
+                "items": {
+                    "type": "integer",
+                },
+                "type": "array",
+            },
+            "state": {
+                "type": "string",
+            },
+            "status": {
+                "type": "integer",
+            },
+            "title": {
+                "type": "string",
+            },
+            "type": {
+                "type": "string",
+            },
+            "writerPositions": {
+                "items": {
+                    "type": "integer",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "type",
+            "title",
+            "status",
+            "code",
+            "action",
+            "retryable",
+        ],
+        "type": "object",
+    },
+    "Project": {
+        "properties": {
+            "administrators": {
+                "items": {
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "masking": {
+                "$ref": "#/components/schemas/MaskingProfile",
+            },
+            "name": {
+                "type": "string",
+            },
+            "ownerId": {
+                "type": "string",
+            },
+            "projectId": {
+                "pattern": "^prj_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "recordExtraction": {
+                "type": "boolean",
+            },
+            "role": {
+                "type": "string",
+            },
+            "status": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "projectId",
+            "name",
+            "role",
+            "status",
+            "ownerId",
+            "administrators",
+            "recordExtraction",
+            "masking",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "ProjectPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/Project",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "ProjectSettings": {
+        "properties": {
+            "masking": {
+                "$ref": "#/components/schemas/MaskingProfile",
+            },
+            "projectId": {
+                "pattern": "^prj_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "recordExtraction": {
+                "type": "boolean",
+            },
+            "withheld": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "projectId",
+            "recordExtraction",
+            "masking",
+            "withheld",
+        ],
+        "type": "object",
+    },
+    "ReadableSpace": {
+        "properties": {
+            "name": {
+                "type": "string",
+            },
+            "release": {
+                "$ref": "#/components/schemas/NameRelease",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "spaceId",
+            "name",
+            "release",
+        ],
+        "type": "object",
+    },
+    "ReadableSpaceList": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ReadableSpace",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "data",
+        ],
+        "type": "object",
+    },
+    "RefusedLink": {
+        "properties": {
+            "identity": {
+                "type": "string",
+            },
+            "other": {
+                "type": "string",
+            },
+            "reason": {
+                "type": "string",
+            },
+            "version": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "identity",
+            "other",
+            "version",
+            "reason",
+        ],
+        "type": "object",
+    },
+    "Removal": {
+        "properties": {
+            "removed": {
+                "type": "boolean",
+            },
+        },
+        "required": [
+            "removed",
+        ],
+        "type": "object",
+    },
+    "RowWriting": {
+        "properties": {
+            "app": {
+                "pattern": "^app_[a-f0-9]{24}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "host": {
+                "pattern": "^[a-f0-9]{6}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "mine": {
+                "type": "boolean",
+            },
+            "order": {
+                "type": [
+                    "integer",
+                    "null",
+                ],
+            },
+            "source": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "speaker": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "version": {
+                "type": [
+                    "integer",
+                    "null",
+                ],
+            },
+            "written_at": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z)?$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "type": "object",
+    },
+    "SearchResult": {
+        "properties": {
+            "answer": {
+                "properties": {
+                    "marksUnused": {
+                        "type": "integer",
+                    },
+                    "reasoned": {
+                        "type": "boolean",
+                    },
+                    "steps": {
+                        "type": "integer",
+                    },
+                    "want": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "want",
+                    "reasoned",
+                    "steps",
+                ],
+                "type": "object",
+            },
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/SearchRow",
+                },
+                "type": "array",
+            },
+            "partial": {
+                "type": "boolean",
+            },
+            "presentation": {
+                "$ref": "#/components/schemas/Presentation",
+            },
+        },
+        "required": [
+            "data",
+            "partial",
+            "presentation",
+        ],
+        "type": "object",
+    },
+    "SearchRow": {
+        "properties": {
+            "alsoSaid": {
+                "items": {
+                    "properties": {
+                        "day": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "dayIs": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "documentId": {
+                            "pattern": "^doc_[a-f0-9]{32}$",
+                            "type": "string",
+                        },
+                        "ordinal": {
+                            "type": "integer",
+                        },
+                    },
+                    "required": [
+                        "documentId",
+                        "ordinal",
+                        "day",
+                        "dayIs",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "app": {
+                "pattern": "^app_[a-f0-9]{24}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "besideValues": {
+                "items": {
+                    "$ref": "#/components/schemas/TagValue",
+                },
+                "type": "array",
+            },
+            "brief": {
+                "type": [
+                    "object",
+                    "null",
+                ],
+            },
+            "briefValues": {
+                "items": {
+                    "$ref": "#/components/schemas/TagValue",
+                },
+                "type": "array",
+            },
+            "challenged": {
+                "items": {
+                    "properties": {
+                        "by": {
+                            "pattern": "^doc_[a-f0-9]{32}$",
+                            "type": "string",
+                        },
+                        "day": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "field": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "record": {
+                            "items": {
+                                "type": "string",
+                            },
+                            "type": "array",
+                        },
+                        "value": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "writer": {
+                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "field",
+                        "value",
+                        "by",
+                        "day",
+                        "writer",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "challenges": {
+                "items": {
+                    "properties": {
+                        "by": {
+                            "pattern": "^doc_[a-f0-9]{32}$",
+                            "type": "string",
+                        },
+                        "day": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "field": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "record": {
+                            "items": {
+                                "type": "string",
+                            },
+                            "type": "array",
+                        },
+                        "value": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "writer": {
+                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "field",
+                        "value",
+                        "by",
+                        "day",
+                        "writer",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "day": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "dayIs": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "displaced": {
+                "properties": {
+                    "by": {
+                        "pattern": "^doc_[a-f0-9]{32}$",
+                        "type": "string",
+                    },
+                    "day": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                        "type": "string",
+                    },
+                    "now": {
+                        "type": "string",
+                    },
+                    "writer": {
+                        "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "by",
+                    "day",
+                    "writer",
+                    "now",
+                ],
+                "type": [
+                    "object",
+                    "null",
+                ],
+            },
+            "documentId": {
+                "type": "string",
+            },
+            "host": {
+                "pattern": "^[a-f0-9]{6}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "isTable": {
+                "type": "boolean",
+            },
+            "mine": {
+                "type": "boolean",
+            },
+            "not_compared": {
+                "items": {
+                    "properties": {
+                        "by": {
+                            "pattern": "^doc_[a-f0-9]{32}$",
+                            "type": "string",
+                        },
+                        "day": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "field": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "record": {
+                            "items": {
+                                "type": "string",
+                            },
+                            "type": "array",
+                        },
+                        "value": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "writer": {
+                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "field",
+                        "value",
+                        "by",
+                        "day",
+                        "writer",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "nowValues": {
+                "items": {
+                    "$ref": "#/components/schemas/TagValue",
+                },
+                "type": "array",
+            },
+            "order": {
+                "type": [
+                    "integer",
+                    "null",
+                ],
+            },
+            "ordinal": {
+                "type": "integer",
+            },
+            "page": {
+                "type": "integer",
+            },
+            "score": {
+                "type": "number",
+            },
+            "source": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "spaceId": {
+                "type": "string",
+            },
+            "speaker": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "text": {
+                "type": "string",
+            },
+            "undecided": {
+                "items": {
+                    "properties": {
+                        "by": {
+                            "pattern": "^doc_[a-f0-9]{32}$",
+                            "type": "string",
+                        },
+                        "day": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "field": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "record": {
+                            "items": {
+                                "type": "string",
+                            },
+                            "type": "array",
+                        },
+                        "value": {
+                            "type": [
+                                "string",
+                                "null",
+                            ],
+                        },
+                        "writer": {
+                            "pattern": "^[a-z]+(?:_[a-z0-9]+)*$",
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "field",
+                        "value",
+                        "by",
+                        "day",
+                        "writer",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "values": {
+                "items": {
+                    "$ref": "#/components/schemas/TagValue",
+                },
+                "type": "array",
+            },
+            "version": {
+                "type": "integer",
+            },
+            "writtenAt": {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z)?$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "writtenAt",
+            "order",
+            "source",
+            "speaker",
+            "mine",
+            "app",
+            "host",
+            "version",
+            "day",
+            "dayIs",
+            "displaced",
+            "alsoSaid",
+        ],
+        "type": "object",
+    },
+    "SessionCreated": {
+        "properties": {
+            "bearer": {
+                "type": "string",
+            },
+            "closure": {
+                "type": "string",
+            },
+            "expiresAt": {
+                "type": "string",
+            },
+            "use": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "bearer",
+            "expiresAt",
+            "use",
+        ],
+        "type": "object",
+    },
+    "Space": {
+        "properties": {
+            "createdAt": {
+                "type": "string",
+            },
+            "description": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "name": {
+                "type": "string",
+            },
+            "projectId": {
+                "pattern": "^prj_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "spaceId",
+            "projectId",
+            "name",
+            "description",
+            "createdAt",
+        ],
+        "type": "object",
+    },
+    "TagValue": {
+        "properties": {
+            "result": {
+                "properties": {
+                    "all": {
+                        "type": "integer",
+                    },
+                    "branch": {
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "kind": {
+                        "type": "string",
+                    },
+                    "unread": {
+                        "type": "integer",
+                    },
+                },
+                "required": [
+                    "kind",
+                    "unread",
+                    "all",
+                    "branch",
+                ],
+                "type": "object",
+            },
+            "tag": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "tag",
+        ],
+        "type": "object",
+    },
+    "ToolResult": {
+        "properties": {
+            "data": {
+                "properties": {
+                    "app": {
+                        "pattern": "^app_[a-f0-9]{24}$",
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "host": {
+                        "pattern": "^[a-f0-9]{6}$",
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "mine": {
+                        "type": "boolean",
+                    },
+                    "order": {
+                        "type": [
+                            "integer",
+                            "null",
+                        ],
+                    },
+                    "passages": {
+                        "items": {
+                            "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "records": {
+                        "items": {
+                            "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "rows": {
+                        "items": {
+                            "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "speaker": {
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                    "tables": {
+                        "items": {
+                            "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "version": {
+                        "type": [
+                            "integer",
+                            "null",
+                        ],
+                    },
+                    "written_at": {
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z)?$",
+                        "type": [
+                            "string",
+                            "null",
+                        ],
+                    },
+                },
+                "type": "object",
+            },
+            "presentation": {
+                "$ref": "#/components/schemas/Presentation",
+            },
+        },
+        "required": [
+            "data",
+            "presentation",
+        ],
+        "type": "object",
+    },
+    "TurnMemory": {
+        "properties": {
+            "forget": {
+                "items": {
+                    "properties": {
+                        "forgetBy": {
+                            "type": "string",
+                        },
+                        "id": {
+                            "type": "string",
+                        },
+                        "text": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "id",
+                        "text",
+                        "forgetBy",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "forgetLeftOut": {
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                    },
+                    "nextStep": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "count",
+                    "nextStep",
+                ],
+                "type": "object",
+            },
+            "notKept": {
+                "items": {
+                    "properties": {
+                        "place": {
+                            "type": "integer",
+                        },
+                        "text": {
+                            "type": "string",
+                        },
+                        "why": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "place",
+                        "why",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "offRecord": {
+                "type": "boolean",
+            },
+            "offered": {
+                "type": "boolean",
+            },
+            "publication": {
+                "properties": {
+                    "from": {
+                        "pattern": "^[89a-f][0-9a-f]{31}$",
+                        "type": "string",
+                    },
+                    "memoryId": {
+                        "pattern": "^[89a-f][0-9a-f]{31}$",
+                        "type": "string",
+                    },
+                    "readers": {
+                        "type": "string",
+                    },
+                    "replacement": {
+                        "type": "string",
+                    },
+                    "replaces": {
+                        "properties": {
+                            "because": {
+                                "type": "string",
+                            },
+                            "document": {
+                                "pattern": "^(?:doc_[a-f0-9]{32}|[89a-f][0-9a-f]{31})$",
+                                "type": "string",
+                            },
+                        },
+                        "required": [
+                            "document",
+                            "because",
+                        ],
+                        "type": "object",
+                    },
+                    "text": {
+                        "type": "string",
+                    },
+                },
+                "required": [
+                    "memoryId",
+                    "from",
+                    "text",
+                    "readers",
+                ],
+                "type": "object",
+            },
+            "remembered": {
+                "items": {
+                    "properties": {
+                        "ifPublished": {
+                            "type": "string",
+                        },
+                        "keptPrivate": {
+                            "type": "string",
+                        },
+                        "memoryId": {
+                            "pattern": "^[89a-f][0-9a-f]{31}$",
+                            "type": "string",
+                        },
+                        "published": {
+                            "type": "boolean",
+                        },
+                        "readers": {
+                            "type": "string",
+                        },
+                        "replacement": {
+                            "type": "string",
+                        },
+                        "replaces": {
+                            "properties": {
+                                "because": {
+                                    "type": "string",
+                                },
+                                "document": {
+                                    "pattern": "^(?:doc_[a-f0-9]{32}|[89a-f][0-9a-f]{31})$",
+                                    "type": "string",
+                                },
+                            },
+                            "required": [
+                                "document",
+                                "because",
+                            ],
+                            "type": "object",
+                        },
+                        "text": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "memoryId",
+                        "text",
+                        "published",
+                        "readers",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+        },
+        "required": [
+            "offered",
+            "remembered",
+        ],
+        "type": "object",
+    },
+    "TypeField": {
+        "properties": {
+            "default": {
+                "items": {
+                    "type": "string",
+                },
+                "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "array",
+                ],
+            },
+            "description": {
+                "type": "string",
+            },
+            "name": {
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "type": "string",
+            },
+            "required": {
+                "type": "boolean",
+            },
+            "type": {
+                "type": "string",
+            },
+        },
+        "required": [
+            "name",
+            "type",
+            "description",
+            "required",
+        ],
+        "type": "object",
+    },
+    "TypePage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/TypeVersion",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
+    "TypeVersion": {
+        "properties": {
+            "commonOrder": {
+                "type": "boolean",
+            },
+            "creator": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "description": {
+                "type": "string",
+            },
+            "fields": {
+                "items": {
+                    "$ref": "#/components/schemas/TypeField",
+                },
+                "type": "array",
+            },
+            "name": {
+                "type": "string",
+            },
+            "origin": {
+                "type": "string",
+            },
+            "period": {
+                "type": [
+                    "object",
+                    "null",
+                ],
+            },
+            "personalValues": {
+                "items": {
+                    "properties": {
+                        "field": {
+                            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                            "type": "string",
+                        },
+                        "person": {
+                            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "field",
+                        "person",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
+            "reference": {
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "standard": {
+                "pattern": "^schema\\.org\\/[A-Z][A-Za-z]{1,63}$",
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+            "state": {
+                "type": "string",
+            },
+            "subject": {
+                "items": {
+                    "items": {
+                        "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                        "type": "string",
+                    },
+                    "type": "array",
+                },
+                "type": "array",
+            },
+            "succession": {
+                "type": "string",
+            },
+            "typeId": {
+                "pattern": "^typ_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "unitKey": {
+                "items": {
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "type": "string",
+                },
+                "type": "array",
+            },
+            "version": {
+                "type": "integer",
+            },
+        },
+        "required": [
+            "typeId",
+            "name",
+            "version",
+            "origin",
+            "state",
+            "creator",
+            "description",
+            "standard",
+            "fields",
+            "unitKey",
+            "subject",
+            "succession",
+            "reference",
+            "commonOrder",
+            "personalValues",
+            "period",
         ],
         "type": "object",
     },
