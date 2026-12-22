@@ -271,7 +271,7 @@ type Parser = ((text: string) => unknown) & { array?: boolean };
 type DriverOptions = { readonly parsers: Record<string, Parser | undefined>; readonly shared: { typeArrayMap: Record<string, number> } };
 
 /** The array types the driver leaves unread, each with its element's type, by the OIDs the catalog fixes (pg_type.dat): timestamp[], date[],
- * timestamptz[] and numeric[], which Drizzle reads as their texts on the client it is handed, setting their writing too (drizzle-orm 0.44.6,
+ * timestamptz[] and numeric[], which Drizzle reads as their texts on the client it is handed, setting their writing too (drizzle-orm 0.45.4,
  * postgres-js/driver.js, construct); and record[], a pseudo-type's array, outside the category by which the driver reads the catalog's array
  * types (postgres 3.4.9, src/connection.js, fetchArrayTypes). */
 const LEFT_UNREAD: ReadonlyArray<readonly [array: number, element: number]> = [[1115, 1114], [1182, 1082], [1185, 1184], [1231, 1700], [2287, 2249]];
@@ -391,7 +391,7 @@ export function connectDatabase(url: string, options: ConnectOptions = {}): Data
             connection: parameters, onclose: () => { for (const told of [...closed]) told(); },
         });
         WHEN_CLOSED.set(client, closed);
-        // Drizzle sets the parsers it reads its rows with on the client it is handed (drizzle-orm 0.44.6,
+        // Drizzle sets the parsers it reads its rows with on the client it is handed (drizzle-orm 0.45.4,
         // postgres-js/driver.js, construct), and the client its arrays' (setArrayTypes): on each connection's own, which reads the rows.
         drizzle(client);
         setArrayTypes(client);
