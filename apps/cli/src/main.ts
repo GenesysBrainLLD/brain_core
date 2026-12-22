@@ -430,7 +430,7 @@ export async function main(io: Io): Promise<number> {
             const parsed = parseFlags(tokens, new Map(), at);
             if (parsed.positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[0]!)}, is one ${bare} does not take`);
         }
-        const manifest = readManifest(io.cwd);
+        const manifest = readManifest(io.cwd, io.streams);
         const { name, profile } = selectProfile(places, named, manifest, typeof flagged === 'string' ? '--profile' : 'GB_PROFILE');
         const ctx: Context = {
             io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null), admin: null, shell: false,

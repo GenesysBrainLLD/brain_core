@@ -125,23 +125,18 @@ test('@lesson the CLI names a flag it does not take, a value inline or after it,
     }
 });
 
-// @lesson -- red with the CLI saying back a profile's name the configuration does not hold, a name gb profile add refuses, a manifest's member
-// it does not know or a duration of no form (apps/cli/src/profile.ts, args.ts): each came back as written, whatever its script.
-test('@lesson a profile the configuration does not hold, a profile\'s name gb profile add refuses, a manifest\'s member the CLI does not know and a duration of no form, each written in four scripts, are named by what names them or by their place, never as written', (t) => {
+// @lesson -- red with the CLI saying back a profile's name the configuration does not hold, a name gb profile add refuses or a duration of
+// no form (apps/cli/src/profile.ts, args.ts): each came back as written, whatever its script.
+test('@lesson a profile the configuration does not hold, a profile\'s name gb profile add refuses and a duration of no form, each written in four scripts, are named by what names them, never as written', (t) => {
     const at = home(t, true);
     const run = (args: readonly string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [GB_ENTRY, ...args], { cwd: at.work, env: { ...at.env, ...env }, input: '', encoding: 'utf8' });
-    const manifest = join(at.work, 'genesysbrain.json');
     for (const name of ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالورن']) {
         const value = `${name}-TEST-value`;
-        writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', profile: 'TEST', [name]: value }));
-        const member = run(['projects', 'list']);
-        rmSync(manifest);
         const runs = [
             ['--profile', run(['--profile', name, 'projects', 'list']), 'profile_missing', '--profile names no profile the configuration holds'],
             ['GB_PROFILE', run(['projects', 'list'], { GB_PROFILE: name }), 'profile_missing', 'GB_PROFILE names no profile the configuration holds'],
             ['gb profile add', run(['profile', 'add', `${name}!`, '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST', '--anchor', join(at.dir, 'unused.json')]),
                 'invalid_request', 'gb profile add\'s <name> is of another form'],
-            ['a manifest\'s member', member, 'manifest_invalid', 'genesysbrain.json in the working folder: gb init --force writes it again, without its member at place 2, from 0'],
             ['--overlap', run(['--admin', 'keys', 'create', '--project', `prj_${'0'.repeat(24)}`, '--operations', 'ingest', '--replaces', `key_${'0'.repeat(24)}`, '--overlap', value, '--out', join(at.dir, 'TEST-key.env')]),
                 'usage', '--overlap is a duration: seconds, or 30m, 1h'],
         ] as const;
@@ -151,6 +146,32 @@ test('@lesson a profile the configuration does not hold, a profile\'s name gb pr
             assert.ok(![name, value].some((text) => ran.stdout.includes(text) || ran.stderr.includes(text)), `${name}, ${what}: ${ran.stdout}${ran.stderr}`);
         }
     }
+});
+
+// @lesson -- red with a member the CLI does not know refused (apps/cli/src/profile.ts, readManifest), so that a manifest a later release's
+// `gb init` writes stops every command of this one in that folder; or said as written, whatever its script.
+test('@lesson a manifest holding members the CLI does not know, written in four scripts, is taken: each command goes on by the others and says each of those by its place, never as written, and what to do; on the stderr alone, under gb mcp serve too, which serves', (t) => {
+    const at = home(t, true);
+    const manifest = join(at.work, 'genesysbrain.json');
+    const steps = 'gb: next step: bring the CLI to the release that wrote it, or write the manifest again without it (gb init --project <projectId> --force).';
+    const saidOf = (place: number): string => `gb: genesysbrain.json in the working folder: its member at place ${place}, from 0, is none this CLI knows: it is not read, and the others are`;
+    for (const name of ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالورن']) {
+        const value = `${name}-TEST-value`;
+        // The profile the manifest names is not the configuration's: the refusal says the members beside the unknown ones were read.
+        writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', [name]: value, profile: 'TEST-elsewhere', [`${name}2`]: { [name]: [value] } }));
+        const read = gb(at, ['projects', 'list']);
+        assert.equal((JSON.parse(read.stdout) as { code?: string }).code, 'profile_missing', `${name}: ${read.stdout}${read.stderr}`);
+        assert.deepEqual(read.stderr.split('\n').slice(0, 3), [saidOf(1), saidOf(3), steps], name);
+        writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', profile: 'TEST', [name]: value }));
+        const served = gb(at, ['mcp', 'serve'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META } })}\n`);
+        assert.equal(served.status, 0, `${name}: ${served.stderr}`);
+        assert.equal((JSON.parse(served.stdout) as { result: { tools: unknown[] } }).result.tools.length, 6 + OPENED_TOOL_NAMES.length, `${name}: the server serves, its stdout MCP's alone`);
+        assert.deepEqual(served.stderr.split('\n').slice(0, 2), [saidOf(2), steps], name);
+        for (const run of [read, served]) assert.ok(![name, value].some((text) => run.stdout.includes(text) || run.stderr.includes(text)), `${name}: ${run.stdout}${run.stderr}`);
+    }
+    // The control: a manifest of this release's members alone, and nothing is said of it.
+    writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', profile: 'TEST' }));
+    assert.equal(gb(at, ['mcp', 'serve']).stderr, '');
 });
 
 test('a failure that ends the server -- its stdin failing under it -- goes to the stderr too, never the stdout', async (t) => {
