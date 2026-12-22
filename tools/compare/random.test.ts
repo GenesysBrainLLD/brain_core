@@ -53,17 +53,22 @@ class Drawn {
         if (kind === 'object') {
             const names = this.some(NAMES);
             return {
-                type: 'object', properties: Object.fromEntries(names.map((name) => [name, this.schema(depth - 1)])), required: this.some(names), ...this.of<JsonObject>([{}, { additionalProperties: false }, { additionalProperties: false }, { additionalProperties: this.schema(0) }]),
+                type: 'object', properties: Object.fromEntries(names.map((name) => [name, this.chance(0.1) ? false : this.schema(depth - 1)])), required: this.some(names), ...this.of<JsonObject>([{}, { additionalProperties: false }, { additionalProperties: false }, { additionalProperties: this.schema(0) }]),
                 ...(this.chance(0.2) ? { [this.of(['oneOf', 'anyOf'])]: many(2, () => ({ required: [this.of(NAMES)] })) } : {}),
             };
         }
         if (kind === 'list') return { type: 'array', items: this.schema(depth - 1), ...this.of<JsonObject>([{}, { maxItems: 1 }, { minItems: 1 }, { uniqueItems: true }]) };
         if (kind === 'union') return { [this.of(['oneOf', 'anyOf'])]: many(3, () => this.schema(depth - 1)) };
-        if (kind === 'together') return { allOf: many(2, () => this.schema(depth - 1)), description: 'x' };
+        if (kind === 'together') return { ...(this.chance(0.4) ? this.typed() : {}), allOf: many(2, () => this.schema(depth - 1)), description: 'x' };
         if (kind === 'values') return this.of<JsonObject>([{ const: this.of(TEXTS) }, { type: 'string', enum: [...new Set(many(3, () => this.of(TEXTS)))] }, { enum: ['a', null] }]);
         if (kind === 'any') return this.of([{}, this.of(ASKED)]);
         if (kind === 'null') return { type: 'null' };
         return { type: kind === 'text' ? this.of(['string', 'string', ['string', 'null']]) as Json : this.of(['integer', 'number']), ...this.of(ASKED) };
+    }
+
+    /** A type to stand beside a schema held whole. */
+    typed(): JsonObject {
+        return { type: this.of<Json>(['object', 'string', 'integer', ['string', 'null'], ['object', 'array']]) };
     }
 
     /** One change of a node, anywhere in a schema. */
@@ -85,6 +90,7 @@ class Drawn {
         if (isObject(schema.properties) && this.chance(0.7)) {
             return this.of<() => Json>([
                 () => ({ ...schema, properties: { ...members, [name]: name in members ? this.changed(members[name] as Json, depth) : this.schema(depth) } }),
+                () => ({ ...schema, properties: { ...members, [name]: members[name] === false ? {} : false } }),
                 () => ({ ...schema, properties: Object.fromEntries(Object.entries(members).filter(([one]) => one !== name)), required: required.filter((one) => one !== name) }),
                 () => ({ ...schema, required: required.includes(name) ? required.filter((one) => one !== name) : [...required, name] }),
                 () => (schema.additionalProperties === undefined ? { ...schema, additionalProperties: false } : less('additionalProperties')),
@@ -92,7 +98,7 @@ class Drawn {
         }
         if (isObject(schema.items) && this.chance(0.5)) return { ...schema, items: this.changed(schema.items, depth) };
         return this.of<() => Json>([
-            () => ({ ...schema, ...this.of(ASKED) }), () => less(this.of(Object.keys(schema)) ?? ''), () => ({ allOf: [schema], description: 'y' }), () => ({ ...less('oneOf', 'anyOf'), [word]: [this.of([...ASKED, { required: [name] }, { const: this.of(TEXTS) }])] }),
+            () => ({ ...schema, ...this.of(ASKED) }), () => less(this.of(Object.keys(schema)) ?? ''), () => ({ ...(this.chance(0.4) ? this.typed() : {}), allOf: [schema], description: 'y' }), () => ({ ...less('oneOf', 'anyOf'), [word]: [this.of([...ASKED, { required: [name] }, { const: this.of(TEXTS) }])] }),
         ])();
     }
 

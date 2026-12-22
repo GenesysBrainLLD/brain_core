@@ -42,8 +42,9 @@ function listing(defs: JsonObject, ...more: readonly string[]): void {
     defs.Origin = { ...origin, type: 'object', required: ['type'], properties: { type: { type: 'string' } }, anyOf: [...(oneOf as JsonObject[]).map(({ additionalProperties, ...form }) => form), {}] };
 }
 
-/** A member of what one operation answers, in both releases, each with its own schema. */
+/** A member of what one operation answers, in both releases, each with its own schema; and one of what another takes. */
 const kinds = ({ d, was }: Parts, before: Json, after: Json): void => { for (const [{ core }, schema] of [[was, before], [d, after]] as const) at(core, 'components', 'schemas', 'Space', 'properties').kind = schema; };
+const asks = ({ d, was }: Parts, before: Json, after: Json): void => { for (const [{ core }, schema] of [[was, before], [d, after]] as const) at(core, 'components', 'schemas', 'ThingCreate', 'properties').word = schema; };
 
 /** What makes a thing answers it open, in both releases and in every document that holds it. */
 const opened = ({ d, was }: Parts): void => { for (const documents of [was, d]) for (const defs of [at(documents.core, 'components', 'schemas'), at(documents.edge, 'components', 'schemas'), held(documents)]) delete at(defs, 'Thing').additionalProperties; };
@@ -111,6 +112,14 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a member more where every name was held to a schema', ({ S }) => { S('ThingCreate', 'properties', 'labels').properties = { size: { type: 'integer' } }; },
         'adds, request.member.more: ThingCreate.labels.size', 'adds, request.type.more: ThingCreate.labels.size (integer)', 'break, request.type.less: ThingCreate.labels.size (string)'],
     ['a sealed request, read as another is', ({ S }) => { S('Question', 'properties').since = { type: 'string' }; S('Question').required = ['text', 'since']; }, 'break, request.member.more.required: Question.since'],
+    // A type beside a schema held whole, and a name refused by itself.
+    ['a type beside a schema held whole, which leaves out some of what it took', (parts) => { const any: Json = { anyOf: [{ type: 'string' }, { type: ['array', 'number'] }, { type: 'object' }] }; asks(parts, any, { type: ['object', 'integer'], description: 'It.', allOf: [any] }); },
+        'break, request.type.less: ThingCreate.word (array)', 'break, request.type.less: ThingCreate.word (number is integer)', 'break, request.type.less: ThingCreate.word (string)', 'words, words: ThingCreate.word'],
+    ['one that leaves out nothing', (parts) => { asks(parts, { type: 'string', maxLength: 9 }, { type: 'string', allOf: [{ type: 'string', maxLength: 9 }] }); }],
+    ['one of another type, and one beside a schema that names none', (parts) => { asks(parts, { type: ['string', 'null'] }, { type: 'object', allOf: [{ type: ['string', 'null'] }] }); parts.S('ThingCreate', 'properties').tags = { type: 'array', allOf: [{ uniqueItems: true, items: { type: 'string' } }] }; },
+        'break, request.type.less: ThingCreate.word (any value, or none)'],
+    ['a name refused by itself, which was taken', (parts) => { asks(parts, { type: 'object' }, { type: 'object', properties: { a: false } }); }, 'break, request.member.less: ThingCreate.word.a'],
+    ['one refused no more', (parts) => { asks(parts, { type: 'object', properties: { a: false } }, { type: 'object' }); }, 'adds, request.member.more: ThingCreate.word.a'],
     // ---- a component on two sides
     ['a value more of a list both sides hold', ({ S }) => { S('State').enum = ['open', 'done', 'kept']; }, 'grows, answer.value.more: State (kept)', 'adds, request.value.more: State (kept)'],
     ['a value less of it', ({ S }) => { S('State').enum = ['open']; }, 'person, answer.value.less: State (done)', 'break, request.value.less: State (done)'],
@@ -147,6 +156,7 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
         'person, answer.form.both: Outcome ({made} and {reason})', 'words, words: Outcome (oneOf is anyOf)'],
     ['an answer declared open, one closed', ({ S }) => { delete S('Job').additionalProperties; S('Space').additionalProperties = false; }, 'declared, answer.closed: Space', 'grows, answer.open: Job'],
     ['an item twice in an answer', ({ S }) => { delete S('Thing', 'properties', 'tags').uniqueItems; }, 'grows, answer.repeats: Thing.tags'],
+    ['a name refused by itself no more, and one refused', (parts) => { kinds(parts, { type: 'object', properties: { a: false } }, { type: 'object', properties: { b: false } }); }, 'grows, answer.member.more: Space.kind.a', 'declared, answer.closed: Space.kind.b'],
     ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf none is 2)'],
     // ---- what a command prints, and a tool answers
     ['a member more of an open answer that a command prints without its secret', (parts) => { opened(parts); parts.S('Thing', 'properties').colour = { type: 'string' }; }, 'adds, answer.member.more.open: Thing.colour', 'grows, answer.member.more: gb things create output.colour'],
@@ -309,6 +319,7 @@ test('a schema that only says less, and one that says more', () => {
         [forms, forms], [forms, {}], [forms, { type: ['object', 'null'], required: ['a'] }], [forms, { anyOf: [{ type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } }, { type: 'null' }] }],
         [list, { type: 'array' }], [list, { type: 'array', items: { type: 'string' } }], [{ type: 'integer' }, { type: 'number' }], [{ type: 'object', additionalProperties: { type: 'string' } }, { type: 'object' }],
         // The same forms, of which one alone may hold, in another order; one thing less asked of a value beside its form.
+        [{ type: 'object', allOf: [closed as Json] }, closed as Json], [closed as Json, { type: 'object', allOf: [closed as Json] }],
         [{ oneOf: [short, text] }, { oneOf: [text, short] }], [{ allOf: [short, { minLength: 1 }, text] }, { allOf: [text, short] }], [{ type: 'object', oneOf: [named, closed] }, { type: 'object' }],
     ];
     const MORE: ReadonlyArray<readonly [Json, Json]> = [
@@ -322,6 +333,8 @@ test('a schema that only says less, and one that says more', () => {
         // Places, members of any name, a name refused, and names themselves, each held to more.
         [{ type: 'array', prefixItems: [text] }, { type: 'array', prefixItems: [short] }], [{ type: 'array', prefixItems: [text] }, { type: 'array', prefixItems: [text, short] }],
         [{ type: 'object', additionalProperties: text }, { type: 'object', additionalProperties: short }], [{ type: 'object', properties: { a: text } }, { type: 'object', properties: { a: false } }], [{ type: 'object' }, { type: 'object', propertyNames: short }],
+        // A type beside a schema held whole, that leaves out some of what it takes.
+        [{}, { type: 'object', allOf: [{}] }], [{ type: ['string', 'null'] }, { type: 'string', allOf: [{ type: ['string', 'null'] }] }], [{ type: 'object' }, { type: 'object', properties: { a: false } }],
         // A value more, beside the form itself.
         [{ allOf: [text, { enum: ['a'] }] }, { allOf: [text, { enum: ['a', 'b'] }] }], [{ type: 'string', anyOf: [{ enum: ['a'] }, { maxLength: 9 }] }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, { maxLength: 9 }] }],
     ];

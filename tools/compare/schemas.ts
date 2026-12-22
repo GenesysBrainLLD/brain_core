@@ -80,26 +80,55 @@ const BY_PART = new Set(['type', 'properties', 'required', 'items', 'prefixItems
 
 type Form = { readonly node: JsonObject; readonly type: string; readonly name: string | null };
 
-/**
- * The schema a node holds whole, under an `allOf` of one, which allows nothing else by itself: a tool's output, whose root the protocol
- * wants an object's, and a component described where it is used.
- */
+/** The keywords of a node that holds another schema whole, under an `allOf` of one, and asks nothing beside it but its type. */
 const WRAPPER = new Set(['type', 'allOf', '$defs', 'default', 'deprecated', ...WORDS]);
-const wrapped = (node: JsonObject): Json | undefined => (Array.isArray(node.allOf) && node.allOf.length === 1 && Object.keys(node).every((key) => WRAPPER.has(key)) ? node.allOf[0] : undefined);
+const wraps = (node: JsonObject): boolean => Array.isArray(node.allOf) && node.allOf.length === 1 && Object.keys(node).every((key) => WRAPPER.has(key));
+
+const narrowedAs = new WeakMap<JsonObject, { readonly made: JsonObject | false | null }>();
+
+/**
+ * What a node allows that holds another schema whole and names a type beside it: the forms and the values of that schema which are of that
+ * type. Null where the type leaves out none of them, as at a tool's root, which the protocol wants an object's.
+ */
+function narrowed(node: JsonObject, resolve: Resolver): JsonObject | false | null {
+    const known = narrowedAs.get(node);
+    if (known !== undefined) return known.made;
+    const [inner] = node.allOf as [Json];
+    const types = [node.type].flat() as string[];
+    const of = (type: string): boolean => types.includes(type) || (type === 'integer' && types.includes('number'));
+    const make = (): JsonObject | false | null => {
+        const held = nodeOf(inner, resolve);
+        if (held === false || formsOf(inner, resolve).forms.every(({ node: form, type }) => of(type) && !typeless(form))) return null;
+        const beside = Object.fromEntries(Object.entries(node).filter(([key]) => key !== 'type' && key !== 'allOf'));
+        const union = unionOf(held);
+        if (union !== null) {
+            const forms = union.map((form) => ({ type: node.type as Json, allOf: [form] })).filter((form) => nodeOf(form, resolve) !== false);
+            return forms.length > 0 && { ...held, ...beside, [unionsOf(held)[0] as string]: forms };
+        }
+        const kept = typeless(held) ? types : typesOf(held).flatMap((type) => (of(type) ? [type] : type === 'number' && types.includes('integer') ? ['integer'] : []));
+        return kept.length > 0 && { ...held, ...beside, type: kept.length === 1 ? (kept[0] as string) : kept };
+    };
+    const made = make();
+    narrowedAs.set(node, { made });
+    return made;
+}
+
+/** The schema a node holds whole, where it allows nothing else by itself: a tool's output, and a component described where it is used. */
+const wrapped = (node: JsonObject, resolve: Resolver): Json | undefined => (wraps(node) && (node.type === undefined || narrowed(node, resolve) === null) ? (node.allOf as Json[])[0] : undefined);
 
 /** What a schema says beside the one it names, by a `$ref` or whole under an `allOf`: it is said of this place alone. */
-function besideOf(schema: Json | undefined): JsonObject {
+function besideOf(schema: Json | undefined, resolve: Resolver): JsonObject {
     if (!isObject(schema)) return {};
-    const inner = typeof schema.$ref === 'string' ? null : wrapped(schema);
+    const inner = typeof schema.$ref === 'string' ? null : wrapped(schema, resolve);
     if (inner === undefined) return {};
     const named = inner === null ? ['$ref'] : ['type', 'allOf', '$defs'];
-    return { ...(inner === null ? {} : besideOf(inner)), ...Object.fromEntries(Object.entries(schema).filter(([key]) => !named.includes(key))) };
+    return { ...(inner === null ? {} : besideOf(inner, resolve)), ...Object.fromEntries(Object.entries(schema).filter(([key]) => !named.includes(key))) };
 }
 
 /** The component a schema names, whole. */
-function componentOf(schema: Json | undefined): string | null {
+function componentOf(schema: Json | undefined, resolve: Resolver): string | null {
     if (!isObject(schema)) return null;
-    return typeof schema.$ref === 'string' ? (schema.$ref.split('/').at(-1) as string) : componentOf(wrapped(schema));
+    return typeof schema.$ref === 'string' ? (schema.$ref.split('/').at(-1) as string) : componentOf(wrapped(schema, resolve), resolve);
 }
 
 /** The schema that allows any value, one for them all: a schema read within itself ends where it is met again. */
@@ -110,6 +139,9 @@ const isOf = (value: Json, type: string): boolean => jsonType(value) === type ||
 
 /** The values a node is closed to: null where it takes any. */
 const listOf = (node: JsonObject): readonly Json[] | null => ('const' in node ? [node.const as Json] : Array.isArray(node.enum) ? node.enum : null);
+
+/** Whether a node names no type and no value: one that speaks of members takes whatever is no object too. */
+const typeless = (node: JsonObject): boolean => node.type === undefined && listOf(node) === null;
 
 /** The unions a node holds, by their words. */
 export const unionsOf = (node: JsonObject): ReadonlyArray<(typeof UNIONS)[number]> => UNIONS.filter((word) => Array.isArray(node[word]));
@@ -168,8 +200,9 @@ export function nodeOf(schema: Json | undefined, resolve: Resolver): JsonObject 
     const node = schema === undefined ? ANY : deref(schema, resolve);
     if (node === false) return false;
     if (!isObject(node)) return ANY;
-    const inner = wrapped(node);
-    return inner === undefined ? known(listed(node), resolve) : nodeOf(inner, resolve);
+    const inner = wrapped(node, resolve);
+    if (inner !== undefined) return nodeOf(inner, resolve);
+    return wraps(node) ? (narrowed(node, resolve) as JsonObject | false) : known(listed(node), resolve);
 }
 
 /** A union's forms, where the node is one and asks nothing else of the value beside them. */
@@ -192,6 +225,9 @@ export function typesOf(node: JsonObject): readonly string[] {
 /** An object's members, but one whose schema allows no value, which the object refuses as if it did not declare it. */
 export const membersOf = (node: JsonObject): JsonObject => (isObject(node.properties) ? Object.fromEntries(Object.entries(node.properties).filter(([, schema]) => schema !== false)) : {});
 
+/** The names an object refuses, one by one. */
+const refusedBy = (node: JsonObject): readonly string[] => (isObject(node.properties) ? Object.entries(node.properties).filter(([, schema]) => schema === false).map(([name]) => name) : []);
+
 export const requiredOf = (node: JsonObject): ReadonlySet<string> => new Set(Array.isArray(node.required) ? (node.required as string[]) : []);
 
 /** Whether an object refuses a member of this name, or of any it does not declare. */
@@ -200,7 +236,7 @@ export const refuses = (node: JsonObject, name?: string): boolean => node.additi
 function formsOf(schema: Json | undefined, resolve: Resolver, unions: Map<string, JsonObject> = new Map()): { readonly forms: readonly Form[]; readonly unions: ReadonlyMap<string, JsonObject> } {
     const node = nodeOf(schema, resolve);
     if (node === false) return { forms: [], unions };
-    const name = componentOf(schema);
+    const name = componentOf(schema, resolve);
     const union = unionOf(node);
     if (union !== null) {
         if (name !== null) unions.set(name, node);
@@ -347,8 +383,7 @@ function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held:
         const [a, b] = [x.node, y.node];
         const [was, is] = [valuesOf(x), valuesOf(y)];
         if (y.type !== 'any' && y.type !== x.type && !(y.type === 'number' && x.type === 'integer')) return false;
-        // One that speaks of members and names no type takes whatever is no object too.
-        if (a.type === undefined && was === null && b.type !== undefined) return false;
+        if (typeless(a) && b.type !== undefined) return false;
         if (is !== null && (was === null || was.some((value) => !is.some((known) => jeq(known, value))))) return false;
         const alike = (key: string): boolean => jeq(a[key], b[key]) || (texts && key === 'pattern' && typeof a.pattern === 'string' && takesTexts(a.pattern, String(b.pattern)));
         if (Object.keys(b).some((key) => !BY_PART.has(key) && !alike(key))) return false;
@@ -362,7 +397,7 @@ function taking(from: Resolver, to: Resolver, texts = false, back?: Takes, held:
         const [others1, others2] = [a.additionalProperties, b.additionalProperties];
         return [...requiredOf(b)].every((name) => requiredOf(a).has(name))
             && Object.entries(members).every(([name, schema]) => (has(later, name) ? takes(schema, later[name]) : !refuses(b, name) && takes(schema, others2)))
-            && Object.keys(later).every((name) => has(members, name) || refuses(a, name))
+            && [...Object.keys(later), ...refusedBy(b)].every((name) => has(members, name) || refuses(a, name))
             && (!refuses(b) || refuses(a)) && (!isObject(others2) || refuses(a) || (isObject(others1) && takes(others1, others2)))
             && (b.propertyNames === undefined || takes(a.propertyNames, b.propertyNames));
     };
@@ -411,8 +446,7 @@ export function saysLess(before: Json | undefined, from: Resolver, after: Json |
 /** Whether no value is of both forms, for certain: of two types, of other values, or of a member one asks for and the other refuses, or holds to other values. */
 function apart(x: Form, y: Form, resolve: Resolver, within: readonly string[] = []): boolean {
     const [values, others] = [valuesOf(x), valuesOf(y)];
-    // One that speaks of members and names no type takes whatever is no object too.
-    if (x.type === 'any' || y.type === 'any' || (values === null && x.node.type === undefined) || (others === null && y.node.type === undefined)) return false;
+    if (x.type === 'any' || y.type === 'any' || typeless(x.node) || typeless(y.node)) return false;
     if (kindOf(x.type) !== kindOf(y.type)) return true;
     if (values !== null && others !== null && !values.some((value) => others.some((other) => jeq(value, other)))) return true;
     const pair = `${idOf(x.node)} ${idOf(y.node)}`;
@@ -483,11 +517,11 @@ function endsOf(before: JsonObject, after: JsonObject, r: Reading): { readonly m
 
 export function compareSchemas(r: Reading, before: Json | undefined, after: Json | undefined, at: Place, ends: ReadonlySet<string> | null = null): void {
     const [a, b] = [nodeOf(before, r.before), nodeOf(after, r.after)];
-    const name = componentOf(before);
-    const place = name !== null && name === componentOf(after) ? { text: name, names: [name, ...at.names], component: name } : at;
+    const name = componentOf(before, r.before);
+    const place = name !== null && name === componentOf(after, r.after) ? { text: name, names: [name, ...at.names], component: name } : at;
     const say = (rule: RuleId, detail = '', names: readonly string[] = [], marks: readonly string[] = [], where: Place = place) => r.say({ rule, place: where, detail, names: names.length > 0 ? names : where.names, marks });
     // What stands beside a reference is said of this place alone.
-    const [beside, besides] = [besideOf(before), besideOf(after)];
+    const [beside, besides] = [besideOf(before, r.before), besideOf(after, r.after)];
     for (const key of new Set([...Object.keys(beside), ...Object.keys(besides)])) {
         if (jeq(beside[key], besides[key])) continue;
         if (WORDS.includes(key)) say('words', '', [], [], at);
@@ -661,6 +695,9 @@ function members(r: Reading, a: JsonObject, b: JsonObject, place: Place, say: (r
         if (!asked.has(name) && asks.has(name)) sayAt(`${side}.member.required`, name);
         compareSchemas(r, schema, is[name], at(name), job !== null && job.member === name && side === 'answer' ? job.ends : null);
     }
+    // A name that one of them refuses by itself, and of which the other says nothing and takes any.
+    for (const name of refusedBy(a)) if (!has(is, name) && !refuses(b, name)) sayAt(`${side}.member.more`, name, [mark(b, 'member', name)]);
+    for (const name of refusedBy(b)) if (!has(was, name) && !refuses(a, name)) sayAt(side === 'request' ? 'request.member.less' : 'answer.closed', name);
     // A name asked for that no member declares, in an object that takes any.
     for (const name of new Set([...asked, ...asks])) if (!has(was, name) && !has(is, name) && asked.has(name) !== asks.has(name)) sayAt(asks.has(name) ? `${side}.member.required` : `${side}.member.optional`, name, [mark(b, 'any')]);
     const [others, others2] = [a.additionalProperties, b.additionalProperties];
