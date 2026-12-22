@@ -19,8 +19,8 @@ ACTIONS = (
 
 class GenesysBrainError(Exception):
     """A refusal: the core's, by its problem, or the client's own (status None). `request_id` is its answer's GB-Request-Id where of the form
-    of a person request's id, the one request id the core mints (none today), `problem` the problem as it sent it, whole, `exhausted` whether
-    the client spent its retries on it, `next_step` its code's next step, None for a code no table holds, and `document` where a document
+    of a person request's id, the one request id the core mints (none today), `problem` the problem as it sent it, each member the declaration
+    names, `exhausted` whether the client spent its retries on it, `next_step` its code's next step, None for a code no table holds, and `document` where a document
     stopped, for a refusal of one of its pages: a dict of sourceDoc, version, closes, page, memoryId, idempotencyKey, attempts, ingested, the
     pages admitted before it, speaker and source, as the TypeScript SDK's DocumentStop names them; what ingest_document's resume takes."""
 

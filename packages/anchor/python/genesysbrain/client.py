@@ -1,13 +1,15 @@
 """The Python SDK's client: the twin of packages/sdk/src/client.ts, synchronous, on the standard library
 and the client's package in Python (genesysbrain_client). Every operation the core serves is called from the generated table
-(generated.py), none written by hand: one call, driven by what the declaration says of the operation, its answers validated against
-their declared schemas, a secret handed back in a Secret. What the client adds to an operation is this alone: the masker's certificates
-verified with the anchor before anything is sealed; a retry, on a retryable answer or a transport's failure, of a
-request safe, keyed -- one Idempotency-Key for every try -- or a write declared repeatable; the clock corrected once by a stale
-answer's Date; `reseal` and `refresh_certificates`; a reply key the call mints, its public half under the request's proof, its
-private half never leaving the call (gbcrep/1). What it cannot send it refuses before any request; the bytes go to the endpoint, the
-origin every proof names, or to the loopback address `connect` names, and no redirect is followed. A method an operation, its name in
-Python's spelling, its inputs the table's Python names; the module refuses to load over a table whose input takes a call's own keyword."""
+(generated.py), none written by hand: one call, driven by what the declaration says of the operation, its answers held to the types, the
+required members and the forms their schemas declare and handed back as they came, whatever a later release's hold beside (READ_SCHEMAS),
+a secret in a Secret. What the client adds to an operation is this alone: the masker's certificates verified with the anchor before
+anything is sealed; a retry, on a retryable answer or a transport's failure, of a request safe, keyed -- one Idempotency-Key for every
+try -- or a write declared repeatable; the clock corrected once by a stale answer's Date; `reseal` and `refresh_certificates`; a reply
+key the call mints, its public half under the request's proof, its private half never leaving the call (gbcrep/1); and the SDK's name and
+release in each request's User-Agent, outside every proof. What it cannot send it refuses before any request; the bytes go to the
+endpoint, the origin every proof names, or to the loopback address `connect` names, and no redirect is followed. A method an operation,
+its name in Python's spelling, its inputs the table's Python names; the module refuses to load over a table whose input takes a call's
+own keyword."""
 
 import dataclasses
 import datetime
@@ -44,8 +46,8 @@ from genesysbrain_client.formats import (
 )
 from genesysbrain_client.reply import parse_json
 
-from .errors import GenesysBrainError, refused_here
-from .generated import CLIENT_STEPS, OPERATIONS, SCHEMAS
+from .errors import ACTIONS, GenesysBrainError, refused_here
+from .generated import CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS
 from .secret import Secret, know_secret
 from .validate import pattern_finds, resolver_of, validate
 
@@ -115,7 +117,10 @@ def _by_place(called):
 
 _SCHEMA_ROOT = {"components": {"schemas": SCHEMAS}}
 _RESOLVE = resolver_of(_SCHEMA_ROOT)
-# The members of a problem the declaration names (SCHEMAS's Problem): what a refusal keeps of the problem the core sent.
+# The same components as an answer and a refusal are read by, opened: never a request's, whose typing error is said.
+_RESOLVE_READ = resolver_of({"components": {"schemas": READ_SCHEMAS}})
+# The members of a problem the declaration names: what a refusal keeps of the problem the core sent, each as it came. Another is taken and
+# left out: a peer that named one as the client's own -- a stop, a recovery to run -- would have its word read as the client's.
 _PROBLEM_MEMBERS = frozenset(SCHEMAS["Problem"]["properties"])
 
 
@@ -971,10 +976,10 @@ def _target_of(operation, values):
 
 def _problem_of(status, headers, text):
     """A refusal as the core sent it, its problem read off the answer; or the client's own of an answer it cannot take, as the TypeScript
-    SDK's problemOf reads one. A JSON object, whatever its media type, is held to the declared schema and to the answer's status before any
-    member is read: one that does not hold them is response_invalid, the client's own, carrying none of its members; one that does is read as
-    it says, a code no table names among them, its step the one it carries, its declared members kept. No JSON object is read by its status
-    alone. `headers` by their lowercase names."""
+    SDK's problemOf reads one. A JSON object, whatever its media type, is held to the problem as an answer is to its schema, and to the
+    answer's status, before any member is read: one that does not hold them is response_invalid, the client's own, carrying none of its
+    members; one that does is read as it says, a code no table names among them, an action the client does not know read as none, its step
+    the one it carries, its declared members kept. No JSON object is read by its status alone. `headers` by their lowercase names."""
     request_id = _request_id_of(headers)
     try:
         problem = _answer_json(text)
@@ -993,7 +998,8 @@ def _problem_of(status, headers, text):
             "detail": f"status {status}: {fault}", "request_id": request_id, "problem": None, "next_step": None,
         }
     return {
-        "code": problem["code"], "action": problem["action"], "retryable": problem["retryable"] is True, "status": status, "title": problem["title"],
+        "code": problem["code"], "action": problem["action"] if problem["action"] in ACTIONS else "none", "retryable": problem["retryable"] is True,
+        "status": status, "title": problem["title"],
         "detail": problem["detail"] if isinstance(problem.get("detail"), str) else None, "request_id": request_id,
         "next_step": problem["nextStep"] if isinstance(problem.get("nextStep"), str) else None,
         "problem": {name: member for name, member in problem.items() if name in _PROBLEM_MEMBERS},
@@ -1001,9 +1007,9 @@ def _problem_of(status, headers, text):
 
 
 def _problem_fault(problem, status):
-    """Why a JSON object is no problem the client reads, or None: off the declared schema -- its errors counted, never quoted, since the
-    validator's words quote the values it refused -- or its status not the answer's."""
-    errors = validate(problem, SCHEMAS["Problem"], _RESOLVE)
+    """Why a JSON object is no problem the client reads, or None: off what the declared schema asks of one, opened -- its errors counted, never
+    quoted, since the validator's words quote the values it refused -- or its status not the answer's."""
+    errors = validate(problem, READ_SCHEMAS["Problem"], _RESOLVE_READ)
     if errors:
         return f"a problem {_off_schema(errors)}"
     if problem["status"] != status:
@@ -1712,7 +1718,7 @@ class GenesysBrain:
                     "response_invalid", "none", "The core's answer is not JSON", f"{operation['operationId']} answered {answer.status} with a body that does not parse", **said,
                 ) from None
         # Read within the validator's levels, which the generator holds every schema of the table to, however deep the answer.
-        errors = validate(body, _read_schema(response), _RESOLVE)
+        errors = validate(body, _read_schema(response), _RESOLVE_READ)
         if errors:
             raise refused_here(
                 "response_invalid", "none", "The core's answer does not hold its declared schema", f"{operation['operationId']} {answer.status}: an answer {_off_schema(errors)}", **said,

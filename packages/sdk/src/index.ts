@@ -4,7 +4,7 @@
 
 export { GenesysBrain, answersPage, connectProblem, fieldsRefused, mergedAnchorState, resumptionProblem, wholeProblem, type AnchorStateStore, type CallOptions, type CertificateStore, type ClientOptions, type Credential, type DocumentInput, type OperationMethods, type PageOptions, type PagedOperationId } from './client.ts';
 export { GenesysBrainError, refusedHere, stepOfCode, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
-export { CLIENT_PROBLEMS, CLIENT_STEPS, CLI_COMMANDS, LOCAL_COMMANDS, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, PROBLEMS, SCHEMAS } from './generated.ts';
+export { CLIENT_PROBLEMS, CLIENT_STEPS, CLI_COMMANDS, LOCAL_COMMANDS, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, PROBLEMS, RELEASE, SCHEMAS } from './generated.ts';
 export type * from './generated.ts';
 export { REDACTED, SECRET_MIN_LENGTH, Secret, knowSecret, redact, redactJson } from './secret.ts';
 export type * from './table.ts';
