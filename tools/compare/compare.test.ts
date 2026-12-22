@@ -118,8 +118,11 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['one that leaves out nothing', (parts) => { asks(parts, { type: 'string', maxLength: 9 }, { type: 'string', allOf: [{ type: 'string', maxLength: 9 }] }); }],
     ['one of another type, and one beside a schema that names none', (parts) => { asks(parts, { type: ['string', 'null'] }, { type: 'object', allOf: [{ type: ['string', 'null'] }] }); parts.S('ThingCreate', 'properties').tags = { type: 'array', allOf: [{ uniqueItems: true, items: { type: 'string' } }] }; },
         'break, request.type.less: ThingCreate.word (any value, or none)'],
+    ['one beside members, whose schema took what is no object', (parts) => { const members: Json = { properties: { a: { type: 'string' } } }; asks(parts, members, { type: 'object', allOf: [members] }); }, 'person, schema.keyword: ThingCreate.word (type none is object)'],
     ['a name refused by itself, which was taken', (parts) => { asks(parts, { type: 'object' }, { type: 'object', properties: { a: false } }); }, 'break, request.member.less: ThingCreate.word.a'],
     ['one refused no more', (parts) => { asks(parts, { type: 'object', properties: { a: false } }, { type: 'object' }); }, 'adds, request.member.more: ThingCreate.word.a'],
+    ['one refused by itself, and then with every other', (parts) => { asks(parts, { type: 'object', properties: { a: false } }, { type: 'object', additionalProperties: false }); }, 'break, request.closed: ThingCreate.word'],
+    ['and the other way about', (parts) => { asks(parts, { type: 'object', additionalProperties: false }, { type: 'object', properties: { a: false } }); }, 'adds, request.open: ThingCreate.word'],
     ['a member more where any was said to be taken', (parts) => { asks(parts, { type: 'object', additionalProperties: true }, { type: 'object', additionalProperties: true, properties: { a: { type: 'string' } } }); }, 'person, request.member.more.open: ThingCreate.word.a'],
     ['a value beside a text that is taken still, and wider', (parts) => { asks(parts, { type: 'string', maxLength: 9 }, { description: 'It.', anyOf: [{ const: '-' }, { type: 'string', maxLength: 12 }] }); },
         'adds, request.bound.wider: ThingCreate.word (maxLength 9 is 12)', 'adds, request.form.more: ThingCreate.word (-)', 'words, words: ThingCreate.word'],
@@ -129,6 +132,8 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a value listed no more, beside any text', (parts) => { asks(parts, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }, { type: 'string', anyOf: [{ enum: ['a'] }, {}] }); }, 'words, words: ThingCreate.word (b is listed no more)'],
     ['a word no longer taken beside a date', (parts) => { asks(parts, { anyOf: [{ const: 'now' }, { type: 'string', format: 'date-time' }] }, { type: 'string', format: 'date-time' }); }, 'break, request.form.less: ThingCreate.word (now)'],
     ['one beside a date held whole', (parts) => { const date: Json = { allOf: [{ type: 'string', format: 'date-time' }, { maxLength: 40 }] }; asks(parts, { anyOf: [{ const: 'now' }, date] }, { anyOf: [date] }); }, 'break, request.type.less: ThingCreate.word (string)'],
+    ['one beside a date that a component is', (parts) => { for (const { core } of [parts.was, parts.d]) at(core, 'components', 'schemas').When = { type: 'string', format: 'date-time' }; const when: Json = { $ref: '#/components/schemas/When' }; asks(parts, { anyOf: [{ enum: ['now', 'later'] }, when] }, { anyOf: [{ enum: ['now'] }, when] }); },
+        'break, request.value.less: ThingCreate.word (later)'],
     ['a bound that asks nothing', (parts) => { asks(parts, { type: ['string', 'array'] }, { type: ['string', 'array'], minLength: 0, minItems: 0, uniqueItems: false }); }, 'words, words: ThingCreate.word (minItems none is 0)', 'words, words: ThingCreate.word (minLength none is 0)'],
     ['a bound beside members, of a schema that names no type', (parts) => { asks(parts, { properties: {}, maxLength: 2 }, { properties: {}, maxLength: 1 }); }, 'break, request.bound.narrower: ThingCreate.word (maxLength 2 is 1)'],
     // ---- a component on two sides
@@ -170,6 +175,7 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a name refused by itself no more, and one refused', (parts) => { kinds(parts, { type: 'object', properties: { a: false } }, { type: 'object', properties: { b: false } }); }, 'grows, answer.member.more: Space.kind.a', 'declared, answer.closed: Space.kind.b'],
     ['values listed in place of a text of a form, each read by it', (parts) => { kinds(parts, { type: 'string', pattern: '^[a-z]+$', maxLength: 5 }, { type: 'string', enum: ['done', 'not yet', 'waiting'] }); },
         'declared, answer.values.closed: Space.kind', 'grows, answer.value.more: Space.kind (not yet)', 'grows, answer.value.more: Space.kind (waiting)'],
+    ['values listed in place of one text of two, each of which one takes', (parts) => { const [a, b] = [{ type: 'string', pattern: '^a' }, { type: 'string', pattern: '^b' }]; kinds(parts, { anyOf: [a, b] }, { anyOf: [{ enum: ['a1', 'b1'] }, b] }); }, 'declared, answer.values.closed: Space.kind'],
     ['a word beside a date', (parts) => { const date = { type: 'string', format: 'date-time' }; kinds(parts, date, { anyOf: [{ const: 'never' }, date] }); }, 'person, answer.text: Space.kind (never)'],
     ['a word in place of a date', (parts) => { kinds(parts, { type: 'string', format: 'date-time' }, { enum: ['never'] }); }, 'declared, answer.values.closed: Space.kind', 'person, answer.text: Space.kind (never)'],
     ['a text beside a date', (parts) => { const date = { type: 'string', format: 'date-time' }; kinds(parts, date, { anyOf: [{ type: 'string' }, date] }); }, 'person, answer.text: Space.kind (string)'],
@@ -307,6 +313,13 @@ test('every schema the two served documents name is compared', async () => {
     }
 });
 
+test('a form more of texts or of numbers is one that no answer shows the whole of', () => {
+    const text = { type: 'string', pattern: '^a+$' };
+    const first = (more: Json): string | undefined => found((parts) => { kinds(parts, text, { anyOf: [text, more] }); }).find(({ rule }) => rule === 'answer.form.more')?.marks[0];
+    const forms: readonly Json[] = [{ type: 'string', pattern: '^[ab]+$' }, { enum: ['b'] }];
+    assert.deepEqual(forms.map((more) => first(more)?.split(' ')[1]), ['form', 'type']);
+});
+
 test('a difference is told by its own name, and by where it stands where it has none', () => {
     const names = (change: (parts: Parts) => void) => found(change).map(({ names }) => names);
     assert.deepEqual(names(({ S }) => { S('Thing', 'properties').colour = { type: 'string' }; }), [['colour']]);
@@ -342,7 +355,7 @@ test('a schema that only says less, and one that says more', () => {
         [forms, forms], [forms, {}], [forms, { type: ['object', 'null'], required: ['a'] }], [forms, { anyOf: [{ type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } } }, { type: 'null' }] }],
         [list, { type: 'array' }], [list, { type: 'array', items: { type: 'string' } }], [{ type: 'integer' }, { type: 'number' }], [{ type: 'object', additionalProperties: { type: 'string' } }, { type: 'object' }],
         // The same forms, of which one alone may hold, in another order; one thing less asked of a value beside its form.
-        [text, { type: 'string', minLength: 0 }], [{ type: 'object', allOf: [closed as Json] }, closed as Json], [closed as Json, { type: 'object', allOf: [closed as Json] }],
+        [text, { type: 'string', minLength: 0 }], [{ type: 'object', allOf: [closed as Json] }, closed as Json], [closed as Json, { type: 'object', allOf: [closed as Json] }], [{ type: 'integer' }, { type: 'number', allOf: [{ type: 'integer' }] }],
         [{ oneOf: [short, text] }, { oneOf: [text, short] }], [{ allOf: [short, { minLength: 1 }, text] }, { allOf: [text, short] }], [{ type: 'object', oneOf: [named, closed] }, { type: 'object' }],
     ];
     const MORE: ReadonlyArray<readonly [Json, Json]> = [

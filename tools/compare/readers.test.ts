@@ -151,6 +151,17 @@ test('a success under a status the release never answered: its SDKs refuse it, a
     assert.deepEqual([...new Set(read.readings.filter((_, at) => answers[at]?.operationId === 'createProject' && answers[at]?.status === 202))], ['refused']);
 });
 
+test('an answer that its own document refuses is asked of nobody, and told by its operation', () => {
+    const [text, short] = [{ type: 'string', maxLength: 9 }, { type: 'string', maxLength: 3 }];
+    const operation = (operationId: string, ...forms: readonly Json[]): Json => ({ get: { operationId, responses: { 200: { content: { 'application/json': { schema: { oneOf: [...forms] } } } } } } });
+    const { answers, unwritten, refused } = answersOf({ paths: { '/a': operation('readTwice', text, short), '/b': operation('readOnce', short, { type: 'integer' }) } }, new Set(['readTwice', 'readOnce']));
+    // Two open objects, of which one value may be of both: each has values of its own, and nothing of it is left unasked.
+    const either = ['a', 'b'].map((name): Json => ({ type: 'object', required: [name], properties: { [name]: { type: 'integer' } } }));
+    assert.deepEqual(answersOf({ paths: { '/c': operation('readEither', ...either) } }, new Set(['readEither'])).refused, []);
+    assert.deepEqual([answers.map(({ operationId, body }) => [operationId, body]), [...unwritten], refused],
+        [[['readTwice', 'xxxxxxxxx'], ...['x', '', 'xxx', 1, -1, Number.MAX_SAFE_INTEGER].map((body) => ['readOnce', body])], [], ['readTwice']]);
+});
+
 test('an answer nobody can write is told by its operations, and those beside it are read', () => {
     const UNWRITTEN: ReadonlyArray<readonly [JsonObject, RegExp]> = [
         [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
