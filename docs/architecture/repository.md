@@ -351,7 +351,7 @@ A test that runs both services, the masker minting and the core storing, is neit
 | `masker-imports-nothing-unresolved` | a specifier of the masker that resolves to nothing | a package not installed stays a bare specifier, which no path can tell from Node's own |
 | `masker-loads-no-module-by-name` | the masker reaching `module`, `vm`, `worker_threads`, `sqlite`, `inspector`, `inspector/promises`, `repl`, `cluster` or `wasi`, through any module between, its suites included | each loads or runs code by a name the cruise cannot follow; `node:sqlite` is a database client of Node's own |
 | `judgment-builtins-in-the-judgment-alone` | a module of `services/` or `packages/` importing `child_process` or `stream`, but `packages/masker-wire/src/settingFiles.ts`, a suite or a `testing/` module | both services reach those two through that file alone, which starts one process |
-| `zod-v4-only-behind-the-surface` | zod's v4 form, `zod/v4` or the bare `zod`, imported by any module but `packages/surface/src/units.ts`, a type of it and a suite included | v4 counts a text's length in code points, where `units.ts`, v3 and the database's bounds count UTF-16 units: a bound written with it would be another |
+| `zod-v4-only-behind-the-surface` | zod's v4 form, `zod/v4` or the bare `zod`, imported by any module but `packages/surface/src/units.ts`, a type of it and a suite included | v4 counts a text's length in code points, `units.ts` and v3 in UTF-16 units, as the guide tells the bounds: one written with v4 would be another |
 
 | Service | Node's modules its product code may reach, by either name, with or without `node:` (`PRODUCT_BUILTINS`) |
 | --- | --- |

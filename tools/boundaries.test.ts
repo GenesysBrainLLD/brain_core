@@ -221,7 +221,7 @@ test('the bcrypt prohibition matches every form a bcrypt import takes, and no mo
 });
 
 // @lesson -- red without the rule: a contract that takes zod by its bare name takes the v4 form, and each bound it writes counts code points
-// where the database's counts UTF-16 units, its suite green on every text the two count alike.
+// where the guide tells UTF-16 units, its suite green on every text the two count alike.
 test('@lesson zod\'s v4 form, which its bare name is, is imported by the surface\'s units.ts alone, a type of it too, and v3 anywhere by its own name: the rule run over a sandbox', async () => {
     const rule = config.forbidden.find((r) => r.name === 'zod-v4-only-behind-the-surface');
     assert.ok(rule, 'missing rule: zod-v4-only-behind-the-surface');

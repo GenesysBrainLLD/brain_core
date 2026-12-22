@@ -1,5 +1,5 @@
 // zod's v4 form as the surface takes it: all of it, but that a text's length is counted in UTF-16 units, where zod counts code points. A
-// bound of the surface is of units, as the guide says of a name and as the database holds it (services/core/src/schema/columns.ts,
+// bound of the surface is of units, as the guide says of a name and as the database holds its least (services/core/src/schema/columns.ts,
 // atLeastUnits), and the count is made here, once, for every bound the declaration writes. The check stays zod's by its definition, which
 // toJSONSchema writes as `minLength` and `maxLength`, and by its issue; zod's compiler (`compile`) writes a check from that definition
 // alone, in code points, so no schema of the surface is compiled. The surface's suite tries each bound on both sides, in emoji.
