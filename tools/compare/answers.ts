@@ -9,6 +9,7 @@
 import { isObject, jsonType, resolverOf, sortedJson, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { answerOf, operationsOf } from './documents.ts';
 import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf, unionsOf } from './schemas.ts';
+import { Unwritten, textsOf } from './texts.ts';
 
 /** A value a schema allows, and the marks of all it holds. */
 export type Shown = { readonly value: Json; readonly marks: ReadonlySet<string> };
@@ -23,14 +24,6 @@ export type Answer = {
     readonly marks: ReadonlySet<string>;
 };
 
-/** What a schema may say of an answer and this module writes no value of: a part of the tree's document that no SDK has then read. */
-export class Unwritten extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'Unwritten';
-    }
-}
-
 /** The longest list and the longest text written to stand at a bound: past it a bound is of a server's memory, and no reader's. */
 const LONGEST = 10_000;
 
@@ -41,69 +34,11 @@ const atBound = (node: JsonObject, size: number, ...words: readonly string[]): r
 
 const shown = (value: Json, ...marks: ReadonlyArray<string | ReadonlySet<string>>): Shown => ({ value, marks: new Set(marks.flatMap((one) => (typeof one === 'string' ? [one] : [...one]))) });
 
-/** The texts a form of a text allows, one for each of its choices: classes by their first character, repetitions by their fewest. */
-export function textsOf(pattern: string): readonly string[] {
-    let at = 0;
-    const joined = (parts: ReadonlyArray<readonly string[]>): readonly string[] => {
-        const least = parts.map(([first]) => first as string);
-        return [least.join(''), ...parts.flatMap((texts, place) => texts.slice(1).map((text) => [...least.slice(0, place), text, ...least.slice(place + 1)].join('')))];
-    };
-    const escaped = (): string => {
-        const character = pattern[at++] as string;
-        if (character !== 'x' && character !== 'u') return { d: '0', w: 'a', s: ' ' }[character] ?? character;
-        const digits = character === 'x' ? 2 : 4;
-        at += digits;
-        return String.fromCodePoint(Number.parseInt(pattern.slice(at - digits, at), 16));
-    };
-    const one = (): readonly string[] => {
-        const character = pattern[at++] as string;
-        if (character === '^' || character === '$') return [''];
-        if (character === '\\') return [escaped()];
-        if (character === '.') return ['a'];
-        if (character === '(') {
-            if (pattern.startsWith('?:', at)) at += 2;
-            const texts = choices();
-            at++;
-            return texts;
-        }
-        if (character !== '[') return [character];
-        const from = at - 1;
-        const first = pattern[at++] === '\\' ? escaped() : (pattern[at - 1] as string);
-        while (pattern[at] !== ']') at += pattern[at] === '\\' ? 2 : 1;
-        // The class's first character, or, of a class of what it leaves out, one it does not name.
-        const within = new RegExp(`^${pattern.slice(from, ++at)}$`, 'u');
-        return [[first, ...'aA0-_. '].find((one) => within.test(one)) ?? first];
-    };
-    const repeated = (texts: readonly string[]): readonly string[] => {
-        const [quantifier, fewest] = /^(?:\{(\d+)(?:,\d*)?\}|[*+?])/.exec(pattern.slice(at)) ?? [];
-        if (quantifier === undefined) return texts;
-        at += quantifier.length;
-        const times = fewest === undefined ? (quantifier === '+' ? 1 : 0) : Number(fewest);
-        // What may be left out is a choice of the form's as well: written once beside not at all.
-        return times === 0 ? ['', ...texts] : [(texts[0] as string).repeat(times), ...(times === 1 ? texts.slice(1) : [])];
-    };
-    const choices = (): readonly string[] => {
-        const found: string[] = [];
-        let parts: Array<readonly string[]> = [];
-        while (at < pattern.length && pattern[at] !== ')') {
-            if (pattern[at] === '|') {
-                at++;
-                found.push(...joined(parts));
-                parts = [];
-            } else parts.push(repeated(one()));
-        }
-        return [...found, ...joined(parts)];
-    };
-    const texts = [...new Set(choices())];
-    const wrong = texts.find((text) => !new RegExp(pattern, 'u').test(text));
-    if (wrong !== undefined) throw new Unwritten(`a text of the form ${pattern}, for which textsOf writes ${JSON.stringify(wrong)}`);
-    return texts;
-}
-
 /** The values the schemas of one document allow. */
 export class Values {
     readonly #resolve: Resolver;
     readonly #least = new Map<object, Shown>();
+    readonly #within = new Set<object>();
 
     constructor(document: Json) {
         this.#resolve = resolverOf(document);
@@ -114,10 +49,17 @@ export class Values {
         const node = nodeOf(schema, this.#resolve);
         const known = node === false ? undefined : this.#least.get(node);
         if (known !== undefined) return known;
-        const [value] = node === false ? [] : this.#every(node, null);
-        if (node === false || value === undefined) throw new Unwritten('a part that is always there and allows no value');
-        this.#least.set(node, value);
-        return value;
+        if (node === false) throw new Unwritten('a part that is always there and allows no value');
+        if (this.#within.has(node)) throw new Unwritten('a part that always holds another of itself');
+        this.#within.add(node);
+        try {
+            const [value] = this.#every(node, null);
+            if (value === undefined) throw new Unwritten('a part that is always there and allows no value');
+            this.#least.set(node, value);
+            return value;
+        } finally {
+            this.#within.delete(node);
+        }
     }
 
     /** A value for each thing a schema allows, the least first; a component read once, its least value where it stands again. */

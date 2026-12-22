@@ -485,13 +485,15 @@ function compareTools(before: JsonObject, after: JsonObject, teller: Teller): vo
 
 /**
  * The reading of a schema that stands whole where it is, a tool's or a command's, whose answers no reader of the last release holds to
- * one. A change of a component its operation holds too is the operation's, said there.
+ * one. A change of a component its operation holds too is the operation's, said there; and what the tool says more of one that an
+ * operation answers, and the operation does not, is how it is declared.
  */
 function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[]): Reading {
     return {
         before: resolverOf(before), after: resolverOf(after), side, printed: side === 'answer' ? answered : null, holder: name, read: new Set(),
         say: ({ rule, place, detail, names }) => {
-            const told = printed(rule);
+            const more = side === 'answer' && place.component !== null && answered.has(place.component) && ['grows', 'adds'].includes(RULES[rule].verdict);
+            const told = more ? 'output.declared' : printed(rule);
             if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (told === 'output.declared' && findings.components.has(place.component)))) return;
             findings.add({ rule: told, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: told === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
         },

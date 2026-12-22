@@ -1,7 +1,7 @@
 // A small surface of the comparison's lessons' own: one of each thing the four public documents may hold, so that a rule has a place to
 // be tried on whatever the product's own surface comes to say. A lesson takes two, changes one, and reads the difference.
 
-import type { JsonObject } from '../../packages/surface/src/jsonSchema.ts';
+import type { Json, JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import type { Documents } from './documents.ts';
 
 const ref = (name: string): JsonObject => ({ $ref: `#/components/schemas/${name}` });
@@ -78,11 +78,14 @@ const cli = (): JsonObject => ({
     localCommands: [{ command: 'gb init', use: 'Makes the manifest.', usage: 'gb init [<folder>]' }],
 });
 
+/** The components as a tool's answer holds them, beside its own schema. */
+export const bundled = (components: Json | undefined): JsonObject => JSON.parse(JSON.stringify(components).replaceAll('#/components/schemas/', '#/$defs/')) as JsonObject;
+
 const mcp = (): JsonObject => ({
     format: 'gb-mcp-view/1', protocolVersion: '2026-07-28', servers: { local: { command: 'gb mcp serve', inputs: { name: 'What it is called.' } } },
     tools: [{
         name: 'things_create', server: 'local', operations: [{ operationId: 'createThing' }], description: 'Makes a thing.', annotations: { readOnlyHint: false }, inputSchema: closed(['name'], { name: { type: 'string' } }),
-        outputSchema: { type: 'object', allOf: [{ $ref: '#/$defs/Thing' }], $defs: schemas() },
+        outputSchema: { type: 'object', allOf: [{ $ref: '#/$defs/Thing' }], $defs: bundled(schemas()) },
     }],
 });
 

@@ -5,13 +5,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
-import { Unwritten, Values, answersOf, textsOf, type Answer } from './answers.ts';
+import { Values, answersOf, type Answer } from './answers.ts';
 import { REPO, documentsOf } from './check.ts';
 import { answerOf, compareDocuments, operationsOf } from './documents.ts';
 import { disagreements, questionsOf, type Read } from './gate.ts';
 import { askedOf, readByTypeScript, readingOf, sdkOf, type Reading } from './readers.ts';
 import { verdictOf, type Finding } from './rules.ts';
 import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf } from './schemas.ts';
+import { Unwritten, takesTexts, textsOf } from './texts.ts';
 
 const TREE = await documentsOf(REPO);
 const ASKED = await askedOf(REPO);
@@ -41,6 +42,18 @@ test('the texts of a form: one for each of its choices, and each of the form', (
     assert.deepEqual(textsOf('^\\d{2}\\.[\\x41-Z]+$'), ['00.A']);
     assert.deepEqual([textsOf('^[^a]{2}$'), textsOf('^[^^a]$'), textsOf('^[\\]x]$')], [['^^'], ['A'], [']']]);
     assert.throws(() => textsOf('^a(?=b)$'), (error: unknown) => error instanceof Unwritten && /a text of the form \^a\(\?=b\)\$/.test(error.message));
+});
+
+test('a later form of a text takes what the earlier one wrote, or it does not', () => {
+    const TAKES: ReadonlyArray<readonly [string, string, boolean]> = [
+        ['^[a-z]{3}$', '^[a-z]{3,}$', true], ['^[a-z]{3,}$', '^[a-z]{3}$', false], ['^[a-c]$', '^[a-d]$', true], ['^[a-d]$', '^[a-c]$', false], ['^(?:a|b)$', '^(?:a|b|c)$', true], ['^(?:a|b|c)$', '^(?:a|b)$', false],
+        ['^a?b$', '^b$', false], ['^a{2}$', '^a{1,2}$', true], ['^a{1,2}$', '^a{2}$', false], ['^a*$', '^a?$', false], ['^a$', '^b$', false],
+        // One that ends nowhere takes whatever follows, and one that begins nowhere what comes before.
+        ['^a', '^a$', false], ['^a$', '^a', true], ['a$', '^a$', false], ['^a$', 'a', true], ['^a', '^a[^!]*$', false],
+        // Of a form nobody writes a text of, nothing is said.
+        ['^a(?=b)', '^a', false],
+    ];
+    assert.deepEqual(TAKES.map(([was, is]) => [was, is, takesTexts(was, is)]), TAKES);
 });
 
 test("each thing the core's answers may hold is in an answer, and each answer is one its document allows", () => {
@@ -123,12 +136,13 @@ test('a success under a status the release never answered: its SDKs refuse it, a
 test('an answer nobody can write is told by its operations, and those beside it are read', () => {
     const UNWRITTEN: ReadonlyArray<readonly [JsonObject, RegExp]> = [
         [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
-        [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/],
+        [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/], [{ $ref: '#/components/schemas/Endless' }, /holds another of itself$/],
     ];
+    const Endless: JsonObject = { type: 'object', required: ['of'], properties: { of: { $ref: '#/components/schemas/Endless' } } };
     const operation = (operationId: string, schema: Json): JsonObject => ({ get: { operationId, responses: { 200: { content: { 'application/json': { schema } } } } } });
     for (const [part, what] of UNWRITTEN) {
         const thing: JsonObject = { type: 'object', required: ['part'], properties: { part } };
-        const { answers, unwritten } = answersOf({ paths: { '/a': operation('readOne', thing), '/b': operation('readTwo', thing), '/c': operation('readText', { type: 'string' }) } }, new Set(['readOne', 'readTwo', 'readText']));
+        const { answers, unwritten } = answersOf({ components: { schemas: { Endless } }, paths: { '/a': operation('readOne', thing), '/b': operation('readTwo', thing), '/c': operation('readText', { type: 'string' }) } }, new Set(['readOne', 'readTwo', 'readText']));
         assert.deepEqual([...new Set(answers.map(({ operationId }) => operationId))], ['readText']);
         assert.deepEqual([[...unwritten.values()], what.test([...unwritten.keys()].join())], [[['readOne', 'readTwo']], true], [...unwritten.keys()].join());
     }

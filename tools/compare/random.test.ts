@@ -1,14 +1,16 @@
 // The comparison held to the validator the SDKs carry, on schemas made and changed at random: a request that was taken and is refused
 // after a change has to be a break, or a person's to read, and an answer the earlier schema refuses has to be one, or to grow. The rules'
 // own cases (compare.test.ts) are the changes someone thought of; these are nobody's, and what a longer run of them found stands here by
-// its least pair of schemas. All is drawn from a seed, the same at each run.
+// its least pair of schemas. So is what is said to say less, which has to take all that was taken, and what a tool or a command answers,
+// of which nothing new may go unsaid. All is drawn from a seed, the same at each run.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject } from '../../packages/surface/src/jsonSchema.ts';
-import { Unwritten, Values } from './answers.ts';
+import { Values } from './answers.ts';
 import { RULES } from './rules.ts';
-import { compareSchemas, type Found, type Side } from './schemas.ts';
+import { compareSchemas, saysLess, type Found, type Side } from './schemas.ts';
+import { Unwritten } from './texts.ts';
 
 const NAMES = ['a', 'b', 'c'];
 const TEXTS = ['', 'a', 'b', 'ab', 'abc'];
@@ -37,7 +39,15 @@ class Drawn {
         return list.filter(() => this.chance(0.5));
     }
 
+    /** A schema, and sometimes with what is known of it written beside any other value: forms of its own, held to more, or another's. */
     schema(depth: number): JsonObject {
+        const made = this.plain(depth);
+        if (made.anyOf !== undefined || Object.keys(made).length === 0 || !this.chance(0.12)) return made;
+        const known = (): Json => this.of<() => Json>([() => ({ ...made, ...this.of(ASKED) }), () => ({ enum: this.some(TEXTS) }), () => this.plain(0)])();
+        return { ...made, anyOf: [known(), ...(this.chance(0.5) ? [known()] : []), {}] };
+    }
+
+    plain(depth: number): JsonObject {
         const many = (most: number, make: () => Json): Json[] => Array.from({ length: this.of([1, 2, most]) }, make);
         const kind = this.of(['text', 'number', 'values', 'any', 'null', ...(depth > 0 ? ['object', 'object', 'object', 'list', 'union', 'union', 'together'] : [])]);
         if (kind === 'object') {
@@ -95,20 +105,31 @@ class Drawn {
 const NOWHERE = resolverOf({});
 const allows = (schema: Json, value: Json): boolean => validate(value, schema, NOWHERE).length === 0;
 
-function saidOf(side: Side, before: Json, after: Json): readonly Found[] {
+function saidOf(side: Side, before: Json, after: Json, printed: ReadonlySet<string> | null = null): readonly Found[] {
     const found: Found[] = [];
-    compareSchemas({ before: NOWHERE, after: NOWHERE, side, printed: null, holder: 'it', read: new Set(), say: (one) => found.push(one) }, before, after, { text: 'it', names: ['it'], component: null });
+    compareSchemas({ before: NOWHERE, after: NOWHERE, side, printed, holder: 'it', read: new Set(), say: (one) => found.push(one) }, before, after, { text: 'it', names: ['it'], component: null });
     return found;
 }
 
-test('whatever changes, what a caller sees change is refused, or left to a person', () => {
+test('whatever changes, what a caller sees change is refused, or left to a person, and what is said to say less does', () => {
     const drawn = new Drawn(441);
-    const held = { request: 0, answer: 0 };
+    const held = { request: 0, answer: 0, less: 0, printed: 0 };
     for (let count = 0; count < 10_000; count++) {
         const before = drawn.schema(2);
         const after = drawn.changed(structuredClone(before), 1);
         const values = [before, after].flatMap((schema) => { try { return new Values({}).every(schema).map(({ value }) => value); } catch (error) { if (error instanceof Unwritten) return []; throw error; } });
         const judged = [...values, ...Array.from({ length: 40 }, () => drawn.value(2))].map((value) => ({ value, was: allows(before, value), is: allows(after, value) }));
+        for (const texts of [false, true]) {
+            if (!saysLess(before, NOWHERE, after, NOWHERE, { texts })) continue;
+            held.less++;
+            const lost = judged.find(({ was, is }) => was && !is);
+            assert.ok(lost === undefined, `said to say less: ${JSON.stringify({ before, after, ...lost })}`);
+        }
+        const fresh = judged.find(({ was, is }) => is && !was);
+        if (fresh !== undefined) {
+            held.printed++;
+            assert.ok(saidOf('answer', before, after, new Set()).some(({ rule }) => rule !== 'words'), `printed: ${JSON.stringify({ before, after, ...fresh })}`);
+        }
         for (const side of ['request', 'answer'] as const) {
             const seen = judged.find(({ was, is }) => (side === 'request' ? was && !is : is && !was));
             if (seen === undefined) continue;
@@ -117,7 +138,7 @@ test('whatever changes, what a caller sees change is refused, or left to a perso
             assert.ok(verdicts.some((verdict) => verdict === 'break' || verdict === 'person' || (side === 'answer' && verdict === 'grows')), `${side}: ${JSON.stringify({ before, after, ...seen, verdicts })}`);
         }
     }
-    assert.ok(held.request > 2_000 && held.answer > 2_000, `the control: ${JSON.stringify(held)} changes a caller sees`);
+    assert.ok(Object.values(held).every((count) => count > 2_000), `the control: ${JSON.stringify(held)} changes a caller sees`);
 });
 
 const [SHORT, LONG, TEXT]: readonly [JsonObject, JsonObject, JsonObject] = [{ type: 'string', maxLength: 3 }, { type: 'string', minLength: 1 }, { type: 'string' }];
