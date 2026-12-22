@@ -369,8 +369,10 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
 what is checked out: a release's own tag, `v1.0.1`; between two, the last release's, the commits since and the commit's first twelve
 digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no tag. Git reads each back as the commit it names, so that a
-restore checks out the source by it (section 10). The database's image holds it as its version (`GENESYSBRAIN_VERSION`), which its
-copies' sidecar says and the watch holds the folder's copy to (sections 9 and 11):
+restore checks out the source by it (section 10). Build from a clone that holds no tag of your own: one on the commit to install would
+name the images in the release's place, and a restore's clone, which lacks it, would find no commit by that name. The database's image
+holds the tag as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy to (sections 9
+and 11):
 
 ```sh
 TAG=$(git describe --tags --always --abbrev=12)
