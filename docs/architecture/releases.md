@@ -57,11 +57,12 @@ release is never made again: a bad one is followed by another, and marked `[YANK
 **The notes of a release**, on GitHub, are that section of the changelog, Security first where it has one, under a head that is the same for
 each, so that whoever reads several finds the same thing in the same place:
 
+- what to do or to know first, where there is anything: a fault a script may have relied on, now a refusal; a fix marked **Breaking**; the
+  programs of 1.0.0, to bring on before the server;
 - what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
   product working with what it runs on, or adds or changes a function;
 - the releases it is installed over;
 - `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
-- whether the programs of 1.0.0 go first;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
 ## What a change brings with it
@@ -97,7 +98,7 @@ So what a change does to what is stored depends on what it touches.
 
 | The change touches | What is stored |
 | --- | --- |
-| What is found and masked in a text | Stays as it was masked, until its writer sends the document again, or writes the memory again under its id; a chat's turn cannot be sent again, only deleted |
+| What is found and masked in a text | Stays as it was masked, until its writer sends the document again, or writes the memory again under its id; a chat's turn, and a fact the chat remembered, cannot be sent again, only deleted |
 | The summaries and the records: what the model is told, its contract | Stay as they were read, until a new version of the document |
 | The judge's model or runtime | Each project's identities are judged again, on the installation's GPU, once the worker meets it: at its start, or a minute after it last read the runtime (`identityRunner.ts`) |
 | A rule of the identities written in code | Nothing asks for it again, unless the change moves the judge's fingerprint too |
@@ -110,16 +111,19 @@ reads, and that cannot say what was missed in them; and what is done again by it
 ([the stamp](formats.md#the-stamp-masked_by)) of the write each text names, here for every pipeline but `pipeline/9`:
 
 ```sql
-SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id
+SELECT DISTINCT t.kind, w.project_id, w.cluster_id, t.id, d.source_doc
 FROM core.tier3_namespaces w JOIN (
     SELECT 'document' AS kind, project_id, document_id AS id, tier3_ns AS ns FROM core.passages
     UNION ALL SELECT 'document', project_id, document_id, brief_ns FROM core.documents
-    UNION ALL SELECT CASE WHEN document_id IS NULL THEN 'memory' ELSE 'document' END, project_id, coalesce(document_id, memory_id), tier3_ns
-        FROM core.memories
+    UNION ALL SELECT 'document', project_id, document_id, tier3_ns FROM core.memories
     UNION ALL SELECT 'turn', project_id, conversation_id || ' ' || position, tier3_ns FROM core.conversation_messages
 ) t ON t.project_id = w.project_id AND t.ns = w.ns
+LEFT JOIN core.documents d ON d.project_id = t.project_id AND t.kind = 'document' AND d.document_id = t.id
 WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/9' ORDER BY 1, 2, 3, 4;
 ```
+
+A memory is stored as a document. `source_doc` is the id its writer gave it: `pdf_…` for a document, `mem_` and its `memoryId` for a memory.
+A memory whose id begins with a digit from `8` to `f` is a fact a chat remembered, under an id of the core's own: nobody writes it again.
 
 ## The cases
 
@@ -184,16 +188,18 @@ What the gate refuses is one problem after the other, each opening with a word:
   write or does not know how to ask for. No entry accepts it. Where the two halves differ one of them is wrong: find which before anything
   else.
 
-**A change that has to go out all the same** has an entry in `tools/compare/accepted.json`, a list: `change`, the line the gate prints after
-`REFUSED`; `reason`, why it goes out; and `changelog`, words of the changelog that tell it. The line holds what the part was and what it is,
-so an entry lets that one change through, and no later one of the same part. The entry is part of the pull request, and whoever reviews it
-accepts the change or does not. A `grows` sent only to who asks for it with a new input has one too: the documents do not say who asked.
+**A change that has to go out all the same** has an entry in `tools/compare/accepted.json`, a list: `change`, the line the gate prints
+after `REFUSED`; `reason`, why it goes out; and `changelog`, words of the changelog that tell it. The line holds what a part was and what
+it is, so an entry lets that one change of it through, and no other; of a part that is new it holds the name alone, so that an entry lets
+through whatever the part becomes before the release. The entry is part of the pull request, and whoever reviews it accepts the change or
+does not. A `grows` sent only to who asks for it with a new input has one too: the documents do not say who asked.
 
 **What the gate does not see** is what no document says: another code for a case that had one, a 500 become a refusal, an exit status, what
 an SDK exports, a setting, what a client keeps, a stored form, the log. Nor does it see how the CLI makes its flags of an operation's
-inputs, whether a text still says the truth, or how the new server takes the requests of an older SDK. The first half alone compares the
-answers of the edge and those of the sign-in's five operations, which no SDK reads. The author says all these in the pull request's Upgrade
-notes, and whoever reviews it looks for them.
+inputs, whether a text still says the truth, how the new server takes the requests of an older SDK, or what the masker renders beside an
+encrypted answer, of which an SDK of 1.0.0 refuses a part it does not know. The first half alone compares the answers of the edge and those
+of the sign-in's five operations, which no SDK reads. The author says all these in the pull request's Upgrade notes, and whoever reviews it
+looks for them.
 
 ## What the product runs on
 
