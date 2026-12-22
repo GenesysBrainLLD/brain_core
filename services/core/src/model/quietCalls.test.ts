@@ -119,9 +119,10 @@ test('the fixtures of quiet calls and quiet embeddings do nothing when imported:
     // @lesson -- red where a fixture, as it loads, sets node:test's fake clock or a Math.random of one value and does not restore it:
     // a module that imports it passes gate 2, the types and every codemap invariant, and leaves its process on timers nothing ticks,
     // so that no attempt's budget expires and a call whose first attempt fails is never tried again. Each fixture is imported in a
-    // process of its own that loads node:test first, as Node's own doing and not the fixture's: the import is the fixture's first
-    // wherever this file's own imports lead, and nothing it changes stays behind for a later test.
+    // process of its own that loads node:test and zod first, as their own doing and not the fixture's: the import is the fixture's
+    // first wherever this file's own imports lead, and nothing it changes stays behind for a later test.
     const fixtures = [new URL('./testing/quietCalls.ts', import.meta.url).href, new URL('../embedding/testing/quietEmbeddings.ts', import.meta.url).href];
+    const zod = new URL('../../../../packages/surface/src/units.ts', import.meta.url).href;
     // Each script fails on anything the import creates but promises -- a timer, an immediate, a tick, a request, even one that ends
     // before the import does --, so that an effect armed for later is seen now; compares what `held` reads by identity before the
     // import, after it, five turns and 200 ms of real time later, for what is armed by other means; then a timer of each kind must fire,
@@ -177,15 +178,21 @@ test('the fixtures of quiet calls and quiet embeddings do nothing when imported:
             '    return Object.fromEntries(entries);',
             '};',
             "held(); // The first read of Node's lazy globals installs undici's dispatcher on globalThis: read once before.",
-            'const before = held();',
-            'const unchanged = (when) => {',
+            'let before = held();',
+            'const unchanged = (when, but = /^$/) => {',
             '    const now = held();',
             '    const changed = [...new Set([...Object.keys(before), ...Object.keys(now)])]',
-            '        .filter((key) => !(before[key] && now[key] && before[key].length === now[key].length && before[key].every((v, i) => Object.is(v, now[key][i]))));',
+            '        .filter((key) => !but.test(key) && !(before[key] && now[key] && before[key].length === now[key].length && before[key].every((v, i) => Object.is(v, now[key][i]))));',
             "    if (changed.length > 0) throw new Error(when + ', changed: ' + changed.join(', '));",
             '};',
             'const created = [];',
             "const hook = createHook({ init(asyncId, type) { if (type !== 'PROMISE') created.push(type); } }).enable();",
+            // zod keeps its configuration and its registry on globalThis, made as it loads and as its first schema is: two names of its own
+            // and nothing else, there before the fixture's import, which changes neither.
+            `const { array, string } = await import(${JSON.stringify(zod)});`,
+            'array(string());',
+            "unchanged('as zod left them', /^((globalThis|global)\\.)?__zod_global(Config|Registry)(\\.|$)/);",
+            'before = held();',
             `await import(${JSON.stringify(fixture)});`,
             'hook.disable();',
             "if (created.length > 0) throw new Error('the import created ' + [...new Set(created)].join(', '));",
