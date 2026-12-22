@@ -2082,6 +2082,7 @@
 {"from_module":"services/core/src/http/server.test.ts","to_module":"services/core/src/http/testing/refusals.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.test.ts","to_module":"services/core/src/http/testing/syntheticSurface.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.test.ts","to_module":"services/core/src/log/coreLogger.ts","kind":"import"}
+{"from_module":"services/core/src/http/server.test.ts","to_module":"services/core/src/log/events.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/server.ts","to_module":"packages/kernel-contract/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/server.ts","to_module":"packages/line-writer/src/index.ts","kind":"import"}
@@ -2094,6 +2095,7 @@
 {"from_module":"services/core/src/http/server.ts","to_module":"services/core/src/http/surface.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.ts","to_module":"services/core/src/log/coreLogger.ts","kind":"import"}
+{"from_module":"services/core/src/http/server.ts","to_module":"services/core/src/log/events.ts","kind":"import"}
 {"from_module":"services/core/src/http/server.ts","to_module":"services/core/src/log/fields.ts","kind":"import"}
 {"from_module":"services/core/src/http/sessionUse.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/sessionUse.test.ts","to_module":"packages/masker-wire/src/tools.ts","kind":"import"}
@@ -7589,6 +7591,7 @@
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"packages/surface/src/userAgent.ts","kind":"import"}
+{"from_module":"tools/clients/laterRelease.test.ts","to_module":"services/core/src/log/events.ts","kind":"import"}
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"tools/clients/testing/guidePrograms.ts","kind":"import"}
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"tools/clients/testing/lyingCore.ts","kind":"import"}
 {"from_module":"tools/clients/laterRelease.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}

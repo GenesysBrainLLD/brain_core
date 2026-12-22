@@ -724,6 +724,7 @@
 {"test_file":"services/core/src/http/server.test.ts","module":"services/core/src/http/testing/refusals.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"services/core/src/http/testing/syntheticSurface.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/server.test.ts","module":"services/core/src/log/coreLogger.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/server.test.ts","module":"services/core/src/log/events.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/sessionUse.test.ts","module":"packages/client/src/index.ts","kind":"spec"}
 {"test_file":"services/core/src/http/sessionUse.test.ts","module":"packages/masker-wire/src/tools.ts","kind":"spec"}
 {"test_file":"services/core/src/http/sessionUse.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"spec"}
@@ -3790,6 +3791,7 @@
 {"test_file":"tools/clients/laterRelease.test.ts","module":"packages/seal/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"packages/surface/src/userAgent.ts","kind":"lesson"}
+{"test_file":"tools/clients/laterRelease.test.ts","module":"services/core/src/log/events.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/guidePrograms.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/lyingCore.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
