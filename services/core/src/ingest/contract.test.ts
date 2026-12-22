@@ -541,7 +541,9 @@ function placesOf(schema: z.ZodTypeAny, path: Place['path'] = []): Place[] {
     switch (def.typeName) {
         case 'ZodOptional': case 'ZodDefault': return placesOf(def.innerType, path);
         case 'ZodEffects': return placesOf(def.schema, path);
-        case 'ZodObject': return [{ path, schema }, ...Object.entries(def.shape()).flatMap(([name, member]) => placesOf(member as z.ZodTypeAny, [...path, name]))];
+        case 'ZodObject':
+            assert.equal(def.catchall._def.typeName, 'ZodNever', `an object of members this walk does not read, at ${jsonPointer(path)}`);
+            return [{ path, schema }, ...Object.entries(def.shape()).flatMap(([name, member]) => placesOf(member as z.ZodTypeAny, [...path, name]))];
         case 'ZodRecord': return [{ path, schema }, ...placesOf(def.valueType, [...path, 'member'])];
         case 'ZodArray': return [{ path, schema }, ...placesOf(def.type, [...path, 1])];
         case 'ZodString': case 'ZodNumber': case 'ZodBoolean': case 'ZodLiteral': case 'ZodEnum': return [{ path, schema }];
@@ -558,11 +560,10 @@ function withAt(holder: unknown, [step, ...rest]: Place['path'], value: unknown)
     return copy;
 }
 
-// @lesson -- red with a list of the contract's left unstopped, one added tomorrow too: zod's v3 form reads each entry of a list past its bound
-// and makes an issue of each it refuses, 182,008 of a body of the size the route takes. The lists of `source` are counted by the route
-// (services/core/src/http/ingestBody.ts, LISTS), the others stopped by their own schema (contract.ts, withinBound). Red with one of the others
-// counted before the contract reads the body, told in place of what is wrong before it; with one told a place short of its bound, in other
-// words, or where a text stands in its place.
+// @lesson -- red with a list of the contract's left unstopped, one added tomorrow too (services/core/src/http/ingestBody.ts, LISTS; contract.ts,
+// withinBound): 182,008 issues of a body of the size the route takes. Red with one of `sealed` or `typed` counted before the contract reads the
+// body, told in place of what is wrong before it; with one told a place short of its bound, in other words, or where what stands in its place
+// is no list; and with an unsupported field or a zone told out of its turn.
 test('@lesson a list of a masked ingest past its bound is one issue, none of its entries read, told in the contract\'s order among what else is wrong: one of the source alone and first, what was sealed before the request, an unsupported field and a zone alone', () => {
     const typed = { type: { id: `typ_${'0'.repeat(24)}`, version: 1 }, records: [{ member: 'TEST' }, { member: 'TEST' }], at: [0, 1], macs: ['A'.repeat(43), 'B'.repeat(43)] };
     const whole = { ...text({}, { writing: { zone: 0 }, typed }), sealed: sealedFor([PERSON, personAnchor(1)]) };
@@ -578,7 +579,6 @@ test('@lesson a list of a masked ingest past its bound is one issue, none of its
     };
     const [, ...request] = placesOf(TextIngestionRequestSchema); // The first is the body itself.
     const places = [...placesOf(SealedMaterialSchema, ['sealed']), ...request];
-    const lists = new Set<Fault>();
     const faults = places.flatMap((place, index): Fault[] => {
         const { path, schema } = place;
         if (!(schema instanceof z.ZodArray)) return path.slice(0, -1).reduce<any>((holder, step) => holder?.[step], whole) === undefined ? [] : [faultAt(place, null)];
@@ -590,10 +590,9 @@ test('@lesson a list of a masked ingest past its bound is one issue, none of its
         const unread = new Proxy(nulls(bound + 1), { get: (list, key) => (key === 'length' ? list.length : assert.fail(`${name}: ${String(key)} is read`)) });
         const long = path[0] === 'source' ? { path, value: unread, turn: index - places.length, issue: { code: 'too_big', message: `a list of at most ${bound} entries` } }
             : { ...faultAt(place, nulls(bound + 1)), value: unread };
-        lists.add(long);
-        return [faultAt(place, 'x'.repeat(bound + 1)), long];
+        return [faultAt(place, { length: bound + 1 }), long];
     });
-    assert.ok(['/sealed/identities/1/words', '/source/entityAnchors', '/typed/macs'].every((known) => [...lists].some(({ path }) => jsonPointer(path) === known)), 'the walk reaches every depth');
+    assert.ok(['/sealed/identities/1/words', '/source/entityAnchors', '/typed/macs'].every((known) => places.some(({ path }) => jsonPointer(path) === known)), 'the walk reaches every depth');
     faults.push({ path: ['writing', 'zone'], value: 841, turn: ZONE, issue: { code: 'zone_invalid' } }, ...UNSUPPORTED_FIELDS.map((path) => ({ path, value: null, turn: UNSUPPORTED, issue: { code: 'unsupported_field' } })));
 
     const answered = (...given: readonly Fault[]) => {
@@ -601,12 +600,12 @@ test('@lesson a list of a masked ingest past its bound is one issue, none of its
         const turn = Math.min(...given.map((fault) => fault.turn));
         const issues = given.filter((fault) => fault.turn === turn).map(({ path, issue }) => ({ path: jsonPointer(path), ...issue }));
         assert.deepEqual(read.ok ? null : [read.answer.status, read.answer.body], [400, turn === ZONE ? refusal('zone_invalid') : refusal('invalid_request', { issues })],
-            given.map((fault) => `${lists.has(fault) ? 'a list past its bound' : typeof fault.value} at ${jsonPointer(fault.path)}`).join(', '));
+            given.map((fault) => `${Array.isArray(fault.value) ? 'a list past its bound' : typeof fault.value} at ${jsonPointer(fault.path)}`).join(', '));
     };
     const holds = (one: Fault, other: Fault) => one.path.every((step, i) => step === other.path[i]);
     for (const [at, first] of faults.entries()) {
         answered(first);
-        for (const next of faults.slice(at + 1)) if ((lists.has(first) || lists.has(next)) && !holds(first, next) && !holds(next, first)) answered(first, next);
+        for (const next of faults.slice(at + 1)) if (!holds(first, next) && !holds(next, first)) answered(first, next);
     }
 });
 
