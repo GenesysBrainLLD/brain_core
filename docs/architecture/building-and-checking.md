@@ -13,7 +13,7 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | Need | How to have it | What reads it |
 | --- | --- | --- |
 | Node 24 | `GENESYSBRAIN_NODE_BIN` names the runtime; else the `node` on the `PATH`; else the Node runtime VS Code bundles on a Mac | `tools/node`, which every command runs through |
-| The dependencies | `npm ci`, from `package-lock.json` | every command |
+| The dependencies | `npm ci`, from `package-lock.json` | every command but the gates that read the text alone, `tools/check-english` and `tools/check-pointers` among them |
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |

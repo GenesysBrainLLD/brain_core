@@ -17,8 +17,8 @@ give no reason. A vulnerability is never told in an issue or a pull request: [SE
 2. Where whoever uses the product would notice it, write its line in [the changelog](#the-changelog).
 3. Before you open a pull request, run `./tools/ci`, every gate and every lesson by the same script the CI runs. [Building and
    checking](docs/architecture/building-and-checking.md) says what it needs and what each gate checks. For a page of the documentation
-   alone, `./tools/check-pointers` and `./tools/check-english` are enough, which need Node and nothing else. What you could not run, say
-   under Testing: the CI runs it.
+   alone, `./tools/check-pointers` and `./tools/check-english` need Node and git and nothing else, and find most of what the CI would. What
+   you did not run, say under Testing: the CI runs it, with the lessons that read some of the pages.
 4. Open the pull request: one subject, its text in the sections of the template. It enters `main` only with every check green.
 5. Every contribution from outside GenesysBrain, LLC is taken only under the brain_core Contributor Agreement
    ([CONTRIBUTOR-AGREEMENT.md](CONTRIBUTOR-AGREEMENT.md)): you keep your copyright, and give the licensor the licenses it needs to
