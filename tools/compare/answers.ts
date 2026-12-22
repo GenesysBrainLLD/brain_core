@@ -8,7 +8,7 @@
 
 import { isObject, jsonType, resolverOf, sortedJson, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { answerOf, operationsOf } from './documents.ts';
-import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf } from './schemas.ts';
+import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf, unionsOf } from './schemas.ts';
 
 /** A value a schema allows, and the marks of all it holds. */
 export type Shown = { readonly value: Json; readonly marks: ReadonlySet<string> };
@@ -22,6 +22,14 @@ export type Answer = {
     readonly encrypted: boolean;
     readonly marks: ReadonlySet<string>;
 };
+
+/** What a schema may say of an answer and this module writes no value of: a part of the tree's document that no SDK has then read. */
+export class Unwritten extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'Unwritten';
+    }
+}
 
 /** The longest list and the longest text written to stand at a bound: past it a bound is of a server's memory, and no reader's. */
 const LONGEST = 10_000;
@@ -88,7 +96,7 @@ export function textsOf(pattern: string): readonly string[] {
     };
     const texts = [...new Set(choices())];
     const wrong = texts.find((text) => !new RegExp(pattern, 'u').test(text));
-    if (wrong !== undefined) throw new Error(`textsOf (tools/compare/answers.ts) writes no text of the form ${pattern}, but ${JSON.stringify(wrong)}: teach it the form`);
+    if (wrong !== undefined) throw new Unwritten(`a text of the form ${pattern}, for which textsOf writes ${JSON.stringify(wrong)}`);
     return texts;
 }
 
@@ -104,10 +112,10 @@ export class Values {
     /** The least value of a schema: its first form, its first value, the members it requires. */
     least(schema: Json | undefined): Shown {
         const node = nodeOf(schema, this.#resolve);
-        if (node === false) throw new Error('a schema that allows no value');
-        const known = this.#least.get(node);
+        const known = node === false ? undefined : this.#least.get(node);
         if (known !== undefined) return known;
-        const value = this.#every(node, null)[0] as Shown;
+        const [value] = node === false ? [] : this.#every(node, null);
+        if (node === false || value === undefined) throw new Unwritten('a part that is always there and allows no value');
         this.#least.set(node, value);
         return value;
     }
@@ -130,9 +138,10 @@ export class Values {
             const forms = seen === null ? union.slice(0, 1) : union;
             return forms.flatMap((form) => inner(form)).map(({ value, marks }) => shown(value, any, marks));
         }
-        if (Array.isArray(node.allOf)) throw new Error('an answer said by allOf, which no generator of an answer writes');
-        const list = 'const' in node ? [node.const as Json] : Array.isArray(node.enum) ? node.enum : null;
         const types = typesOf(node);
+        if (Array.isArray(node.allOf)) throw new Unwritten('an answer of several schemas together (allOf)');
+        if (unionsOf(node).length > (types.join() === 'object' ? 1 : 0)) throw new Unwritten('an answer of a union beside what is asked of it as well');
+        const list = 'const' in node ? [node.const as Json] : Array.isArray(node.enum) ? node.enum : null;
         if (list !== null) return list.map((value) => shown(value, any, mark(node, 'value', sortedJson(value)), mark(node, 'type', types.includes(jsonType(value)) ? jsonType(value) : 'number')));
         const texts = mark(node, 'text');
         return (types.length === 0 ? ['any'] : types).flatMap((type) => {
@@ -181,10 +190,12 @@ export class Values {
         const list = (values: readonly Shown[], ...marks: readonly string[]): Shown => shown(values.map(({ value }) => value), ...marks, ...atBound(node, values.length, 'minItems', 'maxItems'), ...values.map((value) => value.marks));
         const filled = (first: readonly Shown[], length: number): readonly Shown[] | null => {
             const values = [...first];
+            const held = new Set(distinct ? values.map(({ value }) => sortedJson(value)) : []);
             for (let count = values.length; count < length; count++) {
-                const next = distinct ? another(values, items, node, this.#resolve) : items[0];
+                const next = distinct ? another(held, items, node, this.#resolve) : items[0];
                 if (next === undefined) return null;
                 values.push(next);
+                if (distinct) held.add(sortedJson(next.value));
             }
             return values;
         };
@@ -196,19 +207,20 @@ export class Values {
         const most = node.maxItems as number | undefined;
         const longest = most === undefined || most > LONGEST || items.length === 0 ? null : filled(least, most);
         const within = (one: Shown): boolean => most === undefined || (one.value as Json[]).length <= most;
-        return [...lists.filter(within), ...(longest === null ? [] : [list(longest)])];
+        const held = [...lists.filter(within), ...(longest === null ? [] : [list(longest)])];
+        if (held.length === 0) throw new Unwritten(`a list of ${fewest} distinct items`);
+        return held;
     }
 }
 
-/** An item unlike those a list holds: another the items' schema allows, or a text of theirs with its last characters counted on. */
-function another(values: readonly Shown[], items: readonly Shown[], node: JsonObject, resolve: Resolver): Shown | undefined {
-    const held = new Set(values.map(({ value }) => sortedJson(value)));
+/** An item unlike those a list holds already, `held`: another the items' schema allows, or a text of theirs with its last characters counted on. */
+function another(held: ReadonlySet<string>, items: readonly Shown[], node: JsonObject, resolve: Resolver): Shown | undefined {
     const free = items.find(({ value }) => !held.has(sortedJson(value)));
     if (free !== undefined) return free;
     const first = items.find(({ value }) => typeof value === 'string' && value.length > 3);
     if (first === undefined) return undefined;
     const text = first.value as string;
-    for (const digits of [values.length.toString(16), String(values.length)]) {
+    for (const digits of [held.size.toString(16), String(held.size)]) {
         const counted = `${text.slice(0, text.length - digits.length)}${digits}`;
         if (!held.has(sortedJson(counted)) && validate(counted, node.items, resolve).length === 0) return { value: counted, marks: first.marks };
     }
@@ -226,12 +238,22 @@ function textValues(node: JsonObject): readonly Shown[] {
 
 /**
  * Every answer a served document allows of the operations `asked` names: each one's successes, and the refusals, whose problem is one
- * for them all and is answered by the first that declares it.
+ * for them all and is answered by the first that declares it. And what could be written of none, by the operations it stands in.
  */
-export function answersOf(document: JsonObject, asked: ReadonlySet<string>): readonly Answer[] {
+export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { readonly answers: readonly Answer[]; readonly unwritten: ReadonlyMap<string, readonly string[]> } {
     const values = new Values(document);
     const resolve = resolverOf(document);
     const answers: Answer[] = [];
+    const unwritten = new Map<string, readonly string[]>();
+    const written = (operation: string, write: () => readonly Shown[]): readonly Shown[] => {
+        try {
+            return write();
+        } catch (error) {
+            if (!(error instanceof Unwritten)) throw error;
+            unwritten.set(error.message, [...(unwritten.get(error.message) ?? []), operation]);
+            return [];
+        }
+    };
     const refusals = new Set<object>();
     for (const { id: operationId, said } of operationsOf(document).values()) {
         if (!asked.has(operationId)) continue;
@@ -241,19 +263,21 @@ export function answersOf(document: JsonObject, asked: ReadonlySet<string>): rea
             if (!isObject(target)) continue;
             if (/^2/.test(status)) {
                 const { schema, encrypted } = answerOf(target);
+                // The status is a thing to read as well: an SDK knows those its release answers.
+                const whole = mark(target, 'any');
                 if (schema === undefined) {
-                    if (target.content === undefined) answers.push({ operationId, status: Number(status), body: undefined, encrypted, marks: new Set() });
+                    if (target.content === undefined) answers.push({ operationId, status: Number(status), body: undefined, encrypted, marks: new Set([whole]) });
                     continue;
                 }
-                for (const { value, marks } of values.every(schema, seen)) answers.push({ operationId, status: Number(status), body: value, encrypted, marks });
+                for (const { value, marks } of written(operationId, () => values.every(schema, seen))) answers.push({ operationId, status: Number(status), body: value, encrypted, marks: new Set([whole, ...marks]) });
                 continue;
             }
             const problem = isObject(target.content) && isObject(target.content['application/problem+json']) ? nodeOf(target.content['application/problem+json'].schema, resolve) : false;
             if (problem === false || !/^[45]/.test(status) || refusals.has(problem)) continue;
             refusals.add(problem);
             // A problem says its answer's status, which no schema can hold it to.
-            for (const { value, marks } of values.every(problem)) answers.push({ operationId, status: Number(status), body: { ...(value as JsonObject), status: Number(status) }, encrypted: false, marks });
+            for (const { value, marks } of written(operationId, () => values.every(problem))) answers.push({ operationId, status: Number(status), body: { ...(value as JsonObject), status: Number(status) }, encrypted: false, marks });
         }
     }
-    return answers;
+    return { answers, unwritten };
 }

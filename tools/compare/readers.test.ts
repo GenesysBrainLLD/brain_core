@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
-import { Values, answersOf, textsOf, type Answer } from './answers.ts';
+import { Unwritten, Values, answersOf, textsOf, type Answer } from './answers.ts';
 import { REPO, documentsOf } from './check.ts';
 import { answerOf, compareDocuments, operationsOf } from './documents.ts';
 import { disagreements, questionsOf, type Read } from './gate.ts';
@@ -40,11 +40,12 @@ test('the texts of a form: one for each of its choices, and each of the form', (
     assert.deepEqual(textsOf('^(?:a|b[0-9]{2})(?:-x)?$'), ['a', 'b00', 'a-x']);
     assert.deepEqual(textsOf('^\\d{2}\\.[\\x41-Z]+$'), ['00.A']);
     assert.deepEqual([textsOf('^[^a]{2}$'), textsOf('^[^^a]$'), textsOf('^[\\]x]$')], [['^^'], ['A'], [']']]);
-    assert.throws(() => textsOf('^a(?=b)$'), /teach it the form/);
+    assert.throws(() => textsOf('^a(?=b)$'), (error: unknown) => error instanceof Unwritten && /a text of the form \^a\(\?=b\)\$/.test(error.message));
 });
 
 test("each thing the core's answers may hold is in an answer, and each answer is one its document allows", () => {
-    const answers = answersOf(TREE.core, new Set(ASKED.keys()));
+    const { answers, unwritten } = answersOf(TREE.core, new Set(ASKED.keys()));
+    assert.deepEqual([...unwritten], []);
     const seen = new Set(answers.flatMap(({ marks }) => [...marks]));
     const expected = nodesOf(TREE.core, CORE).flatMap((node) => {
         const members = Object.keys(membersOf(node));
@@ -69,10 +70,10 @@ test("each thing the core's answers may hold is in an answer, and each answer is
 /** The gate's second half on a document of the core's, its last release the tree's own SDK, twice over in place of the two. */
 async function held(core: JsonObject): Promise<{ readonly findings: readonly Finding[]; readonly answers: readonly Answer[]; readonly read: Read; readonly problems: readonly string[] }> {
     const names = new Set(ASKED.keys());
-    const [findings, answers, { empty, unknown }] = [compareDocuments(TREE, { ...TREE, core }), answersOf(core, names), questionsOf(TREE.core, names)];
+    const [findings, { answers, unwritten }, { empty, unknown }] = [compareDocuments(TREE, { ...TREE, core }), answersOf(core, names), questionsOf(TREE.core, names)];
     const readings = await readByTypeScript(REPO, ASKED, [...answers, empty, ...(unknown === null ? [] : [unknown])]);
     const read = { name: 'TypeScript', readings: readings.slice(0, answers.length), empty: readings[answers.length] as Reading, unknown: readings[answers.length + 1] ?? null };
-    return { findings, answers, read, problems: disagreements(findings, answers, [read, { ...read, name: 'other' }]) };
+    return { findings, answers, read, problems: disagreements(findings, answers, [read, { ...read, name: 'other' }], { unwritten }) };
 }
 
 test('every operation the SDK knows is asked, and it takes each answer of its own document', async () => {
@@ -110,6 +111,29 @@ for (const [name, grows, change] of SWEEPS) {
     });
 }
 
+test('a success under a status the release never answered: its SDKs refuse it, and the comparison says why', async () => {
+    const core = structuredClone(TREE.core);
+    const responses = operationsOf(core).get('createProject')?.said.responses as JsonObject;
+    responses[202] = structuredClone(responses[201] as Json);
+    const { findings, answers, read, problems } = await held(core);
+    assert.deepEqual([findings.map(({ rule, detail }) => [rule, detail]), problems], [[['operation.success.more', '202']], []]);
+    assert.deepEqual([...new Set(read.readings.filter((_, at) => answers[at]?.operationId === 'createProject' && answers[at]?.status === 202))], ['refused']);
+});
+
+test('an answer nobody can write is told by its operations, and those beside it are read', () => {
+    const UNWRITTEN: ReadonlyArray<readonly [JsonObject, RegExp]> = [
+        [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
+        [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/],
+    ];
+    const operation = (operationId: string, schema: Json): JsonObject => ({ get: { operationId, responses: { 200: { content: { 'application/json': { schema } } } } } });
+    for (const [part, what] of UNWRITTEN) {
+        const thing: JsonObject = { type: 'object', required: ['part'], properties: { part } };
+        const { answers, unwritten } = answersOf({ paths: { '/a': operation('readOne', thing), '/b': operation('readTwo', thing), '/c': operation('readText', { type: 'string' }) } }, new Set(['readOne', 'readTwo', 'readText']));
+        assert.deepEqual([...new Set(answers.map(({ operationId }) => operationId))], ['readText']);
+        assert.deepEqual([[...unwritten.values()], what.test([...unwritten.keys()].join())], [[['readOne', 'readTwo']], true], [...unwritten.keys()].join());
+    }
+});
+
 test('what the gate says where the two halves differ, or a reader was not asked', () => {
     const grown: Finding = { rule: 'answer.member.more', place: 'Thing.colour', detail: '', names: ['colour'], operations: ['readThing'], marks: ['a colour'] };
     const answer = (more: Partial<Answer> = {}): Answer => ({ operationId: 'readThing', status: 200, body: { colour: 1 }, encrypted: false, marks: new Set(['a colour']), ...more });
@@ -125,7 +149,8 @@ test('what the gate says where the two halves differ, or a reader was not asked'
     assert.match(String(of([], [answer()], { ...read('taken'), empty: 'taken' })), /takes an empty answer/);
     assert.match(String(of([], [answer({ encrypted: true }), answer({ encrypted: true })], read('beside', 'beside'))), /opens no encrypted answer of readThing/);
     assert.deepEqual(of([], [answer({ encrypted: true }), answer({ encrypted: true })], read('beside', 'taken')), []);
-    assert.match(String(disagreements([], [answer()], [read('taken'), read('taken')], ['makeThing'])), /^READERS {2}the SDKs of the last release send no request for makeThing, which the tree serves\n/);
+    assert.match(String(disagreements([], [answer()], [read('taken'), read('taken')], { unasked: ['makeThing'] })), /^READERS {2}the SDKs of the last release send no request for makeThing, which the tree serves\n/);
+    assert.match(String(disagreements([], [answer()], [read('taken'), read('taken')], { unwritten: new Map([['a text of the form x', ['readThing', 'listThings']]]) })), /^READERS {2}no answer is written of readThing, listThings: a text of the form x\n {4}instead {2}teach it/);
     assert.equal(of([], Array.from({ length: 9 }, () => answer()), { ...read(...Array.from({ length: 9 }, (): Reading => 'refused')) }).filter((line) => /more answers refused so/.test(String(line))).length, 1);
 });
 
@@ -145,4 +170,6 @@ test('a list of distinct items is filled with items of its own', () => {
     const lengths = (schema: JsonObject) => values.every(schema).map(({ value }) => (value as Json[]).length);
     assert.deepEqual(lengths({ type: 'array', minItems: 2, maxItems: 4, uniqueItems: true, items: { type: 'string', pattern: '^id_[0-9a-f]{4}$' } }), [2, 2, 4]);
     assert.deepEqual(lengths({ type: 'array', maxItems: 1, items: { type: 'boolean' } }), [0, 1, 1, 1]);
+    // As many as the longest list that is written, in no more time than each takes.
+    assert.deepEqual(lengths({ type: 'array', maxItems: 10_000, uniqueItems: true, items: { type: 'string', pattern: '^id_[0-9a-f]{4}$' } }), [0, 1, 10_000]);
 });

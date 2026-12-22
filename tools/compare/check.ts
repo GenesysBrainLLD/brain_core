@@ -52,7 +52,7 @@ export async function checkTree(repo: string, python: string): Promise<{ readonl
         const asked = await askedOf(folder);
         const served = [...operationsOf(after.core).keys()];
         const known = new Set(Object.keys((await sdkOf(folder)).OPERATIONS));
-        const [answers, questions] = [answersOf(after.core, new Set(asked.keys())), questionsOf(before.core, new Set(asked.keys()))];
+        const [{ answers, unwritten }, questions] = [answersOf(after.core, new Set(asked.keys())), questionsOf(before.core, new Set(asked.keys()))];
         const all = [...answers, questions.empty, ...(questions.unknown === null ? [] : [questions.unknown])];
         const readOf = (name: string, readings: readonly Reading[]): Read => ({ name, readings: readings.slice(0, answers.length), empty: readings[answers.length] as Reading, unknown: readings[answers.length + 1] ?? null });
         const reads = await Promise.all([readByTypeScript(folder, asked, all).then((read) => readOf('TypeScript', read)), readByPython(folder, asked, all, python).then((read) => readOf('Python', read))]);
@@ -63,7 +63,7 @@ export async function checkTree(repo: string, python: string): Promise<{ readonl
             ...taken.map((finding) => `  accepted   ${lineOf(finding)}`),
             `  ${answers.length} answers of the core read by both SDKs of ${last.tag}, ${refusals} refused; ${served.filter((id) => !known.has(id)).length} operations of ${served.length} are not theirs to ask`,
         ];
-        return { problems: [...problems, ...disagreements(findings, answers, reads, served.filter((id) => known.has(id) && !asked.has(id)))], said };
+        return { problems: [...problems, ...disagreements(findings, answers, reads, { unasked: served.filter((id) => known.has(id) && !asked.has(id)), unwritten })], said };
     } finally {
         rmSync(folder, { recursive: true, force: true });
     }

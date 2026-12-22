@@ -3,7 +3,7 @@
 // and says of each difference what it is worth (documents.ts, schemas.ts, rules.ts). The readers are the last release's own SDKs, which
 // read every answer the tree's document allows (answers.ts, readers.ts). Where the two say different things of an answer one of them is
 // wrong, and the gate refuses that too: a comparison that calls nothing what an SDK in use refuses would pass a break, and an SDK that
-// was not really asked would pass everything.
+// was not really asked would pass everything. An answer nobody could write is a refusal as well: no SDK has read it.
 //
 // What it does not see: what no document says (a case answered with another code, an exit status, a setting, a stored form), whether a
 // text that stays the same still says the truth, and the edge's answers, which no SDK reads.
@@ -109,11 +109,14 @@ export type Read = { readonly name: string; readonly readings: readonly Reading[
 
 const saidOf = (reading: Reading): string => (typeof reading === 'string' ? reading : reading.unread);
 
+/** What the readers were not asked: an operation the tree still serves that the release's SDKs know, and an answer nobody can write. */
+export type Unread = { readonly unasked?: readonly string[]; readonly unwritten?: ReadonlyMap<string, readonly string[]> };
+
 /**
- * Where the comparison and the readers say different things, or the readers do: each a problem no one can accept. And each operation the
- * tree still serves that the release's SDKs know and were never asked, `unasked`: nothing would be said of its answers.
+ * Where the comparison and the readers say different things, or the readers do, or one was not asked: each a problem no one can accept,
+ * since nothing would be said of an answer.
  */
-export function disagreements(findings: readonly Finding[], answers: readonly Answer[], reads: readonly Read[], unasked: readonly string[] = []): readonly string[] {
+export function disagreements(findings: readonly Finding[], answers: readonly Answer[], reads: readonly Read[], { unasked = [], unwritten = new Map() }: Unread = {}): readonly string[] {
     const problems: string[] = [];
     const place = ({ operationId, status, body }: Answer): string => `${operationId} ${status}, ${JSON.stringify(body ?? null).slice(0, 160)}`;
     const said = (problem: string, instead: string) => problems.push(`READERS  ${problem}\n    instead  ${instead}`);
@@ -121,6 +124,7 @@ export function disagreements(findings: readonly Finding[], answers: readonly An
     const explained = new Set(findings.filter((finding) => ['break', 'grows', 'person'].includes(verdictOf(finding))).flatMap(({ marks }) => marks));
     const unexplained: string[] = [];
     if (unasked.length > 0) said(`the SDKs of the last release send no request for ${some(unasked, 6)}, which the tree serves`, 'see how an operation is asked, in tools/compare/readers.ts (askedOf)');
+    for (const [what, operations] of unwritten) said(`no answer is written of ${some(operations, 6)}: ${what}`, 'teach it to tools/compare/answers.ts: until then no SDK has read it');
     for (const { name, readings, empty } of reads) {
         if (empty !== 'refused') said(`the ${name} SDK takes an empty answer: ${saidOf(empty)}`, 'nothing it says of the others is worth anything: see how it is asked, in tools/compare/readers.ts');
         for (const [at, reading] of readings.entries()) {
