@@ -1,5 +1,5 @@
 // The answers a document lets a server give, one for each thing its schemas allow: each member an object may hold and each it may leave
-// out, each value of a list, each form of a union, each type, each length and number at its bound, or far past any where it has none, a
+// out, each value of a list, each form of a union, each type, each length and number at its bound, or past any where it has none, a
 // text of each way its form can be written, a member no document declares where the object takes one. What the last release's SDKs are
 // asked to read (readers.ts), written from the tree's document alone, so that what they refuse is told by them and not by the comparison
 // (schemas.ts).
@@ -27,6 +27,8 @@ export type Answer = {
 
 /** The longest list and the longest text written to stand at a bound: past it a bound is of a server's memory, and no reader's. */
 const LONGEST = 10_000;
+/** How many items and how many characters are written where no such bound is: more than any bound of an answer's, which a lesson holds. */
+export const PAST = { items: 300, characters: LONGEST + 1 } as const;
 
 const DATE_TIME = '2026-12-22T09:00:00.000Z';
 
@@ -142,55 +144,76 @@ export class Values {
     #lists(node: JsonObject, inner: (schema: Json | undefined) => readonly Shown[]): readonly Shown[] {
         const places = Array.isArray(node.prefixItems) ? node.prefixItems : [];
         const fewest = Math.max((node.minItems as number | undefined) ?? 0, places.length);
-        const distinct = node.uniqueItems === true;
         const items = node.items === false ? [] : inner(node.items);
-        const list = (values: readonly Shown[], ...marks: readonly string[]): Shown => shown(values.map(({ value }) => value), ...marks, ...atBound(node, values.length, 'minItems', 'maxItems'), ...values.map((value) => value.marks));
-        const filled = (first: readonly Shown[], length: number): readonly Shown[] | null => {
-            const values = [...first];
-            const held = new Set(distinct ? values.map(({ value }) => sortedJson(value)) : []);
-            for (let count = values.length; count < length; count++) {
-                const next = distinct ? another(held, items, node, this.#resolve) : items[0];
-                if (next === undefined) return null;
-                values.push(next);
-                if (distinct) held.add(sortedJson(next.value));
+        const list = (values: readonly Shown[], ...marks: readonly string[]): Shown => {
+            const kinds = [...new Set(values)];
+            const repeats = new Set(kinds.map(({ value }) => sortedJson(value))).size < values.length;
+            return shown(values.map(({ value }) => value), ...marks, ...(repeats ? [mark(node, 'repeat')] : []), ...atBound(node, values.length, 'minItems', 'maxItems'), ...kinds.map((value) => value.marks));
+        };
+        // As many as are wanted, or as there are items to tell apart.
+        const filled = (first: readonly Shown[], wanted: number): readonly Shown[] => {
+            if (node.uniqueItems !== true) return [...first, ...Array.from({ length: items.length === 0 ? 0 : Math.max(0, wanted - first.length) }, () => items[0] as Shown)];
+            const [values, held] = [[...first], new Set(first.map(({ value }) => sortedJson(value)))];
+            for (const item of itemsApart(items, node.items, this.#resolve)) {
+                if (values.length >= wanted) break;
+                if (held.has(sortedJson(item.value))) continue;
+                held.add(sortedJson(item.value));
+                values.push(item);
             }
             return values;
         };
+        const least = places.map((place) => this.least(place));
         const heads = places.map((place) => inner(place));
-        const least = heads.map(([first]) => first as Shown);
-        const lists = [filled(least, fewest), ...heads.flatMap((values, at) => values.slice(1).map((value) => filled([...least.slice(0, at), value, ...least.slice(at + 1)], fewest))),
-            ...items.map((item) => filled([...least, item], fewest))].filter((values) => values !== null).map((values) => list(values));
-        if (items.length > 0 && !distinct) lists.push(list([...least, items[0] as Shown, items[0] as Shown], mark(node, 'repeat')));
+        const lists = [least, ...heads.flatMap((values, at) => values.slice(1).map((value) => [...least.slice(0, at), value, ...least.slice(at + 1)])), ...items.map((item) => [...least, item])]
+            .map((first) => filled(first, fewest)).filter((values) => values.length >= fewest).map((values) => list(values));
+        if (items.length > 0 && node.uniqueItems !== true) lists.push(list([...least, items[0] as Shown, items[0] as Shown]));
         const most = node.maxItems as number | undefined;
-        const longest = most === undefined || most > LONGEST || items.length === 0 ? null : filled(least, most);
-        const within = (one: Shown): boolean => most === undefined || (one.value as Json[]).length <= most;
-        const held = [...lists.filter(within), ...(longest === null ? [] : [list(longest)])];
-        if (held.length === 0) throw new Unwritten(`a list of ${fewest} distinct items`);
+        const bounded = most !== undefined && most <= LONGEST;
+        const longest = filled(least, bounded ? most : Math.max(fewest, PAST.items));
+        const past = !bounded && longest.length >= PAST.items;
+        const held = [...lists.filter(({ value }) => most === undefined || (value as Json[]).length <= most), ...(items.length === 0 ? [] : [list(longest, ...(past ? [mark(node, 'bound', 'maxItems')] : []))])];
+        if (held[0] === undefined || (held[0].value as Json[]).length < fewest) throw new Unwritten(`a list of ${fewest} distinct items`);
         return held;
     }
 }
 
-/** An item unlike those a list holds already, `held`: another the items' schema allows, or a text of theirs with its last characters counted on. */
-function another(held: ReadonlySet<string>, items: readonly Shown[], node: JsonObject, resolve: Resolver): Shown | undefined {
-    const free = items.find(({ value }) => !held.has(sortedJson(value)));
-    if (free !== undefined) return free;
-    const first = items.find(({ value }) => typeof value === 'string' && value.length > 3);
-    if (first === undefined) return undefined;
-    const text = first.value as string;
-    for (const digits of [held.size.toString(16), String(held.size)]) {
-        const counted = `${text.slice(0, text.length - digits.length)}${digits}`;
-        if (!held.has(sortedJson(counted)) && validate(counted, node.items, resolve).length === 0) return { value: counted, marks: first.marks };
+/** The items a list of distinct ones is made of: each its schema allows, and then each of them with a number written in it, for as long as it takes the next. */
+function* itemsApart(items: readonly Shown[], schema: Json | undefined, resolve: Resolver): Generator<Shown> {
+    yield* items;
+    let count = 1;
+    const numbered = (value: Json): Json | undefined => {
+        for (const other of withNumber(value, count)) if (validate(other, schema, resolve).length === 0) return other;
+        return undefined;
+    };
+    for (const { value, marks } of items) {
+        for (let other = numbered(value); other !== undefined; other = numbered(value)) {
+            yield { value: other, marks };
+            count++;
+        }
     }
-    return undefined;
+}
+
+/** How far from a text's end a number is written in it. */
+const NEAR_THE_END = 100;
+
+/** A value with a number in the place of a text or of a part of it, in hexadecimal digits, in decimal ones and in letters, or in one of its members. */
+function* withNumber(value: Json, count: number): Generator<Json> {
+    if (typeof value === 'number') yield value + count;
+    if (typeof value === 'string') {
+        const digits = [count.toString(16), String(count), [...String(count)].map((digit) => 'abcdefghij'[Number(digit)]).join('')];
+        yield* digits;
+        for (const one of digits) for (let at = value.length - one.length; at >= Math.max(0, value.length - NEAR_THE_END); at--) yield `${value.slice(0, at)}${one}${value.slice(at + one.length)}`;
+    }
+    if (isObject(value)) for (const [name, inner] of Object.entries(value)) for (const other of withNumber(inner, count)) yield { ...value, [name]: other };
 }
 
 function textValues(node: JsonObject): readonly Shown[] {
     if (typeof node.pattern === 'string') return textsOf(node.pattern).map((text) => shown(text));
     if (node.format === 'date-time') return [shown(DATE_TIME)];
     const [least, most] = [node.minLength, node.maxLength] as [number | undefined, number | undefined];
-    const one = Math.max(least ?? 1, Math.min(1, most ?? 1));
-    const lengths = new Set([one, least ?? 0, most === undefined || most > LONGEST ? one : most]);
-    return [...lengths].map((length) => shown('x'.repeat(length), ...atBound(node, length, 'minLength', 'maxLength')));
+    const one = Math.max(least ?? 0, Math.min(1, most ?? 1));
+    const longest = most === undefined || most > LONGEST ? Math.max(one, PAST.characters) : most;
+    return [...new Set([one, least ?? 0, longest])].map((length) => shown('x'.repeat(length), ...atBound(node, length, 'minLength'), ...(length === longest ? [mark(node, 'bound', 'maxLength')] : [])));
 }
 
 /**
