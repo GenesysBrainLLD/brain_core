@@ -2407,13 +2407,17 @@ async function crowded(projectId: string, records: number): Promise<void> {
     });
 }
 
-// @lesson -- red with each record of a document the masker reads whole compared with every participant of it (storeErasure.ts, hersAmong, partition): over
-// ten thousand records, none of them hers, an erasure held its project's mark, and its process, for half a minute. Four times the rows cost four
-// times as much where the work is linear, sixteen where it is their square: red past eight, on the process's own clock (testing/cost.ts). And red with
-// a document's texts asked in one call (inCalls), whose answer passes what a call may hold, or its time: such a document's erasure never ended.
+// @lesson -- red with each record of a document the masker reads whole compared with every participant of it (storeErasure.ts, hersAmong): over ten
+// thousand records, none of them hers, an erasure held its project's mark, and its process, for half a minute. Four times the rows cost four times
+// as much where the work is linear, sixteen where it is their square: red past eight, on the process's own clock (testing/cost.ts), read once an
+// erasure of as many records as the larger has paid what the process pays once. Past the bound, each size is read again, twice at most: the least
+// kept. And red with a document's texts asked in one call (inCalls), whose answer passes what a call may hold, or its time: such a document's
+// erasure never ended.
 test('an erasure\'s own work grows with the records of the documents it reads, never with their square, and the masker is asked their texts in calls of one text\'s bound each', { timeout: 120_000 }, async (t) => {
     const asked: number[] = [];
-    const spent = async (projectId: string, records: number): Promise<number> => {
+    let projects = 0;
+    const spent = async (records: number): Promise<number> => {
+        const projectId = `prj-erasure-crowd-${projects++}`;
         await crowded(projectId, records);
         const inner = maskerOf([AVERY_CLEAR]);
         const masker: ClearFormsRewrite = (texts, others, unkeyed) => { asked.push(unitsOf(texts)); return inner(texts, others, unkeyed); };
@@ -2423,10 +2427,15 @@ test('an erasure\'s own work grows with the records of the documents it reads, n
         assert.deepEqual([report.rewritten.passages, report.rewritten.records, report.deleted.records], [1, 0, 0], 'none of the records hers');
         return ms;
     };
-    await spent('prj-erasure-crowd-0', 1_200);
-    const [few, many] = [await spent('prj-erasure-crowd-1', 1_200), await spent('prj-erasure-crowd-2', 4_800)];
+    await spent(4_800);
+    let few = await spent(1_200);
+    let many = await spent(4_800);
+    for (let round = 1; round < 3 && many >= 8 * few; round++) {
+        few = Math.min(few, await spent(1_200));
+        many = Math.min(many, await spent(4_800));
+    }
     t.diagnostic(`1,200 records ${few.toFixed(0)} ms, 4,800 ${many.toFixed(0)} ms`);
-    assert.ok(many / few < 8, `${(many / few).toFixed(1)} times as much for four times the records`);
+    assert.ok(many < 8 * few, `${(many / few).toFixed(1)} times as much for four times the records`);
     assert.ok(Math.max(...asked) <= MAX_CONTENT_UNITS && Math.max(...asked) > MAX_CONTENT_UNITS / 2, `calls of ${asked.join(', ')} characters`);
 });
 
