@@ -1257,7 +1257,7 @@
 {"path":"tools/db/oracle-cases.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1170,"is_test":false}
 {"path":"tools/db/oracle-declared.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":743,"is_test":false}
 {"path":"tools/db/oracle-tokens.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":89,"is_test":false}
-{"path":"tools/db/oracle.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1007,"is_test":true}
+{"path":"tools/db/oracle.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1016,"is_test":true}
 {"path":"tools/db/oracle.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1207,"is_test":false}
 {"path":"tools/db/ownPath.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":800,"is_test":true}
 {"path":"tools/db/service-role-cases.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":296,"is_test":false}
@@ -1277,7 +1277,7 @@
 {"path":"tools/ddl/installed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":177,"is_test":true}
 {"path":"tools/ddl/oracleParity.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/ddl/preamble.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":163,"is_test":true}
-{"path":"tools/ddl/render.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":575,"is_test":true}
+{"path":"tools/ddl/render.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":588,"is_test":true}
 {"path":"tools/deploy/alerts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/deploy/audits.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":true}
 {"path":"tools/deploy/copies.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":130,"is_test":true}
@@ -1749,7 +1749,7 @@
 {"path":"tools/watch/main.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":705,"is_test":true}
 {"path":"tools/watch/main.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":377,"is_test":false}
 {"path":"tools/watch/probes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":405,"is_test":true}
-{"path":"tools/watch/probes.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":265,"is_test":false}
+{"path":"tools/watch/probes.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":264,"is_test":false}
 {"path":"tools/watch/settings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":120,"is_test":true}
 {"path":"tools/watch/settings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":207,"is_test":false}
 {"path":"tools/watch/smtp.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":322,"is_test":true}
