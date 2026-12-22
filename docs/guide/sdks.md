@@ -256,9 +256,9 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
   `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
-  on it, and the core keeps it on the request's own line, for whoever runs the installation, never beside an id that leads to a person
-  ([the installation's guide](../../deploy/README.md), section 7). A transport of the program's own is handed it among the request's
-  headers.
+  on it, and the core keeps it on the request's own line, for whoever runs the installation; under a person's session, never beside an id
+  that leads to that person ([the installation's guide](../../deploy/README.md), section 7). A transport of the program's own is handed it
+  among the request's headers.
 
 ## What a later release may answer
 

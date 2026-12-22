@@ -82,9 +82,9 @@ output it reads to no secret's form.
   written as its handle (`[RESULT_<namespace>_<n>]`), and asked in clear with its `values` beside its tags and handles.
 - In JSON the answer is a member of the one value. In NDJSON it stands on a line of its own, `{"answer": {...}}`, after the rows and
   before the last line. In text the answer's text comes first, under `answer`, under `answer, from what the model knows` or `answer, the
-  model does not know` where its `from` is `knowledge` or `unknown`, or under `no answer (<cause>, <action>)` where none came; then its
-  handles, the rows it rests on, whether its reads make it complete, the partial reads by step, tool and why, each unit stated twice that a
-  computation it rests on read and took none of, then the rest.
+  model does not know` where its `from` is `knowledge` or `unknown`, under `answer, from <from>` where a later release says another, or
+  under `no answer (<cause>, <action>)` where none came; then its handles, the rows it rests on, whether its reads make it complete, the
+  partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of, then the rest.
 - `complete` is never the model's word. It is true where every read the answer rests on read its set whole -- a list whose reply says
   `complete` from its first page, a graph whose reply says so, an identity's summary that cuts no list, a computation whose reply shows its
   rows whole --, and false for an answer that rests on no read, a direct answer, which rests on the first search, and an answer not from
