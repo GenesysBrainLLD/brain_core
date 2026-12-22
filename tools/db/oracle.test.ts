@@ -107,10 +107,10 @@ test("a text whose parentheses do not balance outside its literals, quoted ident
     for (const [text, wrong] of [
         // @lesson -- Postgres reads an E'...' string continued on another line as more of it, backslashes and all: E'x' then '\''
         // installs as x', which a reader taking '\'' for a string of its own refuses as one it does not close.
-        ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
-        // What it goes on past, each whitespace, line's end and comment by itself, a form feed and a vertical tab below: a reader that
-        // leaves one out ends the string there.
-        ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', '\n\t', '\n--\n', '\n-- a note\r'].map((between) => [`a <> E'x'${between}'y'`, 'continues']),
+        ["a <> E'x'\n'\\''", 'continues'], ["a <> e'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+        // What this reader takes it on past, each whitespace, line's end and comment by itself, one with a quote in it too, a form feed and a
+        // vertical tab below: a reader that leaves one out ends the string there.
+        ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', " -- it's\n", '\n\t', '\n--\n', '\n-- a note\r', "\n-- it's\n"].map((between) => [`a <> E'x'${between}'y'`, 'continues']),
         ['lower(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
         ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
         ["a <> 'x", 'holds'], ["a <> 'it''s", 'holds'], ["a <> E'x\\'", 'holds'], ["a <> U&'x", 'holds'], ['"a', 'holds'], ['"a""', 'holds'],

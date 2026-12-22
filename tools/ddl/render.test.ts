@@ -406,10 +406,11 @@ const UNBALANCED: Array<[text: string, wrong: string]> = [
     // @lesson -- an E'...' string continued on another line is more of it to Postgres, a backslash escaping there too:
     // E'x' then '\'' is x', which a reader taking '\'' for a string of its own refuses as a string it does not close.
     // Both readers refuse the continuation itself.
-    ["a <> E'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
-    // What it goes on past, each whitespace, line's end and comment by itself, a form feed and a vertical tab below: a reader that leaves
-    // one out ends the string there.
-    ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', '\n\t', '\n--\n', '\n-- a note\r'].map((between): [string, string] => [`a <> E'x'${between}'y'`, 'continues']),
+    ["a <> E'x'\n'\\''", 'continues'], ["a <> e'x'\n'\\''", 'continues'], ["a <> E'x' -- a note\n'\\''", 'continues'], ["a <> E'x'\n  'y)'", 'continues'],
+    // What the emitter takes it on past, each whitespace, line's end and comment by itself, one with a quote in it too, a form feed and a
+    // vertical tab below: a reader that leaves one out ends the string there. Postgres goes on past a vertical tab before the line's end as
+    // well, which neither reader does: gate 13's oracle refuses a declared text that holds one.
+    ...['  \n', '\t\n', '\r', '\r\n\r\n', ' -- a note\r\n', " -- it's\n", '\n\t', '\n--\n', '\n-- a note\r', "\n-- it's\n"].map((between): [string, string] => [`a <> E'x'${between}'y'`, 'continues']),
     ['char_length(a)) WHERE (b IS NULL', 'closes'], ['a) OR (b', 'closes'], ['); DELETE FROM t; (', 'closes'], ["a <> ')' AND b)", 'closes'],
     ['(a', 'opens'], ["a <> '\\' AND (b", 'opens'],
     ["a <> 'x", 'a string'], ["a <> 'it''s", 'a string'], ["a <> E'x\\'", 'a string'], ["a <> U&'x", 'a string'],
