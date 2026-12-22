@@ -805,8 +805,7 @@ export function unrendered(t: Table): string[] {
 }
 
 /** Every name the DDL writes of table t, with what it names: its schema's, its own, its columns', its constraints' and its indexes'. Each
- * is written between double quotes as it is, and none may hold one: SQL takes a quote doubled, but Drizzle writes a name into the service's
- * queries as it is (PgDialect.escapeName), where a quote would end it whatever the DDL said (render.test.ts, a double quote). */
+ * is written between double quotes as it is, so none may hold one, which would end the name there (render.test.ts, a double quote). */
 function namesOf(t: Table): Array<[what: string, name: string]> {
     const { cfg } = t;
     return [

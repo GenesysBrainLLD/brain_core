@@ -76,7 +76,7 @@
 {"path":"packages/client/src/testing/vectors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1425,"is_test":false}
 {"path":"packages/client/src/vectors.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":706,"is_test":true}
 {"path":"packages/client/src/workflow.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":29,"is_test":true}
-{"path":"packages/db/src/index.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":1138,"is_test":false}
+{"path":"packages/db/src/index.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":1139,"is_test":false}
 {"path":"packages/db/src/installer.ts","service":"shared-package","layer":"data","owner":"shared-package/data","loc":36,"is_test":false}
 {"path":"packages/gbtag/src/escape.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":413,"is_test":true}
 {"path":"packages/gbtag/src/escape.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":179,"is_test":false}
@@ -634,7 +634,7 @@
 {"path":"services/core/src/repositories/stageNets.test.ts","service":"core","layer":"data","owner":"core/data","loc":548,"is_test":true}
 {"path":"services/core/src/repositories/statementFailures.test.ts","service":"core","layer":"data","owner":"core/data","loc":37,"is_test":true}
 {"path":"services/core/src/repositories/statementFailures.ts","service":"core","layer":"data","owner":"core/data","loc":79,"is_test":false}
-{"path":"services/core/src/repositories/statementPolicy.test.ts","service":"core","layer":"data","owner":"core/data","loc":1133,"is_test":true}
+{"path":"services/core/src/repositories/statementPolicy.test.ts","service":"core","layer":"data","owner":"core/data","loc":1137,"is_test":true}
 {"path":"services/core/src/repositories/statisticsWithheld.test.ts","service":"core","layer":"data","owner":"core/data","loc":80,"is_test":true}
 {"path":"services/core/src/repositories/stepAsks.ts","service":"core","layer":"data","owner":"core/data","loc":127,"is_test":false}
 {"path":"services/core/src/repositories/storeErasure.test.ts","service":"core","layer":"data","owner":"core/data","loc":2538,"is_test":true}
@@ -704,7 +704,7 @@
 {"path":"services/core/src/schema/conversations.ts","service":"core","layer":"schema","owner":"core/schema","loc":160,"is_test":false}
 {"path":"services/core/src/schema/core-hierarchy.ts","service":"core","layer":"schema","owner":"core/schema","loc":995,"is_test":false}
 {"path":"services/core/src/schema/deletion-audits.ts","service":"core","layer":"schema","owner":"core/schema","loc":33,"is_test":false}
-{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1287,"is_test":false}
+{"path":"services/core/src/schema/emit.ts","service":"core","layer":"schema","owner":"core/schema","loc":1286,"is_test":false}
 {"path":"services/core/src/schema/end-users.ts","service":"core","layer":"schema","owner":"core/schema","loc":39,"is_test":false}
 {"path":"services/core/src/schema/endUserColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":17,"is_test":true}
 {"path":"services/core/src/schema/exitSwitchColumns.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":27,"is_test":true}
@@ -878,7 +878,7 @@
 {"path":"services/masker/src/custody/resealBackup.ts","service":"masker","layer":"service","owner":"masker/service","loc":73,"is_test":false}
 {"path":"services/masker/src/custody/restoreDocument.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":153,"is_test":true}
 {"path":"services/masker/src/custody/restoreDocument.ts","service":"masker","layer":"service","owner":"masker/service","loc":62,"is_test":false}
-{"path":"services/masker/src/custody/secretStore.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":336,"is_test":true}
+{"path":"services/masker/src/custody/secretStore.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":335,"is_test":true}
 {"path":"services/masker/src/custody/secretStore.ts","service":"masker","layer":"service","owner":"masker/service","loc":332,"is_test":false}
 {"path":"services/masker/src/custody/start.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":130,"is_test":true}
 {"path":"services/masker/src/custody/start.ts","service":"masker","layer":"service","owner":"masker/service","loc":99,"is_test":false}
@@ -1254,11 +1254,11 @@
 {"path":"tools/custody/restoreMasker.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":14,"is_test":false}
 {"path":"tools/db/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1185,"is_test":true}
 {"path":"tools/db/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":880,"is_test":false}
-{"path":"tools/db/oracle-cases.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1170,"is_test":false}
+{"path":"tools/db/oracle-cases.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1173,"is_test":false}
 {"path":"tools/db/oracle-declared.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":743,"is_test":false}
 {"path":"tools/db/oracle-tokens.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":89,"is_test":false}
 {"path":"tools/db/oracle.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1016,"is_test":true}
-{"path":"tools/db/oracle.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1207,"is_test":false}
+{"path":"tools/db/oracle.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1221,"is_test":false}
 {"path":"tools/db/ownPath.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":800,"is_test":true}
 {"path":"tools/db/service-role-cases.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":296,"is_test":false}
 {"path":"tools/db/service-role.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":3149,"is_test":false}
@@ -1281,6 +1281,7 @@
 {"path":"tools/deploy/alerts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":71,"is_test":true}
 {"path":"tools/deploy/audits.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":true}
 {"path":"tools/deploy/copies.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":130,"is_test":true}
+{"path":"tools/deploy/front.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":67,"is_test":true}
 {"path":"tools/deploy/images.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":63,"is_test":true}
 {"path":"tools/deploy/left.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":223,"is_test":true}
 {"path":"tools/deploy/left.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":124,"is_test":false}
@@ -1752,8 +1753,8 @@
 {"path":"tools/watch/probes.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":264,"is_test":false}
 {"path":"tools/watch/settings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":120,"is_test":true}
 {"path":"tools/watch/settings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":207,"is_test":false}
-{"path":"tools/watch/smtp.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":322,"is_test":true}
-{"path":"tools/watch/smtp.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":195,"is_test":false}
+{"path":"tools/watch/smtp.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":349,"is_test":true}
+{"path":"tools/watch/smtp.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":196,"is_test":false}
 {"path":"tools/watch/states.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":387,"is_test":true}
 {"path":"tools/watch/states.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":282,"is_test":false}
 {"path":"tools/watch/testing/closedPort.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":21,"is_test":false}

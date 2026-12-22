@@ -30,10 +30,10 @@ suites that need them, where the others pass.
 
 `tools/node` runs the runtime `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH`, else VS Code's bundled Electron as Node
 (`ELECTRON_RUN_AS_NODE=1`), and checks no version. The CI runs one exact version: every `setup-node` step of the workflow names
-`24.22.1`, and `tools/tests/summary.test.ts` (`setupNodeFindings`) refuses a major alone, a range, a version file, or a version that is
+`24.24.0`, and `tools/tests/summary.test.ts` (`setupNodeFindings`) refuses a major alone, a range, a version file, or a version that is
 not the same in every job. A runtime that moves under the suites with no commit can turn a suite of keys red, so the version rises on
 purpose, in a commit of its own, with the whole CI run on it. A local run is on the CI's runtime only where the Node `tools/node` runs,
-the one `GENESYSBRAIN_NODE_BIN` names or else the `node` on the `PATH`, is 24.22.1: the release's archive from nodejs.org, checked
+the one `GENESYSBRAIN_NODE_BIN` names or else the `node` on the `PATH`, is 24.24.0: the release's archive from nodejs.org, checked
 against its `SHASUMS256.txt`. VS Code's Electron is another runtime, with another library of cryptography.
 
 Three things follow the runtime:
@@ -81,8 +81,9 @@ What is pinned, and where:
 
 | What | Version | Written in |
 | --- | --- | --- |
-| Postgres and pgvector | 17.11 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
+| Postgres and pgvector | 17.12 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
 | pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
+| Debian's packages in the database's image | Debian 12's archive at one instant, on snapshot.debian.org: those the base holds older are raised to it, and the build's tools come from it | `tools/db/debian.sources` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
 
 The tag is for a reader; the digest is what holds, as a tag can move. Moving the image moves the `.deb` pins with it, and no PostgreSQL
@@ -91,9 +92,10 @@ start. `tools/db/compose.yml` also states pgvector's four `hnsw.*` settings and 
 image's defaults, and `ddl.sql` sets `hnsw.iterative_scan` on its own database.
 
 Gate 13's oracle ([what it compares](data.md#what-gate-13-compares)) holds a column's row of `pg_attribute` in the installed schema to
-its temporary replica's, `attoptions` compared whole (`TREATMENTS` in `tools/db/oracle.ts`): a server that writes a value of its own
-there, other for the replica than for the installed column, turns gate 13 and `tools/ddl/oracleParity.test.ts` red on the same SQL.
-Before the image moves to another server, run both on it.
+its temporary replica's. Beside the options a statement sets, Postgres since 17.12 keeps an entry of its own in `attoptions`: the
+column's version, `pg_attver`, other for the replica than for the installed column. The oracle leaves that entry out and compares every
+other (`normalized` in `tools/db/oracle.ts`). A server that writes another value of its own into a catalogue row turns gate 13 and
+`tools/ddl/oracleParity.test.ts` red on the same SQL: before the image moves to another server, run both on it.
 
 ## `./tools/ci` and its parts
 
@@ -506,7 +508,7 @@ letter's case share one group, and a push to either cancels the other's run.
 | `summary` | 10 minutes | the run's verdict, the check to wait for before a merge (which checks `main` requires is its administrator's setting on GitHub, in no file of the repository); it needs the five others and runs whatever they did (`always()`) |
 
 Every job runs on `ubuntu-24.04`, one family, so a move of the runner is made on purpose. Each checks out the whole history and installs
-Node 24.22.1. Each installs the lock with `npm ci` but two: `idp-live` installs it only where its oracle must run, and `summary` runs
+Node 24.24.0. Each installs the lock with `npm ci` but two: `idp-live` installs it only where its oracle must run, and `summary` runs
 `tools/tests/summary.ts` with none installed. The jobs that run a part of `./tools/ci` have a Postgres service of their own, the pinned
 image on port 54329, into which `sh tools/db/textsearch.sh container <id>` builds pg_textsearch and preloads it. The shards keep the
 runner's own `psql`, 16. `GENESYSBRAIN_TEST_CONCURRENCY` is 1 for the whole workflow. uv is pinned to one version, its archive checked

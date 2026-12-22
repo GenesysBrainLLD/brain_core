@@ -82,16 +82,19 @@ it differs, by a patch in its kustomization:
   a LoadBalancer that cuts an idle connection sooner cuts those answers.
 
 **An image builder** on a Linux x86-64 host with the network: buildah, Docker or Podman; the builds fetch the bases by digest, the core's
-npm packages from the repository's lock (`package-lock.json`, its product's part), each held to its sha512, Debian's packages of the pooler and of the
-database's build from Debian's archive as it held them at one instant (`tools/db/debian.sources`), the runtimes' Python packages from their locks (PyTorch's and NVIDIA's CUDA libraries among
-them, under their own licences, installed where the images are built and never published with the product) and the models' weights
-from Hugging Face at their manifests' revisions, each file held to its sha256.
+npm packages from the repository's lock (`package-lock.json`, its product's part), each held to its sha512, the Debian packages the pooler
+and the database add, and those the database's base holds older, from Debian's archive as it held them at one instant
+(`tools/db/debian.sources`), the runtimes' Python packages from their locks (PyTorch's and NVIDIA's CUDA libraries among them, under their
+own licences, installed where the images are built and never published with the product) and the models' weights from Hugging Face at their
+manifests' revisions, each file held to its sha256.
 
 **Two host names**, the core's and the hosted MCP's, each with its DNS at the front's address, and a TLS certificate for each: the chain
 file complete, leaf first, every intermediate after it, no certificate expired, and its key. The front serves the core's, the masker's
 edge its own. The front tells the two apart by the name a client's TLS hello asks (SNI), read within 10 s: it ends the core's TLS itself,
 TLS 1.2 or later with no session tickets, and passes the hosted MCP's through whole to the masker's edge, which ends it itself, TLS 1.2
-or later, asking no client certificate; a hello that names neither name, or none, is refused (`kubernetes/front.cfg`). **The core's host
+or later, asking no client certificate; a hello that names neither name, or none, is refused (`kubernetes/front.cfg`). Both names take
+HTTP/1.1 alone, which every client speaks: HTTP/2 would be one protocol more to attack on the open port, and nothing in the product needs
+it. A client that offers both settles on HTTP/1.1; one that opens HTTP/2 without asking is answered an HTTP/1.1 error. **The core's host
 name serves the core alone**: no other HTTPS on any port of it, Kubernetes's node ports unreachable from outside among them (section 2),
 and no origin under its registrable domain serving what strangers write, since the OAuth flow's two cookies are the host's, not an
 origin's (`__Host-gb_state`, `__Host-gb_consent`). A cookie names no port, so a server on any port of the core's host name reads them and
@@ -645,9 +648,16 @@ lists them (`tools/model-calls/cli.ts`).
 
 ## 6. An upgrade, and the schema's evolution
 
-Build the six images at the new commit (section 3) and set their tags in the kustomization. The core's two processes are stopped first;
-the rest is applied with the core left out, and each of the database, the pooler, the masker and the front waited for at the new
-commit's revision, ready; then the core is applied, and waited for:
+Build the six images at the new commit (section 3) and set their tags in the kustomization. Before anything is replaced, note which Postgres
+the database runs, which nothing says any more once its image is replaced: where it is older than 17.12, its GIN indexes are rebuilt during
+the upgrade, before the core is back.
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- postgres --version
+```
+
+The core's two processes are stopped first; the rest is applied with the core left out, and each of the database, the pooler, the masker and
+the front waited for at the new commit's revision, ready:
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0
@@ -656,6 +666,25 @@ kubectl apply -k <installation> -l 'app.kubernetes.io/name notin (core-api,core-
 for r in statefulset/database deployment/pooler statefulset/masker deployment/front; do
   kubectl -n genesysbrain rollout status $r --timeout=600s
 done
+```
+
+Where the Postgres before was older than 17.12, rebuild the database's GIN indexes now, with the core still stopped: those releases could
+lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes the product finds,
+among other things, the rows that a person's erasure rewrites. Once back, the worker takes up each erasure not yet ended, and over an index
+that lacks a row the erasure can end with that row as it was.
+
+```sh
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 <<'EOF'
+SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
+  JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
+EOF
+```
+
+Go on once it has ended without an error. Cut short, it leaves each index either rebuilt or as it was: run it again, from the start. 17.12's
+notes ask nothing else of a database whose indexes no one but the product has rebuilt: no dump and restore, no other index; their warning
+on incremental backups is not for section 9's copies, which are whole. Then, on every upgrade, the core is applied, and waited for:
+
+```sh
 kubectl apply -k <installation>
 kubectl -n genesysbrain rollout status deployment/core-api --timeout=600s
 kubectl -n genesysbrain rollout status deployment/core-worker --timeout=600s
@@ -667,10 +696,12 @@ their new commit's, each waited for until its pods are the new revision's and re
 identities, the judge compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two
 Deployments back, at the new commit, their pods' schema's step bringing the schema to the new commit's with no process of the one
 before on it, its rows kept. Then the folder, which names the new tags, is copied at once where the installation makes copies (section
-9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs.
+9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs. The database
+keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
-How long the block takes is the installation's own, its host's and its GPU's, and an installation times it on its own host: its core is
-stopped from the block's first line until its pods are ready again, after the second apply. Each `rollout status` waits 600 s at most.
+How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
+stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The rebuild, where
+it is due, is within that time, and lasts as long as the database's own indexes take. Each `rollout status` waits 600 s at most.
 The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
 driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
@@ -865,7 +896,7 @@ nothing of them changed (`schema_refused`).
   `TZ=UTC`, and a process started any other way is given it. The core's and the masker's processes read Unicode 17.0, and check their
   runtime as they load, before any text is read: a process whose Node reports a Unicode older than 17.0, or a later one that reads a
   character of 17.0 otherwise, ends at its start, before it writes any line, with `UnicodeRuntimeRefused` on its standard error
-  (`packages/gbtag/src/unicode.ts`). The images pin Node 24.22.1, which passes it; a process run on another Node may not.
+  (`packages/gbtag/src/unicode.ts`). The images pin Node 24.24.0, which passes it; a process run on another Node may not.
 
 ## 8. The rehearsal
 

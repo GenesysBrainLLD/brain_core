@@ -992,9 +992,9 @@ test("the service's statements run as its role, on the pass's database, with a p
 // @lesson -- a password sent to the server as itself stands in the log of a server that logs its
 // statements, log_statement = ddl or all.
 test("the verifier the server is sent is the one Postgres makes of the same password and salt", () => {
-    // Read off pg_authid on Postgres 17.11, password_encryption scram-sha-256, for this password.
-    const fromPostgres = 'SCRAM-SHA-256$4096:vtwdFt2LXpTfX+1Es3zeLg==$yIIUKK+HJM4yKq4BSjy3VvmykJ8jVsV9eMFO2Gz17pY=:UdhRalmoPNzGlDm/kE3JRmF8uPodpmwUHxl87KK9u4o=';
-    assert.equal(scramVerifier('0123456789abcdef0123456789abcdef0123456789abcdef', Buffer.from('vtwdFt2LXpTfX+1Es3zeLg==', 'base64')), fromPostgres);
+    // Read off pg_authid on Postgres 17.12, password_encryption scram-sha-256, for this password.
+    const fromPostgres = 'SCRAM-SHA-256$4096:HqF26jrmYpw5/zRJIM4BxQ==$EVQoVWkpkXSRSndnBYEm0tCKf/QAUqwHFLrvqKWPD3c=:4OolQLQLM/DknHGJfujWjMxiiShT1+8ofzqmZid6fnc=';
+    assert.equal(scramVerifier('0123456789abcdef0123456789abcdef0123456789abcdef', Buffer.from('HqF26jrmYpw5/zRJIM4BxQ==', 'base64')), fromPostgres);
     assert.notEqual(scramVerifier('0123456789abcdef0123456789abcdef0123456789abcdef'), fromPostgres, 'a salt of its own each time');
 });
 
