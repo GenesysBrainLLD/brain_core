@@ -4,12 +4,12 @@
 // toJSONSchema in one registry, so that a component embedded anywhere is the `$ref` to it and nothing is written twice; a place's inline
 // schema another embeds, or a component embedded and not listed, is refused. WHAT zod WRITES, AND WHAT THE JSON FORM HOLDS INSTEAD, each
 // keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; a nullable of a
-// typed schema as `type: [T, 'null']`, null added to an enum, a secret's form; an exclusive union as oneOf (zod.ts); no bound of an
-// integer at Number's safe range, which zod adds to every integer; no pattern beside a date-time's format; no empty `properties` nor
-// `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; a member no value may hold, which zod writes
-// `not: {}`, as `false`; no `items: false` of a tuple, whose maxItems says it; and, beside a component's `$ref`, the place's note alone.
+// typed schema as `type: [T, 'null']`, null added to an enum, a secret's form; no bound of an integer at Number's safe range, which zod
+// adds to every integer; no pattern beside a date-time's format; no empty `properties` nor `additionalProperties: {}` of an open object,
+// nor a record's `propertyNames` of strings; a member no value may hold, which zod writes `not: {}`, as `false`; and no `items: false`
+// of a tuple, whose maxItems says it.
 
-import { z, components, isExclusive, notes } from './zod.ts';
+import { z, components, notes } from './zod.ts';
 import type { Declaration } from './model.ts';
 
 /** A JSON value. */
@@ -52,17 +52,25 @@ function isPlainObject(value: unknown): value is JsonSchema {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** The normalisations of the header, on one schema zod has written, in place. */
-function normalise(zodSchema: z.ZodType, json: JsonSchema): void {
-    const def = zodSchema._zod.def as { type: string };
-    if (json.$ref !== undefined && zodSchema._zod.parent?._zod.def === def) {
-        // A component embedded as it is, with a note: zod leaves there each word of the component's that its own normalising has changed since.
-        // One given a bound of the place's own is another definition: its bound stays, and gate 16 refuses it beside the `$ref`.
-        const note = notes.get(zodSchema) ?? {};
-        for (const word of Object.keys(json)) if (word !== '$ref' && !Object.hasOwn(note, word)) delete json[word];
-        return;
-    }
-    if (def.type === 'nullable' && Array.isArray(json.anyOf) && json.anyOf.length === 2) {
+/** Refuses a tuple that zod's parse reads to another length than its places: one with a rest, or with a place that is optional or has a default. */
+function refuseUnevenTuple(zodSchema: z.ZodType): void {
+    const { type, items, rest } = zodSchema._zod.def as unknown as { readonly type: string; readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
+    if (type !== 'tuple') return;
+    const even = rest === null && items.every((item) => item._zod.optin === undefined);
+    if (!even) throw new DeclarationRefused('a tuple with a rest or an optional place, one of a default too: its places, each required');
+}
+
+/** The schemas `json` holds, at each word of the surface's vocabulary that takes one (jsonSchema.ts). */
+function partsOf(json: JsonSchema): JsonSchema[] {
+    const named = isPlainObject(json.properties) ? Object.values(json.properties) : [];
+    const listed = [json.anyOf, json.oneOf, json.allOf, json.prefixItems].flatMap((list) => (Array.isArray(list) ? list : []));
+    return [...named, ...listed, json.items, json.additionalProperties, json.propertyNames].filter(isPlainObject);
+}
+
+/** The normalisations of the header, in place, on a schema of the finished conversion: its parts first, so that each is read as it stays. */
+function normalise(json: JsonSchema): void {
+    for (const part of partsOf(json)) normalise(part);
+    if (Array.isArray(json.anyOf) && json.anyOf.length === 2) {
         const [inner, nul] = json.anyOf;
         const typed = isPlainObject(inner) && typeof inner.type === 'string' && !('$ref' in inner) && !('const' in inner);
         if (typed && isPlainObject(nul) && nul.type === 'null' && Object.keys(nul).length === 1) {
@@ -72,17 +80,7 @@ function normalise(zodSchema: z.ZodType, json: JsonSchema): void {
             if (Array.isArray(json.enum) && !json.enum.includes(null)) json.enum = [...json.enum, null];
         }
     }
-    if (isExclusive(zodSchema) && Array.isArray(json.anyOf)) {
-        json.oneOf = json.anyOf;
-        delete json.anyOf;
-    }
-    if (def.type === 'tuple') {
-        // Each place required and none past them, which minItems and maxItems say: `items: false` beside them says it again, and a rest, or a
-        // place that is optional or has a default, whose length zod's parse reads otherwise, is refused.
-        const { items, rest } = zodSchema._zod.def as unknown as { readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
-        if (rest !== null || items.some((item) => item._zod.optin !== undefined)) throw new DeclarationRefused('a tuple with a rest or an optional place: its places, each required');
-        delete json.items;
-    }
+    if (Array.isArray(json.prefixItems)) delete json.items;
     if (json.type === 'integer') {
         if (json.minimum === Number.MIN_SAFE_INTEGER) delete json.minimum;
         if (json.maximum === Number.MAX_SAFE_INTEGER) delete json.maximum;
@@ -164,13 +162,14 @@ export function describe(declaration: Declaration): DeclarationDocument {
         cycles: 'throw',
         metadata: notes,
         uri: (id: string) => `${SCHEMA_POINTER}${id}`,
-        override: ({ zodSchema, jsonSchema }) => normalise(zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema),
+        override: ({ zodSchema }) => refuseUnevenTuple(zodSchema as unknown as z.ZodType),
     }) as { schemas: Record<string, JsonSchema> };
     if ('__shared' in out.schemas) throw new DeclarationRefused('a schema the conversion could only share: a cycle, or a schema reused where it cannot be written inline');
     const written = new Map<z.ZodType, Json>();
     const componentJson: { [key: string]: Json } = {};
     for (const [id, json] of Object.entries(out.schemas)) {
         const { $schema: _dialect, $id: _id, ...schema } = json;
+        normalise(schema);
         const references = new Set<string>();
         refsIn(schema, references);
         for (const ref of references) {

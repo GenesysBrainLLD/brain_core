@@ -21,8 +21,6 @@ export const components = z.registry<{ readonly id: string }>();
 /** What each schema says beside its constraints, merged into its JSON Schema. */
 export const notes = z.registry<Note>();
 
-const exclusives = new WeakSet<z.ZodType>();
-
 /** `schema` registered as the component `id`: the place that embeds it is written as a `$ref`. */
 export function component<T extends z.ZodType>(id: string, schema: T): T {
     if (components.has(schema)) throw new TypeError(`a schema registered twice as a component: ${id}`);
@@ -46,14 +44,7 @@ export function annotatedRef<T extends z.ZodType>(target: T, note: Note): T {
     return clone;
 }
 
-/** A union whose branches no value matches twice, written oneOf. */
+/** A union whose branches no value matches twice, written oneOf: toJSONSchema reads `inclusive` of its definition, and its parse does not. */
 export function exclusive<const T extends readonly [z.ZodType, z.ZodType, ...z.ZodType[]]>(options: T): z.ZodUnion<T> {
-    const union = z.union(options);
-    exclusives.add(union);
-    return union;
-}
-
-/** Whether `schema` was declared exclusive. */
-export function isExclusive(schema: z.ZodType): boolean {
-    return exclusives.has(schema);
+    return z.union(options, { inclusive: false });
 }

@@ -239,8 +239,8 @@ that is not UTF-8, and holds the declaration and every document to the surface's
   `secretWalk`, `branches` and `singleValue` in `tools/surface/rules.ts`, and `alternativesOf` in `tools/surface/cliProbe.ts` -- read a
   component once on each way to it, ending only at a `$ref` already followed on that way, and memoise nothing. Unions that each name
   one component twice, nested n deep, cost 2^n visits: such a declaration runs the gate long and times it out, never passes.
-- **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound or a rule of the place's own, as
-  `Component.max(9)`, can be written with words beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
+- **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound of the place's own, as `Component.max(9)`, is
+  written with that bound beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
 
 ## The generated files
 

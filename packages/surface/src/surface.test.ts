@@ -493,23 +493,36 @@ test('@lesson a tuple is written as its places, minItems and maxItems their coun
     }
 });
 
-// @lesson -- red with what zod leaves beside a component's `$ref` where the component's own form is normalised (describe.ts, normalise): an
-// integer's bound, an instant's pattern, a nullable's type and an exclusive union's branches stand there again, and gate 16 refuses the
-// declaration. Red with every word but a note dropped there: a bound the place gives a component is in no document, and nothing says so.
+// @lesson -- red with the emitter's normalisations (describe.ts, normalise) made as zod calls its `override`: on a component embedded with a
+// note before its parts, so that a part is read in zod's own form, and before zod takes away beside the `$ref` what the component says in the
+// same words, so that an integer's bound or an instant's pattern stays there. Red with an exclusive union renamed oneOf there, and not said
+// so by its definition (zod.ts, exclusive): its branches stay beside the `$ref`.
 test('@lesson a component embedded with a note is its $ref and the note alone, whatever its form, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
-    const named = { type: 'object', properties: { name: { type: 'string', const: 'a' } }, required: ['name'], additionalProperties: false };
+    const part = component('TestPart', z.strictObject({ name: z.literal('a') }));
     const forms: ReadonlyArray<readonly [z.ZodType, Json]> = [
-        [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.iso.datetime(), { type: 'string', format: 'date-time' }], [z.string().nullable(), { type: ['string', 'null'] }],
-        [exclusive([z.strictObject({ name: z.literal('a') }), z.string()]), { oneOf: [named, { type: 'string' }] }], [z.string().max(9), { type: 'string', maxLength: 9 }],
+        [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.number().int().nullable(), { type: ['integer', 'null'] }], [z.iso.datetime(), { type: 'string', format: 'date-time' }],
+        [z.string().nullable(), { type: ['string', 'null'] }], [z.tuple([z.number().int()]).nullable(), { type: ['array', 'null'], prefixItems: [{ type: 'integer' }], minItems: 1, maxItems: 1 }],
+        [z.record(z.iso.datetime(), z.number().int()), { type: 'object', propertyNames: { type: 'string', format: 'date-time' }, additionalProperties: { type: 'integer' } }],
+        [z.array(z.intersection(z.number(), z.number().int())), { type: 'array', items: { allOf: [{ type: 'number' }, { type: 'integer' }] } }],
+        [annotatedRef(part, { description: 'There.' }).nullable(), { anyOf: [{ $ref: '#/components/schemas/TestPart', description: 'There.' }, { type: 'null' }] }],
+        [z.strictObject({ none: z.never().optional() }), { type: 'object', properties: { none: false }, additionalProperties: false }],
+        [exclusive([part, z.string()]), { oneOf: [{ $ref: '#/components/schemas/TestPart' }, { type: 'string' }] }], [z.string().max(9), { type: 'string', maxLength: 9 }],
     ];
-    const written = (id: string, form: z.ZodType, place: z.ZodType) => (describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, [id]: form, TestHolder: z.strictObject({ place }) } } })
-        .components as { schemas: Record<string, { properties: { place: Json } }> }).schemas;
+    const written = (id: string, form: z.ZodType, place: z.ZodType) => {
+        const schemas = { ...SURFACE.components.schemas, TestPart: part, [id]: form, TestHolder: z.strictObject({ place }) };
+        const document = describe({ ...SURFACE, components: { ...SURFACE.components, schemas } }).components as { schemas: Record<string, { properties: { place: { [word: string]: Json } } }> };
+        return [document.schemas[id], document.schemas.TestHolder!.properties.place] as const;
+    };
     for (const [i, [form, json]] of forms.entries()) {
         const id = `TestNoted${i}`;
         component(id, form);
-        const document = written(id, form, annotatedRef(form, { description: 'Here.' }));
-        assert.deepEqual([document[id], document.TestHolder!.properties.place], [json, { $ref: `#/components/schemas/${id}`, description: 'Here.' }], JSON.stringify(json));
-        if (form instanceof z.ZodString) assert.deepEqual(written(id, form, form.max(2)).TestHolder!.properties.place, { $ref: `#/components/schemas/${id}`, maxLength: 2 });
+        const $ref = `#/components/schemas/${id}`;
+        assert.deepEqual(written(id, form, annotatedRef(form, { description: 'Here.' })), [json, { $ref, description: 'Here.' }], JSON.stringify(json));
+        if (!(form instanceof z.ZodString)) continue;
+        for (const place of [form.max(2), form.max(2).clone()]) {
+            const [, { $ref: named, maxLength }] = written(id, form, place);
+            assert.deepEqual([named, maxLength], [$ref, 2]);
+        }
     }
 });
 
