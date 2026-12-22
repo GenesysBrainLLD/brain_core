@@ -21,6 +21,7 @@ import { resolverOf, validate, type Resolver } from '../../../../packages/surfac
 import { USER_AGENT, clientNamed } from '../../../../packages/surface/src/userAgent.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { requestLines, type CoreLogger, type RequestLines } from '../log/coreLogger.ts';
+import { OUTCOME_IDS } from '../log/events.ts';
 import { answerOutcome, poolFields } from '../log/fields.ts';
 import { mintTraceId } from '../../../../packages/line-writer/src/index.ts';
 import { structureOver, type StructureBudget } from './bodyStructure.ts';
@@ -988,8 +989,9 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         const logged = (reply: RouteAnswer, code: ProblemCode | null, wrote: boolean) => {
             if (log === undefined) return;
             try {
-                // No client on the line of an answer that minted a session, whose outcome names it: a session's id leads to its person.
-                const named = reply.outcome !== undefined && 'minted' in reply.outcome ? null : clientNamed(req.headersDistinct[USER_AGENT]);
+                // No client where no key calls and the outcome names something by its id, which leads to the person who called.
+                const personal = key === null && OUTCOME_IDS.some((name) => reply.outcome?.[name] !== undefined);
+                const named = personal ? null : clientNamed(req.headersDistinct[USER_AGENT]);
                 log.logger.request(traceId, answerSeverity(reply.status), 'http_answered', {
                     plane, operation, method: req.method ?? '', status: reply.status, durationMs: clock() - arrived, written: wrote,
                     ...(named === null && key === null ? {} : { caller: { ...named, ...(key === null ? {} : { key }) } }),

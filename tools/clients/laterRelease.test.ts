@@ -17,6 +17,7 @@ import { resolverOf, validate, type Json } from '../../packages/surface/src/json
 import { clientNamed } from '../../packages/surface/src/userAgent.ts';
 import type { Context } from '../../apps/cli/src/context.ts';
 import { followJob } from '../../apps/cli/src/commands/memories.ts';
+import { OUTCOME_IDS } from '../../services/core/src/log/events.ts';
 import { guideBlock } from '../deploy/testing/guide.ts';
 import { LATER_JOBS, guideRuns, heldToTheirEnds, type JobRead } from './testing/guidePrograms.ts';
 import { relayOf, type Relayed } from './testing/lyingCore.ts';
@@ -220,15 +221,19 @@ test('@lesson the guide\'s TypeScript program, run as it is written, waits on a 
 
 // @lesson -- red with a client that sends the runtime's User-Agent (packages/sdk/src/client.ts, #send; apps/cli/src/context.ts, namedFetch), or the
 // CLI's and the local MCP's requests named the SDK's they go through: whoever runs the installation does not see who calls it.
-test('@lesson on the core\'s lines, each request of the CLI and of its local MCP is gb\'s, each of the TypeScript SDK\'s its own, of this release, beside the key it calls with; under a session, no one\'s; and the guide\'s command counts each key by its client and its release', async (t) => {
+test('@lesson on the core\'s lines, each request of the CLI and of its local MCP is gb\'s, each of the TypeScript SDK\'s its own, of this release, beside the key it calls with; under a session, no one\'s, and no client\'s beside an id that leads to a person; and the guide\'s command counts each key by its client and its release', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, keyId, agent } = await personMakesAgent(world);
     await laterProfile(world, world.connect);
-    // Every request's caller but a sign-in's, whose line names the session it minted and so no client.
-    const callers = () => world.h.lines.filter((line) => line.message === 'http_answered' && line.operation !== 'createSession').map((line) => line.caller);
+    const answered = () => world.h.lines.filter((line) => line.message === 'http_answered');
+    const callers = () => answered().map((line) => line.caller);
     const ours = (name: string) => clientNamed([`${name}/${RELEASE}`]);
     assert.ok(ours('gb') !== null);
-    assert.deepEqual([...new Set(callers().map((caller) => JSON.stringify(caller)))], [JSON.stringify(ours('gb'))], 'a person\'s administration through the CLI: gb, and no one');
+    // A person's administration through the CLI: gb, and no one; and not even gb where the line names the session a sign-in minted or the key made.
+    const leads = (line: Record<string, unknown>) => OUTCOME_IDS.some((name) => (line.outcome as Record<string, unknown> | undefined)?.[name] !== undefined);
+    for (const line of answered()) assert.deepEqual(line.caller, leads(line) ? undefined : ours('gb'), JSON.stringify(line));
+    assert.deepEqual([...new Set(answered().filter(leads).map((line) => line.operation))], ['createSession', 'createKey']);
+    assert.ok(answered().some((line) => !leads(line)));
     const from = callers().length;
     ok(await world.gb(['spaces', 'list'], agent), 'gb spaces list');
     const env = { GB_CREDENTIALS: join(world.home, 'later-key') };

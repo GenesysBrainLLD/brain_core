@@ -830,11 +830,12 @@ nothing of them changed (`schema_refused`).
   `genesysbrain-python` and `gb`, and `release`, its numbers, `major`, `minor` and `patch`, with `dev` for a source between two releases,
   where the request's `User-Agent` is exactly one of these clients' own; and `key`, the id of the API key it called with. A client of
   1.0.0, or of another making, says nothing of itself: a line with a `key` and no `client` is its. A `User-Agent` of any other form leaves
-  nothing on the line, not a part of it, and no answer turns on it. A session's line names the client and its release alone, never the
-  session nor the person; and the line of a sign-in, or of an edge token's minting, whose `outcome` names the session it minted, names no
-  client. A request refused before its key was found holding names no key -- a proof that does not verify, a key ended, a key past
-  its own limit wherever that is counted before the key is read, on every route but a sealed body's --, nor does a poll of the feed
-  answered from its cursor alone, which reads no key. The edge's lines name no caller: none of these clients calls the edge.
+  nothing on the line, not a part of it, and no answer turns on it. A person's line, under a session, names the client and its release
+  alone, never the session nor the person; and not even the client where its `outcome` names something by its id -- the job of a write,
+  the key made, the session minted, the audit line of a reply in clear --, since the database ties that id to the person. A request
+  refused before its key was found holding names no key -- a proof that does not verify, a key ended, a key past its own limit wherever
+  that is counted before the key is read, on every route but a sealed body's --, nor does a poll of the feed answered from its cursor
+  alone, which reads no key. The edge's lines name no caller: none of these clients calls the edge.
 - **A request's trace.** Each request the core's listener takes gets a trace id minted as it arrives, 32 lowercase hexadecimal digits,
   under `logging.googleapis.com/trace` on that request's lines; the masker's lines for the same request carry it too, sent on the
   channel as `gb-trace-id`. The core never reads it from a client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --

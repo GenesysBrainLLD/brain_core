@@ -47,14 +47,14 @@ async function appAt(perMinute: number): Promise<{ readonly app: string; readonl
     return { app, key: () => keys.key({ projectId: PRJ, appId: app, heldBy: 'admin', spaceIds: [SPACE], operations: [...API_KEY_OPERATIONS], createdAt: new Date(h.clock.now() - 1_000) }) };
 }
 
-/** What a request is asked with: a bearer and the client's key that signs its proof, an API key's as `keys` writes one or a session's. */
-type Asker = { readonly bearer: string; readonly client: { readonly privateJwk: HeldKey } };
+/** What a request is asked with: a bearer and the client's key that signs its proof, an API key's as `keys` writes one or a session's; and the User-Agent it says, none unless given. */
+type Asker = { readonly bearer: string; readonly client: { readonly privateJwk: HeldKey }; readonly agent?: string };
 
 /** A request of `key`, with its proof, and the statements the server logged for it. */
 async function as(key: Asker, method: string, path: string, over: { readonly headers?: Record<string, string>; readonly body?: unknown; readonly endUser?: string } = {}) {
     h.log.clear();
     const reply: Reply = await h.request(method, path, {
-        headers: { authorization: `Bearer ${key.bearer}`, ...(over.endUser === undefined ? {} : { 'gb-end-user': over.endUser }), ...over.headers },
+        headers: { authorization: `Bearer ${key.bearer}`, ...(key.agent === undefined ? {} : { 'user-agent': key.agent }), ...(over.endUser === undefined ? {} : { 'gb-end-user': over.endUser }), ...over.headers },
         ...(over.body === undefined ? {} : { body: over.body }), proof: { key: key.client.privateJwk },
     });
     return { reply, code: (reply.body as { code?: string } | null)?.code ?? null, statements: h.log.statements().filter((text) => !/pg_catalog\.pg_type/.test(text)).length };
@@ -109,14 +109,14 @@ test('on each route a key takes, past its app\'s requests a minute: 429 rate_lim
     }
 });
 
-// @lesson -- red with a session's id, or whose it is, told to its request's line (server.ts, calledWith; log/events.ts, CALLER), a client named on
-// the line of a session's minting (server.ts, logged), or a key told before its request is found its holder's: the log ties a person to her
+// @lesson -- red with a session's id, or whose it is, told to its request's line (server.ts, calledWith; log/events.ts, CALLER), a client named
+// beside an id that leads to a person (server.ts, logged), or a key told before its request is found its holder's: the log ties a person to a
 // client, or says that a key called where a thief did.
-test('on each of those routes, a person\'s session\'s line names no one: the client alone where the request says its own, no id of the session nor of the person, and no client on the line of a session\'s minting; and a key\'s bearer under another client\'s proof, or one no longer live, names no key', WAITS, async () => {
+test('on each of those routes, a person\'s session\'s line names the client its request says alone, no id of the session nor of the person, and on the line of a session\'s minting not even the client; and a key\'s bearer under another client\'s proof, or one no longer live, names no key', WAITS, async () => {
     const taking = takingOf('session').filter((operationId) => operationId in ROUTES);
     assert.ok(taking.length > 8, taking.join(' '));
     const signed = await h.signIn('owner');
-    const session: Asker = { bearer: signed.bearer, client: { privateJwk: signed.key } };
+    const session: Asker = { bearer: signed.bearer, client: { privateJwk: signed.key }, agent: 'genesysbrain-python/1.0.1' };
     const own = { client: 'genesysbrain-python', release: { major: 1, minor: 0, patch: 1 } };
     const ids = (await h.scratch.sql<Array<{ session_id: string }>>`SELECT session_id FROM core.authentication_sessions`).map((row) => row.session_id);
     assert.ok(ids.length > 0);
@@ -124,23 +124,21 @@ test('on each of those routes, a person\'s session\'s line names no one: the cli
         const from = h.lines.length;
         const { reply } = await ROUTES[operationId]!(session, `usr_${'e'.repeat(24)}`);
         assert.ok(reply.status !== 401, `${operationId}: ${JSON.stringify(reply.body)}`);
-        assert.deepEqual(calledBy(), [operationId, undefined], operationId);
+        assert.deepEqual(calledBy(), [operationId, own], `${operationId}: the client and its release, and nothing of the person`);
         const said = JSON.stringify(h.lines.slice(from));
         assert.ok(![...ids, signed.bearer].some((id) => said.includes(id)), `${operationId}: ${said}`);
     }
-    await as(session, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
-    assert.deepEqual(calledBy(), ['listSpaces', own], 'the client and its release, and nothing of the person');
     // The lines that name a session, by the id its minting gave it: a sign-in's and an edge token's. No client stands beside that id.
     const { body } = await h.exchangeBody('owner', { use: 'data' });
     const minted = () => (h.lines.findLast((one) => one.message === 'http_answered')?.outcome as { minted?: unknown } | undefined)?.minted;
     assert.equal((await h.request('POST', '/v1/sessions', { body, headers: { 'user-agent': 'gb/1.0.1' } })).status, 201);
     assert.deepEqual([calledBy(), typeof minted()], [['createSession', undefined], 'string']);
-    const edge = await as(session, 'POST', '/v1/edge-tokens', { headers: { 'user-agent': 'gb/1.0.1' }, body: { replyKey: (await generateReplyKey()).publicJwk } });
+    const edge = await as(session, 'POST', '/v1/edge-tokens', { body: { replyKey: (await generateReplyKey()).publicJwk } });
     assert.equal(edge.reply.status, 201, JSON.stringify(edge.reply.body));
     assert.deepEqual([calledBy(), typeof minted()], [['createEdgeToken', undefined], 'string']);
     const { key } = await appAt(60);
     const [held, other, ended] = [await key(), await key(), await key()];
-    await as(held, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
+    await as({ ...held, agent: 'genesysbrain-python/1.0.1' }, 'GET', `/v1/projects/${PRJ}/spaces`);
     assert.deepEqual(calledBy(), ['listSpaces', { ...own, key: held.keyId }], 'the control: the key itself');
     await h.scratch.sql`UPDATE core.api_keys SET revoked_at = created_at WHERE key_id = ${ended.keyId}`;
     for (const [what, asker] of [['a bearer stolen', { bearer: held.bearer, client: other.client }], ['a key revoked', ended]] as const) {

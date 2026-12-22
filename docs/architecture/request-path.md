@@ -140,8 +140,9 @@ Every answer carries `Cache-Control: no-store` and `X-Content-Type-Options: nosn
 outcome and pool. A refusal's reason is its route's `outcome`, written on that line and never sent. The `caller` is the client of the
 product's own that the request's `User-Agent` names, a name of a closed set and its release's numbers (`clientNamed`,
 `packages/surface/src/userAgent.ts`), and the id of the API key it called with, which each route a key may call tells the boundary as soon
-as its first statement found the key holding (`calledWith`, `services/core/src/http/server.ts`), with no statement for it; a session tells
-nothing.
+as its first statement found the key holding (`calledWith`, `services/core/src/http/server.ts`), with no statement for it. A session tells
+nothing, and where no key calls the client is left out beside an id of the outcome's (`OUTCOME_IDS`, `services/core/src/log/events.ts`),
+whose row says whose request it was.
 
 ## The edge
 

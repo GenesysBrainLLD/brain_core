@@ -241,10 +241,16 @@ const OUTCOME = record({
 /**
  * Who a request came from, as its answer's line says it, so that whoever runs an installation sees who still calls from an older release: a
  * client of the product's own by its name and its release's numbers, where its User-Agent is its own to the last character (packages/surface/src/
- * userAgent.ts), nothing of any other; and the key a key's request called with, by its id. Never a session's id, nor whose it is; and no
- * client on the line of a session's minting, whose outcome names the session.
+ * userAgent.ts), nothing of any other; and the key a key's request called with, by its id. Never a session's id, nor whose it is; and where no
+ * key calls, no client beside an id of the outcome's (OUTCOME_IDS).
  */
 const CALLER = record({ client: code(CLIENT_NAMES), release: record({ major: COUNT, minor: COUNT, patch: COUNT, dev: FLAG }), key: LINE_IDS.key });
+
+/**
+ * The members of an outcome that name something by its id: the session minted, the job of a write, the key made, the audit line of a request in
+ * clear. Its row in the database says whose request it was, so that a client named beside it would be a person's (http/server.ts, logged).
+ */
+export const OUTCOME_IDS: readonly string[] = Object.freeze(Object.entries(OUTCOME.fields).filter(([, { kind }]) => kind === 'id').map(([name]) => name));
 
 /**
  * A job's outcome as an attempt's line holds it: its counts and closed codes, never a pointer, a field's name or a memory's id. Its

@@ -12,6 +12,7 @@
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import { connect } from 'node:net';
 import { pathToFileURL } from 'node:url';
@@ -19,6 +20,7 @@ import { STATEMENT_POLICY } from '../../../../packages/db/src/index.ts';
 import { TRACE_ID } from '../../../../packages/kernel-contract/src/index.ts';
 import type { Json } from '../../../../packages/surface/src/index.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
+import { OUTCOME_IDS } from '../log/events.ts';
 import { refusedBearer } from './answers.ts';
 import { problem } from './problem.ts';
 import { manualTimer } from './testing/harness.ts';
@@ -1066,8 +1068,10 @@ async function loggedServer(t: TestContext) {
         { operationId: 'getCurrentCredential', method: 'GET', path: '/lines/throws' },
         { operationId: 'getSurface', method: 'GET', path: '/lines/text' },
         { operationId: 'listApps', method: 'GET', path: '/lines/closes' },
-        { operationId: 'listSpaces', method: 'GET', path: '/lines/keyed' },
+        { operationId: 'listSpaces', method: 'GET', path: '/lines/told' },
     ]);
+    // What the route of /lines/told answers with: the key it found, where a key calls, and its outcome.
+    const told: { key: string | null; outcome: Readonly<Record<string, unknown>> } = { key: null, outcome: {} };
     const waitsCalled: Array<(request: RouteRequest) => void> = [];
     const linesHandlers: Record<string, Handler> = {
         getJob: { bodyLimitBytes: 0, async handle() { instant += 7; return { status: 200, body: { ok: true }, outcome: { jobId: JOB, state: 'queued' } }; } },
@@ -1082,13 +1086,13 @@ async function loggedServer(t: TestContext) {
         getCurrentCredential: { bodyLimitBytes: 0, async handle() { throw new RangeError(`a defect, with ${QUERY} in its message`); } },
         getSurface: { bodyLimitBytes: 0, async handle() { return { status: 200, body: {}, outcome: { refusal: QUERY, [QUERY]: true, kind: 'session' } }; } },
         listApps: { bodyLimitBytes: 0, async handle() { return { status: 200, headers: { connection: 'close' }, body: { closes: true } }; } },
-        listSpaces: { bodyLimitBytes: 0, async handle({ calledWith }) { calledWith?.(KEY); return { status: 200, body: { keyed: true } }; } },
+        listSpaces: { bodyLimitBytes: 0, async handle({ calledWith }) { if (told.key !== null) calledWith?.(told.key); return { status: 200, body: { told: true }, outcome: told.outcome }; } },
     };
     const own = await startHttpServer(createRequestListener({ plane: 'core', surface: linesSurface, handlers: linesHandlers, timer, log: { logger, clock } }), { port: 0 });
     t.after(() => own.close());
     const next = (count: number) => bounded(t, (async () => { while (lines.length < count) await new Promise<void>((resolve) => { waiting.push(resolve); }); })(), `line ${count}`);
     const waitsCall = () => new Promise<RouteRequest>((resolve) => { waitsCalled.push(resolve); });
-    return { url: own.url, lines, logger, next, waitsCall };
+    return { url: own.url, lines, logger, next, waitsCall, told };
 }
 
 /** A line's fields, its trace id and its timestamp aside. */
@@ -1140,15 +1144,16 @@ test('an answer\'s line: its status, its duration from its arrival to its reply\
 // @lesson -- red with a line that keeps a request's User-Agent as it came, whole or in part (server.ts, logged), or takes for a client's own one
 // that is not to its last character (packages/surface/src/userAgent.ts, clientNamed): whoever sends a request writes what they like in the log.
 test('@lesson the client a request\'s User-Agent names is on its line by its code and its release\'s numbers, beside the key its route told; of a header of any other form -- none, two, 8 KB of one, a control character, a person\'s name, another product, a client\'s name with what is no release -- nothing is, not a part of it, and the answer is the same', WAITS, async (t: TestContext) => {
-    const { url, lines, logger } = await loggedServer(t);
+    const { url, lines, logger, told } = await loggedServer(t);
     const PERSON = 'Zorabel Nuvvik';
     /** A request to `path` with those User-Agent fields, byte for byte: what it was answered, its Date aside. */
     const asked = async (path: string, sent: readonly string[]) => {
         const fields = sent.map((value) => `User-Agent: ${value}\r\n`).join('');
         return (await bounded(t, rawExchange(url, `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${fields}\r\n`).closed, 'the answer')).replace(/^Date: .*\r\n/mu, '');
     };
-    const line = { severity: 'INFO', message: 'http_answered', plane: 'core', operation: 'getJob', method: 'GET', status: 200, durationMs: 7, written: true, outcome: { jobId: JOB, state: 'queued' } };
-    const plain = await asked('/lines/ok', []);
+    const line = { severity: 'INFO', message: 'http_answered', plane: 'core', operation: 'listSpaces', method: 'GET', status: 200, durationMs: 0, written: true, outcome: { rows: 2 } };
+    told.outcome = line.outcome;
+    const plain = await asked('/lines/told', []);
     assert.deepEqual(statusLines(plain), ['200']);
     // A client's own, each name of the set, and a tree's between two releases.
     for (const [sent, caller] of [
@@ -1156,14 +1161,16 @@ test('@lesson the client a request\'s User-Agent names is on its line by its cod
         ['genesysbrain-python/1.12.40', { client: 'genesysbrain-python', release: { major: 1, minor: 12, patch: 40 } }],
         ['gb/2.0.0-dev', { client: 'gb', release: { major: 2, minor: 0, patch: 0, dev: true } }],
     ] as const) {
-        assert.equal(await asked('/lines/ok', [sent]), plain, sent);
+        assert.equal(await asked('/lines/told', [sent]), plain, sent);
         assert.deepEqual(fieldsOf(lines.at(-1)!), { ...line, caller }, sent);
     }
     // The key, told by the route: beside the client, and alone where the request says nothing of itself, as a client of 1.0.0's.
-    await asked('/lines/keyed', ['gb/1.0.1']);
+    told.key = KEY;
+    await asked('/lines/told', ['gb/1.0.1']);
     assert.deepEqual(lines.at(-1)!.caller, { client: 'gb', release: { major: 1, minor: 0, patch: 1 }, key: KEY });
-    await asked('/lines/keyed', []);
+    await asked('/lines/told', []);
     assert.deepEqual(lines.at(-1)!.caller, { key: KEY });
+    told.key = null;
     // Every other form: the line of a request that says nothing of itself, and its answer.
     const own = 'gb/1.0.1';
     const others: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -1176,18 +1183,41 @@ test('@lesson the client a request\'s User-Agent names is on its line by its cod
     ];
     for (const [what, sent] of others) {
         const before = lines.length;
-        assert.equal(await asked('/lines/ok', sent), plain, `${what}: the answer`);
+        assert.equal(await asked('/lines/told', sent), plain, `${what}: the answer`);
         assert.equal(lines.length, before + 1, what);
         assert.deepEqual(fieldsOf(lines.at(-1)!), line, `${what}: the line`);
     }
     // A control character no header may hold: refused by Node before the listener, as any header's, and no line.
     for (const character of ['\u0000', '\u0007', '\u001b', '\u007f']) {
         const before = lines.length;
-        assert.match(await asked('/lines/ok', [`${own}${character}${PERSON}`]), /^HTTP\/1\.1 400 /u, JSON.stringify(character));
+        assert.match(await asked('/lines/told', [`${own}${character}${PERSON}`]), /^HTTP\/1\.1 400 /u, JSON.stringify(character));
         assert.equal(lines.length, before, JSON.stringify(character));
     }
     assert.ok(![PERSON, 'Zorabel', 'curl', 'Mozilla', 'node', '31m', 'rc1'].some((word) => JSON.stringify(lines).includes(word)), 'no word of a header on any line');
     assert.equal(logger.refusals().total, 0, 'nothing handed to the line that it refuses');
+});
+
+// @lesson -- red with a client named where no key calls beside an id of the outcome's (server.ts, logged; log/events.ts, OUTCOME_IDS): the job a
+// person wrote, the key made, the session minted or the audit line, whose row in the database says whose it is, says which client that person uses.
+test('@lesson where no key calls, a line whose outcome names something by its id names no client, each id an outcome may hold in turn; beside a key, or an outcome of no id, it names the client', WAITS, async (t: TestContext) => {
+    const { url, lines, logger, told } = await loggedServer(t);
+    const own = { client: 'gb', release: { major: 1, minor: 0, patch: 1 } };
+    const callerOf = async (key: string | null, outcome: Readonly<Record<string, unknown>>): Promise<unknown> => {
+        Object.assign(told, { key, outcome });
+        await fetch(`${url}/lines/told`, { headers: { 'user-agent': 'gb/1.0.1' }, signal: t.signal }).then((r) => r.text());
+        const { caller, outcome: written } = lines.at(-1)!;
+        assert.deepEqual(written, outcome, 'the outcome is on the line as ever');
+        return caller;
+    };
+    const uuid = randomUUID();
+    const ids: Readonly<Record<string, string>> = { jobId: JOB, documentId: `doc_${'ef'.repeat(16)}`, keyId: `key_${'12'.repeat(12)}`, minted: uuid, released: uuid };
+    assert.deepEqual([...OUTCOME_IDS].sort(), Object.keys(ids).sort(), 'every id an outcome may hold');
+    for (const [name, value] of Object.entries(ids)) {
+        assert.equal(await callerOf(null, { [name]: value, rows: 1 }), undefined, name);
+        assert.deepEqual(await callerOf(KEY, { [name]: value, rows: 1 }), { ...own, key: KEY }, `${name}, a key calling`);
+    }
+    assert.deepEqual(await callerOf(null, { rows: 1, state: 'queued' }), own, 'the control: no id');
+    assert.equal(logger.refusals().total, 0);
 });
 
 test('a request with no answer has its line all the same: its client gone during its body, or read behind an answer that closed its connection', WAITS, async (t: TestContext) => {
