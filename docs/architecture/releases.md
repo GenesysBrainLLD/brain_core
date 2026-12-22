@@ -17,7 +17,7 @@ The promise is what the documents of 1.0.0 say, and it binds from 1.0.0 to the e
 | --- | --- | --- | --- |
 | **The operations**, the core's and the edge's | An operation; an optional input; a wider bound or a value more in a request; an answer that grows, a new form keeping what every form has | An operation, an input or a member gone; an input required; a narrower bound in a request; another type, default or form of an id; a member newly required in an answer, which a newer SDK misses on an older server; a secret more in an answer that exists, which an older CLI would print | The words, but a sentence an answer declares as a constant; the order of members; `x-gb-round-trips` |
 | **The refusals** | A code, a member; a refusal of its own where there was a 500 | Another status, action or `retryable` of a code; another code for a case that had one, but for `internal` | `title`, `detail`, the messages; which of two faults is said first |
-| **The SDKs** | A method, an option; a value more in a type, though a `switch` that names every value then asks for it | What [the guide's page](../guide/sdks.md) names, gone; a call that worked, refused; a version of Node or of Python dropped before its own end of life | The rest of what they export |
+| **The SDKs** | A method, an option; a value more in a type, though a TypeScript `switch` written to cover every value stops compiling until it names the new one | What [the guide's page](../guide/sdks.md) names, gone; a call that worked, refused; a version of Node or of Python dropped before its own end of life | The rest of what they export |
 | **The CLI** | A command, a flag, a member of its JSON | Any of them gone; another exit status for the same refusal; another default | `--format text`, the standard error, the help's words |
 | **The MCP tools** | A tool, an optional argument, a revision of the protocol | Any of them gone | The descriptions; one that may move a model's choice is told in the changelog |
 | **What a client keeps**: the CLI's configuration, a folder's manifest, the credentials file, the keychain's item | A member or a line, from 1.1 on | An older one no longer read; a line of the credentials file renamed or gone | What the CLI keeps in its state folder |
@@ -31,12 +31,12 @@ The promise is what the documents of 1.0.0 say, and it binds from 1.0.0 to the e
 example, would wait for ever.
 
 **`preview` promises less.** Every operation served today is `stable`. `preview` is for a new operation alone: a minor may change it or take
-it away, a patch may not, and the changelog says so.
+it away, with its command and its tool, and the changelog says so; a patch may not.
 
 ## Which release a change goes in
 
-- **A patch** fixes, and sends nothing that an SDK of 1.0.0 refuses: until 1.1, no answer grows. It adds only where that is the fix itself,
-  as a refusal in place of a 500.
+- **A patch** fixes, and sends nothing that an SDK of 1.0.0 refuses. It adds only where that is the fix itself: a refusal in place of a 500,
+  an optional input, or a member of an answer's object that its schema leaves open, which those SDKs take. No other answer grows before 1.1.
 - **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold.
 - **A major** breaks.
 
@@ -46,18 +46,29 @@ anyway. A vulnerability whose fix has to break a promise goes out at once, as a 
 would leave every 1.x without it.
 
 One number is the server's, the SDKs', the CLI's and the MCP servers'. `version` in `package.json` names the release the tree is on its way
-to, with `-dev`: `1.0.1-dev` after 1.0.0. The commit that makes a release takes `-dev` off, and gives the changelog's Unreleased its number
-and its date; the tag, `v1.0.1`, goes on that commit of `main`; and the commit after it names the next number, with `-dev`, under an
-Unreleased of its own. A release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+to, with `-dev`: `1.0.1-dev` after 1.0.0. The commit that makes a release takes `-dev` off, gives the changelog's Unreleased its number and
+its date, and turns the relative links of that section to the release's own tag, since its notes are read away from the repository. The tag,
+`v1.0.1`, goes on that commit of `main`; and the commit after it names the next number, with `-dev`, under an Unreleased of its own. A
+release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+
+**The notes of a release**, on GitHub, are that section of the changelog, Security first where it has one, under a head that is the same for
+each, so that whoever reads several finds the same thing in the same place:
+
+- what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
+  product working with what it runs on, or adds or changes a function;
+- the releases it is installed over;
+- `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
+- whether the programs of 1.0.0 go first;
+- what holds for the texts already stored, and the settings that are new, where there are any.
 
 ## What a change brings with it
 
 | A change of | Comes with |
 | --- | --- |
 | A setting, or an optional input | A default that does what is done today |
-| An answer that would grow | In a 1.0.x, a new input that asks for it: who does not ask is answered as before. From 1.1 on, nothing: the SDKs of 1.0.1 and later take what they do not know |
+| An answer that would grow | In a 1.0.x, a new input that asks for it, so that who does not ask is answered as before; but for a member of an object whose schema has no `additionalProperties: false`, which the SDKs of 1.0.0 take. From 1.1 on, nothing: those of 1.0.1 and later take what they do not know |
 | A refusal | A code of its own in `packages/surface/src/problems.ts`, with one of the actions there are and its next step |
-| The database's schema | A step from the schema before ([a change of the schema](data.md#a-change-of-the-schema)). The release before no longer starts on a database a step has moved, so the notes say `Way back: a copy alone`: a step that can wait goes with one that cannot, and `ddl.sql` never changes for a comment alone, which moves the schema's mark too |
+| The database's schema | A step from the schema before ([a change of the schema](data.md#a-change-of-the-schema)). The release before no longer starts on a database a step has moved, so the notes of the one that brings the step say `Way back: a copy alone`: a step that can wait goes with one that cannot, and `ddl.sql` never changes for a comment alone, which moves the schema's mark too |
 | What the masker computes again to compare ([below](#what-is-already-stored)) | A bridge from the stored form, and a lesson on rows the release before wrote |
 | A format of the wire | A number beside the old one, sent only to who asks for it |
 | What a masking masks | Its version, raised by hand ([the rules of the code](../../CONTRIBUTING.md#the-rules-of-the-code)) |
@@ -65,7 +76,8 @@ Unreleased of its own. A release is never made again: a bad one is followed by a
 
 ## Taking something away
 
-Nothing promised goes within 1.x. It goes in 2.0, twelve months at the least after it was said, in this order:
+Nothing promised goes within 1.x, but for what the fix of a vulnerability has to break. It goes in 2.0, twelve months at the least after it
+was said, in this order:
 
 1. in the changelog, under Deprecated: the release that will remove it, and what to use in its place;
 2. in the documents, `deprecated: true`, and so in the help, in `gb describe` and in the tool's description;
@@ -82,9 +94,9 @@ So what a change does to what is stored depends on what it touches.
 
 | The change touches | What is stored |
 | --- | --- |
-| What is found and masked in a text | Stays as it was masked, until its writer sends the text again; a chat's turn cannot be sent again, only deleted |
+| What is found and masked in a text | Stays as it was masked, until its writer sends the document again, or writes the memory again under its id; a chat's turn cannot be sent again, only deleted |
 | The summaries and the records: what the model is told, its contract | Stay as they were read, until a new version of the document |
-| The judge's model or runtime | Each project's identities are judged again at the worker's start, on the installation's GPU (`identitySteps.ts`) |
+| The judge's model or runtime | Each project's identities are judged again, on the installation's GPU, once the worker meets it: at its start, or a minute after it last read the runtime (`identityRunner.ts`) |
 | A rule of the identities written in code | Nothing asks for it again, unless the change moves the judge's fingerprint too |
 | The embeddings' model | The vectors of another model are left out of a search, and nothing says so: not in 1.x, without a step that embeds again |
 | What the masker computes again to compare: a name's canonical form, a text's entries, a record's digest | It is a stored form: changed with no bridge, it gives a name a second identity, or has the stored rows refused as sources (`source_unauthentic`) |
@@ -114,8 +126,8 @@ WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/9' ORDER BY 1, 2, 3, 4;
 | A refusal in place of a 500 | Patch | One of the actions there are; the changelog says the code, and the CLI's exit status where it changes |
 | A fault a script may have relied on, now a refusal | Patch | The first line of the notes, with what to write in its place |
 | A list that shows less, where what it no longer shows was refused | Patch | A line under Fixed |
-| An operation, an optional input, a tool, a command, a flag | Minor | A line under Added |
-| A member, a value or a form more in an answer, or in a folder's manifest | Minor | A line under Added; the notes of 1.1 open with it: every program of 1.0.0 goes to 1.0.1 or later first |
+| An operation, an optional input, a tool, a command, a flag | Minor; a patch where it is the fix itself | A line under Added |
+| A member, a value, a form or a length more in an answer; a member more in a folder's manifest | Minor; a patch only as [above](#which-release-a-change-goes-in) | A line under Added; the notes of 1.1 say it in their head: every program of 1.0.0 goes to 1.0.1 or later first |
 | A bound of a request raised | Minor | A line under Added |
 | A bound of a request lowered | Major | [Taking something away](#taking-something-away) |
 | A length counted another way | Patch | It goes towards the wider of the two counts: what was taken still is |
@@ -132,26 +144,32 @@ WHERE w.masked_by::jsonb ->> 'pipeline' <> 'pipeline/9' ORDER BY 1, 2, 3, 4;
 
 Gate 17, `./tools/check-compare`, holds the tree to these rules where a document can say it. It has two halves (`tools/compare/gate.ts`).
 The first compares the four public documents of the tree, in `packages/surface/emitted/`, with those of the last release: the core's
-`openapi-served.json`, the edge's `openapi-edge-served.json`, `cli.json` and `mcp.json`, the sealed requests and the encrypted answers
-among them, and with them what each refusal's code answers. The second has the last release's own SDKs, in TypeScript and in Python, read
-every kind of answer the tree's core may give. The last release is the nearest tag `vX.Y.Z` behind the head, read from git; the one being
-made is `version`'s. A clone that is shallow, or lacks the tag, is refused with the command that fetches it.
+`openapi-served.json`, the edge's `openapi-edge-served.json`, `cli.json` and `mcp.json`, the sealed requests and the encrypted answers among
+them, and with them what each refusal's code answers. The second has the last release's own SDKs, in TypeScript and in Python, read every
+kind of answer that the tree's core may give them.
+
+The last release is the highest number tagged behind the head, `vX.Y.Z`, read from git; the one being made is `version`'s. A clone that is
+shallow, or lacks the tag, is refused with the command that fetches it; so is a branch that does not hold the last release its own changelog
+tells, with what to merge.
 
 Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 
 | Verdict | What it means | What it asks |
 | --- | --- | --- |
-| `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead. In a minor, one that `preview` operations alone meet passes, told in the changelog |
+| `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
 | `grows` | An answer holds what a program has to ignore, and what an SDK of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
-| `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives | Refused until a person has read who meets it and accepted it |
-| `adds` | An addition no reader refuses | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
+| `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives, two forms that nothing tells apart | Refused until a person has read who meets it and accepted it |
+| `adds` | An addition no reader refuses, a member of an answer's open object among them | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |
-| `declared` | An answer declared tighter or looser, which no reader refuses, and nothing new is sent | It passes |
+| `declared` | An answer declared tighter, or what a command prints and a tool answers declared otherwise: nothing new is sent | It passes: an SDK of 1.0.1 or later holds an answer to its types, its required members and the form of its texts alone, so it takes what an older server sends |
 | `unpromised` | A name never promised, new or changed | It passes |
 | `words` | What a person reads | It passes: whether it is still true is the reviewer's to read |
 | `number` | The documents' own number | It passes |
 
-What it refuses is one problem after the other, each opening with a word:
+In a minor, a `break` or a `person` that `preview` operations alone meet passes too, told in the changelog: in their documents, their
+commands and their tools.
+
+What the gate refuses is one problem after the other, each opening with a word:
 
 - **`REFUSED`**: a `break`, a `grows` in a 1.0.x or a `person` that nobody accepted. It says where, what changed, which operations meet it,
   whom it breaks and what to do instead.
@@ -159,18 +177,20 @@ What it refuses is one problem after the other, each opening with a word:
   release's own number -- by naming it in a code span: the member, the operation, the command, the value. One line may tell several.
 - **`ACCEPTED`**: an entry of `accepted.json` that answers no refused change. It is taken out: so the first commit after a release empties
   the file.
-- **`READERS`**: the two halves say different things of an answer, or the two SDKs do. One of them is wrong, and no entry accepts it: find
-  which before anything else.
+- **`READERS`**: the two halves say different things of an answer, or the two SDKs do, or no SDK has read one, which the gate could not
+  write or does not know how to ask for. No entry accepts it. Where the two halves differ one of them is wrong: find which before anything
+  else.
 
-**A change that has to go out all the same** has an entry in `tools/compare/accepted.json`, a list: `change`, the line the gate prints
-after `REFUSED`; `reason`, why it goes out; and `changelog`, words of the changelog that tell it. The entry is part of the pull request, and
-whoever reviews it accepts the change or does not. A `grows` sent only to who asks for it with a new input has one too: the documents do
-not say who asked.
+**A change that has to go out all the same** has an entry in `tools/compare/accepted.json`, a list: `change`, the line the gate prints after
+`REFUSED`; `reason`, why it goes out; and `changelog`, words of the changelog that tell it. The line holds what the part was and what it is,
+so an entry lets that one change through, and no later one of the same part. The entry is part of the pull request, and whoever reviews it
+accepts the change or does not. A `grows` sent only to who asks for it with a new input has one too: the documents do not say who asked.
 
 **What the gate does not see** is what no document says: another code for a case that had one, a 500 become a refusal, an exit status, what
 an SDK exports, a setting, what a client keeps, a stored form, the log. Nor does it see how the CLI makes its flags of an operation's
-inputs, whether a text still says the truth, or how the new server takes the requests of an older SDK; and no SDK reads the edge's answers,
-which the first half alone compares. The author says these in the pull request's Upgrade notes, and whoever reviews it looks for them.
+inputs, whether a text still says the truth, or how the new server takes the requests of an older SDK. The first half alone compares the
+answers of the edge and those of the sign-in's five operations, which no SDK reads. The author says all these in the pull request's Upgrade
+notes, and whoever reviews it looks for them.
 
 ## What the product runs on
 
