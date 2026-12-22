@@ -1,6 +1,6 @@
 # The core's image: its two processes, the API and the worker, and the schema's step, each started by its main
 # (services/core/src/process/) on the Node the repository pins. Built from the repository's root:
-#   buildah build -f deploy/images/core/Dockerfile -t genesysbrain/core:<commit> .
+#   buildah build -f deploy/images/core/Dockerfile -t genesysbrain/core:<tag> .
 FROM docker.io/library/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 ENV TZ=UTC NODE_ENV=production

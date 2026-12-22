@@ -145,7 +145,7 @@ export async function rehearse(settings: RehearsalSettings, carried: Carried, st
         run, started, ended: new Date().toISOString(), outcome: outcomeOf(part),
         installation: {
             core: settings.core, edge: settings.edge, issuer: settings.issuer, environment: settings.environment, versions: r?.made.versions ?? {},
-            build: 'unknown: no operation, header or served document of the installation names the build it runs, its surface\'s version alone',
+            build: 'unknown: the documents the installation serves name its release alone, and nothing it answers the commit its images were built from',
         },
         // The counter was opened with nothing counted: what it counts at its end is the run's.
         caps, calls: last === null ? null : { model: last.model, vectors: last.vectors, byFormat: last.byFormat }, notProvoked: KINDS_NOT_PROVOKED, ...part,

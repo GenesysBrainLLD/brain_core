@@ -267,7 +267,7 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 ## 2. A single host
 
 On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root, the
-source a clone of the repository at the commit to install:
+source a clone of the repository at the release to install, checked out by its tag (`git checkout v1.0.1` for release 1.0.1):
 
 ```sh
 SOURCE=<the source's root>
@@ -366,12 +366,14 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 
 ## 3. The images
 
-From the root of the source, at the commit to install, on the build host; the tag is the commit, the same for the six, and the
-database's image holds it as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy
-to (sections 9 and 11):
+From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
+what is checked out: a release's own tag, `v1.0.1`; between two, the last release's, the commits since and the commit's first twelve
+digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no tag. Git reads each back as the commit it names, so that a
+restore checks out the source by it (section 10). The database's image holds it as its version (`GENESYSBRAIN_VERSION`), which its
+copies' sidecar says and the watch holds the folder's copy to (sections 9 and 11):
 
 ```sh
-TAG=$(git rev-parse --short=12 HEAD)
+TAG=$(git describe --tags --always --abbrev=12)
 for n in core masker ner judge pooler; do buildah build --layers -f deploy/images/$n/Dockerfile -t genesysbrain/$n:$TAG .; done
 buildah build --layers -f tools/db/postgres.Dockerfile --build-arg GENESYSBRAIN_VERSION=$TAG -t genesysbrain/database:$TAG .
 ```
@@ -640,7 +642,7 @@ not load says why on its last line and ends, Kubernetes starting it again.
 **The models, before users come.** The start knows a few model names, and only to refuse one put on a surface that does not serve it:
 any other name passes as given, `gpt-6.1-terra` and `gpt-6.2-sol` among them, a gateway's `auto`, a `provider/model` name. Only the
 first call says whether the address serves it, and a job whose model is not served ends failed at its first attempt (`ModelNotServed`).
-To check them first, from a clone of the source at the installation's commit, its packages installed (`npm ci`):
+To check them first, from a clone of the source at the installation's release, its packages installed (`npm ci`):
 `./tools/models check --settings <file>` writes the settings it would run with, never the key, and exits 2 where one is missing or
 wrong; `./tools/models first-call --settings <file>` makes one call of each kind on an invented masked text -- the ingest's three, the
 answer's, the reasoning's and one embedding --, paid, with the model settings and the key's file that `<file>` names, as `.env.example`
@@ -891,7 +893,7 @@ nothing of them changed (`schema_refused`).
   most, and an API key to its own, 90 days unless its issuer set another, a year at most, and no request asks the issuer. When a person
   leaves, or her account is compromised, the operator bars her subject, the issuer's name for her:
   `./tools/bar-subject <subject> --operator <name>`. No operation of the API or the CLI bars a subject, and the images do not hold the
-  command: it runs from a clone of the source at the installation's commit, its packages installed (`npm ci`), with `DATABASE_URL` naming
+  command: it runs from a clone of the source at the installation's release, its packages installed (`npm ci`), with `DATABASE_URL` naming
   the installation's database as a role that writes the schema `core`, as `svc_core` does. The database takes connections from the pooler
   and from pods labelled `genesysbrain/database-client: "true"` alone (`kubernetes/network.yaml`). In one transaction, behind the subject's
   lock, the command writes her barrier; revokes every session of hers and every API key she holds, in every project, each project's audit
@@ -942,7 +944,7 @@ of any deletion, which the section's end says. This section is the whole of it, 
 - **Its MCP host's client document**, which the core fetches at every authorization, on no redirect and as `application/json`: served by the
   operator at an https address that is on the public internet, its certificate one the core trusts, `client_id` that address as it is
   written: `{"client_id":"<its address>","client_name":"GenesysBrain rehearsal","redirect_uris":["http://127.0.0.1/callback"]}`.
-- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the commit whose clients it
+- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the release whose clients it
   rehearses; the Python SDK's environment (`uv sync --frozen` in `packages/anchor/python`); `kubectl` on the installation's cluster; and a
   keychain the CLI keeps a session in, the system's, or on macOS one the run makes and deletes. On Linux the system's keychain is the
   Secret Service, which the CLI reaches through libsecret's `secret-tool`, the secret written on its standard input: where `secret-tool`
@@ -1024,7 +1026,8 @@ every other such, before anything is made:
 with what was spent of the two caps and where the report is, and a line for each thing it could not remove. It exits 0 where every step and
 every check passed and nothing is left, 1 otherwise, 2 on settings it cannot use. `report.json` and `report.md` hold every check with what
 was seen, what the surface declares held against what the run reached, the kinds of refusal no caller can bring about, and the clean-up.
-They say the installation's build is unknown, since nothing an installation answers names it: the images' tag is the operator's to add.
+They name the release the installation says it runs (`info.version` of what its core and its edge serve), and say its build is unknown,
+since nothing it answers names the commit its images were built from: the images' tag is the operator's to add.
 Each run needs a counter started for it: before another, the counter is started again, the port-forward with it, and a new folder named.
 
 ```sh
@@ -1259,10 +1262,10 @@ or that the archive gives twice, a file whose base64, nested within it, gives it
 list, it is left out --, and a name or a link holding a control character, a line end
 among them, or a path outside the folder that a kustomization writes holding one. Its version is the database image's tag in the root
 kustomization or one it reaches, root first (`images`, its `newTag`, quoted where it could read as a number, beside a `digest` or not), a
-tag of Docker's grammar, without which it refuses, as it refuses a `digest` alone: the tag is the commit the image was built from (section
-3), the version the sidecar runs. The copy is `folder/<time>-<version>`, its record saying its time, version and kustomization, each file
-it left out and why, and the resources and components it names outside the folder, which a restore takes from the source at that version,
-or remote -- a URL, a git repository's --, which kustomize fetches.
+tag of Docker's grammar, without which it refuses, as it refuses a `digest` alone: the tag is git's name for what the image was built from,
+a release's tag or a commit (section 3), the version the sidecar runs. The copy is `folder/<time>-<version>`, its record saying its time,
+version and kustomization, each file it left out and why, and the resources and components it names outside the folder, which a restore
+takes from the source at that version, or remote -- a URL, a git repository's --, which kustomize fetches.
 It leaves out, each listed in the record: the settings' list
 (`GENESYSBRAIN_COPIES_FOLDER_LEAVES_OUT`, paths in the folder, comma-separated, a dot or a repeated slash taken out) -- the place's
 writing credentials and the mail server's may be named there, each then placed again by its holder --; `secrets/model-key` whatever it
@@ -1343,7 +1346,7 @@ key").
 
 The steps, in turn:
 
-1. **The plan**, before anything is built: the source at any commit that has the restore (`git clone` of the repository), the place's
+1. **The plan**, before anything is built: the source at any release that has the restore (`git clone` of the repository), the place's
    settings and the copies' key in the environment (those of `example/copies.env`, the files at the operator's own paths, a folder's
    place at its path on the host):
 
