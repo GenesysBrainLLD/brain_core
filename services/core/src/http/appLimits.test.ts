@@ -2,7 +2,8 @@
 // Postgres: on each route a key takes on the public listener, past its app's requests a minute a request is 429 rate_limited with Retry-After
 // once the statement that read the key found it holding, and nothing more is read; two keys of one app share its bucket, another app's keys
 // their own, a rate moved refills at the new rate; an app that spent its burst at a process gone takes at one just started its first request,
-// then its rate; a key past its own class is refused before its statement, spending nothing of its app's. The sealed routes' is
+// then its rate; a key past its own class is refused before its statement, spending nothing of its app's. And who called, on each of those
+// routes' lines (server.ts, calledWith): the key a request called with, by its id, and no id of a session's. The sealed routes' are
 // tools/sealed/sealedIngestKey.test.ts's. Every value is invented. Needs a server, as the repositories' suites.
 
 import { after, before, test } from 'node:test';
@@ -14,7 +15,7 @@ import { apiKeyWorld, type WrittenKey } from '../repositories/testing/apiKeyWorl
 import { API_KEY_OPERATIONS } from '../schema/index.ts';
 import { CREDENTIAL_LIMITS, createCredentialLimiter, type CredentialLimiter } from './credentialLimits.ts';
 import { servedDeclaration } from './surface.ts';
-import { HARNESS_START_MS, rows, startHarness, type Harness, type Reply } from './testing/harness.ts';
+import { HARNESS_START_MS, rows, startHarness, type Harness, type HeldKey, type Reply } from './testing/harness.ts';
 
 let h: Harness;
 let keys: ReturnType<typeof apiKeyWorld>;
@@ -46,8 +47,11 @@ async function appAt(perMinute: number): Promise<{ readonly app: string; readonl
     return { app, key: () => keys.key({ projectId: PRJ, appId: app, heldBy: 'admin', spaceIds: [SPACE], operations: [...API_KEY_OPERATIONS], createdAt: new Date(h.clock.now() - 1_000) }) };
 }
 
+/** What a request is asked with: a bearer and the client's key that signs its proof, an API key's as `keys` writes one or a session's. */
+type Asker = { readonly bearer: string; readonly client: { readonly privateJwk: HeldKey } };
+
 /** A request of `key`, with its proof, and the statements the server logged for it. */
-async function as(key: WrittenKey, method: string, path: string, over: { readonly headers?: Record<string, string>; readonly body?: unknown; readonly endUser?: string } = {}) {
+async function as(key: Asker, method: string, path: string, over: { readonly headers?: Record<string, string>; readonly body?: unknown; readonly endUser?: string } = {}) {
     h.log.clear();
     const reply: Reply = await h.request(method, path, {
         headers: { authorization: `Bearer ${key.bearer}`, ...(over.endUser === undefined ? {} : { 'gb-end-user': over.endUser }), ...over.headers },
@@ -56,8 +60,19 @@ async function as(key: WrittenKey, method: string, path: string, over: { readonl
     return { reply, code: (reply.body as { code?: string } | null)?.code ?? null, statements: h.log.statements().filter((text) => !/pg_catalog\.pg_type/.test(text)).length };
 }
 
+/** Who the answer's line of the last request says it came from: its operation, and its caller, absent where it names none. */
+const calledBy = (): readonly [unknown, unknown] => {
+    const line = h.lines.findLast((one) => one.message === 'http_answered');
+    return [line?.operation, line?.caller];
+};
+
+/** The operations that take a credential of `kind` and are not sealed, by the declaration served. */
+const takingOf = (kind: 'apiKey' | 'session'): string[] => (servedDeclaration().operations as Array<Record<string, unknown>>)
+    .filter((o) => o['x-gb-stability'] !== 'planned' && o['x-gb-sealed'] !== true && (o.security as Array<Record<string, unknown>> | undefined ?? []).some((requirement) => kind in requirement))
+    .map((o) => String(o.operationId)).sort();
+
 /** Each route a key takes that is not sealed, as a client asks it: its end user named where the route reads one. */
-const ROUTES: Readonly<Record<string, (key: WrittenKey, endUser: string) => ReturnType<typeof as>>> = {
+const ROUTES: Readonly<Record<string, (key: Asker, endUser: string) => ReturnType<typeof as>>> = {
     getCurrentCredential: (key) => as(key, 'GET', '/v1/credentials/current'),
     listSpaces: (key) => as(key, 'GET', `/v1/projects/${PRJ}/spaces`),
     getJob: (key) => as(key, 'GET', `/v1/projects/${PRJ}/jobs/job_${'a'.repeat(32)}`),
@@ -77,18 +92,52 @@ const ROUTES: Readonly<Record<string, (key: WrittenKey, endUser: string) => Retu
 
 // @lesson -- red with the app's rate taken out of any route a key takes (answers.ts, pastAppRate; conversationRoutes.ts, readConversation), or
 // taken before the statement that reads the key: that route's keys pass their app's requests a minute.
-test('on each route a key takes, past its app\'s requests a minute: 429 rate_limited with Retry-After after the statement that read the key, and nothing more', WAITS, async () => {
-    const taking = (servedDeclaration().operations as Array<Record<string, unknown>>).filter((o) => o['x-gb-stability'] !== 'planned' && o['x-gb-sealed'] !== true
-        && (o.security as Array<Record<string, unknown>> | undefined ?? []).some((requirement) => 'apiKey' in requirement)).map((o) => String(o.operationId));
-    assert.deepEqual(Object.keys(ROUTES).sort(), taking.sort(), 'every route a key takes that is not sealed');
+// @lesson -- red with the key a route read told to no line (server.ts, calledWith), or told once its app's rate let it through: whoever runs the
+// installation does not see which keys still call from an older release.
+test('on each route a key takes, past its app\'s requests a minute: 429 rate_limited with Retry-After after the statement that read the key, and nothing more; its line names the key each time, answered or refused', WAITS, async () => {
+    assert.deepEqual(Object.keys(ROUTES).sort(), takingOf('apiKey'), 'every route a key takes that is not sealed');
     for (const [operationId, asked] of Object.entries(ROUTES)) {
         const { app, key } = await appAt(1);
         const held = await key();
         const endUser = await keys.endUser(PRJ, app);
         const first = await asked(held, endUser);
         assert.ok(![401, 429].includes(first.reply.status), `${operationId}: ${JSON.stringify(first.reply.body)}`);
+        assert.deepEqual(calledBy(), [operationId, { key: held.keyId }], operationId);
         const second = await asked(held, endUser);
         assert.deepEqual([second.reply.status, second.code, second.reply.headers.get('retry-after'), second.statements], [429, 'rate_limited', '60', 1], operationId);
+        assert.deepEqual(calledBy(), [operationId, { key: held.keyId }], `${operationId}, past its app's rate`);
+    }
+});
+
+// @lesson -- red with a session's id, or whose it is, told to its request's line (server.ts, calledWith; log/events.ts, CALLER), or a key told
+// before its request is found its holder's: the log says when a person works, or that a key called where a thief did.
+test('on each of those routes, a person\'s session\'s line names no one: the client alone where the request says its own, no id of the session nor of the person; and a key\'s bearer under another client\'s proof, or one no longer live, names no key', WAITS, async () => {
+    const taking = takingOf('session').filter((operationId) => operationId in ROUTES);
+    assert.ok(taking.length > 8, taking.join(' '));
+    const signed = await h.signIn('owner');
+    const session: Asker = { bearer: signed.bearer, client: { privateJwk: signed.key } };
+    const own = { client: 'genesysbrain-python', release: { major: 1, minor: 0, patch: 1 } };
+    const ids = (await h.scratch.sql<Array<{ session_id: string }>>`SELECT session_id FROM core.authentication_sessions`).map((row) => row.session_id);
+    assert.ok(ids.length > 0);
+    for (const operationId of taking) {
+        const from = h.lines.length;
+        const { reply } = await ROUTES[operationId]!(session, `usr_${'e'.repeat(24)}`);
+        assert.ok(reply.status !== 401, `${operationId}: ${JSON.stringify(reply.body)}`);
+        assert.deepEqual(calledBy(), [operationId, undefined], operationId);
+        const said = JSON.stringify(h.lines.slice(from));
+        assert.ok(![...ids, signed.bearer].some((id) => said.includes(id)), `${operationId}: ${said}`);
+    }
+    await as(session, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
+    assert.deepEqual(calledBy(), ['listSpaces', own], 'the client and its release, and nothing of the person');
+    const { key } = await appAt(60);
+    const [held, other, ended] = [await key(), await key(), await key()];
+    await as(held, 'GET', `/v1/projects/${PRJ}/spaces`, { headers: { 'user-agent': 'genesysbrain-python/1.0.1' } });
+    assert.deepEqual(calledBy(), ['listSpaces', { ...own, key: held.keyId }], 'the control: the key itself');
+    await h.scratch.sql`UPDATE core.api_keys SET revoked_at = created_at WHERE key_id = ${ended.keyId}`;
+    for (const [what, asker] of [['a bearer stolen', { bearer: held.bearer, client: other.client }], ['a key revoked', ended]] as const) {
+        const { reply } = await as(asker, 'GET', `/v1/projects/${PRJ}/spaces`);
+        assert.equal(reply.status, 401, `${what}: ${JSON.stringify(reply.body)}`);
+        assert.deepEqual(calledBy(), ['listSpaces', undefined], what);
     }
 });
 

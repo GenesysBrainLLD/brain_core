@@ -18,6 +18,7 @@ import type { LogSeverity } from '../../../../packages/kernel-contract/src/index
 import { ANSWER_REQUEST_MS } from '../../../../packages/masker-wire/src/index.ts';
 import { Problem, problemOf, PROBLEMS, unknownParameter, type DeclarationDocument, type Json, type ProblemCode } from '../../../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Resolver } from '../../../../packages/surface/src/jsonSchema.ts';
+import { USER_AGENT, clientNamed } from '../../../../packages/surface/src/userAgent.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { requestLines, type CoreLogger, type RequestLines } from '../log/coreLogger.ts';
 import { answerOutcome, poolFields } from '../log/fields.ts';
@@ -66,6 +67,8 @@ export type RouteRequest = {
      * boundary's: false where the route declares none, the deadline has passed, or it was moved already. The boundary hands it to every route.
      */
     readonly extendDeadline?: () => boolean;
+    /** Told the id of the key the request calls with, once its route found the key holding and the request its holder's: its answer's line names it. */
+    readonly calledWith?: (keyId: string) => void;
     /** The request's own lines beside its answer's, its trace id on each (THE LINE); absent when the listener writes none. */
     readonly lines?: RequestLines;
     /** Its trace id, for the internal channel alone, so that the masker's lines of a request carry it; absent when the listener writes none. */
@@ -972,6 +975,8 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         const traceId = log === undefined ? '' : mintTraceId();
         const arrived = log === undefined ? 0 : clock();
         let operation = 'no_route';
+        // The key it calls with, once its route told it: beside the client its User-Agent names, who called (log/events.ts, CALLER).
+        let key: string | null = null;
         const unanswered = (why: 'connection_closed' | 'client_gone') => {
             if (log === undefined) return;
             try {
@@ -983,8 +988,10 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
         const logged = (reply: RouteAnswer, code: ProblemCode | null, wrote: boolean) => {
             if (log === undefined) return;
             try {
+                const named = clientNamed(req.headersDistinct[USER_AGENT]);
                 log.logger.request(traceId, answerSeverity(reply.status), 'http_answered', {
                     plane, operation, method: req.method ?? '', status: reply.status, durationMs: clock() - arrived, written: wrote,
+                    ...(named === null && key === null ? {} : { caller: { ...named, ...(key === null ? {} : { key }) } }),
                     ...(code === null ? {} : { problem: code }),
                     ...(reply.outcome === undefined ? {} : { outcome: answerOutcome(reply.outcome) }),
                     ...(log.pool === undefined ? {} : { pool: poolFields(log.pool()) }),
@@ -1095,7 +1102,7 @@ export function createRequestListener(options: BoundaryOptions): (req: IncomingM
                     method: req.method ?? '', target: req.url ?? '', headers: req.headers, params: target.params, query: asked.query, fields: asked.fields, body: read.body,
                     ...(read.bytes === undefined ? {} : { bytes: read.bytes }), peer: peerService(req.socket), address: req.socket.remoteAddress ?? null, signal: request.signal, timeLeft,
                     timeGiven: () => deadline, extendDeadline,
-                    ...(log === undefined ? {} : { lines: requestLines(log.logger, traceId), traceId }),
+                    ...(log === undefined ? {} : { calledWith: (keyId: string) => { key = keyId; }, lines: requestLines(log.logger, traceId), traceId }),
                 });
                 handled.catch(() => {});
                 const settled = await Promise.race([handled.then((answer) => ({ answer }), (error: unknown) => ({ error })), grace]);

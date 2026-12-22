@@ -3,7 +3,8 @@
 // form of the route at the session's cost; its refusals before anything is written; its namespace, its app's or its end user's, in the
 // operation's fingerprint; a memory id of the reserved form refused through the route; the publication in F, refused for an end user, and on
 // the rows its document's version writes -- the document's own and its records', the version its stages write --, read through the stores'
-// reads by the Space's members and by nobody the read rule or the read gate refuses; and the limits per client before the masker's call.
+// reads by the Space's members and by nobody the read rule or the read gate refuses; the limits per client before the masker's call; and
+// who called on the line of every sealed route a key takes.
 //
 // Needs a server, as the suites of services/core/src/repositories/.
 
@@ -11,7 +12,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { delegatedNamespace, spacePublicationOf, type MemoryReader } from '../../packages/kernel-authorization/src/index.ts';
-import { envelopeProof, generateClientKey, generateReplyKey } from '../../packages/client/src/index.ts';
+import { envelopeProof, generateClientKey, generateReplyKey, type KeyHeld } from '../../packages/client/src/index.ts';
+import { toolOperationId, type OpenedToolName } from '../../packages/masker-wire/src/index.ts';
 import { READ_CONE_WRITE } from '../../packages/surface/src/index.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { CREDENTIAL_LIMITS } from '../../services/core/src/http/credentialLimits.ts';
@@ -19,10 +21,11 @@ import { decideSpaces } from '../../services/core/src/http/readGate.ts';
 import { spacePublicationFor } from '../../services/core/src/ingest/contract.ts';
 import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.ts';
 import { STAGE_RECORD, stageAnswer } from '../../services/core/src/ingest/document/testing/stageAnswers.ts';
+import { servedDeclaration } from '../../services/core/src/http/surface.ts';
 import { readSearchFactsUnderSession } from '../../services/core/src/repositories/spaceReadFacts.ts';
 import { PAGE_ROWS_MOST, readDocuments, readPassages, readTraversal, type Page } from '../../services/core/src/repositories/storeReads.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
-import { newMemoryId, PROJECT, SEARCH_TARGET, sealedWorld, SPACE, SUBJECT, type SealedWorld } from './testing/world.ts';
+import { newMemoryId, PROJECT, SEARCH_TARGET, sealedWorld, SPACE, SUBJECT, toolTarget, type SealedWorld } from './testing/world.ts';
 import { providerDouble, CACHE_ON_NO_FAST, TEST_LINEUP, type Attempt } from '../../packages/model-client/src/testing/transport.ts';
 
 const WAITS = { timeout: 60_000 };
@@ -375,4 +378,55 @@ test('an app\'s rate on the sealed routes: two keys of an app at 2 a minute, an 
     }
     const other = await world.issueKey({ appId: await world.newApp() });
     assert.equal((await world.ingest(other, CONTENT)).status, 202, 'another app\'s key');
+});
+
+/** Each sealed route a key takes, as a client asks it. */
+const SEALED: Readonly<Record<string, (world: SealedWorld, by: { readonly bearer: string; readonly key: KeyHeld }, conversationId: string) => Promise<{ readonly status: number }>>> = {
+    ingestMemory: (world, by) => world.ingest(by, CONTENT),
+    search: (world, by) => sealedRead(world, by, 'search', SEARCH_TARGET, { question: 'Who signed?', spaces: [SPACE] }),
+    sendMessage: async (world, by, conversationId) => (await world.chatted(by, conversationId, { text: 'Who signed?' }, { want: 'rows' })).answer,
+    readHistory: async (world, by, conversationId) => (await world.history(by, conversationId, { consent: 'masked' })).answer,
+    ...Object.fromEntries(([
+        ['records', { type: 'agreement' }], ['unit_history', { record: [SPACE, 'r'] }], ['entity', { tag: 'Zorabel Nuvvik' }], ['read', { doc: `doc_${'1'.repeat(32)}`, page: 1 }],
+        ['record_search', { query: 'Who signed?' }], ['private', { steps: [{ op: 'sum', values: ['1', '2'] }] }],
+    ] as ReadonlyArray<readonly [OpenedToolName, Record<string, unknown>]>).map(([tool, payload]) =>
+        [toolOperationId(tool), (world: SealedWorld, by: { readonly bearer: string; readonly key: KeyHeld }) => sealedRead(world, by, tool, toolTarget(tool), { spaces: [SPACE], ...payload })])),
+};
+
+/** A sealed read asked as its client asks it, its proof by `by`'s key. */
+async function sealedRead(world: SealedWorld, by: { readonly bearer: string; readonly key: KeyHeld }, operation: 'search' | OpenedToolName, target: string, payload: Record<string, unknown>) {
+    const envelope = await world.seal(by.bearer, payload, { operation, idempotencyKey: undefined, replyKey: (await generateReplyKey()).publicJwk, consent: { mode: 'masked' } });
+    return world.post({ bearer: by.bearer, envelope, proof: await envelopeProof(by.key, envelope, { origin: ORIGIN, target }), target, idempotencyKey: null });
+}
+
+// @lesson -- red with the key a sealed route read told to no line (sealedIngestRoute.ts, underKey; sealedRead.ts, enter), or told before its
+// client's proof verified: whoever runs the installation does not see that the key calls from an older release, or sees it call where a thief did.
+test('@lesson the line of every sealed route a key takes names the key, by its id; a session\'s names no one; a key\'s bearer under a proof another client signed, its own kid or the key\'s, names no key', WAITS, async (t) => {
+    const taking = (servedDeclaration().operations as Array<Record<string, unknown>>).filter((o) => o['x-gb-stability'] !== 'planned' && o['x-gb-sealed'] === true
+        && (o.security as Array<Record<string, unknown>> | undefined ?? []).some((requirement) => 'apiKey' in requirement)).map((o) => String(o.operationId));
+    assert.deepEqual(Object.keys(SEALED).sort(), taking.sort(), 'every sealed route a key takes');
+    const world = await sealedWorld(t, { double: DOUBLE });
+    const key = await world.issueKey({ operations: ['ingest', 'search', 'chat'] });
+    const session = await world.signIn();
+    const thief = await generateClientKey();
+    const calledBy = () => {
+        const line = world.h.lines.findLast((one) => one.message === 'http_answered');
+        return [line?.operation, line?.caller];
+    };
+    for (const [who, by, caller] of [['a key', key, { key: key.written.keyId }], ['a session', session, undefined]] as const) {
+        const conversationId = await world.conversation(by);
+        for (const [operationId, asked] of Object.entries(SEALED)) {
+            const { status } = await asked(world, by, conversationId);
+            assert.ok(status !== 401, `${who}, ${operationId}: ${status}`);
+            assert.deepEqual(calledBy(), [operationId, caller], `${who}, ${operationId}`);
+        }
+    }
+    // A proof that says the key's kid, signed by another's: its first statement finds the key, and its signature says whose request it is not.
+    const conversationId = await world.conversation(key);
+    for (const [who, signer] of [['a bearer stolen', thief], ['a bearer stolen, under the key\'s kid', { ...thief, thumbprint: key.key.thumbprint }]] as const) {
+        for (const [operationId, asked] of Object.entries(SEALED)) {
+            assert.equal((await asked(world, { bearer: key.bearer, key: signer }, conversationId)).status, 401, `${who}, ${operationId}`);
+            assert.deepEqual(calledBy(), [operationId, undefined], `${who}, ${operationId}`);
+        }
+    }
 });

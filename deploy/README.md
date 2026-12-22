@@ -822,6 +822,16 @@ nothing of them changed (`schema_refused`).
   text, an error's message, a subject, a project's or a Space's id, a key, or an id a client chose; the masker's lines hold no span,
   value, tag, key or wrap either. A value of another kind is left out, and a code outside its set is written `unlisted`, each counted
   under the line's `refused`.
+- **Who called.** An answer's line at the core, `http_answered`, says in `caller` whose request it answers, so that whoever runs the
+  installation sees who still calls from an older release before it goes to one whose answers grow
+  ([the SDKs' guide](../docs/guide/sdks.md#what-a-later-release-may-answer)): `client`, one of `genesysbrain-typescript`,
+  `genesysbrain-python` and `gb`, and `release`, its numbers, `major`, `minor` and `patch`, with `dev` for a source between two releases,
+  where the request's `User-Agent` is exactly one of these clients' own; and `key`, the id of the API key it called with. A client of
+  1.0.0, or of another making, says nothing of itself: a line with a `key` and no `client` is its. A `User-Agent` of any other form leaves
+  nothing on the line, not a part of it, and no answer turns on it. A session's line names the client and its release alone, never the
+  session nor the person. A request refused before its key was found holding names no key -- a proof that does not verify, a key past its
+  own limit, a key ended --, nor does a poll of the feed answered from its cursor alone, which reads no key. The edge's lines name no
+  caller: none of these clients calls the edge.
 - **A request's trace.** Each request the core's listener takes gets a trace id minted as it arrives, 32 lowercase hexadecimal digits,
   under `logging.googleapis.com/trace` on that request's lines; the masker's lines for the same request carry it too, sent on the
   channel as `gb-trace-id`. The core never reads it from a client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --
@@ -897,6 +907,14 @@ nothing of them changed (`schema_refused`).
   runtime as they load, before any text is read: a process whose Node reports a Unicode older than 17.0, or a later one that reads a
   character of 17.0 otherwise, ends at its start, before it writes any line, with `UnicodeRuntimeRefused` on its standard error
   (`packages/gbtag/src/unicode.ts`). The images pin Node 24.24.0, which passes it; a process run on another Node may not.
+
+Which keys still call from an older release: each key by the client and the release its requests said, and how many, as far back as the
+runtime keeps the lines:
+
+```sh
+kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 |
+  grep -o '"caller":{.*"key":"key_[0-9a-f]*"}' | sort | uniq -c
+```
 
 ## 8. The rehearsal
 

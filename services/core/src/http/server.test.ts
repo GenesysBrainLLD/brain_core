@@ -1050,6 +1050,7 @@ test('the server starts in a process whose zone is UTC and refuses any other, be
 /** One word of a query, in lower case: what a check of a code's shape alone would let through. */
 const QUERY = 'merger';
 const JOB = `job_${'ab'.repeat(16)}`;
+const KEY = `key_${'cd'.repeat(12)}`;
 
 /** A listener of operations the core declares, with a logger on a sink this suite reads and a clock it moves. */
 async function loggedServer(t: TestContext) {
@@ -1065,6 +1066,7 @@ async function loggedServer(t: TestContext) {
         { operationId: 'getCurrentCredential', method: 'GET', path: '/lines/throws' },
         { operationId: 'getSurface', method: 'GET', path: '/lines/text' },
         { operationId: 'listApps', method: 'GET', path: '/lines/closes' },
+        { operationId: 'listSpaces', method: 'GET', path: '/lines/keyed' },
     ]);
     const waitsCalled: Array<(request: RouteRequest) => void> = [];
     const linesHandlers: Record<string, Handler> = {
@@ -1080,6 +1082,7 @@ async function loggedServer(t: TestContext) {
         getCurrentCredential: { bodyLimitBytes: 0, async handle() { throw new RangeError(`a defect, with ${QUERY} in its message`); } },
         getSurface: { bodyLimitBytes: 0, async handle() { return { status: 200, body: {}, outcome: { refusal: QUERY, [QUERY]: true, kind: 'session' } }; } },
         listApps: { bodyLimitBytes: 0, async handle() { return { status: 200, headers: { connection: 'close' }, body: { closes: true } }; } },
+        listSpaces: { bodyLimitBytes: 0, async handle({ calledWith }) { calledWith?.(KEY); return { status: 200, body: { keyed: true } }; } },
     };
     const own = await startHttpServer(createRequestListener({ plane: 'core', surface: linesSurface, handlers: linesHandlers, timer, log: { logger, clock } }), { port: 0 });
     t.after(() => own.close());
@@ -1132,6 +1135,59 @@ test('an answer\'s line: its status, its duration from its arrival to its reply\
     assert.deepEqual(lines[0].timestamp, { seconds: 1_761_739_200, nanos: 0 }, 'the timestamp, the epoch clock the logger is given');
     assert.ok(lines.every((line) => !JSON.stringify(line).includes(QUERY)), 'nothing of the error\'s message');
     assert.equal(logger.refusals().total, 0);
+});
+
+// @lesson -- red with a line that keeps a request's User-Agent as it came, whole or in part (server.ts, logged), or takes for a client's own one
+// that is not to its last character (packages/surface/src/userAgent.ts, clientNamed): whoever sends a request writes what they like in the log.
+test('@lesson the client a request\'s User-Agent names is on its line by its code and its release\'s numbers, beside the key its route told; of a header of any other form -- none, two, 8 KB of one, a control character, a person\'s name, another product, a client\'s name with what is no release -- nothing is, not a part of it, and the answer is the same', WAITS, async (t: TestContext) => {
+    const { url, lines, logger } = await loggedServer(t);
+    const PERSON = 'Zorabel Nuvvik';
+    /** A request to `path` with those User-Agent fields, byte for byte: what it was answered, its Date aside. */
+    const asked = async (path: string, sent: readonly string[]) => {
+        const fields = sent.map((value) => `User-Agent: ${value}\r\n`).join('');
+        return (await bounded(t, rawExchange(url, `GET ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n${fields}\r\n`).closed, 'the answer')).replace(/^Date: .*\r\n/mu, '');
+    };
+    const line = { severity: 'INFO', message: 'http_answered', plane: 'core', operation: 'getJob', method: 'GET', status: 200, durationMs: 7, written: true, outcome: { jobId: JOB, state: 'queued' } };
+    const plain = await asked('/lines/ok', []);
+    assert.deepEqual(statusLines(plain), ['200']);
+    // A client's own, each name of the set, and a tree's between two releases.
+    for (const [sent, caller] of [
+        ['genesysbrain-typescript/1.0.1', { client: 'genesysbrain-typescript', release: { major: 1, minor: 0, patch: 1 } }],
+        ['genesysbrain-python/1.12.40', { client: 'genesysbrain-python', release: { major: 1, minor: 12, patch: 40 } }],
+        ['gb/2.0.0-dev', { client: 'gb', release: { major: 2, minor: 0, patch: 0, dev: true } }],
+    ] as const) {
+        assert.equal(await asked('/lines/ok', [sent]), plain, sent);
+        assert.deepEqual(fieldsOf(lines.at(-1)!), { ...line, caller }, sent);
+    }
+    // The key, told by the route: beside the client, and alone where the request says nothing of itself, as a client of 1.0.0's.
+    await asked('/lines/keyed', ['gb/1.0.1']);
+    assert.deepEqual(lines.at(-1)!.caller, { client: 'gb', release: { major: 1, minor: 0, patch: 1 }, key: KEY });
+    await asked('/lines/keyed', []);
+    assert.deepEqual(lines.at(-1)!.caller, { key: KEY });
+    // Every other form: the line of a request that says nothing of itself, and its answer.
+    const own = 'gb/1.0.1';
+    const others: ReadonlyArray<readonly [string, readonly string[]]> = [
+        ['none', []], ['an empty one', ['']], ['two', [own, own]], ['two, the second a person\'s name', [own, PERSON]], ['8 KB', [`${own} ${PERSON} `.repeat(400).slice(0, 8_192)]],
+        ['8 KB of digits', [`gb/1.0.${'1'.repeat(8_185)}`]], ['a tab', [`${own}\t${PERSON}`]], ['bytes past ASCII', [`${own}\u00a0\u009b31m`]], ['a person\'s name', [PERSON]],
+        ['a person\'s name as a product', ['Zorabel/1.0.1']], ['another product', ['curl/8.7.1']], ['a runtime', ['node']], ['a browser', ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)']],
+        ['our name alone', ['gb']], ['our name and no release', ['gb/']], ['a word for a release', [`gb/${PERSON}`]], ['two numbers', ['gb/1.0']], ['four numbers', ['gb/1.0.1.2']],
+        ['a number written otherwise', ['gb/01.0.1']], ['a number past any release', ['gb/1.0.100000']], ['another stage', ['gb/1.0.1-rc1']], ['the Python package\'s own form', ['genesysbrain-python/1.0.1.dev0']],
+        ['a comment after it', [`${own} (${PERSON})`]], ['a product before it', [`x ${own}`]], ['two in one', [`${own}, ${own}`]], ['another case', ['GB/1.0.1']], ['a prefix of a name', ['genesysbrain/1.0.1']],
+    ];
+    for (const [what, sent] of others) {
+        const before = lines.length;
+        assert.equal(await asked('/lines/ok', sent), plain, `${what}: the answer`);
+        assert.equal(lines.length, before + 1, what);
+        assert.deepEqual(fieldsOf(lines.at(-1)!), line, `${what}: the line`);
+    }
+    // A control character no header may hold: refused by Node before the listener, as any header's, and no line.
+    for (const character of ['\u0000', '\u0007', '\u001b', '\u007f']) {
+        const before = lines.length;
+        assert.match(await asked('/lines/ok', [`${own}${character}${PERSON}`]), /^HTTP\/1\.1 400 /u, JSON.stringify(character));
+        assert.equal(lines.length, before, JSON.stringify(character));
+    }
+    assert.ok(![PERSON, 'Zorabel', 'curl', 'Mozilla', 'node', '31m', 'rc1'].some((word) => JSON.stringify(lines).includes(word)), 'no word of a header on any line');
+    assert.equal(logger.refusals().total, 0, 'nothing handed to the line that it refuses');
 });
 
 test('a request with no answer has its line all the same: its client gone during its body, or read behind an answer that closed its connection', WAITS, async (t: TestContext) => {

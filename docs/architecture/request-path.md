@@ -136,8 +136,12 @@ the operation does not declare is named by its place alone. An answer carries at
 or the boundary's own (`BOUNDARY_CODES`).
 
 Every answer carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; a page also carries `PAGE_POLICY` and
-`X-Frame-Options: DENY`. Each request writes one line, `http_answered`: its plane, operation, method, status, duration, problem,
-outcome and pool. A refusal's reason is its route's `outcome`, written on that line and never sent.
+`X-Frame-Options: DENY`. Each request writes one line, `http_answered`: its plane, operation, method, status, duration, caller, problem,
+outcome and pool. A refusal's reason is its route's `outcome`, written on that line and never sent. The `caller` is the client of the
+product's own that the request's `User-Agent` names, a name of a closed set and its release's numbers (`clientNamed`,
+`packages/surface/src/userAgent.ts`), and the id of the API key it called with, which each route a key may call tells the boundary as soon
+as its first statement found the key holding (`calledWith`, `services/core/src/http/server.ts`), with no statement for it; a session tells
+nothing.
 
 ## The edge
 

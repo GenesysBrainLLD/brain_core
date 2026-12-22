@@ -176,7 +176,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
         refuseUnread: (headers) => refusedSessionOrKey(headers) ?? keyRefused(headers) ?? (headers[ENVELOPE_PROOF_HEADER] === undefined ? refusedProof('client_proof_missing', now()) : null),
     };
 
-    async function enter({ target, headers, params, bytes, signal, timeLeft }: RouteRequest): Promise<Entered> {
+    async function enter({ target, headers, params, bytes, signal, timeLeft, calledWith }: RouteRequest): Promise<Entered> {
         // A request with no bearer of a session's or a key's shape was refused before its body (refuseUnread).
         const bearer = presentedBearer(headers) as string;
         const keyed = isApiKeyBearer(bearer);
@@ -230,6 +230,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
                 if (read.key === null) return notEntered(unauthorized(read.reason));
                 const clientKey = verifiedChosenKey(held.read, compact, read.clientKey.jwk);
                 if (clientKey === null) return notEntered(unauthorized('client_proof_invalid'));
+                calledWith?.(read.key.keyId);
                 // The namespace the statement composed from the rows it read, the key's app's or her row's: none of hers where no row holds her.
                 if (read.owner === null) return notEntered(refused('end_user_not_found'));
                 // One key, both cones: the gate admits a Space of either for the key's app, and of its write cone alone for a request in an

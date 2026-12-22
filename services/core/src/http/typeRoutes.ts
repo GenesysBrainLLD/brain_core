@@ -247,7 +247,7 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
 
     const listRoute: Handler = {
         bodyLimitBytes: 0,
-        async handle({ method, target, headers, bytes, params, query, signal }): Promise<RouteAnswer> {
+        async handle({ method, target, headers, bytes, params, query, signal, calledWith }): Promise<RouteAnswer> {
             const early = refusedSessionOrKey(headers);
             if (early !== null) return early;
             const bearer = presentedBearer(headers) as string;
@@ -271,6 +271,7 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
                     const read = await readSpacesUnderApiKey(db, scope, keyProof, { types });
                     if (read.key === null) return unauthorized(read.reason);
                     const { key } = read;
+                    calledWith?.(key.keyId);
                     const pastApp = pastAppRate(options.limiter, key);
                     if (pastApp !== null) return pastApp;
                     return listAnswer(read.facts, read.spaces, { kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations },

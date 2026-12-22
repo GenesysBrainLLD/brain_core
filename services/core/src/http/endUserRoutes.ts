@@ -80,7 +80,7 @@ export function createEndUserRoute(options: EndUserRouteOptions): Handler {
             const early = admitted(headers);
             return 'answer' in early ? early.answer : null;
         },
-        async handle({ method, target, headers, params, signal }: RouteRequest): Promise<RouteAnswer> {
+        async handle({ method, target, headers, params, signal, calledWith }: RouteRequest): Promise<RouteAnswer> {
             const operation = admitted(headers);
             if ('answer' in operation) return operation.answer;
             const bearer = presentedBearer(headers) as string;
@@ -103,6 +103,7 @@ export function createEndUserRoute(options: EndUserRouteOptions): Handler {
             } catch (error) {
                 return error instanceof EndUserStoreFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
+            if (read.key !== null) calledWith?.(read.key.keyId);
             const refusal = keyRefusal(read, projectId);
             if (refusal !== null) return refusal;
             const pastApp = read.key === null ? null : pastAppRate(limiter, read.key);
@@ -153,6 +154,7 @@ export function createDeleteEndUserRoute(options: Omit<EndUserRouteOptions, 'min
             try {
                 const read = await readEndUserDeletion(db, proof, endUserId);
                 if (read.key === null) return unauthorized(read.reason);
+                request.calledWith?.(read.key.keyId);
                 const pastApp = pastAppRate(options.limiter, read.key);
                 if (pastApp !== null) return pastApp;
                 // What she wrote goes with her: a key's write capability is asked, before anything of the project it names, as of any write of its own.
