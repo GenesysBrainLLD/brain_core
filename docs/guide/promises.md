@@ -22,15 +22,18 @@ Every operation declares its stability, `x-gb-stability`, one of four:
   for a new operation alone. 1.0.0 marked so 83 of the 85 it serves, and promised the same of them all.
 
 What a `stable` operation promises is what this page says: its path, its inputs, its answers and its refusals as its declaration states
-them, which the clients are made from and checked against. A later 1.x keeps every one of them, and may add an optional input, a refusal's
-code, and, from 1.1 on, a member, a value or a form of an answer: [Releases, compatibility and upgrades](releases.md) says what a release
-may change. A gate of the repository compares the documents of each change with the last release's, and refuses what would break it
-(`tools/compare/`; [what it holds](../architecture/releases.md#the-gate)). Nothing promised is withdrawn before 2.0, and a withdrawal is
-told at least twelve months before, with `Deprecation` and `Sunset` on the operation's answers; none is withdrawn in this version.
+them, which the clients are made from and checked against. A later 1.x keeps every one of them, and may add: an optional input, a refusal's
+code, a member, a value or a form of an answer, a longer text or list ([Releases, compatibility and upgrades](releases.md)). A gate of the
+repository compares the documents of each change with the last release's, and refuses what would break a program of it (`tools/compare/`;
+[what it holds](../architecture/releases.md#the-gate)).
+
+Nothing promised is withdrawn before 2.0, but for what the fix of a vulnerability may, rarely, have to break. A withdrawal is told at least
+twelve months before: in the changelog, under Deprecated; in the served document, `deprecated: true`, and so in the help; and, for a whole
+operation, in its answers' `Deprecation` header and, once the day is fixed, their `Sunset`. None is withdrawn in this version.
 
 From 1.0.1 on, the SDKs, the CLI and the MCP servers take what an answer holds beyond what they know, and hand it to the program. Those of
-1.0.0 refuse such an answer whole, `response_invalid`, once its write is done: a program of 1.0.0 goes to 1.0.1 or later before its server
-goes to 1.1.
+1.0.0 may refuse such an answer whole, `response_invalid`, once its write is done. No 1.0.x sends them one, and from 1.1 on a server may: a
+program of 1.0.0 goes to 1.0.1 or later before its server goes to 1.1.
 
 ## Refusals
 
@@ -148,7 +151,7 @@ deleted, erased or taken away after it is back, unless its operator asks it agai
 - **The sign-ins under way, and the requests whose admission ticket was in flight,** are refused once, and asked again.
 - **A request sent twice**: what an operation kept of a request is what the restore kept: a job, a receipt or a write made after its
   point is gone, and the same request is then a new one. Read what holds before sending a write again.
-- **Its version** is the one its copy was made at, which a client's clone follows ([The two SDKs](sdks.md#installing-them)).
+- **Its version** is the one its copy was made at. A program stays as it is: what came after that version is not there to call.
 - **Its profile**, where the installation is made again from its copies: one on TEST material gives the masker a new anchor, which every
   client takes in the place of the old; one beside the installation it was copied from takes names, a port and certificates of its own,
   which a profile names anew.

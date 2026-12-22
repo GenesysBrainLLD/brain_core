@@ -18,18 +18,21 @@ its notes, and a section of [the changelog](../../CHANGELOG.md).
 ## What you can rely on, in every 1.x
 
 - **The API** keeps each operation's path and inputs, the members of its answers, its refusals' codes with their status and action, and the
-  four ends of a job. An answer may come to hold a member, a value or a form your program does not know: ignore it, and give each choice a
-  default. A client generated from the served document has to be told to do so.
+  four ends of a job. An answer may come to hold a member, a value or a form that your program does not know, and a longer text or list:
+  ignore what you do not know, and give each choice a default. A client generated from the served document has to be told to do so.
 - **The SDKs**, for what [their page](sdks.md) names, **the CLI and the MCP tools** keep their methods, commands, flags, exit statuses,
-  tools and arguments, and the members of the CLI's JSON. A TypeScript type may list one value more, and a `switch` that names every value
-  then asks for it.
+  tools and arguments, and the members of the CLI's JSON. A TypeScript type may list one value more: a `switch` written to cover them all
+  then stops compiling until it names the new one.
 - **What you keep** stays good: settings, stored data, a folder's manifest, the CLI's configuration, credentials files. A new setting has
   a default that changes nothing.
 - **Not promised**: the words of messages and of the help, `--format text`, the standard error, log lines, the database's tables.
 
 An operation marked `preview` promises less: a minor may change it or take it away, and its notes say so. 1.0.0 marked so most of what it
-serves, and promised it all ([Stability](promises.md#stability)). What 2.0 will take away is told at least twelve months before, in the
-notes, in the help and in the `Deprecation` and `Sunset` headers of the operation's answers, and works until then.
+serves, and promised it all ([Stability](promises.md#stability)).
+
+What 2.0 will take away works until then, and is told at least twelve months before: in the changelog, under Deprecated, with what to use in
+its place; in the served document, `deprecated: true`, and so in the help; and, where a whole operation goes, in its answers' `Deprecation`
+header and, once the day is fixed, their `Sunset`.
 
 ## Upgrading
 
@@ -39,15 +42,17 @@ holds it. An installation on a Mac [ends 90 days after its first start](install-
 upgrade lengthens it.
 
 - **First, a copy**, made as that guide says; on a server, keep the images that run too.
-- **The server or its programs first?** Either, but for one case. An SDK, a CLI or an MCP server of 1.0.0 stops at an answer that holds
-  anything new, and a write is done by then: bring each to 1.0.1 or later before a server goes to 1.1. Where the programs are others', stay
-  a while on the last 1.0.x first: from 1.0.1 on, the server's log names the release of the program that calls and its key, and for a
-  program of 1.0.0 the key alone.
+- **The server or its programs first?** Either, but for one case. An SDK, a CLI or an MCP server of 1.0.0 may stop at an answer that holds
+  something new, its write done by then: bring each to 1.0.1 or later before a server goes to 1.1. Each runs from a clone of the repository,
+  moved to that release's tag ([the SDKs](sdks.md), [the CLI](cli.md), which runs the local MCP server). Where the programs are others',
+  stay a while on the last 1.0.x first, though no fix comes to it once 1.1 is out: its log names the release of the program that calls and
+  its key, and for a program of 1.0.0 the key alone.
 - **Can I go back?** The notes say how far: `Way back: 1.0.1` would mean that 1.0.1 starts again on the data as the new release leaves it.
   To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is lost, and what
   was deleted, erased or revoked after it is there again.
 - **What is already stored** stays as it was masked and read. Where a fix concerns it, the notes give a query that lists the texts done
-  before: whoever wrote a document sends it again, and a chat's message can only be deleted.
+  before: whoever wrote a document sends it again, whoever wrote a memory writes it again under its id, and a chat's message can only be
+  deleted.
 
 ## Fixes and vulnerabilities
 
