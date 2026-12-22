@@ -690,6 +690,21 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   ı, a typographic apostrophe for a straight one, another spacing between two scripts -- is not retired by that document's deletion. A
   title is sought anywhere in the answer's text, inside a longer word too, so a short title ties every answer that writes it.
 
+## Clients of another release
+
+- **An SDK, a CLI or a local MCP server of 1.0.0 stops at the first answer a later release adds to**: it refuses the whole answer,
+  `response_invalid`, a write's among them, once the write is done. No 1.0.x release sends one; before an installation goes to a release
+  that does, 1.1.0 or later, each is brought to 1.0.1 or later ([The two SDKs](sdks.md#what-a-later-release-may-answer)).
+- **From 1.0.1 on a client holds an answer to its types, its required members and the form of its ids, days and tags alone**: a value
+  outside its lists, a member it does not know, a text or a number past its bound are handed on as they came, and each choice a program
+  makes on a value needs a default. Of a union it holds an answer to what every form requires, so an answer of a known form that lacks a
+  member only that form requires is handed on too.
+- **A client generated from the served document by a strict generator** stops at the first addition unless its generator is told to ignore
+  what it does not know: the document says exactly what its own release answers.
+- **An installation sees which keys call from an older release, never which persons do**: a line names the client and the release a request
+  says, and the key it called with, never a session or whose it is; a client of 1.0.0, or of another making, says nothing of itself
+  ([the installation's guide](../../deploy/README.md), section 7).
+
 ## Bounds
 
 Among the product's bounds are a request's deadline of 20 seconds at the core and 25 at the edge,

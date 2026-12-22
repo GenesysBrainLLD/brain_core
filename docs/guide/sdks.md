@@ -1,18 +1,19 @@
 # The two SDKs
 
 This page covers the TypeScript SDK and the Python SDK: installing each, the client and the credential it calls with, each operation's
-call, what it returns and how it fails, a reply in clear made readable, the pages of a list, a document sent page by page, and what neither
-does. The two are twins: each holds the same 73 operations of the core, the clients' table the surface's declaration emits
-(`packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py`), where each operation's inputs and answer are found,
-and each holds to the clients' common vectors (`packages/sdk/vectors.json`); neither calls the edge's operations, the sign-in's OAuth or
-the internal plane. An operation's inputs, its answer and its refusals are its own ([What an operation promises](promises.md)); the SDK
-adds the sealing, the proofs, the retries and the checks below.
+call, what it returns and how it fails, what each takes of a later release, a reply in clear made readable, the pages of a list, a document
+sent page by page, and what neither does. The two are twins: each holds the same 73 operations of the core, the clients' table the
+surface's declaration emits (`packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py`), where each operation's
+inputs and answer are found, and each holds to the clients' common vectors (`packages/sdk/vectors.json`); neither calls the edge's
+operations, the sign-in's OAuth or the internal plane. An operation's inputs, its answer and its refusals are its own ([What an operation
+promises](promises.md)); the SDK adds the sealing, the proofs, the retries and the checks below.
 
 ## Installing them
 
-Each is used from a clone of the repository, at the commit of the installation it calls -- the server and the SDKs of one commit go
-together --: the repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project of its own
-folder.
+Each is used from a clone of the repository at a release, by its tag, `git checkout v1.0.1` for release 1.0.1: the one the installation
+runs, or an earlier one from 1.0.1 on ([What a later release may answer](#what-a-later-release-may-answer)). The document an installation
+serves names its release, `info.version`, which `gb describe` prints; 1.0.0's says `2026-10-25`. The repository's package is private
+(`package.json`), the TypeScript SDK a folder of it, the Python one a project of its own folder; each says its release as `RELEASE`.
 
 - **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
   TypeScript as it is.
@@ -90,10 +91,13 @@ const projectId = held.GB_PROJECT;
 const spaceId = process.argv[2];
 
 const accepted = await client.ingestMemory({ projectId, spaceId, content: 'Ostrava Freight moved its depot to Harbour Road.' });
-let job = await client.getJob({ projectId, jobId: accepted.jobId });
-while (!['succeeded', 'refused', 'failed', 'abandoned'].includes(job.state)) {
+// Waited for while it is queued or running; in a state this program does not know, only while the answer asks for another read.
+let asked = false;
+const readJob = () => client.getJob({ projectId, jobId: accepted.jobId }, { answered: (_status, headers) => { asked = headers.has('retry-after'); } });
+let job = await readJob();
+while (job.state === 'queued' || job.state === 'running' || asked) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    job = await client.getJob({ projectId, jobId: accepted.jobId });
+    job = await readJob();
 }
 console.log('job', job.state, job.documentId, job.version);
 
@@ -153,10 +157,18 @@ project_id = held["GB_PROJECT"]
 space_id = sys.argv[1]
 
 accepted = client.ingest_memory(project_id=project_id, space_id=space_id, content="Ostrava Freight hired Lumo Vettel as its depot manager.")
-job = client.get_job(project_id=project_id, job_id=accepted["jobId"])
-while job["state"] not in ("succeeded", "refused", "failed", "abandoned"):
+# Waited for while it is queued or running; in a state this program does not know, only while the answer asks for another read.
+asked = []
+
+
+def read_job():
+    return client.get_job(project_id=project_id, job_id=accepted["jobId"], answered=lambda _status, headers: asked.append("retry-after" in headers))
+
+
+job = read_job()
+while job["state"] in ("queued", "running") or asked[-1]:
     time.sleep(1)
-    job = client.get_job(project_id=project_id, job_id=accepted["jobId"])
+    job = read_job()
 print("job", job["state"], job["documentId"], job["version"])
 
 found = client.search(project_id=project_id, spaces=[space_id], question="Who manages the depot?", want="answer")
@@ -221,20 +233,48 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
   set by it; and a sealed call once more after `ingress_key_rotated`, its certificates read again. A sealed call refused to be sealed again
   (`reseal`) is sealed and sent again within its `retries`. So `retries: 0`, or the CLI's `--no-retry`, turns off what `retries` counts,
   never the clock's or the certificates' one more send.
-- **The answer** is held to the operation's declared schema: one that does not hold it is refused, `response_invalid`, and nothing of it
-  is taken. An encrypted answer is opened with the call's reply key, and a reply the masker rendered in clear is held to its signature
-  under the masker's reply-signing key. A member that carries a secret -- a new key's -- comes as a `Secret`, which prints `[redacted]`.
+- **The answer** is held to what the operation's declared schema asks of one, whatever release wrote it ([What a later release may
+  answer](#what-a-later-release-may-answer)): one that does not hold it is refused, `response_invalid`, and nothing of it is taken. An
+  encrypted answer is opened with the call's reply key, and a reply the masker rendered in clear is held to its signature under the
+  masker's reply-signing key. A member that carries a secret -- a new key's -- comes as a `Secret`, which prints `[redacted]`.
   A `Secret` gives up its value through `reveal()` alone, in both SDKs. In TypeScript, JSON, a string and a template print `[redacted]`,
   and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
   value of 16 characters or more is wrapped, it is redacted from the client's refusals.
 - **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
-  (`request_id` and `next_step` in Python), its code's next step by the clients' tables. A refusal's body is read as the core's problem
-  only where it is a JSON object holding the declared problem, with the answer's status in its `status`. The client's own refusals, before
-  the request or of an answer it cannot take, carry a code of their own and no status: any other JSON object is `response_invalid`, not
-  retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty body -- is read by its status alone,
-  and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status.
+  (`request_id` and `next_step` in Python), the core's words, else its code's step by the clients' tables. A refusal's body is read as the
+  core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's status in its `status`.
+  The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no status: any other JSON
+  object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty
+  body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and
+  `unexpected_answer` for any other status.
   `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
   next steps ask to report it.
+
+- **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
+  `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
+  on it, and the core keeps it on the request's own line, for whoever runs the installation ([the installation's
+  guide](../../deploy/README.md), section 7). A transport of the program's own is handed it among the request's headers.
+
+## What a later release may answer
+
+A later release of 1.x may add to an answer: a member, a value to a list, a form to a union, a longer text or list, a greater number. An
+SDK of 1.0.1 or later takes them all, and hands the program the answer as it came.
+
+- **What it still holds an answer to** is what no 1.x release takes away: the type of each member, the members the schema requires, the form
+  of each id, day and tag; and of a union, what every form of it requires. An answer that lacks one of these is refused,
+  `response_invalid`. So of a union's forms -- a row an answer rests on (`restsOn`), for one -- a program that reads a member only some of
+  them hold asks first whether it is there.
+- **A refusal is read the same way.** A member more of one of its issues comes with the issue; a member more of the problem's own is left
+  out of the error's `problem`; an action the SDK does not know is `none`, its code as the core sent it.
+- **Give each choice on a value a default.** A program that branches on a job's `state`, a row's `writer`, a feed's `change` or a refusal's
+  `action` meets, one day, a value it has no branch for: it says so and goes on, or stops there, by its own choice. TypeScript's types list
+  the values of the SDK's own release, so a `switch` closed by `never` compiles, and still meets another value as it runs.
+- **A client generated from the served document** (`GET /v1/openapi.json`) reads what the document says: exactly what its release answers,
+  the objects closed (`additionalProperties: false`), the lists of values as `enum`. Where its generator makes readers that refuse the rest,
+  tell the generator to ignore what they do not know -- members, values, forms --, or the first addition stops the program.
+- **An SDK of 1.0.0 stops at the first addition**: it refuses the whole answer, `response_invalid`, a write's among them, once the write is
+  done. No 1.0.x release sends one. Before an installation goes to a release that does, 1.1.0 or later, bring each program's SDK, each
+  person's CLI and each host's MCP server to 1.0.1 or later; the core's lines say which keys still call from an older one.
 
 ## A reply in clear
 
@@ -270,10 +310,6 @@ The other tools answer masked, even asked in clear.
 - **No operation streams its answer**: each answers once, and what takes longer is a job, followed by `getJob`, or a feed, polled by its
   cursor (`readChanges`), which a restore of the installation makes read again from the start ([What an operation
   promises](promises.md#after-a-restore)).
-- **An SDK refuses a shape it does not know** where the declaration closes a union: a client of one commit refuses as `response_invalid`
-  an answer a later server writes in a form its own schema does not list -- a row an answer rests on (`restsOn`), for one, is a passage, a
-  record, a table's line, a document, a version of the catalog or a computation's step, and nothing else. The server and the SDKs of a
-  release go together.
 
 A document of three pages sent whole, then its second page changed and sent alone: the second call names the document by the `sourceDoc`
 the first answered, and the page by its `number`, and the document keeps its other two pages. With the client, `projectId` and `spaceId`

@@ -126,6 +126,11 @@ every input its tool's operation takes, required or not. A deletion is the excep
 manifest's -- `gb --admin projects delete --project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` -- and refuses a line
 that names nothing, `usage`.
 
+A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. Each
+command goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to
+the release that wrote it, or write the manifest again without it. A project or a Space of another form is refused, `manifest_invalid`, and
+an `endpoint` that is not the profile's, `manifest_endpoint_foreign`.
+
 ## What it prints
 
 JSON by default, on the standard output, a program's; the diagnostics go to the standard error. `--format text` prints for a person,
@@ -135,6 +140,13 @@ operation answers a page -- each item of every page. A page of a list in NDJSON 
 `nextCursor`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other members, its
 cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the secret went,
 never the secret.
+
+A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
+and prints it as it came. The four commands whose answer carries a secret -- `gb auth login`, `gb auth edge-token`, `gb keys create` and
+`gb keys adopt` -- print the members this CLI knows and no other, since what it does not know may be a secret: the standard error says how
+many it left out, never a name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe`
+prints under `info`. A CLI of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each
+of its requests says it too, `gb/1.0.1`, in the standard `User-Agent`, and nothing of the system or the person.
 
 A reply the masker renders -- a search, a turn, a thread, a tool -- is masked unless the command asks the clear: `--consent clear`, or
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that

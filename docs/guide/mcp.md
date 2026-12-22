@@ -193,6 +193,14 @@ answered by the refusal its work names for it or HTTP `503`, and a failure of th
 A reply masks what its masker found, as [Start here](start-here.md#5-a-search-and-its-answer) says of every reply, with the clear asked
 by the call's `consent`.
 
+**A tool's output schema** (`outputSchema`), which a host may hold the tool's structured content to, lists the members, the values and the
+forms its server's release answers, and takes any other: it asks for the members every answer has, their types and the form of their ids,
+days and tags. So a host that read the schema of one release takes the answers of a later one, and whatever chooses on a value -- the
+agent, a program of the host's -- gives that choice a default ([What a later release may
+answer](sdks.md#what-a-later-release-may-answer)). The local server of 1.0.0 closes its schemas to what they do not list, and refuses such
+an answer itself, `response_invalid`, in the tool's result: bring the `gb` a host runs to 1.0.1 or later before its installation goes to
+1.1.0 or later. `server/discover` names each server's release: the local one's is its `gb`'s, the hosted one's the installation's.
+
 ## What a key lets them do
 
 A local server's tools do what its key may: the key's operations, its two cones of Spaces and its levels of the clear ([Projects, Spaces

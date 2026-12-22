@@ -18,7 +18,8 @@ output it reads to no secret's form.
 
 ## What `gb` says of itself
 
-- `gb --version` prints `{"name":"gb","version":"<version>"}`. A program reads it first, and calls no command its version lacks.
+- `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.1`. A program reads it first, and calls
+  no command its version lacks. The release the installation runs is `info.version` of what `gb describe` prints; 1.0.0's says `2026-10-25`.
 - `gb --help` prints every command, with no profile and no request: the core's each with its summary, its next step and the session it
   wants, and the CLI's own each with the line it reads and its next step, and the global flags. After words that begin commands,
   `gb keys --help`, it prints those commands alone. `gb init --help` says the line it reads:
@@ -44,6 +45,11 @@ output it reads to no secret's form.
 
 - `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration
   gives the answer. `--format ndjson`: a list's items, or the states of a wait, one a line. `--format text` is for a person.
+- An installation of a later release may answer more than this CLI's schemas say: a member, a value of a list, a form of a union. From
+  1.0.1 on the CLI prints it as it came, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a
+  later release may answer](sdks.md#what-a-later-release-may-answer)); a CLI of 1.0.0 refuses the whole answer, `response_invalid`. So the
+  program ignores a member it does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's
+  `writer` -- a default.
 - The standard output carries the data. The standard error carries diagnostics for a person, and the banner GENESYSBRAIN where a person
   reads the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
@@ -160,8 +166,10 @@ output it reads to no secret's form.
   400 or the CLI's own refusal of one, a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a
   store did not take or did not confirm a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can
   be given; and last `gb: next step: <step>`. And the exit status of its class.
-- The core's problem is read only when it holds its declared schema: one that does not is the CLI's own `response_invalid` (exit 1), none
-  of its members carried, so that no undeclared code or action decides for the program.
+- The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
+  another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
+  release's is read: its `code` as it came; an `action` this CLI does not know as `none`, so that the exit status is its status's, 5 for a
+  404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
 - No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
   500 characters, a list or an object at its first 64 items, the cut said by a last item `… N more`. On the standard error and in the text
   format a character a terminal acts on is written as its `\uXXXX` escape.
@@ -218,6 +226,10 @@ among them (128 and the signal's number).
 prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
 
+A state this CLI does not know, a later release's, is waited on like the others while the core asks for another read, its Retry-After. Once
+the core asks for none, that state is the job's end: the last line, exit 0, and the standard error says that the CLI does not know it and
+which release to bring it to. So the program reads the last line's `state`, and takes one it does not know for an end it cannot name.
+
 A stream that ends without that last line is incomplete, whatever it held before: the process was ended (128 and the signal's number), or
 a refusal came in the job's place (its problem on the last line, its class's status). What the program showed of it is marked incomplete,
 and it asks again with `gb jobs get <jobId>`: the job's id is the handle, and the only state kept between calls.
@@ -260,7 +272,9 @@ session lives until its expiry, 15 minutes after its exchange, of no use to anyo
 `gb` prints no bearer, no key and no token, on the standard output or the standard error, a terminal's included. The commands whose answer
 carries a secret -- `gb auth login`, `gb keys create`, `gb keys adopt` and `gb auth edge-token` -- put it in the keychain, or in a new file
 at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print the projection their output
-declares: the answer's members but the secret, and `stored`, where it went. A store that fails says its cause by a code of its own: a write
+declares: the members it names, none of them the secret, and `stored`, where it went. A member a later release adds to that answer may be
+a secret: it is left out, at any depth, and the standard error says how many were, never a name nor a value, and to bring the CLI to the
+installation's release. A store that fails says its cause by a code of its own: a write
 the system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process took
 (`out_replaced`), an ACL (`out_unverified`). A program never receives a secret to keep.
 
