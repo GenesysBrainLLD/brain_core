@@ -109,8 +109,8 @@ function narrowed(node: JsonObject, resolve: Resolver): JsonObject | false | nul
             const forms = union.map((form) => ({ type: node.type as Json, allOf: [form] })).filter((form) => nodeOf(form, resolve) !== false);
             return forms.length > 0 && { ...held, ...beside, [unionsOf(held)[0] as string]: forms };
         }
-        const kept = typeless(held) ? types : typesOf(held).flatMap((type) => (of(type) ? [type] : type === 'number' && types.includes('integer') ? ['integer'] : []));
-        return kept.length > 0 && { ...held, ...beside, type: kept.length === 1 ? (kept[0] as string) : kept };
+        const kept = new Set(typeless(held) ? types : typesOf(held).flatMap((type) => (of(type) ? [type] : type === 'number' && types.includes('integer') ? ['integer'] : [])));
+        return kept.size > 0 && { ...held, ...beside, type: kept.size === 1 ? ([...kept][0] as string) : [...kept] };
     };
     const made = make();
     narrowedAs.set(node, { made });
@@ -532,11 +532,12 @@ function rivals(schema: Json | undefined, resolve: Resolver): readonly Rivals[] 
 function atOnce(r: Reading, was: readonly Rivals[], is: readonly Rivals[], { both }: Paired, gone: readonly Form[], place: Place): void {
     const request = r.side === 'request';
     const same = (x: Form, y: Form): boolean => x.type === y.type && saysLess(x.node, r.before, y.node, r.after) && saysLess(y.node, r.after, x.node, r.before);
+    const keysOf = (...forms: readonly Form[]): string => forms.map(keyOf).sort().join();
     const tell = (held: readonly Rivals[], others: readonly Rivals[], partner: ReadonlyMap<string, Form>, passes: (form: Form, other: Form) => boolean, alike: (one: Form, other: Form) => boolean): void => {
         for (const { pair: [x, y], depth } of held) {
             const [one, other] = [partner.get(keyOf(x)), partner.get(keyOf(y))];
             if (passes(x, y)) continue;
-            const still = one !== undefined && other !== undefined && alike(x, one) && alike(y, other) && others.some((rival) => rival.depth === depth && rival.pair.every((form) => [keyOf(one), keyOf(other)].includes(keyOf(form))));
+            const still = one !== undefined && other !== undefined && alike(x, one) && alike(y, other) && others.some((rival) => rival.depth === depth && keysOf(...rival.pair) === keysOf(one, other));
             const marks = [x, y, one, other].flatMap((form) => (form === undefined ? [] : [mark(form.node, 'any')]));
             if (!still) r.say({ rule: `${r.side}.form.both`, place, detail: `${said(x)} and ${said(y)}`, names: place.names, marks });
         }

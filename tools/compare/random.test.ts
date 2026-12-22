@@ -63,7 +63,7 @@ class Drawn {
         if (kind === 'values') return this.of<JsonObject>([{ const: this.of(TEXTS) }, { type: 'string', enum: [...new Set(many(3, () => this.of(TEXTS)))] }, { enum: ['a', null] }]);
         if (kind === 'any') return this.of([{}, this.of(ASKED)]);
         if (kind === 'null') return { type: 'null' };
-        return { type: kind === 'text' ? this.of(['string', 'string', ['string', 'null']]) as Json : this.of(['integer', 'number']), ...this.of(ASKED) };
+        return { type: kind === 'text' ? this.of(['string', 'string', ['string', 'null']]) as Json : this.of<Json>(['integer', 'number', ['integer', 'number']]), ...this.of(ASKED) };
     }
 
     /** A type to stand beside a schema held whole. */
@@ -118,7 +118,7 @@ function saidOf(side: Side, before: Json, after: Json, printed: ReadonlySet<stri
 }
 
 test('whatever changes, what a caller sees change is refused, or left to a person, and what is said to say less does', () => {
-    const drawn = new Drawn(441);
+    const drawn = new Drawn(1);
     const held = { request: 0, answer: 0, less: 0, printed: 0 };
     for (let count = 0; count < 10_000; count++) {
         const before = drawn.schema(2);
@@ -148,6 +148,7 @@ test('whatever changes, what a caller sees change is refused, or left to a perso
 });
 
 const [SHORT, LONG, TEXT]: readonly [JsonObject, JsonObject, JsonObject] = [{ type: 'string', maxLength: 3 }, { type: 'string', minLength: 1 }, { type: 'string' }];
+const [A, B] = ['a', 'b'].map((name): JsonObject => ({ type: 'object', required: [name] })) as [JsonObject, JsonObject];
 const holding = (a: Json): JsonObject => ({ required: ['a'], properties: { a: { const: a } } });
 
 /** A side, a schema and its later one, the rules they call for, and a value that a caller sees change, where there is one. */
@@ -170,6 +171,9 @@ const PAIRS: ReadonlyArray<readonly [Side, Json, Json, readonly string[], Json?]
     // What is asked of a value of any type, and of one of several schemas together.
     ['request', { maxLength: 3 }, { maxLength: 2 }, ['request.bound.narrower'], 'abc'],
     ['request', { allOf: [TEXT, { maxLength: 3 }] }, { allOf: [TEXT, { maxLength: 2 }] }, ['request.bound.narrower'], 'abc'],
+    // A form that stands twice in one union is no pair of two others; a number beside the integers it holds is one type more.
+    ['request', { anyOf: [A, { oneOf: [B, B] }] }, { anyOf: [{ oneOf: [A, B] }, { oneOf: [B, B] }] }, ['request.form.both', 'request.form.more'], { a: 1, b: 1 }],
+    ['answer', { type: 'integer', allOf: [{ type: ['integer', 'number'] }] }, { type: 'number', allOf: [{ type: ['integer', 'number'] }] }, ['answer.type.more'], 1.5],
 ];
 
 test('the least pairs of schemas a change was found unsaid by, and what is no change', () => {
