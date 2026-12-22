@@ -672,13 +672,14 @@ kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --repli
 kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (core-api,core-worker)' --timeout=120s
 ```
 
-**The database's copy** is made now, while nothing writes: the first command puts the whole database in one file on the machine it runs on,
-the second reads that file to its end. Go on once both have ended without an error.
+**The database's copy** is made now, while nothing writes: the first command puts the whole database in a new file on the machine it runs on,
+and writes over none (`set -C`); the second reads that file to its end. Go on once both have ended without an error. A file that a failure
+cut short is removed before it is made again.
 
 ```sh
-COPY=<a file named after the release that runs, its absolute path>
-(umask 077 && kubectl -n genesysbrain exec database-0 -c postgres -- pg_dump -U postgres -Fc genesysbrain > "$COPY")
-kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -f /dev/null < "$COPY"
+COPY=<a new file named after the release that runs, its absolute path>
+(umask 077 && set -C && kubectl -n genesysbrain exec database-0 -c postgres -- pg_dump -U postgres -Fc genesysbrain > "$COPY") &&
+  kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -f /dev/null < "$COPY"
 ```
 
 Nothing seals this file: it holds all that the database holds, and goes on holding what is deleted from it later. Keep it where the
@@ -735,9 +736,10 @@ driver changed, the judge's start compiles mlx's kernels before it says it is re
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
-database as the new one leaves it, or says `a copy alone`. Either way the source goes back to that release's tag (`git checkout`); the
-images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; and this section's commands are run
-again from the core's stop, the images that the cluster no longer holds loaded first as section 3 loads them.
+database as the new one leaves it, or says `a copy alone`. Either way the source goes back to that release's tag (`git checkout`), and the
+images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; the images that the cluster no
+longer holds are loaded as section 3 loads them; and this section's commands are run again from the core's stop, but for the database's
+copy, which is not made again: the one from before the upgrade is what may be needed.
 
 - **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost.
 - **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
@@ -745,13 +747,14 @@ again from the core's stop, the images that the cluster no longer holds loaded f
   core's ticket key is made anew. The volume holds both databases meanwhile.
 
 ```sh
-kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<'EOF'
+COPY=<the file made before the upgrade, its absolute path>
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<'EOF' &&
 ALTER DATABASE genesysbrain ALLOW_CONNECTIONS false;
 SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'genesysbrain';
 ALTER DATABASE genesysbrain RENAME TO genesysbrain_upgraded;
 EOF
-kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY"
-kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE
+kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE &&
 (umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > <installation>/secrets/ticket-key)
 ```
 
@@ -760,8 +763,8 @@ your own record of them, before the installation opens to its users, as after a 
 it loses"). The new ticket key is for the feed's followers: under the old one, a follower that had read past the copy is told nothing of
 what is written next, until the feed passes the point it had read to; under a new one its cursor is refused once, `invalid_cursor`, and it
 reads its changes again from the start. The database the upgrade left stays beside, as `genesysbrain_upgraded`, and takes no connection:
-drop it once the installation answers. A `pg_restore` that stops at an error is run again once what it made is dropped (`DROP DATABASE
-genesysbrain`).
+drop it once the installation answers. Each line of the block runs only once the one before has ended well: where `pg_restore` stops at an
+error, drop what it made (`DROP DATABASE IF EXISTS genesysbrain`), and run the block again from its line on.
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
