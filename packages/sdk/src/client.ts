@@ -26,6 +26,7 @@ import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, conversationMemberHolds, ty
 import { ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, IDEMPOTENCY_KEY, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
 import { ACTIONS } from '../../surface/src/actions.ts';
 import { atPlace, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
 import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
 import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
 import { Secret, knowSecret } from './secret.ts';
@@ -208,6 +209,9 @@ export function platformCodeOf(error: unknown): string | null {
     const code = error !== null && typeof error === 'object' ? (error as { readonly code?: unknown }).code : undefined;
     return typeof code === 'string' && ERROR_CODE.test(code) ? code : null;
 }
+
+/** What each request names the SDK by: nothing of the system, the runtime nor the person. */
+const SELF = userAgentOf('genesysbrain-typescript', RELEASE);
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
 const LOOPBACK_IPV4 = /^127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/;
@@ -1031,7 +1035,7 @@ export class GenesysBrain {
 
     async #send(prepared: Prepared, signal: AbortSignal | undefined): Promise<Answer> {
         const response = await this.#fetch(`${this.#connect}${prepared.target}`, {
-            method: prepared.method, headers: prepared.headers, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
+            method: prepared.method, headers: { ...prepared.headers, [USER_AGENT]: SELF }, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
             ...(signal === undefined ? {} : { signal }),
         });
         return { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };

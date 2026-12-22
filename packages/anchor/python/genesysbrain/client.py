@@ -87,6 +87,9 @@ _PORT = re.compile("[0-9]*")
 _RETRY_AFTER = re.compile("[0-9]{1,6}")
 _PATH_PARAMETER = re.compile("[{]([A-Za-z]+)[}]")
 
+# What each request names the SDK by (packages/surface/src/userAgent.ts): nothing of the system, the runtime nor the person.
+_SELF = f"genesysbrain-python/{RELEASE}"
+
 # The keywords of a call that are the call's own, never an input.
 _CALL_OPTIONS = ("credential", "answered")
 _UNSET = object()
@@ -1630,7 +1633,7 @@ class GenesysBrain:
 
     def _send(self, prepared):
         """The request sent to the connection's origin; its answer, its headers by their lowercase names, its body's text as UTF-8."""
-        answer = self._transport(TransportRequest(prepared.method, self._connect + prepared.target, dict(prepared.headers), prepared.body))
+        answer = self._transport(TransportRequest(prepared.method, self._connect + prepared.target, {**prepared.headers, "user-agent": _SELF}, prepared.body))
         if isinstance(answer, dict):
             answer = TransportAnswer(answer["status"], answer["headers"], answer["body"])
         if not isinstance(answer.status, int) or isinstance(answer.status, bool):
