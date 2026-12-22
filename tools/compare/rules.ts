@@ -11,7 +11,8 @@
  * person      only a person can say what it does: refused until one accepts it (accepted.json)
  * adds        an addition no reader refuses: passes, told in the changelog
  * gone        a name never promised that goes: passes, told in the changelog
- * declared    an answer declared tighter or looser, which no reader refuses and which sends nothing new: passes
+ * declared    an answer declared tighter, or a printed one declared otherwise, which sends nothing new: passes. An SDK of 1.0.1 or later
+ *             holds an answer to its types, its required members and its texts' form alone, so it takes what an earlier server sends
  * unpromised  a name never promised that changes or comes: passes
  * words       what a person reads: passes
  * number      the documents' own number: passes
@@ -46,6 +47,7 @@ const passes = (verdict: Verdict, what: string): Rule => ({ verdict, what });
 export const RULES = {
     // ---- a schema the server takes
     'request.member.more': passes('adds', 'an optional member more in a request'),
+    'request.member.more.open': person('a member more in a request that took members of any name: one sent under it may be refused, or read'),
     'request.member.more.required': breaks('a required member more in a request', CALLER, OPTIONAL),
     'request.member.less': breaks('a member less in a request', CALLER, KEEP),
     'request.member.required': breaks('a member of a request, optional before, is required', CALLER, OPTIONAL),
@@ -65,6 +67,7 @@ export const RULES = {
     'request.default.said': person("a default said of a request's member, where none was"),
     'request.form.more': passes('adds', 'a form more in a request'),
     'request.form.less': breaks('a form less in a request', CALLER, KEEP),
+    'request.form.both': person('two forms of a request that nothing tells apart, of which one alone may hold: one of both at once may be refused'),
     'request.open': passes('adds', 'a request takes members of any name'),
     'request.closed': breaks('a request refuses members of another name, which it took', CALLER, TAKE),
     'request.repeats': passes('adds', "a request's list may repeat an item"),
@@ -93,6 +96,7 @@ export const RULES = {
     'answer.form.more': grows('a form more in an answer'),
     'answer.form.other': breaks('a form more in an answer, without what every form had', READER, 'give the new form every member the others all hold'),
     'answer.form.less': person('a form less in an answer, which a program may wait for'),
+    'answer.form.both': person('two forms of an answer that nothing tells apart, of which one alone might hold: one of both at once may be sent'),
     'answer.open': grows('an answer may hold members of any name'),
     'answer.closed': passes('declared', 'an answer holds no member of another name'),
     'answer.repeats': grows("an answer's list may repeat an item"),

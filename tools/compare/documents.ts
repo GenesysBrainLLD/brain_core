@@ -9,7 +9,7 @@
 
 import { isObject, jeq, own, resolverOf, sortedJson, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { RULES, type Finding, type RuleId } from './rules.ts';
-import { compareSchemas, printed, type Found, type Reading, type Side } from './schemas.ts';
+import { changed, compareSchemas, mark, printed, type Found, type Reading, type Side } from './schemas.ts';
 
 export type Documents = { readonly core: JsonObject; readonly edge: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: JsonObject };
 
@@ -17,7 +17,7 @@ export type Documents = { readonly core: JsonObject; readonly edge: JsonObject; 
 export const DOCUMENT_FILES = { core: 'openapi-served.json', edge: 'openapi-edge-served.json', cli: 'cli.json', mcp: 'mcp.json' } as const;
 
 type Operation = { readonly id: string; readonly method: string; readonly path: string; readonly said: JsonObject };
-type Say = (rule: RuleId, place: string, detail?: string, names?: readonly string[]) => void;
+type Say = (rule: RuleId, place: string, detail?: string, names?: readonly string[], marks?: readonly string[]) => void;
 
 const objects = (value: Json | undefined): readonly JsonObject[] => (Array.isArray(value) ? value.filter(isObject) : []);
 const object = (value: Json | undefined): JsonObject => (isObject(value) ? value : {});
@@ -43,22 +43,41 @@ function bare(value: Json | undefined): Json {
     return value ?? null;
 }
 
-/** Two parts no rule reads member by member: other words, or, for whoever reads them, another part. */
-function parts(say: Say, rule: RuleId, place: string, detail: string, was: Json | undefined, is: Json | undefined): void {
-    if (!jeq(bare(was), bare(is))) say(rule, place, detail);
-    else if (!jeq(was, is)) say('words', place, detail);
+/** What changed of a part, by its path, as deep as it alone did, from what to what. */
+function narrowed(name: string, was: Json | undefined, is: Json | undefined): string {
+    const [key, other] = isObject(was) && isObject(is) ? [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((one) => !jeq(was[one], is[one])) : [];
+    return key === undefined || other !== undefined ? `${name} ${changed(was, is)}` : narrowed(`${name}.${key}`, (was as JsonObject)[key], (is as JsonObject)[key]);
+}
+
+/** A part no rule reads member by member, by its name: other words, or, for whoever reads it, what it was and what it is. */
+function parts(say: Say, rule: RuleId, place: string, name: string, was: Json | undefined, is: Json | undefined): void {
+    const of = (value: Json | undefined): Json | undefined => (value === undefined ? undefined : own(bare({ [name]: value }) as JsonObject, name));
+    if (!jeq(of(was), of(is))) say(rule, place, narrowed(name, of(was), of(is)), [name]);
+    else if (!jeq(was, is)) say('words', place, name);
+}
+
+/** The codes of a list of refusals: what an operation's, or a response's that several share, may answer. */
+function codes(say: Say, place: string, was: readonly string[], is: readonly string[]): void {
+    for (const code of is) if (!was.includes(code)) say('refusal.more', place, code, [code]);
+    for (const code of was) if (!is.includes(code)) say(code === 'internal' ? 'refusal.unexplained.less' : 'refusal.less', place, code, [code]);
 }
 
 export const operationsOf = (document: JsonObject): ReadonlyMap<string, Operation> => new Map(Object.entries(object(document.paths)).flatMap(([path, item]) =>
     Object.entries(object(item)).filter(([, said]) => isObject(said) && typeof said.operationId === 'string')
         .map(([method, said]) => [(said as JsonObject).operationId as string, { id: (said as JsonObject).operationId as string, method, path, said: said as JsonObject }])));
 
+/** Where a finding says something stands: in one operation, and, where the operations share it, a parameter or a response, by its own name. */
+type Stands = { readonly place: string; readonly shared: string | null };
+
+/** Where two releases' part of an operation stands: what they share by one name changes for all who hold it, and is said once. */
+const placeOf = (was: Stands | undefined, is: Stands | undefined): string => (was?.shared != null && was.shared === is?.shared ? was.shared : ((is ?? was) as Stands).place);
+
 /**
  * One schema an operation holds: a request's input, body or sealed body, or an answer's body, plaintext or header. `of` is what holds it,
- * the request or a status, by which it is paired with its later one; `place` is where a finding says it stands.
+ * the request or a status, by which it is paired with its later one.
  */
-type Held = {
-    readonly side: Side; readonly kind: 'input' | 'body' | 'sealed' | 'answer' | 'plaintext' | 'header'; readonly of: string; readonly place: string; readonly name: string;
+type Held = Stands & {
+    readonly side: Side; readonly kind: 'input' | 'body' | 'sealed' | 'answer' | 'plaintext' | 'header'; readonly of: string; readonly name: string;
     readonly schema: Json | undefined; readonly required: boolean;
     /** What is said of it beside its name, its schema and whether it must be given. */
     readonly rest: JsonObject;
@@ -67,8 +86,14 @@ type Held = {
 const without = (value: Json | undefined, ...names: readonly string[]): JsonObject => Object.fromEntries(Object.entries(object(value)).filter(([name]) => !names.includes(name)));
 const resolved = (value: Json | undefined, resolve: Resolver): JsonObject => object(isObject(value) && typeof value.$ref === 'string' ? resolve(value.$ref) : value);
 
-/** A response of an operation's, with where it stands: its own, or one the operations share, which is said once. */
-type Response = { readonly place: string; readonly said: JsonObject };
+/** What the operations share a part by, `the parameter Limit`: null for a part of one's own. */
+function sharedAs(kind: string, value: Json | undefined): string | null {
+    const named = own(object(value), '$ref');
+    return typeof named === 'string' ? `the ${kind} ${named.split('/').at(-1)}` : null;
+}
+
+/** A response of an operation's, its own or one the operations share. */
+type Response = Stands & { readonly said: JsonObject };
 
 /** The schema of the JSON a success of an operation is once read: the plaintext of an encrypted one; undefined where it has none. */
 export function answerOf(response: JsonObject): { readonly schema: Json | undefined; readonly encrypted: boolean } {
@@ -76,26 +101,30 @@ export function answerOf(response: JsonObject): { readonly schema: Json | undefi
     return isObject(reply) ? { schema: reply.plaintext, encrypted: true } : { schema: object(object(response.content)['application/json']).schema, encrypted: false };
 }
 
-const responsesOf = (operation: Operation, resolve: Resolver): ReadonlyMap<string, Response> => new Map(Object.entries(object(operation.said.responses)).map(([status, response]) => {
-    const shared = own(object(response), '$ref');
-    return [status, { place: typeof shared === 'string' ? `the response ${shared.split('/').at(-1)}` : `${operation.id} ${status}`, said: resolved(response, resolve) }];
-}));
+const responsesOf = (operation: Operation, resolve: Resolver): ReadonlyMap<string, Response> => new Map(Object.entries(object(operation.said.responses)).map(([status, response]) =>
+    [status, { place: `${operation.id} ${status}`, shared: sharedAs('response', response), said: resolved(response, resolve) }]));
 
 function heldOf(operation: Operation, resolve: Resolver): ReadonlyMap<string, Held> {
     const held: Held[] = [];
     const { said, id } = operation;
-    for (const parameter of objects(said.parameters).map((given) => resolved(given, resolve))) {
+    for (const given of objects(said.parameters)) {
+        const parameter = resolved(given, resolve);
         const name = String(parameter.name);
         const place = `${id} ${parameter.in === 'query' ? `?${name}` : parameter.in === 'path' ? `{${name}}` : name}`;
-        held.push({ side: 'request', kind: 'input', of: String(parameter.in), place, name, schema: parameter.schema, required: parameter.required === true, rest: without(parameter, 'name', 'in', 'schema', 'required') });
+        held.push({ side: 'request', kind: 'input', of: String(parameter.in), place, shared: sharedAs('parameter', given), name, schema: parameter.schema, required: parameter.required === true, rest: without(parameter, 'name', 'in', 'schema', 'required') });
     }
-    const body = object(said.requestBody);
-    for (const [media, content] of Object.entries(object(body.content))) held.push({ side: 'request', kind: 'body', of: 'request', place: `${id} body`, name: media, schema: object(content).schema, required: body.required === true, rest: { ...without(body, 'content', 'required'), ...without(content, 'schema') } });
-    if (typeof said['x-gb-sealed-payload'] === 'string') held.push({ side: 'request', kind: 'sealed', of: 'request', place: `${id} sealed body`, name: 'x-gb-sealed-payload', schema: { $ref: said['x-gb-sealed-payload'] }, required: true, rest: {} });
-    for (const [status, { place, said: response }] of responsesOf(operation, resolve)) {
-        for (const [media, content] of Object.entries(object(response.content))) held.push({ side: 'answer', kind: 'answer', of: status, place, name: media, schema: object(content).schema, required: true, rest: without(content, 'schema') });
-        if (isObject(response['x-gb-reply'])) held.push({ side: 'answer', kind: 'plaintext', of: status, place, name: 'x-gb-reply', schema: response['x-gb-reply'].plaintext, required: true, rest: {} });
-        for (const [name, header] of Object.entries(object(response.headers))) held.push({ side: 'answer', kind: 'header', of: status, place: `${place} ${name}`, name, schema: resolved(header, resolve).schema, required: false, rest: without(resolved(header, resolve), 'schema') });
+    const body = resolved(said.requestBody, resolve);
+    for (const [media, content] of Object.entries(object(body.content))) {
+        held.push({ side: 'request', kind: 'body', of: 'request', place: `${id} body`, shared: sharedAs('body', said.requestBody), name: media, schema: object(content).schema, required: body.required === true, rest: { ...without(body, 'content', 'required'), ...without(content, 'schema') } });
+    }
+    if (typeof said['x-gb-sealed-payload'] === 'string') held.push({ side: 'request', kind: 'sealed', of: 'request', place: `${id} sealed body`, shared: null, name: 'x-gb-sealed-payload', schema: { $ref: said['x-gb-sealed-payload'] }, required: true, rest: {} });
+    for (const [status, { place, shared, said: response }] of responsesOf(operation, resolve)) {
+        for (const [media, content] of Object.entries(object(response.content))) held.push({ side: 'answer', kind: 'answer', of: status, place, shared, name: media, schema: object(content).schema, required: true, rest: without(content, 'schema') });
+        if (isObject(response['x-gb-reply'])) held.push({ side: 'answer', kind: 'plaintext', of: status, place, shared, name: 'x-gb-reply', schema: response['x-gb-reply'].plaintext, required: true, rest: {} });
+        for (const [name, header] of Object.entries(object(response.headers))) {
+            const said = resolved(header, resolve);
+            held.push({ side: 'answer', kind: 'header', of: status, place: `${place} ${name}`, shared: sharedAs('header', header) ?? (shared === null ? null : `${shared} ${name}`), name, schema: said.schema, required: false, rest: without(said, 'schema') });
+        }
     }
     return new Map(held.map((one) => [`${one.kind} ${one.of} ${one.name}`, one]));
 }
@@ -151,25 +180,33 @@ class Findings {
     }
 }
 
+/** Who says what of the command line and of the tools: `of` names the operations a command or a tool is of, whose promise is its own. */
+type Teller = { readonly findings: Findings; readonly of: (operations: readonly string[]) => Say; readonly answered: ReadonlySet<string> };
+
 /** Every difference between the last release's documents and the tree's. */
 export function compareDocuments(before: Documents, after: Documents): readonly Finding[] {
     const findings = new Findings();
-    for (const plane of ['core', 'edge'] as const) compareOpenapi(before[plane], after[plane], findings);
+    const answered = new Set<string>();
+    for (const plane of ['core', 'edge'] as const) {
+        const reach = reachOf(before[plane]);
+        for (const key of reach.keys()) if (key.startsWith('answer ')) answered.add(key.slice('answer '.length));
+        compareOpenapi(before[plane], after[plane], reach, findings);
+    }
     compareRefusals(before.problems, after.problems, findings);
-    const say: Say = (rule, place, detail = '', names = [place]) => findings.add({ rule, place, detail, names, operations: [], marks: [] });
-    compareCommands(before.cli, after.cli, say, findings);
-    compareTools(before.mcp, after.mcp, say, findings);
+    const teller: Teller = { findings, answered, of: (operations) => (rule, place, detail = '', names = [place], marks = []) => findings.add({ rule, place, detail, names, operations, marks }) };
+    compareCommands(before.cli, after.cli, teller);
+    compareTools(before.mcp, after.mcp, teller);
     return findings.all();
 }
 
-function compareOpenapi(before: JsonObject, after: JsonObject, findings: Findings): void {
+function compareOpenapi(before: JsonObject, after: JsonObject, reachBefore: ReturnType<typeof reachOf>, findings: Findings): void {
     const [a, b] = [operationsOf(before), operationsOf(after)];
-    const [reachBefore, reachAfter] = [reachOf(before), reachOf(after)];
+    const reachAfter = reachOf(after);
     const read = new Set<string>();
     const say: Say = (rule, place, detail = '', names = [detail === '' ? place : detail]) => findings.add({ rule, place, detail, names, operations: [], marks: [] });
     const [resolveBefore, resolveAfter] = [resolverOf(before), resolverOf(after)];
     const reading = (id: string, side: Side): Reading => ({
-        before: resolveBefore, after: resolveAfter, side, printed: false, read,
+        before: resolveBefore, after: resolveAfter, side, printed: null, holder: id, read,
         say: ({ rule, place, detail, names, marks }: Found) => {
             const key = `${side} ${place.component}`;
             const operations = place.component === null ? [id] : [...new Set([...(reachBefore.get(key) ?? []), ...(reachAfter.get(key) ?? [])])];
@@ -181,27 +218,34 @@ function compareOpenapi(before: JsonObject, after: JsonObject, findings: Finding
     for (const [id, operation] of a) {
         const later = b.get(id);
         if (later === undefined) findings.add({ rule: 'operation.less', place: id, detail: '', names: namesOf(operation), operations: [id], marks: [] });
-        else compareOperation(operation, later, (side) => reading(id, side), (rule, place, detail = '', names = namesOf(later)) => findings.add({ rule, place, detail, names, operations: [id], marks: [] }));
+        else compareOperation(operation, later, (side) => reading(id, side), (rule, place, detail = '', names = namesOf(later), marks = []) => findings.add({ rule, place, detail, names, operations: [id], marks }));
     }
     // What a path says beside its operations, an input of them all or a server of its own.
-    const besides = (document: JsonObject): JsonObject => Object.fromEntries(Object.entries(object(document.paths)).flatMap(([path, item]) =>
-        Object.entries(object(item)).filter(([, said]) => !isObject(said) || typeof said.operationId !== 'string').map(([part, said]) => [`${path} ${part}`, { [part]: said }])));
-    const [beside, later] = [besides(before), besides(after)];
-    for (const part of new Set([...Object.keys(beside), ...Object.keys(later)])) parts(say, 'document.other', part, '', beside[part] ?? {}, later[part] ?? {});
+    const [paths, later] = [object(before.paths), object(after.paths)];
+    for (const path of new Set([...Object.keys(paths), ...Object.keys(later)])) {
+        const besides = (item: Json | undefined): JsonObject => Object.fromEntries(Object.entries(object(item)).filter(([, said]) => !isObject(said) || typeof said.operationId !== 'string'));
+        const [beside, others] = [besides(paths[path]), besides(later[path])];
+        for (const part of new Set([...Object.keys(beside), ...Object.keys(others)])) parts(say, 'document.other', path, part, beside[part], others[part]);
+    }
     for (const part of new Set([...Object.keys(before), ...Object.keys(after)])) {
         if (part === 'paths' || part === 'components') continue;
         if (part !== 'info') {
-            parts(say, 'document.other', "a document's root", part, SAID.has(part) ? {} : before[part], SAID.has(part) ? {} : after[part]);
-            if (SAID.has(part) && !jeq(before[part], after[part])) say('words', "a document's root", part);
+            parts(say, 'document.other', "a document's root", part, before[part], after[part]);
             continue;
         }
         const [was, is] = [object(before.info), object(after.info)];
         if (!jeq(was.version, is.version)) say('number', 'info.version', `${String(was.version)} is ${String(is.version)}`);
         if (!jeq({ ...was, version: null }, { ...is, version: null })) say('words', "a document's root", part);
     }
-    const [schemes, others] = [object(object(before.components).securitySchemes), object(object(after.components).securitySchemes)];
-    for (const name of new Set([...Object.keys(schemes), ...Object.keys(others)])) parts(say, 'operation.requirement', 'the security schemes', name, schemes[name], others[name]);
+    // The components an operation holds are read where it holds them.
+    const [components, others] = [object(before.components), object(after.components)];
+    for (const kind of new Set([...Object.keys(components), ...Object.keys(others)])) if (!HELD.has(kind)) parts(say, 'document.other', 'the components', kind, components[kind], others[kind]);
+    const [schemes, asked] = [object(components.securitySchemes), object(others.securitySchemes)];
+    for (const name of new Set([...Object.keys(schemes), ...Object.keys(asked)])) parts(say, 'operation.requirement', 'the security schemes', name, schemes[name], asked[name]);
 }
+
+/** The components read through the operations that hold them, and the security schemes, each by its name. */
+const HELD = new Set(['schemas', 'parameters', 'responses', 'headers', 'requestBodies', 'securitySchemes']);
 
 /** What the changelog may call an operation: its id, its path, its command and its tool. */
 const namesOf = ({ id, method, path, said }: Operation): readonly string[] => [id, path, `${method.toUpperCase()} ${path}`, ...[said['x-gb-cli'], said['x-gb-mcp']].filter((name): name is string => typeof name === 'string')];
@@ -217,46 +261,48 @@ function compareOperation(before: Operation, after: Operation, reading: (side: S
 
     const [answers, answered] = [responsesOf(before, ra), responsesOf(after, rb)];
     const [one, other] = [heldOf(before, ra), heldOf(after, rb)];
+    // What a response holds more or less of is the response's own change where the operations share it, and else the operation's.
+    const within = (held: Held): string => (held.side === 'request' ? held.place : `${placeOf(answers.get(held.of), answered.get(held.of))}${held.kind === 'header' ? ` ${held.name}` : ''}`);
     for (const [key, held] of other) {
         const known = one.get(key);
         if (known !== undefined) {
-            if (held.side === 'request' && known.required !== held.required) say(held.required ? 'request.member.required' : 'request.member.optional', held.place, '', [held.name]);
+            const place = placeOf(known, held);
+            if (held.side === 'request' && known.required !== held.required) say(held.required ? 'request.member.required' : 'request.member.optional', place, '', [held.name]);
             for (const part of new Set([...Object.keys(known.rest), ...Object.keys(held.rest)])) {
-                if (part !== 'deprecated') parts(say, 'operation.requirement', held.place, part, { [part]: known.rest[part] ?? null }, { [part]: held.rest[part] ?? null });
-                else if (!jeq(known.rest[part], held.rest[part])) say('schema.deprecated', held.place, '', [held.name]);
+                if (part !== 'deprecated') parts(say, 'operation.requirement', place, part, known.rest[part], held.rest[part]);
+                else if (!jeq(known.rest[part], held.rest[part])) say('schema.deprecated', place, '', [held.name]);
             }
-            compareSchemas(reading(held.side), known.schema, held.schema, { text: held.place, names: held.kind === 'input' || held.kind === 'header' ? [held.name] : namesOf(after), component: null });
+            compareSchemas(reading(held.side), known.schema, held.schema, { text: place, names: held.kind === 'input' || held.kind === 'header' ? [held.name] : namesOf(after), component: null });
         } else if (held.kind === 'input' || (held.kind === 'body' && !isObject(a.requestBody))) say(held.required ? 'request.member.more.required' : 'request.member.more', held.place, '', [held.name]);
         else if (held.side === 'answer' && !answers.has(held.of)) continue;     // a status more, said below
-        else if (held.kind === 'header') say('operation.header.more', held.place, '', [held.name]);
-        else if (held.kind === 'body' || held.kind === 'answer') say('operation.media.more', held.place, held.name, [held.name]);
-        else say('operation.requirement', held.place, held.name);
+        else if (held.kind === 'header') say('operation.header.more', within(held), '', [held.name]);
+        else if (held.kind === 'body' || held.kind === 'answer') say('operation.media.more', within(held), held.name, [held.name]);
+        else say('operation.requirement', within(held), `${held.name} ${changed(undefined, held.schema)}`, [held.name]);
     }
     for (const [key, held] of one) {
         if (other.has(key) || (held.side === 'answer' && !answered.has(held.of))) continue;
         if (held.kind === 'input') say('request.member.less', held.place, '', [held.name]);
-        else if (held.kind === 'header') say('operation.header.less', held.place, '', [held.name]);
-        else if (held.kind === 'body' || held.kind === 'answer') say('operation.media.less', held.place, held.name, [held.name]);
-        else say('operation.requirement', held.place, held.name);
+        else if (held.kind === 'header') say('operation.header.less', within(held), '', [held.name]);
+        else if (held.kind === 'body' || held.kind === 'answer') say('operation.media.less', within(held), held.name, [held.name]);
+        else say('operation.requirement', within(held), `${held.name} ${changed(held.schema, undefined)}`, [held.name]);
     }
 
-    const [codes, later] = [texts(a['x-gb-errors']), texts(b['x-gb-errors'])];
-    for (const code of later) if (!codes.includes(code)) say('refusal.more', id, code, [code]);
-    for (const code of codes) if (!later.includes(code)) say(code === 'internal' ? 'refusal.unexplained.less' : 'refusal.less', id, code, [code]);
+    const [refusals, later] = [texts(a['x-gb-errors']), texts(b['x-gb-errors'])];
+    codes(say, id, refusals, later);
     for (const status of new Set([...answers.keys(), ...answered.keys()])) {
         const [x, y] = [answers.get(status)?.said, answered.get(status)?.said];
         const success = /^[23]/.test(status);
-        const place = answered.get(status)?.place ?? '';
         if (x === undefined || y === undefined) {
             // A refusal's status is its codes' own: said by itself only where no code explains it.
-            if (success) say(x === undefined ? 'operation.success.more' : 'operation.success.less', id, status, [status]);
-            else if (jeq(codes as Json, later as Json)) say(x === undefined ? 'refusal.more' : 'refusal.less', id, status, [status]);
+            if (success) say(x === undefined ? 'operation.success.more' : 'operation.success.less', id, status, [status], y === undefined ? [] : [mark(y, 'any')]);
+            else if (jeq(refusals as Json, later as Json)) say(x === undefined ? 'refusal.more' : 'refusal.less', id, status, [status]);
             continue;
         }
-        if (x.description !== y.description) say('words', place);
+        const place = placeOf(answers.get(status), answered.get(status));
         const wire = (response: JsonObject): Json => (isObject(response['x-gb-reply']) ? { ...response['x-gb-reply'], plaintext: null } : null);
         if (x['x-gb-reply'] !== undefined && y['x-gb-reply'] !== undefined) parts(say, 'operation.requirement', place, 'x-gb-reply', wire(x), wire(y));
-        for (const part of new Set([...Object.keys(x), ...Object.keys(y)])) if (!['description', 'content', 'headers', 'x-gb-reply'].includes(part)) parts(say, 'document.other', place, part, x[part], y[part]);
+        codes(say, place, texts(x['x-gb-errors']), texts(y['x-gb-errors']));
+        for (const part of new Set([...Object.keys(x), ...Object.keys(y)])) if (!['content', 'headers', 'x-gb-reply', 'x-gb-errors'].includes(part)) parts(say, 'document.other', place, part, x[part], y[part]);
     }
     for (const list of ['x-gb-fields', 'x-gb-fields-always']) {
         const [names, others] = [texts(a[list]), texts(b[list])];
@@ -281,7 +327,7 @@ function bounds(say: Say, id: string, a: JsonObject, b: JsonObject): void {
     if (jeq(window, other)) return;
     // Two windows counted from one moment are longer or shorter; from another, a person's to read.
     if (isObject(window) && isObject(other) && window.basis === other.basis) say(Number(other.seconds) > Number(window.seconds) ? 'operation.window.longer' : 'operation.window.shorter', id, `${String(window.seconds)} seconds are ${String(other.seconds)}`);
-    else say('operation.requirement', id, 'x-gb-idempotency-window');
+    else parts(say, 'operation.requirement', id, 'x-gb-idempotency-window', window, other);
 }
 
 /** What each code of a refusal answers with, by the table the SDKs hold. */
@@ -296,94 +342,158 @@ function compareRefusals(before: JsonObject, after: JsonObject, findings: Findin
     }
 }
 
-/**
- * What a line of usage takes: each flag and each argument, and whether a line must give it, which it need not within brackets; each
- * value a flag is closed to, `--to <a|b>`; and what a line may give again, `[--space <id>]...`.
- */
-export function usageOf(usage: Json | undefined): ReadonlyMap<string, boolean> {
-    const taken = new Map<string, boolean>();
-    const open: string[][] = [];
-    for (const [token, name, value] of String(usage ?? '').matchAll(/\[|\](?:\.\.\.)?|(--[\w-]+|<[^>]*>)(?: <([^>]*)>)?/g)) {
-        if (token === '[') open.push([]);
-        else if (name === undefined) {
-            const within = open.pop() ?? [];
-            if (token !== ']') for (const one of within) taken.set(`${one}...`, false);
-        } else {
-            open.at(-1)?.push(name);
-            taken.set(name, (taken.get(name) ?? false) || open.length === 0);
-            if (value?.includes('|') === true) for (const one of value.split('|')) taken.set(`${name} ${one}`, false);
+/** What a line of usage takes under one name: a flag's own, or an argument's place, whose name in the line is words. */
+export type Taken = {
+    readonly said: string;
+    /** Whether a line must give it, which it need not within brackets. */
+    readonly required: boolean;
+    /** What follows a flag: no value, any, or one of a closed list, `<a|b>`; an argument is a value itself. */
+    readonly value: 'none' | 'any' | readonly string[];
+    /** What the line writes for the value, `<id>`: words, but where the other line's list holds it, a list of one. */
+    readonly word: string;
+    /** Whether one value may be several, `<id>,...`, and whether a line may give it again, `[--space <id>]...`. */
+    readonly several: boolean;
+    readonly again: boolean;
+    /** What a line gives in its place, and never with it: `[--all | --one <id>]`. */
+    readonly instead: readonly string[];
+};
+
+/** What a line of usage takes, each flag by its name and each argument by its place. */
+export function usageOf(usage: Json | undefined): ReadonlyMap<string, Taken> {
+    const taken = new Map<string, { -readonly [Part in keyof Taken]: Taken[Part] }>();
+    // Each bracket still open, and the line itself: the names of each of its choices.
+    const open: string[][][] = [[[]]];
+    const close = (again: boolean): void => {
+        const choices = open.pop() as string[][];
+        for (const [at, names] of choices.entries()) {
+            for (const one of names.map((name) => taken.get(name) as { again: boolean; instead: readonly string[] })) {
+                one.again ||= again;
+                one.instead = [...one.instead, ...choices.flatMap((others, other) => (other === at ? [] : others))].sort();
+            }
+        }
+        open.at(-1)?.at(-1)?.push(...choices.flat());
+    };
+    let [flag, places]: [string | null, number] = [null, 0];
+    for (const [token, value, several] of String(usage ?? '').matchAll(/\[|\](?:\.\.\.)?|\||--[\w-]+|<([^>]*)>(,\.\.\.)?|[^\s[\]|<>]+/g)) {
+        const after = flag;
+        flag = null;
+        if (token === '[') open.push([[]]);
+        else if (token.startsWith(']') && open.length > 1) close(token !== ']');
+        else if (token === '|') open.at(-1)?.push([]);
+        else if (value !== undefined && after !== null) Object.assign(taken.get(after) as object, { value: value.includes('|') ? value.split('|').sort() : 'any', word: value, several: several !== undefined });
+        else if (value !== undefined || token.startsWith('--')) {
+            const name = value === undefined ? token : `argument ${++places}`;
+            if (value === undefined) flag = name;
+            taken.set(name, { said: value === undefined ? token : `<${value}>`, required: open.length === 1, value: value === undefined ? 'none' : value.includes('|') ? value.split('|').sort() : 'any', word: value ?? '', several: several !== undefined, again: false, instead: [] });
+            open.at(-1)?.at(-1)?.push(name);
         }
     }
+    close(false);
     return taken;
+}
+
+/** The two lines of a command: what it no longer takes, what it takes more, and what it must be given. */
+function compareUsage(say: Say, command: string, was: ReadonlyMap<string, Taken>, is: ReadonlyMap<string, Taken>): void {
+    for (const [name, y] of is) {
+        const x = was.get(name);
+        const more = (what: string) => say('command.flag.more', command, what, [y.said]);
+        const less = (what: string) => say('command.flag.less', command, what, [y.said]);
+        if (x === undefined) {
+            if (y.required) say('command.flag.required', command, y.said, [y.said]);
+            else more(y.said);
+            continue;
+        }
+        if (x.required !== y.required) say(y.required ? 'command.flag.required' : 'command.flag.optional', command, y.said, [y.said]);
+        const listOf = (one: Taken, other: Taken): Taken['value'] => (one.value === 'any' && typeof other.value === 'object' && other.value.includes(one.word) ? [one.word] : one.value);
+        const [taken, takes] = [listOf(x, y), listOf(y, x)];
+        if (typeof taken === 'object' && typeof takes === 'object') {
+            for (const value of takes) if (!taken.includes(value)) more(`${y.said} ${value}`);
+            for (const value of taken) if (!takes.includes(value)) less(`${y.said} ${value}`);
+        } else if (typeof taken === 'object' && takes === 'any') more(`${y.said} with any value`);
+        else if (taken !== takes) less(`${y.said} ${taken === 'none' ? 'with no value' : 'with any value'}`);
+        for (const [part, what] of [['several', 'with several values at once'], ['again', 'given again']] as const) if (x[part] !== y[part]) (y[part] ? more : less)(`${y.said} ${what}`);
+        // Two that a line gave together, or may give together now: said once, by the first of them.
+        const beside = (one: Taken, other: Taken, line: ReadonlyMap<string, Taken>): readonly string[] => one.instead.filter((third) => third > name && !other.instead.includes(third) && line.has(third));
+        for (const third of beside(y, x, was)) less(`${y.said} beside ${is.get(third)?.said}`);
+        for (const third of beside(x, y, is)) more(`${y.said} beside ${is.get(third)?.said}`);
+    }
+    for (const [name, { said }] of was) if (!is.has(name)) say('command.flag.less', command, said, [said]);
 }
 
 const byName = (list: Json | undefined, nameOf: (one: JsonObject) => string): ReadonlyMap<string, JsonObject> => new Map(objects(list).map((one) => [nameOf(one), one]));
 
-function compareCommands(before: JsonObject, after: JsonObject, say: Say, findings: Findings): void {
+function compareCommands(before: JsonObject, after: JsonObject, teller: Teller): void {
+    const line = teller.of([]);
     for (const list of ['commands', 'localCommands']) {
         const [a, b] = [before[list], after[list]].map((commands) => byName(commands, (command) => String(command.command))) as [ReadonlyMap<string, JsonObject>, ReadonlyMap<string, JsonObject>];
-        for (const name of b.keys()) if (!a.has(name)) say('command.more', name);
+        const operationsIn = ({ operationId }: JsonObject): readonly string[] => (typeof operationId === 'string' ? [operationId] : []);
+        for (const [name, command] of b) if (!a.has(name)) teller.of(operationsIn(command))('command.more', name);
         for (const [name, was] of a) {
             const is = b.get(name);
+            const operations = operationsIn(was);
+            const say = teller.of(operations);
             if (is === undefined) {
                 say('command.less', name);
                 continue;
             }
             const [taken, takes] = [usageOf(was.usage), usageOf(is.usage)];
-            for (const [flag, required] of takes) {
-                if (required && taken.get(flag) !== true) say('command.flag.required', name, flag, [flag]);
-                else if (!taken.has(flag)) say('command.flag.more', name, flag, [flag]);
-                else if (!required && taken.get(flag) === true) say('command.flag.optional', name, flag, [flag]);
-            }
-            for (const flag of taken.keys()) if (!takes.has(flag)) say('command.flag.less', name, flag, [flag]);
-            if (was.usage !== is.usage && sortedJson([...taken]) === sortedJson([...takes])) say('words', name, 'usage');
+            compareUsage(say, name, taken, takes);
+            // The same line in other words, an argument by another name or a flag in another place.
+            const plain = (line: ReadonlyMap<string, Taken>): Json => Object.fromEntries([...line].map(([one, { said, word, ...rest }]) => [one, rest])) as unknown as Json;
+            if (was.usage !== is.usage && jeq(plain(taken), plain(takes))) say('words', name, 'usage');
             const [outputs, others] = [was.outputs, is.outputs].map((said) => byName(said, (output) => String(output.status))) as [ReadonlyMap<string, JsonObject>, ReadonlyMap<string, JsonObject>];
             for (const status of new Set([...outputs.keys(), ...others.keys()])) {
-                const [x, y] = [object(outputs.get(status)), object(others.get(status))];
-                parts(say, 'command.other', name, `outputs ${status}`, { ...x, stdout: null }, { ...y, stdout: null });
-                if (x.stdout !== undefined || y.stdout !== undefined) compareSchemas(ownReading({}, {}, 'answer', name, findings), x.stdout, y.stdout, { text: `${name} output`, names: [name], component: null });
+                const [x, y] = [outputs.get(status), others.get(status)];
+                parts(say, 'command.other', name, `outputs ${status}`, x && without(x, 'stdout'), y && without(y, 'stdout'));
+                if (x?.stdout !== undefined || y?.stdout !== undefined) compareSchemas(ownReading(teller, object(x?.stdout), object(y?.stdout), 'answer', name, operations), x?.stdout, y?.stdout, { text: `${name} output`, names: [name], component: null });
             }
-            for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['usage', 'outputs'].includes(member)) parts(say, 'command.other', name, member, { [member]: was[member] ?? null }, { [member]: is[member] ?? null });
+            for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['usage', 'outputs'].includes(member)) parts(say, 'command.other', name, member, was[member], is[member]);
         }
     }
     const [stores, others] = [before, after].map(({ stores: kinds }) => Object.keys(object(kinds)).sort()) as [string[], string[]];
-    if (!jeq(stores, others)) say('command.other', 'the command line', 'stores');
-    else if (!jeq(before.stores, after.stores)) say('words', 'the command line', 'stores');
-    for (const part of new Set([...Object.keys(before), ...Object.keys(after)])) if (!['commands', 'localCommands', 'stores'].includes(part)) parts(say, 'document.other', 'cli.json', part, { [part]: before[part] ?? null }, { [part]: after[part] ?? null });
+    if (!jeq(stores, others)) line('command.other', 'the command line', `stores ${changed(stores, others)}`, ['stores']);
+    else if (!jeq(before.stores, after.stores)) line('words', 'the command line', 'stores');
+    for (const part of new Set([...Object.keys(before), ...Object.keys(after)])) if (!['commands', 'localCommands', 'stores'].includes(part)) parts(line, 'document.other', 'cli.json', part, before[part], after[part]);
 }
 
-function compareTools(before: JsonObject, after: JsonObject, say: Say, findings: Findings): void {
+function compareTools(before: JsonObject, after: JsonObject, teller: Teller): void {
+    const say = teller.of([]);
     const nameOf = (tool: JsonObject): string => `${String(tool.name)} (${String(tool.server)})`;
+    const operationsIn = (tool: JsonObject): readonly string[] => objects(tool.operations).map(({ operationId }) => String(operationId));
     const [a, b] = [byName(before.tools, nameOf), byName(after.tools, nameOf)];
-    for (const [name, tool] of b) if (!a.has(name)) say('tool.more', name, '', [String(tool.name)]);
+    for (const [name, tool] of b) if (!a.has(name)) teller.of(operationsIn(tool))('tool.more', name, '', [String(tool.name)]);
     for (const [name, was] of a) {
         const is = b.get(name);
+        const operations = operationsIn(was);
+        const tell = teller.of(operations);
         if (is === undefined) {
-            say('tool.less', name, '', [String(was.name)]);
+            tell('tool.less', name, '', [String(was.name)]);
             continue;
         }
         for (const [member, side] of [['inputSchema', 'request'], ['outputSchema', 'answer']] as const) {
-            compareSchemas(ownReading(object(was[member]), object(is[member]), side, String(was.name), findings), was[member], is[member], { text: `${name} ${side === 'request' ? 'input' : 'output'}`, names: [String(was.name)], component: null });
+            // An answer that says nothing of itself is no longer held to anything by the host: a person reads who took it for a schema.
+            if (is[member] === undefined) parts(tell, 'tool.other', name, member, was[member], undefined);
+            else compareSchemas(ownReading(teller, object(was[member]), object(is[member]), side, String(was.name), operations), was[member], is[member], { text: `${name} ${side === 'request' ? 'input' : 'output'}`, names: [String(was.name)], component: null });
         }
-        for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['inputSchema', 'outputSchema'].includes(member)) parts(say, 'tool.other', name, member, { [member]: was[member] ?? null }, { [member]: is[member] ?? null });
+        for (const member of new Set([...Object.keys(was), ...Object.keys(is)])) if (!['inputSchema', 'outputSchema'].includes(member)) parts(tell, 'tool.other', name, member, was[member], is[member]);
     }
     const revisions = (document: JsonObject): readonly string[] => (Array.isArray(document.protocolVersion) ? texts(document.protocolVersion) : [String(document.protocolVersion)]);
     for (const revision of revisions(after)) if (!revisions(before).includes(revision)) say('tool.protocol.more', 'the MCP servers', revision, [revision]);
     for (const revision of revisions(before)) if (!revisions(after).includes(revision)) say('tool.protocol.less', 'the MCP servers', revision, [revision]);
-    for (const part of new Set([...Object.keys(before), ...Object.keys(after)])) if (!['tools', 'protocolVersion'].includes(part)) parts(say, 'document.other', 'mcp.json', part, { [part]: before[part] ?? null }, { [part]: after[part] ?? null });
+    for (const part of new Set([...Object.keys(before), ...Object.keys(after)])) if (!['tools', 'protocolVersion'].includes(part)) parts(say, 'document.other', 'mcp.json', part, before[part], after[part]);
 }
 
 /**
  * The reading of a schema that stands whole where it is, a tool's or a command's, whose answers no reader of the last release holds to
  * one. A change of a component its operation holds too is the operation's, said there.
  */
-function ownReading(before: JsonObject, after: JsonObject, side: Side, name: string, findings: Findings): Reading {
+function ownReading({ findings, answered }: Teller, before: JsonObject, after: JsonObject, side: Side, name: string, operations: readonly string[]): Reading {
     return {
-        before: resolverOf(before), after: resolverOf(after), side, printed: side === 'answer', read: new Set(),
+        before: resolverOf(before), after: resolverOf(after), side, printed: side === 'answer' ? answered : null, holder: name, read: new Set(),
         say: ({ rule, place, detail, names }) => {
             const told = printed(rule);
             if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (told === 'output.declared' && findings.components.has(place.component)))) return;
-            findings.add({ rule: told, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: told === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations: [], marks: [] });
+            findings.add({ rule: told, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: told === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
         },
     };
 }

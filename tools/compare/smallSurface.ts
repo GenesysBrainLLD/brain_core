@@ -8,6 +8,7 @@ const ref = (name: string): JsonObject => ({ $ref: `#/components/schemas/${name}
 const closed = (required: string[], properties: JsonObject): JsonObject => ({ type: 'object', additionalProperties: false, required, properties });
 const json = (schema: JsonObject): JsonObject => ({ 'application/json': { schema } });
 const refused: JsonObject = { $ref: '#/components/responses/Refused' };
+const app: JsonObject = { $ref: '#/components/parameters/App' };
 
 const schemas = (): JsonObject => ({
     Thing: closed(['id', 'name', 'state', 'from'], {
@@ -43,12 +44,12 @@ const core = (): JsonObject => ({
             post: {
                 operationId: 'createThing', description: 'Makes a thing.', 'x-gb-stability': 'stable', 'x-gb-errors': ['invalid_request', 'internal'], 'x-gb-proof': 'request', 'x-gb-unit': 'one', 'x-gb-cli': 'gb things create',
                 'x-gb-idempotency-window': { seconds: 600, basis: 'created' }, 'x-gb-body-most': 1000,
-                parameters: [{ name: 'dryRun', in: 'query', schema: { type: 'boolean' } }], requestBody: { required: true, content: json(ref('ThingCreate')) },
+                parameters: [{ name: 'dryRun', in: 'query', schema: { type: 'boolean' } }, app], requestBody: { required: true, content: json(ref('ThingCreate')) },
                 responses: { 201: { description: 'Made.', content: json(ref('Thing')), headers: { Location: { schema: { type: 'string' } } } }, 400: refused },
             },
             get: {
                 operationId: 'listThings', 'x-gb-stability': 'preview', 'x-gb-errors': ['invalid_request'], 'x-gb-fields': ['id', 'name'], 'x-gb-proof': 'request',
-                parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } }], responses: { 200: { description: 'A page.', content: json(ref('ThingPage')) }, 400: refused },
+                parameters: [{ name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } }, app], responses: { 200: { description: 'A page.', content: json(ref('ThingPage')) }, 400: refused },
             },
         },
         '/v1/things/which': { post: { operationId: 'whichThing', 'x-gb-stability': 'stable', 'x-gb-errors': [], requestBody: { required: true, content: json(ref('Which')) }, responses: { 200: { description: 'It.', content: json(ref('Space')) }, 204: { description: 'None.' } } } },
@@ -60,7 +61,10 @@ const core = (): JsonObject => ({
         },
         '/v1/jobs/{jobId}': { get: { operationId: 'getJob', 'x-gb-stability': 'stable', 'x-gb-errors': [], parameters: [{ name: 'jobId', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'It.', content: json(ref('Job')) } } } },
     },
-    components: { schemas: schemas(), responses: { Refused: { description: 'Refused.', content: { 'application/problem+json': { schema: ref('Problem') } } } }, securitySchemes: { key: { type: 'http', scheme: 'dpop', description: 'A key.' } } },
+    components: {
+        schemas: schemas(), parameters: { App: { name: 'appId', in: 'query', schema: { type: 'string', maxLength: 40 } } }, securitySchemes: { key: { type: 'http', scheme: 'dpop', description: 'A key.' } },
+        responses: { Refused: { description: 'Refused.', 'x-gb-errors': ['too_large'], headers: { 'Retry-After': { schema: { type: 'integer' } } }, content: { 'application/problem+json': { schema: ref('Problem') } } } },
+    },
 });
 
 const edge = (): JsonObject => ({
@@ -77,7 +81,7 @@ const cli = (): JsonObject => ({
 const mcp = (): JsonObject => ({
     format: 'gb-mcp-view/1', protocolVersion: '2026-07-28', servers: { local: { command: 'gb mcp serve', inputs: { name: 'What it is called.' } } },
     tools: [{
-        name: 'things_create', server: 'local', description: 'Makes a thing.', annotations: { readOnlyHint: false }, inputSchema: closed(['name'], { name: { type: 'string' } }),
+        name: 'things_create', server: 'local', operations: [{ operationId: 'createThing' }], description: 'Makes a thing.', annotations: { readOnlyHint: false }, inputSchema: closed(['name'], { name: { type: 'string' } }),
         outputSchema: { type: 'object', allOf: [{ $ref: '#/$defs/Thing' }], $defs: schemas() },
     }],
 });

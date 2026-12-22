@@ -6,13 +6,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isObject, resolverOf, type Json, type JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { REPO, documentsOf } from './check.ts';
-import { compareDocuments, usageOf, type Documents } from './documents.ts';
-import { RULES, verdictOf, type Finding } from './rules.ts';
+import { compareDocuments, type Documents } from './documents.ts';
+import { RULES, lineOf, verdictOf, type Finding } from './rules.ts';
 import { saysLess } from './schemas.ts';
 import { smallSurface } from './smallSurface.ts';
 
 /** A node of a document by its members' names, for a lesson to change. */
 const at = (document: JsonObject, ...path: readonly string[]): JsonObject => path.reduce((node, name) => node[name] as JsonObject, document);
+
+/** The first of a list of nodes: the small surface has one command of the core's, one of its own and one tool. */
+const first = (list: Json | undefined): JsonObject => (list as JsonObject[])[0] as JsonObject;
 
 type Parts = { readonly d: Documents; readonly was: Documents; readonly S: (name: string, ...path: readonly string[]) => JsonObject; readonly op: (path: string, method: string) => JsonObject };
 
@@ -22,7 +25,7 @@ function found(change: (parts: Parts) => void): readonly Finding[] {
     // A component stands in the core's document, in the edge's and in the tool's: a change of one is a change of them all.
     const S = (name: string, ...path: readonly string[]) => at(d.core, 'components', 'schemas', name, ...path);
     change({ d, was, S, op: (path, method) => at(d.core, 'paths', path, method) });
-    for (const other of [at(d.edge, 'components'), at((d.mcp.tools as JsonObject[])[0] as JsonObject, 'outputSchema')]) {
+    for (const other of [at(d.edge, 'components'), (d.mcp.tools as JsonObject[])[0]?.outputSchema].filter(isObject)) {
         const holder = 'schemas' in other ? 'schemas' : '$defs';
         if (JSON.stringify(other[holder]) === JSON.stringify(at(was.edge, 'components', 'schemas'))) other[holder] = structuredClone(at(d.core, 'components', 'schemas'));
     }
@@ -48,14 +51,14 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
         'break, request.bound.narrower: ThingCreate.name (minLength 1 is 2)', 'adds, request.bound.wider: ThingCreate.name (maxLength 80 is 90)'],
     ['a bound gone, one new', ({ S }) => { delete S('ThingCreate', 'properties', 'name').maxLength; S('ThingCreate', 'properties', 'word').maxLength = 9; },
         'adds, request.bound.wider: ThingCreate.name (maxLength 80 is none)', 'break, request.bound.narrower: ThingCreate.word (maxLength none is 9)'],
-    ['a parameter bound narrower', ({ op }) => { ((op('/v1/things', 'get').parameters as JsonObject[])[0] as JsonObject).schema = { type: 'integer', minimum: 1, maximum: 50 }; }, 'break, request.bound.narrower: listThings ?limit (maximum 100 is 50)'],
+    ['a parameter bound narrower', ({ op }) => { first(op('/v1/things', 'get').parameters).schema = { type: 'integer', minimum: 1, maximum: 50 }; }, 'break, request.bound.narrower: listThings ?limit (maximum 100 is 50)'],
     ['a body of fewer bytes, one of more', ({ op }) => { op('/v1/things', 'post')['x-gb-body-most'] = 900; op('/v1/search', 'post')['x-gb-body-most'] = 900; },
         'break, request.bound.narrower: createThing (x-gb-body-most 1000 is 900)', 'break, request.bound.narrower: search (x-gb-body-most none is 900)'],
     ['a text of any form', ({ S }) => { delete S('ThingCreate', 'properties', 'at').format; }, 'adds, request.text.free: ThingCreate.at (format date-time is none)'],
     ['a text of a form', ({ S }) => { S('ThingCreate', 'properties', 'word').pattern = '^a'; }, 'break, request.text.asked: ThingCreate.word (pattern none is ^a)'],
     ['a text of another form', ({ S }) => { S('ThingCreate', 'properties', 'at').format = 'date'; }, 'person, request.text.other: ThingCreate.at (format date-time is date)'],
     ['another default, and one said', ({ S }) => { S('ThingCreate', 'properties', 'size').default = 2; S('ThingCreate', 'properties', 'word').default = 'a'; },
-        'break, request.default.other: ThingCreate.size (1 is 2)', 'person, request.default.said: ThingCreate.word (null is a)'],
+        'break, request.default.other: ThingCreate.size (1 is 2)', 'person, request.default.said: ThingCreate.word (none is a)'],
     ['a form more, a form less', ({ S }) => { S('ThingCreate', 'properties', 'from').oneOf = [{ type: 'object', required: ['url'], properties: { url: { type: 'string' } } }, (S('ThingCreate', 'properties', 'from').oneOf as Json[])[0] as Json]; },
         'break, request.form.less: ThingCreate.from ({page})', 'adds, request.form.more: ThingCreate.from ({url})'],
     ['members of any name taken, and refused', ({ S }) => { delete S('Question').additionalProperties; S('ThingCreate', 'properties', 'labels').additionalProperties = false; },
@@ -66,6 +69,28 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['any value, and a closed list', ({ S }) => { S('ThingCreate', 'properties', 'word').enum = ['a', 'b']; S('State').type = 'string'; delete S('State').enum; },
         'grows, answer.values.open: State', 'break, request.values.closed: ThingCreate.word', 'adds, request.values.open: State'],
     ['another choice of what a request must hold', ({ S }) => { S('Which').oneOf = [{ required: ['id'] }]; }, 'break, request.form.less: the choices of Which ({name})'],
+    ['a union under its other word, where nothing tells its forms apart, and where something does', ({ was }) => { for (const path of [['Which'], ['ThingCreate', 'properties', 'from']]) { const node = at(was.core, 'components', 'schemas', ...path); node.anyOf = node.oneOf as Json; delete node.oneOf; } },
+        'person, request.form.both: the choices of Which ({id} and {name})', 'words, words: the choices of Which (anyOf is oneOf)', 'words, words: ThingCreate.from (anyOf is oneOf)'],
+    ['two forms that one value may be of', ({ S }) => { for (const form of S('ThingCreate', 'properties', 'from').oneOf as JsonObject[]) delete form.additionalProperties; },
+        'adds, request.open: ThingCreate.from, the form {page}', 'adds, request.open: ThingCreate.from, the form {path}', 'person, request.form.both: ThingCreate.from ({path} and {page})'],
+    ['a second union beside the first', ({ S }) => { S('Which').anyOf = [{ required: ['id'] }]; }, 'break, request.type.less: the choices of Which (any)'],
+    ['a union beside a text', ({ S }) => { S('ThingCreate', 'properties', 'word').anyOf = [{ pattern: '^a' }]; }, 'break, request.text.asked: the choices of ThingCreate.word (pattern none is ^a)'],
+    ['a list said as a union of its constants, and one with a value less', ({ d, was }) => {
+        const listed = (core: JsonObject, name: string, ...values: string[]) => { at(core, 'components', 'schemas')[name] = { type: 'string', oneOf: values.map((value) => ({ const: value })) }; };
+        listed(d.core, 'State', 'open', 'done');
+        listed(was.core, 'Mode', 'all', 'some');
+        listed(d.core, 'Mode', 'all');
+        for (const { core } of [d, was]) at(core, 'components', 'schemas', 'ThingCreate', 'properties').mode = { $ref: '#/components/schemas/Mode' };
+    }, 'break, request.value.less: Mode (some)'],
+    ['other words of one value of such a list', ({ d, was }) => { for (const [{ core }, words] of [[was, 'All.'], [d, 'Every one.']] as const) at(core, 'components', 'schemas', 'Thing', 'properties').mode = { oneOf: [{ const: 'all', description: words }, { const: 'some' }] }; }, 'words, words: Thing.mode'],
+    ['a component described where it is used', ({ S }) => { S('Thing', 'properties').state = { allOf: [{ $ref: '#/components/schemas/State' }], description: 'Where it is.' }; S('State').enum = ['open']; }, 'words, words: Thing.state', 'person, answer.value.less: State (done)', 'break, request.value.less: State (done)'],
+    ['a value of several schemas together', ({ S }) => { S('ThingCreate', 'properties').word = { allOf: [{ type: 'string' }, { maxLength: 3 }] }; (S('ThingCreate', 'properties', 'from').oneOf as JsonObject[])[0] = { ...(S('ThingCreate', 'properties', 'from').oneOf as JsonObject[])[0], allOf: [{ minProperties: 1 }, {}] }; },
+        'person, schema.keyword: ThingCreate.word (allOf none is [{"type":"string"},{"maxLength":3}])', 'person, schema.keyword: ThingCreate.from, the form {path} (allOf none is [{"minProperties":1},{}])'],
+    ['an object that no longer says it is one', ({ S }) => { delete S('Question').type; }, 'person, schema.keyword: Question (type object is none)'],
+    ['a member more in a request that took any name, and one that asks nothing', ({ S, was }) => { for (const question of [S('Question'), at(was.core, 'components', 'schemas', 'Question')]) delete question.additionalProperties; Object.assign(S('Question', 'properties'), { since: { type: 'string' }, note: {} }); },
+        'person, request.member.more.open: Question.since', 'adds, request.member.more: Question.note'],
+    ['a member more where every name was held to a schema', ({ S }) => { S('ThingCreate', 'properties', 'labels').properties = { size: { type: 'integer' } }; },
+        'adds, request.member.more: ThingCreate.labels.size', 'adds, request.type.more: ThingCreate.labels.size (integer)', 'break, request.type.less: ThingCreate.labels.size (string)'],
     ['a sealed request, read as another is', ({ S }) => { S('Question', 'properties').since = { type: 'string' }; S('Question').required = ['text', 'since']; }, 'break, request.member.more.required: Question.since'],
     // ---- a component on two sides
     ['a value more of a list both sides hold', ({ S }) => { S('State').enum = ['open', 'done', 'kept']; }, 'grows, answer.value.more: State (kept)', 'adds, request.value.more: State (kept)'],
@@ -77,18 +102,18 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a required one', ({ S }) => { S('Thing', 'properties').colour = { type: 'string' }; (S('Thing').required as Json[]).push('colour'); }, 'break, answer.member.more.required: Thing.colour'],
     ['a secret more', ({ S }) => { S('Thing', 'properties').token = { type: 'object', properties: { value: { type: 'string', 'x-gb-secret': true } } }; }, 'break, answer.secret.more: Thing.token'],
     ['a form more that holds a secret', ({ S }) => { (S('Origin').oneOf as Json[]).push({ type: 'object', required: ['type'], properties: { type: { const: 'vault' }, token: { type: 'string', 'x-gb-secret': true } } }); }, 'break, answer.secret.more: Origin ({type})'],
-    ['a member said deprecated, and a parameter', ({ S, op }) => { S('Thing', 'properties', 'note').deprecated = true; S('ThingCreate', 'properties').state = { $ref: '#/components/schemas/State', deprecated: true }; ((op('/v1/things', 'get').parameters as JsonObject[])[0] as JsonObject).deprecated = true; },
+    ['a member said deprecated, and a parameter', ({ S, op }) => { S('Thing', 'properties', 'note').deprecated = true; S('ThingCreate', 'properties').state = { $ref: '#/components/schemas/State', deprecated: true }; first(op('/v1/things', 'get').parameters).deprecated = true; },
         'adds, schema.deprecated: Thing.note', 'adds, schema.deprecated: ThingCreate.state', 'adds, schema.deprecated: listThings ?limit'],
     ['a member asked for and declared nowhere', ({ S }) => { S('Space').required = ['id', 'colour']; }, 'break, answer.member.required: Space.colour'],
     ['one no longer', ({ was }) => { at(was.core, 'components', 'schemas', 'Space').required = ['id', 'colour']; }, 'break, answer.member.optional: Space.colour'],
-    ['a member said a secret', ({ S }) => { S('Thing', 'properties', 'note')['x-gb-secret'] = true; }, 'person, schema.secret: Thing.note'],
+    ['a member said a secret', ({ S }) => { S('Thing', 'properties', 'note')['x-gb-secret'] = true; }, 'person, schema.secret: Thing.note (x-gb-secret none is true)'],
     ['a member less', ({ S }) => { delete S('Thing', 'properties').note; }, 'break, answer.member.less: Thing.note'],
     ['a member that may be absent', ({ S }) => { S('Thing').required = ['id', 'state', 'from']; }, 'break, answer.member.optional: Thing.name'],
     ['a member always there', ({ S }) => { (S('Thing').required as Json[]).push('note'); }, 'break, answer.member.required: Thing.note'],
     ['a closed list for any value', ({ S }) => { S('Thing', 'properties', 'note').enum = ['a']; }, 'declared, answer.values.closed: Thing.note'],
     ['an end more of a job', ({ S }) => { (S('Job', 'properties', 'state').enum as Json[]).push('expired'); S('Outcome', 'x-gb-outcome-by-state').expired = 'reason'; }, 'break, answer.state.end: Job.state (expired)'],
     ['a state more that is no end', ({ S }) => { (S('Job', 'properties', 'state').enum as Json[]).push('paused'); }, 'person, answer.state.more: Job.state (paused)'],
-    ['another outcome of a state', ({ S }) => { S('Outcome', 'x-gb-outcome-by-state').failed = 'made'; }, 'person, schema.keyword: Outcome (x-gb-outcome-by-state)'],
+    ['another outcome of a state', ({ S }) => { S('Outcome', 'x-gb-outcome-by-state').failed = 'made'; }, 'person, schema.keyword: Outcome (x-gb-outcome-by-state, failed reason is made)'],
     ['another constant', ({ S }) => { at((S('Origin').oneOf as JsonObject[])[0] as JsonObject, 'properties', 'type').const = 'files'; }, 'break, answer.constant: Origin, the form {type, path}.type (file is files)'],
     ['other words in a sentence held as a constant', ({ S }) => { S('Thing', 'properties', 'nextStep').const = 'Ask for it again.'; }, 'grows, answer.sentence: Thing.nextStep (Read it again. is Ask for it again.)'],
     ['a type more in an answer, a type less', ({ S }) => { S('Thing', 'properties', 'note').type = ['string', 'null']; S('Thing', 'properties', 'size').type = 'integer'; },
@@ -99,15 +124,22 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['a form more that keeps what each has', ({ S }) => { (S('Origin').oneOf as Json[]).push({ type: 'object', additionalProperties: false, required: ['type', 'url'], properties: { type: { const: 'url' }, url: { type: 'string' } } }); }, 'grows, answer.form.more: Origin ({type, url})'],
     ['a form more that does not', ({ S }) => { (S('Origin').oneOf as Json[]).push({ type: 'object', additionalProperties: false, required: ['url'], properties: { url: { type: 'string' } } }); }, 'break, answer.form.other: Origin ({url})'],
     ['a form less', ({ S }) => { (S('Origin').oneOf as Json[]).pop(); }, 'person, answer.form.less: Origin ({type, page})'],
+    ['two forms of an answer that one may be of', ({ S, was }) => { for (const outcome of [S('Outcome'), at(was.core, 'components', 'schemas', 'Outcome')]) for (const form of outcome.oneOf as JsonObject[]) delete form.additionalProperties; S('Outcome').anyOf = S('Outcome').oneOf as Json; delete S('Outcome').oneOf; },
+        'person, answer.form.both: Outcome ({made} and {reason})', 'words, words: Outcome (oneOf is anyOf)'],
     ['an answer declared open, one closed', ({ S }) => { delete S('Job').additionalProperties; S('Space').additionalProperties = false; }, 'declared, answer.closed: Space', 'grows, answer.open: Job'],
     ['an item twice in an answer', ({ S }) => { delete S('Thing', 'properties', 'tags').uniqueItems; }, 'grows, answer.repeats: Thing.tags'],
-    ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf)'],
+    ['a keyword no rule reads', ({ S }) => { S('Thing', 'properties', 'size').multipleOf = 2; }, 'person, schema.keyword: Thing.size (multipleOf none is 2)'],
     // ---- what a command prints, and a tool answers
-    ['a member more of what a command prints', ({ d }) => { at(((at((d.cli.commands as JsonObject[])[0] as JsonObject).outputs as JsonObject[])[0] as JsonObject), 'stdout', 'properties').name = { type: 'string' }; },
+    ['a member more of what a command prints', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties').name = { type: 'string' }; },
         'adds, output.more: gb things create output.name (a member more in an answer, its object declared closed)'],
-    ['a value more of it', ({ d }) => { at(((at((d.cli.commands as JsonObject[])[0] as JsonObject).outputs as JsonObject[])[0] as JsonObject), 'stdout', 'properties', 'state').enum = ['open', 'done']; }, 'adds, output.more: gb things create output.state (a value more in an answer: done)'],
-    ['a member less of it', ({ d }) => { delete at(((at((d.cli.commands as JsonObject[])[0] as JsonObject).outputs as JsonObject[])[0] as JsonObject), 'stdout', 'properties').state; }, 'break, answer.member.less: gb things create output.state'],
-    ['a tool whose answer is declared open', ({ d }) => { const tool = (d.mcp.tools as JsonObject[])[0] as JsonObject; tool.outputSchema = { type: 'object', required: ['id'] }; }, 'declared, output.declared: things_create (local) output (it says less than it did)'],
+    ['a value more of it', ({ d }) => { at(first(first(d.cli.commands).outputs), 'stdout', 'properties', 'state').enum = ['open', 'done']; }, 'adds, output.more: gb things create output.state (a value more in an answer: done)'],
+    ['a member less of it', ({ d }) => { delete at(first(first(d.cli.commands).outputs), 'stdout', 'properties').state; }, 'break, answer.member.less: gb things create output.state'],
+    ['one of its members that may be absent, and one gone from an object now open', ({ d }) => { const printed = at(first(first(d.cli.commands).outputs), 'stdout'); printed.required = []; delete at(printed, 'properties').state; delete printed.additionalProperties; },
+        'break, answer.member.optional: gb things create output.id', 'break, answer.member.less: gb things create output.state', 'declared, output.declared: gb things create output (an answer may hold members of any name)'],
+    ['a component of its own, another', ({ d, was }) => { for (const [{ cli }, type] of [[was, 'string'], [d, 'integer']] as const) { const printed = at(first(first(cli.commands).outputs), 'stdout'); printed.$defs = { Kind: { type } }; at(printed, 'properties').kind = { $ref: '#/$defs/Kind' }; } },
+        'break, answer.type.more: gb things create: Kind (integer)', 'declared, output.declared: gb things create: Kind (a type less in an answer: string)'],
+    ['a tool that no longer says what it answers', ({ d, was }) => { first(was.mcp.tools).outputSchema = { type: 'object' }; delete first(d.mcp.tools).outputSchema; }, 'person, tool.other: things_create (local) (outputSchema {"type":"object"} is none)'],
+    ['a tool whose answer is declared open', ({ d }) => { const tool = first(d.mcp.tools); tool.outputSchema = { type: 'object', required: ['id'] }; }, 'declared, output.declared: things_create (local) output (it says less than it did)'],
     // ---- an operation
     ['an operation more', ({ d }) => { at(d.core, 'paths')['/v1/new'] = { get: { operationId: 'readNew', responses: {} } }; }, 'adds, operation.more: readNew (GET /v1/new)'],
     ['an operation less', ({ d }) => { delete at(d.core, 'paths')['/v1/jobs/{jobId}']; }, 'break, operation.less: getJob'],
@@ -116,43 +148,49 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
         'break, operation.preview: search (x-gb-stability, stable is preview)', 'adds, operation.stable: listThings (x-gb-stability, preview is stable)'],
     ['one deprecated', ({ op }) => { op('/v1/search', 'post').deprecated = true; }, 'adds, operation.deprecated: search'],
     ['one no longer', ({ was }) => { at(was.core, 'paths', '/v1/search', 'post').deprecated = true; }, 'adds, operation.undeprecated: search'],
-    ['another proof', ({ op }) => { op('/v1/things', 'get')['x-gb-proof'] = 'envelope'; }, 'person, operation.requirement: listThings (x-gb-proof)'],
+    ['another proof', ({ op }) => { op('/v1/things', 'get')['x-gb-proof'] = 'envelope'; }, 'person, operation.requirement: listThings (x-gb-proof request is envelope)'],
     ['a key of a write remembered longer', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 900, basis: 'created' }; }, 'adds, operation.window.longer: createThing (600 seconds are 900)'],
     ['and forgotten sooner', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 60, basis: 'created' }; }, 'break, operation.window.shorter: createThing (600 seconds are 60)'],
-    ['and counted from another moment', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 900, basis: 'ended' }; }, 'person, operation.requirement: createThing (x-gb-idempotency-window)'],
+    ['and counted from another moment', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 900, basis: 'ended' }; }, 'person, operation.requirement: createThing (x-gb-idempotency-window {"basis":"created","seconds":600} is {"basis":"ended","seconds":900})'],
     ['a media type more, one less', ({ op }) => { at(op('/v1/things', 'post'), 'requestBody').content = { 'text/plain': { schema: { type: 'string' } } }; },
         'break, operation.media.less: createThing body (application/json)', 'adds, operation.media.more: createThing body (text/plain)'],
     ['names ?fields takes', ({ op }) => { op('/v1/things', 'get')['x-gb-fields'] = ['id', 'state']; }, 'break, operation.fields.less: listThings (x-gb-fields name)', 'adds, operation.fields.more: listThings (x-gb-fields state)'],
     ['a header more, one less', ({ op }) => { at(op('/v1/things', 'post'), 'responses', '201').headers = { ETag: { schema: { type: 'string' } } }; }, 'break, operation.header.less: createThing 201 Location', 'adds, operation.header.more: createThing 201 ETag'],
     ['a success under another status', ({ op }) => { const answers = at(op('/v1/things', 'post'), 'responses'); answers[200] = answers[201] as Json; delete answers[201]; }, 'break, operation.success.less: createThing (201)', 'person, operation.success.more: createThing (200)'],
-    ['a parameter more, one less', ({ op }) => { op('/v1/things', 'get').parameters = [{ name: 'after', in: 'query', schema: { type: 'string' } }]; }, 'adds, request.member.more: listThings ?after', 'break, request.member.less: listThings ?limit'],
-    ['a sealed request in the clear', ({ op }) => { delete op('/v1/search', 'post')['x-gb-sealed-payload']; }, 'person, operation.requirement: search sealed body (x-gb-sealed-payload)'],
-    ['another way of encrypting an answer', ({ op }) => { at(op('/v1/search', 'post'), 'responses', '200', 'x-gb-reply').profile = 'gbcrep/2'; }, 'person, operation.requirement: search 200 (x-gb-reply)'],
-    ['a parameter written another way', ({ op }) => { Object.assign((op('/v1/things', 'get').parameters as JsonObject[])[0] as JsonObject, { style: 'deepObject', description: 'How many.' }); }, 'person, operation.requirement: listThings ?limit (style)', 'words, words: listThings ?limit (description)'],
-    ['an input of every operation of a path', ({ d }) => { at(d.core, 'paths', '/v1/things').parameters = [{ name: 'app', in: 'query', required: true, schema: { type: 'string' } }]; }, 'person, document.other: /v1/things parameters'],
-    ['what stands beside a reference', ({ S }) => { S('Thing', 'properties').state = { $ref: '#/components/schemas/State', maxLength: 4, description: 'Where it is.' }; }, 'person, schema.keyword: Thing.state (maxLength)', 'words, words: Thing.state'],
-    ['another security scheme', ({ d }) => { at(d.core, 'components', 'securitySchemes', 'key').scheme = 'bearer'; }, 'person, operation.requirement: the security schemes (key)'],
+    ['a parameter the operations share, narrower', ({ d }) => { at(d.core, 'components', 'parameters', 'App', 'schema').maxLength = 20; }, 'break, request.bound.narrower: the parameter App (maxLength 40 is 20)'],
+    ['one that every operation has to be given', ({ d }) => { at(d.core, 'components', 'parameters', 'App').required = true; }, 'break, request.member.required: the parameter App'],
+    ['one of them no longer taken by an operation', ({ op }) => { op('/v1/things', 'get').parameters = (op('/v1/things', 'get').parameters as Json[]).slice(0, 1); }, 'break, request.member.less: listThings ?appId'],
+    ['a response the operations share, a refusal more, a header less', ({ d }) => { const shared = at(d.core, 'components', 'responses', 'Refused'); shared['x-gb-errors'] = ['too_large', 'too_slow']; shared.headers = {}; },
+        'adds, refusal.more: the response Refused (too_slow)', 'break, operation.header.less: the response Refused Retry-After'],
+    ['a parameter more, one less', ({ op }) => { op('/v1/things', 'get').parameters = [{ name: 'after', in: 'query', schema: { type: 'string' } }]; }, 'adds, request.member.more: listThings ?after', 'break, request.member.less: listThings ?limit', 'break, request.member.less: listThings ?appId'],
+    ['a sealed request in the clear', ({ op }) => { delete op('/v1/search', 'post')['x-gb-sealed-payload']; }, 'person, operation.requirement: search sealed body (x-gb-sealed-payload {"$ref":"#/components/schemas/Question"} is none)'],
+    ['another way of encrypting an answer', ({ op }) => { at(op('/v1/search', 'post'), 'responses', '200', 'x-gb-reply').profile = 'gbcrep/2'; }, 'person, operation.requirement: search 200 (x-gb-reply.profile gbcrep/1 is gbcrep/2)'],
+    ['a parameter written another way', ({ op }) => { Object.assign(first(op('/v1/things', 'get').parameters), { style: 'deepObject', description: 'How many.' }); }, 'person, operation.requirement: listThings ?limit (style none is deepObject)', 'words, words: listThings ?limit (description)'],
+    ['an input of every operation of a path', ({ d }) => { at(d.core, 'paths', '/v1/things').parameters = [{ name: 'app', in: 'query' }]; }, 'person, document.other: /v1/things (parameters none is [{"in":"query","name":"app"}])'],
+    ['what stands beside a reference', ({ S }) => { S('Thing', 'properties').state = { $ref: '#/components/schemas/State', maxLength: 4, description: 'Where it is.' }; }, 'person, schema.keyword: Thing.state (maxLength none is 4)', 'words, words: Thing.state'],
+    ['another security scheme', ({ d }) => { at(d.core, 'components', 'securitySchemes', 'key').scheme = 'bearer'; }, 'person, operation.requirement: the security schemes (key.scheme dpop is bearer)'],
     // ---- a refusal
     ['a refusal more, one less', ({ op }) => { op('/v1/things', 'get')['x-gb-errors'] = ['not_found']; }, 'adds, refusal.more: listThings (not_found)', 'person, refusal.less: listThings (invalid_request)'],
     ['a failure of the server that is explained', ({ op }) => { op('/v1/things', 'post')['x-gb-errors'] = ['invalid_request', 'provider_refused']; }, 'adds, refusal.more: createThing (provider_refused)', 'adds, refusal.unexplained.less: createThing (internal)'],
     ['another action of a code', ({ d }) => { at(d.problems, 'invalid_request').action = 'none'; }, 'break, refusal.other: the refusal invalid_request (action correct_request is none)'],
     // ---- the command line
-    ['a command more, one less', ({ d }) => { ((d.cli.localCommands as JsonObject[])[0] as JsonObject).command = 'gb start'; }, 'break, command.less: gb init', 'adds, command.more: gb start'],
-    ['a flag more, one less', ({ d }) => { ((d.cli.commands as JsonObject[])[0] as JsonObject).usage = 'gb things create --name <text> [--json]'; }, 'break, command.flag.less: gb things create (--dry-run)', 'adds, command.flag.more: gb things create (--json)'],
-    ['a flag a line must give, one it need not', ({ d }) => { ((d.cli.commands as JsonObject[])[0] as JsonObject).usage = 'gb things create [--name <text>] --dry-run'; },
+    ['a command more, one less', ({ d }) => { first(d.cli.localCommands).command = 'gb start'; }, 'break, command.less: gb init', 'adds, command.more: gb start'],
+    ['a flag more, one less', ({ d }) => { first(d.cli.commands).usage = 'gb things create --name <text> [--json]'; }, 'break, command.flag.less: gb things create (--dry-run)', 'adds, command.flag.more: gb things create (--json)'],
+    ['a flag a line must give, one it need not', ({ d }) => { first(d.cli.commands).usage = 'gb things create [--name <text>] --dry-run'; },
         'adds, command.flag.optional: gb things create (--name)', 'break, command.flag.required: gb things create (--dry-run)'],
-    ['a value of a flag less, and a flag given once', ({ d, was }) => { const [one, other] = [was, d].map(({ cli }) => (cli.localCommands as JsonObject[])[0] as JsonObject) as [JsonObject, JsonObject]; one.usage = 'gb init --to <prod|dev> [--space <id>]...'; other.usage = 'gb init --to <prod|test> [--space <id>]'; },
-        'break, command.flag.less: gb init (--space...)', 'break, command.flag.less: gb init (--to dev)', 'adds, command.flag.more: gb init (--to test)'],
-    ['another session of a command', ({ d }) => { ((d.cli.commands as JsonObject[])[0] as JsonObject).session = 'admin'; }, 'person, command.other: gb things create (session)'],
+    ['a value of a flag less, and a flag given once', ({ d, was }) => { const [one, other] = [was, d].map(({ cli }) => first(cli.localCommands)) as [JsonObject, JsonObject]; one.usage = 'gb init --to <prod|dev> [--space <id>]...'; other.usage = 'gb init --to <prod|test> [--space <id>]'; },
+        'break, command.flag.less: gb init (--space given again)', 'break, command.flag.less: gb init (--to dev)', 'adds, command.flag.more: gb init (--to test)'],
+    ['another session of a command', ({ d }) => { first(d.cli.commands).session = 'admin'; }, 'person, command.other: gb things create (session data is admin)'],
     // ---- MCP
-    ['a tool more, one less', ({ d }) => { ((d.mcp.tools as JsonObject[])[0] as JsonObject).name = 'things_make'; }, 'break, tool.less: things_create (local)', 'adds, tool.more: things_make (local)'],
+    ['a tool more, one less', ({ d }) => { first(d.mcp.tools).name = 'things_make'; }, 'break, tool.less: things_create (local)', 'adds, tool.more: things_make (local)'],
     ['an argument a tool needs', ({ d }) => { at((d.mcp.tools as JsonObject[])[0] as JsonObject, 'inputSchema').required = []; at((d.mcp.tools as JsonObject[])[0] as JsonObject, 'inputSchema', 'properties').word = { type: 'string' }; },
         'adds, request.member.more: things_create (local) input.word', 'adds, request.member.optional: things_create (local) input.name'],
     ['a revision more of the protocol', ({ d }) => { d.mcp.protocolVersion = ['2025-11-25', '2026-07-28']; }, 'adds, tool.protocol.more: the MCP servers (2025-11-25)'],
     ['another alone', ({ d }) => { d.mcp.protocolVersion = '2027-01-01'; }, 'break, tool.protocol.less: the MCP servers (2026-07-28)', 'adds, tool.protocol.more: the MCP servers (2027-01-01)'],
-    ['another hint of a tool', ({ d }) => { at((d.mcp.tools as JsonObject[])[0] as JsonObject, 'annotations').readOnlyHint = true; }, 'person, tool.other: things_create (local) (annotations)'],
+    ['another hint of a tool', ({ d }) => { at((d.mcp.tools as JsonObject[])[0] as JsonObject, 'annotations').readOnlyHint = true; }, 'person, tool.other: things_create (local) (annotations.readOnlyHint false is true)'],
     // ---- a document
-    ['a part of a document no rule reads', ({ d }) => { d.core.webhooks = {}; d.mcp.format = 'gb-mcp-view/2'; }, "person, document.other: a document's root (webhooks)", 'person, document.other: mcp.json (format)'],
+    ['a kind of component more', ({ d }) => { at(d.core, 'components').callbacks = {}; }, 'person, document.other: the components (callbacks none is {})'],
+    ['a part of a document no rule reads', ({ d }) => { d.core.webhooks = {}; d.mcp.format = 'gb-mcp-view/2'; }, "person, document.other: a document's root (webhooks none is {})", 'person, document.other: mcp.json (format gb-mcp-view/1 is gb-mcp-view/2)'],
     ['names never promised', ({ op }) => { delete op('/v1/things', 'post')['x-gb-unit']; op('/v1/search', 'post')['x-gb-round-trips'] = 3; }, 'gone, unpromised.less: createThing (x-gb-unit)', 'unpromised, unpromised.more: search (x-gb-round-trips)'],
     ['words', ({ d, S, op }) => { S('Thing', 'properties', 'name').description = 'Its name.'; op('/v1/things', 'post').description = 'Makes one.'; at(d.mcp, 'servers', 'local', 'inputs').name = 'Its own name.'; },
         'words, words: Thing.name', 'words, words: createThing (description)', 'words, words: mcp.json (servers)'],
@@ -170,6 +208,17 @@ test('every rule has its case, and two surfaces alike no difference', () => {
 test('a component is read on each side it stands on, and names every operation that holds it', () => {
     const findings = found(({ S }) => { S('State').enum = ['open']; });
     assert.deepEqual(findings.map(({ rule, operations }) => [rule, operations]), [['request.value.less', ['createThing']], ['answer.value.less', ['createThing', 'edgeThing', 'listThings', 'search']]]);
+    // So is a parameter the operations share, whose schema has no name of its own; and a command's and a tool's change is their operation's.
+    const met = (change: (parts: Parts) => void) => found(change).map(({ place, operations }) => [place, operations]);
+    assert.deepEqual(met(({ d }) => { at(d.core, 'components', 'parameters', 'App', 'schema').maxLength = 20; }), [['the parameter App', ['createThing', 'listThings']]]);
+    assert.deepEqual(met(({ d }) => { d.cli.commands = []; d.cli.localCommands = []; d.mcp.tools = []; }), [['gb things create', ['createThing']], ['gb init', []], ['things_create (local)', ['createThing']]]);
+});
+
+test('what is accepted of one change is not of another: the line says what it was and what it is, by a digest where it is long', () => {
+    const lines = (change: (parts: Parts) => void) => found(change).map(lineOf);
+    const url = (to: string) => lines(({ d }) => { at(d.mcp, 'servers', 'local').command = `${'gb mcp serve '.repeat(6)}${to}`; });
+    assert.notDeepEqual(url('one'), url('two'));
+    assert.match(String(url('one')), /^mcp\.json: a part of a document the comparison does not read: servers\.local\.command gb mcp serve is gb mcp serve gb mcp .*… #[0-9a-f]{8}$/);
 });
 
 test('every schema the two served documents name is compared', async () => {
@@ -193,9 +242,18 @@ test('a difference is told by its own name, and by where it stands where it has 
     assert.deepEqual(names(({ S }) => { (S('Origin').oneOf as Json[]).push({ type: 'object', required: ['type', 'url'], properties: { type: { const: 'url' }, url: { type: 'string' } } }); }), [['url']]);
 });
 
-test('a line of usage: what it takes, and what it must be given', () => {
-    assert.deepEqual([...usageOf('gb a <id> --name <text> [--all | --one <id>] [<path>]')], [['<id>', true], ['--name', true], ['--all', false], ['--one', false], ['<path>', false]]);
-    assert.deepEqual([...usageOf('gb b --to <x|y> [--space <id>]...')], [['--to', true], ['--to x', false], ['--to y', false], ['--space', false], ['--space...', false]]);
+test('a line of usage, by what a script that runs the command gives it', () => {
+    const LINES: ReadonlyArray<readonly [string, string, ...string[]]> = [
+        ['<name>', '<other name>', 'words, usage'], ['<name>', '<name> <project>', 'break, <project>'], ['<name>', '<name> [<project>]', 'adds, <project>'], ['<name> [<project>]', '<name>', 'break, <project>'], ['<on|off>', '<on>', 'break, <on> off'], ['--app <chat>', '--app <chat|notes>', 'adds, --app notes'],
+        ['[--key <file>]', '[--key]', 'break, --key with any value'], ['[--force]', '[--force <why>]', 'break, --force with no value'], ['[--key <file>]', '[--key <path>]', 'words, usage'],
+        ['--app <id>', '--app <chat|notes>', 'break, --app with any value'], ['--app <chat|notes>', '--app <id>', 'adds, --app with any value'], ['--app <notes|chat>', '--app <chat|notes>', 'words, usage'],
+        ['[--ids <id>,...]', '[--ids <id>]', 'break, --ids with several values at once'], ['[--ids <id>]', '[--ids <id>,...]', 'adds, --ids with several values at once'],
+        ['[--id <id>]...', '[--id <id>]', 'break, --id given again'], ['[--id <id>]', '[--id <id>]...', 'adds, --id given again'],
+        ['[--all] [--one <id>]', '[--all | --one <id>]', 'break, --all beside --one'], ['[--all | --one <id>]', '[--all] [--one <id>]', 'adds, --all beside --one'], ['[--all | --one <id>]', '[--one <id> | --all]', 'words, usage'],
+        ['[--all | --one <id>]', '[--all | --one <id> | --none]', 'adds, --none'], ['[--a [--b] | --c]', '[--a | --b | --c]', 'break, --a beside --b'],
+    ];
+    const line = (usage: string) => ({ ...smallSurface(), cli: { ...smallSurface().cli, localCommands: [{ command: 'gb a', usage: `gb a ${usage}` }] } });
+    assert.deepEqual(LINES.map(([was, is]) => [was, is, ...compareDocuments(line(was), line(is)).map((finding) => `${verdictOf(finding)}, ${finding.detail}`)]), LINES);
 });
 
 test('a schema that only says less, and one that says more', () => {
