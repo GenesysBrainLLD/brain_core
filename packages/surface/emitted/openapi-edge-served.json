@@ -2969,7 +2969,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "4-bis/2"
    }
   },
@@ -3025,7 +3025,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "4-bis/2"
    }
   },
@@ -3127,7 +3127,7 @@
     "x-gb-round-trips": "1 call from the masker to the core, 2 statements and 4 round trips, no lock: the credential with its subject's facts of the project; the page, each identity's class at the current generation and its counts by the passages' tags, and asked in clear in the same statement the writings that name them, their wraps, the levels again and the audit line, its one write, and asked with pairs the newest generation's sealed state, its roots, the inputs given and each name identity's first writing",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "classes"
    }
   },
@@ -3243,7 +3243,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips; 1 read-only call from the masker to the core",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "4-bis/2"
    }
   },
@@ -3385,7 +3385,7 @@
     "x-gb-round-trips": "2 calls from the masker to the core: the admission, the credential, the project and its subject's candidates in 1 statement and the project's vocabulary summary in a 2nd once the gate admitted; the search, its 1 statement past the ticket and 1 call to the vectors' model: 3 statements and 6 round trips; rows in clear the same, the search's statement reading their writings, the levels again and the audit line too. An answer or its reason: the same two calls, the continuation sealed at the edge with no call of its own, the second call the answer's whole as the sealed search counts it past its search's statement, which reads the rows' source too (search), each completion and computation a call of the core to the masker on its channel; in clear, 1 statement more after its model, in the same call, what its rendering reads, the levels again and the audit line",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "IR-4"
    }
   },
@@ -3465,7 +3465,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips; 1 read-only call from the masker to the core",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "mcp"
    }
   },
@@ -3611,7 +3611,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "2 statements, 4 round trips; 2 calls from the masker to the core (the admission with its ticket, the enqueueing)",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
+    "x-gb-stability": "stable",
     "x-gb-unit": "4-bis/2"
    }
   }
