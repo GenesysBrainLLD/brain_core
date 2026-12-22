@@ -1431,6 +1431,14 @@ class GenesysBrain:
                 if answered is None:
                     raise _transport_failed(error.__cause__, False, reached) from None
                 invalid = unaccepted[0]
+                # A success the flow takes for no acceptance is an answer off its schema, as one _accepted refused, and never a refusal of the
+                # core's.
+                if invalid is None and 200 <= answered.status < 300:
+                    invalid = refused_here(
+                        "response_invalid", "none", "The core's answer does not hold its declared schema",
+                        f"{operation['operationId']} {answered.status}: an answer that names its document or its version alone, or one the client cannot read",
+                        request_id=_request_id_of(answered.headers),
+                    )
                 if invalid is not None:
                     raise GenesysBrainError(invalid.code, invalid.action, False, invalid.title, None, detail=invalid.detail, request_id=invalid.request_id, document=reached) from None
                 refusal = _problem_of(answered.status, answered.headers, answered.text)

@@ -3064,6 +3064,31 @@ class Problems(unittest.TestCase):
         for form, text in printed_forms(error).items():
             self.assertNotIn(bearer, text, form)
 
+    def test_a_page_accepted_naming_its_document_or_its_version_alone_is_no_acceptance(self):
+        """@lesson -- red with a success the document's flow does not take read as a problem (genesysbrain/client.py, ingest_document): the
+        program is told that the core refused the page, where it answered one the client cannot read. A page answered 202 that names its
+        document or its version alone, or a version below none: the document stopped there, response_invalid, said of the core's answer;
+        one that names both, or neither, is an acceptance."""
+        document = f"doc_{'0a' * 16}"
+        masker = TestMasker()
+        certificate, _ = masker.certificate(1)
+
+        def ingested(named):
+            transport = masker_transport({"certificates": [certificate]}, answer(202, {**ACCEPTED, **named}))
+            client, _ = client_of(transport, API_KEY, environment="dev", anchor=masker.anchor)
+            return client.ingest_document(project_id=PROJECT_ID, space_id=SPACE_ID, pages=["TEST: page one."])
+
+        for what, named in (("its document alone", {"documentId": document}), ("its version alone", {"version": 1}), ("a version below none", {"documentId": document, "version": -1})):
+            with self.assertRaises(GenesysBrainError, msg=what) as raised:
+                ingested(named)
+            error = raised.exception
+            self.assertEqual((error.code, error.action, error.status, error.document["page"], error.document["ingested"]), ("response_invalid", "none", None, 1, []), what)
+            self.assertEqual(error.title, "The core's answer does not hold its declared schema", what)
+            self.assertEqual(error.detail, "ingestMemory 202: an answer that names its document or its version alone, or one the client cannot read", what)
+        for named in ({"documentId": document, "version": 1}, {}):
+            page = ingested(named).pages[0]
+            self.assertEqual((page.document_id, page.version), (named.get("documentId"), named.get("version")), "the control")
+
     def test_a_document_stop_holding_a_known_secret_is_redacted(self):
         """a document stopped at a page a caller gave a key the process knows as a secret, a lowercase UUIDv4: the stop holds none of it"""
         bearer = canary()

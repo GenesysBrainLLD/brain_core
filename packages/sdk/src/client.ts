@@ -788,7 +788,11 @@ export class GenesysBrain {
                 }
                 const answered = last as Answer | null;
                 if (answered === null) throw transportFailed(error.cause, false, reached);
-                const invalid = unaccepted as GenesysBrainError | null;
+                // A success the flow takes for no acceptance is an answer off its schema, as one #accepted refused, and never a refusal of the core's.
+                const invalid = (unaccepted as GenesysBrainError | null) ?? (answered.status < 200 || answered.status >= 300 ? null
+                    : refusedHere('response_invalid', 'none', 'The core\'s answer does not hold its declared schema',
+                        `${operation.operationId} ${answered.status}: an answer that names its document or its version alone, or one the client cannot read`,
+                        { requestId: requestIdOf(answered.headers) }));
                 if (invalid !== null) {
                     throw new GenesysBrainError({ code: invalid.code, action: invalid.action, retryable: false, title: invalid.title, status: null, detail: invalid.detail, requestId: invalid.requestId, document: reached });
                 }
