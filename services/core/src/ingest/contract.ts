@@ -243,6 +243,19 @@ const pageMetadata = z.object({
     docType: z.literal('pdf'),
 }).strict().superRefine(pageRule);
 
+/**
+ * A list's schema, stopped at the bound it gives the list: a list past it is one issue, zod's own of the bound, none of its elements read, and
+ * no rule of what holds it run (`fatal`), which would read them. By itself zod's v3 form reads each, and makes an issue of each it refuses.
+ */
+const withinBound = <L extends z.ZodArray<z.ZodTypeAny>>(list: L) => z.preprocess((value, ctx) => {
+    const { exactLength, maxLength } = list._def;
+    const bound = exactLength ?? maxLength;
+    if (bound !== null && Array.isArray(value) && value.length > bound.value) {
+        ctx.addIssue({ code: 'too_big', type: 'array', maximum: bound.value, inclusive: true, exact: bound === exactLength, fatal: true });
+    }
+    return value;
+}, list);
+
 /** POST / -- a typed text source. */
 export const TextIngestionRequestSchema = z.object({
     source: z.object({ type: z.literal('text'), content: maskedContent, ...maskedEnvelope, pageMetadata: pageMetadata.optional() }).strict(),
@@ -260,9 +273,9 @@ export const TextIngestionRequestSchema = z.object({
     // A typed write's selector and its records masked, as the masker answered them (packages/masker-wire, TypedRecords): a memory's write.
     typed: z.object({
         type: z.object({ id: z.string().regex(TYPED_ID, 'a type id must be typ_ and 24 lowercase hex'), version: z.number().int().min(1).max(VERSION_MOST) }).strict(),
-        records: z.array(z.record(z.string(), z.unknown())).min(1).max(TYPED_RECORDS_MOST),
-        at: z.array(z.number().int().min(0)).min(1).max(TYPED_RECORDS_MOST),
-        macs: z.array(z.string().regex(RECORD_MAC, "a record's digest is 32 bytes in base64url")).min(1).max(TYPED_RECORDS_MOST),
+        records: withinBound(z.array(z.record(z.string(), z.unknown())).min(1).max(TYPED_RECORDS_MOST)),
+        at: withinBound(z.array(z.number().int().min(0)).min(1).max(TYPED_RECORDS_MOST)),
+        macs: withinBound(z.array(z.string().regex(RECORD_MAC, "a record's digest is 32 bytes in base64url")).min(1).max(TYPED_RECORDS_MOST)),
     }).strict().optional(),
 }).strict().superRefine((body, ctx) => {
     if (body.replaces !== undefined && (body.metadata !== undefined || body.source.pageMetadata !== undefined)) {
@@ -708,24 +721,24 @@ export const VALUE_BLOB_BYTES = REGISTRY_VALUE_BYTES;
  * Read by shape here: the core opens none of it.
  */
 export const SealedMaterialSchema = z.object({
-    identities: z.array(z.object({
+    identities: withinBound(z.array(z.object({
         id: z.string().regex(ENTITY_ID),
         class: z.enum(ENTITY_CLASSES),
         type: z.enum(ENTITY_TYPES),
         commitment: z.string().regex(HEX64),
         // A person's name's word keys (mw1_), which the claim keeps with the identity: WORD_KEYS_MOST, each once.
-        words: z.array(z.string().regex(WORD_KEY_FORM)).length(WORD_KEYS_MOST).refine((keys) => new Set(keys).size === keys.length).optional(),
+        words: withinBound(z.array(z.string().regex(WORD_KEY_FORM)).length(WORD_KEYS_MOST)).refine((keys) => new Set(keys).size === keys.length).optional(),
     }).strict().refine((i) => i.words === undefined || (i.class === 'name' && i.type === 'PERSON'), 'a person\'s name alone carries its words\' keys'))
-        .max(MAX_ENTITY_ANCHORS),
+        .max(MAX_ENTITY_ANCHORS)),
     namespace: z.string().regex(HEX16),
-    dictionary: z.array(blobText(GBC_LEAST_BYTES, MAX_DICTIONARY_BLOB_BYTES)).min(1).max(MAX_DICTIONARY_PIECES),
-    values: z.array(z.object({ id: z.string().regex(ENTITY_ID), blob: blobText(VALUE_BLOB_BYTES, VALUE_BLOB_BYTES) }).strict()).max(MAX_ENTITY_ANCHORS),
+    dictionary: withinBound(z.array(blobText(GBC_LEAST_BYTES, MAX_DICTIONARY_BLOB_BYTES)).min(1).max(MAX_DICTIONARY_PIECES)),
+    values: withinBound(z.array(z.object({ id: z.string().regex(ENTITY_ID), blob: blobText(VALUE_BLOB_BYTES, VALUE_BLOB_BYTES) }).strict()).max(MAX_ENTITY_ANCHORS)),
     epoch: z.number().int().min(0).max(MAX_EPOCH),
     maskedBy: z.string().min(1).max(4096),
     fingerprint: z.string().regex(HEX64),
     redactedLarge: z.number().int().min(0),
     // A chat's fact's alone: the names it keeps of the registry's, which its sources tagged, anchors it proposes not (readIngestBody).
-    kept: z.array(z.object({ id: z.string().regex(ENTITY_ID), type: z.enum(ENTITY_TYPES) }).strict()).max(MAX_ENTITY_ANCHORS).optional(),
+    kept: withinBound(z.array(z.object({ id: z.string().regex(ENTITY_ID), type: z.enum(ENTITY_TYPES) }).strict()).max(MAX_ENTITY_ANCHORS)).optional(),
 }).strict().superRefine((sealed, ctx) => {
     const ids = new Set(sealed.identities.map((identity) => identity.id));
     if (ids.size !== sealed.identities.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'an identity is proposed once', path: ['identities'] });
