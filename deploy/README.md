@@ -687,7 +687,7 @@ installation's owner alone reads, and remove it, and the folder's copy with it, 
 copies (section 9), which are sealed, they may stand for it once the place holds every commit (`copies.<name>.unprotected`, section 11, says
 `all off the machine`): they go back by section 10, into a new installation, and this one into the database it came from.
 
-The rest is applied with the core left out, and each of the database, the pooler, the masker and the front waited for at the new commit's
+The rest is applied with the core left out, and each of the database, the pooler, the masker and the front waited for at the new release's
 revision, ready:
 
 ```sh
@@ -719,11 +719,11 @@ kubectl -n genesysbrain rollout status deployment/core-api --timeout=600s
 kubectl -n genesysbrain rollout status deployment/core-worker --timeout=600s
 ```
 
-Every process of the commit before has ended, within its 27 s, a request in flight answered or refused as at any end, before the first
+Every process of the release before has ended, within its 27 s, a request in flight answered or refused as at any end, before the first
 apply, which takes every object of the installation but the core's: the database, the pooler, the masker and the front are replaced by
-their new commit's, each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their
+the new release's, each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their
 identities, the judge compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two
-Deployments back, at the new commit, their pods' schema's step bringing the schema to the new commit's with no process of the one
+Deployments back, at the new release, their pods' schema's step bringing the schema to that release's with no process of the one
 before on it, its rows kept. Then the folder, which names the new tags, is copied at once where the installation makes copies (section
 9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs. The database
 keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
