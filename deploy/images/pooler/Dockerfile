@@ -3,7 +3,7 @@
 # core's client names to the server session it hands out (deploy/kubernetes/pooler.ini).
 # Built from the repository's root:
 #   buildah build -f deploy/images/pooler/Dockerfile -t genesysbrain/pooler:<commit> .
-FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS build
+FROM docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS build
 COPY tools/db/debian.sources /etc/apt/sources.list.d/debian.sources
 RUN apt-get -o Acquire::Check-Valid-Until=false update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl gcc \
     libc-ares-dev libc6-dev libevent-dev libssl-dev make pkg-config > /dev/null
@@ -14,7 +14,7 @@ RUN curl -sSfL --retry 3 -o pgbouncer.tar.gz https://www.pgbouncer.org/downloads
     && ./configure --prefix=/usr/local --without-pam --without-ldap --without-systemd > /dev/null \
     && make -s -j"$(nproc)" pgbouncer > /dev/null && install -m 0755 pgbouncer /usr/local/bin/pgbouncer
 
-FROM docker.io/library/debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 COPY tools/db/debian.sources /etc/apt/sources.list.d/debian.sources
 RUN apt-get -o Acquire::Check-Valid-Until=false update -qq && apt-get install -y -qq --no-install-recommends ca-certificates libc-ares2 \
     libevent-2.1-7 libssl3 > /dev/null && rm -rf /var/lib/apt/lists/*
