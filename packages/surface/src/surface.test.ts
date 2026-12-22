@@ -475,9 +475,9 @@ test('@lesson the chat\'s turn and its history are no MCP tool: sendMessage, rea
     assert.deepEqual(view.tools.filter((tool) => tool.operations.some((o) => ids.has(o.operationId))).map((tool) => tool.name), []);
 });
 
-// @lesson -- red with a tuple written as zod writes it (describe.ts, normalise): its places alone, which bound no length, so that a record
-// of one place or of three passes the public schema; or with a tuple of a rest or of an optional place written, which zod's parse reads
-// to another length than its places.
+// @lesson -- red with a tuple written as zod writes it (describe.ts, normalise), `items: false` beside the maxItems that says it; with its
+// length left out, so that a record of one place or of three passes the public schema; or with a tuple of a rest or of an optional place
+// written, which zod's parse reads to another length than its places.
 test('@lesson a tuple is written as its places, minItems and maxItems their count: its places taken, a list one short or one past them refused; a tuple of a rest or of an optional place refused', () => {
     const declared = (schema: z.ZodType) => describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, TestPair: schema } } });
     const pair = (declared(z.tuple([z.string(), z.number()])).components as { schemas: Record<string, Json> }).schemas.TestPair!;

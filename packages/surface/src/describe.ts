@@ -7,7 +7,7 @@
 // typed schema as `type: [T, 'null']`, null added to an enum, a secret's form; an exclusive union as oneOf (zod.ts); no bound of an
 // integer at Number's safe range, which zod adds to every integer; no pattern beside a date-time's format; no empty `properties` nor
 // `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; and a member no value may hold, which zod
-// writes `not: {}`, as `false`; and a tuple's length, which zod's parse holds and its JSON Schema leaves out, as minItems and maxItems.
+// writes `not: {}`, as `false`; and no `items: false` of a tuple, whose maxItems says it.
 
 import { z, components, isExclusive, notes } from './zod.ts';
 import type { Declaration } from './model.ts';
@@ -70,11 +70,11 @@ function normalise(zodSchema: z.ZodType, json: JsonSchema): void {
         delete json.anyOf;
     }
     if (def.type === 'tuple') {
-        // Each place required and none past them: a rest or an optional place, whose length zod's parse reads otherwise, is refused.
+        // Each place required and none past them, which minItems and maxItems say: `items: false` beside them says it again, and a rest or an
+        // optional place, whose length zod's parse reads otherwise, is refused.
         const { items, rest } = zodSchema._zod.def as unknown as { readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
         if (rest !== null || items.some((item) => item._zod.optin === 'optional')) throw new DeclarationRefused('a tuple with a rest or an optional place: its places, each required');
-        json.minItems = items.length;
-        json.maxItems = items.length;
+        delete json.items;
     }
     if (json.type === 'integer') {
         if (json.minimum === Number.MIN_SAFE_INTEGER) delete json.minimum;
