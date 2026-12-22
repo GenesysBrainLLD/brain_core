@@ -172,7 +172,7 @@ test('an answer that its own document refuses is asked of nobody, and told by it
 test('an answer nobody can write is told by its operations, and those beside it are read', () => {
     const UNWRITTEN: ReadonlyArray<readonly [JsonObject, RegExp]> = [
         [{ type: 'string', pattern: '^\\p{L}+$' }, /^a text of the form \^\\p\{L\}\+\$/], [{ allOf: [{ type: 'string' }, { maxLength: 3 }] }, /\(allOf\)$/], [{ type: 'string', oneOf: [{ pattern: '^a' }, { minLength: 9 }] }, /a union beside/],
-        [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/], [{ type: 'array', prefixItems: [false] }, /allows no value$/], [{ $ref: '#/components/schemas/Endless' }, /holds another of itself$/],
+        [{ type: 'array', minItems: 3, uniqueItems: true, items: { type: 'boolean' } }, /^a list of 3 distinct items$/], [{ type: 'string', enum: [] }, /allows no value$/], [{ $ref: '#/components/schemas/Endless' }, /holds another of itself$/],
     ];
     const Endless: JsonObject = { type: 'object', required: ['of'], properties: { of: { $ref: '#/components/schemas/Endless' } } };
     const operation = (operationId: string, schema: Json): JsonObject => ({ get: { operationId, responses: { 200: { content: { 'application/json': { schema } } } } } });
@@ -229,8 +229,12 @@ test('a list of distinct items is filled with items of its own', () => {
     ];
     for (const [items, expected] of OF) {
         const schema: JsonObject = { type: 'array', uniqueItems: true, items };
-        assert.deepEqual([lengths(schema), values.every(schema).filter(({ value }) => validate(value, schema, resolverOf({})).length > 0)], [expected, []], JSON.stringify(items));
+        const written = values.every(schema);
+        assert.deepEqual([lengths(schema), written.filter(({ value }) => validate(value, schema, resolverOf({})).length > 0)], [expected, []], JSON.stringify(items));
+        // One shorter than that is past no bound, and says it is past none.
+        assert.deepEqual(written.filter(({ marks }) => marks.has(mark(schema, 'bound', 'maxItems'))).map(({ value }) => (value as Json[]).length), expected.filter((length) => length === PAST.items), JSON.stringify(items));
     }
+    assert.throws(() => values.every({ type: 'array', prefixItems: [false] }), (error: unknown) => error instanceof Unwritten && /allows no value$/.test(error.message));
 });
 
 test('a list that holds one item twice says so, however it comes to', () => {
