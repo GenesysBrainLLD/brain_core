@@ -24,7 +24,7 @@ const PACKAGES: Record<string, string> = {
     'node_modules/zodiac/index.js': 'export const signs = 12;\n',
 };
 
-/** Taken: the v4 form by the surface's units.ts, what the surface makes of it by any module, and v3 anywhere by its own name. */
+/** Taken: the v4 form by the surface's units.ts, what that module gives by the surface's others, and v3 anywhere by its own name. */
 const TAKEN: Record<string, string> = {
     'packages/surface/src/units.ts': "export * from 'zod/v4';\n",
     'packages/surface/src/zod.ts': "import * as z from './units.ts';\nexport { z };\n",
@@ -32,7 +32,7 @@ const TAKEN: Record<string, string> = {
     'services/core/src/ingest/contract.ts': "import { z } from 'zod/v3';\nimport { signs } from 'zodiac';\nexport const Contract = [z, signs];\n",
 };
 
-/** Refused: each module, what it imports, and where that is installed: the bare name, v4 by its own, a type of it alone, in the surface too. */
+/** Refused: each module, what it imports, and where that is installed: the bare name, v4 by its own, `zod/mini`, a type of it alone, in the surface too. */
 const REFUSED: ReadonlyArray<readonly [module: string, text: string, name: string, installed: string]> = [
     ['packages/surface/src/other.ts', "import { z } from 'zod/v4';\nexport const Other = z;\n", 'zod/v4', 'node_modules/zod/v4/index.js'],
     ['services/core/src/ingest/bare.ts', "import { z } from 'zod';\nexport const Bare = z;\n", 'zod', 'node_modules/zod/index.js'],
