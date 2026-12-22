@@ -529,18 +529,20 @@ test('@lesson a component embedded with a note is its $ref and the note, itself 
     assert.deepEqual(written('TestName', name, name.max(2)), [{ type: 'string', maxLength: 9 }, { $ref: '#/components/schemas/TestName', maxLength: 2 }]);
 });
 
-/** Every schema `value` holds, itself, its parts and theirs, each once. */
+/** Every schema `value` holds, itself, its parts and theirs, one it gives when it is asked (`z.lazy`) too, each once. */
 function schemasIn(value: unknown, seen: Set<unknown> = new Set()): z.ZodType[] {
     if (value === null || typeof value !== 'object' || seen.has(value)) return [];
     seen.add(value);
-    const parts = Object.values(value instanceof z.ZodType ? value._zod.def : value).flatMap((part) => schemasIn(part, seen));
+    const held = value instanceof z.ZodLazy ? [value.unwrap()] : Object.values(value instanceof z.ZodType ? value._zod.def : value);
+    const parts = held.flatMap((part) => schemasIn(part, seen));
     return value instanceof z.ZodType ? [value, ...parts] : parts;
 }
 
 // @lesson -- red with a text's bound counted as zod's v4 form counts it, in code points (units.ts): a project's name of two emoji, four units
 // where three are the least, refused, and one of 199 letters and an emoji, a unit past the most, taken. Red with an issue of another form than
-// zod's own for the same length, or what is checked after it left unread; and with a length bounded on what is neither a text nor a list, as a
-// nullable, where no document writes the bound.
+// zod's own for the same length; with what is checked after it left unread, or read where the bound aborts; with what is no text not left to
+// zod, which counts a list's entries; and with a length bounded on what is neither a text nor a list, as a nullable, where no document writes
+// the bound.
 test('@lesson every bound of a length in the surface counts a text\'s UTF-16 units: of the declaration and of each schema its modules export, a text of emoji as long as the bound taken by it, one unit past it refused by it, given in a list\'s place too', async () => {
     const folder = new URL('./schemas/', import.meta.url);
     const modules = await Promise.all(readdirSync(folder).filter((file) => file.endsWith('.ts')).map((file) => import(new URL(file, folder).href) as Promise<object>));
@@ -561,8 +563,11 @@ test('@lesson every bound of a length in the surface counts a text\'s UTF-16 uni
         }
     }
     assert.ok(bounds.string > 50 && bounds.array > 50, `the control: the bounds are found, ${JSON.stringify(bounds)}`);
-    const issues = (text: () => z.ZodString, length: number) => [text().min(3), text().max(3), text().length(3), text().max(0), text().max(3).regex(/b/)].map((bounded) => bounded.safeParse('a'.repeat(length)).error?.issues);
-    for (const length of [2, 4]) assert.deepEqual(issues(() => z.string(), length), issues(() => z.z.string(), length), `zod's own issues of ${length} letters`);
+    const given = z.string();
+    assert.ok(schemasIn(z.lazy(() => given)).includes(given), 'the control: a schema given by z.lazy is found');
+    const issues = (text: () => z.ZodString, value: unknown) => [text().min(3), text().max(3), text().length(3), text().max(0), text().max(3).regex(/b/), text().max(3, { abort: true }).refine(() => false)]
+        .map((bounded) => bounded.safeParse(value).error?.issues);
+    for (const value of ['aa', 'aaaa', ['a', 'a'], ['a', 'a', 'a', 'a']]) assert.deepEqual(issues(() => z.string(), value), issues(() => z.z.string(), value), `zod's own issues of ${JSON.stringify(value)}`);
     const named = (name: string) => ProjectCreate.safeParse({ name }).success;
     assert.deepEqual([units(4), 'a'.repeat(199) + units(2), 'a'.repeat(198) + units(2), units(2)].map(named), [true, false, true, false], 'a project\'s name');
 });
