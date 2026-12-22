@@ -97,8 +97,8 @@ export const getSurface: Operation = {
     operationId: 'getSurface',
     tags: ['surface'],
     summary: "This surface's description, emitted from its declaration.",
-    description: "The core's document as it is served: the operations built, each with the requirements in force. Emitted "
-        + 'once, never per request. The edge serves its own; the internal document is never served.',
+    description: "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never "
+        + 'per request. The edge serves its own; the internal document is never served.',
     security: [],
     responses: {
         '200': { description: 'This document.', headers: etag(), content: json(z.looseObject({})) },

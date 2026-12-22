@@ -93,8 +93,7 @@ export const SURFACE: Declaration = {
         description: 'Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the '
             + 'request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound '
             + 'credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the '
-            + "routes that take content already masked and the edge's channel, off the public listener. An operation not built yet "
-            + 'is planned, and is not served.',
+            + "routes that take content already masked and the edge's channel, off the public listener.",
     },
     built: ['today', '4-bis/0', '4-bis/0b', 'H3', '4-bis/1', '4-bis/2', '4-bis/4', 'H6', 'IR-2', 'IR-3', 'IR-4', 'people', 'mcp', 'classes', 'erasure', 'end-user', 'policy',
         'deletions', 'closing', 'feed', 'types'],
@@ -106,8 +105,7 @@ export const SURFACE: Declaration = {
             server: { url: 'https://api.{domain}', description: 'The core: the sealed routes and the ones without content.', variables: { domain: { default: 'example.invalid' } } },
             description: "The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with "
                 + 'the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and '
-                + 'the ones without a credential (the exchange, the certificates, the hosted MCP\'s authorization server). '
-                + 'GET /v1/openapi.json serves its projection on the units built.',
+                + 'the ones without a credential (the exchange, the certificates, the hosted MCP\'s authorization server).',
         },
         edge: {
             document: 'openapi-edge.json',
@@ -152,8 +150,6 @@ export const SURFACE: Declaration = {
             + 'empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or '
             + "rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and "
             + "the MCP tools' views on the plaintext.",
-        units: "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to "
-            + 'an operation built already, which the served document leaves out until that unit is built.',
         nextSteps: "x-gb-next-step on every operation: what its caller does where it gives no more, one sentence naming operations by their "
             + "operationId, which its help says at every door -- its CLI command's, gb describe, its MCP tool's description, an SDK's table. A "
             + "refusal says its cause's, its code's (packages/surface/src/problems.ts), never its operation's: every problem carries it, nextStep, "
@@ -183,7 +179,7 @@ export const SURFACE: Declaration = {
                     + "a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside "
                     + 'its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, '
                     + "its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and "
-                    + 'internal planes, built or planned, names it by a $ref at its default, beside its own codes (its x-gb-errors) '
+                    + 'internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) '
                     + "at its own statuses, whose responses hold a boundary's code of the same status as well. An edge "
                     + "operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
                 // The two headers a client reads of a refusal of the boundary's, Retry-After the one the SDKs read: their

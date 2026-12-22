@@ -23,6 +23,12 @@ const SOURCE = 'packages/surface/src/declaration.ts';
 
 const POINTER_KEYS = new Set(['x-gb-sealed-payload', 'x-gb-fields-of']);
 
+/**
+ * What a declared operation says that its document does not: the method and the path, which the document's own structure says, and the
+ * unit that builds it, which the gate and the projection read off the declaration and no caller of the API has a use for.
+ */
+const DECLARATIONS_OWN: ReadonlySet<string> = new Set(['method', 'path', 'x-gb-unit']);
+
 function isObject(value: unknown): value is JsonObject {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -133,7 +139,7 @@ export function buildDocument(declaration: DeclarationDocument, plane: string): 
     const tags = new Set<string>();
     for (const operation of operationsOf(declaration).filter((o) => o['x-gb-plane'] === plane)) {
         const emitted: JsonObject = {};
-        for (const [key, value] of Object.entries(operation)) if (key !== 'method' && key !== 'path') emitted[key] = copy(value);
+        for (const [key, value] of Object.entries(operation)) if (!DECLARATIONS_OWN.has(key)) emitted[key] = copy(value);
         emitted.servers = [copy(spec.server)];
         const item = (paths[operation.path] ?? {}) as JsonObject;
         item[operation.method] = emitted;

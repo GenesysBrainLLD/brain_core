@@ -223,7 +223,12 @@ documents, the documents the core and the edge serve, and the CLI's and the MCP'
 that is not UTF-8, and holds the declaration and every document to the surface's rules (`tools/surface/rules.ts`). `GET
 /v1/openapi.json` answers the committed served document byte for byte (`services/core/src/http/surface.ts`).
 
-- **Every operation and every refusal says its next step.** Gate 16 refuses an operation with no `x-gb-unit`, `x-gb-round-trips` or
+Each operation of the declaration names in `x-gb-unit` the unit of the product it belongs to, from which the served documents are
+projected (`packages/surface/src/served.ts`), and in `method` and `path` where it stands. These are the declaration's own: the emitter
+writes none of them among an operation's members (`DECLARATIONS_OWN` in `packages/surface/src/emission.ts`), and gate 16 refuses an
+`x-gb-unit` that is absent from the declaration, or present in a document.
+
+- **Every operation and every refusal says its next step.** Gate 16 refuses an operation with no `x-gb-round-trips` or
   `x-gb-next-step`, a text of white space counting as none (`saysSomething` in `packages/surface/src/jsonSchema.ts`), and the clients'
   generator refuses an operation with no next step. Each code of `PROBLEMS`, each code a client makes alone (`CLIENT_PROBLEMS`), each
   cause of an SDK's own refusal (`CLIENT_STEPS`) and each refusal of MCP's protocol (`MCP_REFUSALS`) carries a step
