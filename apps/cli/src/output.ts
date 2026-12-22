@@ -4,12 +4,14 @@
 // the problem on the stdout, its code and action there for a program, one line on the stderr for a person, and the exit status of its
 // class, the one thing a script reads off the process: POSIX guarantees 0 alone, the shell owns 126, 127 and above 128, and 1 to 7 are
 // the CLI's. A RESPONSE THAT CARRIES A SECRET IS NEVER PRINTED AS IT CAME, but as the projection the declaration declares for it
-// (x-gb-cli-output), checked against the view's stdout schema before a byte is printed. WHAT THE CLI PRINTS IS REDACTED, BOUNDED AND
+// (x-gb-cli-output): the members the view's stdout schema names, held to it before a byte is printed, and of what a later release's holds
+// beside, which may be a secret, how many members alone (printProjection). WHAT THE CLI PRINTS IS REDACTED, BOUNDED AND
 // PRINTABLE: every string redacted of each secret the process knows (packages/sdk/src/secret.ts), and before it is cut, so that no head
 // of a secret survives a cut inside it; a peer's text bounded; every line on the stderr printDiagnostic's, the one way the CLI writes
 // there; a character a terminal acts on written as its escape, as JSON writes its own.
 
-import { resolverOf, validate, type Json } from '../../../packages/surface/src/jsonSchema.ts';
+import { deref, isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../packages/surface/src/jsonSchema.ts';
+import { opened } from '../../../packages/surface/src/opened.ts';
 import { nesting } from '../../../packages/client/src/anchor.ts';
 import { SEARCH_BESIDE } from '../../../packages/masker-wire/src/edge.ts';
 import { EXIT_LEVELS, isPresentation, type FamilyExit } from '../../../packages/masker-wire/src/policy.ts';
@@ -354,21 +356,65 @@ export function printRefusal(streams: Streams, format: Format, error: GenesysBra
     return exitStatusOf(error);
 }
 
+/** A schema's forms: itself, or a union's, each of theirs in turn. */
+const formsOf = (schema: Json | undefined, resolve: Resolver): JsonObject[] => {
+    const form = deref(schema, resolve);
+    if (!isObject(form)) return [];
+    const forms = [form.oneOf, form.anyOf].flatMap((union) => (Array.isArray(union) ? union : []));
+    return forms.length === 0 ? [form] : forms.flatMap((one) => formsOf(one, resolve));
+};
+
+/** `value` with the members alone that one of its schema's forms names, at every depth, and how many it leaves out. */
+function known(value: unknown, schemas: ReadonlyArray<Json | undefined>, resolve: Resolver): { readonly value: unknown; readonly left: number } {
+    const forms = schemas.flatMap((schema) => formsOf(schema, resolve));
+    if (Array.isArray(value)) {
+        const items = value.map((item) => known(item, forms.map((form) => form.items), resolve));
+        return { value: items.map((item) => item.value), left: items.reduce((sum, item) => sum + item.left, 0) };
+    }
+    if (value === null || typeof value !== 'object') return { value, left: 0 };
+    let left = 0;
+    const kept: Array<readonly [string, unknown]> = [];
+    for (const [name, member] of Object.entries(value)) {
+        const named = forms.flatMap((form) => (isObject(form.properties) && Object.hasOwn(form.properties, name) ? [form.properties[name]] : []));
+        if (named.length === 0) {
+            left += 1;
+            continue;
+        }
+        const held = known(member, named, resolve);
+        left += held.left;
+        kept.push([name, held.value]);
+    }
+    return { value: Object.fromEntries(kept), left };
+}
+
 /**
- * The projection of a response that carried a secret, as its command's output declares it: the response's members but the ones it
- * omits, and `stored`; checked against the declared stdout schema, never printed when it does not hold it.
+ * The projection of a response that carried a secret, as its command's output declares it: the members of the response the declared stdout
+ * names but the ones it omits, and `stored`; held to that schema as an answer is to its own (opened.ts), never printed when it does not hold
+ * it. `left` counts the members, at any depth, that a later release's answer holds and this CLI does not know: any of them may be a secret.
  */
-export function projectionOf(output: CliOutput, response: Readonly<Record<string, unknown>>, stored: Stored | null): Readonly<Record<string, unknown>> {
+export function projectionOf(output: CliOutput, response: Readonly<Record<string, unknown>>, stored: Stored | null): { readonly printed: Readonly<Record<string, unknown>>; readonly left: number } {
     if (output.kind !== 'projection' || output.stdout === undefined) throw refusedHere('projection_invalid', 'none', 'The output is no projection');
     const omitted = new Set(output.omit ?? []);
-    const projected: Record<string, unknown> = {};
-    for (const [name, value] of Object.entries(response)) {
-        if (!omitted.has(name) && !(value instanceof Secret)) projected[name] = value;
-    }
-    projected.stored = stored;
-    const errors = validate(projected as Json, output.stdout as Json, resolverOf(output.stdout as Json));
+    const stdout = output.stdout as Json;
+    const resolve = resolverOf(stdout);
+    const { value, left } = known(Object.fromEntries(Object.entries(response).filter(([name, member]) => !omitted.has(name) && !(member instanceof Secret))), [stdout], resolve);
+    const printed = { ...(value as Readonly<Record<string, unknown>>), stored };
+    const errors = validate(printed as unknown as Json, opened(stdout, { resolve }), resolve);
     if (errors.length > 0) {
         throw refusedHere('projection_invalid', 'none', 'The projection does not hold the stdout the view declares', errors.slice(0, 3).join('; '));
     }
-    return projected;
+    return { printed, left };
+}
+
+/** What brings the CLI to what it does not know of an answer: the release the installation runs, which the document it serves names. */
+export const TO_ITS_RELEASE = 'bring the CLI to the release the installation runs, the version gb describe prints under info';
+
+/** A projection printed (projectionOf), and on the stderr how many members of the answer it leaves out, never their names nor their values. */
+export function printProjection(streams: Streams, format: Format, output: CliOutput, response: Readonly<Record<string, unknown>>, stored: Stored | null): void {
+    const { printed, left } = projectionOf(output, response, stored);
+    printResult(streams, format, printed);
+    if (left === 0) return;
+    const say = printDiagnostic(streams);
+    say`gb: ${left} ${left === 1 ? 'member' : 'members'} of the answer left out of what it printed: this CLI does not know ${left === 1 ? 'it' : 'them'}, and what it does not know may be a secret`;
+    say`gb: next step: ${whole(TO_ITS_RELEASE)}.`;
 }
