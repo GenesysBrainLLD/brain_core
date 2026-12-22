@@ -18,23 +18,30 @@ import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type 
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
 import { fileBytes, fileText, inputsOf, writerOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
-import { EXIT, failureSaid, jsonText, printDiagnostic, printResult, printStepOf } from '../output.ts';
+import { EXIT, TO_ITS_RELEASE, failureSaid, jsonText, printDiagnostic, printResult, printStepOf, whole } from '../output.ts';
 import { heldAt, localSecret, removeLeftovers, writeStateFile } from '../store.ts';
 import { codeOf, inState, pastMark, readTextIfThere, unwritable, written } from '../text.ts';
 
+/** The states a job ends in, and those it is followed from, as this release knows them. */
 const FINISHED = new Set(['succeeded', 'refused', 'failed', 'abandoned']);
+const FOLLOWED = new Set(['queued', 'running']);
 
 /** How long the wait between two reads of a job's state is when the core sends no Retry-After, in milliseconds. */
 const DEFAULT_WAIT_MS = 2_000;
 
-/** A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. */
+/**
+ * A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. A state this release does not know, a later
+ * one's, is waited on only while the core asks for another read, its Retry-After: without one it is the job's end, and said so.
+ */
 export async function followJob(ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined): Promise<Job> {
     let last: string | null = null;
     for (;;) {
         let wait = DEFAULT_WAIT_MS;
+        let asked = false;
         const job = await client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, {
             signal: ctx.io.signal,
             answered: (_status, headers) => {
+                asked = headers.has('retry-after');
                 const after = Number(headers.get('retry-after'));
                 if (Number.isInteger(after) && after > 0) wait = after * 1000;
             },
@@ -42,6 +49,12 @@ export async function followJob(ctx: Context, client: GenesysBrain, projectId: s
         if (ctx.format === 'ndjson' && job.state !== last) ctx.io.streams.out(`${jsonText(job)}\n`);
         last = job.state;
         if (FINISHED.has(job.state)) return job;
+        if (!FOLLOWED.has(job.state) && !asked) {
+            const say = printDiagnostic(ctx.io.streams);
+            say`gb: the job is in a state this CLI does not know, and the core asks for no other read of it: it is taken for the job's end`;
+            say`gb: next step: ${whole(TO_ITS_RELEASE)}.`;
+            return job;
+        }
         await new Promise<void>((resolveWait, reject) => {
             const timer = setTimeout(resolveWait, wait);
             ctx.io.signal.addEventListener('abort', () => { clearTimeout(timer); reject(refusedHere('interrupted', 'none', 'The wait was interrupted', jobId)); }, { once: true });
