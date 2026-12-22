@@ -195,7 +195,7 @@
 {"path":"packages/seal/src/units.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":94,"is_test":false}
 {"path":"packages/surface/src/actions.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":9,"is_test":false}
 {"path":"packages/surface/src/declaration.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":399,"is_test":false}
-{"path":"packages/surface/src/describe.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":211,"is_test":false}
+{"path":"packages/surface/src/describe.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":197,"is_test":false}
 {"path":"packages/surface/src/emission.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":462,"is_test":false}
 {"path":"packages/surface/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":35,"is_test":false}
 {"path":"packages/surface/src/jsonSchema.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":388,"is_test":false}
@@ -230,9 +230,9 @@
 {"path":"packages/surface/src/schemas/tools.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":122,"is_test":false}
 {"path":"packages/surface/src/schemas/types.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":88,"is_test":false}
 {"path":"packages/surface/src/served.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":157,"is_test":false}
-{"path":"packages/surface/src/surface.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":593,"is_test":true}
+{"path":"packages/surface/src/surface.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":592,"is_test":true}
 {"path":"packages/surface/src/units.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":52,"is_test":false}
-{"path":"packages/surface/src/zod.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":50,"is_test":false}
+{"path":"packages/surface/src/zod.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
 {"path":"services/core/src/answer/agent.test.ts","service":"core","layer":"service","owner":"core/service","loc":1490,"is_test":true}
 {"path":"services/core/src/answer/agent.ts","service":"core","layer":"service","owner":"core/service","loc":369,"is_test":false}
 {"path":"services/core/src/answer/contract.ts","service":"core","layer":"service","owner":"core/service","loc":132,"is_test":false}
@@ -319,7 +319,7 @@
 {"path":"services/core/src/http/identityListRoute.ts","service":"core","layer":"service","owner":"core/service","loc":180,"is_test":false}
 {"path":"services/core/src/http/identityRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":272,"is_test":true}
 {"path":"services/core/src/http/identityRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":143,"is_test":false}
-{"path":"services/core/src/http/ingestBody.ts","service":"core","layer":"service","owner":"core/service","loc":131,"is_test":false}
+{"path":"services/core/src/http/ingestBody.ts","service":"core","layer":"service","owner":"core/service","loc":110,"is_test":false}
 {"path":"services/core/src/http/ingestOperation.ts","service":"core","layer":"service","owner":"core/service","loc":33,"is_test":false}
 {"path":"services/core/src/http/ingestOperationHeld.test.ts","service":"core","layer":"service","owner":"core/service","loc":219,"is_test":true}
 {"path":"services/core/src/http/ingestRoute.test.ts","service":"core","layer":"service","owner":"core/service","loc":1094,"is_test":true}
@@ -381,7 +381,7 @@
 {"path":"services/core/src/http/testing/admissionTicket.ts","service":"core","layer":"service","owner":"core/service","loc":54,"is_test":false}
 {"path":"services/core/src/http/testing/bodyServer.ts","service":"core","layer":"service","owner":"core/service","loc":178,"is_test":false}
 {"path":"services/core/src/http/testing/harness.ts","service":"core","layer":"service","owner":"core/service","loc":530,"is_test":false}
-{"path":"services/core/src/http/testing/largestIngest.ts","service":"core","layer":"service","owner":"core/service","loc":46,"is_test":false}
+{"path":"services/core/src/http/testing/largestIngest.ts","service":"core","layer":"service","owner":"core/service","loc":47,"is_test":false}
 {"path":"services/core/src/http/testing/refusals.ts","service":"core","layer":"service","owner":"core/service","loc":111,"is_test":false}
 {"path":"services/core/src/http/testing/syntheticSurface.ts","service":"core","layer":"service","owner":"core/service","loc":51,"is_test":false}
 {"path":"services/core/src/http/toolRoute.ts","service":"core","layer":"service","owner":"core/service","loc":165,"is_test":false}
@@ -389,8 +389,8 @@
 {"path":"services/core/src/http/turnThread.test.ts","service":"core","layer":"service","owner":"core/service","loc":191,"is_test":true}
 {"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":478,"is_test":true}
 {"path":"services/core/src/http/typeRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":292,"is_test":false}
-{"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":924,"is_test":true}
-{"path":"services/core/src/ingest/contract.ts","service":"core","layer":"service","owner":"core/service","loc":782,"is_test":false}
+{"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":948,"is_test":true}
+{"path":"services/core/src/ingest/contract.ts","service":"core","layer":"service","owner":"core/service","loc":795,"is_test":false}
 {"path":"services/core/src/ingest/document/brief.test.ts","service":"core","layer":"service","owner":"core/service","loc":510,"is_test":true}
 {"path":"services/core/src/ingest/document/brief.ts","service":"core","layer":"service","owner":"core/service","loc":431,"is_test":false}
 {"path":"services/core/src/ingest/document/cut.test.ts","service":"core","layer":"service","owner":"core/service","loc":332,"is_test":true}
