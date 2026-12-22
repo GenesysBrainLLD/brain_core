@@ -120,7 +120,7 @@ make -j "$(sysctl -n hw.ncpu)" > "$GB/downloads/postgres-make.log" && make insta
 cd "$GB/downloads"
 curl -fsSL -o pgvector-0.8.7.tar.gz https://github.com/pgvector/pgvector/archive/refs/tags/v0.8.7.tar.gz
 echo "cac0b10c360f05b2d521200105ba3697e773d4cd3731f5a915a7e37ebe0bea85  pgvector-0.8.7.tar.gz" | shasum -a 256 -c -
-tar -xzf pgvector-0.8.7.tar.gz && cd pgvector-0.8.7
+rm -rf pgvector-0.8.7 && tar -xzf pgvector-0.8.7.tar.gz && cd pgvector-0.8.7
 make PG_CONFIG="$GB/postgres/bin/pg_config" > "$GB/downloads/pgvector-make.log" && make install PG_CONFIG="$GB/postgres/bin/pg_config"
 cd "$GB/genesysbrain" && sh tools/db/textsearch.sh prefix "$GB/postgres/bin/pg_config"
 ```
@@ -304,32 +304,63 @@ cost more.
 
 ## 11. Upgrading
 
-Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped: the
-folder `$GB/up` and the server's data together, neither of any use without the other, in a folder named after the commit they belong to --
-on a server of yours, the copy line copies the folder alone, `mkdir "$B" && cp -Rp "$GB/up" "$B/"`, and that server's own means copy its
-database, in the place of the block's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move
-it aside first: `mkdir` refuses a folder that is there, and the line stops. Going back is that copy put in place: with the product and the
-server stopped, its `up` and `postgres-data` in the place of `$GB/up` and `$GB/postgres-data` -- on a server of yours, its `up` and the
-database put back by that server's own means --, and the clone at the commit it names, its packages and its runtimes brought to their locks
-by the block's own lines. Then bring the clone to the new commit, its packages and its runtimes to its locks, and start it again. The start
-brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
-(`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
-tree leads from: give another folder`, and the clone goes back to the commit it came from. Do not follow its last words: a new folder is a
-new installation, and the documents stay in the old one's database. A weights' file the manifest still names is kept where it is right.
+Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped, in a
+folder named after the commit it belongs to: the folder `$GB/up` and the server's data, neither of any use without the other, copied, and
+the Node and the Postgres they run on, moved there, so that the new commit's go into folders of their own. On a server of yours the fourth
+line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/"`, and that server's own means copy its database, in the place of this
+section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move it aside first: `mkdir`
+refuses a folder that is there, and the line stops.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
 pg_ctl -D "$GB/postgres-data" stop
 B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"
-mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/"
+mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/"
+cd "$GB/genesysbrain" && git fetch && git checkout <the new commit>
+```
+
+Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
+Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
+pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
+wrote. On a server of yours leave section 4's block out, and bring that server to the Postgres the page names by its own means, both
+extensions built again for it. Then the server, and the packages and the runtimes at the new commit's locks; a weights' file the manifest
+still names is kept where it is right:
+
+```sh
 pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
-cd "$GB/genesysbrain" && git fetch && git checkout <the new commit> && npm ci --no-audit --no-fund
+cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
 UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
 UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
 ./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
 ./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
+```
+
+Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, rebuild the database's GIN indexes, once:
+those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes
+the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes ask nothing else of this database: no dump
+and restore, no other index rebuilt; their warning on incremental backups is not for the copy above, which is whole.
+
+```sh
+psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
+SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
+  JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
+EOF
+```
+
+Then the start, as in [section 8](#8-starting-and-stopping):
+
+```sh
 ./tools/up "$GB/up" --settings "$GB/settings.env"
 ```
+
+It brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
+(`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
+tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
+documents stay in the old one's database.
+
+**Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
+place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
+commit it names, its packages and its runtimes brought to their locks by the lines above.
 
 ## 12. Removing it
 
