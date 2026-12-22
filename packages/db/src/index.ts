@@ -37,7 +37,7 @@ export type StatementPolicy = {
     /**
      * Each statement with parameters sent outside a transaction prepared on its connection, as a named statement: one round trip at each
      * run after its first, where an unnamed one costs two at every run. A transaction's statements go through the driver's transaction,
-     * which this does not reach: unprepared.
+     * which this does not reach: unprepared, as Drizzle asks for one given no name.
      */
     readonly prepare: boolean;
     /**
