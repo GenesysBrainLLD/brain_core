@@ -22,6 +22,7 @@ import {
     schemaIssueList, type DeclarationDocument, type Json,
 } from './index.ts';
 import { Job, JobAccepted } from './schemas/jobs.ts';
+import { ApiKeyCreate } from './schemas/keys.ts';
 import { ProjectCreate, ReadableSpace } from './schemas/projects.ts';
 import { SearchRow, TurnMemory } from './schemas/content.ts';
 import { Certificates, GBKEY_COMPACT } from './schemas/oauth.ts';
@@ -520,4 +521,17 @@ test('@lesson every bound of a length in the surface counts a text\'s UTF-16 uni
     assert.ok(bounds > 50, `the control: the bounds are found, ${bounds}`);
     const named = (name: string) => ProjectCreate.safeParse({ name }).success;
     assert.deepEqual([units(4), 'a'.repeat(199) + units(2), 'a'.repeat(198) + units(2), units(2)].map(named), [true, false, true, false], 'a project\'s name');
+});
+
+// @lesson -- red with a key's end read as zod reads an instant (schemas/keys.ts, givenInstant), its seconds asked: an end a caller gave to the
+// minute refused.
+test('@lesson a key\'s end is an instant in UTC to the second or to the minute, written as a date-time; any other is refused with one issue', () => {
+    const { expiresAt } = ApiKeyCreate.shape;
+    const told = (end: unknown) => schemaIssueList(expiresAt.safeParse(end).error?.issues ?? [], end);
+    for (const end of ['2026-12-22T09:00Z', '2026-12-22T09:00:00Z', '2026-12-22T09:00:00.123Z', '2028-02-29T23:59Z']) assert.deepEqual([told(end), expiresAt.parse(end)], [[], end]);
+    for (const end of ['2026-12-22T09:00', '2026-12-22T09:00+01:00', '2026-12-22T09:00:00+01:00', '2026-12-22 09:00Z', '2026-12-22T09Z', '2026-12-22T24:00Z', '2027-02-29T09:00Z', '2026-12-22', ''])
+        assert.deepEqual(told(end), [{ path: '', code: 'invalid_format', message: 'Invalid ISO datetime' }], end);
+    assert.deepEqual(told(1), [{ path: '', code: 'invalid_type', message: 'Invalid input: expected string, received number' }]);
+    const { schemas } = describe(SURFACE).components as { schemas: Record<string, { properties: Record<string, Json> }> };
+    assert.deepEqual(schemas.ApiKeyCreate!.properties.expiresAt, { type: 'string', format: 'date-time' });
 });
