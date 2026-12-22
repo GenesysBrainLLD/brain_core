@@ -82,10 +82,11 @@ it differs, by a patch in its kustomization:
   a LoadBalancer that cuts an idle connection sooner cuts those answers.
 
 **An image builder** on a Linux x86-64 host with the network: buildah, Docker or Podman; the builds fetch the bases by digest, the core's
-npm packages from the repository's lock (`package-lock.json`, its product's part), each held to its sha512, Debian's packages of the pooler and of the
-database's build from Debian's archive as it held them at one instant (`tools/db/debian.sources`), the runtimes' Python packages from their locks (PyTorch's and NVIDIA's CUDA libraries among
-them, under their own licences, installed where the images are built and never published with the product) and the models' weights
-from Hugging Face at their manifests' revisions, each file held to its sha256.
+npm packages from the repository's lock (`package-lock.json`, its product's part), each held to its sha512, the Debian packages the pooler
+and the database add, and those the database's base holds older, from Debian's archive as it held them at one instant
+(`tools/db/debian.sources`), the runtimes' Python packages from their locks (PyTorch's and NVIDIA's CUDA libraries among them, under their
+own licences, installed where the images are built and never published with the product) and the models' weights from Hugging Face at their
+manifests' revisions, each file held to its sha256.
 
 **Two host names**, the core's and the hosted MCP's, each with its DNS at the front's address, and a TLS certificate for each: the chain
 file complete, leaf first, every intermediate after it, no certificate expired, and its key. The front serves the core's, the masker's

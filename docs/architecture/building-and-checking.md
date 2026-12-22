@@ -83,6 +83,7 @@ What is pinned, and where:
 | --- | --- | --- |
 | Postgres and pgvector | 17.12 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
 | pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
+| Debian's packages in the database's image | Debian 12's archive at one instant, on snapshot.debian.org: those the base holds older are raised to it, and the build's tools come from it | `tools/db/debian.sources` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
 
 The tag is for a reader; the digest is what holds, as a tag can move. Moving the image moves the `.deb` pins with it, and no PostgreSQL
