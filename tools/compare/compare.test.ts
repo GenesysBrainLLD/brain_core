@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isObject, jeq, resolverOf, type Json, type JsonObject } from '../../packages/surface/src/jsonSchema.ts';
+import { isObject, jeq, resolverOf, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { REPO, documentsOf } from './check.ts';
 import { compareDocuments, type Documents } from './documents.ts';
 import { RULES, lineOf, verdictOf, type Finding } from './rules.ts';
@@ -160,8 +160,18 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['one the operation does not answer', ({ d, was }) => { listing(held(was)); listing(held(d), 'kept'); }, 'declared, output.declared: things_create: State (a value more in an answer: kept)'],
     ['a text of a form that takes what the other took, and one of another', ({ d }) => { Object.assign(at(held(d), 'Thing', 'properties', 'id'), { pattern: '^thing_[a-z]{4,}$', maxLength: 40 }); at(held(d), 'Thing', 'properties', 'note').pattern = '^a'; },
         'declared, answer.bound.narrower: things_create: Thing.id (maxLength none is 40)', 'declared, output.declared: things_create: Thing.id (pattern ^thing_[a-z]{4}$ is ^thing_[a-z]{4,}$)', 'person, answer.text: things_create: Thing.note (pattern none is ^a)'],
+    ['a component a tool alone holds', ({ d, was }) => { for (const [documents, values] of [[was, ['a']], [d, ['a', 'b']]] as const) { held(documents).Own = { enum: [...values] }; at(held(documents), 'Thing', 'properties').own = { $ref: '#/$defs/Own' }; } },
+        'adds, output.more: things_create: Own (a value more in an answer: b)'],
+    ['a component an operation answers, in what a tool takes', ({ d, was }) => { for (const [documents, values] of [[was, ['open']], [d, ['open', 'done']]] as const) first(documents.mcp.tools).inputSchema = { type: 'object', properties: { state: { $ref: '#/$defs/State' } }, $defs: { State: { enum: [...values] } } }; },
+        'adds, request.value.more: things_create: State (done)'],
+    ['two forms of it that nothing tells apart, one of them changed', ({ d, was }) => {
+        for (const form of [was, d].flatMap((documents) => at(held(documents), 'Origin').oneOf as unknown as JsonObject[])) { delete form.additionalProperties; delete at(form, 'properties').type; }
+        at(first(at(held(d), 'Origin').oneOf), 'properties').line = { type: 'integer' };
+    }, 'declared, output.declared: things_create: Origin (two forms of an answer that nothing tells apart, of which one alone might hold: one of both at once may be sent: {type, path} and {type, page})',
+        'declared, output.declared: things_create: Origin, the form {type, path}.line (a member more in an answer, its object declared open)'],
     ['a value more among what an operation knows of an answer, beside any other', (parts) => { kinds(parts, { type: 'string', anyOf: [{ enum: ['a'] }, {}] }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'grows, answer.value.more: Space.kind (b)'],
     ['one that the rest of its schema refuses', (parts) => { kinds(parts, { type: 'integer', anyOf: [{ enum: ['a'] }, {}] }, { type: 'integer', anyOf: [{ enum: ['a', 'b'] }, {}] }); }, 'words, words: Space.kind'],
+    ['a form more among what is known, of objects that may hold what the rest of its schema refuses', (parts) => { const known = (...names: readonly string[]): Json => ({ type: 'object', properties: { n: { type: 'integer' } }, anyOf: [...names.map((name) => ({ type: 'object', required: [name] })), {}] }); kinds(parts, known('a'), known('a', 'b')); }, 'words, words: Space.kind'],
     ['a list grown, where another stands beside any text', (parts) => { kinds(parts, { anyOf: [{ enum: ['a'] }, { type: 'string', maxLength: 9 }] }, { anyOf: [{ type: 'string', maxLength: 9 }, { enum: ['a', 'b'] }] }); }, 'grows, answer.value.more: Space.kind (b)'],
     ['a tool whose answer is declared open', ({ d }) => { const tool = first(d.mcp.tools); tool.outputSchema = { type: 'object', required: ['id'] }; }, 'declared, output.declared: things_create (local) output (it says less than it did)'],
     // ---- an operation
@@ -301,6 +311,11 @@ test('a schema that only says less, and one that says more', () => {
         [{ oneOf: [text, { type: 'number', maximum: 2 }, text] }, { oneOf: [text, { type: 'number', maximum: 2 }, number] }], [{ oneOf: [short, text] }, { oneOf: [short, short] }],
         // The same words, of a component that is no longer the same.
         [PART, PART], [{ allOf: [text, PART] }, { allOf: [text, PART] }], [{ type: 'string', anyOf: [PART, short] }, { type: 'string', anyOf: [PART, { type: 'string', maxLength: 0 }] }],
+        // Places, members of any name, a name refused, and names themselves, each held to more.
+        [{ type: 'array', prefixItems: [text] }, { type: 'array', prefixItems: [short] }], [{ type: 'array', prefixItems: [text] }, { type: 'array', prefixItems: [text, short] }],
+        [{ type: 'object', additionalProperties: text }, { type: 'object', additionalProperties: short }], [{ type: 'object', properties: { a: text } }, { type: 'object', properties: { a: false } }], [{ type: 'object' }, { type: 'object', propertyNames: short }],
+        // A value more, beside the form itself.
+        [{ allOf: [text, { enum: ['a'] }] }, { allOf: [text, { enum: ['a', 'b'] }] }], [{ type: 'string', anyOf: [{ enum: ['a'] }, { maxLength: 9 }] }, { type: 'string', anyOf: [{ enum: ['a', 'b'] }, { maxLength: 9 }] }],
     ];
     assert.deepEqual(LESS.map(([one, other]) => less(one, other)), LESS.map(() => true));
     assert.deepEqual(MORE.map(([one, other]) => less(one, other)), MORE.map(() => false));
@@ -310,5 +325,10 @@ test('a schema that only says less, and one that says more', () => {
     // A schema that holds itself is read once, and one that holds itself twice at each turn as well.
     const loop = { components: { schemas: { Tree: { type: 'object', properties: { of: { type: 'array', items: { $ref: '#/components/schemas/Tree' } } } } } } };
     const twice = { components: { schemas: { Tree: { type: 'object', properties: { of: { allOf: [{ $ref: '#/components/schemas/Tree' }, { $ref: '#/components/schemas/Tree' }] } } } } } };
+    // What was found of one that leans on another is found again once the other is not what it was taken for.
+    const leaning = (most: number): Resolver => resolverOf({ components: { schemas: { P: { type: 'object', properties: { q: { $ref: '#/components/schemas/Q' }, z: { type: 'string', maxLength: most } } }, Q: { type: 'object', properties: { p: { $ref: '#/components/schemas/P' } } } } } });
+    const holding = (v: Json): Json => ({ type: 'object', properties: { v } });
+    const either: Json = { anyOf: [holding({ $ref: '#/components/schemas/P' }), holding({ type: 'object', properties: { q: { $ref: '#/components/schemas/Q' } } })] };
+    assert.deepEqual([9, 3].map((most) => saysLess(holding({ $ref: '#/components/schemas/P' }), leaning(9), either, leaning(most))), [true, false]);
     for (const document of [loop, twice]) assert.ok(isObject(document) && saysLess({ $ref: '#/components/schemas/Tree' }, resolverOf(document), { $ref: '#/components/schemas/Tree' }, resolverOf(structuredClone(document))));
 });
