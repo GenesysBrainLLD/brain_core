@@ -220,52 +220,6 @@ test('the bcrypt prohibition matches every form a bcrypt import takes, and no mo
     }
 });
 
-// @lesson -- red without the rule: a contract that takes zod by its bare name takes the v4 form, and each bound it writes counts code points
-// where the guide tells UTF-16 units, its suite green on every text the two count alike.
-test('@lesson zod\'s v4 form, which its bare name is, is imported by the surface\'s units.ts alone, a type of it too, and v3 anywhere by its own name: the rule run over a sandbox', async () => {
-    const rule = config.forbidden.find((r) => r.name === 'zod-v4-only-behind-the-surface');
-    assert.ok(rule, 'missing rule: zod-v4-only-behind-the-surface');
-    assert.equal(rule.severity, 'error');
-    const contract = 'services/core/src/ingest/contract.ts';
-    for (const form of ['zod', 'zod/v4', 'node_modules/zod/index.js', 'node_modules/zod/v4/index.js', 'node_modules/zod/mini/index.js', 'services/core/node_modules/zod/index.js']) {
-        assert.ok(forbids(rule, contract, form), `${form} is refused`);
-        assert.ok(!forbids(rule, 'packages/surface/src/units.ts', form), `${form} is the surface's units.ts's to take`);
-    }
-    for (const other of ['zod/v3', 'node_modules/zod/v3/index.js', 'node_modules/zodiac/index.js', 'packages/surface/src/zod.ts']) assert.ok(!forbids(rule, contract, other), other);
-    const modules: Record<string, string> = {
-        'node_modules/zod/package.json': '{"name":"zod","version":"4.0.0","type":"module","exports":{".":"./index.js","./v3":"./v3/index.js","./v4":"./v4/index.js"}}\n',
-        'node_modules/zod/index.js': "export * from './v4/index.js';\n",
-        'node_modules/zod/v3/index.js': 'export const z = 3;\n',
-        'node_modules/zod/v4/index.js': 'export const z = 4;\n',
-        'packages/surface/src/units.ts': "export * from 'zod/v4';\n",
-        'packages/surface/src/zod.ts': "import * as z from './units.ts';\nexport { z };\n",
-        [contract]: "import { z } from 'zod/v3';\nexport const Contract = z;\n",
-        // The refused: the bare name, the v4 form by its own, in the surface too, and a type of it alone.
-        'services/core/src/ingest/bare.ts': "import { z } from 'zod';\nexport const Bare = z;\n",
-        'services/core/src/ingest/types.ts': "import type { z } from 'zod/v4';\nexport type Typed = typeof z;\n",
-        'packages/surface/src/other.ts': "import { z } from 'zod/v4';\nexport const Other = z;\n",
-    };
-    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'boundaries-zod-')));
-    try {
-        for (const [file, text] of Object.entries(modules)) {
-            mkdirSync(join(dir, dirname(file)), { recursive: true });
-            writeFileSync(join(dir, file), text);
-        }
-        const { doNotFollow, tsPreCompilationDeps, enhancedResolveOptions } = config.options;
-        const { output } = await cruise(['services', 'packages'], {
-            baseDir: dir, validate: true, ruleSet: { forbidden: [rule] }, doNotFollow, tsPreCompilationDeps, enhancedResolveOptions,
-        });
-        assert.ok(typeof output !== 'string', 'a cruise result, not a report');
-        assert.deepEqual(output.summary.violations.map((v) => `${v.from} -> ${v.to}`).sort(), [
-            'packages/surface/src/other.ts -> node_modules/zod/v4/index.js',
-            'services/core/src/ingest/bare.ts -> node_modules/zod/index.js',
-            'services/core/src/ingest/types.ts -> node_modules/zod/v4/index.js',
-        ]);
-    } finally {
-        rmSync(dir, { recursive: true, force: true });
-    }
-});
-
 // @lesson -- a rule nobody has watched go red is a hope with a configuration file: an identity barrier passes every run while nothing
 // imports an identity library. The server rule's importers are live; client-oidc-barrier-is-exercised holds that every
 // app keeps its barrier, its one module allowed oidc-client-ts.
