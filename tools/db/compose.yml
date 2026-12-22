@@ -1,5 +1,5 @@
 # The database this repository is developed and verified against: Postgres with pgvector, pinned to an exact image by its tag and its
-# digest (pgvector/pgvector:0.8.7-pg17: Postgres 17.11, pgvector 0.8.7, LANG=en_US.utf8), started empty by ./tools/db-up and dropped
+# digest (pgvector/pgvector:0.8.7-pg17: Postgres 17.12, pgvector 0.8.7, LANG=en_US.utf8), started empty by ./tools/db-up and dropped
 # whole, its roles with it, by ./tools/db-down. The digest, since a tag can be moved, and a run on a version that moves under it cannot
 # tell a regression from an upgrade; empty, since a DDL run over its own install proves IF NOT EXISTS, not an install, and a role, which
 # grants.sql creates with no IF NOT EXISTS, outlives a dropped database.

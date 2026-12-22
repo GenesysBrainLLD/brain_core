@@ -101,7 +101,7 @@ export const FAILURES = Object.freeze([...new Set<string>([
     'AnswerReadFailure', 'ToolReadFailure',
 ])]);
 
-/** The classes of a SQLSTATE, as Postgres 17.11 lists them (share/postgresql/errcodes.txt). */
+/** The classes of a SQLSTATE, as Postgres 17.12 lists them (share/postgresql/errcodes.txt). */
 export const SQLSTATE_CLASSES = Object.freeze([
     '00', '01', '02', '03', '08', '09', '0A', '0B', '0F', '0L', '0P', '0Z', '20', '21', '22', '23', '24', '25', '26', '27', '28', '2B',
     '2D', '2F', '34', '38', '39', '3B', '3D', '3F', '40', '42', '44', '53', '54', '55', '57', '58', 'F0', 'HV', 'P0', 'XX',

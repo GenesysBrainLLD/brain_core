@@ -52,7 +52,7 @@ jobs:
     # its own; written once here and named below.
     services:
       postgres: &postgres
-        image: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+        image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -339,7 +339,7 @@ jobs:
     timeout-minutes: 15
     env:
       IDP_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
-      IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
+      IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
       GENESYSBRAIN_IDP_URL: https://127.0.0.1:18443
       GENESYSBRAIN_IDP_REALM: genesysbrain-test
       GENESYSBRAIN_IDP_ADMIN_USERNAME: TEST-admin

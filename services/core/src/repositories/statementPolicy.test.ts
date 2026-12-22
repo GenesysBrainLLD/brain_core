@@ -516,7 +516,7 @@ test('a session idle in a transaction is ended by its server past the policy\'s 
     assert.deepEqual(await recoverIngestJobStages(s.db, at(60_001), 10), { requeued: 0, failed: 0, firstStagesFailed: [] }, 'the recovery took a job whose row a transaction holds');
     // Under a bound of a second: the server ends the session, and the client is told -- the server's FATAL, 25P03, or the
     // closed connection, whichever of the two the relay hands on first. The client is told before the backend exits; it
-    // leaves the server's list only once its transaction is rolled back and its locks let go (Postgres 17.11:
+    // leaves the server's list only once its transaction is rolled back and its locks let go (Postgres 17.12:
     // ShutdownPostgres, src/backend/utils/init/postinit.c, runs before pgstat_beshutdown_hook clears the backend's entry,
     // src/backend/utils/activity/backend_status.c).
     const ended = await commitHeld('1s');
@@ -542,7 +542,7 @@ test('a session idle in a transaction is ended by its server past the policy\'s 
 
 /**
  * The state of backend `pid` once it has left its statement, as the server reports it: idle, or gone once its client's connection has closed.
- * Waited for, bounded as waitingOnLock is: the server sends a statement's error to its client before it reports its backend idle (Postgres 17.11,
+ * Waited for, bounded as waitingOnLock is: the server sends a statement's error to its client before it reports its backend idle (Postgres 17.12,
  * src/backend/utils/error/elog.c, src/backend/tcop/postgres.c), so one read right after the statement left its lock may find it still active.
  */
 async function leftItsStatement(t: TestContext, pid: number): Promise<string> {

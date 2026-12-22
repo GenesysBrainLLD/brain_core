@@ -21,7 +21,7 @@ const STUB = `#!/bin/sh
 name=\${0##*/}
 printf '%s %s\\n' "$name" "$*" >> "$CASE/calls"
 case $name in
-  dpkg-query) case "$*" in *libpq5) echo '18.6-1.pgdg12+2' ;; *) echo '17.11-1.pgdg12+2' ;; esac ;;
+  dpkg-query) case "$*" in *libpq5) echo '18.7-1.pgdg12+2' ;; *) echo '17.12-1.pgdg12+1' ;; esac ;;
   dpkg) echo amd64 ;;
   mktemp) mkdir "$CASE/work" && echo "$CASE/work" ;;
   nproc) echo 1 ;;

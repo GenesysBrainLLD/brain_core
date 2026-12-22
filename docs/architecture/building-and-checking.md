@@ -81,7 +81,7 @@ What is pinned, and where:
 
 | What | Version | Written in |
 | --- | --- | --- |
-| Postgres and pgvector | 17.11 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
+| Postgres and pgvector | 17.12 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
 | pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
 

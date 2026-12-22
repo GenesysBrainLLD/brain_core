@@ -14,10 +14,10 @@ URL="https://github.com/timescale/pg_textsearch/archive/refs/tags/v$VERSION.tar.
 # version: the live archive keeps a package's newest few alone, and a release drops the image's from it. Each .deb is held to its
 # SHA-256, a line for each architecture the image is published for; moving the image moves these lines with it.
 DEBS=https://apt-archive.postgresql.org/pub/repos/apt/pool/main/p
-PINNED='postgresql-17/postgresql-server-dev-17_17.11-1.pgdg12+2_amd64.deb 007cb38813dc9277edc1ee2e6f1efbed25f3078c6a89f0d9bc02212efefc367e
-postgresql-17/postgresql-server-dev-17_17.11-1.pgdg12+2_arm64.deb f870d7ee16b14997b5f732eb2561157c53b773d36e380417a1c24ed06252ca13
-postgresql-18/libpq-dev_18.6-1.pgdg12+2_amd64.deb 9ff4af94d256ef62db43169137d63e9e85de21b048a08e16892f5eb041217f29
-postgresql-18/libpq-dev_18.6-1.pgdg12+2_arm64.deb 804338f296a357ecdcc82422d4cf2b30fc9dbeea1697c922ac03f06bbd51c644'
+PINNED='postgresql-17/postgresql-server-dev-17_17.12-1.pgdg12+1_amd64.deb 034130e1e54d1d4d2ce8bbf6c31598e1b6645abb194af6f422b23fc4b2733c07
+postgresql-17/postgresql-server-dev-17_17.12-1.pgdg12+1_arm64.deb f59a505f420c17ee3a633d2b39aa2a4a6688b5ca73dfc2b60ceb6ca6362a9073
+postgresql-18/libpq-dev_18.7-1.pgdg12+2_amd64.deb b6e08ded6b38be61b8e704b6dd3ffd0aba0ccb5f1755dd7732220b168286ffdd
+postgresql-18/libpq-dev_18.7-1.pgdg12+2_arm64.deb 7ca972e57f9de09921383c5aa7e5beb5ab0b313ca0a21bcc6ba12b7d681c3d3e'
 
 # The archive, fetched into a new directory and held to its SHA-256 before anything reads it.
 fetch() {
