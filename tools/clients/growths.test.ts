@@ -224,7 +224,7 @@ const OPENED: ReadonlyArray<readonly [what: string, schema: Json, takes: readonl
         [{}, { id: 'x' }], [{ id: 'y' }, { id: 1 }]],
     ['a union one form of which asks nothing', { anyOf: [{ type: 'string' }, {}] }, ['x', 1], []],
     ['a text whose form is a list of types', { type: 'string', pattern: [...WIDER_FORMS.keys()][0]! }, ['[PERSON_0123456789abcdef]', '[VEHICLE_0123456789abcdef]', '[LICENCE_PLATE_0123456789abcdef]'], ['[person_0123456789abcdef]', 'PERSON_0123456789abcdef', '[PERSON_01]', 'TEST Ada']],
-    ['a text whose form is a list of classes', { type: 'string', pattern: [...WIDER_FORMS.keys()][1]! }, ['person', 'person_agent', 'host_0a1b2c', `app_${'0'.repeat(24)}`, 'service', 'service_account', 'service_0a1b2c'],
+    ['a text whose form is a list of classes', { type: 'string', pattern: [...WIDER_FORMS.keys()][1]! }, ['person', 'person_agent', 'host_0a1b2c', `app_${'0'.repeat(24)}`, 'service', 'service_account', 'connector_v2', 'oauth2_app', 'service_0a1b2c'],
         ['Person', 'TEST Ada', 'ada@test.example', '', 'app_', 'app_1', 'host_0a1b', 'app_0a1b2z', `key_${'0'.repeat(24)}_1`]],
 ];
 

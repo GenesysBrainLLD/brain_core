@@ -21692,7 +21692,7 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        ]
       },
       "writer": {
-       "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
        "type": "string"
       }
      },
@@ -21740,7 +21740,7 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        ]
       },
       "writer": {
-       "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
        "type": "string"
       }
      },
@@ -21782,7 +21782,7 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
       "type": "string"
      },
      "writer": {
-      "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+      "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
       "type": "string"
      }
     },
@@ -21846,7 +21846,7 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        ]
       },
       "writer": {
-       "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
        "type": "string"
       }
      },
@@ -21933,7 +21933,7 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        ]
       },
       "writer": {
-       "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
        "type": "string"
       }
      },
@@ -32732,7 +32732,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -32787,7 +32787,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -32846,7 +32846,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "writer": {
          "description": "That statement's writer's class: an agent's app by its id, person, person_agent, or host_ and six hex digits of the host that wrote for its person.",
-         "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+         "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
          "type": "string"
         }
        },
@@ -32919,7 +32919,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -33038,7 +33038,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^[a-z]+(?:_[a-z]+)*(?:_[a-f0-9]{6,})?$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
