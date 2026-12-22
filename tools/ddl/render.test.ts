@@ -242,8 +242,8 @@ test('an array declared whole after .array() is written, its NOT NULL and its le
     assert.ok(holds(ddl, '    "tags" text[] NOT NULL') && holds(ddl, '    "nested" text[][]'), ddl.join('\n'));
 });
 
-test('a name holding a double quote is refused, not written with the quote doubled: Drizzle writes a name into its queries as it is', () => {
-    assert.equal(new PgDialect().escapeName('x" text, "y'), '"x" text, "y"', 'the name as a query of Drizzle quotes it, ended at the quote');
+test('a name holding a double quote is refused, which the emitter would write as it is and SQL end at the quote; a query of Drizzle writes it doubled', () => {
+    assert.equal(new PgDialect().escapeName('x" text, "y'), '"x"" text, ""y"', 'the name as a query of Drizzle quotes it, each quote in it doubled');
     assert.throws(() => emitDdl({ functions: [], deferred: [] }, { quotedName: fixture.refused.quotedName }), (error: Error) =>
         error.message.startsWith('emitDdl: the schema declares what the DDL would not hold:')
         && error.message.endsWith('emit_probe.quoted_name: the name of the column x" text, "y holds a double quote, which the emitter does not write'));
