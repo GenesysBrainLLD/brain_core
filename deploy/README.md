@@ -645,9 +645,15 @@ lists them (`tools/model-calls/cli.ts`).
 
 ## 6. An upgrade, and the schema's evolution
 
-Build the six images at the new commit (section 3) and set their tags in the kustomization. The core's two processes are stopped first;
-the rest is applied with the core left out, and each of the database, the pooler, the masker and the front waited for at the new
-commit's revision, ready; then the core is applied, and waited for:
+Build the six images at the new commit (section 3) and set their tags in the kustomization. Before anything is replaced, read which Postgres
+the database runs: where it is older than 17.12, the upgrade ends with a rebuild of its GIN indexes, below.
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- postgres --version
+```
+
+The core's two processes are stopped first; the rest is applied with the core left out, and each of the database, the pooler, the masker and
+the front waited for at the new commit's revision, ready; then the core is applied, and waited for:
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0
@@ -669,18 +675,17 @@ Deployments back, at the new commit, their pods' schema's step bringing the sche
 before on it, its rows kept. Then the folder, which names the new tags, is copied at once where the installation makes copies (section
 9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs.
 
-How long the block takes is the installation's own, its host's and its GPU's, and an installation times it on its own host: its core is
-stopped from the block's first line until its pods are ready again, after the second apply. Each `rollout status` waits 600 s at most.
+How long the second block takes is the installation's own, its host's and its GPU's, and an installation times it on its own host: its core
+is stopped from that block's first line until its pods are ready again, after the second apply. Each `rollout status` waits 600 s at most.
 The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
 driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 The database keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it. Where
-the Postgres before was older than 17.12 -- `kubectl -n genesysbrain exec database-0 -c postgres -- postgres --version` says it, before the
-block --, rebuild the database's GIN indexes once, after the block, the core answering meanwhile, and again after a restore to a point
-before that: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by
-these indexes the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes ask nothing else of this
-database: no dump and restore, no other index rebuilt; their warning on incremental backups is not for section 9's copies, which are whole.
+the Postgres before was older than 17.12, rebuild the database's GIN indexes once the core is back, which answers meanwhile: those releases
+could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes the product
+finds, among other things, the rows that a person's erasure rewrites. 17.12's notes ask nothing else of this database: no dump and restore,
+no other index rebuilt; their warning on incremental backups is not for section 9's copies, which are whole.
 
 ```sh
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 <<'EOF'
@@ -689,8 +694,8 @@ SELECT format('REINDEX INDEX CONCURRENTLY %s', i.indexrelid::regclass) FROM pg_i
 EOF
 ```
 
-A rebuild cut short leaves the index as it was, and beside it an invalid one of its name with `_ccnew` or `_ccold` after it: drop that one
-(`DROP INDEX`), then run the block again.
+A rebuild cut short can leave an invalid index beside the one it was rebuilding, of its name with `_ccnew` after it, the index itself as it
+was: drop it (`DROP INDEX`) and run the rebuild again; or with `_ccold`, the index itself rebuilt: drop it, and no more.
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
