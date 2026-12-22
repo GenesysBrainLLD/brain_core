@@ -3,11 +3,11 @@
 // generator and the gate share. ONE CONVERSION: every schema the declaration holds, its components and each place's inline one, goes to
 // toJSONSchema in one registry, so that a component embedded anywhere is the `$ref` to it and nothing is written twice; a place's inline
 // schema another embeds, or a component embedded and not listed, is refused. WHAT zod WRITES, AND WHAT THE JSON FORM HOLDS INSTEAD, each
-// keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; beside a
-// component's `$ref` the place's note alone; a typed schema or null as `type: [T, 'null']`, null added to an enum, a secret's form; no
-// bound of an integer at Number's safe range, which zod adds to every integer; no pattern beside a date-time's format; no empty
-// `properties` nor `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; a member no value may hold,
-// which zod writes `not: {}`, as `false`; and no `items: false` of a tuple, whose maxItems says it.
+// keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; a typed schema or
+// null as `type: [T, 'null']`, null added to an enum, a secret's form; no bound of an integer at Number's safe range, which zod adds to
+// every integer; no pattern beside a date-time's format; no empty `properties` nor `additionalProperties: {}` of an open object, nor a
+// record's `propertyNames` of strings; a member no value may hold, which zod writes `not: {}`, as `false`; and no `items: false` of a
+// tuple, whose maxItems says it.
 
 import { z, components, notes } from './zod.ts';
 import type { Declaration } from './model.ts';
@@ -50,15 +50,6 @@ type JsonSchema = { [key: string]: Json };
 
 function isPlainObject(value: unknown): value is JsonSchema {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/**
- * Takes away what zod leaves beside the `$ref` of a component embedded as it is but the note of the place: the `allOf` of a text of two
- * patterns or of an intersection. A component given a bound at the place is another definition: the bound stays, and gate 16 refuses it.
- */
-function keepNote(schema: z.ZodType, json: JsonSchema): void {
-    const note = notes.get(schema) ?? {};
-    for (const word of Object.keys(json)) if (word !== '$ref' && !Object.hasOwn(note, word)) delete json[word];
 }
 
 /**
@@ -174,12 +165,7 @@ export function describe(declaration: Declaration): DeclarationDocument {
         cycles: 'throw',
         metadata: notes,
         uri: (id: string) => `${SCHEMA_POINTER}${id}`,
-        override: ({ zodSchema, jsonSchema }) => {
-            const [schema, json] = [zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema];
-            const parent = schema._zod.parent as z.ZodType | undefined;
-            if (parent !== undefined && registry.has(parent) && parent._zod.def === schema._zod.def) keepNote(schema, json);
-            refuseUnevenTuple(schema, json);
-        },
+        override: ({ zodSchema, jsonSchema }) => refuseUnevenTuple(zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema),
     }) as { schemas: Record<string, JsonSchema> };
     if ('__shared' in out.schemas) throw new DeclarationRefused('a schema the conversion could only share: a cycle, or a schema reused where it cannot be written inline');
     const written = new Map<z.ZodType, Json>();

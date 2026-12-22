@@ -499,23 +499,21 @@ test('@lesson a tuple is written as its places, minItems and maxItems their coun
     }
 });
 
-// @lesson -- red with what zod leaves beside a component's `$ref` left there (describe.ts, keepNote), the `allOf` of a text of two patterns or
-// of an intersection, or with a bound the place gives taken away beside it: no document would hold the bound, and nothing would say so. Red
-// with the emitter's normalisations made as zod calls its `override`, on a component embedded with a note before its parts, so that a part is
-// read in zod's own form (normalise); and with an exclusive union not said so by its definition (zod.ts, exclusive).
-test('@lesson a component embedded with a note is its $ref and the note alone, whatever its form, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
+// @lesson -- red with the emitter's normalisations made as zod calls its `override`, on a component embedded with a note before its parts, so
+// that a part is read in zod's own form (describe.ts, normalise); and with an exclusive union not said so by its definition (zod.ts,
+// exclusive). Red with a bound the place gives taken away beside the `$ref`: no document would hold it, and gate 16 would not refuse it.
+test('@lesson a component embedded with a note is its $ref and the note, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
     const part = component('TestPart', z.strictObject({ name: z.literal('a') }));
     const forms: ReadonlyArray<readonly [z.ZodType, Json]> = [
         [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.number().int().nullable(), { type: ['integer', 'null'] }], [z.iso.datetime(), { type: 'string', format: 'date-time' }],
         [z.string().nullable(), { type: ['string', 'null'] }], [z.tuple([z.number().int()]).nullable(), { type: ['array', 'null'], prefixItems: [{ type: 'integer' }], minItems: 1, maxItems: 1 }],
-        [z.string().regex(/^a/).regex(/b$/), { type: 'string', allOf: [{ pattern: '^a' }, { pattern: 'b$' }] }], [z.tuple([z.string()]), { type: 'array', prefixItems: [{ type: 'string' }], minItems: 1, maxItems: 1 }],
-        [z.intersection(z.strictObject({ a: z.string() }), z.strictObject({ b: z.string() })), { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } }, required: ['a', 'b'], additionalProperties: false }],
+        [z.tuple([z.string()]), { type: 'array', prefixItems: [{ type: 'string' }], minItems: 1, maxItems: 1 }],
         [annotate(z.string().nullable(), { enum: ['a'] }), { type: ['string', 'null'], enum: ['a', null] }],
         [z.record(z.iso.datetime(), z.number().int()), { type: 'object', propertyNames: { type: 'string', format: 'date-time' }, additionalProperties: { type: 'integer' } }],
         [z.array(z.intersection(z.number(), z.number().int())), { type: 'array', items: { allOf: [{ type: 'number' }, { type: 'integer' }] } }],
         [annotatedRef(part, { description: 'There.' }).nullable(), { anyOf: [{ $ref: '#/components/schemas/TestPart', description: 'There.' }, { type: 'null' }] }],
         [z.strictObject({ none: z.never().optional() }), { type: 'object', properties: { none: false }, additionalProperties: false }],
-        [exclusive([part, z.string()]), { oneOf: [{ $ref: '#/components/schemas/TestPart' }, { type: 'string' }] }], [z.string().max(9), { type: 'string', maxLength: 9 }],
+        [exclusive([part, z.string()]), { oneOf: [{ $ref: '#/components/schemas/TestPart' }, { type: 'string' }] }],
     ];
     const written = (id: string, form: z.ZodType, place: z.ZodType) => {
         const schemas = { ...SURFACE.components.schemas, TestPart: part, [id]: form, TestHolder: z.strictObject({ place }) };
@@ -525,14 +523,10 @@ test('@lesson a component embedded with a note is its $ref and the note alone, w
     for (const [i, [form, json]] of forms.entries()) {
         const id = `TestNoted${i}`;
         component(id, form);
-        const $ref = `#/components/schemas/${id}`;
-        assert.deepEqual(written(id, form, annotatedRef(form, { description: 'Here.' })), [json, { $ref, description: 'Here.' }], JSON.stringify(json));
-        if (!(form instanceof z.ZodString)) continue;
-        for (const place of [form.max(2), form.max(2).clone()]) {
-            const [, { $ref: named, maxLength }] = written(id, form, place);
-            assert.deepEqual([named, maxLength], [$ref, 2]);
-        }
+        assert.deepEqual(written(id, form, annotatedRef(form, { description: 'Here.' })), [json, { $ref: `#/components/schemas/${id}`, description: 'Here.' }], JSON.stringify(json));
     }
+    const name = component('TestName', z.string().max(9));
+    assert.deepEqual(written('TestName', name, name.max(2)), [{ type: 'string', maxLength: 9 }, { $ref: '#/components/schemas/TestName', maxLength: 2 }]);
 });
 
 /** Every schema `value` holds, itself, its parts and theirs, each once. */
