@@ -261,13 +261,14 @@ and asks. The gate is `tools/compare/`:
 - `documents.ts` and `schemas.ts` compare the four public documents, and give each difference its rule in `rules.ts`. A schema is read by
   its side, a request's or an answer's, once for each: the same difference is worth two things there. What a tool answers and a command
   prints is read after the operations' own answers, and what either alone says otherwise is only told (`declared`); but a member more of
-  what a command prints without the answer's secret is one that the CLI of 1.0.0 refuses. A part no rule reads is said to have changed,
-  for a person to read, and never passes in silence. A trial at random, the same at each run (`random.test.ts`), holds the comparison to
-  the validator the SDKs carry.
-- `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value, form and length
-  it may hold; one it cannot write is a refusal. Their texts are written from each `pattern` by `texts.ts`, which the comparison asks too
-  whether a later pattern takes what the earlier did. `readers.ts` and `read.py` hand the answers to the last release's two SDKs, through
-  their public clients, as the core would answer.
+  an answer that a command prints without its secret is one that the CLI of 1.0.0 refuses, whether the new one prints it or not. A part no
+  rule reads is said to have changed, for a person to read, and never passes in silence. A trial at random, the same at each run
+  (`random.test.ts`), holds the comparison to the validator the SDKs carry.
+- `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value and form it may
+  hold, and for every length and number, at its bound or past any. One it cannot write is a refusal; one the document itself refuses, a value
+  of two forms where one alone may hold, is asked of nobody, and the gate says so. Their texts are written from each `pattern` by `texts.ts`,
+  which the comparison asks too whether a later pattern takes what the earlier did. `readers.ts` and `read.py` hand the answers to the last
+  release's two SDKs, through their public clients, as the core would answer.
 - `gate.ts` holds the findings to the policy, and the two halves to each other: an answer an SDK refuses, and of which the comparison says
   nothing, is a defect of the gate itself.
 

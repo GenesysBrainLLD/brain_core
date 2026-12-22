@@ -166,7 +166,7 @@ Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 | `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
 | `grows` | An answer holds what a program has to ignore, and what an SDK or the CLI of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
 | `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives, two forms that nothing tells apart | Refused until a person has read who meets it and accepted it |
-| `adds` | An addition no reader refuses, a member of an answer's open object among them | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
+| `adds` | An addition no reader refuses, a member of an answer's open object among them, or one more of the values known beside any other | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |
 | `declared` | An answer declared tighter, or what a command prints and a tool answers declared otherwise: nothing new is sent | It passes: an SDK of 1.0.1 or later holds an answer to its types, its required members and the form of its texts alone, so it takes what an older server sends |
 | `unpromised` | A name never promised, new or changed | It passes |
