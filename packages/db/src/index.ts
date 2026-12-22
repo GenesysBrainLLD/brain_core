@@ -513,16 +513,17 @@ export function connectDatabase(url: string, options: ConnectOptions = {}): Data
 const READ_COMMITTED = 'isolation level read committed';
 
 /**
- * What Drizzle is handed: each unsafe() a statement on a connection of the pool's, prepared when the policy prepares unless its caller
- * says otherwise, and each begin() a transaction on one, at READ COMMITTED unless named (above). Ended with `signal` when it is a
- * request's: a statement as `forRequest` says, a transaction only while it waits for its connection.
+ * What Drizzle is handed: each unsafe() a statement on a connection of the pool's, prepared when the policy prepares and never otherwise --
+ * Drizzle's own word, which asks it of a statement given a name and forbids it to every other, is not taken --, and each begin() a
+ * transaction on one, at READ COMMITTED unless named (above). Ended with `signal` when it is a request's: a statement as `forRequest` says,
+ * a transaction only while it waits for its connection.
  */
 function pooledClient(pool: ConnectionPool, policy: StatementPolicy, signal: AbortSignal | null, ending: Ending, timeLeft: (() => number) | null): postgres.Sql {
     return {
         // Where Drizzle sets its parsers on the client it is handed: each connection's client has them (connectDatabase).
         options: { parsers: {}, serializers: {} },
         unsafe: (query: string, params?: unknown, options?: Record<string, unknown>) =>
-            new PooledStatement(pool, signal, [query, params, policy.prepare ? { prepare: true, ...options } : options], ending, timeLeft),
+            new PooledStatement(pool, signal, [query, params, { ...options, prepare: policy.prepare }], ending, timeLeft),
         begin: async (options: unknown, fn?: unknown) => {
             const client = await pool.acquire(signal);
             if (signal?.aborted) {

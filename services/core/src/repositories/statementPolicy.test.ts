@@ -431,6 +431,10 @@ test('a policy that prepares sends each statement with parameters as a named sta
             for (let i = 0; i < 3; i++) await db.execute(sql`SELECT ${i}::int + 1 AS n`);
             const named = await db.execute<{ statement: string }>(sql`SELECT statement FROM pg_prepared_statements WHERE statement LIKE ${'%::int + 1 AS n%'}`);
             assert.equal(named.length, prepare ? 1 : 0, `prepare ${prepare}`);
+            // Drizzle asks the driver to prepare a statement given a name, and not to prepare any other: the policy's word holds over both.
+            await db.select({ m: sql`${7}::int + 3` }).from(sql`pg_catalog.pg_database`).limit(1).prepare('given_a_name').execute();
+            const given = await db.execute<{ statement: string }>(sql`SELECT statement FROM pg_prepared_statements WHERE statement LIKE ${'%::int + 3%'}`);
+            assert.equal(given.length, prepare ? 1 : 0, `prepare ${prepare}, a statement given a name`);
         });
     }
 });
