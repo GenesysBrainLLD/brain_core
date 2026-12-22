@@ -32,16 +32,15 @@ function textOf(pattern: string): string {
     return found[1];
 }
 
-/** The answers of `document`'s operations grown at each place, and what no release may answer; of the operations `of` takes. */
-export function growthsOf(document: JsonObject, of: (operation: JsonObject) => boolean): Growth[] {
+const formsOf = (schema: JsonObject): readonly Json[] | null => (Array.isArray(schema.oneOf) ? schema.oneOf : Array.isArray(schema.anyOf) ? schema.anyOf : null);
+const typesOf = (schema: JsonObject): readonly Json[] => (Array.isArray(schema.type) ? schema.type : [schema.type ?? null]);
+const required = (schema: JsonObject): readonly string[] => (Array.isArray(schema.required) ? schema.required as string[] : []);
+
+/** What makes an instance of a schema of `document`'s: the members it requires, and what `path` leads to where one is given. */
+export function instanceOf(document: JsonObject): (given: Json | undefined, path?: readonly Step[]) => Json {
     const resolve = resolverOf(document);
     const schemaAt = (schema: Json | undefined): JsonObject => { const at = deref(schema, resolve); return isObject(at) ? at : {}; };
-    const formsOf = (schema: JsonObject): readonly Json[] | null => (Array.isArray(schema.oneOf) ? schema.oneOf : Array.isArray(schema.anyOf) ? schema.anyOf : null);
-    const typesOf = (schema: JsonObject): readonly Json[] => (Array.isArray(schema.type) ? schema.type : [schema.type ?? null]);
-    const required = (schema: JsonObject): readonly string[] => (Array.isArray(schema.required) ? schema.required as string[] : []);
-
-    /** An instance of `given` that holds what `path` leads to, and the members it requires. */
-    const made = (given: Json | undefined, path: readonly Step[]): Json => {
+    const made = (given: Json | undefined, path: readonly Step[] = []): Json => {
         const schema = schemaAt(given);
         const [step, ...rest] = path;
         const forms = formsOf(schema);
@@ -59,6 +58,14 @@ export function growthsOf(document: JsonObject, of: (operation: JsonObject) => b
         if (type === 'integer' || type === 'number') return Math.max(1, Number(schema.minimum ?? 1));
         return type === 'boolean' ? true : null;
     };
+    return made;
+}
+
+/** The answers of `document`'s operations grown at each place, and what no release may answer; of the operations `of` takes. */
+export function growthsOf(document: JsonObject, of: (operation: JsonObject) => boolean): Growth[] {
+    const resolve = resolverOf(document);
+    const schemaAt = (schema: Json | undefined): JsonObject => { const at = deref(schema, resolve); return isObject(at) ? at : {}; };
+    const made = instanceOf(document);
     /** `value` with what stands at `path` given `change`. */
     const changedAt = (value: Json, path: readonly Step[], change: (at: Json) => Json): Json => {
         const steps = path.filter((step) => typeof step === 'string' || 'member' in step);

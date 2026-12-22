@@ -3,19 +3,29 @@
 // edge where a release may write more (testing/growths.ts) -- each growth refused by the declared schema where it is closed, and taken by
 // the opened one --; and what no release may answer refused by both, but within a union, whose opened form asks what every form of it does.
 // The Python SDK reads by the same table (packages/anchor/python/genesysbrain/generated.py, READ_SCHEMAS), its validator held to this one's
-// by the common vectors.
+// by the common vectors. Then the same growths past the schema: through the whole TypeScript client, which hands each back as it came, and
+// through each of the CLI's printers that reads inside an answer, in each format, the four that print a credential's among them.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MCP_TOOLS } from '../../packages/sdk/src/index.ts';
+import { importClientKey, type PrivateKeyJwk, type PublicKeyJwk } from '../../packages/client/src/index.ts';
+import { encryptReply } from '../../packages/seal/src/index.ts';
+import { CLI_COMMANDS, GenesysBrain, MCP_TOOLS, OPERATIONS, Secret, type ClientOperation, type Credential, type OperationId } from '../../packages/sdk/src/index.ts';
 import { READ_SCHEMAS } from '../../packages/sdk/src/generated.ts';
 import { isObject, resolverOf, validate, type Json, type JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { opened } from '../../packages/surface/src/opened.ts';
 import { WIDER_FORMS } from '../../packages/surface/src/widerForms.ts';
+import type { CommandRun, Context, Handler } from '../../apps/cli/src/context.ts';
+import { history, send } from '../../apps/cli/src/commands/chat.ts';
+import { listIdentities } from '../../apps/cli/src/commands/identities.ts';
+import { search } from '../../apps/cli/src/commands/search.ts';
+import { TOOL_HANDLERS } from '../../apps/cli/src/commands/tools.ts';
+import { projectionOf } from '../../apps/cli/src/output.ts';
 import { forTheSdks } from './generate.ts';
-import { growthsOf, type Growth } from './testing/growths.ts';
+import { growthsOf, instanceOf, type Growth } from './testing/growths.ts';
+import { SDK_VECTORS_FILE } from './vectors.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const emitted = (name: string) => JSON.parse(readFileSync(join(REPO, 'packages', 'surface', 'emitted', name), 'utf8')) as JsonObject;
@@ -57,10 +67,10 @@ test('the opened table holds the components an answer or the problem reaches, ea
 // tool's answer to its schema, as the protocol asks one to, refused the answer of a server a release later; and with what the schema lists left
 // out of the opened one: a model read no value of a job's state.
 test('@lesson the answer of each MCP tool, the local server\'s and the hosted one\'s, grown at each place it may grow, holds the output schema its server lists; which still writes each value and each form a release knows', () => {
-    type Tool = { readonly name: string; readonly server: 'local' | 'hosted'; readonly operations: ReadonlyArray<{ readonly operationId: string }>; readonly outputSchema: Json };
+    type Tool = { readonly name: string; readonly server: 'local' | 'hosted'; readonly operations: ReadonlyArray<{ readonly operationId: string }>; readonly outputSchema: JsonObject };
     const view = emitted('mcp.json').tools as unknown as readonly Tool[];
     assert.deepEqual(MCP_TOOLS.map((tool) => tool.outputSchema), [...view].filter((tool) => tool.server === 'local').sort((a, b) => (a.name < b.name ? -1 : 1)).map((tool) => tool.outputSchema), 'the local server\'s table');
-    let held = 0;
+    let [held, listed] = [0, 0];
     for (const tool of view) {
         const [document, operationId] = [tool.server === 'local' ? SERVED : EDGE, tool.operations[0]!.operationId];
         const growths = growthsOf(document, (operation) => operation.operationId === operationId);
@@ -70,16 +80,126 @@ test('@lesson the answer of each MCP tool, the local server\'s and the hosted on
         assert.deepEqual(grown.filter((g) => !taken(g.changed, tool.outputSchema, resolve)).map(said), [], `${tool.server} ${tool.name}`);
         assert.deepEqual(growths.filter((g) => !GROWS.has(g.kind) && !g.inUnion && taken(g.changed, tool.outputSchema, resolve)).map(said), [], `${tool.server} ${tool.name}: what no release answers`);
         held += grown.length;
-        // What its operation's answer lists, a value or a constant, stays written for a model that reads the schema.
-        const written = JSON.stringify(tool.outputSchema);
-        const lists = new Set<string>();
-        for (const g of growths) if (g.kind === 'value') lists.add(g.place);
-        assert.ok(lists.size === 0 || written.includes('"anyOf":[{"enum":['), tool.name);
+        // Each list its operation's answer declares, and each constant, stays written for a model that reads the schema, beside the open branch.
+        const declared = listsIn((document.components as JsonObject).schemas!, growths.map((g) => g.schema));
+        assert.deepEqual(declared.filter((list) => !listsIn(tool.outputSchema.$defs!, [tool.outputSchema]).includes(list)), [], `${tool.server} ${tool.name}: the lists of values left out`);
+        listed += declared.length;
     }
+    assert.ok(listed > 100, `the control: ${listed} lists`);
     assert.ok(held > 300, `${held} growths held`);
     const job = view.find((tool) => tool.name === 'genesysbrain_get_job')!.outputSchema as { readonly $defs: { readonly Job: { readonly properties: { readonly state: Json } }; readonly JobOutcome: { readonly anyOf: Json } } };
     assert.deepEqual(job.$defs.Job.properties.state, { type: 'string', anyOf: [{ enum: ['queued', 'running', 'succeeded', 'refused', 'failed', 'abandoned'] }, {}] });
     assert.deepEqual(job.$defs.JobOutcome.anyOf, [...['Succeeded', 'Refused', 'Failed', 'Abandoned'].map((state) => ({ $ref: `#/$defs/${state}Outcome` })), {}]);
+});
+
+/** Each list of values and each constant `schemas` write, and the components they reach among `components`: each once, as JSON. */
+function listsIn(components: Json, schemas: readonly Json[]): string[] {
+    const found = new Set<string>();
+    const seen = new Set<string>();
+    const walk = (schema: Json): void => {
+        if (Array.isArray(schema)) schema.forEach(walk);
+        if (!isObject(schema)) return;
+        const name = typeof schema.$ref === 'string' ? schema.$ref.slice(schema.$ref.lastIndexOf('/') + 1) : null;
+        if (name !== null && !seen.has(name)) {
+            seen.add(name);
+            walk((components as JsonObject)[name]!);
+        }
+        for (const [word, value] of Object.entries(schema)) {
+            if (word === 'enum') found.add(JSON.stringify(value));
+            else if (word === 'const') found.add(JSON.stringify([value]));
+            else if (word === 'properties') Object.values(value as JsonObject).forEach(walk);
+            else walk(value);
+        }
+    };
+    schemas.forEach(walk);
+    return [...found];
+}
+
+const VECTORS = JSON.parse(readFileSync(SDK_VECTORS_FILE, 'utf8')) as {
+    readonly origin: string; readonly nowMs: number; readonly keys: { readonly client: PrivateKeyJwk };
+    readonly sealing: { readonly environment: 'dev'; readonly anchor: unknown; readonly certificates: unknown };
+};
+
+/** A value as the client hands it back, a secret the text it wraps. */
+const revealed = (value: unknown): unknown => (value instanceof Secret ? value.reveal() : Array.isArray(value) ? value.map(revealed)
+    : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([name, member]) => [name, revealed(member)])) : value);
+
+// @lesson -- red with anything past the schema's check that reads an answer by this release's form of it (packages/client/src/rendering.ts;
+// packages/sdk/src/client.ts, #accepted): a growth its schema takes stops the call, or comes back otherwise than it was sent.
+test('@lesson each answer grown at each place it may grow comes back from the whole client as it was sent, in clear or encrypted for its call; the ones a rendering gives refused without it, as today\'s are', async () => {
+    const clientKey = await importClientKey(VECTORS.keys.client);
+    const make = instanceOf(SERVED);
+    const called = async (g: Growth, body: Json): Promise<unknown> => {
+        const operation = OPERATIONS[g.operationId as OperationId] as ClientOperation;
+        const encrypted = operation.responses.find((response) => response.status === g.status)?.reply !== undefined;
+        const fetch = (async (url: string, init: { readonly headers: Readonly<Record<string, string>>; readonly body?: string }) => {
+            const [status, headers] = [Number(g.status), { 'content-type': 'application/json' }];
+            if (url.endsWith('/v1/masker/certificates') && g.operationId !== 'getMaskerCertificates') return new Response(JSON.stringify(VECTORS.sealing.certificates), { status: 200, headers });
+            if (!encrypted) return new Response(JSON.stringify(body), { status, headers });
+            const sealed = init.headers['gb-envelope-proof'];
+            const replyKey = (sealed === undefined ? (JSON.parse(init.body!) as { replyKey: PublicKeyJwk }).replyKey
+                : (JSON.parse(Buffer.from(init.body!.split('.')[0]!, 'base64url').toString('utf8')) as { rpk: PublicKeyJwk }).rpk);
+            return new Response(JSON.stringify({ reply: encryptReply({ replyKey, operationId: g.operationId, proof: sealed ?? init.headers['gb-request-proof']!, plaintext: JSON.stringify(body) }) }), { status, headers });
+        }) as unknown as typeof globalThis.fetch;
+        const credential: Credential | null = operation.credentials.length === 0 ? null : operation.credentials.includes('apiKey') ? { kind: 'apiKey', bearer: `gbk_${'T'.repeat(43)}`, clientKey }
+            : { kind: 'session', bearer: `gbs_${'T'.repeat(43)}`, clientKey, use: operation.sessionUse === 'admin' ? 'admin' : 'data' };
+        const client = new GenesysBrain({ endpoint: VECTORS.origin, credential, now: () => VECTORS.nowMs, fetch, retries: 0, environment: VECTORS.sealing.environment, anchor: VECTORS.sealing.anchor as never });
+        const input = Object.fromEntries(operation.inputs.filter((one) => (one.required && !one.minted && one.in !== 'reply') || (operation.operationId === 'ingestMemory' && one.name === 'content'))
+            .map((one) => [one.name, one.in === 'key' ? clientKey : make(one.schema as Json)]));
+        return revealed(await client.call(g.operationId as OperationId, input as never).catch((error: unknown) => `${(error as { code?: string }).code}`));
+    };
+    const [other, rendered] = [[] as string[], new Set<string>()];
+    let taken = 0;
+    for (const g of CORE.filter((one) => GROWS.has(one.kind))) {
+        // A type of identity more is written in its tag too, as every identity's is: held to it, it is another identity's tag.
+        const changed = g.place === 'ListedIdentity.type' ? JSON.parse(JSON.stringify(g.changed).replaceAll('later_value', 'VEHICLE').replaceAll('[PERSON_', '[VEHICLE_')) as Json : g.changed;
+        if (await called(g, g.known) === 'reply_malformed') {
+            rendered.add(g.place.split(/[./[]/u)[0]!);
+            continue;
+        }
+        const came = await called(g, changed);
+        if (JSON.stringify(came) === JSON.stringify(changed)) taken += 1;
+        else other.push(`${said(g)}: ${JSON.stringify(came)?.slice(0, 160)}`);
+    }
+    assert.deepEqual(other, []);
+    assert.ok(taken > 270, `${taken} growths taken`);
+    assert.deepEqual([...rendered].sort(), ['ClearPresentation', 'HandleResult', 'SearchAnswer', 'TagValue', 'UndefinedResult'], 'what a rendering alone gives, its values the frame\'s');
+});
+
+/** The CLI's own printers of an answer, each by the operation it reads: every command's whose handler looks inside the reply. */
+const PRINTERS: Readonly<Record<string, Handler<never>>> = Object.freeze({
+    search: search as Handler<never>, sendMessage: send as Handler<never>, listIdentities: listIdentities as Handler<never>, readHistory: history as Handler<never>, readMaskedHistory: history as Handler<never>,
+    ...Object.fromEntries(CLI_COMMANDS.flatMap((view) => { const handler = TOOL_HANDLERS[view.command.split(' ').slice(1).join(' ')]; return handler === undefined ? [] : [[view.operationId, handler as Handler<never>]]; })),
+});
+
+// @lesson -- red with a printer that reads a member not every form of an answer holds (apps/cli/src/commands/search.ts), or a credential's
+// projection held to a list of this release's (apps/cli/src/output.ts, projectionOf): the command ends in `internal`, or refused, its turn
+// written or its key made.
+test('@lesson each of the CLI\'s printers prints each growth of the answer it reads, in each format: JSON as it came, NDJSON and text to their end; and a credential\'s, its known members alone', async () => {
+    let printed = 0;
+    for (const g of CORE.filter((one) => GROWS.has(one.kind) && one.operationId in PRINTERS)) {
+        for (const format of ['json', 'ndjson', 'text'] as const) {
+            const out: string[] = [];
+            const ctx = { format, shell: false, globals: new Map(), io: { signal: new AbortController().signal, streams: { out: (text: string) => out.push(text), err: () => {} } } } as unknown as Context;
+            const run = { client: { call: async () => structuredClone(g.changed) }, options: {}, status: () => 200, pattern: { view: { operationId: g.operationId } }, operation: OPERATIONS[g.operationId as OperationId], parsed: { flags: new Map() } } as unknown as CommandRun;
+            const ended = await PRINTERS[g.operationId]!.run(ctx, run, {} as never).catch((error: unknown) => error);
+            assert.equal(ended, 0, `${said(g)}, ${format}: ${String(ended)}`);
+            if (format === 'json') assert.deepEqual(JSON.parse(out.join('')), g.changed, said(g));
+            if (g.kind === 'form' && g.place === 'SearchResult.answer') assert.ok(out.join('').includes(format === 'text' ? 'later: TEST' : '"later":"TEST"'), `${format}: a form's own member printed`);
+            printed += 1;
+        }
+    }
+    assert.ok(printed > 300, `${printed} printed`);
+    const credentials = CLI_COMMANDS.flatMap((view) => view.outputs.flatMap((output) => (output.kind === 'projection' ? [{ view, output }] : [])));
+    assert.equal(credentials.length, 4, 'the control: the four commands that make or adopt a credential');
+    for (const { view, output } of credentials) {
+        const answers = growthsOf(SERVED, (operation) => operation.operationId === view.operationId).filter((g) => g.status === output.status && GROWS.has(g.kind));
+        assert.ok(answers.length > 0, view.command);
+        for (const g of answers) {
+            const { printed: held, left } = projectionOf(output, g.changed as JsonObject, { kind: 'keychain', location: 'TEST' });
+            assert.ok(!('later' in held) && (g.kind !== 'member' || left > 0), `${view.command}, ${said(g)}: ${JSON.stringify(held)}`);
+        }
+    }
 });
 
 /** What a schema asks once opened, by an instance it takes and one it refuses. */
