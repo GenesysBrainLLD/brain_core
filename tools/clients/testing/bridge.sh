@@ -96,7 +96,8 @@ esac
 printf 'class 0 ingest: exit 0, accepted\n'
 
 # The stream: a line a state, each shown as it comes through a FIFO, the run's own status read once it ends; the last line the
-# job's end. A stream that ends without that line is incomplete, whatever its status says.
+# job's end. A stream that ends without that line is incomplete, whatever its status says. A state this program does not know, a later
+# release's, is shown like the others, and last, an end it cannot name.
 stream=$BRIDGE_DIR/stream
 rm -f "$stream"
 mkfifo "$stream" || fail 'no FIFO for the stream'
@@ -112,20 +113,17 @@ while IFS= read -r line; do
     esac
     [ "$(field jobId "$line")" = "$job" ] || fail "a line of the stream names another job: $line"
     last=$(field state "$line")
-    case $last in
-        queued | running | succeeded | refused | failed | abandoned) ;;
-        *) fail "a line of the stream with no state: $line" ;;
-    esac
+    [ -n "$last" ] || fail "a line of the stream with no state: $line"
     printf 'stream: line %s %s\n' "$lines" "$last"
 done <"$stream"
 ended=0
 wait "$following" || ended=$?
-case $last in
-    succeeded | refused | failed | abandoned) ;;
-    *) fail "the stream ended without the job's end, its last state ${last:-none}: incomplete" ;;
-esac
 [ "$ended" = 0 ] || fail "the stream ended $ended"
-printf 'stream: closed by %s at line %s\n' "$last" "$lines"
+case $last in
+    succeeded | refused | failed | abandoned) printf 'stream: closed by %s at line %s\n' "$last" "$lines" ;;
+    queued | running | '') fail "the stream ended without the job's end, its last state ${last:-none}: incomplete" ;;
+    *) printf 'stream: closed at line %s by a state this program does not know\n' "$lines" ;;
+esac
 
 # 1: an outcome no class names -- a memory id another write's family holds: written once as a memory, then as a document's page.
 memory=0b1d9e5c7a3f4e2d8c6b5a4938271605
