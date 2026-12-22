@@ -244,15 +244,14 @@ const pageMetadata = z.object({
 }).strict().superRefine(pageRule);
 
 /**
- * A list's schema, stopped at the bound it gives the list: a list past it is one issue, zod's own of the bound, none of its elements read, and
- * no rule of what holds it run (`fatal`), which would read them. By itself zod's v3 form reads each, and makes an issue of each it refuses.
+ * A list's schema, stopped at the bound it gives the list: a list past it is one issue, zod's own of the bound, and its parse ends there
+ * (`fatal`), none of its elements read by its own schema or by a rule of what holds it. By itself zod's v3 form reads each, and makes an
+ * issue of each it refuses.
  */
 const withinBound = <L extends z.ZodArray<z.ZodTypeAny>>(list: L) => z.preprocess((value, ctx) => {
     const { exactLength, maxLength } = list._def;
-    const bound = exactLength ?? maxLength;
-    if (bound !== null && Array.isArray(value) && value.length > bound.value) {
-        ctx.addIssue({ code: 'too_big', type: 'array', maximum: bound.value, inclusive: true, exact: bound === exactLength, fatal: true });
-    }
+    const { value: maximum } = (exactLength ?? maxLength)!;
+    if (Array.isArray(value) && value.length > maximum) ctx.addIssue({ code: 'too_big', type: 'array', maximum, inclusive: true, exact: exactLength !== null, fatal: true });
     return value;
 }, list);
 
