@@ -58,17 +58,20 @@ test('a later form of a text takes what the earlier one wrote, or it does not', 
 });
 
 test("each thing the core's answers may hold is in an answer, and each answer is one its document allows", () => {
-    const { answers, unwritten } = answersOf(TREE.core, new Set(ASKED.keys()));
-    assert.deepEqual([...unwritten], []);
+    const { answers, unwritten, refused } = answersOf(TREE.core, new Set(ASKED.keys()));
+    assert.deepEqual([[...unwritten], refused], [[], []]);
     const seen = new Set(answers.flatMap(({ marks }) => [...marks]));
     const expected = nodesOf(TREE.core, CORE).flatMap((node) => {
         const members = Object.keys(membersOf(node));
-        const texts = typesOf(node).includes('string') && node.pattern === undefined && node.format === undefined;
+        const listed = node.enum !== undefined || node.const !== undefined;
+        const texts = !listed && typesOf(node).includes('string') && node.pattern === undefined && node.format === undefined;
+        const numbers = !listed && typesOf(node).some((type) => type === 'integer' || type === 'number');
         return [
             mark(node, 'any'), ...(unionOf(node) === null ? typesOf(node).map((type) => mark(node, 'type', type)) : []), ...(Array.isArray(node.enum) ? node.enum.map((value) => mark(node, 'value', JSON.stringify(value))) : []),
             ...members.map((name) => mark(node, 'member', name)), ...members.filter((name) => !requiredOf(node).has(name)).map((name) => mark(node, 'without', name)),
-            ...(typesOf(node).includes('object') && !refuses(node) && !isObject(node.additionalProperties) ? [mark(node, 'member', UNDECLARED)] : []),
-            ...['minimum', 'maximum', 'minItems', 'maxItems', ...(texts ? ['minLength', 'maxLength'] : [])].filter((word) => typeof node[word] === 'number' && (node[word] as number) <= 10_000).map((word) => mark(node, 'bound', word)),
+            ...(typesOf(node).includes('object') && !refuses(node) ? [mark(node, 'member', UNDECLARED)] : []),
+            ...['maxItems', ...(texts ? ['maxLength'] : [])].filter((word) => typeof node[word] === 'number' && (node[word] as number) <= 10_000).map((word) => mark(node, 'bound', word)),
+            ...[...(numbers ? ['minimum', 'maximum'] : []), ...(texts ? ['minLength'] : []), ...(typesOf(node).includes('array') ? ['minItems'] : [])].map((word) => mark(node, 'bound', word)),
         ];
     });
     assert.ok(expected.length > 2_000, `the control: ${expected.length} things looked for`);
@@ -104,11 +107,15 @@ const SWEEPS: ReadonlyArray<readonly [string, boolean, (node: JsonObject) => unk
     ['a value more of each list', false, (node) => Array.isArray(node.enum) && typeof node.enum[0] === 'string' && node.enum.push('not-yet')],
     ['each longer bound', true, (node) => ['maximum', 'maxLength', 'maxItems'].filter((word) => typeof node[word] === 'number' && (node[word] as number) < 9_999).map((word) => { node[word] = node[word] as number + 1; })],
     ['each smaller bound', true, (node) => ['minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && (word === 'minimum' || node[word] as number > 0)).map((word) => { node[word] = node[word] as number - 1; })],
+    ['each bound, no longer asked', true, (node) => ['maximum', 'maxLength', 'minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && !(word.startsWith('min') && word !== 'minimum' && node[word] === 0)).map((word) => delete node[word])],
     ['each list of distinct items', true, (node) => delete node.uniqueItems],
     ['each closed object, open', true, (node) => refuses(node) && delete node.additionalProperties],
+    ['each closed object, open to texts', true, (node) => refuses(node) && (node.additionalProperties = { type: 'string' })],
     ['each member that is always there', false, (node) => Array.isArray(node.required) && (node.required = node.required.slice(1))],
     ['a null more of each type', false, (node) => typeof node.type === 'string' && node.const === undefined && node.enum === undefined && (node.type = [node.type, 'null'])],
     ["each text's form", false, (node) => delete node.pattern],
+    ['a list in place of each text', false, (node) => node.type === 'string' && node.enum === undefined && node.const === undefined && (node.enum = ['not-yet']) && delete node.pattern && delete node.format],
+    ['a text beside each of a form of its own', false, (node) => typeof node.format === 'string' && Object.assign(node, { type: undefined, format: undefined, pattern: undefined, anyOf: [{ type: node.type, format: node.format }, { enum: ['not-yet'] }] })],
 ];
 
 for (const [name, grows, change] of SWEEPS) {
@@ -124,6 +131,16 @@ for (const [name, grows, change] of SWEEPS) {
         if (!grows || read.unknown === 'refused') assert.ok(read.readings.includes('refused'));
     });
 }
+
+test('a name one form of an answer refused, and no longer: its SDKs refuse an answer that holds it, and the comparison says why', async () => {
+    const core = structuredClone(TREE.core);
+    const form = nodesOf(core, resolverOf(core)).find((node) => isObject(node.properties) && Object.values(node.properties).includes(false)) as JsonObject;
+    const names = Object.entries(form.properties as JsonObject).filter(([, schema]) => schema === false).map(([name]) => name);
+    for (const name of names) delete (form.properties as JsonObject)[name];
+    const { findings, answers, read, problems } = await held(core);
+    assert.deepEqual([[...new Set(findings.map(({ rule, names: [name] }) => `${rule} ${name}`))].sort(), problems], [names.map((name) => `answer.member.more ${name}`).sort(), []]);
+    assert.deepEqual(names.map((name) => [...new Set(read.readings.filter((_, at) => answers[at]?.marks.has(mark(form, 'member', name))))]), names.map(() => ['refused']));
+});
 
 test('a success under a status the release never answered: its SDKs refuse it, and the comparison says why', async () => {
     const core = structuredClone(TREE.core);

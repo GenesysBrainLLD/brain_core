@@ -1,12 +1,13 @@
 // The answers a document lets a server give, one for each thing its schemas allow: each member an object may hold and each it may leave
-// out, each value of a list, each form of a union, each type, each length at its bound, a text of each way its form can be written, a
-// member no document declares where the object takes one. What the last release's SDKs are asked to read (readers.ts), written from the
-// tree's document alone, so that what they refuse is told by them and not by the comparison (schemas.ts).
+// out, each value of a list, each form of a union, each type, each length and number at its bound, or far past any where it has none, a
+// text of each way its form can be written, a member no document declares where the object takes one. What the last release's SDKs are
+// asked to read (readers.ts), written from the tree's document alone, so that what they refuse is told by them and not by the comparison
+// (schemas.ts).
 //
 // An answer is the least its schema allows but for the one thing it shows. Each carries the marks of all it holds (mark, schemas.ts),
 // which a finding of the comparison carries too, so that the two halves of the gate can be held to one another.
 
-import { isObject, jsonType, resolverOf, sortedJson, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
+import { has, isObject, jsonType, resolverOf, sortedJson, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { answerOf, operationsOf } from './documents.ts';
 import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf, unionsOf } from './schemas.ts';
 import { Unwritten, textsOf } from './texts.ts';
@@ -29,8 +30,8 @@ const LONGEST = 10_000;
 
 const DATE_TIME = '2026-12-22T09:00:00.000Z';
 
-/** The marks of the bounds a value of this size stands at. */
-const atBound = (node: JsonObject, size: number, ...words: readonly string[]): readonly string[] => words.filter((word) => node[word] === size).map((word) => mark(node, 'bound', word));
+/** The marks of the bounds a value of this size stands at: none is the least length a schema may ask for. */
+const atBound = (node: JsonObject, size: number, ...words: readonly string[]): readonly string[] => words.filter((word) => (node[word] ?? (word.startsWith('min') ? 0 : undefined)) === size).map((word) => mark(node, 'bound', word));
 
 const shown = (value: Json, ...marks: ReadonlyArray<string | ReadonlySet<string>>): Shown => ({ value, marks: new Set(marks.flatMap((one) => (typeof one === 'string' ? [one] : [...one]))) });
 
@@ -77,8 +78,8 @@ export class Values {
         const inner = (schema: Json | undefined): readonly Shown[] => (seen === null ? [this.least(schema)] : this.every(schema, seen));
         const union = unionOf(node);
         if (union !== null) {
-            const forms = seen === null ? union.slice(0, 1) : union;
-            return forms.flatMap((form) => inner(form)).map(({ value, marks }) => shown(value, any, marks));
+            if (seen === null) return inner(union[0]).map(({ value, marks }) => shown(value, any, marks));
+            return [...union.flatMap((form) => inner(form)), ...this.#beside(node, union)].map(({ value, marks }) => shown(value, any, marks));
         }
         const types = typesOf(node);
         if (Array.isArray(node.allOf)) throw new Unwritten('an answer of several schemas together (allOf)');
@@ -94,9 +95,23 @@ export class Values {
             if (type === 'boolean') return [typed(true), typed(false)];
             if (type === 'null') return [typed(null)];
             if (type === 'any') return [typed('x', texts)];
-            const [least, most] = [node.minimum, node.maximum] as [number | undefined, number | undefined];
-            const one = Math.max(least ?? 1, Math.min(1, most ?? 1));
-            return [...new Set([one, least ?? one, most ?? one])].map((value) => typed(value, ...atBound(node, value, 'minimum', 'maximum')));
+            const least = (node.minimum as number | undefined) ?? Math.min(0, (node.maximum as number | undefined) ?? 0) - 1;
+            const most = (node.maximum as number | undefined) ?? Math.max(least, Number.MAX_SAFE_INTEGER);
+            const one = Math.max(least, Math.min(1, most));
+            return [...new Set([one, least, most])].map((value) => typed(value, ...(value === least ? [mark(node, 'bound', 'minimum')] : []), ...(value === most ? [mark(node, 'bound', 'maximum')] : [])));
+        });
+    }
+
+    /** Of a union's forms, each that takes members of any name with one that another form declares, where the union allows it. */
+    #beside(union: JsonObject, forms: readonly Json[]): readonly Shown[] {
+        const nodes = forms.map((form) => nodeOf(form, this.#resolve)).filter((node): node is JsonObject => node !== false && unionOf(node) === null && typesOf(node).join() === 'object');
+        return nodes.filter((node) => !refuses(node) && node.additionalProperties === undefined).flatMap((node) => {
+            const others = new Map(nodes.flatMap((other) => Object.entries(membersOf(other))).filter(([name]) => !(isObject(node.properties) && has(node.properties, name))));
+            return [...others].flatMap(([name, schema]) => {
+                const [{ value, marks }, member] = [this.least(node), this.least(schema)];
+                const both = { ...(value as JsonObject), [name]: member.value };
+                return validate(both, union, this.#resolve).length === 0 ? [shown(both, marks, member.marks, mark(node, 'member', name), mark(node, 'member', UNDECLARED))] : [];
+            });
         });
     }
 
@@ -118,8 +133,8 @@ export class Values {
             for (const value of inner(schema).slice(required.has(name) ? 1 : 0)) objects.push(object(new Map([[name, value]])));
         }
         if (isObject(node.additionalProperties)) {
-            const [name] = node.propertyNames === undefined ? ['name'] : [String(this.least(node.propertyNames).value)];
-            for (const value of inner(node.additionalProperties)) objects.push(object(new Map([[name as string, value]])));
+            const name = node.propertyNames === undefined ? 'notDeclared' : String(this.least(node.propertyNames).value);
+            for (const value of inner(node.additionalProperties)) objects.push(object(new Map([[name, value]]), mark(node, 'member', UNDECLARED)));
         } else if (!refuses(node)) objects.push(object(new Map([['notDeclared', shown('x')]]), mark(node, 'member', UNDECLARED)));
         return objects;
     }
@@ -174,15 +189,16 @@ function textValues(node: JsonObject): readonly Shown[] {
     if (node.format === 'date-time') return [shown(DATE_TIME)];
     const [least, most] = [node.minLength, node.maxLength] as [number | undefined, number | undefined];
     const one = Math.max(least ?? 1, Math.min(1, most ?? 1));
-    const lengths = new Set([one, least ?? one, most === undefined || most > LONGEST ? one : most]);
+    const lengths = new Set([one, least ?? 0, most === undefined || most > LONGEST ? one : most]);
     return [...lengths].map((length) => shown('x'.repeat(length), ...atBound(node, length, 'minLength', 'maxLength')));
 }
 
 /**
  * Every answer a served document allows of the operations `asked` names: each one's successes, and the refusals, whose problem is one
- * for them all and is answered by the first that declares it. And what could be written of none, by the operations it stands in.
+ * for them all and is answered by the first that declares it. And what could be written of none, by the operations it stands in; and the
+ * operations of which some of it stands in no answer but those the document itself refuses (`refused`), which nobody sends.
  */
-export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { readonly answers: readonly Answer[]; readonly unwritten: ReadonlyMap<string, readonly string[]> } {
+export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { readonly answers: readonly Answer[]; readonly unwritten: ReadonlyMap<string, readonly string[]>; readonly refused: readonly string[] } {
     const values = new Values(document);
     const resolve = resolverOf(document);
     const answers: Answer[] = [];
@@ -197,6 +213,7 @@ export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { r
         }
     };
     const refusals = new Set<object>();
+    const barred: Array<readonly [string, ReadonlySet<string>]> = [];
     for (const { id: operationId, said } of operationsOf(document).values()) {
         if (!asked.has(operationId)) continue;
         const seen = new Set<object>();
@@ -211,7 +228,10 @@ export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { r
                     if (target.content === undefined) answers.push({ operationId, status: Number(status), body: undefined, encrypted, marks: new Set([whole]) });
                     continue;
                 }
-                for (const { value, marks } of written(operationId, () => values.every(schema, seen))) answers.push({ operationId, status: Number(status), body: value, encrypted, marks: new Set([whole, ...marks]) });
+                for (const { value, marks } of written(operationId, () => values.every(schema, seen))) {
+                    if (validate(value, schema, resolve).length === 0) answers.push({ operationId, status: Number(status), body: value, encrypted, marks: new Set([whole, ...marks]) });
+                    else barred.push([operationId, marks]);
+                }
                 continue;
             }
             const problem = isObject(target.content) && isObject(target.content['application/problem+json']) ? nodeOf(target.content['application/problem+json'].schema, resolve) : false;
@@ -221,5 +241,7 @@ export function answersOf(document: JsonObject, asked: ReadonlySet<string>): { r
             for (const { value, marks } of written(operationId, () => values.every(problem))) answers.push({ operationId, status: Number(status), body: { ...(value as JsonObject), status: Number(status) }, encrypted: false, marks });
         }
     }
-    return { answers, unwritten };
+    const held = new Set(answers.flatMap(({ marks }) => [...marks]));
+    const refused = barred.filter(([, marks]) => [...marks].some((one) => !held.has(one))).map(([operation]) => operation);
+    return { answers, unwritten, refused: [...new Set(refused)] };
 }

@@ -48,7 +48,7 @@ const idOf = (node: object): number => {
     return ids.get(node) as number;
 };
 
-/** One thing a schema of the tree's documents lets an answer hold, as both halves of the gate name it: a schema's node, and what of it. */
+/** One thing a schema of the tree's documents lets an answer hold, as both halves of the gate name it: a schema's node, and what of it; or a form (`form`), of which no answer shows the whole. */
 export const mark = (node: object, kind: 'any' | 'member' | 'without' | 'value' | 'type' | 'bound' | 'form' | 'text' | 'repeat', name = ''): string => `${idOf(node)} ${kind} ${name}`;
 
 /** The name of a member no document declares, which an object declared open may hold. */
@@ -619,7 +619,7 @@ export function compareSchemas(r: Reading, before: Json | undefined, after: Json
     for (const form of took && !takes ? [] : pairs.more) {
         const constants = [...constantsOf(form, r.after).values()].map((value) => String(JSON.parse(value)));
         const told = [...(form.name === null ? [] : [form.name]), ...(constants.length > 0 ? constants : requiredOf(form.node)), ...(form.type === 'object' ? [] : place.names)];
-        const shown = [mark(form.node, 'type', form.type), mark(form.node, 'any')];
+        const shown = [...(form.type === 'object' || valuesOf(form) !== null ? [] : [mark(form.node, 'form')]), mark(form.node, 'type', form.type), mark(form.node, 'any')];
         const secret = r.side === 'answer' && holdsSecret(form.node, r.after);
         const taken = r.side === 'request' || secret ? 'refused' : took ? 'taken' : takenBy(form, r.after, before, r.before);
         if (taken === 'taken') {
