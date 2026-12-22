@@ -12,7 +12,7 @@
 import { closeSync, fstatSync, openSync, readFileSync, type BigIntStats } from 'node:fs';
 import { isatty } from 'node:tty';
 import {
-    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
+    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type Split } from './args.ts';
@@ -38,8 +38,8 @@ import { textOf } from './text.ts';
 
 export type { Io } from './context.ts';
 
-/** The CLI's version, which a program reads before it calls a command its version may lack (E, the bridge). */
-export const CLI_VERSION = '1.0.0';
+/** The CLI's version, its release's, which a program reads before it calls a command its version may lack (E, the bridge). */
+export const CLI_VERSION = RELEASE;
 
 /** The commands the CLI calls with more than their operation's inputs, by their words. */
 const HANDLERS: Readonly<Record<string, Handler>> = Object.freeze({
