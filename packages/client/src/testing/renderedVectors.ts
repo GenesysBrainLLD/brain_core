@@ -508,6 +508,22 @@ function honestCases(): Array<{ name: string; operationId: string; result: unkno
                 { place: 'beside', index: 3, slots: [] },
             ],
         },
+        {
+            name: 'an answer released by a later release: the members it adds beside the answer\'s own as they came, one a list, its text and its rows as ever',
+            operationId: 'search',
+            result: {
+                data: [row(0, `TEST: ${T.person} signed.`, null)], partial: false, presentation: presentation(),
+                answer: {
+                    want: 'answer', confidence: 'TEST high', reasoned: false, steps: 0, marksUnused: 0, sources: [{ kind: 'TEST ledger', read: 2 }, null],
+                    released: { tags: [T.person], restsOn: [{ documentId: `doc_${'0'.repeat(32)}`, ordinal: 1 }], partialReads: [], unitsStatedTwice: [], handles: [] },
+                },
+            },
+            sections: [
+                { place: 'text', index: 0, slots: [{ tag: T.person, value: 'Zorabel Nuvvik' }] },
+                { place: 'released', index: 0, slots: [{ tag: T.person, value: 'Zorabel Nuvvik' }],
+                    released: { from: 'memory', complete: true, total: 0, text: `TEST: ${T.person} did.`, picks: { rows: [true], reads: [], units: [], handles: [] } } },
+            ],
+        },
     ];
 }
 
@@ -844,9 +860,13 @@ function shownCases(): Array<{ name: string; text: string; values: unknown[]; sh
 const tagsOf = (text: string): string[] => [...new Set([...text.matchAll(/\[(?:[A-Z]+_[0-9a-f]{16}(?:_[1-9][0-9]*)?|CARD_\*[0-9]{4}|RESULT_[0-9a-f]{16}_[1-9][0-9]{0,5})\]/gu)]
     .map((m) => m[0]))];
 
-/** The answer a released section opens to (docs/architecture/formats/client.md, "The released answer"): its text, its candidates picked, beside its text's tags their slots. */
+/**
+ * The answer a released section opens to (docs/architecture/formats/client.md, "The released answer"): its text, its candidates picked, any
+ * member past the five of today's, beside its text's tags their slots.
+ */
 function opened(member: Record<string, unknown>, section: Section): Record<string, unknown> {
     const released = section.released as Released;
+    const { released: _place, want: _want, reasoned: _reasoned, steps: _steps, marksUnused: _marksUnused, ...added } = member;
     const candidates = member.released as Record<string, unknown[]>;
     const picked = (list: unknown[], picks: boolean[]) => list.filter((_, at) => picks[at] === true);
     const units = picked(candidates.unitsStatedTwice as unknown[], released.picks.units);
@@ -857,7 +877,7 @@ function opened(member: Record<string, unknown>, section: Section): Record<strin
         restsOn: picked(candidates.restsOn as unknown[], released.picks.rows), handles: picked(candidates.handles as unknown[], released.picks.handles),
         from: released.from,
         ...(units.length === 0 ? {} : { unitsStatedTwice: units, ...(released.total === 0 ? {} : { unitsStatedTwiceTotal: released.total }) }),
-        marksUnused: member.marksUnused,
+        marksUnused: member.marksUnused, ...added,
         values: tagsOf(released.text).map((tag) => slots.get(tag) ?? { tag, reason: 'not_held' }),
     };
 }

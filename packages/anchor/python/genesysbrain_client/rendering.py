@@ -379,7 +379,8 @@ def _answer_opened(member, values, part):
 def released_member(member, section):
     """A released answer as its reader reads it: its text as its model wrote it; stated where it is the memory's; the candidates its frame
     picks, each list in its order; where it comes from; beside each distinct tag and handle of its text, in the order it first stands, its
-    slot's value or reason, else not_held; and the member's own want, reasoned, steps and marksUnused, each where it holds it."""
+    slot's value or reason, else not_held; the member's own want, reasoned, steps and marksUnused, each where it holds it; and any member a
+    later release adds to it, as it came."""
     tail = section["released"]
     picked = {name: [item for item, pick in zip(member["released"][name], tail["picks"][picks]) if pick] for name, picks in _CANDIDATES}
     slots = {slot["tag"]: _value_of(slot) for slot in section["slots"]}
@@ -389,13 +390,14 @@ def released_member(member, section):
 
     units = picked["unitsStatedTwice"]
     total = {} if tail["total"] == 0 else {"unitsStatedTwiceTotal": tail["total"]}
-    return {
+    opened = {
         **own("want"), "text": tail["text"], "stated": tail["from"] == "memory", "complete": tail["complete"],
         "partialReads": picked["partialReads"], **own("reasoned"), **own("steps"), "restsOn": picked["restsOn"], "handles": picked["handles"],
         "from": tail["from"],
         **({} if not units else {"unitsStatedTwice": units, **total}), **own("marksUnused"),
-        "values": [slots.get(tag, {"tag": tag, "reason": "not_held"}) for tag in tags_in(tail["text"])],
     }
+    added = {name: value for name, value in member.items() if name != "released" and name not in opened}
+    return {**opened, **added, "values": [slots.get(tag, {"tag": tag, "reason": "not_held"}) for tag in tags_in(tail["text"])]}
 
 
 def _carried(result):

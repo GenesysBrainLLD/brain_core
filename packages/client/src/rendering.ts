@@ -310,13 +310,14 @@ function answerOpened(member: Record<string, unknown>, values: TagValue[] | unde
 }
 
 /**
- * A released answer as its reader reads it (packages/seal, releasedMember), and beside each distinct tag and handle of its text, in the order
- * it first stands, its slot's value or reason, else not_held.
+ * A released answer as its reader reads it (packages/seal, releasedMember), any member a later release adds to it as it came, and beside
+ * each distinct tag and handle of its text, in the order it first stands, its slot's value or reason, else not_held.
  */
 function releasedOpened(member: ReleasedAnswerMember, section: FrameSection): Record<string, unknown> {
     const opened = sealedReleasedMember(member, section.released as ReleasedTail);
+    const added = Object.entries(member).filter(([name]) => name !== 'released' && !Object.hasOwn(opened, name));
     const slots = new Map(section.slots.map((slot) => [slot.tag, valueOf(slot)]));
-    return { ...opened, values: tagsIn(opened.text).map((tag): TagValue => slots.get(tag) ?? { tag, reason: 'not_held' }) };
+    return { ...opened, ...Object.fromEntries(added), values: tagsIn(opened.text).map((tag): TagValue => slots.get(tag) ?? { tag, reason: 'not_held' }) };
 }
 
 /**

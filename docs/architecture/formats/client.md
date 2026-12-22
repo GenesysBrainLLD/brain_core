@@ -578,8 +578,9 @@ units picked; and `reply_not_for_result` where its slots are not `released.tags`
 
 A client opens it as the answer member: `text` the section's; `stated` where it is the memory's; `complete`; `partialReads`, `restsOn`,
 `unitsStatedTwice` and `handles` the candidates picked, each in its order, `unitsStatedTwice` and `unitsStatedTwiceTotal` (`total`)
-where it picks a unit; `from`; `reasoned`, `steps` and `marksUnused` the member's; and `values`, beside each distinct tag and handle of
-its text in the order it first stands, its slot's value or reason, else `not_held` (`releasedMember`).
+where it picks a unit; `from`; `reasoned`, `steps` and `marksUnused` the member's, and any member a later release adds to it as it came;
+and `values`, beside each distinct tag and handle of its text in the order it first stands, its slot's value or reason, else `not_held`
+(`releasedMember`).
 
 ### A release's part
 
