@@ -338,10 +338,12 @@ UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 
 ```
 
 Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, or what you noted of a server of yours,
-rebuild the database's GIN indexes, once: those releases could lose a row from such an index, or lead it to another row, as they cleaned it,
-which nothing shows, and by these indexes the product finds, among other things, the rows that a person's erasure rewrites. 17.12's notes
-ask nothing else of a database that ran on 17.11: no dump and restore, no other index rebuilt; their warning on incremental backups is not
-for the copy above, which is whole. Where a server of yours ran on an older one, read the notes of the releases between too.
+rebuild the database's GIN indexes, once, before the product starts: those releases could lose a row from such an index, or lead it to
+another row, as they cleaned it, which nothing shows, and by these indexes the product finds, among other things, the rows that a person's
+erasure rewrites. The start takes up an erasure not yet ended, and over an index that lacks a row the erasure can end with that row as it
+was. 17.12's notes ask nothing else of a database that ran on 17.11 and whose indexes no one but the product has rebuilt: no dump and
+restore, no other index; their warning on incremental backups is not for the copy above, which is whole. Where a server of yours ran on an
+older one, read the notes of the releases between too.
 
 ```sh
 psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
