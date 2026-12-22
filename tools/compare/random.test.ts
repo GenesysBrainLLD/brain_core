@@ -171,8 +171,10 @@ const PAIRS: ReadonlyArray<readonly [Side, Json, Json, readonly string[], Json?]
     // What is asked of a value of any type, and of one of several schemas together.
     ['request', { maxLength: 3 }, { maxLength: 2 }, ['request.bound.narrower'], 'abc'],
     ['request', { allOf: [TEXT, { maxLength: 3 }] }, { allOf: [TEXT, { maxLength: 2 }] }, ['request.bound.narrower'], 'abc'],
+    // Two forms that two unions of a schema both hold, and that one of them goes on telling apart.
+    ['answer', { anyOf: [{ oneOf: [SHORT, TEXT] }, { oneOf: [SHORT, TEXT] }] }, { anyOf: [{ anyOf: [SHORT, TEXT] }, { oneOf: [SHORT, TEXT] }] }, ['answer.form.both'], 'a'],
     // A form that stands twice in one union is no pair of two others; a number beside the integers it holds is one type more.
-    ['request', { anyOf: [A, { oneOf: [B, B] }] }, { anyOf: [{ oneOf: [A, B] }, { oneOf: [B, B] }] }, ['request.form.both', 'request.form.more'], { a: 1, b: 1 }],
+    ['request', { anyOf: [A, { oneOf: [B, B, B] }] }, { anyOf: [{ oneOf: [A, B] }, { oneOf: [B, B] }] }, ['request.form.both'], { a: 1, b: 1 }],
     ['answer', { type: 'integer', allOf: [{ type: ['integer', 'number'] }] }, { type: 'number', allOf: [{ type: ['integer', 'number'] }] }, ['answer.type.more'], 1.5],
 ];
 

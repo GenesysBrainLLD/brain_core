@@ -532,12 +532,13 @@ function rivals(schema: Json | undefined, resolve: Resolver): readonly Rivals[] 
 function atOnce(r: Reading, was: readonly Rivals[], is: readonly Rivals[], { both }: Paired, gone: readonly Form[], place: Place): void {
     const request = r.side === 'request';
     const same = (x: Form, y: Form): boolean => x.type === y.type && saysLess(x.node, r.before, y.node, r.after) && saysLess(y.node, r.after, x.node, r.before);
-    const keysOf = (...forms: readonly Form[]): string => forms.map(keyOf).sort().join();
+    // As many unions have to tell two forms apart as did: with one of them fewer, a value of both goes through it.
+    const times = (held: readonly Rivals[], depth: number, ...forms: readonly Form[]): number => held.filter((rival) => rival.depth === depth && rival.pair.map(keyOf).sort().join() === forms.map(keyOf).sort().join()).length;
     const tell = (held: readonly Rivals[], others: readonly Rivals[], partner: ReadonlyMap<string, Form>, passes: (form: Form, other: Form) => boolean, alike: (one: Form, other: Form) => boolean): void => {
         for (const { pair: [x, y], depth } of held) {
             const [one, other] = [partner.get(keyOf(x)), partner.get(keyOf(y))];
             if (passes(x, y)) continue;
-            const still = one !== undefined && other !== undefined && alike(x, one) && alike(y, other) && others.some((rival) => rival.depth === depth && keysOf(...rival.pair) === keysOf(one, other));
+            const still = one !== undefined && other !== undefined && alike(x, one) && alike(y, other) && times(others, depth, one, other) >= times(held, depth, x, y);
             const marks = [x, y, one, other].flatMap((form) => (form === undefined ? [] : [mark(form.node, 'any')]));
             if (!still) r.say({ rule: `${r.side}.form.both`, place, detail: `${said(x)} and ${said(y)}`, names: place.names, marks });
         }
