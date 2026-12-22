@@ -477,8 +477,8 @@ test('@lesson the chat\'s turn and its history are no MCP tool: sendMessage, rea
 });
 
 // @lesson -- red with a tuple written as zod writes it (describe.ts, normalise), `items: false` beside the maxItems that says it; with its
-// length left out, so that a record of one place or of three passes the public schema; or with a tuple of a rest, of an optional place or
-// of one with a default written, which zod's parse reads to another length than its places.
+// length left out, so that a record of one place or of three passes the public schema; or with a tuple written that zod's parse reads to
+// another length than it writes: of a rest, of an optional place or one with a default, or with a bound of its own.
 test('@lesson a tuple is written as its places, minItems and maxItems their count: its places taken, a list one short or one past them refused; a tuple of a rest or of an optional place refused', () => {
     const declared = (schema: z.ZodType) => describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, TestPair: schema } } });
     const pair = (declared(z.tuple([z.string(), z.number()])).components as { schemas: Record<string, Json> }).schemas.TestPair!;
@@ -488,6 +488,7 @@ test('@lesson a tuple is written as its places, minItems and maxItems their coun
     for (const [what, schema] of [
         ['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])],
         ['a default', z.tuple([z.string(), z.number().default(1)])], ['a default read as it is given', z.tuple([z.string(), z.number().prefault(1).nullable()])],
+        ['a place read as an optional one', z.tuple([z.string(), z.unknown().pipe(z.number().optional())])], ['a bound of its own', z.tuple([z.string(), z.string()]).check(z.maxLength(5))],
     ] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
     }

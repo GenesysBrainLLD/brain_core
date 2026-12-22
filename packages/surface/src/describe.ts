@@ -52,12 +52,15 @@ function isPlainObject(value: unknown): value is JsonSchema {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Refuses a tuple that zod's parse reads to another length than its places: one with a rest, or with a place that is optional or has a default. */
-function refuseUnevenTuple(zodSchema: z.ZodType): void {
-    const { type, items, rest } = zodSchema._zod.def as unknown as { readonly type: string; readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
-    if (type !== 'tuple') return;
-    const even = rest === null && items.every((item) => item._zod.optin === undefined);
-    if (!even) throw new DeclarationRefused('a tuple with a rest or an optional place, one of a default too: its places, each required');
+/**
+ * Refuses a tuple that zod's parse reads to another length than its places: one with a rest, with a place that is optional or has a default,
+ * or with a bound of its own. `json` is what zod wrote of it; one written as a `$ref` is its component, refused there.
+ */
+function refuseUnevenTuple(zodSchema: z.ZodType, json: JsonSchema): void {
+    const { type, items } = zodSchema._zod.def as unknown as { readonly type: string; readonly items: readonly z.ZodType[] };
+    if (type !== 'tuple' || json.$ref !== undefined) return;
+    const even = items.every((item) => item._zod.optin === undefined) && json.minItems === items.length && json.maxItems === items.length;
+    if (!even) throw new DeclarationRefused('a tuple with a rest or an optional place, one of a default too, or with a bound of its own: its places, each required');
 }
 
 /** The schemas `json` holds, at each word of the surface's vocabulary that takes one (jsonSchema.ts). */
@@ -162,7 +165,7 @@ export function describe(declaration: Declaration): DeclarationDocument {
         cycles: 'throw',
         metadata: notes,
         uri: (id: string) => `${SCHEMA_POINTER}${id}`,
-        override: ({ zodSchema }) => refuseUnevenTuple(zodSchema as unknown as z.ZodType),
+        override: ({ zodSchema, jsonSchema }) => refuseUnevenTuple(zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema),
     }) as { schemas: Record<string, JsonSchema> };
     if ('__shared' in out.schemas) throw new DeclarationRefused('a schema the conversion could only share: a cycle, or a schema reused where it cannot be written inline');
     const written = new Map<z.ZodType, Json>();
