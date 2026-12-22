@@ -52,9 +52,9 @@ npm ci                       # the lock, once; Node 24 brings npm
 ```
 
 `./tools/ci` needs a Postgres 17 with pgvector and pg_textsearch preloaded, reached as a superuser over TCP with a SCRAM password, which
-it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; and the Python of the gates' suites
-(`GENESYSBRAIN_PYTHON`). [Building and checking](docs/architecture/building-and-checking.md) says how to have each, what every gate
-holds, and how each generated file is made again.
+it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; the Python of the gates' suites (`GENESYSBRAIN_PYTHON`); and a clone with
+its whole history and its tags. [Building and checking](docs/architecture/building-and-checking.md) says how to have each, what every
+gate holds, and how each generated file is made again.
 
 ## The rules, and what holds each
 
@@ -75,6 +75,8 @@ holds, and how each generated file is made again.
 | The committed DDL and grants are the schema's emission, byte for byte | `./tools/check-ddl` |
 | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) | `./tools/check-additive` |
 | The API's surface is declared once (`packages/surface/src/`), and every document emitted from it keeps its contract | `./tools/check-surface` |
+| No change breaks who has the last release, and each public one is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |
+| Commits and pull requests in the form of Conventional Commits, `type(scope): what it does`, in the imperative, at most 72 characters ([the form](CONTRIBUTING.md#commits-and-pull-requests)) | nothing mechanical: this one is yours |
 | This file stays short enough to read whole | `./tools/check-agents` |
 | What the code does is what its suites say, each run under the tests' guard, which refuses a Node or Python process the run starts any connection off the machine, except in the cases the header of `tools/tests/confinement.ts` lists | `./tools/run-tests` |
 | Never `git push` unless the person you work for asked | nothing mechanical: this one is yours |
@@ -86,10 +88,12 @@ not the same statement: a rule is held once a deliberate violation was seen red 
 ## Where knowledge lands
 
 In a test or in a constraint, never in a new comment: a comment that carries a fact nobody checks goes stale while it looks true. The
-type says the shape, the schema's constraint what is always true, the test what the code does, and the comment why, in at most ten
-lines at a file's head and five elsewhere. A test written because something broke carries `@lesson` in its header, which is how
-`./tools/codemap q tests-for` tells a lesson from a specification. What the product declares it does not do, or does only in part, is
-a limit: it goes in [docs/guide/limits.md](docs/guide/limits.md), or for an installation in [the deploy's guide](deploy/README.md).
+type says the shape, the schema's constraint what is always true, the test what the code does, and the comment why. A comment says why, as
+long as it needs: ten lines at a file's head and five elsewhere are a guide, not a limit. Whoever changes one reads it whole, and the
+others on the same thing: no sentence is left that contradicts another, or the code. A test written because something broke carries
+`@lesson` in its header, which is how `./tools/codemap q tests-for` tells a lesson from a specification. What the product declares it does
+not do, or does only in part, is a limit: it goes in [docs/guide/limits.md](docs/guide/limits.md), or for an installation in [the deploy's
+guide](deploy/README.md). What whoever uses the product would notice is a line of [CHANGELOG.md](CHANGELOG.md), in their words.
 
 ## Before you start
 
