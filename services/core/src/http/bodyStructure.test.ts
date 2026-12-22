@@ -97,7 +97,7 @@ test('the count stops at the first bound a text passes, and a prefix never count
     }
 });
 
-test('an ingest\'s budget is twice its largest valid body\'s: every field given, each list at its bound, what was sealed at its own, taken by the route\'s reading and within the budget', () => {
+test('an ingest\'s budget is twice its largest body\'s as the suites take it: a page\'s, each list at its bound, what was sealed at its own, taken by the route\'s reading and within the budget', () => {
     const largest = largestIngest();
     const read = readIngestBody(largest);
     assert.ok(read.ok, JSON.stringify(read.ok ? null : read.answer.body));

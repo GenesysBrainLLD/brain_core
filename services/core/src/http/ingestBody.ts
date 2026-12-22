@@ -1,14 +1,14 @@
 // The body of a masked ingest, as the contract reads it (services/core/src/ingest/contract.ts, TextIngestionRequestSchema and
 // SealedMaterialSchema), with what the masker sealed beside it, read before any statement and any model. A body refused here has cost
 // its bytes, the count of its structure on them (services/core/src/http/bodyStructure.ts), and the parse of a structure that count
-// bounded; its route reads no body of a request whose bearer has no session's shape (services/core/src/http/answers.ts). THE BOUNDS:
-// every list a body carries -- 512 entity anchors, 1,024 mention lookup pairs -- and its provenance's fields, not its content, which
-// 10 MB bound (INGEST_BODY_LIMIT_BYTES); its structure twice the largest body the contract takes (INGEST_BODY_STRUCTURE), counted
-// before it is parsed. A list past its bound is one issue, and none of its entries is read: one of `source` is counted here, before the
-// contract reads anything (LISTS), one of `sealed` or of `typed` stopped by its own schema (contract.ts, withinBound). A refusal is 400
-// invalid_request, its issues the contract's by their JSON Pointers, cut as every answer's are. A memory id of the reserved form
-// (packages/masker-wire, CLIENT_MEMORY_ID) is refused here, 400 memory_id_reserved, before any statement binds it: a code of its own, the
-// id being of the grammar and only its form refused, as the sealed route answers it too.
+// bounded; its route reads a body of the masker's alone, by its certificate and an admission's ticket (services/core/src/http/ingestRoute.ts).
+// THE BOUNDS: every list a body carries -- 512 entity anchors, 1,024 mention lookup pairs -- and its provenance's fields, not its content,
+// which the body's bytes alone bound (INGEST_BODY_LIMIT_BYTES); and its structure, counted before it is parsed (INGEST_BODY_STRUCTURE). A
+// list past its bound is one issue, and none of its entries is read: one of `source` is counted here, before the contract reads anything
+// (LISTS), one of `sealed` or of `typed` stopped by its own schema (contract.ts, withinBound). A refusal is a 400: invalid_request, its
+// issues by their JSON Pointers, cut as every answer's are; zone_invalid, a speaker's zone off its bounds; or memory_id_reserved, a memory
+// id of the reserved form (packages/masker-wire, CLIENT_MEMORY_ID), refused here before any statement binds it: a code of its own, the id
+// being of the grammar and only its form refused, as the sealed route answers it too.
 
 import { CLIENT_MEMORY_ID } from '../../../../packages/masker-wire/src/index.ts';
 import { jsonPointer } from '../../../../packages/surface/src/index.ts';
@@ -20,17 +20,19 @@ import { internal } from './answers.ts';
 import { twice, type StructureCount } from './bodyStructure.ts';
 import { invalidRequest, refused, schemaIssues, type ProblemAnswer } from './problem.ts';
 
-/** The most bytes an ingest's body may hold: 10 MB of JSON, past the largest body the contract takes (LARGEST_INGEST_BODY). */
+/** The most bytes an ingest's body may hold, 10 MiB of JSON: the route's bound and not the contract's, which bounds no content and takes a longer body. */
 export const INGEST_BODY_LIMIT_BYTES = 10 * 1024 * 1024;
 
 /**
- * The structure of the largest masked ingest the route takes, as the boundary counts it: every field given, each list at its bound -- 512
- * anchors, 1,024 lookup pairs, 512 URL writings, 10,000 keys of each kind, 10,000 Tier 3 marks, 30,000 vocabulary entries --, what was
- * sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. services/core/src/http/bodyStructure.test.ts builds it and counts it.
+ * The structure, as the boundary counts it, of the masked ingest the budget is made from: a page's, each list of its source at its bound --
+ * 512 anchors, 1,024 lookup pairs, 512 URL writings, 10,000 keys of each kind, 10,000 Tier 3 marks, 30,000 vocabulary entries --, and what
+ * was sealed: 512 identities and values, MAX_DICTIONARY_PIECES pieces. Not the largest the contract takes: the keys of the words of a
+ * person's name, which each identity may carry a level deeper, are left out, and the double below holds them.
+ * services/core/src/http/bodyStructure.test.ts counts it, as services/core/src/http/testing/largestIngest.ts builds it.
  */
 export const LARGEST_INGEST_BODY: StructureCount = Object.freeze({ depth: 4, values: 91_449, keys: 28_225 });
 
-/** The most structure an ingest's body may hold, counted before it is parsed: twice the largest's. Provisional. */
+/** The most structure an ingest's body may hold, counted before it is parsed: twice that ingest's. Provisional. */
 export const INGEST_BODY_STRUCTURE = twice(LARGEST_INGEST_BODY);
 
 /** The lists of a masked ingest's `source`, in the contract's order, each at its contract's bound. */
@@ -50,8 +52,9 @@ export type IngestBodyReading =
     | { readonly ok: false; readonly answer: ProblemAnswer };
 
 /**
- * A refusal of the contract's, as the route answers it: 400 invalid_request, with the issues the client can read of it, or a speaker's zone
- * off its bounds, 400 zone_invalid. The contract's parse refuses nothing else; another reason here is a defect, 500.
+ * A refusal of the contract's, as the route answers it: 400 invalid_request, with the issues the client can read of it, or with the place of
+ * a field it takes in no request (UNSUPPORTED_FIELDS); or a speaker's zone off its bounds, 400 zone_invalid. The contract's parse refuses
+ * nothing else; another reason here is a defect, 500.
  */
 export function refusedBody(rejection: IngestRejection): Extract<IngestBodyReading, { readonly ok: false }> {
     if (rejection.reason === 'invalid_request') return { ok: false, answer: invalidRequest(rejection.issues, 'invalid_request') };
