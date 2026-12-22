@@ -33,8 +33,8 @@ import { Occupancy } from './occupancy.ts';
 import { NUMBERS, categoryOf, knownNameOf } from './spans.ts';
 
 /**
- * The version of these rules, in the stamp of every derived write: raised with every change of what they mask, so that a remasking campaign
- * tells two maskers apart; a change made before its version reaches `main` keeps it.
+ * The version of these rules, in the stamp of every derived write: raised with every change of what they mask, so that the stamp tells two
+ * maskers apart; a change made before its version reaches `main` keeps it.
  */
 export const DERIVED_RULES = 'derived/10';
 

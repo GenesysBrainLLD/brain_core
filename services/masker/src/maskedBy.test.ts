@@ -28,8 +28,8 @@ test('the stamp names the schema, the pipeline, the model, the filter, the detec
 });
 
 test('@lesson the pipeline\'s version is raised with what it masks: pipeline/9', () => {
-    // The stamp names the pipeline that masked a family, raised with every change of what it masks, so that a remasking campaign tells two
-    // maskers apart; the profile a write was masked under is stamped beside it.
+    // The stamp names the pipeline that masked a family, raised with every change of what it masks, so that two maskers are told apart; the
+    // profile a write was masked under is stamped beside it.
     assert.equal(PIPELINE_VERSION, 'pipeline/9');
     assert.equal(maskedBy(NER, null, WINDOWS, 0, null, DEFAULT_PROFILE).pipeline, 'pipeline/9');
 });
@@ -102,7 +102,7 @@ test('the model\'s configuration is the digest of what of its description can ch
         assert.deepEqual({ ...changed, ner: { ...changed.ner, configuration: base.ner.configuration } }, base);
     }
     // What changes no span changes no stamp: the licence, and the limits that refuse or queue a call (each text is read
-    // alone). A stamp that moved with them would start a remasking for nothing.
+    // alone). A stamp that moved with them would tell apart two maskers that mask alike.
     for (const model of [
         { ...NER_MODEL, licence: 'MIT' },
         { ...NER_MODEL, limits: { ...NER_MODEL.limits, maxChars: 2999 } },
