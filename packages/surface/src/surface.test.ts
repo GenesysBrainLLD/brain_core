@@ -477,32 +477,40 @@ test('@lesson the chat\'s turn and its history are no MCP tool: sendMessage, rea
 });
 
 // @lesson -- red with a tuple written as zod writes it (describe.ts, normalise), `items: false` beside the maxItems that says it; with its
-// length left out, so that a record of one place or of three passes the public schema; or with a tuple written that zod's parse reads to
-// another length than it writes: of a rest, of an optional place or one with a default, or with a bound of its own.
+// length left out, so that a record of one place or of three passes the public schema; or with a tuple written whose length, there or as its
+// parse reads it, is not its places: of a rest, of an optional place or one with a default, or with a bound of its own. Red with the `items`
+// of a list taken away where its note names places.
 test('@lesson a tuple is written as its places, minItems and maxItems their count: its places taken, a list one short or one past them refused; a tuple of a rest or of an optional place refused', () => {
     const declared = (schema: z.ZodType) => describe({ ...SURFACE, components: { ...SURFACE.components, schemas: { ...SURFACE.components.schemas, TestPair: schema } } });
-    const pair = (declared(z.tuple([z.string(), z.number()])).components as { schemas: Record<string, Json> }).schemas.TestPair!;
+    const written = (schema: z.ZodType) => (declared(schema).components as { schemas: Record<string, Json> }).schemas.TestPair!;
+    const pair = written(z.tuple([z.string(), z.number()]));
     assert.deepEqual(pair, { type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], minItems: 2, maxItems: 2 });
+    const places = { prefixItems: [{ type: 'string' }] };
+    assert.deepEqual(written(annotate(z.array(z.string()), places)), { type: 'array', items: { type: 'string' }, ...places });
     const resolve = resolverOf({});
     assert.deepEqual([['one', 2], ['one'], ['one', 2, 3], [2, 'one']].map((list) => validate(list, pair, resolve).length === 0), [true, false, false, false]);
     for (const [what, schema] of [
         ['a rest', z.tuple([z.string()], z.number())], ['an optional place', z.tuple([z.string(), z.number().optional()])],
         ['a default', z.tuple([z.string(), z.number().default(1)])], ['a default read as it is given', z.tuple([z.string(), z.number().prefault(1).nullable()])],
         ['a place read as an optional one', z.tuple([z.string(), z.unknown().pipe(z.number().optional())])], ['a bound of its own', z.tuple([z.string(), z.string()]).check(z.maxLength(5))],
+        ['a rest its note hides', annotate(z.tuple([z.string()], z.number()), { maxItems: 1 })],
     ] as const) {
         assert.throws(() => declared(schema), (error: unknown) => error instanceof DeclarationRefused && error.message.startsWith('a tuple with a rest or an optional place'), what);
     }
 });
 
-// @lesson -- red with the emitter's normalisations (describe.ts, normalise) made as zod calls its `override`: on a component embedded with a
-// note before its parts, so that a part is read in zod's own form, and before zod takes away beside the `$ref` what the component says in the
-// same words, so that an integer's bound or an instant's pattern stays there. Red with an exclusive union renamed oneOf there, and not said
-// so by its definition (zod.ts, exclusive): its branches stay beside the `$ref`.
+// @lesson -- red with what zod leaves beside a component's `$ref` left there (describe.ts, keepNote), the `allOf` of a text of two patterns or
+// of an intersection, or with a bound the place gives taken away beside it: no document would hold the bound, and nothing would say so. Red
+// with the emitter's normalisations made as zod calls its `override`, on a component embedded with a note before its parts, so that a part is
+// read in zod's own form (normalise); and with an exclusive union not said so by its definition (zod.ts, exclusive).
 test('@lesson a component embedded with a note is its $ref and the note alone, whatever its form, itself written as anywhere; a bound its place gives it stays beside the $ref', () => {
     const part = component('TestPart', z.strictObject({ name: z.literal('a') }));
     const forms: ReadonlyArray<readonly [z.ZodType, Json]> = [
         [z.number().int().min(0), { type: 'integer', minimum: 0 }], [z.number().int().nullable(), { type: ['integer', 'null'] }], [z.iso.datetime(), { type: 'string', format: 'date-time' }],
         [z.string().nullable(), { type: ['string', 'null'] }], [z.tuple([z.number().int()]).nullable(), { type: ['array', 'null'], prefixItems: [{ type: 'integer' }], minItems: 1, maxItems: 1 }],
+        [z.string().regex(/^a/).regex(/b$/), { type: 'string', allOf: [{ pattern: '^a' }, { pattern: 'b$' }] }], [z.tuple([z.string()]), { type: 'array', prefixItems: [{ type: 'string' }], minItems: 1, maxItems: 1 }],
+        [z.intersection(z.strictObject({ a: z.string() }), z.strictObject({ b: z.string() })), { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } }, required: ['a', 'b'], additionalProperties: false }],
+        [annotate(z.string().nullable(), { enum: ['a'] }), { type: ['string', 'null'], enum: ['a', null] }],
         [z.record(z.iso.datetime(), z.number().int()), { type: 'object', propertyNames: { type: 'string', format: 'date-time' }, additionalProperties: { type: 'integer' } }],
         [z.array(z.intersection(z.number(), z.number().int())), { type: 'array', items: { allOf: [{ type: 'number' }, { type: 'integer' }] } }],
         [annotatedRef(part, { description: 'There.' }).nullable(), { anyOf: [{ $ref: '#/components/schemas/TestPart', description: 'There.' }, { type: 'null' }] }],

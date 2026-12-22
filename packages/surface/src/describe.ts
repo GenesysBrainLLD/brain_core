@@ -3,11 +3,11 @@
 // generator and the gate share. ONE CONVERSION: every schema the declaration holds, its components and each place's inline one, goes to
 // toJSONSchema in one registry, so that a component embedded anywhere is the `$ref` to it and nothing is written twice; a place's inline
 // schema another embeds, or a component embedded and not listed, is refused. WHAT zod WRITES, AND WHAT THE JSON FORM HOLDS INSTEAD, each
-// keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; a nullable of a
-// typed schema as `type: [T, 'null']`, null added to an enum, a secret's form; no bound of an integer at Number's safe range, which zod
-// adds to every integer; no pattern beside a date-time's format; no empty `properties` nor `additionalProperties: {}` of an open object,
-// nor a record's `propertyNames` of strings; a member no value may hold, which zod writes `not: {}`, as `false`; and no `items: false`
-// of a tuple, whose maxItems says it.
+// keeping what the schema validates in the one form the gate's vocabulary reads: no `$schema` nor `$id` on a component; beside a
+// component's `$ref` the place's note alone; a typed schema or null as `type: [T, 'null']`, null added to an enum, a secret's form; no
+// bound of an integer at Number's safe range, which zod adds to every integer; no pattern beside a date-time's format; no empty
+// `properties` nor `additionalProperties: {}` of an open object, nor a record's `propertyNames` of strings; a member no value may hold,
+// which zod writes `not: {}`, as `false`; and no `items: false` of a tuple, whose maxItems says it.
 
 import { z, components, notes } from './zod.ts';
 import type { Declaration } from './model.ts';
@@ -53,17 +53,26 @@ function isPlainObject(value: unknown): value is JsonSchema {
 }
 
 /**
- * Refuses a tuple that zod's parse reads to another length than its places: one with a rest, with a place that is optional or has a default,
- * or with a bound of its own. `json` is what zod wrote of it; one written as a `$ref` is its component, refused there.
+ * Takes away what zod leaves beside the `$ref` of a component embedded as it is but the note of the place: the `allOf` of a text of two
+ * patterns or of an intersection. A component given a bound at the place is another definition: the bound stays, and gate 16 refuses it.
  */
-function refuseUnevenTuple(zodSchema: z.ZodType, json: JsonSchema): void {
-    const { type, items } = zodSchema._zod.def as unknown as { readonly type: string; readonly items: readonly z.ZodType[] };
+function keepNote(schema: z.ZodType, json: JsonSchema): void {
+    const note = notes.get(schema) ?? {};
+    for (const word of Object.keys(json)) if (word !== '$ref' && !Object.hasOwn(note, word)) delete json[word];
+}
+
+/**
+ * Refuses a tuple whose length, as zod writes it or as its parse reads it, is not its places: one with a rest, with a place that is optional
+ * or has a default, or with a bound of its own. `json` is what zod wrote of it; one written as a `$ref` is its component, refused there.
+ */
+function refuseUnevenTuple(schema: z.ZodType, json: JsonSchema): void {
+    const { type, items, rest } = schema._zod.def as unknown as { readonly type: string; readonly items: readonly z.ZodType[]; readonly rest: z.ZodType | null };
     if (type !== 'tuple' || json.$ref !== undefined) return;
-    const even = items.every((item) => item._zod.optin === undefined) && json.minItems === items.length && json.maxItems === items.length;
+    const even = rest === null && items.every((item) => item._zod.optin === undefined) && json.minItems === items.length && json.maxItems === items.length;
     if (!even) throw new DeclarationRefused('a tuple with a rest or an optional place, one of a default too, or with a bound of its own: its places, each required');
 }
 
-/** The schemas `json` holds, at each word of the surface's vocabulary that takes one (jsonSchema.ts). */
+/** The schemas `json` holds, at each word of the surface's vocabulary that takes one (jsonSchema.ts) but `$defs`, which this conversion never writes. */
 function partsOf(json: JsonSchema): JsonSchema[] {
     const named = isPlainObject(json.properties) ? Object.values(json.properties) : [];
     const listed = [json.anyOf, json.oneOf, json.allOf, json.prefixItems].flatMap((list) => (Array.isArray(list) ? list : []));
@@ -80,10 +89,10 @@ function normalise(json: JsonSchema): void {
             delete json.anyOf;
             for (const [key, value] of Object.entries(inner)) if (!(key in json)) json[key] = value;
             json.type = [inner.type as string, 'null'];
-            if (Array.isArray(json.enum) && !json.enum.includes(null)) json.enum = [...json.enum, null];
         }
     }
-    if (Array.isArray(json.prefixItems)) delete json.items;
+    if (Array.isArray(json.type) && json.type.includes('null') && Array.isArray(json.enum) && !json.enum.includes(null)) json.enum = [...json.enum, null];
+    if (Array.isArray(json.prefixItems) && json.items === false) delete json.items;
     if (json.type === 'integer') {
         if (json.minimum === Number.MIN_SAFE_INTEGER) delete json.minimum;
         if (json.maximum === Number.MAX_SAFE_INTEGER) delete json.maximum;
@@ -165,7 +174,12 @@ export function describe(declaration: Declaration): DeclarationDocument {
         cycles: 'throw',
         metadata: notes,
         uri: (id: string) => `${SCHEMA_POINTER}${id}`,
-        override: ({ zodSchema, jsonSchema }) => refuseUnevenTuple(zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema),
+        override: ({ zodSchema, jsonSchema }) => {
+            const [schema, json] = [zodSchema as unknown as z.ZodType, jsonSchema as JsonSchema];
+            const parent = schema._zod.parent as z.ZodType | undefined;
+            if (parent !== undefined && registry.has(parent) && parent._zod.def === schema._zod.def) keepNote(schema, json);
+            refuseUnevenTuple(schema, json);
+        },
     }) as { schemas: Record<string, JsonSchema> };
     if ('__shared' in out.schemas) throw new DeclarationRefused('a schema the conversion could only share: a cycle, or a schema reused where it cannot be written inline');
     const written = new Map<z.ZodType, Json>();
