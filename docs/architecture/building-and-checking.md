@@ -688,6 +688,14 @@ folder, the questions' file it asked, held to the sha256 the run kept, and the c
 on. The options are `ProofOptions` (`tools/final-proof/run.ts`). What each count is, is the code's: `standing` and `outcomeOf` in
 `tools/final-proof/count.ts`, `causeOf` in `run.ts`, the inventory in `occurrences.ts`, the readings in `readings.ts`.
 
+### An upgrade on a server: `./tools/installation`
+
+Before a release that changes what a server runs, someone installs the last one on a server, fills it, takes it to the new one, back, and
+forward again by the server's guide. `./tools/installation` (`tools/release/installation/run.ts`) writes in the installation what a
+customer's comes to hold and reads all of it again at each turn, by either release's clients; `./tools/installation tables` writes the
+query an operator reads the database by. When a release owes it, what it needs and its turns are in [the check of an upgrade on a
+server](releases.md#the-check-of-an-upgrade-on-a-server).
+
 ### The identity bench
 
 `sh tools/identity-bench/run.sh <corpus folder> <weights dir> <runtime python> <out dir>` measures which identity the product gives a
