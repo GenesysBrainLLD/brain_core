@@ -57,8 +57,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `umask 077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core
   ended at its start with `permission denied`.
 - The watch's sidecar beside the database ends when its pod is told to: it went on until the pod's grace was over. With the watch on and no
-  copies, the database is back half a minute sooner whenever its pod starts again. The sidecar beside the masker ends too, but that pod still
-  takes its whole grace, 120 s, for one of its own runtimes.
+  copies, the database is back up to half a minute sooner whenever its pod starts again; with the copies on, their own sidecar still holds
+  that pod for the whole of its grace, 30 s. The sidecar beside the masker ends too, but that pod still takes its whole grace, 120 s, for one
+  of its own runtimes.
 - The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
   masker trust, where each such run ended at its first call. And it runs on Linux: the CLI is given the session's bus, without which it
   found no keychain there.
