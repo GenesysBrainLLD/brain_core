@@ -327,8 +327,8 @@ that `$B` is there, `ls` names the folder that a way back set aside, or `pg_ctl`
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-TAG="$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
-B="$GB/before-$TAG"; AFTER="$GB/after-$TAG"
+B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
+AFTER="$GB/after-${B##*/before-}"
 pg_ctl -D "$GB/postgres-data" stop
 pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
   cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" && ! ls -d "$AFTER" 2> /dev/null &&
