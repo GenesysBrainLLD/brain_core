@@ -22,18 +22,22 @@ Every operation declares its stability, `x-gb-stability`, one of four:
   for a new operation alone. 1.0.0 marked so 83 of the 85 it serves, and promised the same of them all.
 
 What a `stable` operation promises is what this page says: its path, its inputs, its answers and its refusals as its declaration states
-them, which the clients are made from and checked against. A later 1.x keeps every one of them, and may add: an optional input, a refusal's
-code, a member, a value or a form of an answer, a longer text or list ([Releases, compatibility and upgrades](releases.md)). A gate of the
-repository compares the documents of each change with the last release's, and refuses what would break a program of it (`tools/compare/`;
-[what it holds](../architecture/releases.md#the-gate)).
+them. The clients are made from that declaration, and hold an answer to what it requires: the type of each member, the members that are
+always there, the form of an id, a day or a tag. A later 1.x keeps every one of them, and may add: an optional input, a refusal's code, and
+from 1.1 on a member, a value or a form of an answer, a longer text or list ([Releases, compatibility and upgrades](releases.md)). A gate of
+the repository compares the documents of each change with the last release's, and refuses what would break a program of it
+(`tools/compare/`; [what it holds](../architecture/releases.md#the-gate)).
 
 Nothing promised is withdrawn before 2.0, but for what the fix of a vulnerability may, rarely, have to break. A withdrawal is told at least
 twelve months before: in the changelog, under Deprecated; in the served document, `deprecated: true`, and so in the help; and, for a whole
 operation, in its answers' `Deprecation` header and, once the day is fixed, their `Sunset`. None is withdrawn in this version.
 
-From 1.0.1 on, the SDKs, the CLI and the MCP servers take what an answer holds beyond what they know, and hand it to the program. Those of
-1.0.0 may refuse such an answer whole, `response_invalid`, once its write is done. No 1.0.x sends them one, and from 1.1 on a server may: a
-program of 1.0.0 goes to 1.0.1 or later before its server goes to 1.1.
+An SDK of 1.0.1 or later takes what a later 1.x release adds to an answer -- a member, a value, a form of a union -- and hands it on as it
+came; one of 1.0.0 may refuse the whole answer, `response_invalid`, once its write is done ([What a later release may
+answer](sdks.md#what-a-later-release-may-answer)). So do the CLI and the local MCP server of each, but for the four commands of the CLI that
+make or adopt a credential, which from 1.0.1 on leave out what they do not know and say how many members that is ([The
+CLI](cli.md#what-it-prints)). No 1.0.x sends such an answer, and from 1.1 on a server may: a program of 1.0.0 goes to 1.0.1 or later before
+its server goes to 1.1.
 
 ## Refusals
 
@@ -67,12 +71,12 @@ sealing again.
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
 
-The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a
-profile or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that does
-not hold its declared schema (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry the answer's status: an
-answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status alone, `unavailable`,
-retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is
-no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
+The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a profile
+or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that lacks what its
+declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry
+the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status
+alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a
+2xx, a body that is no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
 
 ## A 503 to be sent again
 

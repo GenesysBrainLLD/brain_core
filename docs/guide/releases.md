@@ -4,11 +4,13 @@ This page says what a new release may change, how to upgrade and how to go back,
 
 ## The number
 
-brain_core follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with one number for the server, the SDKs, the CLI and the
-MCP servers. Each release is a tag of the repository, [a release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) with
-its notes, and a section of [the changelog](../../CHANGELOG.md).
+brain_core follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), with one number for the server, the SDKs, the CLI and the MCP
+servers, but for two things: a patch adds where that is the fix itself, and the fix of a vulnerability may, rarely, break a promise in a
+minor. Each release is a tag of the repository, [a release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) with its
+notes, and a section of [the changelog](../../CHANGELOG.md).
 
-- **A patch**, 1.0.1 and those after it, fixes. Where a fix touches what a script may have relied on, the notes open with it.
+- **A patch**, 1.0.1 and those after it, fixes, and adds only where that is the fix itself, as a refusal that says its next step in place of
+  an error that says nothing. Where a fix touches what a script may have relied on, the notes open with it.
 - **A minor**, 1.1 and those after it, adds, and says what 2.0 will take away.
 - **A major**, 2.0, may take away or change what this page promises.
 
@@ -18,8 +20,8 @@ its notes, and a section of [the changelog](../../CHANGELOG.md).
 ## What you can rely on, in every 1.x
 
 - **The API** keeps each operation's path and inputs, the members of its answers, its refusals' codes with their status and action, and the
-  four ends of a job. An answer may come to hold a member, a value or a form that your program does not know, and a longer text or list:
-  ignore what you do not know, and give each choice a default. A client generated from the served document has to be told to do so.
+  four ends of a job. From 1.1 on an answer may come to hold a member, a value or a form that your program does not know, and a longer text
+  or list: ignore what you do not know, and give each choice a default. A client generated from the served document has to be told to do so.
 - **The SDKs**, for what [their page](sdks.md) names, **the CLI and the MCP tools** keep their methods, commands, flags, exit statuses,
   tools and arguments, and the members of the CLI's JSON. A TypeScript type may list one value more: a `switch` written to cover them all
   then stops compiling until it names the new one.
@@ -42,11 +44,13 @@ holds it. An installation on a Mac [ends 90 days after its first start](install-
 upgrade lengthens it.
 
 - **First, a copy**, made as that guide says; on a server, keep the images that run too.
-- **The server or its programs first?** Either, but for one case. An SDK, a CLI or an MCP server of 1.0.0 may stop at an answer that holds
-  something new, its write done by then: bring each to 1.0.1 or later before a server goes to 1.1. Each runs from a clone of the repository,
-  moved to that release's tag ([the SDKs](sdks.md), [the CLI](cli.md), which runs the local MCP server). Where the programs are others',
-  stay a while on the last 1.0.x first, though no fix comes to it once 1.1 is out: its log names the release of the program that calls and
-  its key, and for a program of 1.0.0 the key alone.
+- **The server or its programs first?** Either, but for one case. An SDK, a CLI or a local MCP server of 1.0.0 may stop at an answer that
+  holds something new, its write done by then: bring each to 1.0.1 or later before a server goes to 1.1. The other way about nothing stops:
+  a program of a later release than its server is refused only what that server does not have, an operation or an input. Each runs from a
+  clone of the repository, moved to that release's tag ([the SDKs](sdks.md), [the CLI](cli.md), which runs the local MCP server).
+- **Where the programs are others'**, stay a while on the last 1.0.x first, though no fix comes to it once 1.1 is out. Its log gives the
+  client and the release that each key's requests name. A key whose requests name none may be a program of 1.0.0, or one of another making,
+  or one whose name something on the way took off ([what the log says](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
 - **Can I go back?** The notes say how far: `Way back: 1.0.1` would mean that 1.0.1 starts again on the data as the new release leaves it.
   To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is lost, and what
   was deleted, erased or revoked after it is there again.
