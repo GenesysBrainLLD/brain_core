@@ -6,8 +6,9 @@ tree with the last release says and asks. For whoever installs the product or ca
 upgrades](../guide/releases.md).
 
 Four words have one meaning here. The **server** is an installation's core and masker, of one release. A **program** is whatever calls it:
-an SDK, the CLI, an MCP host, a client of somebody's own. An answer **grows** when the body of a success holds a member, a value, a form or
-a length that the release before never sent. A release is a **patch** (1.0.1), a **minor** (1.1) or a **major** (2.0).
+an SDK, the CLI, an MCP host, a client of somebody's own. An answer **grows** when its body, a success's or a refusal's, holds a member, a
+value, a form or a length that the release before never sent; a refusal's new code does not count, since its `action` says what to do with
+it. A release is a **patch** (1.0.1), a **minor** (1.1) or a **major** (2.0).
 
 ## What is promised
 
@@ -54,7 +55,8 @@ to, with `-dev`: `1.0.1-dev` after 1.0.0. Every part of the product says it (`to
 The commit that makes a release takes `-dev` off so, gives the changelog's Unreleased its number and its date, with the number's link at the
 file's end, and turns the relative links of that section to the release's own tag, since its notes are read away from the repository. The
 tag, `v1.0.1`, goes on that commit of `main`; and the commit after it names the next number in the same way, with `-dev`, under an
-Unreleased of its own. A release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+Unreleased of its own, whose link at the file's end compares from the new tag. A release is never made again: a bad one is followed by
+another, and marked `[YANKED]` in the changelog.
 
 **The notes of a release**, on GitHub, are that section of the changelog, its upgrade notes first and then Security, where it has them,
 under a head that is the same for each, so that whoever reads several finds the same thing in the same place:
@@ -81,7 +83,7 @@ policy](https://genesysbrain.com/support.html), and with a software bill of mate
 | What the masker computes again to compare ([below](#what-is-already-stored)) | A bridge from the stored form, and a lesson on rows the release before wrote |
 | A format of the wire | A number beside the old one, sent only to who asks for it |
 | What a masking masks | Its version, raised by hand ([the rules of the code](../../CONTRIBUTING.md#the-rules-of-the-code)) |
-| Anything whoever uses the product would notice | A line of [the changelog](../../CONTRIBUTING.md#the-changelog), and where they have something to do, the pull request's Upgrade notes |
+| Anything whoever uses the product would notice | A line of [the changelog](../../CONTRIBUTING.md#the-changelog), and where they have something to do, one of its Upgrade notes too, and of the pull request's |
 
 ## Taking something away
 
@@ -163,16 +165,17 @@ kind of answer that the tree's core may give them.
 The last release is the highest number tagged behind the head, `vX.Y.Z`, read from git; the one being made is `version`'s. A clone that is
 shallow, or lacks the tag, is refused with the command that fetches it; so is a branch that does not hold the last release its own changelog
 tells, with what to merge, and one whose changelog tells already the number that `version` still names with `-dev`. A tag of somebody's own,
-written as a release's is, looks like one of ours: the refusal says how to tell ours, and to give it another name.
+written as a release's is, looks like one of ours, and has to take another name: at `version`'s number or past it, it is refused, with how
+to tell ours; between the last release's and that, it is taken for the last release, which the first line the gate prints names.
 
 Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 
 | Verdict | What it means | What it asks |
 | --- | --- | --- |
 | `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
-| `grows` | An answer, what a command prints or what a tool answers holds what a program has to ignore. An SDK or the CLI of 1.0.0 refuses it, but where its schema left room for it or no SDK reads it: a reader of somebody's own may refuse it there, and the gate says which of the two | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
+| `grows` | An answer, what a command prints or what a tool answers holds what a program has to ignore. An SDK or the CLI of 1.0.0 refuses it, but where its schema left room for it or no SDK reads it: a reader of somebody's own may refuse it there, and the gate says which of the two, by the schema alone | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
 | `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives, two forms that nothing tells apart | Refused until a person has read who meets it and accepted it |
-| `adds` | An addition that no answer holds: an operation, an optional input, a wider bound of a request, a refusal's code, a command, a flag, a tool | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
+| `adds` | An addition that puts nothing new in an answer's body: an operation, an optional input, a wider bound of a request, a refusal's code, a header of an answer, a mark of `deprecated`, a command, a flag, a tool | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |
 | `declared` | An answer declared tighter, or what a command prints and a tool answers declared otherwise: nothing new is sent | It passes: an SDK of 1.0.1 or later holds an answer to its types, its required members and the form of its texts alone, so it takes what an older server sends |
 | `unpromised` | A name never promised, new or changed | It passes |
