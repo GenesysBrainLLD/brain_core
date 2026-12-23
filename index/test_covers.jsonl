@@ -3680,6 +3680,7 @@
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/account.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/chat.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/describe.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/local.ts","kind":"lesson"}

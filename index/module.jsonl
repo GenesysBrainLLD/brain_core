@@ -3,7 +3,7 @@
 {"path":"apps/cli/src/auth/authClient.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":159,"is_test":false}
 {"path":"apps/cli/src/banner.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":51,"is_test":false}
 {"path":"apps/cli/src/children.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":21,"is_test":false}
-{"path":"apps/cli/src/commands/account.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":259,"is_test":false}
+{"path":"apps/cli/src/commands/account.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":262,"is_test":false}
 {"path":"apps/cli/src/commands/auth.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":305,"is_test":false}
 {"path":"apps/cli/src/commands/chat.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":114,"is_test":false}
 {"path":"apps/cli/src/commands/describe.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":65,"is_test":false}
@@ -1174,7 +1174,7 @@
 {"path":"tools/clients/cliChat.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":317,"is_test":true}
 {"path":"tools/clients/cliClear.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":434,"is_test":true}
 {"path":"tools/clients/cliDeletions.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":102,"is_test":true}
-{"path":"tools/clients/cliFlags.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":240,"is_test":true}
+{"path":"tools/clients/cliFlags.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":241,"is_test":true}
 {"path":"tools/clients/cliNumbers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":95,"is_test":true}
 {"path":"tools/clients/cliRefusals.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":162,"is_test":true}
 {"path":"tools/clients/cliSearch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":420,"is_test":true}

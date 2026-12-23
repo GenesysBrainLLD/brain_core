@@ -217,9 +217,12 @@ function heldId(name: 'account' | 'project', id: string): string {
     return id;
 }
 
+/** The flags `gb account use` reads of its own. */
+export const USE_FLAGS: ReadonlyMap<string, FlagSpec> = new Map([['project', { kind: 'value' }]]);
+
 /** `gb account use <account> [--project <project>]`: what the group's commands act on under this profile, kept in the CLI's state; no request. */
 function use(ctx: Context, tokens: readonly string[], at: readonly number[]): number {
-    const parsed = parseFlags(tokens, new Map<string, FlagSpec>([['project', { kind: 'value' }]]), at);
+    const parsed = parseFlags(tokens, USE_FLAGS, at);
     const [account, ...extra] = parsed.positionals;
     if (account === undefined || extra.length > 0) usage('gb account use <account> [--project <project>]');
     const project = parsed.flags.get('project');

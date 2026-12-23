@@ -7531,6 +7531,7 @@
 {"from_module":"tools/clients/cliDeletions.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/cliDeletions.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/cliFlags.test.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
+{"from_module":"tools/clients/cliFlags.test.ts","to_module":"apps/cli/src/commands/account.ts","kind":"import"}
 {"from_module":"tools/clients/cliFlags.test.ts","to_module":"apps/cli/src/commands/chat.ts","kind":"import"}
 {"from_module":"tools/clients/cliFlags.test.ts","to_module":"apps/cli/src/commands/describe.ts","kind":"import"}
 {"from_module":"tools/clients/cliFlags.test.ts","to_module":"apps/cli/src/commands/local.ts","kind":"import"}
