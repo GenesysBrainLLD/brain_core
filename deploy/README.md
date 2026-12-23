@@ -123,7 +123,8 @@ through Keycloak's admin interface, signed in as an administrator of its `master
 alone, no package installed. An issuer in the cluster answers by its name once the front does, so its realm is made after the first start
 (section 5), which asks nothing of it. The instance, its administrator and the core's client's secret are the installation's: the secret is
 the folder's `oidc-client-secret` (section 4). The core's origin is the value of the core's `GENESYSBRAIN_CORE_AUTHORIZATION_ISSUER`: an
-https origin with nothing after it, no path and no wildcard, required, as the issuer sends a person's code there and nowhere else.
+https origin with nothing after it, no path and no wildcard, required, as the issuer sends a person's code there and nowhere else. Where the
+issuer's certificate is of an authority of the installation's own, `export NODE_EXTRA_CA_CERTS=<that authority's PEM file>` comes first.
 
 ```sh
 export GENESYSBRAIN_IDP_URL=https://<issuer> GENESYSBRAIN_IDP_REALM=genesysbrain
@@ -282,7 +283,7 @@ apt-get install -y --no-install-recommends nvidia-container-toolkit=1.20.3-1 nvi
 apt-mark hold nvidia-container-toolkit nvidia-container-toolkit-base libnvidia-container-tools libnvidia-container1
 # An image builder, and the runtime its build steps run in.
 apt-get install -y --no-install-recommends buildah crun
-# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed: where one is not as the release has it, the three go.
+# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed.
 mkdir -p /root/k3s && cd /root/k3s
 B=https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1
 curl -sSfL -o k3s "$B/k3s"
@@ -293,6 +294,11 @@ sha256sum -c <<'SUMS' || rm -f k3s k3s-airgap-images-amd64.tar.zst install.sh
 0dc2fb9892e27f19c72ef640310afa20ee418b653a0049b44dce21bafbd8a308  k3s-airgap-images-amd64.tar.zst
 ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b  install.sh
 SUMS
+```
+
+Each of the three is said `OK`. Where one is `FAILED` the three are gone: go no further, and find why. Then, in the same shell:
+
+```sh
 install -m 0755 k3s /usr/local/bin/k3s
 install -d /var/lib/rancher/k3s/agent/images /etc/rancher/k3s
 install -m 0644 k3s-airgap-images-amd64.tar.zst /var/lib/rancher/k3s/agent/images/
@@ -665,8 +671,9 @@ release asks says when it is due. What a release may change is [Releases, compat
 
 **Before**, keep what going back needs:
 
-- **The images that run.** Move the source to the new release (`git fetch --tags && git checkout <its tag>`) and build the six images there
-  (section 3), and take none of those in use away from the build host or the registry: one day an old release may no longer build.
+- **The images that run.** Move the source to the new release (`git fetch --tags && git checkout <its tag>`), and build the six images there
+  and load them (section 3), all before anything stops. Take none of those in use away from the build host or the registry: one day an old
+  release may no longer build.
 - **The installation's folder**, which holds every secret, copied beside itself and named after the release that runs, as private as it is,
   by a command that refuses a copy already there:
   `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. Where `mkdir` says `File exists`,
@@ -720,12 +727,16 @@ kubectl apply -k <installation> -l 'app.kubernetes.io/name notin (core-api,core-
   kubectl -n genesysbrain rollout status deployment/front --timeout=600s
 ```
 
-A `rollout status` that ends its 600 s (`timed out waiting for the condition`) stops the block, here and below: `kubectl -n genesysbrain get
-pods` shows the pod that is not ready, and `kubectl -n genesysbrain describe pod <it>` says why. `ErrImagePull` and `ImagePullBackOff` mean
-that no image of that tag is there: put the tag right in the kustomization, or load the image (section 3). **The database's pod or the
-masker's, where it is the one that did not start, is then deleted by hand**, `kubectl -n genesysbrain delete pod masker-0` or `database-0`:
-Kubernetes replaces no pod of theirs that never became ready, whatever is applied after it, and the block run again would wait for it in
-vain. Then run the block again.
+A `rollout status` that ends its 600 s (`timed out waiting for the condition`) stops the block, here and below. `kubectl -n genesysbrain get
+pods` shows the pod that is not ready, and its state:
+
+- **`ErrImagePull` or `ImagePullBackOff`**: no image of that tag is there. Load it (section 3), and the pod starts by itself; or put the tag
+  right in the kustomization, and run the block again. After a wrong tag the masker's pod and the database's need one step more, since
+  Kubernetes never replaces one of theirs that did not become ready: while the block waits for it, the right tag applied, delete it from
+  another shell, `kubectl -n genesysbrain delete pod masker-0`, or `database-0`.
+- **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
+  such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
+  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's.
 
 Where the Postgres before was older than 17.12, as in an installation made before 1.0.0, rebuild the database's GIN indexes now, with the
 core still stopped: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows,
@@ -772,9 +783,10 @@ driver changed, the judge's start compiles mlx's kernels before it says it is re
 database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
 to go back: `git show <its tag>:deploy/README.md`. Either way the source goes back to the older release's tag (`git checkout`), and the
 images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; the images that the cluster no
-longer holds are loaded as section 3 loads them; and this section's commands are run again from the core's stop, but for the database's
-copy, which is not made again: the one from before the upgrade is what may be needed. An apply takes nothing away: an object that only the
-newer release has stays in the cluster until you delete it by its name.
+longer holds are loaded as section 3 loads them, with `TAG=<the tag the folder's copy names>`, since git may give that release another name;
+and this section's commands are run again from the core's stop. The database's copy from before the upgrade is kept, as it may be needed:
+where the data stays as it is, another is made in its turn, in a file of another name, since the first lacks what was written after it. An
+apply takes nothing away: an object that only the newer release has stays in the cluster until you delete it by its name.
 
 - **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost.
 - **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
@@ -800,7 +812,8 @@ kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genes
 ```
 
 The core is applied only once the whole block has ended well. The database the upgrade left stays beside, as `genesysbrain_upgraded`, and
-takes no connection: drop it once the installation answers. Where the block stops:
+takes no connection. Each command in SQL below is given to `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c
+'<the command>'`: once the installation answers, `DROP DATABASE genesysbrain_upgraded`. Where the block stops:
 
 - **`genesysbrain_upgraded` is there already.** Nothing is changed yet. Left by an earlier way back, it is dropped, or given another name
   (`ALTER DATABASE genesysbrain_upgraded RENAME TO <another>`), and the block run again. Left by this same way back, whose block had stopped
@@ -808,11 +821,13 @@ takes no connection: drop it once the installation answers. Where the block stop
 - **The rename is refused**, as where a connection has outlived its 10 s, or `kubectl` is cut off before it. The database is whole, and closed
   to everyone: run the block again; or, not to go back after all, open it:
   `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true'`.
-- **`pg_restore` stops at an error**, or is cut short. What it made is no database to start on: drop it (`kubectl -n genesysbrain exec
-  database-0 -c postgres -- psql -U postgres -c 'DROP DATABASE IF EXISTS genesysbrain'`), and run the block again from its line on. Where
-  the error is `role "<a role>" does not exist`, the copy gives rights to a role dropped since, as `rehearsal_audits` is once a rehearsal is
-  over (section 8): make it again before that line, by the same command with `CREATE ROLE <a role>`, and drop it afterwards as it was
+- **`pg_restore` stops at an error**, or is cut short. What it made is no database to start on: `DROP DATABASE IF EXISTS genesysbrain`, and
+  run the block again from its line on. Where the error is `role "<a role>" does not exist`, the copy gives rights to a role dropped since,
+  as `rehearsal_audits` is once a rehearsal is over (section 8): `CREATE ROLE <a role>` before that line, and drop it afterwards as it was
   dropped then.
+- **Not to go back after all**, once the rename is done: `DROP DATABASE IF EXISTS genesysbrain`, then `ALTER DATABASE genesysbrain_upgraded
+  RENAME TO genesysbrain`, then `ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true`; put the newer release's tags back, and run this
+  section's commands again. Nothing is lost.
 
 What was written after the copy is lost. What was deleted, erased or taken away after it is back, a revoked key too: ask each again, from
 your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The new ticket key is for the
@@ -822,14 +837,20 @@ Whoever signed in after the copy signs in again, and so does an MCP host that ha
 
 The core answers everyone as soon as it is applied. Where somebody could use what is back, close port 443 before that to every address but
 your own, and open it once you have asked each again: at the load balancer or the firewall in front of the host; or on the host, before
-Kubernetes's own rules, as section 2 drops the node ports. A rule of ufw's does not close it, since Kubernetes takes 443 before ufw reads
-a packet: under `ufw deny 443/tcp` the installation answered from outside as before. The first two lines close it, to the connections
-already open too, until the host's next boot; the last one opens it again:
+Kubernetes's own rules, as section 2 drops the node ports. A rule of ufw's does not close it, since Kubernetes takes 443 before ufw reads a
+packet: under `ufw deny 443/tcp` the installation answered from outside as before. This closes it, to the connections already open too,
+until the host's next boot:
 
 ```sh
-IF=$(ip route show default | awk '{print $5; exit}')
-iptables -t raw -I PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
-iptables -t raw -D PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
+IF=$(ip route show default | awk '{print $5; exit}') &&
+  iptables -t raw -I PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
+```
+
+And this opens it again, once you have asked for each again:
+
+```sh
+IF=$(ip route show default | awk '{print $5; exit}') &&
+  iptables -t raw -D PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
 ```
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
@@ -1072,15 +1093,17 @@ of any deletion, which the section's end says. This section is the whole of it, 
 - **Its MCP host's client document**, which the core fetches at every authorization, on no redirect and as `application/json`: served by the
   operator at an https address that is on the public internet, its certificate one the core trusts, `client_id` that address as it is
   written: `{"client_id":"<its address>","client_name":"GenesysBrain rehearsal","redirect_uris":["http://127.0.0.1/callback"]}`.
-- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the release whose clients it
-  rehearses; the Python SDK's environment (`uv sync --frozen` in `packages/anchor/python`); `kubectl` on the installation's cluster; and a
-  keychain the CLI keeps a session in, the system's, or on macOS one the run makes and deletes. On Linux the system's keychain is the
-  Secret Service, which the CLI reaches through libsecret's `secret-tool`, the secret written on its standard input: where `secret-tool`
-  is not installed there is no keychain, a store refused `keychain_unavailable`, and a store the Secret Service does not take is
-  `keychain_failed`. So the run's machine needs `secret-tool`, and a Secret Service that takes the item. The run keeps one session in that
-  keychain, rotates its key there and logs it out, and the keychain's tool must answer each of the CLI's calls by itself within the CLI's
-  bound ([The CLI](../docs/guide/cli.md#signing-in-and-the-administrators-session)): the run unlocks its own
-  keychain on macOS as it makes it, and a Secret Service's collection that asks a person is unlocked before the run.
+- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the release whose clients it rehearses; the Python
+  SDK's environment (`uv sync --frozen` in `packages/anchor/python`); `kubectl` on the installation's cluster; and a keychain the CLI keeps
+  a session in, the system's, or on macOS one the run makes and deletes. On Linux the system's keychain is the Secret Service, which the CLI
+  reaches through libsecret's `secret-tool`, the secret written on its standard input: where `secret-tool` is not installed there is no
+  keychain, a store refused `keychain_unavailable`, and a store the Secret Service does not take is `keychain_failed`. So the run's machine
+  needs `secret-tool`, and a Secret Service that takes the item. The run keeps one session in that keychain, rotates its key there and logs
+  it out, and the keychain's tool must answer each of the CLI's calls by itself within the CLI's bound ([The
+  CLI](../docs/guide/cli.md#signing-in-and-the-administrators-session)): the run unlocks its own keychain on macOS as it makes it, and a
+  Secret Service's collection that asks a person is unlocked before the run. A server with no desktop starts one for the run alone, unlocked
+  with an empty password, from the packages `libsecret-tools` and `gnome-keyring`: `dbus-run-session -- sh -c 'printf "\n" |
+  gnome-keyring-daemon --unlock --components=secrets > /dev/null && sleep 1 && ./tools/rehearse'`.
 
 **The counter, on.** `deploy/rehearsal/` is a component that puts a relay at the three addresses the product calls a model at: the core's, the
 masker's, the release's (`tools/rehearsal/counter.ts`). It counts each call and sends it on as it came; it refuses, before it leaves, one

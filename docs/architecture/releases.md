@@ -232,50 +232,65 @@ start, a step the guide leaves out, a row the older release cannot read -- is me
 
 ```sh
 LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
-git diff --stat "$LAST" HEAD -- deploy services packages tools/db tools/copies tools/watch tools/idp package-lock.json \
-  ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
+git diff --stat "$LAST" HEAD -- deploy services packages tools/db tools/copies tools/watch tools/idp tools/script.ts tools/gold/weights.ts \
+  package-lock.json ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
 ```
 
 A release of the SDKs, of the CLI, of the Mac's guide or of the pages alone does not owe it; nor does the release's own number, which the
 documents of `packages/surface/emitted/` hold. Where the list holds anything else the whole of it is done, not the part that seems touched.
 
-**What it needs**, none of it in the repository:
+**What it needs.** The first time it is some hours' work, none of it in the repository; kept, it serves every release after.
 
 - **A host** as sections 1 and 2 of the guide ask, nobody else's, with root on it and 100 GB free. Its port 443 need not be open to anyone:
-  the clients run on the host itself, whose `/etc/hosts` gives it the installation's names, under `.test`.
-- **An authority of the trial's own; Keycloak**, in the cluster, its realm made by `tools/idp/apply.ts` and [the rehearsal's
-  client](../../deploy/README.md#8-the-rehearsal) in it; and the MCP host's client document, at an https address that the core reaches.
+  the clients run on the host itself.
+- **The installation's names**, under `.test` and an authority of the trial's own: in the host's `/etc/hosts`, and in the cluster's DNS,
+  which k3s reads from a ConfigMap `coredns-custom` of `kube-system`.
+- **Keycloak** in the cluster, its realm made by `tools/idp/apply.ts`; and, of [section 8](../../deploy/README.md#8-the-rehearsal), the
+  rehearsal's client in it and the audits' reader, whose role goes with the rehearsal's counter and is made again for the turns after it.
+- **The MCP host's client document**, at an https address the core takes, which refuses one that is private or reserved
+  (`cimd_address_refused`). Where there is none, its name is given an address that nobody uses and no rule reserves, such as 192.0.1.1,
+  which the host turns to the pod that serves it: `iptables -t nat -I PREROUTING -d 192.0.1.1 -p tcp --dport 443 -j DNAT --to-destination
+  <the pod's address>:443`.
 - **A stand-in for the model provider**, an https server that answers `/v1/chat/completions` and `/v1/embeddings` in the forms the product
-  asks for: the check calls no real one. Texts that differ only in the digits of their tags must have one vector. A question's masking draws
-  the tag of an amount anew each time: with a vector of its own for each, one search answers otherwise twice, and nothing can be compared.
-- **The reader of the audits** of section 8, `deploy/example/rehearsal/audits.sh` and its role, without which the program reads no audit. The
-  role goes with the rehearsal's counter: it is made again for the turns after that one.
-- **Two clones**, the last release's and the tree's, each with its packages (`npm ci`).
+  asks for: the check calls no real one, and `tools/product/testing/modelAnswers.ts` holds such answers. Texts that differ only in the
+  digits of their tags must have one vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own
+  for each one search answers otherwise twice. And told to, it waits some 20 s before each answer about a document, so that one is still
+  under way when the core is stopped.
+- **Three places of the source**: the guide's own, `$SOURCE`, which section 6 moves from one release to the other; and a clone of each of
+  the two releases with its packages (`npm ci`), whose clients are called. Until the new release has its tag, its commit stands for it.
 
 **The program.** `./tools/installation` fills an installation by its public doors, keeps what every reading of it answers, and asks them all
-again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and keeps what it wrote
-in a folder of its own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's
-and the report's. A difference is a line, with its operation and its place, and an exit status of 1. Alone, it lists its commands.
+again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and says on its first
+line whose they are: read it, since nothing else tells one release's clients from the other's. It keeps what it wrote in a folder of its
+own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's and the report's.
+What is wrong is a line, with its operation and its place, and an exit status of 1. Alone, it lists its commands. **The query** that
+`./tools/installation tables` writes is run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a
+table, with its rows and their digest, and what is under way.
 
 **In order.** The guide's commands are typed as they stand, each timed and logged: one that has to be typed otherwise, or added, is a fault
 of the page or of an image, corrected before the release. The guide is the last release's for the first turn, the tree's for all the others.
 
 | Turn | What is done | What must hold |
 | --- | --- | --- |
-| 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; the watch's `main.ts once`, each check within its bound |
-| 2. Filled | `write` by the last release's clients, then `read` by both; the query `./tools/installation tables` writes, run by `psql` in the database | No difference; no table `EMPTY` |
-| 3. The upgrade | The tree's section 6. `ask` by the last release's clients and, on the same line, the stop of the core: a document and a deletion are under way at it. The query of the tables before the first apply and after it | The query's two answers alike, line for line; every pod on the new images |
-| 4. Read | `read` and `add` by both releases' clients; `main.ts once`; the folder copied (section 9); `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`, and no difference; each check within its bound; each plan names the version of its day |
+| 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
+| 2. Filled | `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY` |
+| 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
+| 4. Read | `read` and `add` by both releases' clients; the query; `main.ts once`; the folder copied (section 9); `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
 | 5. The rehearsal | Section 8, on the stand-in | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
-| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy; the follower's cursor refused once |
+| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy, the follower's cursor refused once; nothing `still holds` what was taken away |
 
-The front finds the core's new pods some seconds after the last command of section 6 ends, and answers 503 meanwhile.
+A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
+<installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again, since the step runs only there. A table it changes has
+another digest, and must have the rows the step says.
 
-**How long it takes**: an afternoon, most of it waits, half an hour of attention. On one host, of one NVIDIA L4 and eight processors: the
-six images eleven minutes the first time and one afterwards, and seven to load them; the first start two; `write` ten, seven of them the
-wait of an account's erasure; each upgrade or way back four to six; the rehearsal thirteen, and four each to put its counter on and to take
-it off.
+**What it does not see**: an erasure stopped between two of its steps, a document half sent, and what no reading shows (`UNSEEN` in
+`tools/release/installation/tables.ts`) but by the query's counts.
+
+**How long it takes**, once what it needs is there: an afternoon, most of it waits, half an hour of attention, all within the 23 hours that
+a state may be read in. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards,
+and seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each upgrade or way back four
+to six; the rehearsal thirteen, and four each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
