@@ -77,15 +77,19 @@ type DocumentPlan = {
     readonly speaker?: Speaker; readonly source?: Source;
 };
 
+/** The members a plan holds beside its MAC, every one of its type's. */
+const PLAN_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true,
+} satisfies Record<keyof DocumentPlan, true>));
+
 /**
- * A plan's MAC, under the machine's local secret, over its name and its JSON with every object's keys sorted: the plan is the CLI's word
- * to itself, and what holds it together with the core is no rule's to check without a request, so a plan another hand edited, or another
- * document's put at this one's name, is refused before any page. A process of the user's own reads the secret, and is out of reach.
+ * A plan's MAC, under the machine's local secret, over its name and all its file holds but the MAC, as JSON with every object's keys sorted:
+ * the plan is the CLI's word to itself, and what holds it together with the core is no rule's to check without a request, so a plan another
+ * hand edited or added to, or another document's put at this one's name, is refused before any page. A process of the user's own reads the
+ * secret, and is out of reach.
  */
 export function planMac(secret: Uint8Array, name: string, plan: DocumentPlan): string {
-    const { format, sourceDoc, pages, stop, publishToSpace, speaker, source } = JSON.parse(JSON.stringify(plan)) as DocumentPlan;
-    // A member a plan does not hold is no member of the JSON the MAC covers.
-    const held = { format, sourceDoc, pages, stop, publishToSpace, speaker, source };
+    const { mac: _mac, ...held } = JSON.parse(JSON.stringify(plan)) as DocumentPlan & { readonly mac?: unknown };
     return createHmac('sha256', secret).update(['gb-document-plan-mac/2', name, sortedJson(held as unknown as Json)].join('\0'), 'utf8').digest('hex');
 }
 
@@ -108,8 +112,9 @@ export function documentPlanPath(state: string, secret: Uint8Array, write: {
 /** A plan by its place, its name the CLI's own MAC, never the state folder's path. */
 const planPlace = (path: string): string => `the document's plan, ${inState(`documents/${basename(path)}`)}`;
 
-/** A plan's refusal: by its place, and why, with what to do of it. */
-const planRefused = (path: string, title: string, why: string) => refusedHere('document_plan_invalid', 'none', title, `${planPlace(path)}: ${why}`);
+/** A plan's refusal: by its place, and why, with what to do of it, its code's step unless it gives its own. */
+const planRefused = (path: string, title: string, why: string, nextStep?: string) => refusedHere('document_plan_invalid', 'none', title, `${planPlace(path)}: ${why}`,
+    nextStep === undefined ? {} : { nextStep });
 
 /** What a plan's refusal says to do of it. */
 const PLAN_STEP = 'read it, or remove it to send the document as a new one';
@@ -162,6 +167,12 @@ function planOf(path: string, text: string, pages: readonly string[], named: str
     const mac = typeof kept.mac === 'string' && /^[a-f0-9]{64}$/.test(kept.mac) ? Buffer.from(kept.mac, 'hex') : null;
     if (mac === null || !timingSafeEqual(mac, Buffer.from(planMac(secret, basename(path), plan), 'hex'))) {
         throw planRefused(path, 'The plan this document left is not one this machine\'s CLI wrote', `it was written or edited otherwise; ${PLAN_STEP}`);
+    }
+    // One a later release's CLI wrote with a member more, under a MAC that holds: followed as though the member were not there, its pages would
+    // be sent otherwise than they were.
+    if (Object.keys(kept).some((member) => member !== 'mac' && !PLAN_MEMBERS.has(member))) {
+        throw planRefused(path, 'The plan this document left holds a member this CLI does not know', 'a later release\'s CLI wrote it, and resumes the document by it',
+            'Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.');
     }
     // One that reads and does not hold together is never followed: a stop moved past a page no run sent, or another document's id in it,
     // would send the rest under it and print the document whole, a page lost.
