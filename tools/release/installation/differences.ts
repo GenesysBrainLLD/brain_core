@@ -1,5 +1,5 @@
-// Two readings of one thing, compared member by member: each place that is not as it was, and how -- gone, new or other. A list is
-// compared by the places of its items, so that one taken from its middle is said once, where it stood, and not at every place after it.
+// Two readings of one thing, compared member by member: each place that is not as it was, and how -- gone, new or other. A list's items
+// meet by what they hold, so that one taken from its middle is said once, where it stood, and not at every place after it.
 
 import { asJson } from '../../rehearsal/contracts.ts';
 
@@ -15,25 +15,44 @@ export function canonical(value: unknown): unknown {
     return Object.fromEntries(Object.entries(value).filter(([, held]) => held !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, held]) => [name, canonical(held)]));
 }
 
-/** How two lists' items meet: the longest run of items equal in both, in their order, what is left between two of them paired by its place. */
+/** How many members two items have alike, none where either is no object. */
+const alike = (a: unknown, b: unknown): number => Object.entries(asJson(a)).filter(([name, held]) => held !== undefined && same(held, asJson(b)[name])).length;
+
+/** The places of two runs, `a` of one list and `b` of another, that meet in the order of both: of all the ways, one that weighs the most, two places whose weight is 0 never meeting. */
+function meeting(a: readonly number[], b: readonly number[], weight: (i: number, j: number) => number): ReadonlyArray<readonly [number, number]> {
+    const most = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
+    const met = (x: number, y: number): number => { const w = weight(a[x]!, b[y]!); return w === 0 ? 0 : w + most[x + 1]![y + 1]!; };
+    for (let x = a.length - 1; x >= 0; x -= 1) for (let y = b.length - 1; y >= 0; y -= 1) most[x]![y] = Math.max(met(x, y), most[x + 1]![y]!, most[x]![y + 1]!);
+    const places: Array<readonly [number, number]> = [];
+    for (let [x, y] = [0, 0]; x < a.length && y < b.length;) {
+        if (most[x]![y]! > 0 && most[x]![y] === met(x, y)) places.push([x++, y++]);
+        else if (most[x + 1]![y]! >= most[x]![y + 1]!) x += 1;
+        else y += 1;
+    }
+    return places;
+}
+
+/**
+ * How two lists' items meet: those equal in both, in their order; between two of them, those with the most members alike, so that one
+ * changed beside one put there or taken away is not taken for it; and what is left there by its place.
+ */
 function paired(was: readonly unknown[], is: readonly unknown[]): ReadonlyArray<readonly [number | null, number | null]> {
     const [a, b] = [was.map((item) => JSON.stringify(canonical(item))), is.map((item) => JSON.stringify(canonical(item)))];
-    const longest = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
-    for (let i = a.length - 1; i >= 0; i -= 1) for (let j = b.length - 1; j >= 0; j -= 1) longest[i]![j] = a[i] === b[j] ? longest[i + 1]![j + 1]! + 1 : Math.max(longest[i + 1]![j]!, longest[i]![j + 1]!);
     const pairs: Array<readonly [number | null, number | null]> = [];
-    let [gone, come]: [number[], number[]] = [[], []];
-    const meet = () => {
-        for (let k = 0; k < Math.max(gone.length, come.length); k += 1) pairs.push([gone[k] ?? null, come[k] ?? null]);
-        [gone, come] = [[], []];
+    const meet = (gone: readonly number[], come: readonly number[], [weight, ...rest]: ReadonlyArray<(i: number, j: number) => number>): void => {
+        if (weight === undefined) {
+            for (let k = 0; k < Math.max(gone.length, come.length); k += 1) pairs.push([gone[k] ?? null, come[k] ?? null]);
+            return;
+        }
+        let [x, y] = [0, 0];
+        for (const [nextX, nextY] of meeting(gone, come, weight)) {
+            meet(gone.slice(x, nextX), come.slice(y, nextY), rest);
+            pairs.push([gone[nextX]!, come[nextY]!]);
+            [x, y] = [nextX + 1, nextY + 1];
+        }
+        meet(gone.slice(x), come.slice(y), rest);
     };
-    for (let [i, j] = [0, 0]; i < a.length || j < b.length;) {
-        if (i < a.length && j < b.length && a[i] === b[j]) {
-            meet();
-            [i, j] = [i + 1, j + 1];
-        } else if (j === b.length || (i < a.length && longest[i + 1]![j]! >= longest[i]![j + 1]!)) gone.push(i++);
-        else come.push(j++);
-    }
-    meet();
+    meet([...a.keys()], [...b.keys()], [(i, j) => (a[i] === b[j] ? 1 : 0), (i, j) => alike(was[i], is[j])]);
     return pairs;
 }
 

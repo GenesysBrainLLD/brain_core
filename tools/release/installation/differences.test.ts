@@ -27,6 +27,15 @@ test('an item taken from the middle of a list, or put there, is said once and no
     assert.deepEqual(said([1, 1, 2], [1, 2]), ['[1]: was 1, is nothing']);
 });
 
+test('an item changed beside one put there, or taken away, is said by its member, and the other as new, or gone: neither is taken for the other', () => {
+    const [mail, port, one] = [{ id: 'b', kind: 'mail', forms: [1] }, { id: 'd', kind: 'port', forms: [2] }, { id: 'a', kind: 'mail', forms: [3] }];
+    const other = { ...mail, forms: [1, 4] };
+    assert.deepEqual(said([mail, port], [one, other, port]), ['[0]: was nothing, is {"id":"a","kind":"mail","forms":[3]}', '[0].forms[1]: was nothing, is 4']);
+    assert.deepEqual(said([one, mail, port], [other, port]), ['[0]: was {"id":"a","kind":"mail","forms":[3]}, is nothing', '[1].forms[1]: was nothing, is 4']);
+    assert.deepEqual(said([mail], [{ count: 1 }, other]), ['[0]: was nothing, is {"count":1}', '[0].forms[1]: was nothing, is 4'], 'a member one lacks is nothing alike');
+    assert.deepEqual(said([port], [one]), ['[0].id: was "d", is "a"', '[0].kind: was "port", is "mail"', '[0].forms[0]: was 2, is 3'], 'with nothing alike, by its place');
+});
+
 test('two items that change places are a difference: an answer promises its order', () => {
     assert.equal(differences([{ id: 'a' }, { id: 'b' }], [{ id: 'b' }, { id: 'a' }]).length > 0, true);
 });
