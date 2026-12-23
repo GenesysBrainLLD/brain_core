@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type * as SdkEntry from '../../../packages/sdk/src/index.ts';
 import { ran, type Ran } from '../../rehearsal/children.ts';
 import { asJson, type Json } from '../../rehearsal/contracts.ts';
+import { profileOf } from '../../rehearsal/rehearsal.ts';
 
 export type Sdk = typeof SdkEntry;
 
@@ -93,15 +94,17 @@ export class Clients {
 
     /** The CLI's profile of the installation, its default one, in the program's home: kept there for the commands after it, a later release's too. */
     async profile(): Promise<void> {
-        const { core, environment, issuer, appClient, anchorFile, over } = this.#place;
-        const run = await this.gb(['profile', 'add', 'installation', '--endpoint', core, '--environment', environment, '--issuer', issuer, '--client-id', appClient, '--anchor', anchorFile, '--default',
-            ...(over === undefined ? [] : ['--connect', over.connect])]);
+        const { over } = this.#place;
+        const run = await this.gb(profileOf(this.#place, 'installation', ['--default', ...(over === undefined ? [] : ['--connect', over.connect])]));
         if (run.status !== 0) throw new Error(`gb profile add ended with ${run.status}`);
     }
 }
 
-/** What a call returned, which must have been taken, or the program stops by its operation and the refusal's code. */
+/** What a call returned, which must have been taken, or the program stops by what was asked and the refusal's code and status: never by its words, which may quote what was sent. */
 export function taken({ value, refused }: Called, what: string): Json {
-    if (refused !== null) throw new Error(`${what}: refused, ${String(refused.code)}${refused.detail === undefined ? '' : ` (${String(refused.detail)})`}`);
+    if (refused !== null) throw new Error(`${what}: refused, ${String(refused.code)}, ${String(refused.status)}`);
     return asJson(value);
 }
+
+/** What is said of a failure: the words the program gave it; of one of another making -- a parser's, the network's, a key's --, its class alone, since its words may quote what it was given. */
+export const saidOf = (error: unknown): string => ((error as Error).name === 'Error' ? (error as Error).message : String((error as Error).name));

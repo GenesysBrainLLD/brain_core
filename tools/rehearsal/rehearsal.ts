@@ -102,7 +102,7 @@ export const PAGES_MOST = 60;
 export class Waited extends Error {}
 
 /** The line that gives the CLI a profile of the installation, its default or, with its keychain named, one whose session is kept there. */
-export const profileOf = (s: RehearsalSettings, name = 'rehearsal', more: readonly string[] = ['--default']): readonly string[] => ['profile', 'add', name, '--endpoint', s.core,
+export const profileOf = (s: Pick<RehearsalSettings, 'core' | 'environment' | 'issuer' | 'appClient' | 'anchorFile'>, name = 'rehearsal', more: readonly string[] = ['--default']): readonly string[] => ['profile', 'add', name, '--endpoint', s.core,
     '--environment', s.environment, '--issuer', s.issuer, '--client-id', s.appClient, '--anchor', s.anchorFile, ...more];
 
 /** Where a Linux system's keychain answers, on the bus of its user's session: the names `secret-tool` finds that bus by, given to the CLI where the run has them. */

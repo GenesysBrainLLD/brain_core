@@ -1,7 +1,7 @@
 // Who asks: the people of the program at the installation's issuer, each signed in as a program signs a person in, her ID token committed to
 // the session's client key; the keys it made, from their files; the end user of an app, on that app's key; and the MCP host, on the grant
-// a person gave it. A session is made when it is first needed and lives as long as the run: a person signs in again at the next. One is kept
-// beside them from one command to the next, as a program that stays signed in keeps its own.
+// a person gave it. A session is made when it is first needed, and again three minutes before its hour is over; at the next run a person
+// signs in again. One is kept beside them from one command to the next, as a program that stays signed in keeps its own.
 
 import { asJson, type Json } from '../../rehearsal/contracts.ts';
 import { Halt } from '../../rehearsal/counting.ts';
@@ -9,12 +9,12 @@ import { HostedMcpDoor, Reached, type HostToken, type Installed } from '../../re
 import type { RehearsalSettings } from '../../rehearsal/environment.ts';
 import type { Issuer, Person } from '../../rehearsal/issuer.ts';
 import { hostAuthorized, hostRenewed } from '../../rehearsal/signIns.ts';
-import { Clients, taken, type Called, type Held } from './clients.ts';
+import { Clients, saidOf, taken, type Called, type Held } from './clients.ts';
 import type { Kept, Session } from './kept.ts';
 import { inItsTurn } from './readings.ts';
 
-/** What carries the program beside its clients: plain HTTPS requests, as an MCP host makes them; the people's issuer; the time; and the operator's reader of the audits, where one is given. */
-export type Carried = Pick<Installed, 'https' | 'issuer' | 'clock'> & { readonly audits: ((projectId: string) => Promise<string>) | null };
+/** What carries the program beside its clients: plain HTTPS requests, as an MCP host makes them; the people's issuer; the time; and the operator's reader of the audits. */
+export type Carried = Pick<Installed, 'https' | 'issuer' | 'clock' | 'audits'>;
 
 /** Where the MCP host signs a person in: the core's and the edge's origins, and its own client document's address. */
 export type HostPlace = Pick<RehearsalSettings, 'core' | 'edge' | 'mcpClient'>;
@@ -25,6 +25,8 @@ export type Label = typeof PEOPLE[number];
 
 /** A session or a grant within so long of its end is made again before it is used: past the longest call. */
 const RENEWED_BEFORE_MS = 180_000;
+/** How long the operator's reader of the audits is waited for. */
+const AUDITS_MS = 60_000;
 
 export class Askers {
     readonly clients: Clients;
@@ -105,17 +107,16 @@ export class Askers {
             await this.#renew();
             return { value: { renewed: true }, refused: null };
         } catch (error) {
-            return { value: null, refused: { code: (error as Error).message } };
+            return { value: null, refused: { code: saidOf(error) } };
         }
     }
 
     /** A tool of the hosted MCP's, on the host's grant. */
     tool(name: string, args: Json): Promise<Called> { return new HostedMcpDoor(this.#installed, this.#halt, new Reached(), () => this.#granted()).tool(name, args) as Promise<Called>; }
 
-    /** Whether the operator's reader of the audits is given, and a project's audits as it prints them, a JSON object a line. */
-    get audited(): boolean { return this.#carried.audits !== null; }
+    /** A project's audits as the operator's reader prints them, a JSON object a line. */
     async audits(projectId: string): Promise<readonly Json[]> {
-        const printed = (await this.#carried.audits?.(projectId)) ?? '';
+        const printed = await this.#carried.audits(projectId, { ms: AUDITS_MS });
         return printed.split('\n').filter((line) => line.trim() !== '').map((line) => asJson(JSON.parse(line)));
     }
 }

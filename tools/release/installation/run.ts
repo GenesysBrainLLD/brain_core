@@ -1,18 +1,16 @@
 // `./tools/installation <command>`: what an installation holds, written and read back (program.ts), on the installation its environment names
 // (settings.ts), whoever's clients it is told: 0 where nothing differs, 1 where something does or a step failed, 2 on a command or settings
-// it cannot use. It says each step as it ends and each difference by its operation and its place.
+// it cannot use. It says each step as it ends and each difference by its operation and its place; and what stopped it, never in words that
+// may quote a credential (saidOf, clients.ts).
 
-import { setTimeout as sleep } from 'node:timers/promises';
 import { invokedAsScript } from '../../script.ts';
-import { ran } from '../../rehearsal/children.ts';
 import { Halt } from '../../rehearsal/counting.ts';
-import { PERSON_FILE } from '../../rehearsal/browser.ts';
 import { preloadOf } from '../../rehearsal/hosts.ts';
 import { installationOf } from '../../rehearsal/installed.ts';
 import type { RehearsalSettings } from '../../rehearsal/environment.ts';
-import { Clients } from './clients.ts';
+import { Clients, saidOf } from './clients.ts';
 import { Kept } from './kept.ts';
-import { Askers, type Carried } from './people.ts';
+import { Askers } from './people.ts';
 import { later, read, write } from './program.ts';
 import { InstallationSettingsRefused, installationSettingsOf } from './settings.ts';
 import { tablesQuery } from './tables.ts';
@@ -22,10 +20,10 @@ const USAGE = `usage: ./tools/installation <command>
   read [--state <n>] [--restored] asks every reading of the newest state again, or of the n-th, and says each difference; --restored for
                                  an installation put back from a copy, read as the state of the copy's day: a follower's cursor of before
                                  it is refused, and that state is the newest again once nothing differs
-  add                            reads, then writes a little beside the rest, keeps what it reads as then, and says what moved of what was
-                                 there: nothing should
-  take                           reads, then deletes a document, erases a person and revokes a key, keeps what it reads as then, and says
-                                 what still holds any of the three, and what else moved: nothing should
+  add                            reads, then writes a little beside the rest, and says what moved of what was there: nothing should, and what
+                                 it reads as then is kept
+  take                           reads, then deletes a document, erases a person and revokes a key, and says what still holds any of the
+                                 three, and what else moved: nothing should, and what it reads as then is kept
   ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for the
                                  document; the deletion's end is in what the query of \`tables\` answers
   tables                         writes a query for the operator's psql: each table's rows and their digest, one left empty that should hold
@@ -61,23 +59,15 @@ export async function run(argv: readonly string[], env: NodeJS.ProcessEnv, say: 
         for (const problem of error.problems) say(problem);
         return 2;
     }
-    const { core, edge, environment, anchor, anchorFile, issuer, appClient, caFile, hosts, mcpClient, audit } = settings;
-    const installed = await installationOf(settings as unknown as RehearsalSettings, new Halt());
-    const carried: Carried = {
-        https: installed.https, issuer: installed.issuer, clock: { now: Date.now, sleep: async (ms) => { await sleep(ms); } },
-        audits: audit === null ? null : async (projectId) => {
-            const out = await ran("the operator's reader of the audits", audit, [projectId], { env: process.env, ms: 60_000 });
-            if (out.status !== 0) throw new Error(`the operator's reader of the audits ended with ${out.status}`);
-            return out.stdout;
-        },
-    };
-    const kept = line.command === 'write' ? Kept.made(settings.kept) : new Kept(settings.kept);
-    const clients = await Clients.of(settings.clients, { core, environment, anchor, anchorFile, issuer, appClient }, kept.home, {
-        PATH: env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8', ...(caFile === null ? {} : { NODE_EXTRA_CA_CERTS: caFile }), ...preloadOf(hosts),
-    });
-    const askers = new Askers(clients, kept, carried, { core, edge, mcpClient });
-    say(`${line.command}: the clients of ${clients.named}`);
+    const { core, edge, environment, anchor, anchorFile, issuer, appClient, caFile, hosts, mcpClient } = settings;
     try {
+        const installed = await installationOf(settings as unknown as RehearsalSettings, new Halt());
+        const kept = line.command === 'write' ? Kept.made(settings.kept) : new Kept(settings.kept);
+        const clients = await Clients.of(settings.clients, { core, environment, anchor, anchorFile, issuer, appClient }, kept.home, {
+            PATH: env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8', ...(caFile === null ? {} : { NODE_EXTRA_CA_CERTS: caFile }), ...preloadOf(hosts),
+        });
+        const askers = new Askers(clients, kept, installed, { core, edge, mcpClient });
+        say(`${line.command}: the clients of ${clients.named}`);
         if (line.command === 'write') {
             await write(askers, kept, core, mcpClient, say);
             return 0;
@@ -85,7 +75,7 @@ export async function run(argv: readonly string[], env: NodeJS.ProcessEnv, say: 
         if (line.command === 'read') return (await read(askers, kept, line, mcpClient, say)) === 0 ? 0 : 1;
         return (await later(line.command, askers, kept, mcpClient, say))?.wrong === 0 ? 0 : 1;
     } catch (error) {
-        say(`stopped: ${(error as Error).message}`);
+        say(`stopped: ${saidOf(error)}`);
         return 1;
     }
 }

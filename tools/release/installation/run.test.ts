@@ -1,5 +1,6 @@
 // The program as it is started: a command it does not take, and settings missing or of another form, refused before anything is asked, by
-// their names and never with what they held; and the clients it calls, those of the clone it is told and never this tree's.
+// their names and never with what they held; what stops it, said with no piece of a credential; and the clients it calls, those of the clone
+// it is told and never this tree's.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,9 @@ import { join } from 'node:path';
 import { cliHome } from '../../clients/testing/world.ts';
 import { REPO } from '../../rehearsal/contracts.ts';
 import { SETTINGS } from '../../rehearsal/environment.ts';
-import { Clients, type Place } from './clients.ts';
+import { Clients, taken, type Place } from './clients.ts';
+import { Kept } from './kept.ts';
+import { Askers } from './people.ts';
 import { lineOf, run } from './run.ts';
 import { InstallationSettingsRefused, OWN_SETTINGS, installationSettingsOf } from './settings.ts';
 
@@ -21,15 +24,15 @@ function folder(t: TestContext): string {
 
 /** Every setting the program reads, of its form. */
 function whole(home: string): Record<string, string> {
-    const file = (name: string, text: string) => {
+    const file = (name: string, text: string, mode = 0o600) => {
         writeFileSync(join(home, name), text);
-        chmodSync(join(home, name), 0o600);
+        chmodSync(join(home, name), mode);
         return join(home, name);
     };
     return {
         [SETTINGS.core]: 'https://core.example.test', [SETTINGS.edge]: 'https://mcp.example.test', [SETTINGS.environment]: 'dev', [SETTINGS.anchor]: file('anchor.json', '{}'),
         [SETTINGS.issuer]: 'https://id.example.test/realms/a-realm', [SETTINGS.appClient]: 'app', [SETTINGS.issuerClient]: 'maker', [SETTINGS.issuerSecretFile]: file('secret', 'TEST'),
-        [SETTINGS.mcpClient]: 'https://host.example.test/client.json', [OWN_SETTINGS.kept]: join(home, 'kept'),
+        [SETTINGS.mcpClient]: 'https://host.example.test/client.json', [SETTINGS.audit]: file('audits.sh', '#!/bin/sh\n', 0o700), [OWN_SETTINGS.kept]: join(home, 'kept'),
     };
 }
 
@@ -54,7 +57,7 @@ test('settings whole are taken, this tree\'s clients where no clone is given; ea
     const env = whole(folder(t));
     assert.deepEqual(problemsOf(env, true), []);
     const settings = installationSettingsOf(env, true);
-    assert.deepEqual([settings.clients, settings.audit, settings.caFile], [REPO, null, null]);
+    assert.deepEqual([settings.clients, settings.audit, settings.caFile], [REPO, env[SETTINGS.audit], null]);
     assert.deepEqual(problemsOf({}, true).map((problem) => problem.split(' ')[0]).sort(), Object.keys(env).sort());
     const wrong = { ...env, [SETTINGS.core]: 'http://TEST-secret', [OWN_SETTINGS.clients]: '/TEST-secret', [SETTINGS.audit]: '/TEST-secret', [OWN_SETTINGS.kept]: 'TEST-secret' };
     const problems = problemsOf(wrong, true);
@@ -82,6 +85,52 @@ test('the program ends 2 on a line it does not take, its usage said, and on sett
     said.length = 0;
     assert.equal(await run(['tables'], {}, say), 0);
     assert.match(said.join('\n'), /FROM pg_temp\.held\(\) t/);
+});
+
+/** What a credential of a lesson's holds, which nothing the program says may repeat. */
+const SECRET = 'SAMPLE0123456789';
+
+// @lesson -- red with a file of the program's own said by the parser's words, which quote what stands where the JSON breaks: a piece of a
+// session's bearer, or of a grant's, on the console of whoever runs it.
+test('@lesson a file of the program\'s own that is no JSON is said by its name: none of its text, a session\'s, a state\'s or a grant\'s', async (t) => {
+    const home = folder(t);
+    const env = whole(home);
+    const issuer = env[SETTINGS.issuer]!;
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token` }));
+    const kept = Kept.made(env[OWN_SETTINGS.kept]!);
+    const read = async (): Promise<readonly string[]> => {
+        const said: string[] = [];
+        assert.equal(await run(['read'], env, (line) => { said.push(line); }), 1);
+        assert.doesNotMatch(said.join('\n'), /SAMPLE/);
+        return said.slice(1);
+    };
+    const state = JSON.stringify({ made: { began: new Date().toISOString() } });
+    for (const broken of [`{"bearer":${SECRET},"use":"data"}`, `{"bearer":"${SECRET}","use":}`, `{"bearer":"${SECRET}"}x`, `"${SECRET}`, '']) {
+        writeFileSync(join(kept.folder, 'state-1.json'), state);
+        writeFileSync(join(kept.folder, 'session-1.json'), broken);
+        assert.deepEqual(await read(), ['stopped: session-1.json, of the folder the program keeps, is no JSON: it is not read'], broken);
+        writeFileSync(join(kept.folder, 'state-1.json'), broken);
+        assert.deepEqual(await read(), ['stopped: state-1.json, of the folder the program keeps, is no JSON: it is not read'], broken);
+        writeFileSync(join(kept.folder, 'host.json'), broken);
+        assert.throws(() => kept.grant(), /^Error: host\.json, of the folder the program keeps, is no JSON: it is not read$/, broken);
+    }
+});
+
+// @lesson -- red with a refusal said by the words that came with it, or a failure of another making by its own: either may quote what was sent.
+test('@lesson a refusal is said by its code and its status, and a failure that is not the program\'s own by its class alone, a host\'s renewal among them', async (t) => {
+    assert.throws(() => taken({ value: null, refused: { code: 'invalid_request', status: 400, detail: `the bearer ${SECRET}`, title: SECRET } }, 'a search'), /^Error: a search: refused, invalid_request, 400$/);
+    const home = folder(t);
+    const kept = Kept.made(join(home, 'kept'));
+    kept.keepGrant({ endpoint: 'https://core.example.test/oauth/token', resource: 'https://mcp.example.test/mcp', refresh: SECRET, token: SECRET, endsAt: 0 });
+    // The token endpoint's answer cut short, which the parser quotes.
+    const carried = { https: async () => ({ status: 200, headers: {}, text: `{"access_token":${SECRET}` }), clock: { now: () => 0, sleep: async () => {} } };
+    const askers = new Askers({} as Clients, kept, carried as never, { core: 'https://core.example.test', edge: 'https://mcp.example.test', mcpClient: 'https://host.example.test/client.json' });
+    assert.deepEqual(await askers.renewed(), { value: null, refused: { code: 'SyntaxError' } });
+    const env = { ...whole(home), [OWN_SETTINGS.kept]: kept.folder };
+    t.mock.method(globalThis, 'fetch', async () => new Response(`{"issuer":${SECRET}`));
+    const said: string[] = [];
+    assert.equal(await run(['read'], env, (line) => { said.push(line); }), 1);
+    assert.deepEqual(said, ['stopped: SyntaxError']);
 });
 
 // @lesson -- red with the SDK or the CLI taken from this tree: a check of an upgrade would then ask the new clients alone, whatever it was told.

@@ -12,8 +12,8 @@ import type { Reading } from './readings.ts';
 /** What the program made: when it began to, ids by their names, and what is still under way, asked and not waited for. */
 export type Made = { readonly began: string; readonly ids: Record<string, string>; readonly people: Record<string, string>; readonly asked: Record<string, Json>; underWay: Json[] };
 
-/** An installation as one command left it: which command, on which place, what it had made by then, each reading's answer, and the audit's lines that asking them all once leaves, where the audits are read. */
-export type State = { readonly command: string; readonly core: string; readonly at: string; readonly made: Made; readonly readings: readonly Reading[]; readonly leaves?: number };
+/** An installation as one command left it: which command, on which place, what it had made by then, each reading's answer, and the audit's lines that asking them all once leaves. */
+export type State = { readonly command: string; readonly core: string; readonly at: string; readonly made: Made; readonly readings: readonly Reading[]; readonly leaves: number };
 
 /** A session, and the instant its hour ends. */
 export type Session = Held & { readonly until: number };
@@ -41,12 +41,21 @@ export class Kept {
         writeFileSync(`${path}.part`, text, { mode: 0o600 });
         renameSync(`${path}.part`, path);
     }
+    /** A file of the program's own, read back: one that is no JSON is said by its name, never by the parser's words, which quote a piece of it. */
+    #read<T>(name: string): T {
+        const text = readFileSync(join(this.folder, name), 'utf8');
+        try {
+            return JSON.parse(text) as T;
+        } catch {
+            throw new Error(`${name}, of the folder the program keeps, is no JSON: it is not read`);
+        }
+    }
 
     /** The numbers of the states kept, in their order. */
     get states(): readonly number[] {
         return readdirSync(this.folder).flatMap((name) => { const n = STATE.exec(name)?.[1]; return n === undefined ? [] : [Number(n)]; }).sort((a, b) => a - b);
     }
-    state(n: number): State { return JSON.parse(readFileSync(join(this.folder, `state-${n}.json`), 'utf8')) as State; }
+    state(n: number): State { return this.#read(`state-${n}.json`); }
     /** A state after the newest one: its number. */
     add(state: State): number {
         const n = (this.states.at(-1) ?? 0) + 1;
@@ -69,8 +78,8 @@ export class Kept {
 
     /** The session a state was read by, as a program keeps one between its runs, and when its hour ends. */
     keepSession(n: number, session: Session): void { this.#write(`session-${n}.json`, JSON.stringify(session)); }
-    session(n: number): Session { return JSON.parse(readFileSync(join(this.folder, `session-${n}.json`), 'utf8')) as Session; }
+    session(n: number): Session { return this.#read(`session-${n}.json`); }
 
     keepGrant(grant: unknown): void { this.#write('host.json', JSON.stringify(grant)); }
-    grant<T>(): T { return JSON.parse(readFileSync(join(this.folder, 'host.json'), 'utf8')) as T; }
+    grant<T>(): T { return this.#read('host.json'); }
 }

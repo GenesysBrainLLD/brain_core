@@ -11,9 +11,7 @@ import { SETTINGS, placeOf, readerOf, type RehearsalSettings } from '../../rehea
 /** The settings that are the program's own, by their names. */
 export const OWN_SETTINGS = Object.freeze({ clients: 'GENESYSBRAIN_INSTALLATION_CLIENTS', kept: 'GENESYSBRAIN_INSTALLATION_KEPT' });
 
-export type InstallationSettings = ReturnType<typeof placeOf> & Pick<RehearsalSettings, 'appClient' | 'issuerClient' | 'issuerSecretFile'> & {
-    /** The operator's reader of the audits, where one is given: without it a reading in clear's line is not read. */
-    readonly audit: string | null;
+export type InstallationSettings = ReturnType<typeof placeOf> & Pick<RehearsalSettings, 'appClient' | 'issuerClient' | 'issuerSecretFile' | 'audit'> & {
     /** The root of the clone whose clients are called, its packages installed. */
     readonly clients: string;
     readonly kept: string;
@@ -39,7 +37,7 @@ export function installationSettingsOf(env: NodeJS.ProcessEnv, writing: boolean)
     }
     const settings: InstallationSettings = {
         ...place, clients, appClient: named(SETTINGS.appClient), issuerClient: named(SETTINGS.issuerClient), issuerSecretFile: file(SETTINGS.issuerSecretFile, 'secret'),
-        audit: (env[SETTINGS.audit] ?? '') === '' ? null : file(SETTINGS.audit, 'program'), kept: named(OWN_SETTINGS.kept),
+        audit: file(SETTINGS.audit, 'program'), kept: named(OWN_SETTINGS.kept),
     };
     if (settings.kept !== '' && (!isAbsolute(settings.kept) || existsSync(settings.kept) === writing)) {
         problems.push(`${OWN_SETTINGS.kept}: ${writing ? 'an absolute path that does not exist yet' : 'the folder a writing of the program made'} is required`);
