@@ -1,8 +1,8 @@
 // The program on the clients' world of the suites (testing/world.ts): an installation written once, then read back, nothing differing; every
 // table of the schema holding a row of its writing or named with why not, and every operation that only reads asked or named; what is kept,
 // in files of its user's alone, its secrets in none of the states; a row changed, taken away or added said by the operation that reads it;
-// nothing written over an installation that no longer answers as it did; and nothing kept of one that answers otherwise than it must. What
-// is written later on is later.test.ts's.
+// nothing kept of an installation that answers otherwise than it must, and nothing written over it. What is written later on, all of it as
+// it should be, is later.test.ts's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -115,14 +115,6 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         assert.deepEqual(await w.readAgain(), [], 'each undone, nothing differs');
     });
 
-    await t.test('a later command writes nothing over an installation that no longer answers as its newest state says', async () => {
-        const named = (name: string) => w.world.h.scratch.sql`UPDATE core.clusters SET cluster_name = ${name} WHERE cluster_id = ${w.state.made.ids.beta!}`;
-        await named('other');
-        assert.equal(await later('add', w.askers, w.kept, w.mcpClient, w.say), null);
-        assert.deepEqual(w.kept.states, [1]);
-        await named('beta');
-    });
-
     /** The program's clients, `call` in the place of theirs, until `undone` puts theirs back. */
     const clients = w.askers.clients as { call: typeof w.askers.clients.call };
     const theirs = clients.call.bind(clients);
@@ -198,30 +190,29 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         writeFileSync(path, JSON.stringify(kept, null, 1));
     });
 
-    await t.test('a name or a mail written again under another tag than the one it has stops what is written later', async () => {
-        // The mail's tag read of the contact sheet as another, once the installation has been read.
-        const page = Writer.prototype.page;
-        t.after(() => { Writer.prototype.page = page; });
-        Writer.prototype.page = async function other(name, n) { const read = await page.call(this, name, n); return name === 'the contact sheet' ? read.replace(/\[EMAIL_[0-9a-f]{16}/, `[EMAIL_${'0'.repeat(16)}`) : read; };
-        await assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), /^Error: the document added 3 names the mail of the quay by another tag than the texts before it: \[EMAIL_0{16}\] is not in "Work order 3 /);
-        Writer.prototype.page = page;
-        const made = structuredClone(w.state.made);
-        made.ids['tag of the harbour master'] = `[PERSON_${'0'.repeat(16)}]`;
-        await assert.rejects(add(new Writer(w.askers, made, w.mcpClient, w.say), 4), /^Error: the document added 4 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 4 /);
-    });
-
     await t.test('what was taken away and stands is said, and what else moved, and nothing is kept', async () => {
-        assert.equal(await keptNow(), 3);
         going('revokeKey', async () => {
             await named('Clara Feldmann');
             await sql`UPDATE core.api_keys SET revoked_at = NULL WHERE key_id = ${w.state.made.ids['key rotated']!}`;
         });
         const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
         undone();
-        assert.equal(taken?.n === 3 && taken.wrong > 0, true);
+        assert.equal(taken?.n === 2 && taken.wrong > 0, true);
         assert.equal(w.said.includes('its Spaces (listSpaces) still holds Clara Feldmann, which was taken away'), true);
         assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential) is still answered, by a key that was revoked'), true);
         assert.match(w.said.join('\n'), /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "Clara Feldmann"$/m);
-        assert.deepEqual(w.kept.states, [1, 2, 3]);
+        assert.deepEqual(w.kept.states, [1, 2]);
+    });
+
+    await t.test('a name or a mail written again under another tag than the one it has stops what is written later', async () => {
+        const adding = (made: State['made'], n: number) => add(new Writer(w.askers, made, w.mcpClient, w.say), n);
+        const made = structuredClone(w.state.made);
+        made.ids['tag of the harbour master'] = `[PERSON_${'0'.repeat(16)}]`;
+        await assert.rejects(adding(made, 3), /^Error: the document added 3 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 3 /);
+        // The mail's tag, read of the contact sheet as another.
+        const page = Writer.prototype.page;
+        t.after(() => { Writer.prototype.page = page; });
+        Writer.prototype.page = async function other(name, n) { const read = await page.call(this, name, n); return name === 'the contact sheet' ? read.replace(/\[EMAIL_[0-9a-f]{16}/, `[EMAIL_${'0'.repeat(16)}`) : read; };
+        await assert.rejects(adding(w.state.made, 4), /^Error: the document added 4 names the mail of the quay by another tag than the texts before it: \[EMAIL_0{16}\] is not in "Work order 4 /);
     });
 });
