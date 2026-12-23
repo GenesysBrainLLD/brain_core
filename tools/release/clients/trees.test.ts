@@ -40,7 +40,7 @@ for (const [layout, sides] of Object.entries(LAYOUTS)) test(`each file is of the
         const before = all(join(root, 'newer'));
         for (const side of ['clients', 'server'] as const) {
             const made = join(root, side);
-            mixed(made, { folder: join(root, 'older'), sides, release: {} as Release, suites: { crossing: new Map(), others: [] }, samePackages: false }, side, join(root, 'newer'));
+            mixed(made, { folder: join(root, 'older'), sides, release: {} as Release, suites: { crossing: new Map(), others: [], byHand: [] }, samePackages: false }, side, join(root, 'newer'));
             for (const file of new Set([...files('older'), ...files('newer')])) {
                 const [nearest = ''] = folders.filter((folder) => file.startsWith(`${folder}/`)).sort((one, other) => other.length - one.length);
                 const release = sides[side].includes(nearest) ? 'newer' : 'older';

@@ -107,7 +107,7 @@ test('a service\'s listeners are its product\'s modules that open a server, by t
     refuses({ 'services/core/src/server.ts': 'import \'../../../packages/rows/src/index.ts\'; import \'../../../packages/words/src/index.ts\';', 'services/masker/src/server.ts': 'export {};' }, /holds no service that opens a listener/, suitesOf);
 });
 
-test('a suite puts a client before the server where it reaches one and starts a server of any service; the others that reach one are told', () => {
+test('a suite puts a client before the server where it reaches one and starts a server of any service; the others that reach one are told, and those that start a server and reach none', () => {
     const [client, core, masker, world] = ['../../apps/cli/src/main.ts', '../../services/core/src/server.ts', '../../services/masker/src/server.ts', './testing/world.ts'].map((path) => `import '${path}';`) as [string, string, string, string];
     tree({
         'tools/clients/sdk.test.ts': `import '../../packages/sdk/src/index.ts'; ${core} ${masker}`,
@@ -132,10 +132,11 @@ test('a suite puts a client before the server where it reaches one and starts a 
     }, (dir) => {
         // A folder a link leads to is another release's: what it holds is not read as this one's.
         symlinkSync(join(dir, 'tools', 'clients'), join(dir, 'tools', 'linked'));
-        const { crossing, others } = suitesOf(dir);
+        const { crossing, others, byHand } = suitesOf(dir);
         const both = ['services/core', 'services/masker'];
         assert.deepEqual([...crossing], [['computed', ['services/core']], ['coreAlone', ['services/core']], ['crossing', both], ['nested/world', both], ['parts', ['services/core']], ['program', ['services/core']], ['python', both], ['pythonPath', ['services/masker']], ['sdk', both]].map(([name, services]) => [`tools/clients/${name}.test.ts`, services]));
         assert.deepEqual(others, ['noServer', 'ownProcess', 'programAlone', 'serverComputed', 'through'].map((name) => `tools/clients/${name}.test.ts`));
+        assert.deepEqual(byHand, ['another', 'byHand', 'data', 'noClient', 'types'].map((name) => `tools/clients/${name}.test.ts`));
     });
     refuses({ 'tools/clients/crossing.test.ts': client }, /holds no suite that loads both a client and what starts the server/, suitesOf);
 });

@@ -104,12 +104,13 @@ async function run(repo: string, folder: string, { told, say, asked, staysMs }: 
     const all = positive('GENESYSBRAIN_TEST_CONCURRENCY', process.env.GENESYSBRAIN_TEST_CONCURRENCY, true) ?? availableParallelism() - 1;
     const atOnce = Math.max(1, Math.floor(all / (olders.length * WAYS.length)));
     say(`this tree is ${treeRead(repo)}`);
-    for (const { release: { tag }, suites: { crossing, others }, sides, samePackages } of olders) {
+    for (const { release: { tag }, suites: { crossing, others, byHand }, sides, samePackages } of olders) {
         say(`${tag} and this tree, each one's clients on the other's server: ${crossing.size} suites of ${tag} each way, ${atOnce} at once${samePackages ? '' : `, on the packages of its own lock, which npm installs`}`);
         say(`  the clients ${sides.clients.join(', ')}; the server ${sides.server.join(', ')}; each side's own ${sides.shared.join(', ') || 'none'}`);
         if (others.length > 0) say(`  not run: ${others.length} more of ${tag}'s, which reach a client and are not seen to start a server: ${others.join(', ')}`);
     }
     told.throwIfAborted();
+        if (byHand.length > 0) say(`  not run either: ${byHand.length} that start a server and reach no client: they call it by hand`);
     const [forth, back] = WAYS;
     const running = olders.map((older, i) => {
         const on = (way: (typeof WAYS)[number], n: number): Running => started(join(folder, `${i}${n}`), repo, older, way, { atOnce, staysMs });

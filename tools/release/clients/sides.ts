@@ -181,12 +181,14 @@ export function listeners(tree: string): ReadonlyMap<string, readonly string[]> 
     return found;
 }
 
-/** The suites of a release that reach a client. */
+/** The suites of a release that reach a client, or start a server. */
 export type Suites = {
-    /** Those that start a server, each with the services it starts one of: they may put the one before the other. */
+    /** Those that do both, each with the services it starts a server of: they may put the one before the other. */
     readonly crossing: ReadonlyMap<string, readonly string[]>;
-    /** The others, which are not seen to start one: a program they start may, or what they load by a name they compute. */
+    /** Those that reach a client, and are not seen to start a server: a program they start may, or what they load by a name they compute. */
     readonly others: readonly string[];
+    /** Those that start a server and reach no client: what they send it they write by hand. */
+    readonly byHand: readonly string[];
 };
 
 /**
@@ -204,15 +206,18 @@ export function suitesOf(tree: string): Suites {
     const products = (path: string): boolean => /^(apps|packages|services)\//.test(path) && !OF_THE_LESSONS.test(path);
     const crossing = new Map<string, readonly string[]>();
     const others: string[] = [];
+    const byHand: string[] = [];
     for (const suite of filesBelow(at.root, 'tools', (name) => SUITE.test(name))) {
         const files = [...closure(at, [join(at.root, suite)])];
         const lessons = files.filter((file) => !products(from(at, file)));
         const ofOneCalled = (path: string): boolean => products(path) && called.some((folder) => path.startsWith(`${folder}/`));
-        if (!files.some((file) => ofOneCalled(from(at, file))) && !lessons.some((file) => paths.test(loadsOf(file).texts))) continue;
+        const reaches = files.some((file) => ofOneCalled(from(at, file))) || lessons.some((file) => paths.test(loadsOf(file).texts));
         const loaded = new Set(lessons.flatMap((file) => loadedBy(at, file)).map((file) => from(at, file)));
         const started = services.filter(([, modules]) => modules.some((module) => loaded.has(module))).map(([service]) => service);
-        if (started.length > 0) crossing.set(suite, started); else others.push(suite);
+        if (reaches && started.length > 0) crossing.set(suite, started);
+        else if (reaches) others.push(suite);
+        else if (started.length > 0) byHand.push(suite);
     }
     if (crossing.size === 0) throw new NotRunnable(`${tree} holds no suite that loads both a client and what starts the server`);
-    return { crossing, others };
+    return { crossing, others, byHand };
 }

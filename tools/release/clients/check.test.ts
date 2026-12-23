@@ -127,16 +127,16 @@ test('two releases that say the same are passed, the number each its own', async
     const [core, masker] = ['core', 'masker'].map((name) => `import { start as ${name} } from '../../services/${name}/src/server.ts';`) as [string, string];
     const job = 'assert.equal(await ask(`http://127.0.0.1:${servers[0].address().port}/job`), \'done\');';
     const found = await ran({
-        // Its servers started before any lesson; the core put before alone, which its suite loads alone; and a suite that starts nothing.
+        // Its servers started before any lesson; the core put before alone, which its suite loads alone; a suite that starts nothing, and one that reaches no client.
         'tools/clients/before.test.ts': suite('import { after, before } from \'node:test\';', core, masker, 'let servers: any[] = []; before(async () => { servers = [await core(), await masker()]; }); after(() => { for (const one of servers) one.close(); });', `test('a job, its servers there', async () => { ${job} });`),
         'tools/clients/core.test.ts': suite(core, `test('a job of the core alone', async (t) => { const servers: any[] = [await core()]; t.after(() => { servers[0].close(); }); ${job} assert.equal(process.env.${STAYS}, '${STAYS_MS}', 'how long it stays'); });`).replace('import { on } from \'./world.ts\';', ''),
-        'tools/clients/alone.test.ts': 'import \'../../apps/cli/src/main.ts\'; throw new Error(\'it is not to run\');',
+        'tools/clients/alone.test.ts': 'import \'../../apps/cli/src/main.ts\'; throw new Error(\'it is not to run\');', 'tools/clients/byHand.test.ts': 'import \'./world.ts\'; throw new Error(\'it is not to run\');',
     }, {
         // This tree's core opens its listener by a package of the server's, once that has waited.
         'packages/listen/src/index.ts': LISTEN, 'services/core/src/server.ts': OLDER['services/core/src/server.ts']!.replace('import {', 'import { listen } from \'../../../packages/listen/src/index.ts\'; import {').replace(/createServer\((.*)\)\.listen\(0, '127\.0\.0\.1'\)/, 'await listen(createServer($1))'),
     });
     assert.deepEqual([problems(found), found.exit], [[], 0], found.said);
-    assert.match(found.said, /^this tree is 1\.0\.1-dev, at [0-9a-f]{12}\nv1\.0\.0 and this tree, each one's clients on the other's server: 4 suites of v1\.0\.0 each way, \d+ at once\n {2}the clients apps\/cli, packages\/python, packages\/sdk; the server services\/core, services\/masker; each side's own none\n {2}not run: 1 more of v1\.0\.0's, which reach a client and are not seen to start a server: tools\/clients\/alone\.test\.ts\n/);
+    assert.match(found.said, /^this tree is 1\.0\.1-dev, at [0-9a-f]{12}\nv1\.0\.0 and this tree, each one's clients on the other's server: 4 suites of v1\.0\.0 each way, \d+ at once\n {2}the clients apps\/cli, packages\/python, packages\/sdk; the server services\/core, services\/masker; each side's own none\n {2}not run: 1 more of v1\.0\.0's, which reach a client and are not seen to start a server: tools\/clients\/alone\.test\.ts\n {2}not run either: 1 that start a server and reach no client: they call it by hand\n/);
     assert.match(found.said, new RegExp(`${FORTH}: 8 lessons ran in 4 suites, 8 passed, 0 did not\\n  7 passed on its servers, by the module that started each: services/core/src/server\\.ts 7, services/masker/src/server\\.ts 6\\n  1 passed with no such server seen, and count for nothing: tools/clients/version\\.test\\.ts 1`));
     assert.match(found.said, new RegExp(`${BACK}: 8 lessons ran in 4 suites, 5 passed, 3 did not[\\s\\S]*  3 did not pass for the release's number alone[^\\n]*(\\n {6}tools/clients/version\\.test\\.ts:\\d+: (the client says its release|its line|its form)){3}\\n`));
     assert.deepEqual(found.asked, [['free', 0], ['left', 2]]);
