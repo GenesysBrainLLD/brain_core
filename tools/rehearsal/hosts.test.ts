@@ -173,8 +173,9 @@ test("a Node child started with the environment the run gives its own looks a na
 
 // @lesson -- red with the bus left out: on Linux the CLI then has no keychain to keep its session in, and the run fails at the step that keeps one.
 test("the CLI is given the bus of its user's session where the run has one, which a Linux system's keychain answers on", (t) => {
-    const bus = { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/TEST/bus', XDG_RUNTIME_DIR: '/TEST/runtime' };
-    for (const held of [bus, { DBUS_SESSION_BUS_ADDRESS: bus.DBUS_SESSION_BUS_ADDRESS }, {}]) {
+    const [address, runtime] = [{ DBUS_SESSION_BUS_ADDRESS: 'unix:path=/TEST/bus' }, { XDG_RUNTIME_DIR: '/TEST/runtime' }];
+    const cases: ReadonlyArray<Readonly<Record<string, string>>> = [{ ...address, ...runtime }, address, {}];
+    for (const held of cases) {
         sessionBus(t, held);
         const env = acting(t).r.cli.env();
         assert.deepEqual(Object.fromEntries(SESSION_BUS.flatMap((name) => (name in env ? [[name, env[name]]] : []))), held);
