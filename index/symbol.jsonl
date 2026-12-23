@@ -8108,6 +8108,7 @@
 {"name":"READ","kind":"const","module":"services/core/src/repositories/arrayElements.test.ts","file":"services/core/src/repositories/arrayElements.test.ts","line":44,"exported":false}
 {"name":"READ","kind":"const","module":"services/core/src/repositories/signInSweep.test.ts","file":"services/core/src/repositories/signInSweep.test.ts","line":39,"exported":false}
 {"name":"READ","kind":"const","module":"services/masker/src/categories.test.ts","file":"services/masker/src/categories.test.ts","line":67,"exported":false}
+{"name":"READ","kind":"const","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":102,"exported":false}
 {"name":"READ","kind":"const","module":"tools/compare/rules.ts","file":"tools/compare/rules.ts","line":46,"exported":false}
 {"name":"READ","kind":"const","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":71,"exported":false}
 {"name":"READ","kind":"const","module":"tools/copies/configuration.ts","file":"tools/copies/configuration.ts","line":23,"exported":false}
@@ -10003,7 +10004,7 @@
 {"name":"SURVEY","kind":"const","module":"tools/sealed/typesQuestion.test.ts","file":"tools/sealed/typesQuestion.test.ts","line":36,"exported":false}
 {"name":"SURVEYED_DEBT","kind":"const","module":"services/core/src/repositories/typedErasure.test.ts","file":"services/core/src/repositories/typedErasure.test.ts","line":535,"exported":false}
 {"name":"SURVEY_NOTE","kind":"const","module":"services/core/src/search/holdsCases.test.ts","file":"services/core/src/search/holdsCases.test.ts","line":1188,"exported":false}
-{"name":"SWEEPS","kind":"const","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":124,"exported":false}
+{"name":"SWEEPS","kind":"const","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":135,"exported":false}
 {"name":"SWEEP_EVERY_MS","kind":"const","module":"services/masker/src/custody/cache.ts","file":"services/masker/src/custody/cache.ts","line":17,"exported":true}
 {"name":"SWEPT","kind":"const","module":"services/core/src/repositories/stringRules.test.ts","file":"services/core/src/repositories/stringRules.test.ts","line":129,"exported":false}
 {"name":"SWEPT_SQL","kind":"const","module":"services/core/src/repositories/stringRules.test.ts","file":"services/core/src/repositories/stringRules.test.ts","line":126,"exported":false}
@@ -16503,7 +16504,7 @@
 {"name":"held","kind":"function","module":"services/core/src/repositories/testing/held.ts","file":"services/core/src/repositories/testing/held.ts","line":14,"exported":true}
 {"name":"held","kind":"function","module":"services/masker/src/model/testing/releaseDouble.ts","file":"services/masker/src/model/testing/releaseDouble.ts","line":13,"exported":false}
 {"name":"held","kind":"function","module":"tools/compare/compare.test.ts","file":"tools/compare/compare.test.ts","line":35,"exported":false}
-{"name":"held","kind":"function","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":102,"exported":false}
+{"name":"held","kind":"function","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":112,"exported":false}
 {"name":"held","kind":"function","module":"tools/creation/creation.test.ts","file":"tools/creation/creation.test.ts","line":41,"exported":false}
 {"name":"held","kind":"function","module":"tools/final-proof/run.test.ts","file":"tools/final-proof/run.test.ts","line":19,"exported":false}
 {"name":"held","kind":"function","module":"tools/product/up.ts","file":"tools/product/up.ts","line":435,"exported":false}
@@ -21335,6 +21336,7 @@
 {"name":"readOf","kind":"function","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":297,"exported":true}
 {"name":"readOn","kind":"function","module":"tools/rehearsal/steps/readings.ts","file":"tools/rehearsal/steps/readings.ts","line":84,"exported":true}
 {"name":"readOn","kind":"function","module":"tools/rehearsal/testing/faults/agents.ts","file":"tools/rehearsal/testing/faults/agents.ts","line":50,"exported":false}
+{"name":"readOnce","kind":"function","module":"tools/compare/readers.test.ts","file":"tools/compare/readers.test.ts","line":103,"exported":false}
 {"name":"readOperationInputs","kind":"function","module":"services/core/src/repositories/identityInputs.ts","file":"services/core/src/repositories/identityInputs.ts","line":179,"exported":true}
 {"name":"readOutput","kind":"function","module":"tools/db/oracle.ts","file":"tools/db/oracle.ts","line":452,"exported":true}
 {"name":"readOwnedEnvironment","kind":"function","module":"services/core/src/process/own.ts","file":"services/core/src/process/own.ts","line":46,"exported":true}

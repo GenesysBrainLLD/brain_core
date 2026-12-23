@@ -98,11 +98,22 @@ test("each thing the core's answers may hold is in an answer, and each answer is
     }
 });
 
+/** What a release's TypeScript SDK made of each answer, by all that the answer holds: a later document's are mostly the release's own, and each is read once. */
+const READ = new Map<string, Reading>();
+async function readOnce({ name, folder, asked }: Last, answers: readonly Answer[]): Promise<readonly Reading[]> {
+    const keys = answers.map(({ operationId, status, encrypted, body }) => JSON.stringify([name, operationId, status, encrypted, body === undefined, body]));
+    const unread = new Map(keys.flatMap((key, at) => (READ.has(key) ? [] : [[key, answers[at] as Answer] as const])));
+    const readings = await readByTypeScript(folder, asked, [...unread.values()]);
+    [...unread.keys()].forEach((key, at) => { READ.set(key, readings[at] as Reading); });
+    return keys.map((key) => READ.get(key) as Reading);
+}
+
 /** The gate's second half on a later document of a release's core, read by that release's TypeScript SDK, twice over in place of the two. */
-async function held({ folder, documents, asked }: Last, core: JsonObject): Promise<{ readonly findings: readonly Finding[]; readonly answers: readonly Answer[]; readonly read: Read; readonly problems: readonly string[]; readonly refused: readonly string[] }> {
+async function held(last: Last, core: JsonObject): Promise<{ readonly findings: readonly Finding[]; readonly answers: readonly Answer[]; readonly read: Read; readonly problems: readonly string[]; readonly refused: readonly string[] }> {
+    const { documents, asked } = last;
     const names = new Set(asked.keys());
     const [findings, { answers, unwritten, refused }, { empty, unknown }] = [compareDocuments(documents, { ...documents, core }), answersOf(core, names), questionsOf(documents.core, names)];
-    const readings = await readByTypeScript(folder, asked, [...answers, empty, ...(unknown === null ? [] : [unknown])]);
+    const readings = await readOnce(last, [...answers, empty, ...(unknown === null ? [] : [unknown])]);
     const read = { name: 'TypeScript', readings: readings.slice(0, answers.length), empty: readings[answers.length] as Reading, unknown: readings[answers.length + 1] ?? null };
     return { findings, answers, read, refused, problems: disagreements(findings, answers, [read, { ...read, name: 'other' }], { unwritten }) };
 }
