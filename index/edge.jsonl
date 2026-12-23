@@ -48,12 +48,15 @@
 {"from_module":"apps/cli/src/commands/memories.ts","to_module":"apps/cli/src/text.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/memories.ts","to_module":"packages/client/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/memories.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/memories.ts","to_module":"packages/sdk/src/client.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/memories.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/memories.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/search.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/search.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/search.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/search.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/search.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
+{"from_module":"apps/cli/src/commands/search.ts","to_module":"packages/surface/src/opened.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"apps/cli/src/args.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"apps/cli/src/context.ts","kind":"import"}
 {"from_module":"apps/cli/src/commands/tools.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
@@ -306,6 +309,7 @@
 {"from_module":"packages/client/src/testing/keys.ts","to_module":"packages/client/src/keys.ts","kind":"import"}
 {"from_module":"packages/client/src/testing/renderedVectors.ts","to_module":"packages/anchor/src/canonicalJson.ts","kind":"import"}
 {"from_module":"packages/client/src/testing/renderedVectors.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
+{"from_module":"packages/client/src/testing/renderedVectors.ts","to_module":"packages/surface/src/schemas/content.ts","kind":"import"}
 {"from_module":"packages/client/src/testing/vectors.ts","to_module":"packages/anchor/src/canonicalJson.ts","kind":"import"}
 {"from_module":"packages/client/src/testing/vectors.ts","to_module":"packages/client/src/testing/renderedVectors.ts","kind":"import"}
 {"from_module":"packages/client/src/testing/vectors.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
@@ -7552,8 +7556,10 @@
 {"from_module":"tools/clients/growths.test.ts","to_module":"apps/cli/src/context.ts","kind":"import-type"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/growths.test.ts","to_module":"packages/client/src/testing/vectors.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/sdk/src/generated.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/growths.test.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"tools/clients/growths.test.ts","to_module":"packages/surface/src/opened.ts","kind":"import"}
