@@ -43,7 +43,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   command that lists each key by the client and the release its requests named, or alone where they named none, as those of a client of
   1.0.0 do.
 - On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
-  stops at the first command that fails, and says how to go back.
+  stops at the first command that fails, says what to do then, and how to go back.
 - On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data, and going back makes
   the core's ticket key anew, as on a server: whoever follows the feed is refused once, and reads it again from the start.
 
@@ -56,8 +56,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under `umask
   077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core ended at
   its start with `permission denied`.
-- With the watch on, the masker's pod ends when it is told to. It waited out its whole grace, 120 s, for a sidecar of the watch that did not
-  listen: from the upgrade after this one on, and at each change of the masker's settings, the masker is away two minutes less.
+- The watch's sidecars end when their pod is told to, where each held its pod to the end of its grace: with the watch on and no copies, the
+  database is back half a minute sooner whenever its pod starts again.
 - The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
   masker trust, where each such run ended at its first call. And it runs on Linux: the CLI is given the session's bus, without which it
   found no keychain there.

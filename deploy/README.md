@@ -269,9 +269,9 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 
 ## 2. A single host
 
-On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is a
-clone of the repository at the release to install, checked out by its tag, `v1.0.1` for release 1.0.1, in a folder named `genesysbrain`: the
-example of section 4 looks for it by that name, beside the installation's own folder:
+On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is
+a clone of the repository at the release to install, checked out by its tag, `v1.0.1` for release 1.0.1, in a folder named `genesysbrain`:
+the example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
 SOURCE=<the source's root, its last folder genesysbrain>
@@ -689,6 +689,11 @@ kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --repli
   kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (core-api,core-worker)' --timeout=120s
 ```
 
+Run again with the core stopped, it ends well at once. A pod still there at the end of the 120 s (`timed out waiting for the condition`) may
+still write: go no further before it is gone. `kubectl -n genesysbrain get pod <it> -o yaml` says what holds it. Where its containers are
+all `terminated`, only its object stays, held by a name of its `metadata.finalizers`, which whoever put it there takes away. Where its node
+does not answer, nobody can say that it ended: switch that machine off, then `kubectl -n genesysbrain delete pod <it> --force`.
+
 **The database's copy** is made now, while nothing writes: the first command puts the whole database in a new file on the machine it runs
 on, and writes over none (`set -C`); the second reads that file to its end. A file that a failure cut short is removed before it is made
 again.
@@ -714,6 +719,13 @@ kubectl apply -k <installation> -l 'app.kubernetes.io/name notin (core-api,core-
   kubectl -n genesysbrain rollout status statefulset/masker --timeout=600s &&
   kubectl -n genesysbrain rollout status deployment/front --timeout=600s
 ```
+
+A `rollout status` that ends its 600 s (`timed out waiting for the condition`) stops the block, here and below: `kubectl -n genesysbrain get
+pods` shows the pod that is not ready, and `kubectl -n genesysbrain describe pod <it>` says why. `ErrImagePull` and `ImagePullBackOff` mean
+that no image of that tag is there: put the tag right in the kustomization, or load the image (section 3). **The database's pod or the
+masker's, where it is the one that did not start, is then deleted by hand**, `kubectl -n genesysbrain delete pod masker-0` or `database-0`:
+Kubernetes replaces no pod of theirs that never became ready, whatever is applied after it, and the block run again would wait for it in
+vain. Then run the block again.
 
 Where the Postgres before was older than 17.12, as in an installation made before 1.0.0, rebuild the database's GIN indexes now, with the
 core still stopped: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows,
@@ -749,8 +761,10 @@ another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
 and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
-status` waits 600 s at most.
-The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
+status` waits 600 s at most. On one host tried, of one NVIDIA L4, its database of some megabytes, the core was away for five minutes and
+twenty seconds: two of them the end of the masker's old pod, which takes its whole grace, 120 s, and nearly two the models' load. The front
+finds the core's new pods some seconds after the last command ends, and answers 503 until then: `front.health` (section 11) says when it
+has. The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
 driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
@@ -794,13 +808,17 @@ takes no connection: drop it once the installation answers. Where the block stop
 - **The rename is refused**, as where a connection has outlived its 10 s, or `kubectl` is cut off before it. The database is whole, and closed
   to everyone: run the block again; or, not to go back after all, open it:
   `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true'`.
-- **`pg_restore` stops at an error.** What it made is no database to start on: drop it (`DROP DATABASE IF EXISTS genesysbrain`), and run the
-  block again from its line on.
+- **`pg_restore` stops at an error**, or is cut short. What it made is no database to start on: drop it (`kubectl -n genesysbrain exec
+  database-0 -c postgres -- psql -U postgres -c 'DROP DATABASE IF EXISTS genesysbrain'`), and run the block again from its line on. Where
+  the error is `role "<a role>" does not exist`, the copy gives rights to a role dropped since, as `rehearsal_audits` is once a rehearsal is
+  over (section 8): make it again before that line, by the same command with `CREATE ROLE <a role>`, and drop it afterwards as it was
+  dropped then.
 
 What was written after the copy is lost. What was deleted, erased or taken away after it is back, a revoked key too: ask each again, from
-your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The new ticket key is for the feed's
-followers: under the old one, a follower that had read past the copy is told nothing of what is written next, until the feed passes the
-point it had read to; under a new one its cursor is refused once, `invalid_cursor`, and it reads its changes again from the start.
+your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The new ticket key is for the
+feed's followers: under the old one, a follower that had read past the copy is told nothing of what is written next, until the feed passes
+the point it had read to; under a new one its cursor is refused once, `invalid_cursor`, and it reads its changes again from the start.
+Whoever signed in after the copy signs in again, and so does an MCP host that has renewed its sign-in since.
 
 The core answers everyone as soon as it is applied. Where somebody could use what is back, close port 443 before that to every address but
 your own, and open it once you have asked each again: at the load balancer or the firewall in front of the host; or on the host, before
