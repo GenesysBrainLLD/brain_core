@@ -3,13 +3,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { judged, previewOf, refused } from './gate.ts';
-import { NotComparable, acceptedIn, firstRelease, holds, lastRelease, namedVersion, sectionsAfter, sectionsOf, takenOut, tells, toldIn, versionOf, writtenOf, type Release, type Version } from './release.ts';
+import { NotComparable, acceptedIn, firstRelease, holds, lastRelease, namedVersion, sectionsAfter, sectionsOf, takenOut, takenOutInto, tells, toldIn, treeRead, versionOf, writtenOf, type Release, type Version } from './release.ts';
 import { lineOf, type Finding, type RuleId } from './rules.ts';
 
 const version = (text: string): Version => versionOf(text) as Version;
@@ -174,6 +174,38 @@ test("a release's packages are taken from its commit, not from the tree", () => 
             assert.equal(readFileSync(join(folder, 'packages', 'number.txt'), 'utf8'), '1.0.0');
             assert.equal(existsSync(join(folder, 'CHANGELOG.md')), false);
         } finally { rmSync(folder, { recursive: true, force: true }); }
+    });
+});
+
+test("a release is taken out whole, its links links and what an archive would leave out among it, and the clone stays as it was", () => {
+    repository(({ dir, git, commit }) => {
+        writeFileSync(join(dir, '.gitattributes'), '*.md export-ignore\npackages/number.txt export-ignore\n');
+        symlinkSync('number.txt', join(dir, 'packages', 'link.txt'));
+        writeFileSync(join(dir, 'packages', 'é name, two.sh'), '', { mode: 0o755 });
+        commit('1.0.0', '1.0.0');
+        const release = { tag: 'v1.0.0', commit: git('rev-parse', 'HEAD'), version: version('1.0.0') };
+        git('rm', '-q', '-r', 'packages/link.txt', '.gitattributes');
+        commit('1.0.1-dev', 'Unreleased', '1.0.0');
+        writeFileSync(join(dir, 'staged.txt'), '');
+        git('add', 'staged.txt');
+        git('sparse-checkout', 'set', 'none');
+        assert.equal(existsSync(join(dir, 'packages')), false, 'the clone holds a part of its files');
+        const folder = join(dir, '..', 'taken');
+        mkdirSync(folder);
+        takenOutInto(folder, dir, release, ['.']);
+        assert.deepEqual(readdirSync(folder).sort(), ['.gitattributes', 'CHANGELOG.md', 'package.json', 'packages']);
+        assert.deepEqual([readlinkSync(join(folder, 'packages', 'link.txt')), readFileSync(join(folder, 'packages', 'link.txt'), 'utf8'), statSync(join(folder, 'packages', 'é name, two.sh')).mode & 0o111], ['number.txt', '1.0.0', 0o111]);
+        assert.equal(git('status', '--porcelain'), 'A  staged.txt');
+    });
+});
+
+test('the tree a command reads is told by its number and its commit, and by what is in none', () => {
+    repository(({ dir, git, commit }) => {
+        commit('1.0.1-dev', 'Unreleased');
+        const at = `1.0.1-dev, at ${git('rev-parse', 'HEAD').slice(0, 12)}`;
+        assert.equal(treeRead(dir), at);
+        writeFileSync(join(dir, 'more.txt'), '');
+        assert.equal(treeRead(dir), `${at} with changes that are in no commit: what is released is a commit`);
     });
 });
 

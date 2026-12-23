@@ -8,7 +8,7 @@
 // release than the last passes what the last one's readers refuse.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -62,6 +62,12 @@ export function namedVersion(repo: string): Version {
     return named;
 }
 
+/** Which tree a release's command reads: its number and its commit, and that files differ from it where they do, for a release is made of a commit alone. */
+export function treeRead(repo: string): string {
+    const changed = git(repo, 'status', '--porcelain') !== '';
+    return `${writtenOf(namedVersion(repo))}, at ${git(repo, 'rev-parse', '--short=12', 'HEAD')}${changed ? ' with changes that are in no commit: what is released is a commit' : ''}`;
+}
+
 /** The release the tree is compared with: `named` is the number package.json names, `changelog` the sections of CHANGELOG.md. */
 export function lastRelease(repo: string, named: Version, changelog: readonly Section[]): Release {
     if (!existsSync(join(repo, '.git'))) throw new NotComparable(`this folder is no clone, and the last release is read from git: git clone ${PUBLIC}`);
@@ -91,10 +97,16 @@ export function firstRelease(repo: string, named: Version): Release | null {
     return taggedIn(repo, '--merged=HEAD').filter(({ tag, version }) => tag !== own && version.major === named.major).sort((one, other) => order(one.version, other.version))[0] ?? null;
 }
 
-/** The files of a release under these paths, taken out of git into a folder. */
+/**
+ * The files of a release under these paths, taken out of git into a folder, each as it was committed: an archive would leave out what
+ * .gitattributes tells it to. The index they pass through has the one name in a folder that no commit holds.
+ */
 export function takenOutInto(folder: string, repo: string, { commit }: Release, paths: readonly string[]): void {
-    const archive = execFileSync('git', ['-C', repo, 'archive', '--format=tar', commit, ...paths], { maxBuffer: 1 << 30 });
-    execFileSync('tar', ['-xf', '-', '-C', folder], { input: archive });
+    const index = join(folder, '.git');
+    const on = (given: readonly string[], input = ''): string => execFileSync('git', ['-C', repo, ...given], { encoding: 'utf8', input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, GIT_INDEX_FILE: index } });
+    on(['read-tree', commit]);
+    on(['checkout-index', '-z', '--stdin', `--prefix=${folder}/`], on(['ls-files', '-z', '--full-name', '--', ...paths]));
+    rmSync(index);
 }
 
 /** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */
@@ -144,13 +156,16 @@ export function tells({ text }: Section, names: readonly string[]): boolean {
 /** A change the gate refuses, taken all the same: the line the gate prints of it, why it goes out, and the changelog's words for it. */
 export type Accepted = { readonly change: string; readonly reason: string; readonly changelog: string };
 
-/** What a person accepted, as `file` lists it: each entry of one of these forms, its members and no other, each a text. */
-export function entriesIn(file: string, text: string, ...forms: ReadonlyArray<readonly string[]>): ReadonlyArray<Readonly<Record<string, string>>> {
+/** What a person accepted, as `file` lists it: each entry of one of these forms, its members and no other, each a text, or a list of them where its name ends in []. */
+export function entriesIn(file: string, text: string, ...forms: ReadonlyArray<readonly string[]>): ReadonlyArray<Readonly<Record<string, unknown>>> {
     const list = JSON.parse(text) as unknown;
-    const whole = (entry: unknown): boolean => typeof entry === 'object' && entry !== null && forms.some((members) => Object.keys(entry).sort().join() === [...members].sort().join())
-        && Object.values(entry).every((value) => typeof value === 'string' && value.trim() !== '');
-    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable(`${file} is a list of ${forms.map((members) => `{ ${members.join(', ')} }`).join(' or ')}, each a text`);
-    return list as ReadonlyArray<Readonly<Record<string, string>>>;
+    const said = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+    const whole = (entry: unknown): boolean => typeof entry === 'object' && entry !== null && forms.some((members) => Object.keys(entry).length === members.length && members.every((member) => {
+        const value = (entry as Readonly<Record<string, unknown>>)[member.replace('[]', '')];
+        return member.endsWith('[]') ? Array.isArray(value) && value.length > 0 && value.every(said) : said(value);
+    }));
+    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable(`${file} is a list of ${forms.map((members) => `{ ${members.join(', ')} }`).join(' or ')}, each a text${forms.flat().some((member) => member.endsWith('[]')) ? ', or a list of them where [] is written' : ''}`);
+    return list as ReadonlyArray<Readonly<Record<string, unknown>>>;
 }
 
-export const acceptedIn = (text: string): readonly Accepted[] => entriesIn('tools/compare/accepted.json', text, ['change', 'reason', 'changelog']) as readonly Accepted[];
+export const acceptedIn = (text: string): readonly Accepted[] => entriesIn('tools/compare/accepted.json', text, ['change', 'reason', 'changelog']) as unknown as readonly Accepted[];
