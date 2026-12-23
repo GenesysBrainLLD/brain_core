@@ -8236,6 +8236,9 @@
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/probes.ts","kind":"import"}
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/settings.ts","kind":"import"}
 {"from_module":"tools/deploy/watch.test.ts","to_module":"tools/watch/states.ts","kind":"import"}
+{"from_module":"tools/deploy/wayBack.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
+{"from_module":"tools/deploy/wayBack.test.ts","to_module":"tools/deploy/testing/guide.ts","kind":"import"}
+{"from_module":"tools/deploy/wayBack.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/edge/agentScenario.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
 {"from_module":"tools/edge/agentScenario.test.ts","to_module":"services/core/src/http/oauthRoutes.ts","kind":"import"}
 {"from_module":"tools/edge/agentScenario.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import-type"}
@@ -9795,6 +9798,7 @@
 {"from_module":"tools/release/installation/clients.ts","to_module":"packages/sdk/src/index.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/clients.ts","to_module":"tools/rehearsal/children.ts","kind":"import"}
 {"from_module":"tools/release/installation/clients.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
+{"from_module":"tools/release/installation/clients.ts","to_module":"tools/rehearsal/rehearsal.ts","kind":"import"}
 {"from_module":"tools/release/installation/differences.test.ts","to_module":"tools/release/installation/differences.ts","kind":"import"}
 {"from_module":"tools/release/installation/differences.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/kept.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import-type"}
@@ -9852,10 +9856,10 @@
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/rehearsal/environment.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import"}
+{"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import"}
+{"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/people.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/run.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/settings.ts","kind":"import"}
-{"from_module":"tools/release/installation/run.ts","to_module":"tools/rehearsal/browser.ts","kind":"import"}
-{"from_module":"tools/release/installation/run.ts","to_module":"tools/rehearsal/children.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.ts","to_module":"tools/rehearsal/counting.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.ts","to_module":"tools/rehearsal/environment.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/run.ts","to_module":"tools/rehearsal/hosts.ts","kind":"import"}
@@ -9869,6 +9873,8 @@
 {"from_module":"tools/release/installation/run.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/release/installation/settings.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/settings.ts","to_module":"tools/rehearsal/environment.ts","kind":"import"}
+{"from_module":"tools/release/installation/tables.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
+{"from_module":"tools/release/installation/tables.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
 {"from_module":"tools/release/installation/tables.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/release/installation/tables.test.ts","to_module":"tools/release/installation/program.ts","kind":"import"}
 {"from_module":"tools/release/installation/tables.test.ts","to_module":"tools/release/installation/readings.ts","kind":"import"}
@@ -9877,7 +9883,7 @@
 {"from_module":"tools/release/installation/tables.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
-{"from_module":"tools/release/installation/testing/world.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/testing/world.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"services/core/src/oauth/testing/authorizationWorld.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"services/core/src/repositories/testing/changeOwners.ts","kind":"import"}
@@ -9897,6 +9903,14 @@
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"tools/release/installation/people.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"tools/release/installation/program.ts","kind":"import"}
 {"from_module":"tools/release/installation/testing/world.ts","to_module":"tools/sealed/testing/worker.ts","kind":"import"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/material.ts","kind":"import"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/people.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/testing/world.ts","kind":"import"}
+{"from_module":"tools/release/installation/write.test.ts","to_module":"tools/release/installation/write.ts","kind":"import"}
 {"from_module":"tools/release/installation/write.ts","to_module":"services/core/src/repositories/deletions.ts","kind":"import"}
 {"from_module":"tools/release/installation/write.ts","to_module":"services/core/src/worker/deletionRunner.ts","kind":"import"}
 {"from_module":"tools/release/installation/write.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
