@@ -2,18 +2,21 @@
 // the newer's. Node keeps a module where its links end: what a linked folder loads is its own release's, the packages both sides load among
 // it, so that each side has them at its own, and the lessons at theirs. The packages npm installs go the same way: this tree's, where the
 // older release's lock names the same ones; else that lock's own (way.ts).
+//
+// NOTHING IS TAKEN AWAY THROUGH A LINK, which would take it from the newer tree, whoever's it is: a folder below one that is linked is the
+// newer's already, and one that holds a folder of another side's is no link itself, but a folder of links.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { takenOutInto, type Release } from '../../compare/release.ts';
-import { NotRunnable, sidesOf, suitesOf, type Sides } from './sides.ts';
+import { NotRunnable, sidesOf, suitesOf, type Sides, type Suites } from './sides.ts';
 
-/** A release taken out of git: whose each of its folders is, and the suites of it that put a client before the server. */
+/** A release taken out of git: whose each of its folders is, and which of its suites put a client before the server. */
 export type Older = {
     readonly release: Release;
     readonly folder: string;
     readonly sides: Sides;
-    readonly suites: readonly string[];
+    readonly suites: Suites;
     /** Whether its lock names the packages this tree's does, each at the same version and digest. */
     readonly samePackages: boolean;
 };
@@ -37,8 +40,19 @@ export function takenOlder(folder: string, repo: string, release: Release): Olde
 export function mixed(folder: string, { folder: older, sides, samePackages }: Older, side: 'clients' | 'server', newer: string): void {
     cpSync(older, folder, { recursive: true, verbatimSymlinks: true });
     if (samePackages) symlinkSync(join(newer, 'node_modules'), join(folder, 'node_modules'));
-    for (const theirs of sides[side]) {
-        rmSync(join(folder, theirs), { recursive: true });
-        symlinkSync(join(newer, theirs), join(folder, theirs));
-    }
+    const all = [...sides.clients, ...sides.server, ...sides.shared];
+    /** The nearest folder of a side's above this one: whose this one is, but where it is of a side itself. */
+    const above = (path: string): string | undefined => all.filter((one) => path.startsWith(`${one}/`)).sort((one, other) => other.length - one.length)[0];
+    const theirs = new Set(sides[side]);
+    const link = (path: string): void => {
+        if (all.includes(path) && !theirs.has(path)) return;
+        const [here, there] = [join(folder, path), join(newer, path)];
+        if (all.some((one) => !theirs.has(one) && one.startsWith(`${path}/`))) {
+            for (const name of new Set([here, there].flatMap((of) => (existsSync(of) ? readdirSync(of) : [])))) link(`${path}/${name}`);
+            return;
+        }
+        rmSync(here, { recursive: true, force: true });
+        symlinkSync(there, here);
+    };
+    for (const path of theirs) if (!theirs.has(above(path) ?? '')) link(path);
 }
