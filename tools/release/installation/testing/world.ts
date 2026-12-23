@@ -29,7 +29,13 @@ import { NAMES, VALUES_READ } from '../material.ts';
 import { Askers, type Carried } from '../people.ts';
 import { read, write } from '../program.ts';
 
-export type InstallationWorld = { readonly world: ClientsWorld; readonly askers: Askers; readonly kept: Kept; readonly mcpClient: string; readonly said: string[]; readonly say: (line: string) => void };
+export type InstallationWorld = {
+    readonly world: ClientsWorld; readonly askers: Askers; readonly kept: Kept; readonly mcpClient: string; readonly said: string[]; readonly say: (line: string) => void;
+    /** The program as its next command starts it: each of its people signs in again, and the session kept is the same. */
+    readonly again: () => Askers;
+    /** The core's workers stopped, as a lesson needs that changes the tables under them: from then on a wait moves the clock alone. */
+    readonly rest: () => void;
+};
 
 /** The row of a prompt that shares most words with its question: its number and its text. */
 function bestRow(prompt: string): { readonly n: number; readonly text: string } | null {
@@ -90,7 +96,7 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
     const runners = [
         createDeletionRunner({ database, masker, now }), createErasureRunner({ database, masker, changeOwners: TEST_CHANGE_OWNERS, now, timer: NEVER_FIRED }),
     ];
-    let past = 0;
+    let [past, resting] = [0, false];
     const upkeep = createUpkeepRunner({ database, now: () => Date.now() + past, timer: NEVER_FIRED });
     t.after(async () => { for (const runner of [...runners, upkeep]) await runner.close(); });
     const folder = join(world.home, `kept-${randomBytes(3).toString('hex')}`);
@@ -109,6 +115,7 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
             now,
             // A wait: the harness's clock moved on, and what the worker does meanwhile done.
             async sleep(ms) {
+                if (resting) return h.clock.advance(ms);
                 // A mark is made by the database's clock, months past the world's: put at the world's, so that what it waits for passes with it.
                 for (const table of ['clusters', 'end_users']) await h.scratch.sql`UPDATE core.${h.scratch.sql(table)} SET deleted_at = ${new Date(now())}, created_at = least(created_at, ${new Date(now())}) WHERE deleted_at > ${new Date(now())}`;
                 h.clock.advance(ms);
@@ -127,9 +134,13 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
             },
         },
     };
-    const askers = new Askers(clients, kept, carried, { core: ORIGIN, edge: EDGE_ORIGIN, mcpClient: host.clientId });
+    const asking = (): Askers => new Askers(clients, kept, carried, { core: ORIGIN, edge: EDGE_ORIGIN, mcpClient: host.clientId });
+    const askers = asking();
     const said: string[] = [];
-    return { world, askers, kept, mcpClient: host.clientId, said, say: (line) => { said.push(line); } };
+    return {
+        world, askers, kept, mcpClient: host.clientId, said, say: (line) => { said.push(line); }, rest: () => { resting = true; },
+        again: () => { const next = asking(); next.stateSession = askers.stateSession; return next; },
+    };
 }
 
 /** The world with the program's writing in it, on this tree's clients; and what a reading of it says, a line a difference. */

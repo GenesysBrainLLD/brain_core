@@ -13,41 +13,61 @@ import { installationWorld } from './testing/world.ts';
 /** The tables of what is asked again under its key, each with what asks it: where a row of them is gone it is done anew, so they are emptied last. */
 const AGAIN: Readonly<Record<string, readonly string[]>> = { memory_ids: ['ingestMemory'], identity_operations: ['linkIdentities', 'vetoIdentities'], creation_receipts: ['createSpace'] };
 
-test('each table emptied is said by a reading, or is named as one no reading shows', { timeout: 200_000 }, async (t) => {
+/** How long the lesson leaves its people signed in, by the world's clock: half of a session's hour. */
+const SIGNED_IN_MS = 1_800_000;
+
+test('each table emptied is said by a reading, or is named as one no reading shows', { timeout: 300_000 }, async (t) => {
     const w = await installationWorld(t, REPO);
     await write(w.askers, w.kept, 'https://core.example.test', w.mcpClient, w.say);
-    const { sql } = w.world.h.scratch;
+    w.rest();
+    const { clock, scratch: { sql } } = w.world.h;
+    let askers = w.askers;
     const { made, readings } = w.kept.state(1);
     // Of the searches, one for each thing a question may meet a text by: the rest ask the same tables of other words.
     const plain = readings.filter(({ again, name }) => again !== true && (!/^a search(?: in clear)?: /.test(name) || /: (?:english|table|partial|mail)$/.test(name)));
     /** The operations whose answers differ now from what they were. */
     const nowOther = async (asked: readonly Reading[]): Promise<readonly string[]> => {
-        // Past every window of the core's rates, the sessions made again where their hour is over.
-        w.world.h.clock.advance(60_000);
+        // Past every window of the core's rates.
+        clock.advance(60_000);
         const said = await Promise.all(asked.map(async ({ answer, ...one }) => {
             // The session kept is asked within its hour, as the program does. And all are asked at once on a clock that a call put off moves for
             // each of the others: an envelope that expires so is sealed again.
-            if (one.by === KEPT_SESSION && !w.askers.sessionHolds) return [];
+            if (one.by === KEPT_SESSION && !askers.sessionHolds) return [];
             for (let n = 1; ; n += 1) {
-                const now = await answerOf(w.askers, made, one).catch((error: Error) => ({ failed: error.message }));
+                const now = await answerOf(askers, made, one).catch((error: Error) => ({ failed: error.message }));
                 if (refusedAs(now) !== 'envelope_expired' || n === 10) return differing(one, answer, now).length > 0 ? [one.operation] : [];
             }
         }));
         return [...new Set(said.flat())];
     };
-    assert.deepEqual(await nowOther(readings), [], 'before any is emptied nothing differs');
+    /**
+     * The people signed in, and when: with every table in its place, since one that a sign-in reads refuses it while it is empty; and one
+     * after another, each at a reading of hers, on a clock no other call moves. Nothing differs then, whatever was emptied and put back.
+     */
+    const signedIn = async (): Promise<number> => {
+        askers = w.again();
+        for (const by of new Set(readings.map((one) => one.by))) await answerOf(askers, made, readings.find((one) => one.by === by)!);
+        assert.deepEqual(await nowOther(readings), [], 'every table in its place, nothing differs');
+        return clock.now();
+    };
     const unsaid: string[] = [];
-    const tables = TABLES.filter((table) => NOT_WRITTEN[table] === undefined);
-    for (const table of [...tables.filter((name) => AGAIN[name] === undefined), ...Object.keys(AGAIN)]) {
+    /** One table emptied, `asked` asked again, and its rows put back: noted where no reading says it. */
+    const emptied = async (table: string, asked: readonly Reading[]): Promise<void> => {
         const [{ columns }] = await sql<Array<{ columns: string }>>`SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) AS columns
             FROM information_schema.columns WHERE table_schema = 'core' AND table_name = ${table} AND is_generated = 'NEVER'`;
         // A replica's session fires no trigger and checks no key: this table's rows alone go, and come back as they were.
         const alone = (statements: string) => sql.begin((tx) => tx.unsafe(`SET LOCAL session_replication_role = replica; ${statements}`));
         await alone(`CREATE TABLE public.kept_rows AS SELECT ${columns} FROM core.${table}; DELETE FROM core.${table}`);
-        const said = await nowOther(AGAIN[table] === undefined ? plain : readings.filter(({ operation }) => AGAIN[table]!.includes(operation)));
-        if (said.length === 0) unsaid.push(table);
+        if ((await nowOther(asked)).length === 0) unsaid.push(table);
         await alone(`DELETE FROM core.${table}; INSERT INTO core.${table} (${columns}) OVERRIDING SYSTEM VALUE SELECT ${columns} FROM public.kept_rows; DROP TABLE public.kept_rows`);
+    };
+    let since = await signedIn();
+    for (const table of TABLES.filter((name) => NOT_WRITTEN[name] === undefined && AGAIN[name] === undefined)) {
+        if (clock.now() - since > SIGNED_IN_MS) since = await signedIn();
+        await emptied(table, plain);
     }
+    await signedIn();
+    for (const [table, operations] of Object.entries(AGAIN)) await emptied(table, readings.filter(({ operation }) => operations.includes(operation)));
     assert.deepEqual(unsaid.sort(), Object.keys(UNSEEN).sort());
 });
 
