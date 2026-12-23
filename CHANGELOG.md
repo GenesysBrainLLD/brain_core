@@ -44,9 +44,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   1.0.0 do.
 - On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
   stops at the first command that fails, and says how to go back.
-- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data, and going back, now
-  a block of commands too, makes the core's ticket key anew, as on a server: whoever follows the feed is refused once, and reads it again
-  from the start. On a Postgres of yours the database goes back with its comment, without which the product refuses to start.
+- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data. [Going
+  back](docs/guide/install-mac.md#going-back) is now a block of commands too: it keeps what the newer release left until you remove it, and
+  the page says how to go on, or to give up, wherever it stops. The core's ticket key is then made anew, as on a server: whoever follows the
+  feed is refused once, and reads it again from the start. On a Postgres of yours the page gives the commands that copy the database and put
+  it back, its comment with it, without which the product refuses to start.
 
 ### Removed
 

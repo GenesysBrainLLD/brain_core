@@ -312,13 +312,9 @@ copied, and the Node and the Postgres they run on, moved there, so that the new 
 The block stops the server, and goes on only once none runs on that data (`pg_ctl status` ends 3), one that had already stopped being as
 good. Where the server does not stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and run the block again. A
 fetch that fails, or a tag it does not find, stops the block before `$B` is made. Where `$B` is there already, as after a refused upgrade
-from the same release, move it aside first: `mkdir` refuses a folder that is there, and the block stops at it, the clone still at its
-release. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is done: settle what git names, and run that
-line alone.
-
-On a server of yours leave out the lines of this section that name `pg_ctl`: that server's own means copy its database, whole, its comment
-with it, which going back asks for. The block's line that begins with `mkdir` is then
-`mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`.
+from the same release or a copy that a full disk cut short, move it aside first: `mkdir` refuses a folder that is there, and the block stops
+at it, the clone still at its release. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is done:
+settle what git names, and run that line alone.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -330,6 +326,15 @@ pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
   git checkout "$NEW"
 ```
 
+On a server of yours leave out the lines of this section that name `pg_ctl`, and have that server's `pg_dump` and `pg_restore` on the `PATH`
+beside its `psql`. These two lines take the place of the one that begins with `mkdir`: the copy of the database is a file of `$B`, read to
+its end as soon as it is made.
+
+```sh
+  mkdir "$B" && cp -Rp "$GB/up" "$B/" && pg_dump -Fc -d "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -f "$B/database" &&
+  pg_restore -f /dev/null "$B/database" && mv "$GB/node" "$B/" &&
+```
+
 Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
 step's own block again. Run twice, it would name `$B` after the new release and move the new Postgres there, and `$B` would no longer say
 which one came before, which a step below asks. In a new terminal, read `env.sh` and set `B` to the `$GB/before-` folder this block made.
@@ -338,17 +343,15 @@ Then two blocks of this page as the new release holds it, `docs/guide/install-ma
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
 wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
-page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new release's
-locks; a weights' file the manifest still names is kept where it is right:
+page names by its own means, both extensions built again for it. Then the server and the packages:
 
 ```sh
 pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
 cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
-UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
-UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
-./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
-./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
 ```
+
+And [section 5](#5-the-maskers-two-runtimes)'s block, again as the new release holds it: it puts in place the uv it names, and brings the
+two runtimes to the new release's locks and weights, a file of the weights kept where it is still right.
 
 Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, or what you noted of a server of yours,
 rebuild the database's GIN indexes, once, before the product starts: those releases could lose a row from such an index, or lead it to
@@ -376,43 +379,123 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
-**Going back** is the copy put in the place of what the new release left, and the clone at the release the copy names. Stop the product, then
-run this block, `B` the folder the upgrade's made. Once no server runs on the data, it puts what is there now aside, in `$GB/after-` and the
-same tag, which nothing reads any more and is yours to remove, and the copy in its place, itself kept for another time. Where that folder is
-there from an earlier way back, remove it or move it aside first: `mkdir` refuses it, and the block stops at it, nothing moved:
+### Going back
+
+Going back puts the copy in the place of what the newer release left, and the clone at the release the copy names. It costs you, each time:
+
+- **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
+  each again, from your own record of them.
+- **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
+  start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would be told nothing of what
+  is written next, until the feed passed the point it had read to. The new key refuses once the edge's tickets in flight too, which are
+  asked again. What else it changes is the hosted MCP's, which a Mac has not ([the server's guide](../../deploy/README.md), section 4, "The
+  ticket key").
+
+What the newer release left is kept, in a folder named `$GB/after-` and the copy's tag: from then on it alone holds what was written after
+the copy, and it goes last of all, when you say so.
+
+Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
+tag>:docs/guide/install-mac.md`. Stop the product, then read these names, `B` the folder the upgrade's block made; a new terminal reads them
+again. `exchange <one> <other>` puts in use each of the four folders, `up`, the server's data, Node and Postgres, that the one holds, and
+moves what was in use there into the other. It moves nothing while the server runs, and run again it goes on from where it stopped:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-B="$GB/before-<the release before>"; TAG="${B##*/before-}"
-pg_ctl -D "$GB/postgres-data" stop
-pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
-  mkdir "$GB/after-$TAG" && mv "$GB/up" "$GB/postgres-data" "$GB/node" "$GB/postgres" "$GB/after-$TAG/" &&
-  cp -Rp "$B/up" "$B/postgres-data" "$B/node" "$B/postgres" "$GB/" &&
-  git -C "$GB/genesysbrain" checkout "$TAG"
+B="$GB/before-<the release before>"; TAG="${B##*/before-}"; AFTER="$GB/after-$TAG"
+exchange() {
+  "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" status && return 1
+  for one in up postgres-data node postgres; do
+    if [ -e "$1/$one" ]; then
+      { [ ! -e "$GB/$one" ] || mv "$GB/$one" "$2/"; } && mv "$1/$one" "$GB/" || return
+    fi
+  done
+}
 ```
 
-- After an upgrade that stopped before the new Node or Postgres was in place, no server runs: leave out the two lines that begin with
-  `pg_ctl`, and from the `mv` the folders that are not there.
-- On a server of yours leave out the same two lines, and `postgres-data` and `postgres` from the `mv` and the `cp`; that server's own means
-  put the database back, whole, its comment with it (`COMMENT ON DATABASE`): it holds the mark of the schema, without which the start
-  refuses, `holds a schema no step of this tree leads from`. A copy of `pg_dump` brings it back by `pg_restore --create` alone, onto a
-  server where that database has been dropped first.
-
-Then the block above that starts the server and brings the packages, the runtimes and the weights to the clone's release, and, before the
-product's start, the core's ticket key made anew, as on a server: the start keeps the one it finds in the folder.
+Then this block goes back. It copies `$B`, itself kept for another time, before it touches anything in use; the exchange after it takes no
+room:
 
 ```sh
-. "$HOME/genesysbrain/env.sh"
-(umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$GB/up/material/core/ticket-key")
+"$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
+mkdir "$AFTER" && cp -Rp "$B" "$AFTER/copy" &&
+  exchange "$AFTER/copy" "$AFTER" && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
 ```
 
-- What was written after the copy is lost. What was deleted, erased or revoked after it is back: ask each again, from your own record of
-  them.
-- Whoever follows the feed is refused once, `400 invalid_request`, its issue `invalid_cursor`, and reads its changes again from the start.
-  Under the old key, a follower that had read past the copy would be told nothing of what is written next, until the feed passed the point
-  it had read to.
-- The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's, which a Mac
-  has not ([the server's guide](../../deploy/README.md), section 4, "The ticket key").
+Wherever it stops, `ls "$AFTER"` says which folder holds what, and the line for it below how to go on. Not to go back after all, start the
+server and the product as in section 8 where that line says that nothing has changed; elsewhere, go forward again by the second way below.
+
+- **No such folder, or nothing in it**: nothing has changed. Put right what the block said, take an empty one away, `rmdir "$AFTER"`, and
+  run the block again.
+- **`copy` alone**: nothing has changed, and `copy` is a copy of `$B`, cut short perhaps, as by a full disk. Take it away in either case,
+  `rm -rf "$AFTER/copy" && rmdir "$AFTER"`. Then make room, or end what keeps the server running, and run the block again.
+- **`copy` and more**: the copy was whole, and the exchange had begun. Of the four folders, those beside `copy` are the newer release's, and
+  those still in it the older one's, yet to be put in use. Put right what the block said, as of a file you changed in the clone, and run its
+  last line again.
+- **No `copy`**: a way back went to its end, and the folder holds all that the newer release left, perhaps alone. Where it is this one, go
+  on below. Where `mkdir` refused it, it is an earlier one's, and nothing has changed: give it another name, `mv "$AFTER" "$AFTER-1"`, and
+  run the block again.
+
+The older release then needs what the newer one did: the server and the packages, by the upgrade's block for them, and section 5's block as
+the clone now holds it. Last, before the product's start, the core's ticket key, which the start would keep as it finds it in the folder. It
+is made only where the line says `ready for the older release`; run it again until it does:
+
+```sh
+(cd "$GB/up/material/core" && umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > ticket-key &&
+  [ "$(wc -c < ticket-key)" -eq 43 ]) && echo 'ready for the older release'
+```
+
+Then the start, as in section 8. Once the older release answers, and nobody wants any more what was written after the copy, `rm -rf
+"$AFTER"`: until then it goes on holding what you delete from the installation too.
+
+**On a server of yours** leave out of these blocks the lines that name `pg_ctl`; and before the one that goes back, put the database back by
+this one, which gives another name to the database in use, and drops none:
+
+```sh
+DB="$(cat "$B/up/database")"
+rename() { printf 'ALTER DATABASE "%s" RENAME TO "%s";\n' "$@" | psql "$DATABASE_URL" -1 -v ON_ERROR_STOP=1 -f -; }
+[ ! -e "$AFTER" ] && pg_restore -f /dev/null "$B/database" && rename "$DB" "$DB-after-$TAG" &&
+  pg_restore --create --exit-on-error -d "$DATABASE_URL" "$B/database" && echo 'the database is back'
+```
+
+Go on only once it says `the database is back`; from then on, not to go back after all is always the second way below. Where it stops, `psql
+"$DATABASE_URL" -c '\l'` lists the databases:
+
+- **None is named `$DB-after-$TAG`, or the block said that it `already exists`**: nothing has changed. What an earlier way back left takes
+  another name: the database, `rename "$DB-after-$TAG" "$DB-after-$TAG-1"`; or, where the block said nothing, the folder, as above. Where
+  the database `is being accessed by other users`, end what is connected to it. Then run the block again. A copy that `pg_restore` cannot
+  read leads nowhere. Not to go back after all, start the product as it is.
+- **It is there, and the block made it**: it holds, whole, what the newer release left. What has the old name, where there is one, is a part
+  of the copy: do not start the product, which would make an empty one where it finds none. To go on, give that part another name, `rename
+  "$DB" "$DB-part"`, and run the block's last line again. Not to go back after all, go forward again by the second way below.
+
+The databases set aside go when `$AFTER` does, each by its name, by section 12's line that drops one.
+
+### Forward again
+
+There are two ways, and they lead to different data:
+
+- **The upgrade made again**, on what is in use now: this section from its start, `$B` moved aside first. What was written on the newer
+  release before you went back is not in it, and stays in `$AFTER`.
+- **What the newer release left, put back in use**, with its Node, its Postgres and its commit. It is also how to give up going back, from a
+  stop of its block or from any step after it. What was written on the older release since is not in it, and goes into `$GB/since-` and the
+  copy's tag, yours to remove once nobody wants it.
+
+The second way, with the product stopped and the names above read. Run again, it goes on from where it stopped; where `mv` says `Directory
+not empty`, that `since-` folder is there from an earlier time, and takes another name first:
+
+```sh
+"$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
+mkdir "$GB/since-$TAG"
+exchange "$AFTER" "$GB/since-$TAG" && git -C "$GB/genesysbrain" checkout <the newer release's tag> &&
+  rm -rf "$AFTER/copy" && rmdir "$AFTER"
+```
+
+On a server of yours, read `DB` and `rename` above too, and first give both databases their names, at once: `rename "$DB" "$DB-since-$TAG"
+"$DB-after-$TAG" "$DB"`, or, where there is none of the old name, `rename "$DB-after-$TAG" "$DB"`.
+
+Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
+key came back with `up`, and is not made anew. Where the upgrade had stopped before its own Node or Postgres was in place, the older
+release's is in use still: move that folder into `$GB/since-$TAG`, and go on with the upgrade from the block that puts it in place.
 
 ## 12. Removing it
 
