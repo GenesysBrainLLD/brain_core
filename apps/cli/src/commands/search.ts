@@ -6,7 +6,7 @@
 // its handles, its rows, whether its reads make it complete and those that do not, each unit two documents state, with the documents in
 // all and the units counted where more than shown, and what a release found beside the answer: of these, those the answer holds in a shape
 // this CLI knows, since a later release may answer in a form that lacks some or gives one another shape; and after them, as it came, each
-// other member (readable).
+// member this CLI does not know, or whose shape it does not (readable).
 
 import { SCHEMAS, type SearchAnswer } from '../../../../packages/sdk/src/index.ts';
 import { resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../../../packages/surface/src/jsonSchema.ts';
@@ -68,7 +68,8 @@ const listed = <T>(list: readonly T[], said: (item: T) => string): string => (li
 /**
  * An answer as a person reads it: its text, said where it comes from where the memory does not state it, or no answer with why and what to
  * do next; the handles it cites, the rows it rests on, whether its reads make it complete, which not, and each unit stated twice with its
- * values, the units past those counted; then, as it came, each member none of these lines may read (readable).
+ * values, the units past those counted; then, as it came, each member none of these lines may read (readable). One that says why no answer
+ * came, or where it comes from, in a shape not read is no answer still, or from a source not known: never the memory's.
  */
 function printAnswer(ctx: Context, answer: Readonly<Record<string, unknown>>): void {
     const given = Object.entries(answer).filter(([, member]) => member !== undefined);
@@ -77,9 +78,10 @@ function printAnswer(ctx: Context, answer: Readonly<Record<string, unknown>>): v
     const twice = asked.unitsStatedTwice?.map((unit) => `${unit.unit}: ${unit.values
         .map((line) => `${line.documentId} ${line.table}/${line.line} ${line.value ?? 'no value'}${line.day === null ? '' : ` (${line.day})`}`).join('; ')}`
         + `${unit.valuesTotal === undefined ? '' : ` (${unit.valuesTotal} values in all)`}`);
-    const said = asked.noAnswer !== undefined ? `no answer (${asked.noAnswer.cause}, ${asked.noAnswer.action})`
+    const said = asked.noAnswer !== undefined ? `no answer (${asked.noAnswer.cause}, ${asked.noAnswer.action})` : (answer.noAnswer ?? null) !== null ? 'no answer'
         : asked.from === 'knowledge' ? 'answer, from what the model knows' : asked.from === 'unknown' ? 'answer, the model does not know'
-            : asked.from === undefined || asked.from === 'memory' ? 'answer' : `answer, from ${String(asked.from)}`;
+            : asked.from === undefined && answer.from !== undefined ? 'answer, from a source this CLI does not know'
+                : asked.from === undefined || asked.from === 'memory' ? 'answer' : `answer, from ${String(asked.from)}`;
     const lines = (of: Readonly<Record<string, unknown>>) => { if (Object.keys(of).length > 0) printResult(ctx.io.streams, ctx.format, of); };
     lines({
         ...(asked.text === undefined && asked.noAnswer === undefined && asked.from === undefined ? {} : { [said]: asked.text ?? '' }),

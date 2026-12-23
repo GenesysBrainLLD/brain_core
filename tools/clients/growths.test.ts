@@ -272,7 +272,7 @@ const NO_ANSWER: JsonObject = { want: 'answer', text: 'TEST none.', stated: fals
 // @lesson -- red with a member of an answer read for its line in a shape this CLI does not know (apps/cli/src/commands/search.ts, readable): the text of
 // a search, and of a turn once it was written, stopped with an error; with one left out of the text where its line is not printed; or with the closed
 // schema in the opened one's place, a member more inside one taking its line from it.
-test('@lesson in the text of a search and of a turn, each member of today\'s answer in another shape is printed as it came, the lines of the others as they were; one that holds a member more keeps its line', async () => {
+test('@lesson in the text of a search and of a turn, each member of today\'s answer in another shape is printed as it came, the lines of the others as they were, the text under no answer where one says why none came and under no word of the memory where one says whence it comes; one that holds a member more keeps its line', async () => {
     const inText = async (operationId: 'search' | 'sendMessage', answer: JsonObject): Promise<readonly string[]> => {
         const out: string[] = [];
         const ctx = { format: 'text', shell: false, globals: new Map(), io: { signal: new AbortController().signal, streams: { out: (text: string) => out.push(text), err: () => {} } } } as unknown as Context;
@@ -299,7 +299,12 @@ test('@lesson in the text of a search and of a turn, each member of today\'s ans
             for (const shape of others) {
                 const without = Object.fromEntries(Object.entries(base).filter(([member]) => member !== name && !beside(name).includes(member)));
                 const came = Object.keys(base).filter((member) => member === name || (beside(name).includes(member) && member in base)).map((member) => said(member, member === name ? shape : base[member]!));
-                for (const operationId of ['search', 'sendMessage'] as const) assert.deepEqual(await inText(operationId, { ...base, [name]: shape }), [...await inText(operationId, without), ...came]);
+                // Why none came is that none did, whatever its shape but null; where it comes from, a source not known, never the memory's.
+                const under = name === 'noAnswer' && shape !== null ? 'no answer' : name === 'from' ? 'answer, from a source this CLI does not know' : 'answer';
+                for (const operationId of ['search', 'sendMessage'] as const) {
+                    const [first, ...rest] = await inText(operationId, without);
+                    assert.deepEqual(await inText(operationId, { ...base, [name]: shape }), [first!.replace(/^answer(?=:)/u, under), ...rest, ...came]);
+                }
             }
         }
         // A member more inside each object a member holds, at every depth: the lines as they are, but the rows', which are printed whole.
