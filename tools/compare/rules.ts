@@ -28,9 +28,9 @@ type Rule = { readonly verdict: Verdict; readonly what: string; readonly whom?: 
 
 const CALLER = 'a program written on an earlier release, whose call is refused';
 const READER = 'a program that reads it';
-const OLD_SDK = 'an SDK, a CLI or an MCP server of 1.0.0, which refuses the whole answer, after its write if it made one';
-const NEW_SDK = 'an SDK made from this tree, which refuses the answer of a server of an earlier release';
-const OWN_CLIENT = "a client of somebody's own that refuses what it does not know; the SDKs of 1.0.0 take it";
+const OLD_SDK = 'an SDK, a CLI or an MCP server of 1.0.0 that reads it, which refuses the whole answer, after its write if it made one';
+const NEW_SDK = 'an SDK made from this tree that reads it, which refuses the answer of a server of an earlier release';
+const OWN_CLIENT = "a client of somebody's own that refuses what it does not know; no SDK of 1.0.0 refuses it";
 const OWN_READER = "a script, or an agent's host, that refuses what it does not know";
 const EVERY_SDK = 'every SDK, those made from this tree too: each refuses there whatever it does not know';
 const OLD_CLI = 'whoever runs an earlier CLI, which prints it in clear as it prints every member it does not know';

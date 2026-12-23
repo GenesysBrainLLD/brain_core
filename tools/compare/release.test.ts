@@ -198,10 +198,10 @@ test('a change is told, accepted, or refused with whom it breaks and what to do 
     const [told, untold] = [finding('answer.member.more'), finding('operation.more', { place: 'paintThing', names: ['paintThing', 'gb paint'], operations: [] })];
     assert.deepEqual(of([told]).problems, []);
     assert.deepEqual(of([told]).passed, [told]);
-    assert.match(of([told], [], '1.0.3-dev').problems.join(), /^REFUSED {2}Thing\.colour: a member more in an answer.*\n {4}met by {3}readThing\n {4}breaks {3}an SDK, a CLI or an MCP server of 1\.0\.0.*\n {4}instead {2}send it only to who asks/);
-    // One that an SDK of 1.0.0 takes says so, and what no SDK reads says who does.
+    assert.match(of([told], [], '1.0.3-dev').problems.join(), /^REFUSED {2}Thing\.colour: a member more in an answer.*\n {4}met by {3}readThing\n {4}breaks {3}an SDK, a CLI or an MCP server of 1\.0\.0 that reads it, .*\n {4}instead {2}send it only to who asks/);
+    // One that no SDK of 1.0.0 refuses says so, and what none reads says who does.
     const open = of([{ ...told, rule: 'answer.member.more.open' }], [], '1.0.3-dev').problems.join();
-    assert.match(open, /^REFUSED {2}Thing\.colour: a member more in an answer, its object declared open\n {4}met by {3}readThing\n {4}breaks {3}a client of somebody's own that refuses what it does not know; the SDKs of 1\.0\.0 take it\n {4}instead {2}send it only to who asks/);
+    assert.match(open, /^REFUSED {2}Thing\.colour: a member more in an answer, its object declared open\n {4}met by {3}readThing\n {4}breaks {3}a client of somebody's own that refuses what it does not know; no SDK of 1\.0\.0 refuses it\n {4}instead {2}send it only to who asks/);
     assert.match(of([{ ...told, rule: 'output.more' }], [], '1.0.3-dev').problems.join(), /\n {4}breaks {3}a script, or an agent's host, that refuses what it does not know\n {4}instead {2}send it only to who asks/);
     assert.deepEqual(of([{ ...told, rule: 'answer.member.more.open' }], [{ change: lineOf({ ...told, rule: 'answer.member.more.open' }), reason: 'It is asked for.', changelog: 'A thing has a `colour`' }], '1.0.3-dev').problems, [], 'a person accepts it');
     assert.match(of([untold]).problems.join(), /^UNTOLD {3}paintThing: an operation more\n {4}instead {2}say it in CHANGELOG\.md under \[Unreleased\].*naming `paintThing` or `gb paint`/);

@@ -1227,7 +1227,7 @@
 {"path":"tools/clients/vectors.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":2296,"is_test":false}
 {"path":"tools/compare/answers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":276,"is_test":false}
 {"path":"tools/compare/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":94,"is_test":false}
-{"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":415,"is_test":true}
+{"path":"tools/compare/compare.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":416,"is_test":true}
 {"path":"tools/compare/documents.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":545,"is_test":false}
 {"path":"tools/compare/gate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":156,"is_test":false}
 {"path":"tools/compare/random.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":184,"is_test":true}
