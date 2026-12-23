@@ -325,7 +325,7 @@ function answerOpened(member: Record<string, unknown>, values: TagValue[] | unde
  */
 function releasedOpened(member: ReleasedAnswerMember, section: FrameSection): Record<string, unknown> {
     const opened = sealedReleasedMember(member, section.released as ReleasedTail);
-    const added = Object.entries(member).filter(([name]) => name !== 'released' && !Object.hasOwn(opened, name) && !RELEASED_BY_RENDERING.has(name));
+    const added = Object.entries(member).filter(([name]) => name !== 'released' && !RELEASED_BY_RENDERING.has(name));
     const slots = new Map(section.slots.map((slot) => [slot.tag, valueOf(slot)]));
     return { ...opened, ...Object.fromEntries(added), values: tagsIn(opened.text).map((tag): TagValue => slots.get(tag) ?? { tag, reason: 'not_held' }) };
 }

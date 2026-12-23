@@ -403,7 +403,7 @@ def released_member(member, section):
         "from": tail["from"],
         **({} if not units else {"unitsStatedTwice": units, **total}), **own("marksUnused"),
     }
-    added = {name: value for name, value in member.items() if name != "released" and name not in opened and name not in _RELEASED_BY_RENDERING}
+    added = {name: value for name, value in member.items() if name != "released" and name not in _RELEASED_BY_RENDERING}
     return {**opened, **added, "values": [slots.get(tag, {"tag": tag, "reason": "not_held"}) for tag in tags_in(tail["text"])]}
 
 
