@@ -341,8 +341,8 @@ export async function add(w: Writer, n: number): Promise<void> {
     }
 }
 
-/** What was taken away: what no reading may hold any more; the key that opens nothing more; and what else their taking away moves, by the ids that name it, the key that one replaced among them. */
-export type Taken = { readonly gone: readonly string[]; readonly key: string; readonly touched: readonly string[] };
+/** What was taken away: what no reading may hold any more; the readings it has refused, each by its name with the code; and what else it moves, by the ids that name it, the key that the revoked one replaced among them. */
+export type Taken = { readonly gone: readonly string[]; readonly refused: Readonly<Record<string, string>>; readonly touched: readonly string[] };
 
 /** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back. */
 export async function take(w: Writer): Promise<Taken> {
@@ -352,7 +352,11 @@ export async function take(w: Writer): Promise<Taken> {
     await erasedByName(w, material.TAKEN.person);
     await w.admin('revokeKey', { keyId: w.id('key rotated') }, 'the rotated key revoked');
     await w.rested();
-    return { gone: [material.TAKEN.person, String(hers), material.TAKEN.word], key: 'rotated', touched: [document, w.id('key rotated'), w.id('key before the rotation')] };
+    return {
+        gone: [material.TAKEN.person, String(hers), material.TAKEN.word], touched: [document, w.id('key rotated'), w.id('key before the rotation')],
+        // The veto asked again names her: an identity the project has no more.
+        refused: { 'the Spanish document, page 1': 'tool_error', 'what the key rotated says of itself': 'unauthorized', 'two identities kept apart, asked again': 'identity_not_found' },
+    };
 }
 
 /**

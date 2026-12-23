@@ -1,5 +1,6 @@
 // An installation put back from a copy, on the clients' world of the suites (testing/world.ts): read as the state of the copy's day, the
-// follower's cursor refused, the MCP host signed in again where the copy does not hold its sign-in, and that state the newest from then on.
+// follower's cursor refused once and not again, the MCP host signed in again where the copy does not hold its sign-in, and that state the
+// newest from then on.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,9 +27,18 @@ test('read as put back from a copy: the follower\'s cursor of before it must be 
     writeFileSync(path, readFileSync(path, 'utf8').replaceAll(cursor!, other), { mode: 0o600 });
     const refresh = String(asJson(w.kept.grant()).refresh);
     w.kept.keepGrant({ ...asJson(w.kept.grant()), refresh: `${refresh.slice(0, -8)}${refresh.endsWith('AAAAAAAA') ? 'BBBBBBBB' : 'AAAAAAAA'}` });
+    // A feed that opens no cursor at all, the one it gives now among them: the follower is refused once as it must be, and ever after.
+    const clients = w.askers.clients as { call: typeof w.askers.clients.call };
+    const call = clients.call.bind(clients);
+    clients.call = async (held, operation, input) => (operation === 'readChanges' && input.cursor !== undefined
+        ? { value: null, refused: { code: 'invalid_request', status: 400, action: 'fix_request', retryable: false, issues: [{ code: 'invalid_cursor' }] } } : call(held, operation, input));
+    assert.deepEqual(await w.readAgain({ restored: true }), ['signed in again: the MCP host, whose sign-in was renewed after the copy', session,
+        'the feed of alpha, from where its follower stopped (readChanges): must be answered, and is refused, invalid_request']);
+    assert.deepEqual(w.kept.states, [1]);
+    clients.call = call;
     const lines = await w.readAgain({ restored: true });
-    assert.deepEqual([lines.slice(0, 2), lines.length], [['signed in again: the MCP host, whose sign-in was renewed after the copy', session], 3]);
-    assert.match(lines[2]!, /^kept as state 2: /);
+    assert.deepEqual([lines.slice(0, 1), lines.length], [[session], 2]);
+    assert.match(lines[1]!, /^kept as state 2: /);
     // From then on it is read, and written in, as any other: what was taken after the copy is taken again.
     assert.deepEqual(await w.readAgain(), []);
     assert.match((await w.readAgain({ state: 1 })).join('\n'), /invalid_cursor/, 'and without the word the cursor refused is a difference');

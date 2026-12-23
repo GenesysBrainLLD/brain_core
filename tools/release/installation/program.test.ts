@@ -10,6 +10,7 @@ import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OPERATIONS } from '../../../packages/sdk/src/index.ts';
 import { asJson } from '../../rehearsal/contracts.ts';
+import type { Called } from './clients.ts';
 import { VALUES_READ } from './material.ts';
 import type { State } from './kept.ts';
 import { later, settledReadings, written } from './program.ts';
@@ -138,22 +139,24 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
     });
 
     const { sql } = w.world.h.scratch;
-    /** The clients, `done` made in the database as the core first takes `operation`: what a release that goes wrong would do by itself. */
-    const going = (operation: string, done: () => Promise<unknown>) => {
-        let once = done;
+    /** The clients, `done` made in the database as the core first takes `operation`, and each answer from then on `as` it says: what a release that goes wrong would do by itself. */
+    const going = (operation: string, done: () => Promise<unknown>, as: (operation: string, answer: Called) => Called = (_, answer) => answer) => {
+        let gone = false;
         clients.call = async (held, asked, input) => {
             const answer = await theirs(held, asked, input);
-            if (asked === operation) { await once(); once = async () => {}; }
-            return answer;
+            if (asked === operation && !gone) { gone = true; await done(); }
+            return gone ? as(asked, answer) : answer;
         };
     };
     const named = (name: string) => sql`UPDATE core.clusters SET cluster_name = ${name} WHERE cluster_id = ${w.state.made.ids.beta!}`;
 
     // @lesson -- red with the state kept before it is judged: the red a command says once is no difference at the next one.
     await t.test('@lesson what moved beside a little written is said, and nothing is kept: the state before stands, and the next command says it again and writes nothing', async () => {
-        going('ingestMemory', () => named('other'));
-        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 1, wrong: 2 }, w.said.slice(-12).join('\n'));
+        // And, from then on, one who is no longer of a Space refused by another code: a search ranks what it finds, and its refusal is held all the same.
+        going('ingestMemory', () => named('other'), (operation, answer) => (operation === 'search' && answer.refused?.code === 'not_a_member' ? { value: null, refused: { ...answer.refused, code: 'internal' } } : answer));
+        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 1, wrong: 3 }, w.said.slice(-12).join('\n'));
         undone();
+        assert.equal(w.said.at(-4), 'a search of beta, by one who is no longer of it (search): must be refused, not_a_member, and is refused, internal');
         assert.match(w.said.at(-3)!, /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/);
         assert.match(w.said.at(-2)!, /^moved: the Spaces the MCP host reads \(genesysbrain_spaces\), .*: was "beta", is "other"$/);
         assert.equal(w.said.at(-1), 'nothing is kept: state 1 stands');
@@ -190,16 +193,19 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         writeFileSync(path, JSON.stringify(kept, null, 1));
     });
 
-    await t.test('what was taken away and stands is said, and what else moved, and nothing is kept', async () => {
+    // @lesson -- red with a reading that held something taken away not looked at once it is gone: one that fails for ever after was kept as
+    // refused, and said no difference at the next command.
+    await t.test('@lesson what was taken away and stands is said, what else moved, and what fails from then on, whatever it held; and nothing is kept', async () => {
         going('revokeKey', async () => {
             await named('Clara Feldmann');
             await sql`UPDATE core.api_keys SET revoked_at = NULL WHERE key_id = ${w.state.made.ids['key rotated']!}`;
-        });
+        }, (operation, answer) => (operation === 'listKeys' && answer.refused === null ? { value: null, refused: { code: 'internal', status: 500, retryable: false } } : answer));
         const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
         undone();
         assert.equal(taken?.n === 2 && taken.wrong > 0, true);
         assert.equal(w.said.includes('its Spaces (listSpaces) still holds Clara Feldmann, which was taken away'), true);
-        assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential) is still answered, by a key that was revoked'), true);
+        assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential): must be refused, unauthorized, and is answered'), true);
+        assert.equal(w.said.includes('its keys (listKeys): must be answered, and is refused, internal'), true);
         assert.match(w.said.join('\n'), /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "Clara Feldmann"$/m);
         assert.deepEqual(w.kept.states, [1, 2]);
     });

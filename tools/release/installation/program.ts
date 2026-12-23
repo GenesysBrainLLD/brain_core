@@ -3,7 +3,8 @@
 // first, then write a little beside the rest, take three things away, or ask for a document and a deletion and leave them under way, and
 // say what moved that should stand, or stands that should be gone. Each command that writes leaves a state more beside those before it, and
 // so does a reading of an installation put back from a copy, which holds from then on what the state of the copy's day says. A state is
-// kept once nothing in it is wrong: where something is, the one before stands, and the next command says it too.
+// kept once nothing in it is wrong, each reading answered or refused as it must be among it: where something is, the one before stands, and
+// the next command says it too.
 
 import { asJson, listOf, texts } from '../../rehearsal/contracts.ts';
 import { INGEST_JOBS_RETENTION_MS } from '../../../services/core/src/worker/ingestWorker.ts';
@@ -70,21 +71,24 @@ async function standing(askers: Askers, made: Made, say: Say): Promise<Answered 
 function keep(command: string, core: string, askers: Askers, kept: Kept, made: Made, { readings, leaves, session }: Awaited<ReturnType<typeof standing>>, say: Say): number {
     const n = kept.add({ command, core, at: new Date(askers.clock.now()).toISOString(), made, readings, leaves });
     kept.keepSession(n, session);
-    const refused = readings.flatMap(({ name, answer }) => { const code = refusedAs(answer); return code === null ? [] : [`${name}: ${code}`]; });
+    const refused = Object.entries(refusalsOf(readings)).map(([name, code]) => `${name}: ${code}`);
     say(`kept as state ${n}: ${readings.length} readings, ${refused.length} of them refusals (${refused.join('; ')})`);
     return n;
 }
 
-/** What of a writing's readings is refused where it should be answered, answered where it should be refused, or refused by another code (REFUSED). */
-const refusedOtherwise = (readings: readonly Reading[]): readonly string[] => readings.flatMap(({ name, operation, answer }) => {
-    const [is, must] = [refusedAs(answer), REFUSED[name] ?? null];
-    return is === must ? [] : [`${name} (${operation}): must be ${must === null ? 'answered' : `refused, ${must}`}, and is ${is === null ? 'answered' : `refused, ${is}`}`];
+/** The readings that are refused, each by its name with the code. */
+const refusalsOf = (readings: readonly Reading[]): Readonly<Record<string, string>> => Object.fromEntries(readings.flatMap(({ name, answer }) => { const code = refusedAs(answer); return code === null ? [] : [[name, code]]; }));
+
+/** What of the readings is refused where it must be answered, answered where it must be refused, or refused by another code: `must` names each that must be refused, with its code. */
+const refusedOtherwise = (readings: readonly Reading[], must: Readonly<Record<string, string>>): readonly string[] => readings.flatMap(({ name, operation, answer }) => {
+    const [is, code] = [refusedAs(answer), must[name] ?? null];
+    return is === code ? [] : [`${name} (${operation}): must be ${code === null ? 'answered' : `refused, ${code}`}, and is ${is === null ? 'answered' : `refused, ${is}`}`];
 });
 
 /** What a writing left, kept as a state once every reading of it is answered or refused as it must be: its number. */
 export async function written(askers: Askers, kept: Kept, core: string, made: Made, say: Say): Promise<number> {
     const now = await standing(askers, made, say);
-    const wrong = refusedOtherwise(now.readings);
+    const wrong = refusedOtherwise(now.readings, REFUSED);
     if (wrong.length > 0) throw new Error(`nothing is kept of a writing whose readings are not as they must be: ${wrong.join('; ')}`);
     return keep('write', core, askers, kept, made, now, say);
 }
@@ -122,7 +126,8 @@ async function followerBack(w: Writer): Promise<void> {
 /**
  * Every reading of a state asked again: each difference said, by its operation and its place; how many there are. Of an installation put
  * back from a copy with a new ticket key, the follower's cursor must be refused, and its reading from the start is the feed's own; and
- * where nothing differs that state is what the installation holds from then on, kept as the newest.
+ * where nothing differs that state is what the installation holds from then on, kept as the newest once what it reads as is refused where
+ * that state was, and nowhere else.
  */
 export async function read(askers: Askers, kept: Kept, { state: n = kept.states.at(-1), restored = false }: ReadOptions, mcpClient: string, say: Say): Promise<number> {
     if (n === undefined) throw new Error('nothing was written: no state is kept');
@@ -166,7 +171,11 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
     if (restored && count === 0) {
         await followerBack(w);
         made.underWay = [];
-        keep(`read, as state ${n}`, state.core, askers, kept, made, await standing(askers, made, say), say);
+        const now = await standing(askers, made, say);
+        const wrong = refusedOtherwise(now.readings, refusalsOf(state.readings));
+        for (const line of wrong) say(line);
+        count = wrong.length;
+        if (count === 0) keep(`read, as state ${n}`, state.core, askers, kept, made, now, say);
     }
     say(count === 0 ? `state ${n}, of ${state.command}: ${state.readings.length} readings, no difference` : `state ${n}, of ${state.command}: ${state.readings.length} readings, ${count} differences`);
     return count;
@@ -175,13 +184,14 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
 export type Later = 'add' | 'take' | 'ask';
 
 /**
- * What each reading answered differently that should not have. Where `touched` is given, what was taken away, but for the readings that held
- * any of it, and for the chat's answers, which an erasure retires wherever a text that named her was read for one.
+ * What each reading answered differently that should not have; one refused then or now by another code is refusedOtherwise's to say. Where
+ * `touched` is given, what was taken away, but for the readings that held any of it, and for the chat's answers, which an erasure retires
+ * wherever a text that named her was read for one.
  */
 const movedSince = (state: State, readings: readonly Reading[], touched?: readonly string[]): readonly string[] => state.readings.flatMap(({ answer, ...asked }) => {
-    if (touched?.some((held) => JSON.stringify(answer).includes(held)) === true) return [];
     const now = readings.find(({ name }) => name === asked.name);
     if (now === undefined) return [`${asked.name} (${asked.operation}) is asked no more`];
+    if (refusedAs(answer) !== refusedAs(now.answer) || touched?.some((held) => JSON.stringify(answer).includes(held)) === true) return [];
     const compared = (one: unknown): unknown => (touched !== undefined && HISTORIES.has(asked.operation) && !isRefusal(one) ? { ...asJson(one), data: listOf(asJson(one).data).filter(({ role }) => role === 'turn') } : one);
     return moved(asked, compared(answer), compared(now.answer)).map((d) => `moved: ${asked.name} (${asked.operation}), ${lineOf(d)}`);
 });
@@ -191,7 +201,8 @@ const HISTORIES: ReadonlySet<string> = new Set(['readMaskedHistory', 'readHistor
  * What a later command writes, over an installation that still answers as its newest state says, or null, nothing written: how many places
  * are not as they should be, each said; and the number of the state that stands, the one after it where none is, else the one before. What
  * was there before stands after a little is written beside it, whatever the core makes of all of it anew. What is taken away is in no
- * reading, its key opens nothing, and whatever held none of it stands.
+ * reading, and whatever held none of it stands. A reading is refused where it was before, by the same code, and where what was taken away
+ * has it refused, its key's among them; every other is answered.
  */
 export async function later(command: Later, askers: Askers, kept: Kept, mcpClient: string, say: Say): Promise<{ readonly n: number; readonly wrong: number } | null> {
     const before = kept.states.at(-1) as number;
@@ -204,13 +215,11 @@ export async function later(command: Later, askers: Askers, kept: Kept, mcpClien
     if (command === 'ask') await readyToAsk(w);
     const now = await standing(askers, made, say);
     const { readings } = now;
-    const wrong = [...movedSince(state, readings, taken === null ? undefined : [...taken.gone, ...taken.touched, ...holding(state, taken.gone)])];
-    if (taken !== null) {
-        for (const { name, operation, by, answer } of readings) {
-            for (const held of taken.gone) if (JSON.stringify(answer).includes(held)) wrong.push(`${name} (${operation}) still holds ${held}, which was taken away`);
-            if (by === `key ${taken.key}` && refusedAs(answer) === null) wrong.push(`${name} (${operation}) is still answered, by a key that was revoked`);
-        }
-    }
+    const wrong = [
+        ...refusedOtherwise(readings, { ...refusalsOf(state.readings), ...taken?.refused }),
+        ...movedSince(state, readings, taken === null ? undefined : [...taken.gone, ...taken.touched, ...holding(state, taken.gone)]),
+        ...readings.flatMap(({ name, operation, answer }) => (taken?.gone ?? []).filter((held) => JSON.stringify(answer).includes(held)).map((held) => `${name} (${operation}) still holds ${held}, which was taken away`)),
+    ];
     for (const line of wrong) say(line);
     if (wrong.length > 0) {
         say(`nothing is kept: state ${before} stands`);
