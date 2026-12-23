@@ -152,8 +152,10 @@ export const MANIFEST_PLACE = `${MANIFEST} in the working folder`;
 
 /**
  * The working folder's manifest, or null; one with a project or a Space in another form than the server's is refused, the refusal naming
- * the file by its place and what writes it again. A member the CLI does not know, as a later release's `gb init` may write one, is taken
- * and said on the stderr at each command, by its place among the manifest's, never as written.
+ * the file by its place and what writes it again. A member the CLI does not know, as a later release's `gb init` may write one, is taken,
+ * and said on the stderr by its place among the manifest's, never as written: once, as the manifest is read, by a command run alone, by a
+ * shell as it starts and by a local MCP server as it starts. Its step never writes the manifest again: gb init writes what its line gives
+ * alone, and would drop the Spaces and the app beside it.
  */
 export function readManifest(cwd: string, streams: Pick<Streams, 'err'>): Manifest | null {
     const again = `${MANIFEST_PLACE}: gb init --force writes it again`;
@@ -179,7 +181,7 @@ export function readManifest(cwd: string, streams: Pick<Streams, 'err'>): Manife
     if (unknown.length > 0) {
         const say = printDiagnostic(streams);
         for (const place of unknown) say`gb: ${MANIFEST_PLACE}: its member ${place}, is none this CLI knows: it is not read, and the others are`;
-        say`gb: next step: bring the CLI to the release that wrote it, or write the manifest again without it (${whole('gb init --project <projectId> --force')}).`;
+        say`gb: next step: bring the CLI to the release that wrote it, or take ${unknown.length === 1 ? 'that member' : 'those members'} out of the file.`;
     }
     return manifest as Manifest;
 }

@@ -149,11 +149,12 @@ test('@lesson a profile the configuration does not hold, a profile\'s name gb pr
 });
 
 // @lesson -- red with a member the CLI does not know refused (apps/cli/src/profile.ts, readManifest), so that a manifest a later release's
-// `gb init` writes stops every command of this one in that folder; or said as written, whatever its script.
+// `gb init` writes stops every command of this one in that folder; said as written, whatever its script; or its step a `gb init --force`, which
+// writes the manifest without the Spaces and the app it held.
 test('@lesson a manifest holding members the CLI does not know, written in four scripts, is taken: each command goes on by the others and says each of those by its place, never as written, and what to do; on the stderr alone, under gb mcp serve too, which serves', (t) => {
     const at = home(t, true);
     const manifest = join(at.work, 'genesysbrain.json');
-    const steps = 'gb: next step: bring the CLI to the release that wrote it, or write the manifest again without it (gb init --project <projectId> --force).';
+    const step = (which: string): string => `gb: next step: bring the CLI to the release that wrote it, or take ${which} out of the file.`;
     const saidOf = (place: number): string => `gb: genesysbrain.json in the working folder: its member at place ${place}, from 0, is none this CLI knows: it is not read, and the others are`;
     for (const name of ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالورن']) {
         const value = `${name}-TEST-value`;
@@ -161,12 +162,12 @@ test('@lesson a manifest holding members the CLI does not know, written in four 
         writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', [name]: value, profile: 'TEST-elsewhere', [`${name}2`]: { [name]: [value] } }));
         const read = gb(at, ['projects', 'list']);
         assert.equal((JSON.parse(read.stdout) as { code?: string }).code, 'profile_missing', `${name}: ${read.stdout}${read.stderr}`);
-        assert.deepEqual(read.stderr.split('\n').slice(0, 3), [saidOf(1), saidOf(3), steps], name);
+        assert.deepEqual(read.stderr.split('\n').slice(0, 3), [saidOf(1), saidOf(3), step('those members')], name);
         writeFileSync(manifest, JSON.stringify({ format: 'gb-manifest/1', profile: 'TEST', [name]: value }));
         const served = gb(at, ['mcp', 'serve'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META } })}\n`);
         assert.equal(served.status, 0, `${name}: ${served.stderr}`);
         assert.equal((JSON.parse(served.stdout) as { result: { tools: unknown[] } }).result.tools.length, 6 + OPENED_TOOL_NAMES.length, `${name}: the server serves, its stdout MCP's alone`);
-        assert.deepEqual(served.stderr.split('\n').slice(0, 2), [saidOf(2), steps], name);
+        assert.deepEqual(served.stderr.split('\n').slice(0, 2), [saidOf(2), step('that member')], name);
         for (const run of [read, served]) assert.ok(![name, value].some((text) => run.stdout.includes(text) || run.stderr.includes(text)), `${name}: ${run.stdout}${run.stderr}`);
     }
     // The control: a manifest of this release's members alone, and nothing is said of it.
