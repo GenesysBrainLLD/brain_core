@@ -312,6 +312,12 @@ function fillMain(env: NodeJS.ProcessEnv): void {
     server.listen(port, () => said('INFO', 'watch_fill_started', { port: (server.address() as AddressInfo).port }));
 }
 
+/**
+ * A sidecar serves until it is told to end. As the first process of its container the kernel gives it no signal it does not ask for: asking
+ * for none, it would keep the pod it stands in, the masker's or the database's, for the whole of its grace each time the pod ends.
+ */
+const servesUntilTold = (): Promise<number> => new Promise(() => { process.once('SIGTERM', () => { process.exit(0); }); });
+
 /** The tell the settings make: the rounds' changes mailed where they name a mail server (alerts.ts), nothing otherwise. */
 export function tellOf(env: NodeJS.ProcessEnv, installation: string): Tell {
     const settings = alertSettingsOf(env);
@@ -337,11 +343,11 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
     }
     if (command === 'runtimes' && rest.length === 0) {
         runtimesMain(env);
-        return new Promise<number>(() => {});
+        return servesUntilTold();
     }
     if (command === 'fill' && rest.length === 0) {
         fillMain(env);
-        return new Promise<number>(() => {});
+        return servesUntilTold();
     }
     if (command === 'once' && rest.length === 0) {
         const s = watchSettingsOf(env);

@@ -5,9 +5,9 @@
 // @lesson -- red where a round calls an installation well with a part down, its certificate one a client refuses or a process missing, reads
 // a part it does not name or skips one it does, the slowest among them, asks a public part by another name or an address otherwise than a
 // URL writes it, takes an answer past its bound or of another form, lets a word a part answers into a check or one source's fault into
-// another's; where a change is not said or told, a command takes a setting refused or more words, a sidecar answers otherwise than its form;
-// where the rounds begin otherwise than a period apart, start to start, or the watch calls itself well with no round ended or its last one
-// long past.
+// another's; where a change is not said or told, a command takes a setting refused or more words, a sidecar answers otherwise than its form or
+// does not end when it is told to; where the rounds begin otherwise than a period apart, start to start, or the watch calls itself well with
+// no round ended or its last one long past.
 
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -170,6 +170,18 @@ test('@lesson the fill\'s sidecar serves its volume\'s fill alone; a round reads
     // Its absence: a fill asked at a port nothing answers.
     const gone = await read(`http://127.0.0.1:${await closedPort(t)}/`);
     assert.deepEqual([gone?.ok, gone?.value], [false, 'refused']);
+});
+
+// The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
+test('@lesson each sidecar ends by itself once told to, so that the pod it stands in never waits for it', { timeout: 30_000 }, async (t) => {
+    const dir = folderOf(t);
+    const sockets = { GENESYSBRAIN_WATCH_RUNTIMES_PORT: String(await freePort()), GENESYSBRAIN_MASKER_NER_SOCKET: join(dir, 'ner.sock'), GENESYSBRAIN_MASKER_JUDGE_SOCKET: join(dir, 'judge.sock') };
+    for (const [name, env] of [['runtimes', sockets], ['fill', { GENESYSBRAIN_WATCH_FILL_PORT: '0', GENESYSBRAIN_WATCH_FILL_PATH: dir }]] as const) {
+        const { child } = await sidecar(t, name, env);
+        const ended = new Promise((resolve) => { child.on('exit', (code, signal) => resolve({ code, signal })); });
+        child.kill('SIGTERM');
+        assert.deepEqual(await ended, { code: 0, signal: null }, name);
+    }
 });
 
 test('@lesson each database\'s copies read by its name: one that answers its status, each step its own check; one that does not, its health alone, past its bound', { timeout: 30_000 }, async (t) => {
