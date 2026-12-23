@@ -14,7 +14,7 @@ import { isObject, resolverOf } from '../../packages/surface/src/jsonSchema.ts';
 import { Values, type Answer } from './answers.ts';
 import { answerOf, operationsOf } from './documents.ts';
 import type { Reading } from './readers.ts';
-import { numberOf, tells, type Accepted, type Release, type Section, type Version } from './release.ts';
+import { holds, numberOf, tells, type Accepted, type Release, type Section, type Version } from './release.ts';
 import { RULES, TOLD, lineOf, refusable, verdictOf, type Finding } from './rules.ts';
 import { membersOf, nodeOf, refuses, requiredOf } from './schemas.ts';
 
@@ -64,7 +64,6 @@ export function judged(findings: readonly Finding[], { last, next, preview, sect
     const passed: Finding[] = [];
     const taken: Finding[] = [];
     const answered = new Set<Accepted>();
-    const flat = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
     for (const finding of findings) {
         const line = lineOf(finding);
         if (refused(finding, last.version, next, preview)) {
@@ -76,7 +75,7 @@ export function judged(findings: readonly Finding[], { last, next, preview, sect
             }
             answered.add(entry);
             taken.push(finding);
-            if (!flat(section.text).includes(flat(entry.changelog))) problems.push({ said: `UNTOLD   ${line}`, asks: `    instead  accepted.json says that CHANGELOG.md tells it under [${section.name}], in words that are not there: ${JSON.stringify(entry.changelog)}` });
+            if (!holds(section, entry.changelog)) problems.push({ said: `UNTOLD   ${line}`, asks: `    instead  accepted.json says that CHANGELOG.md tells it under [${section.name}], in words that are not there: ${JSON.stringify(entry.changelog)}` });
             continue;
         }
         passed.push(finding);

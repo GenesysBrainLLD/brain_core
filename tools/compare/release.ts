@@ -36,6 +36,9 @@ export function versionOf(text: string): Version | null {
 
 export const numberOf = ({ major, minor, patch }: Version): string => `${major}.${minor}.${patch}`;
 
+/** A version as package.json writes it, what a tree on its way to a release says of itself. */
+export const writtenOf = (version: Version): string => `${numberOf(version)}${version.dev ? '-dev' : ''}`;
+
 const order = (one: Version, other: Version): number => one.major - other.major || one.minor - other.minor || one.patch - other.patch;
 
 /** The last release: its tag, its commit and its number. */
@@ -82,11 +85,22 @@ export function lastRelease(repo: string, named: Version, changelog: readonly Se
     return highest;
 }
 
-/** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */
-export function takenOut(repo: string, { commit }: Release): string {
-    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'genesysbrain-release-')));
-    const archive = execFileSync('git', ['-C', repo, 'archive', '--format=tar', commit, 'package.json', 'packages'], { maxBuffer: 1 << 30 });
+/** The release that began the major the tree is on its way to, whose promises the tree keeps; null where the tree is the one that begins it. */
+export function firstRelease(repo: string, named: Version): Release | null {
+    const own = `v${numberOf(named)}`;
+    return taggedIn(repo, '--merged=HEAD').filter(({ tag, version }) => tag !== own && version.major === named.major).sort((one, other) => order(one.version, other.version))[0] ?? null;
+}
+
+/** The files of a release under these paths, taken out of git into a folder. */
+export function takenOutInto(folder: string, repo: string, { commit }: Release, paths: readonly string[]): void {
+    const archive = execFileSync('git', ['-C', repo, 'archive', '--format=tar', commit, ...paths], { maxBuffer: 1 << 30 });
     execFileSync('tar', ['-xf', '-', '-C', folder], { input: archive });
+}
+
+/** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */
+export function takenOut(repo: string, release: Release): string {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'genesysbrain-release-')));
+    takenOutInto(folder, repo, release, ['package.json', 'packages']);
     return folder;
 }
 
@@ -106,6 +120,18 @@ export function toldIn(sections: readonly Section[], named: Version): Section {
     return section;
 }
 
+/** The sections that tell what came after a release: the later ones', and Unreleased. */
+export const sectionsAfter = (sections: readonly Section[], { version }: Release): readonly Section[] => sections.filter(({ name }) => {
+    const told = versionOf(name);
+    return name === 'Unreleased' || (told !== null && order(told, version) > 0);
+});
+
+/** Whether a section holds these words, wherever the two break their lines. */
+export function holds({ text }: Section, words: string): boolean {
+    const flat = (one: string): string => one.replaceAll(/\s+/g, ' ').trim();
+    return flat(text).includes(flat(words));
+}
+
 /** Whether a section names one of these in a code span, whole: a member, a value, a command, a path. */
 export function tells({ text }: Section, names: readonly string[]): boolean {
     const spans = [...text.matchAll(/(`+)([^`][\s\S]*?)\1/g)].map(([, , span]) => (span as string).replaceAll(/\s+/g, ' ').trim());
@@ -118,11 +144,13 @@ export function tells({ text }: Section, names: readonly string[]): boolean {
 /** A change the gate refuses, taken all the same: the line the gate prints of it, why it goes out, and the changelog's words for it. */
 export type Accepted = { readonly change: string; readonly reason: string; readonly changelog: string };
 
-const MEMBERS = ['change', 'changelog', 'reason'];
-
-export function acceptedIn(text: string): readonly Accepted[] {
+/** What a person accepted, as `file` lists it: each entry of one of these forms, its members and no other, each a text. */
+export function entriesIn(file: string, text: string, ...forms: ReadonlyArray<readonly string[]>): ReadonlyArray<Readonly<Record<string, string>>> {
     const list = JSON.parse(text) as unknown;
-    const whole = (entry: unknown): entry is Accepted => typeof entry === 'object' && entry !== null && Object.keys(entry).sort().join() === MEMBERS.join() && Object.values(entry).every((value) => typeof value === 'string' && value.trim() !== '');
-    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable('tools/compare/accepted.json is a list of { change, reason, changelog }, each a text');
-    return list;
+    const whole = (entry: unknown): boolean => typeof entry === 'object' && entry !== null && forms.some((members) => Object.keys(entry).sort().join() === [...members].sort().join())
+        && Object.values(entry).every((value) => typeof value === 'string' && value.trim() !== '');
+    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable(`${file} is a list of ${forms.map((members) => `{ ${members.join(', ')} }`).join(' or ')}, each a text`);
+    return list as ReadonlyArray<Readonly<Record<string, string>>>;
 }
+
+export const acceptedIn = (text: string): readonly Accepted[] => entriesIn('tools/compare/accepted.json', text, ['change', 'reason', 'changelog']) as readonly Accepted[];
