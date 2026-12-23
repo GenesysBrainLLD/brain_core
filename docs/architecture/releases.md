@@ -226,12 +226,11 @@ On that commit, those of every push and those that a release alone is worth:
 | The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
 | `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
-| The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the first command below prints a file | Two hours by hand, some ten minutes of them the commands' |
-| The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | Where the second one does | Some three hours of the host, estimated |
+| The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the command below prints a file | Two hours by hand, some ten minutes of them the commands' |
+| The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | When [its section](#the-check-of-an-upgrade-on-a-server) says | What the same section says |
 
 ```sh
 git diff --name-only v1.0.0 -- docs/guide/install-mac.md tools/up tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
-git diff --name-only v1.0.0 -- deploy tools/db tools/copies tools/watch tools/rehearsal tools/gold/weights.ts services/core/db services/masker/ner-runtime services/masker/judge-runtime
 ```
 
 **`./tools/ci`** names in its red the gate or the lesson that failed: [Building and checking](building-and-checking.md) says what each gate
@@ -301,11 +300,11 @@ holds, no bill says:
 
 **A guide, typed as it stands**: the last release installed by the page it holds; documents, memories and records written, some deleted, a
 person erased, a key revoked, a follower of the feed stopped half way; the upgrade by this tree's page; the same read by the clients of
-both releases; the way back; and the upgrade again. Nothing is replaced, what the page downloads is downloaded, and every line is typed as
-it is written, in zsh on a Mac. The new release has no tag yet: where the page asks for it, give `origin/<the branch>`, which the page's own
-`git fetch` brings. A red is a line that ends otherwise than the page says, or a thing written that is not read again: the page is corrected,
-or the product, and the block typed again. A Mac's is [section 11](../guide/install-mac.md#11-upgrading); a server's, [its guide's section
-6](../../deploy/README.md#6-an-upgrade-and-the-schemas-evolution).
+both releases; the way back; and the upgrade again. The new release has no tag yet: where the page asks for it, give its commit's full name,
+which the page's own `git fetch` brings. How this is done on a server, and what a red asks there, is [its own
+section](#the-check-of-an-upgrade-on-a-server). On a Mac it is [section 11](../guide/install-mac.md#11-upgrading) in zsh: every line as it
+is written, nothing replaced, what the page downloads downloaded. A red there is a line that ends otherwise than the page says, or a thing
+written that is not read again: the page is corrected, or the product, and the block typed again.
 
 ### The release
 
