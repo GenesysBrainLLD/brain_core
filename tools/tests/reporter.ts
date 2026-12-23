@@ -41,7 +41,7 @@ const CANCELLED = new Set(['cancelledByParent', 'testAborted', 'testTimeoutFailu
  * What Node counts a reported test as, in the order it decides. A suite is counted apart: skipped or a todo, its own or
  * its parent's, it fails nothing, as such a test does; else its failure fails its file.
  */
-function kind(type: 'test:pass' | 'test:fail', data: Data): string {
+export function kind(type: 'test:pass' | 'test:fail', data: Data): string {
     if (data.details?.type === 'suite') {
         if (data.skip !== undefined) return 'suite-skipped';
         if (data.todo !== undefined) return 'suite-todo';
