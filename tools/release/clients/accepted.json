@@ -61,7 +61,7 @@
         "says": [
             "'response_invalid' -> 'not_a_member'"
         ],
-        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+        "changelog": "one member more, or a list longer than the document says, no longer hides its `code`"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
