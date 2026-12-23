@@ -213,6 +213,11 @@ test('what the gate says where the two halves differ, or a reader was not asked'
     assert.match(String(of([open], [answer()], read('refused'))), /finds nothing in/);
     assert.deepEqual(of([open], [answer()], read('taken')), []);
     assert.match(String(of([grown], [answer()], read('refused'), { ...read('taken'), name: 'Python' })), /the TypeScript SDK and the Python one read 1 answers otherwise/);
+    // One SDK that takes what it does not know, and one that refuses it, are said to differ in that, and in nothing that follows from it.
+    const APART = ['READERS  the TypeScript SDK and the Python one read a member the last release does not declare otherwise than each other: refused, and taken'];
+    assert.deepEqual(of([grown], [answer()], read('taken'), { ...read('taken'), name: 'Python', unknown: 'taken' }), APART);
+    const unread = () => ({ ...read('taken'), unknown: { unread: 'no answer' } });
+    assert.deepEqual(of([grown], [answer()], unread(), { ...unread(), name: 'Python' }), [], 'neither was asked it, for one reason');
     assert.match(String(of([], [answer()], read({ unread: 'request_unanswered: no answer' }))), /the TypeScript SDK was not asked readThing 200.*request_unanswered/);
     assert.match(String(of([], [answer()], { ...read('taken'), empty: 'taken' })), /takes an empty answer/);
     assert.match(String(of([], [answer({ encrypted: true }), answer({ encrypted: true })], read('beside', 'beside'))), /opens no encrypted answer of readThing/);

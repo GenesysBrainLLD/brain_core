@@ -143,6 +143,8 @@ export function disagreements(findings: readonly Finding[], answers: readonly An
     const [first, second] = reads as readonly [Read, Read];
     const apart = answers.filter((_, at) => saidOf(first.readings[at] as Reading) !== saidOf(second.readings[at] as Reading));
     if (apart.length > 0) said(`the ${first.name} SDK and the ${second.name} one read ${apart.length} answers otherwise than each other, the first ${place(apart[0] as Answer)}`, WRONG);
+    const [one, other] = [first, second].map(({ unknown }) => unknown && saidOf(unknown));
+    if (one !== other) said(`the ${first.name} SDK and the ${second.name} one read a member the last release does not declare otherwise than each other: ${one}, and ${other}`, WRONG);
     // A reader that takes a member it does not know takes every growth: what grows is then no refusal of its own.
     if (reads.every(({ unknown }) => unknown === 'refused')) {
         for (const finding of findings.filter((grown) => verdictOf(grown) === 'grows' && refusable(grown))) {
