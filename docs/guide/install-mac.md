@@ -378,7 +378,8 @@ documents stay in the old one's database.
 
 **Going back** is the copy put in the place of what the new release left, and the clone at the release the copy names. Stop the product, then
 run this block, `B` the folder the upgrade's made. Once no server runs on the data, it puts what is there now aside, in `$GB/after-` and the
-same tag, which nothing reads any more and is yours to remove, and the copy in its place, itself kept for another time:
+same tag, which nothing reads any more and is yours to remove, and the copy in its place, itself kept for another time. Where that folder is
+there from an earlier way back, remove it or move it aside first: `mkdir` refuses it, and the block stops at it, nothing moved:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
