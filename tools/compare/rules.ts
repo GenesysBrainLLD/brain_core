@@ -28,6 +28,9 @@ const CALLER = 'a program written on an earlier release, whose call is refused';
 const READER = 'a program that reads it';
 const OLD_SDK = 'an SDK, a CLI or an MCP server of 1.0.0, which refuses the whole answer, after its write if it made one';
 const NEW_SDK = 'an SDK made from this tree, which refuses the answer of a server of an earlier release';
+const OWN_CLIENT = "a client of somebody's own that refuses what it does not know; the SDKs of 1.0.0 take it";
+const OWN_READER = "a script, or an agent's host, that refuses what it does not know";
+const EVERY_SDK = 'every SDK, those made from this tree too: each refuses there whatever it does not know';
 const OLD_CLI = 'whoever runs an earlier CLI, which prints it in clear as it prints every member it does not know';
 const UNKNOWN = 'whoever a person finds, reading it';
 
@@ -37,6 +40,7 @@ const ASKED = 'send it only to who asks for it with a new input, which a person 
 const OPTIONAL = 'leave it optional, with a default that does what is done today';
 const UNREQUIRED = 'send it, and leave it out of the required members';
 const ANOTHER = 'give it an operation or an input of its own';
+const NUMBER = 'give it a number of its own beside the one there is, sent only to who asks for it';
 const READ = 'read who meets it; if it breaks nobody, or has to go out all the same, accept it in tools/compare/accepted.json';
 
 const breaks = (what: string, whom: string, instead: string): Rule => ({ verdict: 'break', what, whom, instead });
@@ -103,6 +107,8 @@ export const RULES = {
     'answer.closed': passes('declared', 'an answer holds no member of another name'),
     'answer.repeats': grows("an answer's list may repeat an item"),
     'answer.distinct': passes('declared', "an answer's list repeats no item"),
+    // What an encrypted answer travels in is a format of the wire, whose readers take nothing beside what they know.
+    'answer.envelope': breaks('a change of what an encrypted answer travels in', EVERY_SDK, NUMBER),
     // ---- what a command prints and a tool answers, whose reader holds no schema of the last release's, but for the CLI's own where it
     // prints an answer without its secret (documents.ts, ownReading)
     'output.more': passes('adds', 'more in what a command prints or a tool answers'),

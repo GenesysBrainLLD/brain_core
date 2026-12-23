@@ -29,6 +29,7 @@ const schemas = (): JsonObject => ({
     Question: closed(['text'], { text: { type: 'string' } }),
     Found: closed(['rows'], { rows: { type: 'array', items: ref('Thing') } }),
     Envelope: { type: 'string' },
+    Reply: closed(['reply'], { reply: { type: 'string', pattern: '^[a-z.]+$' } }),
     Job: closed(['id', 'state', 'outcome'], { id: { type: 'string' }, state: { type: 'string', enum: ['queued', 'succeeded', 'failed'] }, outcome: ref('Outcome') }),
     Outcome: {
         oneOf: [{ type: 'null' }, closed(['made'], { made: { type: 'integer' } }), closed(['reason'], { reason: { type: 'string' } })],
@@ -56,7 +57,7 @@ const core = (): JsonObject => ({
         '/v1/search': {
             post: {
                 operationId: 'search', 'x-gb-stability': 'stable', 'x-gb-errors': [], 'x-gb-sealed-payload': '#/components/schemas/Question', requestBody: { required: true, content: { 'application/jose': { schema: ref('Envelope') } } },
-                responses: { 200: { description: 'Found.', 'x-gb-reply': { profile: 'gbcrep/1', replyKey: { in: 'envelope' }, plaintext: ref('Found') } } },
+                responses: { 200: { description: 'Found.', content: json(ref('Reply')), 'x-gb-reply': { profile: 'gbcrep/1', replyKey: { in: 'envelope' }, plaintext: ref('Found') } } },
             },
         },
         '/v1/jobs/{jobId}': { get: { operationId: 'getJob', 'x-gb-stability': 'stable', 'x-gb-errors': [], parameters: [{ name: 'jobId', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'It.', content: json(ref('Job')) } } } },

@@ -1,8 +1,9 @@
 // The public documents of two releases, the last one's and the tree's, compared: the operations the core and the edge serve
 // (openapi-served.json, openapi-edge-served.json), the command line's (cli.json) and the MCP tools' (mcp.json), each difference by its
 // rule (rules.ts). The sealed request of an operation (x-gb-sealed-payload) and its encrypted answer (x-gb-reply) are read as its body
-// and its answer are: they are ours, and a reader of OpenAPI alone passes them by. Beside the four, what a refusal's code answers with
-// -- its status, its action, whether to ask again --, which the SDKs hold and no document says whole.
+// and its answer are: they are ours, and a reader of OpenAPI alone passes them by. What such an answer travels in is a format of the wire,
+// and no answer a program reads. Beside the four, what a refusal's code answers with -- its status, its action, whether to ask again --,
+// which the SDKs hold and no document says whole.
 //
 // What is left unsaid here is said by nobody: a member of an operation, of a command, of a tool or of a document that no rule reads is
 // said to have changed, for a person to read.
@@ -55,6 +56,9 @@ function parts(say: Say, rule: RuleId, place: string, name: string, was: Json | 
     if (!jeq(of(was), of(is))) say(rule, place, narrowed(name, of(was), of(is)), [name]);
     else if (!jeq(was, is)) say('words', place, name);
 }
+
+/** The detail of a difference said under another rule than its own: what it is by its own, and then its detail. */
+const under = (rule: RuleId, found: RuleId, detail: string): string => (rule === found ? detail : `${RULES[found].what}${detail === '' ? '' : `: ${detail}`}`);
 
 /** The codes of a list of refusals: what an operation's, or a response's that several share, may answer. */
 function codes(say: Say, place: string, was: readonly string[], is: readonly string[]): void {
@@ -218,12 +222,15 @@ export function compareDocuments(before: Documents, after: Documents): readonly 
 function compareOpenapi(before: JsonObject, after: JsonObject, reachBefore: ReturnType<typeof reachOf>, findings: Findings): void {
     const [a, b] = [operationsOf(before), operationsOf(after)];
     const reachAfter = reachOf(after);
-    const read = new Set<string>();
+    const [read, carried] = [new Set<string>(), new Set<string>()];
     const say: Say = (rule, place, detail = '', names = [detail === '' ? place : detail]) => findings.add({ rule, place, detail, names, operations: [], marks: [] });
     const [resolveBefore, resolveAfter] = [resolverOf(before), resolverOf(after)];
-    const reading = (id: string, side: Side): Reading => ({
-        before: resolveBefore, after: resolveAfter, side, printed: null, holder: id, read,
-        say: ({ rule, place, detail, names, marks }: Found) => {
+    // `carries`: that the schema is of what an encrypted answer travels in, of which nothing may change but its words and what is declared tighter.
+    const reading = (id: string, side: Side, carries: boolean): Reading => ({
+        before: resolveBefore, after: resolveAfter, side, printed: null, holder: id, read: carries ? carried : read,
+        say: ({ rule: found, place, detail: said, names, marks }: Found) => {
+            const rule = carries && !['words', 'declared'].includes(RULES[found].verdict) ? 'answer.envelope' : found;
+            const detail = under(rule, found, said);
             const key = `${side} ${place.component}`;
             const operations = place.component === null ? [id] : [...new Set([...(reachBefore.get(key) ?? []), ...(reachAfter.get(key) ?? [])])];
             if (place.component !== null) findings.components.add(place.component);
@@ -234,7 +241,7 @@ function compareOpenapi(before: JsonObject, after: JsonObject, reachBefore: Retu
     for (const [id, operation] of a) {
         const later = b.get(id);
         if (later === undefined) findings.add({ rule: 'operation.less', place: id, detail: '', names: namesOf(operation), operations: [id], marks: [] });
-        else compareOperation(operation, later, (side) => reading(id, side), (rule, place, detail = '', names = namesOf(later), marks = []) => findings.add({ rule, place, detail, names, operations: [id], marks }));
+        else compareOperation(operation, later, (side, carries = false) => reading(id, side, carries), (rule, place, detail = '', names = namesOf(later), marks = []) => findings.add({ rule, place, detail, names, operations: [id], marks }));
     }
     // What a path says beside its operations, an input of them all or a server of its own.
     const [paths, later] = [object(before.paths), object(after.paths)];
@@ -266,7 +273,7 @@ const HELD = new Set(['schemas', 'parameters', 'responses', 'headers', 'requestB
 /** What the changelog may call an operation: its id, its path, its command and its tool. */
 const namesOf = ({ id, method, path, said }: Operation): readonly string[] => [id, path, `${method.toUpperCase()} ${path}`, ...[said['x-gb-cli'], said['x-gb-mcp']].filter((name): name is string => typeof name === 'string')];
 
-function compareOperation(before: Operation, after: Operation, reading: (side: Side) => Reading, say: Say): void {
+function compareOperation(before: Operation, after: Operation, reading: (side: Side, carries?: boolean) => Reading, say: Say): void {
     const { id, said: a } = before;
     const { said: b } = after;
     const [ra, rb] = [reading('request').before, reading('request').after];
@@ -288,7 +295,8 @@ function compareOperation(before: Operation, after: Operation, reading: (side: S
                 if (part !== 'deprecated') parts(say, 'operation.requirement', place, part, known.rest[part], held.rest[part]);
                 else if (!jeq(known.rest[part], held.rest[part])) say('schema.deprecated', place, '', [held.name]);
             }
-            compareSchemas(reading(held.side), known.schema, held.schema, { text: place, names: held.kind === 'input' || held.kind === 'header' ? [held.name] : namesOf(after), component: null });
+            const carries = held.kind === 'answer' && [answers, answered].every((responses) => isObject(responses.get(held.of)?.said['x-gb-reply']));
+            compareSchemas(reading(held.side, carries), known.schema, held.schema, { text: place, names: held.kind === 'input' || held.kind === 'header' ? [held.name] : namesOf(after), component: null });
         } else if (held.kind === 'input' || (held.kind === 'body' && !isObject(a.requestBody))) say(held.required ? 'request.member.more.required' : 'request.member.more', held.place, '', [held.name]);
         else if (held.side === 'answer' && !answers.has(held.of)) continue;     // a status more, said below
         else if (held.kind === 'header') say('operation.header.more', within(held), '', [held.name]);
@@ -519,7 +527,7 @@ function ownReading({ findings, answered }: Teller, before: JsonObject, after: J
             const own = more ? 'output.declared' : printed(rule);
             if (place.component !== null && (findings.has({ rule, place: place.text, detail }) || (own === 'output.declared' && findings.components.has(place.component)))) return;
             if (own === 'output.more' && place.component === null && told.includes(place.text)) return;
-            findings.add({ rule: own, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: own === rule ? detail : `${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`, names, operations, marks: [] });
+            findings.add({ rule: own, place: place.component === null ? place.text : `${name}: ${place.text}`, detail: under(own, rule, detail), names, operations, marks: [] });
         },
     };
 }
