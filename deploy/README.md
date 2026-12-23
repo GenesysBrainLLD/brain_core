@@ -663,8 +663,8 @@ release asks says when it is due. What a release may change is [Releases, compat
   (section 3), and take none of those in use away from the build host or the registry: one day an old release may no longer build.
 - **The installation's folder**, which holds every secret, copied beside itself and named after the release that runs, as private as it is,
   by a command that refuses a copy already there:
-  `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. Then set the new images' tags in
-  its kustomization.
+  `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. A copy that a failure cut short
+  is removed before it is made again. Then set the new images' tags in its kustomization.
 - **Which Postgres the database runs**, only where the installation was made before 1.0.0, which came with 17.12: nothing says it any more
   once its image is replaced, and where it is older than 17.12 its GIN indexes are rebuilt during the upgrade, before the core is back.
 
