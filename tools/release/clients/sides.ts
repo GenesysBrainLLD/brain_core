@@ -28,12 +28,12 @@ const MODULE = /\.[cm]?[jt]s$/;
 const OF_THE_LESSONS = /\.test\.[cm]?[jt]s$|(^|\/)testing\//;
 const TYPESCRIPT_SDK = 'packages/sdk';
 /** Node's modules that make a server: one that calls a `listen` and names none of them calls another's, such as a database's. */
-const MAKES_A_SERVER = /^node:(http|https|http2|net|tls)$/;
+const MAKES_A_SERVER = /^(node:)?(http|https|http2|net|tls)$/;
 
 /**
  * What a module loads as it runs, by its text: the specifier of each import but an `import type`'s, for Node loads a module of which types
- * alone are named one by one; and each specifier that is computed; whether it opens a server; and the texts it writes, joined as the parts of a
- * path are. Any other file loads nothing.
+ * alone are named one by one, and of each `require`; and each specifier that is computed; whether it opens a server; and the texts it writes,
+ * joined as the parts of a path are. Any other file loads nothing.
  */
 type Loads = { readonly specifiers: readonly string[]; readonly computed: readonly string[]; readonly listens: boolean; readonly texts: string };
 
@@ -43,15 +43,13 @@ const read = new Map<string, Loads>();
 function loadsOf(file: string): Loads {
     const known = MODULE.test(file) ? read.get(file) : NOTHING;
     if (known !== undefined) return known;
-    const [specifiers, computed, texts]: [string[], string[], string[]] = [[], [], []];
-    let [calls, makes] = [false, false];
+    const [specifiers, types, computed, texts]: [string[], string[], string[], string[]] = [[], [], [], []];
+    let calls = false;
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone }, false, ts.ScriptKind.TS);
     const visit = (node: ts.Node): void => {
         // The name in one of these is no text the module writes, and a type's says nothing that runs.
         if (ts.isImportDeclaration(node)) {
-            const { text } = node.moduleSpecifier as ts.StringLiteral;
-            if (node.importClause?.isTypeOnly !== true) specifiers.push(text);
-            makes ||= MAKES_A_SERVER.test(text);
+            (node.importClause?.isTypeOnly === true ? types : specifiers).push((node.moduleSpecifier as ts.StringLiteral).text);
             return;
         }
         if (ts.isExportDeclaration(node)) {
@@ -61,9 +59,9 @@ function loadsOf(file: string): Loads {
         if (ts.isImportTypeNode(node)) return;
         if (ts.isCallExpression(node)) {
             const [argument] = node.arguments;
-            if (node.expression.kind === ts.SyntaxKind.ImportKeyword && argument !== undefined) {
+            if ((node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require')) && argument !== undefined) {
                 if (ts.isStringLiteralLike(argument)) specifiers.push(argument.text);
-                else computed.push(argument.getText(source));
+                else computed.push(node.getText(source));
             }
             calls ||= ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'listen';
         } else if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) {
@@ -72,7 +70,7 @@ function loadsOf(file: string): Loads {
         ts.forEachChild(node, visit);
     };
     visit(source);
-    const loads = { specifiers, computed, listens: calls && makes, texts: texts.join('/') };
+    const loads = { specifiers, computed, listens: calls && [...specifiers, ...types].some((name) => MAKES_A_SERVER.test(name)), texts: texts.join('/') };
     read.set(file, loads);
     return loads;
 }
@@ -155,7 +153,7 @@ export function sidesOf(tree: string): Sides {
         const files = [...closure(at, paths.map((path) => join(at.root, path)))];
         for (const file of files) {
             const [computed] = loadsOf(file).computed;
-            if (computed !== undefined && !OF_THE_LESSONS.test(from(at, file))) throw new NotRunnable(`${from(at, file)} loads import(${computed}), whose module no reading of its imports tells: whose it is cannot be said`);
+            if (computed !== undefined && !OF_THE_LESSONS.test(from(at, file))) throw new NotRunnable(`${from(at, file)} loads ${computed}, whose module no reading of its imports tells: whose it is cannot be said`);
         }
         return new Set(files.map((file) => folderOf(from(at, file))));
     };

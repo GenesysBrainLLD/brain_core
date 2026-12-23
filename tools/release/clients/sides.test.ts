@@ -61,6 +61,7 @@ test('a folder is a client\'s, the server\'s or both\'s by what each loads', () 
         tree({ ...names, 'packages/words/src/more.ts': loads, 'packages/words/src/index.ts': 'import \'./more.ts\'; export const NAMES = [];' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words'], loads); });
     }
     tree({ 'packages/sdk/src/more.mjs': 'import \'../../rows/src/index.ts\';', 'packages/sdk/src/more.ts': 'import \'./more.mjs\'; import \'node:fs\'; import \'fs/promises\'; import \'a-library/part\'; import \'@a/library/part\'; import \'inner\';' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words']); });
+    tree({ 'packages/sdk/src/more.cjs': 'exports.rows = () => require(\'../../rows/src/index.ts\');', 'packages/sdk/src/more.ts': 'import \'./more.cjs\';' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words']); });
     // A project of a folder that modules are loaded from is the clients', where the server loads none of them.
     tree({ 'packages/sdk/pyproject.toml': '[project]' }, (dir) => { assert.deepEqual(sidesOf(dir).clients, ['apps/cli', 'packages/python', 'packages/sdk']); });
 });
@@ -79,7 +80,7 @@ test('an app is a client\'s and a service the server\'s whatever each is written
 test('what cannot be told is refused by its name', () => {
     for (const alone of ['src/index.ts', 'index.mjs', 'words.json', 'build.gradle.kts']) refuses({ [`packages/alone/${alone}`]: '// one' }, /^packages\/alone: neither a client nor the server loads it/);
     refuses({ 'packages/kotlin/python/pyproject.toml': '[project]', 'packages/kotlin/src/index.ts': 'export {};' }, /^packages\/kotlin: neither a client nor the server loads it/);
-    refuses({ 'packages/sdk/src/late.ts': 'export const late = (name: string) => import(name);' }, /^packages\/sdk\/src\/late\.ts loads import\(name\), whose module no reading of its imports tells/);
+    for (const [kind, loads] of [['ts', 'import(name)'], ['cjs', 'require(name)']] as const) refuses({ [`packages/sdk/src/late.${kind}`]: `const late = (name) => ${loads};` }, new RegExp(`^packages/sdk/src/late\\.${kind} loads ${loads.replace(/[()]/g, '\\$&')}, whose module no reading of its imports tells`));
     tree({ 'packages/sdk/src/testing/late.ts': 'export const late = (name: string) => import(name);' }, (dir) => { assert.equal(sidesOf(dir).clients.length, 3); });
     // A name that says no file: a workspace's, whose folder is one of the tree's, a path of package.json's, a package the lock has not, a file that is not there.
     for (const name of ['@a/words', '#words', 'another', '@a/another', './none.ts', './none.json', '../../rows/src/index']) {
@@ -95,8 +96,8 @@ test('what cannot be told is refused by its name', () => {
 
 test('a service\'s listeners are its product\'s modules that open a server, by themselves or by a package', () => {
     const listening = (more: string): string => `${more} export const start = (server: any) => server.listen(0);`;
-    tree({ 'services/core/src/testing/double.ts': listening('import \'node:http\';'), 'services/core/src/server.test.ts': listening('import \'node:http\';'), 'services/core/src/health.ts': listening('import type { Server } from \'node:http\';'), 'services/core/src/worker.ts': listening('import \'node:fs\';'), 'services/core/src/asks.ts': 'import { request } from \'node:http\'; export const ask = request;' }, (dir) => {
-        assert.deepEqual([...listeners(dir)], [['services/core', ['services/core/src/health.ts', 'services/core/src/server.ts']], ['services/masker', ['services/masker/src/server.ts']]], 'one that listens to a database, or that asks another server, is none');
+    tree({ 'services/core/src/testing/double.ts': listening('import \'node:http\';'), 'services/core/src/server.test.ts': listening('import \'node:http\';'), 'services/core/src/health.ts': listening('import type { Server } from \'node:http\';'), 'services/core/src/older.cjs': 'exports.start = () => require(\'http\').createServer().listen(0);', 'services/core/src/worker.ts': listening('import \'node:fs\';'), 'services/core/src/asks.ts': 'import { request } from \'node:http\'; export const ask = request;' }, (dir) => {
+        assert.deepEqual([...listeners(dir)], [['services/core', ['services/core/src/health.ts', 'services/core/src/older.cjs', 'services/core/src/server.ts']], ['services/masker', ['services/masker/src/server.ts']]], 'one that listens to a database, or that asks another server, is none');
     });
     const server = 'import { start as open } from \'../../../packages/rows/src/index.ts\'; import \'../../../packages/words/src/index.ts\'; export const start = open;';
     const rows: ReadonlyArray<Readonly<Record<string, string>>> = [{ 'packages/rows/src/index.ts': listening('import type { Server } from \'node:http\';') }, { 'packages/rows/src/index.ts': 'export { start } from \'./open.ts\';', 'packages/rows/src/open.ts': listening('import \'node:net\';') }];
