@@ -181,7 +181,7 @@ test("a release is taken out whole, each byte as it was committed whatever the c
     repository(({ dir, git, commit }) => {
         writeFileSync(join(dir, '.gitattributes'), '*.md export-ignore\npackages/number.txt export-ignore\n*.sh ident\n');
         symlinkSync('number.txt', join(dir, 'packages', 'link.txt'));
-        const files = { 'é name, two.sh': '# $Id$\none\n\ntwo\n', 'bytes.bin': Buffer.from([0, 10, 13, 10, 255, 10]), 'empty.txt': '' };
+        const files = { 'é name, two.sh': '# $Id$\none\n\ntwo\n', 'a\ttab.txt': 'one', 'bytes.bin': Buffer.from([0, 10, 13, 10, 255, 10]), 'empty.txt': '' };
         for (const [name, holds] of Object.entries(files)) writeFileSync(join(dir, 'packages', name), holds, { mode: name.endsWith('.sh') ? 0o755 : 0o644 });
         commit('1.0.0', '1.0.0');
         const release = { tag: 'v1.0.0', commit: git('rev-parse', 'HEAD'), version: version('1.0.0') };
@@ -197,10 +197,14 @@ test("a release is taken out whole, each byte as it was committed whatever the c
         mkdirSync(folder);
         takenOutInto(folder, dir, release, []);
         assert.deepEqual(readdirSync(folder).sort(), ['.gitattributes', 'CHANGELOG.md', 'package.json', 'packages']);
-        assert.deepEqual(readdirSync(join(folder, 'packages')).sort(), ['bytes.bin', 'empty.txt', 'link.txt', 'number.txt', 'é name, two.sh']);
+        assert.deepEqual(readdirSync(join(folder, 'packages')).sort(), ['a\ttab.txt', 'bytes.bin', 'empty.txt', 'link.txt', 'number.txt', 'é name, two.sh']);
         for (const [name, holds] of Object.entries(files)) assert.deepEqual(readFileSync(join(folder, 'packages', name)), Buffer.from(holds), name);
         assert.deepEqual([readlinkSync(join(folder, 'packages', 'link.txt')), readFileSync(join(folder, 'packages', 'link.txt'), 'utf8'), statSync(join(folder, 'packages', 'é name, two.sh')).mode & 0o111, statSync(join(folder, 'packages', 'empty.txt')).mode & 0o111], ['number.txt', '1.0.0', 0o111, 0]);
         assert.equal(git('status', '--porcelain'), 'A  staged.txt');
+        // Another repository's commit: what it holds is not here, and is not passed over.
+        git('update-index', '--add', '--cacheinfo', `160000,${release.commit},packages/theirs`);
+        git('commit', '-q', '-m', 'name another repository');
+        assert.throws(() => takenOutInto(folder, dir, { ...release, commit: git('rev-parse', 'HEAD') }, []), (error: unknown) => error instanceof NotComparable && /^packages\/theirs in v1\.0\.0 is a commit of another repository, whose files this one does not hold/.test(error.message));
     });
 });
 

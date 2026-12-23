@@ -100,13 +100,13 @@ export function firstRelease(repo: string, named: Version): Release | null {
 /**
  * The files of a release under these paths, all of them where none is named, taken out of git into a folder, each byte as it was
  * committed: a checkout and an archive follow the attributes and the settings of the clone, which may leave one out or end its lines
- * otherwise.
+ * otherwise. A release that names another repository's commit does not hold what that has, and is refused.
  */
-export function takenOutInto(folder: string, repo: string, { commit }: Release, paths: readonly string[]): void {
+export function takenOutInto(folder: string, repo: string, { tag, commit }: Release, paths: readonly string[]): void {
     const asked = (given: readonly string[], input = ''): Buffer => execFileSync('git', ['-C', repo, ...given], { input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'] });
     const files = asked(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...paths]).toString().split('\0').filter(Boolean).map((line) => {
-        const [is = '', path = ''] = line.split('\t');
-        const [mode = '', , object = ''] = is.split(' ');
+        const [, mode, type, object, path] = /^(\S+) (\S+) (\S+)\t([^]+)$/.exec(line) as unknown as readonly [string, string, string, string, string];
+        if (type !== 'blob') throw new NotComparable(`${path} in ${tag} is a commit of another repository, whose files this one does not hold: the release cannot be taken out of it`);
         return { mode, object, path };
     });
     // Of each, in their order: its name, its type and its size on a line, what it holds, and a line end.
