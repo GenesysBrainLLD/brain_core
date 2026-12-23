@@ -5,7 +5,7 @@ each is made again, the lessons and their runner, the shards and the tests' time
 folder holds and may import, gate 2's rules among it, is in [the repository](repository.md); the schema, how a change of it becomes a
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
-There is no build step and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
+There is no build step but the packages' (gate 17) and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
 `tsconfig.json` keeps possible, and `node --test` runs the lessons.
 
 ## What a local run needs
@@ -17,7 +17,8 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | `tools/python-suites` and the `python` part |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | `tools/python-suites`, gate 17 and the `python` part |
+| `npm` and `uv` | on the `PATH`, uv 0.13.5 as the CI pins it | gate 17, which builds and installs the packages with them, off the network |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history | a clone that is not shallow | gate 8, which reads every commit message; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
 | Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
@@ -143,9 +144,10 @@ in the module's header: a process of another language than Python, a native addo
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
+| 17 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone (`tools/packages/check.ts`) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
-(`tools/indexer/freshShared.test.ts`). After gate 16, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
+(`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
 SDK's suite and the guard's own lessons, each through `tools/tests/confinement.py`, whatever the others did. With no
 `GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be green of nothing. Gates 8, 10 and 11 choose their files among
 those git lists and does not ignore, tracked or not (`repoFiles` in `tools/files.ts`), so a file just written is read before it is

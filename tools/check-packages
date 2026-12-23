@@ -1,0 +1,6 @@
+#!/bin/sh
+# GATE 17 — the packages install and run with no clone: both npm packages and the wheel built again from this tree, installed in an empty
+# folder off the network, and run there (tools/packages/check.ts). npm and uv on the PATH, GENESYSBRAIN_PYTHON the anchor's environment.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+exec "$DIR/tools/node" "$DIR/tools/packages/check.ts"

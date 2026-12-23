@@ -869,7 +869,8 @@ class EachCheckAlone(unittest.TestCase):
         def run():
             got.extend(outcome(body) for body in (body_of(reply=reply_with(header=deep)), body_of(protected=deep), body_of(payload=deep)))
 
-        previous = threading.stack_size(32 * 1024)
+        # Python 3.14 makes no thread of less than 52 KiB.
+        previous = threading.stack_size((32 if sys.version_info < (3, 14) else 52) * 1024)
         try:
             thread = threading.Thread(target=run)
             thread.start()

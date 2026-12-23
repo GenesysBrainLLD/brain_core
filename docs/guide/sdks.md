@@ -25,6 +25,19 @@ UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 
 
 (`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
 
+A program that keeps no clone takes each as a package, made from the clone of that same commit; none is on a public registry yet. With npm
+and uv, the first command writes three files, `@genesysbrain/sdk`, `@genesysbrain/cli` ([The CLI](cli.md)) and the wheel `genesysbrain`,
+into a folder that is empty or not there:
+
+```sh
+./tools/build-packages ../packages
+npm install ../packages/genesysbrain-sdk-*.tgz            # in a program's folder, on Node 24 or later
+pip install ../packages/genesysbrain-*.whl                # in a program's environment, on Python 3.11 or later
+```
+
+The program then imports `@genesysbrain/sdk`, or `genesysbrain`. The wheel asks for `cryptography` at the locked version or a later one,
+which `pip` fetches; the TypeScript SDK depends on no package.
+
 ## The client
 
 A client names the installation and the credential it calls with:

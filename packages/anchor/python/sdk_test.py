@@ -44,6 +44,7 @@ import traceback
 import types
 import unittest
 import unittest.mock
+import urllib.request
 import uuid
 
 # Imported by its path: under -I the script's directory is not on sys.path. No bytecode is written beside it.
@@ -619,7 +620,10 @@ class HeadsOverHttps(unittest.TestCase):
             file.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(chain)
-        with unittest.mock.patch.dict(os.environ, {"SSL_CERT_FILE": chain}):
+        # From Python 3.12 the opener reads the certificates it trusts where it is made, at the import: one is made here.
+        strict = genesysbrain.client
+        with unittest.mock.patch.dict(os.environ, {"SSL_CERT_FILE": chain}), unittest.mock.patch.object(strict, "_OPENER", urllib.request.build_opener(
+                urllib.request.ProxyHandler({}), strict._NoRedirect(), strict._StrictHTTPHandler(), strict._StrictHTTPSHandler())):
             for case in VECTORS["heads"]:
                 with self.subTest(case=case["name"]):
                     Heads.check(self, case, tls)
@@ -2186,8 +2190,10 @@ class CallersStack(unittest.TestCase):
             finally:
                 sys.setrecursionlimit(previous)
 
+        # From Python 3.12 the parse counts its depth apart from the caller's frames: the deep answer is read, and held to its schema.
+        end = "RecursionError" if sys.version_info < (3, 12) else "response_invalid"
         left = next(n for n in range(10, 400) if called(json.dumps(QUEUED).encode("utf-8"), n) == "taken")
-        self.assertEqual([called(json.dumps(QUEUED).encode("utf-8"), left + 3), called(deep, left + 3)], ["taken", "RecursionError"])
+        self.assertEqual([called(json.dumps(QUEUED).encode("utf-8"), left + 3), called(deep, left + 3)], ["taken", end])
         self.assertEqual(called(deep, left + ANSWER_MOST_DEPTH + 40), "response_invalid", "the control: with frames enough, read and held to its schema")
 
     def test_a_thread_of_64_kib_and_texts_900_deep_and_at_the_bound(self):

@@ -77,6 +77,7 @@ every gate holds, and how each generated file is made again.
 | The committed DDL and grants are the schema's emission, byte for byte | `./tools/check-ddl` |
 | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) | `./tools/check-additive` |
 | The API's surface is declared once (`packages/surface/src/`), and every document emitted from it keeps its contract | `./tools/check-surface` |
+| The SDKs and `gb` install as packages and run with no clone | `./tools/check-packages` |
 | This file stays short enough to read whole | `./tools/check-agents` |
 | What the code does is what its suites say, each run under the tests' guard, which refuses a Node or Python process the run starts any connection off the machine, except in the cases the header of `tools/tests/confinement.ts` lists | `./tools/run-tests` |
 | Never `git push` unless the person you work for asked | nothing mechanical: this one is yours |

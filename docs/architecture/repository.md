@@ -205,8 +205,8 @@ executable a command, each run from the repository's root:
 
 | Kind | Commands |
 | --- | --- |
-| Gates | the twelve `check-*` commands; `codemap drift` and `codemap verify`, for the index |
-| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
+| Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
+| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate`; `build-packages`, the packages of the SDKs and of `gb`, into a folder outside the repository |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation |
@@ -216,7 +216,7 @@ The gates, the runner and the CI's jobs are in [building-and-checking.md](buildi
 
 | Folders of `tools/` | What they hold |
 | --- | --- |
-| `additive/`, `agents/`, `boundaries/`, `bytes/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
+| `additive/`, `agents/`, `boundaries/`, `bytes/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `packages/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
 | `tests/` | the tests' runner and its guard, the shards and the tests' times |
 | `sealed/`, `edge/`, `creation/`, `erasure/`, `identity/` | suites that run the core and the masker together, on the real tables, and their helpers |
 | `clients/`, `client/` | the generator of the clients' tables, and the CLI, the SDKs and the MCP servers against the product; both clients' envelopes read by `jose` (`tools/client/joseInterop.test.ts`) |

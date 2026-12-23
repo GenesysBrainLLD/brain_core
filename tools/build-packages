@@ -1,0 +1,6 @@
+#!/bin/sh
+# The packages a program installs with no clone, made from this checkout in an empty folder: ./tools/build-packages <folder>
+# (tools/packages/build.ts). It publishes nothing. npm and uv on the PATH.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+exec "$DIR/tools/node" "$DIR/tools/packages/build.ts" "$@"
