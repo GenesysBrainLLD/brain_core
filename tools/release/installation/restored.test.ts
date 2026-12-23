@@ -39,8 +39,7 @@ test('read as put back from a copy: the follower\'s cursor of before it must be 
     const lines = await w.readAgain({ restored: true });
     assert.deepEqual([lines.slice(0, 1), lines.length], [[session], 2]);
     assert.match(lines[1]!, /^kept as state 2: /);
-    // From then on it is read, and written in, as any other: what was taken after the copy is taken again.
-    assert.deepEqual(await w.readAgain(), []);
+    // From then on it is read, as each later command does first, and written in as any other: what was taken after the copy is taken again.
     assert.match((await w.readAgain({ state: 1 })).join('\n'), /invalid_cursor/, 'and without the word the cursor refused is a difference');
     assert.deepEqual(await later('take', w.askers, w.kept, w.mcpClient, w.say), { n: 3, wrong: 0 }, w.said.filter((line) => /^moved|still/.test(line)).join('\n'));
 });

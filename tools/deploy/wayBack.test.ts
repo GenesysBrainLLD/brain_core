@@ -78,68 +78,87 @@ function lost(block: string, n: number): string {
 const flag = (name: string, on: boolean): void => { if (on) writeFileSync(join(dir, name), ''); else rmSync(join(dir, name), { force: true }); };
 
 /** What the upgrade left, and nothing beside it: what it wrote is told by the database's comment, which a rename leaves. */
-const upgraded = async (): Promise<void> => { await cleared(); await made(PRODUCT, 'the upgrade'); writeFileSync(join(dir, 'secrets/ticket-key'), 'the key before'); };
-/** The core's connection to the database in use, idle, as the pooler keeps one once the core has stopped: it outlives the lesson's step, unless what the step does ends it. */
-const keptOpen = async (t: { after(fn: () => Promise<void>): void }): Promise<void> => {
+const upgraded = async (): Promise<void> => { await cleared(); await made(PRODUCT, 'the upgrade'); };
+/** A connection to the database in use left idle, as the pooler keeps one once the core has stopped. */
+const keptOpen = async (t: TestContext): Promise<void> => {
     const url = new URL(maintenanceUrl());
     url.pathname = `/${PRODUCT}`;
     const idle = postgres(url.toString(), { max: 1, onnotice: () => {} });
     t.after(() => idle.end({ timeout: 1 }).catch(() => {}));
     await idle`SELECT 1`;
 };
-/** Each state a stop may leave, by how it is come to, and what the block that was cut had set aside by then beside the database the upgrade left. */
-const STATES: ReadonlyArray<readonly [string, (t: TestContext) => Promise<void>, readonly string[]]> = [
-    ['nothing run yet, a connection idle on the database', async (t) => { await upgraded(); await keptOpen(t); }, []],
-    ['pg_restore cut short, its database made', async () => { await upgraded(); flag('cut', true); assert.equal(typed(BACK).status, 1); flag('cut', false); }, ['the copy']],
-    ['the block ended', async () => { await upgraded(); assert.equal(typed(BACK).status, 0); }, ['the copy']],
-    ['the core run on the database put back, that one written in, and a connection idle on it', async (t) => {
-        await upgraded();
-        typed(BACK);
-        await admin.unsafe(`COMMENT ON DATABASE "${PRODUCT}" IS 'the copy, and what was written since'`);
-        await keptOpen(t);
-    }, ['the copy, and what was written since']],
-    ['put back twice, then given up, and put back again', async () => { await upgraded(); for (const block of [BACK, BACK, GIVEN, BACK]) assert.equal(typed(block).status, 0); }, ['the copy', 'the copy', 'the copy']],
-];
 const keyLength = (): number => readFileSync(join(dir, 'secrets/ticket-key'), 'utf8').length;
+
+/** What stands: the one database that is open, under the product's name, or none; and what each closed one holds, that of the upgrade first by its name. */
+async function standing(): Promise<{ readonly inUse: string | null; readonly aside: readonly string[] }> {
+    const all = await databases();
+    const [inUse, ...others] = all.filter(({ open }) => open);
+    assert.ok(others.length === 0 && (inUse === undefined || inUse.name === PRODUCT) && all.every(({ name, open }) => open || name !== PRODUCT), JSON.stringify(all));
+    const [mine, rest] = [all.filter(({ name }) => name === UPGRADED), all.filter(({ name, open }) => !open && name !== UPGRADED)];
+    return { inUse: inUse?.holds ?? null, aside: [...mine.map(({ holds }) => `under the number: ${holds}`), ...rest.map(({ holds }) => String(holds)).sort()] };
+}
 
 // @lesson -- red with a database dropped under the product's name, or with a block that takes up only from its own first state: what the
 // upgrade left, or what was written since, is lost or left under a name nobody was told.
 test('@lesson from every state a stop may leave, the way back goes on, or is given up, by one block of the guide, and every database stands', async (t) => {
-    for (const [what, reach, aside] of STATES) await bothWays(what, () => reach(t), aside);
-});
-
-/** From a state, the block that goes back run to its end, and from the same state again the one that gives it up. */
-async function bothWays(what: string, reach: () => Promise<void>, aside: readonly string[]): Promise<void> {
-    for (const [block, end, holds, others] of [[BACK, 'ready for the older release', 'the copy', ['the upgrade', ...aside]], [GIVEN, 'ready for the newer release', 'the upgrade', aside]] as const) {
-        await reach();
+    await upgraded();
+    const written: string[] = [];
+    const upgrade = 'under the number: the upgrade';
+    /** A block run whole from what stands: how it ends, what the product runs on then, and all that is set aside, what was in use before among it. */
+    const runs = async (what: string, block: string, inUse: string, aside: readonly string[]) => {
         rmSync(join(dir, 'asked'), { force: true });
+        writeFileSync(join(dir, 'secrets/ticket-key'), 'the key before');
         const run = typed(block);
-        assert.deepEqual([run.status, run.last], [0, end], `${what}: ${run.err}`);
-        const stand = await databases();
-        assert.deepEqual(stand.filter(({ open }) => open), [{ name: PRODUCT, open: true, holds }], `${what}: what the product runs on`);
-        assert.deepEqual(stand.filter(({ open }) => !open).map((held) => held.holds).sort(), [...others].sort(), `${what}: what is set aside`);
-        assert.equal(stand.find((held) => held.holds === 'the upgrade')?.name, block === BACK ? UPGRADED : PRODUCT, what);
-        assert.match(readFileSync(join(dir, 'asked'), 'utf8'), /^\S+ \S+ scale deployment\/core-api deployment\/core-worker --replicas=0\n.* wait --for=delete pod /, 'the core stopped before a name changes');
-        assert.equal(keyLength(), 43, 'the ticket key made anew');
-    }
-}
+        assert.deepEqual([run.status, run.last], [0, block === BACK ? 'ready for the older release' : 'ready for the newer release'], `${what}: ${run.err}`);
+        assert.deepEqual(await standing(), { inUse, aside: [...aside, ...[...written].sort()] }, what);
+        assert.match(readFileSync(join(dir, 'asked'), 'utf8'), /^\S+ \S+ scale deployment\/core-api deployment\/core-worker --replicas=0\n.* wait --for=delete pod /, `${what}: the core stopped before a name changes`);
+        assert.equal(keyLength(), 43, `${what}: the ticket key made anew`);
+    };
+    const cutShort = (): void => { flag('cut', true); assert.equal(typed(BACK).status, 1, 'pg_restore cut short'); flag('cut', false); };
+
+    await runs('given up with nothing set aside', GIVEN, 'the upgrade', []);
+    await keptOpen(t);
+    await runs('back, a connection idle on the database', BACK, 'the copy', [upgrade]);
+    await admin.unsafe(`COMMENT ON DATABASE "${PRODUCT}" IS 'the copy, and what the core wrote since'`);
+    await keptOpen(t);
+    written.push('the copy, and what the core wrote since');
+    await runs('back once more, the core having run on the database put back', BACK, 'the copy', [upgrade]);
+    written.push('the copy');
+    await runs('given up once the block had ended', GIVEN, 'the upgrade', []);
+    cutShort();
+    written.push('the copy');
+    await runs('back, pg_restore cut short the time before', BACK, 'the copy', [upgrade]);
+    written.push('the copy');
+    await runs('given up', GIVEN, 'the upgrade', []);
+    cutShort();
+    written.push('the copy');
+    await runs('given up, pg_restore cut short the time before', GIVEN, 'the upgrade', []);
+});
 
 // @lesson -- red with a block that does not take up where another run of it, or of the other, was cut: a database closed under the
 // product's name and never opened again, or none under it.
-test('@lesson a connection lost at any line of either block\'s statements: both blocks go on from what stands then', async () => {
+test('@lesson a connection lost at any line of either block\'s statements: those of both go on from what stands then', async () => {
+    const statements = (block: string): Ran => typed(lost(block, sqlLines(block)));
+    const putBack = async (): Promise<void> => { await upgraded(); statements(BACK); await made(PRODUCT, 'the copy'); };
     const seen = new Set<string>();
-    for (const [block, reach, aside] of [[BACK, upgraded, []], [GIVEN, async () => { await upgraded(); typed(BACK); }, ['the copy']]] as const) {
+    for (const [block, reach] of [[BACK, upgraded], [GIVEN, putBack]] as const) {
         // A line that ends no statement changes nothing where it is the last to come.
         const ends = block.split('\n').slice(sqlFrom(block)).slice(0, sqlLines(block)).flatMap((line, i) => (line.endsWith(';') ? [i + 1] : []));
         assert.ok(ends.length >= 3, 'the statements are read');
         for (const n of ends) {
-            const cut = async () => { await reach(); typed(lost(block, n)); };
-            await cut();
-            // A state is gone on from once, whichever line it was left at.
+            await reach();
+            typed(lost(block, n));
             const stands = JSON.stringify((await databases()).map(({ name, open, holds }) => [name.replace(/_b\d+$/, '_b'), open, holds]));
+            // A state is gone on from once, whichever line it was left at.
             if (seen.has(stands)) continue;
             seen.add(stands);
-            await bothWays(`${block === BACK ? 'back' : 'given up'}, cut after line ${n}: ${stands}`, cut, aside);
+            assert.equal(statements(BACK).status, 0, stands);
+            const back = await standing();
+            assert.deepEqual([back.inUse, back.aside[0]], [null, 'under the number: the upgrade'], `back, from ${stands}`);
+            await reach();
+            typed(lost(block, n));
+            assert.equal(statements(GIVEN).status, 0, stands);
+            assert.equal((await standing()).inUse, 'the upgrade', `given up, from ${stands}`);
         }
     }
     assert.equal(seen.size, 6, 'the control: the states the statements leave, one after another');

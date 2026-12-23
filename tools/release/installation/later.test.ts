@@ -11,15 +11,14 @@ import { writtenWorld } from './testing/world.ts';
 
 test('later on: a little written beside the rest and read with it, three things taken away, a document and a deletion left under way, the document waited for and both ended; each a state more, and an earlier one read again says what came after it', { timeout: 300_000 }, async (t) => {
     const w = await writtenWorld(t);
+    // Each reads the newest state first, and is null where anything differs from it: what one kept, the next holds.
     const command = async (name: 'add' | 'take' | 'ask') => later(name, w.askers, w.kept, w.mcpClient, w.say);
     assert.deepEqual(await command('add'), { n: 2, wrong: 0 }, w.said.slice(-6).join('\n'));
-    assert.deepEqual(await w.readAgain(), []);
     const added = (await w.readAgain({ state: 1 })).join('\n');
     assert.match(added, /^the feed of alpha, from the start \(readChanges\), items\[\d+\]: was nothing, is \{/m);
     assert.deepEqual(await command('take'), { n: 3, wrong: 0 }, w.said.slice(-6).join('\n'));
     const taken = (await w.readAgain({ state: 2 })).join('\n');
     for (const line of [/^the Spanish document, page 1 \(toolRead\), /m, /^the key rotated \(getKey\), revokedAt: was null, is "/m, /^what the key rotated says of itself \(getCurrentCredential\), /m, /^the German document, page 1 \(toolRead\), .*\[REDACTED\]/m]) assert.match(taken, line);
-    assert.deepEqual(await w.readAgain(), []);
     assert.deepEqual(await command('ask'), { n: 4, wrong: 0 }, w.said.slice(-6).join('\n'));
     assert.equal(w.kept.state(4).made.underWay.length, 1);
     const underWay = async () => (await w.world.h.scratch.sql.unsafe<Array<Array<{ name: string; rows: string }>>>(tablesQuery())).flat().filter(({ name }) => /^under way: (?:jobs|deletions)$/.test(name)).map(({ rows }) => Number(rows));
