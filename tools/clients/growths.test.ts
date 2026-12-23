@@ -270,8 +270,10 @@ const WHOLE_ANSWER: JsonObject = {
 const NO_ANSWER: JsonObject = { want: 'answer', text: 'TEST none.', stated: false, complete: false, partialReads: [], reasoned: true, steps: 1, restsOn: [], handles: [], noAnswer: { cause: 'time_ran_out', action: 'retry' } };
 
 // @lesson -- red with a member of an answer read for its line in a shape this CLI does not know (apps/cli/src/commands/search.ts, readable): the text of
-// a search, and of a turn once it was written, stopped with an error; with one left out of the text where its line is not printed; or with the closed
-// schema in the opened one's place, a member more inside one taking its line from it.
+// a search, and of a turn once it was written, stopped with an error; with one left out of the text where its line is not printed, or said where no
+// line of today says it -- the units in all with no unit beside them, a member given as none --; with the text of an answer that is none, or of a
+// source not known, headed as the memory's (printAnswer); or with the closed schema in the opened one's place, a member more inside one taking its
+// line from it.
 test('@lesson in the text of a search and of a turn, each member of today\'s answer in another shape is printed as it came, the lines of the others as they were, the text under no answer where one says why none came and under no word of the memory where one says whence it comes; one that holds a member more keeps its line', async () => {
     const inText = async (operationId: 'search' | 'sendMessage', answer: JsonObject): Promise<readonly string[]> => {
         const out: string[] = [];

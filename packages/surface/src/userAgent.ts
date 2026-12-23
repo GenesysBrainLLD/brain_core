@@ -1,8 +1,8 @@
 // Which client of the product's own sends a request, and of which release: the standard User-Agent (RFC 9110, 10.1.5), a name of the
 // closed set below and the release, `gb/1.0.1`, and nothing else -- nothing of the system, of the runtime nor of the person. A client
 // writes it as it sends a request, outside every proof and signature, and the core keeps it in that request's line alone
-// (services/core/src/http/server.ts), so that whoever runs an installation sees who still calls from an older release. No answer turns
-// on it. A module of its own, reaching no package and no other module, as a client's is.
+// (services/core/src/http/server.ts), so that whoever runs an installation sees with which client, of which release, each key calls. No
+// answer turns on it. A module of its own, reaching no package and no other module, as a client's is.
 
 /** The clients of the product's own, as each names itself. */
 export const CLIENT_NAMES = Object.freeze(['genesysbrain-typescript', 'genesysbrain-python', 'gb'] as const);

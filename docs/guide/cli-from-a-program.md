@@ -87,7 +87,7 @@ output it reads to no secret's form.
   under `no answer (<cause>, <action>)` where none came; then its handles, the rows it rests on, whether its reads make it complete, the
   partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of; then, as it came, each
   member of the answer this CLI does not know, or whose shape it does not know, as a later release may give one; then the rest. A `noAnswer`
-  or a `from` of such a shape puts the text under `no answer` alone, or under `answer, from a source this CLI does not know`.
+  of such a shape, but null, puts the text under `no answer` alone; a `from` of one, under `answer, from a source this CLI does not know`.
 - `complete` is never the model's word. It is true where every read the answer rests on read its set whole -- a list whose reply says
   `complete` from its first page, a graph whose reply says so, an identity's summary that cuts no list, a computation whose reply shows its
   rows whole --, and false for an answer that rests on no read, a direct answer, which rests on the first search, and an answer not from

@@ -400,7 +400,7 @@ async function sealedRead(world: SealedWorld, by: { readonly bearer: string; rea
 }
 
 // @lesson -- red with the key a sealed route read told to no line (sealedIngestRoute.ts, underKey; sealedRead.ts, enter), or told before its
-// client's proof verified: whoever runs the installation does not see that the key calls from an older release, or sees it call where a thief did.
+// client's proof verified: whoever runs the installation does not see with which client the key calls, or sees it call where a thief did.
 test('@lesson the line of every sealed route a key takes names the key, by its id; a session\'s names no one; a key\'s bearer under a proof another client signed, its own kid or the key\'s, names no key', WAITS, async (t) => {
     const taking = (servedDeclaration().operations as Array<Record<string, unknown>>).filter((o) => o['x-gb-stability'] !== 'planned' && o['x-gb-sealed'] === true
         && (o.security as Array<Record<string, unknown>> | undefined ?? []).some((requirement) => 'apiKey' in requirement)).map((o) => String(o.operationId));

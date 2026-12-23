@@ -93,7 +93,7 @@ const ROUTES: Readonly<Record<string, (key: Asker, endUser: string) => ReturnTyp
 // @lesson -- red with the app's rate taken out of any route a key takes (answers.ts, pastAppRate; conversationRoutes.ts, readConversation), or
 // taken before the statement that reads the key: that route's keys pass their app's requests a minute.
 // @lesson -- red with the key a route read told to no line (server.ts, calledWith), or told once its app's rate let it through: whoever runs the
-// installation does not see which keys still call from an older release.
+// installation does not see with which client, of which release, that key calls.
 test('on each route a key takes, past its app\'s requests a minute: 429 rate_limited with Retry-After after the statement that read the key, and nothing more; its line names the key each time, answered or refused', WAITS, async () => {
     assert.deepEqual(Object.keys(ROUTES).sort(), takingOf('apiKey'), 'every route a key takes that is not sealed');
     for (const [operationId, asked] of Object.entries(ROUTES)) {

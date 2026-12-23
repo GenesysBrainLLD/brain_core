@@ -239,10 +239,10 @@ const OUTCOME = record({
 });
 
 /**
- * Who a request came from, as its answer's line says it, so that whoever runs an installation sees who still calls from an older release: a
- * client of the product's own by its name and its release's numbers, where its User-Agent is its own to the last character (packages/surface/src/
- * userAgent.ts), nothing of any other; and the key a key's request called with, by its id. Never a session's id, nor whose it is; and where no
- * key calls, no client beside an id of the outcome's (OUTCOME_IDS).
+ * Who a request came from, as its answer's line says it, so that whoever runs an installation sees with which client, of which release, each
+ * key calls: a client of the product's own by its name and its release's numbers, where its User-Agent is its own to the last character
+ * (packages/surface/src/userAgent.ts), nothing of any other; and the key a key's request called with, by its id. Never a session's id, nor
+ * whose it is; and where no key calls, no client beside an id of the outcome's (OUTCOME_IDS).
  */
 const CALLER = record({ client: code(CLIENT_NAMES), release: record({ major: COUNT, minor: COUNT, patch: COUNT, dev: FLAG }), key: LINE_IDS.key });
 

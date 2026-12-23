@@ -422,11 +422,11 @@ before the reply is opened). Once the reply beside it is opened, the client chec
    whether a frame is beside it: `reply_malformed`. A member of either name deeper that holds none -- the
    operands of a computation's call a partial read names, a record's field -- is the result's own;
 10. the presentation -- a search's or a turn's reply whose presentation's `effective` is `app_encrypted.v1` with no `rendered` beside it, whatever it
-   found, no row among them; a list's so, whatever it lists, no identity and no pair among them; a plan's whose steps hold a handle with
-   none; a reply of another presentation with one --: `reply_malformed`;
+   found, no row among them; a list's or a history's so, whatever it lists, no identity, no pair and no message among them; a plan's whose
+   steps hold a handle with none; a reply of another presentation with one --: `reply_malformed`;
 11. the frame's places, exactly the masked result's (below): `reply_not_for_result`.
 
-The ninth and the tenth hold every reply of the search, of a turn, of an opened tool and of a list of identities, rendered or not, and every
+The ninth and the tenth hold every reply of the search, of a turn, of a history, of an opened tool and of a list of identities, rendered or not, and every
 reader holds the ninth as one rule -- the clients, their CLI and local MCP, and the masker's readers of what the core hands it, but for a list's
 `unsure` and `unsureOf`, which the clients alone read, and its identities' tags, which the masker's sealed reader does not read, writing
 each form beside the tag of the type and id it reads --: a value beside a tag, in the members a
