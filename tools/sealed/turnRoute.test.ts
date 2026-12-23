@@ -963,10 +963,12 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
     assert.deepEqual([statements(world).length, moved(world, calls)], [1, [['turnFingerprint', 1]]], 'asked again: its first statement, its rows read again in it, and its F');
     // A turn that remembers a fact, its speaker's zone in its header or none: the same statements, round trips and calls.
     const said = 'I moved the boat to the south berth.';
+    // The worker stopped first: a fact's stages call the masker too, as soon as its turn commits. A turn of rows then reads the view the page's
+    // stages left: none of what is counted is theirs.
+    await worker.settled();
+    await worker.close();
+    assert.equal((await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows' })).answer.status, 200);
     const remembering = async (zone?: number) => {
-        // The stages of the fact a turn before wrote run to their end, and a turn of rows reads the view they moved: none of this turn's cost.
-        await worker.settled();
-        assert.equal((await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows' })).answer.status, 200);
         answering(world, `${person} paid ${amount}.`, [{ fact: said }]);
         world.h.log.clear();
         const [trips, before] = [world.h.relay!.counts().roundTrips, { ...world.calls }];
@@ -976,6 +978,7 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
         return [statements(world).length, world.h.relay!.counts().roundTrips - trips, moved(world, before)];
     };
     const unzoned = await remembering();
+    assert.deepEqual(unzoned, [3, 6, [['completion', 1], ['turn', 1]]], 'remembering a fact: the same statements and masker calls as answering');
     assert.deepEqual(await remembering(540), unzoned, 'a zone east of UTC: the same cost');
     assert.deepEqual(await remembering(-480), unzoned, 'a zone west of UTC: the same cost');
 });
