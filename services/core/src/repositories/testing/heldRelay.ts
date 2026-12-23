@@ -121,6 +121,8 @@ export async function heldRelay(databaseUrl: string, options: HeldRelayOptions =
     let cancels = 0;
     let roundTrips = 0;
     const relay = createServer((client) => {
+        // A reply from the statement log can reach this relay in several parts.
+        client.setNoDelay(true);
         sockets.add(client);
         const early: Buffer[] = [];
         let upstream: Socket | null = null;
