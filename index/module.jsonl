@@ -1143,13 +1143,13 @@
 {"path":"tools/census/killerEscapes.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":41,"is_test":true}
 {"path":"tools/census/killerForms.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":89,"is_test":true}
 {"path":"tools/census/killerSqlForms.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":193,"is_test":true}
-{"path":"tools/census/killers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":64,"is_test":true}
-{"path":"tools/census/killers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":762,"is_test":false}
+{"path":"tools/census/killers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":66,"is_test":true}
+{"path":"tools/census/killers.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":768,"is_test":false}
 {"path":"tools/census/routeCallers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":215,"is_test":true}
 {"path":"tools/census/sqlWrites.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":334,"is_test":false}
 {"path":"tools/census/tree.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":115,"is_test":false}
 {"path":"tools/census/waitReadings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":262,"is_test":true}
-{"path":"tools/census/writerCensus.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":937,"is_test":true}
+{"path":"tools/census/writerCensus.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":939,"is_test":true}
 {"path":"tools/cldr/tables.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":32,"is_test":false}
 {"path":"tools/client/joseInterop.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":138,"is_test":true}
 {"path":"tools/clients/admin.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":278,"is_test":true}
