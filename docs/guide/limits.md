@@ -71,10 +71,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Organizations the model may leave in clear**: an acronym written alone, a unit of an institution -- an office, a division, a
   committee, a board --, a department named by its field in a list ("the Departments of X and Y"), an owner in a genitive ("the X's
   rates"), a court abbreviated in a citation, and a name a line break splits.
-- **A name inside a link is found only where the model reads it there, or where it is two words or more and the write masks it outside its
-  links or knows it** ([below](#identities-one-for-two-and-two-for-one)): a one-word name, a name written surname first or with a middle
-  initial, one with a percent escape other than a space's, or one with a capital inside a word ("McDonald") stays in clear in the link
-  where the model does not read it.
+- **A name inside a link is found only where the model reads it there, or, in a link whose host has a public domain, where it is two words or
+  more and the write masks it outside its links or knows it** ([below](#identities-one-for-two-and-two-for-one)): a one-word name, a name
+  written surname first or with a middle initial, one with a percent escape other than a space's, or one with a capital inside a word
+  ("McDonald") stays in clear in the link where the model does not read it.
+- **In a link whose host has no public domain, a name stays in clear wherever the model does not read it there**, also where the text beside
+  it masks the same name: a host written as one name (`https://intranet/staff/jane-doe`), an IP address, or a name under `.local`,
+  `.internal`, `.lan`, `.test` or any other ending the Public Suffix List does not hold. It is stored so, and goes in clear to the model
+  provider with the masked text around it.
 - **A name with a footnote number glued after it ("Quillon¹") is not found as that name**: in a page, the name the model reads elsewhere
   is not carried onto it, and in what a model writes, the source's tag is not given to it. Where the model does not read it there, it stays
   in clear. A mark after a space or a comma leaves the name found.
