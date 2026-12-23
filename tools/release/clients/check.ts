@@ -167,8 +167,8 @@ export async function swept(folder: string, asked: Cluster, endingMs = ENDING_MS
     // Its processes are those that said themselves; what is in a group one of them leads, as node --test does what the suites start; and what
     // has its home or its temporary files in the folder, as the CLI that a suite puts on a terminal of its own, and so in no such group. One
     // that has a file of the folder open is somebody else's. So is one that runs another program under a number of theirs, given again; it is
-    // asked before any is ended, for one that has ended names no program.
-    const its = new Map(files.flatMap(seenIn).map(({ pid, program }) => [pid, basename(program)]));
+    // asked before any is ended, for one that has ended names no program. A number said with no program is nobody's.
+    const its = new Map(files.flatMap(seenIn).filter(({ program }) => program !== '').map(({ pid, program }) => [pid, basename(program)]));
     for (const { pid, command } of processes()) if (!command.includes(its.get(pid) ?? '')) its.delete(pid);
     const all = await still(() => {
         const here = living(folder);

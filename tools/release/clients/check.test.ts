@@ -299,21 +299,24 @@ test('what a run leaves whose keeper is gone is taken away: a way has the time t
         await once(one, 'spawn');
         return { one, exit };
     };
-    /** Said in a way's file, before a line that a process killed as it writes leaves in part. */
+    /** Said in a way's file, before a line that a process killed as it writes leaves in part; a program of no name as it is. */
     const said = (...lines: ReadonlyArray<readonly [ChildProcess, string]>): void => {
         mkdirSync(join(folder, '00'), { recursive: true });
-        writeFileSync(join(folder, '00', 'seen'), `${lines.map(([{ pid }, program]) => `${JSON.stringify({ pid, program: join(root, program) })}\n`).join('')}{"pid":`);
+        writeFileSync(join(folder, '00', 'seen'), `${lines.map(([{ pid }, program]) => `${JSON.stringify({ pid, program: program && join(root, program) })}\n`).join('')}{"pid":`);
     };
+    /** How one ended, or that it did not, where nothing ends it. */
+    const end = (exit: Promise<unknown>): Promise<unknown> => Promise.race([exit, after(10_000, 'it runs still', { ref: false })]);
     try {
         writeFileSync(join(root, 'way.ts'), 'import { writeFileSync } from \'node:fs\'; setTimeout(() => writeFileSync(String(process.argv[3]), \'\'), 700);');
         writeFileSync(join(root, 'stays.ts'), 'setInterval(() => {}, 1_000);');
         const stays = () => started(join(root, 'stays.ts'), join(folder, '00', 'seen'));
-        // One that is the run's; one with the same file of its folder, of which the run says nothing; and one under a number the run said of a program that has ended.
-        const [way, its, reader, later] = [await started(join(root, 'way.ts'), join(folder, '00', 'order'), ended), await stays(), await stays(), await stays()];
-        said([its.one, 'stays.ts'], [later.one, 'ended.test.ts']);
+        // One that is the run's; one with the same file of its folder, of which the run says nothing; and two under numbers the run said, one of a
+        // program that has ended, the other of none.
+        const [way, its, reader, later, nameless] = [await started(join(root, 'way.ts'), join(folder, '00', 'order'), ended), await stays(), await stays(), await stays(), await stays()];
+        said([its.one, 'stays.ts'], [later.one, 'ended.test.ts'], [nameless.one, '']);
         assert.deepEqual(await swept(folder, () => null), []);
-        assert.deepEqual([existsSync(ended), existsSync(folder), await way.exit, await its.exit], [true, false, [0, null], [null, 'SIGKILL']]);
-        for (const { one, exit } of [reader, later]) {
+        assert.deepEqual([existsSync(ended), existsSync(folder), await way.exit, await end(its.exit)], [true, false, [0, null], [null, 'SIGKILL']]);
+        for (const { one, exit } of [reader, later, nameless]) {
             one.kill();
             assert.deepEqual(await exit, [null, 'SIGTERM'], 'it is there still, until the lesson ends it');
         }
