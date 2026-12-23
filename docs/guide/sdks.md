@@ -12,10 +12,10 @@ promises](promises.md)); the SDK adds the sealing, the proofs, the retries and t
 
 Each is used from a clone of the repository at a release, by its tag, `git checkout v1.0.1` for release 1.0.1: the one the installation
 runs, or any other from 1.0.1 on. An earlier one takes what the installation's adds to an answer ([What a later release may
-answer](#what-a-later-release-may-answer)), and a later one is refused only what the installation does not have, an operation or an input.
-The document an installation serves names its release, `info.version`, which `gb describe` prints; 1.0.0's says `2026-10-25`. The
-repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project of its own folder; each says
-its release as `RELEASE`.
+answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the installation's: an operation, an input, or a
+value or a longer text in one. The document an installation serves names its release, `info.version`, which `gb describe` prints; 1.0.0's
+says `2026-10-25`. The repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project of its
+own folder; each says its release as `RELEASE`.
 
 - **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
   TypeScript as it is.
