@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { Values } from './answers.ts';
-import { RULES } from './rules.ts';
+import { refusable } from './rules.ts';
 import { compareSchemas, saysLess, type Found, type Side } from './schemas.ts';
 import { Unwritten } from './texts.ts';
 
@@ -140,8 +140,8 @@ test('whatever changes, what a caller sees change is refused, or left to a perso
             const seen = judged.find(({ was, is }) => (side === 'request' ? was && !is : is && !was));
             if (seen === undefined) continue;
             held[side]++;
-            const verdicts = saidOf(side, before, after).map(({ rule }) => RULES[rule].verdict);
-            assert.ok(verdicts.some((verdict) => verdict === 'break' || verdict === 'person' || (side === 'answer' && verdict === 'grows')), `${side}: ${JSON.stringify({ before, after, ...seen, verdicts })}`);
+            const found = saidOf(side, before, after);
+            assert.ok(found.some(refusable), `${side}: ${JSON.stringify({ before, after, ...seen, rules: found.map(({ rule }) => rule) })}`);
         }
     }
     assert.ok(Object.values(held).every((count) => count > 2_000), `the control: ${JSON.stringify(held)} changes a caller sees`);

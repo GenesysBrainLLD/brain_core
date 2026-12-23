@@ -13,7 +13,7 @@ import { answerOf, compareDocuments, operationsOf, type Documents } from './docu
 import { disagreements, questionsOf, type Read } from './gate.ts';
 import { askedOf, readByTypeScript, readingOf, sdkOf, type Asked, type Reading } from './readers.ts';
 import { takenOut, versionOf, type Version } from './release.ts';
-import { verdictOf, type Finding } from './rules.ts';
+import { refusable, verdictOf, type Finding } from './rules.ts';
 import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf } from './schemas.ts';
 import { Unwritten, takesTexts, textsOf } from './texts.ts';
 
@@ -145,7 +145,7 @@ for (const [name, kind, change] of SWEEPS) {
         assert.deepEqual(problems, []);
         const ofAnswers = findings.filter(({ rule }) => rule.startsWith('answer.'));
         assert.ok(ofAnswers.length > 2, 'the control: it is found');
-        if (kind === 'grows') assert.deepEqual(ofAnswers.filter((finding) => verdictOf(finding) !== 'grows'), []);
+        if (kind === 'grows') assert.deepEqual(ofAnswers.filter((finding) => verdictOf(finding) !== 'grows' || !refusable(finding)), []);
         // What the comparison says of an answer the SDK is asked as well, but for a value of two forms that the document itself refuses.
         const unasked = kind === 'grows' ? ofAnswers.filter(({ marks: [first] }) => !answers.some(({ marks }) => marks.has(first as string))) : [];
         assert.ok(unasked.length === 0 || (unasked.length < 3 && refused.length > 0), unasked.map(({ rule, place }) => `${rule} ${place}`).join('\n'));
@@ -208,7 +208,10 @@ test('what the gate says where the two halves differ, or a reader was not asked'
     assert.deepEqual(of([grown], [answer()], { ...read('taken'), unknown: 'taken' }), [], 'an SDK that takes what it does not know');
     assert.match(String(of([grown], [answer()], read('taken'))), /^READERS {2}the comparison says that an answer grows, and the SDKs take it: Thing\.colour/);
     assert.match(String(of([], [answer()], read('refused'))), /the TypeScript SDK refuses an answer the comparison finds nothing in: readThing 200.*,.*the Python SDK refuses/);
-    assert.match(String(of([{ ...grown, rule: 'answer.member.more.open' }], [answer()], read('refused'))), /finds nothing in/, 'an addition explains no refusal');
+    // One that grows where its schema left room is refused by no SDK: it explains no refusal, and that they take it is no news.
+    const open: Finding = { ...grown, rule: 'answer.member.more.open' };
+    assert.match(String(of([open], [answer()], read('refused'))), /finds nothing in/);
+    assert.deepEqual(of([open], [answer()], read('taken')), []);
     assert.match(String(of([grown], [answer()], read('refused'), { ...read('taken'), name: 'Python' })), /the TypeScript SDK and the Python one read 1 answers otherwise/);
     assert.match(String(of([], [answer()], read({ unread: 'request_unanswered: no answer' }))), /the TypeScript SDK was not asked readThing 200.*request_unanswered/);
     assert.match(String(of([], [answer()], { ...read('taken'), empty: 'taken' })), /takes an empty answer/);

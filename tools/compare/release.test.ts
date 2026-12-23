@@ -148,10 +148,12 @@ test('what is refused, by the number the tree is on its way to', () => {
     const preview = new Set(['readThing']);
     const NEXT = ['1.0.3-dev', '1.1.0-dev', '2.0.0-dev'];
     const table: ReadonlyArray<readonly [RuleId, ReadonlySet<string>, ...boolean[]]> = [
-        ['answer.member.less', none, true, true, false], ['answer.text', none, true, true, false], ['answer.member.more', none, true, false, false],
+        ['answer.member.less', none, true, true, false], ['answer.text', none, true, true, false], ['answer.member.more', none, true, false, false], ['answer.envelope', none, true, true, false],
+        // An answer that grows where its schema left room for it, or where no SDK reads it, is no other.
+        ['answer.member.more.open', none, true, false, false], ['answer.value.more.open', none, true, false, false], ['answer.form.more.open', none, true, false, false], ['output.more', none, true, false, false],
         // What was served as preview promised less: it may change in a minor, and in no patch.
         ['answer.member.less', preview, true, false, false], ['answer.text', preview, true, false, false], ['answer.member.more', preview, true, false, false],
-        ['operation.more', none, false, false, false], ['answer.closed', none, false, false, false], ['unpromised.less', none, false, false, false], ['words', none, false, false, false], ['number', none, false, false, false],
+        ['operation.more', none, false, false, false], ['command.more', none, false, false, false], ['command.flag.more', none, false, false, false], ['request.member.more', none, false, false, false], ['answer.closed', none, false, false, false], ['unpromised.less', none, false, false, false], ['words', none, false, false, false], ['number', none, false, false, false],
     ];
     for (const [rule, served, ...expected] of table) assert.deepEqual(NEXT.map((next) => refused(finding(rule), RELEASE.version, version(next), served)), expected, rule);
     assert.equal(refused(finding('answer.member.less', { operations: ['readThing', 'another'] }), RELEASE.version, version('1.1.0'), preview), true, 'one operation of the two was promised');
@@ -170,6 +172,11 @@ test('a change is told, accepted, or refused with whom it breaks and what to do 
     assert.deepEqual(of([told]).problems, []);
     assert.deepEqual(of([told]).passed, [told]);
     assert.match(of([told], [], '1.0.3-dev').problems.join(), /^REFUSED {2}Thing\.colour: a member more in an answer.*\n {4}met by {3}readThing\n {4}breaks {3}an SDK, a CLI or an MCP server of 1\.0\.0.*\n {4}instead {2}send it only to who asks/);
+    // One that an SDK of 1.0.0 takes says so, and what no SDK reads says who does.
+    const open = of([{ ...told, rule: 'answer.member.more.open' }], [], '1.0.3-dev').problems.join();
+    assert.match(open, /^REFUSED {2}Thing\.colour: a member more in an answer, its object declared open\n {4}met by {3}readThing\n {4}breaks {3}a client of somebody's own that refuses what it does not know; the SDKs of 1\.0\.0 take it\n {4}instead {2}send it only to who asks/);
+    assert.match(of([{ ...told, rule: 'output.more' }], [], '1.0.3-dev').problems.join(), /\n {4}breaks {3}a script, or an agent's host, that refuses what it does not know\n {4}instead {2}send it only to who asks/);
+    assert.deepEqual(of([{ ...told, rule: 'answer.member.more.open' }], [{ change: lineOf({ ...told, rule: 'answer.member.more.open' }), reason: 'It is asked for.', changelog: 'A thing has a `colour`' }], '1.0.3-dev').problems, [], 'a person accepts it');
     assert.match(of([untold]).problems.join(), /^UNTOLD {3}paintThing: an operation more\n {4}instead {2}say it in CHANGELOG\.md under \[Unreleased\].*naming `paintThing` or `gb paint`/);
     assert.deepEqual(of([finding('words', { names: [] }), finding('answer.closed', { names: [] })]).problems, [], 'words are told to nobody');
     // Two of a kind, what they ask said once.

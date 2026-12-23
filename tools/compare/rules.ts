@@ -7,7 +7,8 @@
 
 /**
  * break       a program, or an SDK of ours, right by the last release's documents stops working: refused in every 1.x
- * grows       an answer holds what a program must ignore, and an SDK of 1.0.0, or its CLI, refuses: refused in a 1.0.x
+ * grows       an answer holds what a program must ignore: refused in a 1.0.x. An SDK of 1.0.0, or its CLI, refuses it, but where the
+ *             answer's schema left room for it, or no SDK reads it: there a client of somebody's own may
  * person      only a person can say what it does: refused until one accepts it (accepted.json)
  * adds        an addition no reader refuses: passes, told in the changelog
  * gone        a name never promised that goes: passes, told in the changelog
@@ -22,7 +23,8 @@ export type Verdict = 'break' | 'grows' | 'person' | 'adds' | 'gone' | 'declared
 /** The verdicts whose change the changelog tells: with a refused one accepted, which says so too. */
 export const TOLD: ReadonlySet<Verdict> = new Set(['adds', 'gone', 'grows', 'break', 'person']);
 
-type Rule = { readonly verdict: Verdict; readonly what: string; readonly whom?: string; readonly instead?: string };
+/** `taken`: of an answer that grows, that the SDKs of 1.0.0 take it, or that none of them reads it. */
+type Rule = { readonly verdict: Verdict; readonly what: string; readonly whom?: string; readonly instead?: string; readonly taken?: true };
 
 const CALLER = 'a program written on an earlier release, whose call is refused';
 const READER = 'a program that reads it';
@@ -45,6 +47,7 @@ const READ = 'read who meets it; if it breaks nobody, or has to go out all the s
 
 const breaks = (what: string, whom: string, instead: string): Rule => ({ verdict: 'break', what, whom, instead });
 const grows = (what: string): Rule => ({ verdict: 'grows', what, whom: OLD_SDK, instead: ASKED });
+const opens = (what: string, whom: string): Rule => ({ verdict: 'grows', what, whom, instead: ASKED, taken: true });
 const person = (what: string): Rule => ({ verdict: 'person', what, whom: UNKNOWN, instead: READ });
 const passes = (verdict: Verdict, what: string): Rule => ({ verdict, what });
 
@@ -78,14 +81,14 @@ export const RULES = {
     'request.distinct': breaks("a request's list may not repeat an item", CALLER, TAKE),
     // ---- a schema the server answers
     'answer.member.more': grows('a member more in an answer, its object declared closed'),
-    'answer.member.more.open': passes('adds', 'a member more in an answer, its object declared open'),
+    'answer.member.more.open': opens('a member more in an answer, its object declared open', OWN_CLIENT),
     'answer.member.more.required': breaks('a member more in an answer, required', NEW_SDK, UNREQUIRED),
     'answer.secret.more': breaks('a secret more in an answer that exists', OLD_CLI, ANOTHER),
     'answer.member.less': breaks('a member less in an answer', READER, KEEP),
     'answer.member.optional': breaks('a member of an answer, always there before, may be absent', READER, 'go on sending it'),
     'answer.member.required': breaks('a member of an answer, optional before, is required', NEW_SDK, UNREQUIRED),
     'answer.value.more': grows('a value more in an answer'),
-    'answer.value.more.open': passes('adds', 'a value more in an answer, among those known of one that may be another'),
+    'answer.value.more.open': opens('a value more in an answer, among those known of one that may be another', OWN_CLIENT),
     'answer.value.less': person('a value less in an answer, which a program may wait for'),
     'answer.values.open': grows('an answer holds any value where it held a closed list'),
     'answer.values.closed': passes('declared', 'an answer holds a closed list where it held any value'),
@@ -99,7 +102,7 @@ export const RULES = {
     'answer.bound.narrower': passes('declared', 'a narrower bound in an answer'),
     'answer.text': person("another form of an answer's text"),
     'answer.form.more': grows('a form more in an answer'),
-    'answer.form.more.open': passes('adds', 'a form more in an answer, of which its schema refused nothing'),
+    'answer.form.more.open': opens('a form more in an answer, of which its schema refused nothing', OWN_CLIENT),
     'answer.form.other': breaks('a form more in an answer, without what every form had', READER, 'give the new form every member the others all hold'),
     'answer.form.less': person('a form less in an answer, which a program may wait for'),
     'answer.form.both': person('two forms of an answer that nothing tells apart, of which one alone might hold: one of both at once may be sent'),
@@ -111,7 +114,7 @@ export const RULES = {
     'answer.envelope': breaks('a change of what an encrypted answer travels in', EVERY_SDK, NUMBER),
     // ---- what a command prints and a tool answers, whose reader holds no schema of the last release's, but for the CLI's own where it
     // prints an answer without its secret (documents.ts, ownReading)
-    'output.more': passes('adds', 'more in what a command prints or a tool answers'),
+    'output.more': opens('more in what a command prints or a tool answers', OWN_READER),
     'output.declared': passes('declared', 'what a command prints or a tool answers, declared otherwise'),
     // ---- either side
     'schema.deprecated': passes('adds', 'a member said deprecated, or no longer'),
@@ -181,6 +184,12 @@ export type Finding = {
 };
 
 export const verdictOf = (finding: Finding): Verdict => RULES[finding.rule].verdict;
+
+/** Whether an SDK of the last release may refuse an answer for this: a break, a growth that no schema left room for, or what a person has to read. */
+export const refusable = ({ rule }: Pick<Finding, 'rule'>): boolean => {
+    const { verdict, taken }: Rule = RULES[rule];
+    return verdict === 'break' || verdict === 'person' || (verdict === 'grows' && taken !== true);
+};
 
 /** A finding in one line: what the gate prints, and what an entry of accepted.json repeats. */
 export const lineOf = ({ rule, place, detail }: Finding): string => `${place}: ${RULES[rule].what}${detail === '' ? '' : `: ${detail}`}`;

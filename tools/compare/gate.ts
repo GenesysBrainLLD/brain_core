@@ -15,7 +15,7 @@ import { Values, type Answer } from './answers.ts';
 import { answerOf, operationsOf } from './documents.ts';
 import type { Reading } from './readers.ts';
 import { numberOf, tells, type Accepted, type Release, type Section, type Version } from './release.ts';
-import { RULES, TOLD, lineOf, verdictOf, type Finding } from './rules.ts';
+import { RULES, TOLD, lineOf, refusable, verdictOf, type Finding } from './rules.ts';
 import { membersOf, nodeOf, refuses, requiredOf } from './schemas.ts';
 
 /**
@@ -123,7 +123,7 @@ export function disagreements(findings: readonly Finding[], answers: readonly An
     const place = ({ operationId, status, body }: Answer): string => `${operationId} ${status}, ${JSON.stringify(body ?? null).slice(0, 160)}`;
     const said = (problem: string, instead: string) => problems.push(`READERS  ${problem}\n    instead  ${instead}`);
     const WRONG = 'one half of the gate is wrong: find which, in tools/compare/, before anything else';
-    const explained = new Set(findings.filter((finding) => ['break', 'grows', 'person'].includes(verdictOf(finding))).flatMap(({ marks }) => marks));
+    const explained = new Set(findings.filter(refusable).flatMap(({ marks }) => marks));
     const unexplained: string[] = [];
     if (unasked.length > 0) said(`the SDKs of the last release send no request for ${some(unasked, 6)}, which the tree serves`, 'see how an operation is asked, in tools/compare/readers.ts (askedOf)');
     for (const [what, operations] of unwritten) said(`no answer is written of ${some(operations, 6)}: ${what}`, 'teach it to tools/compare/answers.ts: until then no SDK has read it');
@@ -145,7 +145,7 @@ export function disagreements(findings: readonly Finding[], answers: readonly An
     if (apart.length > 0) said(`the ${first.name} SDK and the ${second.name} one read ${apart.length} answers otherwise than each other, the first ${place(apart[0] as Answer)}`, WRONG);
     // A reader that takes a member it does not know takes every growth: what grows is then no refusal of its own.
     if (reads.every(({ unknown }) => unknown === 'refused')) {
-        for (const finding of findings.filter((one) => verdictOf(one) === 'grows')) {
+        for (const finding of findings.filter((grown) => verdictOf(grown) === 'grows' && refusable(grown))) {
             const shows = [...answers.entries()].filter(([, { marks }]) => marks.has(finding.marks[0] as string)).map(([at]) => at);
             if (shows.length > 0 && shows.every((at) => first.readings[at] !== 'refused')) said(`the comparison says that an answer grows, and the SDKs take it: ${lineOf(finding)}`, WRONG);
         }
