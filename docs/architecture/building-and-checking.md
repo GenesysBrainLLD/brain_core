@@ -17,7 +17,7 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites` and the `python` part |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites`, the `python` part and `./tools/release-clients` |
 | uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites` |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
@@ -654,16 +654,17 @@ unless that part ran every suite green, none skipped.
 
 ## Checks run by hand
 
-None of these is a job of the CI, which runs their lessons on the doubles. A run on the real models costs money, and a run on a corpus
-reads one that is never in the repository nor on a runner.
+None of these is a job of the CI, which runs their lessons, on the doubles where they have any. A run on the real models costs money, and a
+run on a corpus reads one that is never in the repository nor on a runner.
 
 ### Before a release: `./tools/release-clients` and `./tools/release-bills`
 
 `./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
-server; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
-asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and takes
-some five minutes: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/`), on small
-repositories made there, and makes the bills twice, each held to its lock (`tools/release/bills_test.py`).
+server, and 1.0.0's too where that is another; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each
+is due, what it says and what its red asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci`
+does, its cluster empty, and npm's registry where the older release's lock names other packages; it takes some five minutes for each of the
+two releases: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/`), on small
+repositories made there, and makes the bills of the tree twice, each held to its lock (`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 
