@@ -24,7 +24,18 @@ import { promisify } from 'node:util';
 import { testAuthority } from '../../packages/masker-wire/src/testing/certificates.ts';
 import { ran } from './children.ts';
 import { HOSTS_SETTING, PRELOAD_OPTION, hostsOf, preloadOf, resolving } from './hosts.ts';
+import { SESSION_BUS } from './rehearsal.ts';
 import { acting } from './testing/acting.ts';
+
+/** The bus of the user's session as `held` gives it, whatever this machine's is, put back as the lesson ends. */
+function sessionBus(t: TestContext, held: Readonly<Record<string, string>>): void {
+    for (const name of SESSION_BUS) {
+        const kept = process.env[name];
+        t.after(() => { if (kept === undefined) delete process.env[name]; else process.env[name] = kept; });
+        delete process.env[name];
+    }
+    Object.assign(process.env, held);
+}
 
 /** Node's lookups as they stand, put back as the lesson ends, and the module's imports by name with them. */
 function lookupsKept(t: TestContext): void {
@@ -145,6 +156,7 @@ test("a Node child started with the environment the run gives its own looks a na
     writeFileSync(caFile, authority.ca);
     const port = await listening(t, createSecureServer(authority.issue('core.example.invalid'), heard));
     const path = process.env.PATH ?? '/usr/bin:/bin';
+    sessionBus(t, {});
     const given = acting(t, {}, {}, { caFile, hosts: hostsOf('Core.Example.Invalid=127.0.0.1').hosts });
     const env = given.r.cli.env();
     assert.deepEqual(env, {
@@ -156,6 +168,16 @@ test("a Node child started with the environment the run gives its own looks a na
     for (const held of [null, caFile]) {
         const none = acting(t, {}, {}, { caFile: held, hosts: new Map() });
         assert.deepEqual(none.r.cli.env(), { PATH: path, HOME: join(none.work, 'home'), TZ: 'UTC', LANG: 'C.UTF-8', BROWSER: '/b', ...(held === null ? {} : { NODE_EXTRA_CA_CERTS: held }) });
+    }
+});
+
+// @lesson -- red with the bus left out: on Linux the CLI then has no keychain to keep its session in, and the run fails at the step that keeps one.
+test("the CLI is given the bus of its user's session where the run has one, which a Linux system's keychain answers on", (t) => {
+    const bus = { DBUS_SESSION_BUS_ADDRESS: 'unix:path=/TEST/bus', XDG_RUNTIME_DIR: '/TEST/runtime' };
+    for (const held of [bus, { DBUS_SESSION_BUS_ADDRESS: bus.DBUS_SESSION_BUS_ADDRESS }, {}]) {
+        sessionBus(t, held);
+        const env = acting(t).r.cli.env();
+        assert.deepEqual(Object.fromEntries(SESSION_BUS.flatMap((name) => (name in env ? [[name, env[name]]] : []))), held);
     }
 });
 
