@@ -61,9 +61,9 @@ test('@lesson every part of the product says package.json\'s release: the lock, 
 // @lesson -- red with package.json left out of an image whose processes read the release as they load (deploy/images/): none of them starts.
 test('@lesson each image that holds the packages holds the root\'s package.json, which the release is read from, where they read it', () => {
     const images = readdirSync(join(REPO, 'deploy', 'images')).filter((name) => existsSync(join(REPO, 'deploy', 'images', name, 'Dockerfile')));
-    const holding = images.filter((name) => /^COPY packages packages$/mu.test(text(`deploy/images/${name}/Dockerfile`)));
+    const holding = images.filter((name) => /^COPY (?:--\S+ )*packages packages$/mu.test(text(`deploy/images/${name}/Dockerfile`)));
     assert.deepEqual(holding, ['core', 'masker'], 'the control: the images of the product\'s own processes');
-    for (const name of holding) assert.match(text(`deploy/images/${name}/Dockerfile`), /^COPY package\.json (?:package-lock\.json )?\.\/$/mu, name);
+    for (const name of holding) assert.match(text(`deploy/images/${name}/Dockerfile`), /^COPY (?:--\S+ )*package\.json (?:package-lock\.json )?\.\/$/mu, name);
 });
 
 test('a release is its three numbers, and -dev between two; any other in package.json is refused as the declaration loads; PEP 440 writes the second as a development release', () => {
