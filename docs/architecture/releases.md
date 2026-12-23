@@ -223,7 +223,7 @@ On that commit, those of every push and those that a release alone is worth:
 
 | Check | What it catches that the others do not | When it is due | What it takes |
 | --- | --- | --- | --- |
-| `./tools/ci`, which the pull request's run is | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
+| The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
 | `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, whatever the reason | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
 | The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the first command below prints a file | Two hours by hand, some ten minutes of them the commands' |
@@ -239,43 +239,48 @@ holds, and [above](#the-gate) is what the one that reads the last release asks. 
 
 **The clients** (`tools/release/clients/`): the last release is taken out of git, and those of its suites that put a client before a server
 they start, the core's or the masker's, run twice, on its own clients with this tree's server, and on this tree's clients with its server;
-then the same with 1.0.0, where the last release is another. Whose each folder is, and which suites those are, is read from what the code
-imports. It names first the commit it runs on, and the suites that reach a client and are not run, since they start no server themselves;
-then, of each way, how many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It
-wants the empty cluster of a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's registry, to
-install them. It hands the cluster back empty, stopped half way too; only where both its own process and its keeper's are killed, its
-folder, `/tmp/gb-ways-` and six signs, is yours to remove, and what it made on the cluster to drop, which the next run names. What it
-refuses opens with a word, and says what to do:
+then the same with 1.0.0, where the last release is another. Whose each folder is, and which suites those are, is read from the code: from
+what each module imports, and from the paths a suite writes. It names first the commit it runs on, and the suites that reach a client and
+are not run, since none of their modules is seen to start a server; then, of each way, how many lessons ran, passed on its servers, passed
+without them, which say nothing of the two, and did not pass. It wants the empty cluster of a whole `./tools/ci`, and, where that release's
+lock names other packages than this tree's, npm's registry, to install them. It hands the cluster back empty, stopped half way too; only
+where both its own process and its keeper's are killed, its folder, `/tmp/gb-ways-` and six signs, is yours to remove, and what it made on
+the cluster to drop, which the next run names. What it refuses opens with a word, and says what to do:
 
-- **`REFUSED`**: a lesson that failed, and what it says there; where it compared two values, each thing they differ in, by its place: `what
-  the lesson wants -> what came`, `+` what came besides, `-` what did not. Whoever has that client and that server meets it: it is undone.
-  Where it was changed on purpose and the changelog tells it, an entry of `tools/release/clients/accepted.json` takes it: `lesson`, the line
-  printed after the word; `says`, a list, where each thing the lesson says has a text that names it by words of its line, `…` for any
-  between two; `changelog`, words of the changelog that tell it. One thing that no text names, and the lesson is refused by it; what the
-  changelog tells in two places is two entries. A lesson that failed for the release's number alone, which each release has its own of, is
-  said and not refused.
+- **`REFUSED`**: a lesson that failed, by the line of its suite it failed at, and what it says there; where it compared two values, each
+  thing they differ in, by its place: `what the lesson wants -> what came`, `+` what came besides, `-` what did not, and `...` for what two
+  long texts have alike. Whoever has that client and that server meets it: it is undone. Where it was changed on purpose and the changelog
+  tells it, an entry of `tools/release/clients/accepted.json` takes it: `lesson`, the line printed after the word; `says`, a list, which
+  holds each thing the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell
+  it. One thing that is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two
+  places is two entries. A lesson that failed for the release's number alone, which each release has its own of, is said and not refused. A
+  suite whose process fails though its lessons ran is refused too, and no entry takes it.
 - **`UNTOLD`**: such an entry, whose words of the changelog are not in it as they stand, after the older of the two releases.
 - **`ACCEPTED`**: an entry, or a text of one, that nothing says any more: it is taken out. One of 1.0.0's stays as long as 1.0.0 is asked and
   still says so.
 - **`NOT RUN`**: a suite of the older release that does not start on the newer one's modules, so that its lessons say nothing: the module is
   given back what the suite asks of it; or, where nobody who calls the product meets it, an entry takes the suite, `suite` the line up to its
-  comma, `says` words of what it says, and `reason`, and the report goes on saying that it did not run. Or a lesson that runs on one of the
-  two ways and not on the other: what it asks that one of the two lacks is looked at, and an entry takes it as it does one that failed.
+  comma, `says` what it says, `…` for what is left out, and `reason`, and the report goes on saying that it did not run. Or a lesson that
+  runs on one of the two ways and not on the other: what it asks that one of the two lacks is looked at, and an entry takes it as it does
+  one that failed.
 - **`EMPTY`**: a lesson that passed without every server it starts the other way: what it started in their place is looked at.
 - **`BROKEN`**: a run that cannot be read, or that says nothing. It is run again, and its suite looked at where it stays so.
 
 What it does not see: what is new in this tree, which no lesson of an older release asks; what a lesson does past the line it failed at,
-accepted or not; the suites it names as not run; the servers a suite starts in processes of their own, whose lessons are counted with those
-that say nothing though a failure of theirs is refused like any other; the releases between 1.0.0 and the last one; a program that calls the
-API by itself, which [the gate](#the-gate) keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
+accepted or not; a lesson that neither way makes, such as one for each thing the client and the server both have, where this tree has taken
+it from both; the suites it names as not run; the servers a suite starts in processes of their own, whose lessons are counted with those
+that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
+counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
+keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
 
 **The bills of materials** (`tools/release/bills.ts`): one file for each lock, in CycloneDX 1.5, made by the program that wrote the lock and
-held to it: every package once, at its version, and nothing else. Nothing is installed or downloaded. A file whose name says that it pins
+held to it: every package once, at its version, and nothing else. Nothing is installed or downloaded. A file whose path says that it pins
 packages, `lock`, `freeze` or `requirements` among its words (`PINS`), and that has no bill stops it: name it in `BILLS`, and among the last
-lines of the notes, below. So does a package that `npm` or uv leaves out, or says once where the lock takes it from two sources, named with
-what to do. The last line names the commit they are of, and any change beside it.
-`npm`'s holds the packages that build and check the code too, which `npm ci` installs on a Mac, each marked `cdx:npm:package:development`:
-56 of its 62 in 1.0.0, and the product runs on the other six. What no lock holds, no bill says:
+lines of the notes, below. A bill is made of `npm`'s locks and of uv's: another program's wants first, in the same module, what reads its
+packages (`packagesIn`) and what makes its bill (`billOf`). A package that `npm` or uv leaves out, or says once where the lock takes it from
+two sources, stops it as well, named with what to do. The last line names the commit they are of, and says where the clone held a change
+beside it. `npm`'s holds the packages that build and check the code too, which `npm ci` installs on a Mac, each marked
+`cdx:npm:package:development`: 56 of its 62 in 1.0.0, and the product runs on the other six. What no lock holds, no bill says:
 
 | In no bill | Where its version is |
 | --- | --- |
@@ -301,12 +306,12 @@ The pull request is merged once its run and the checks are green. The merge is s
 where this prints nothing: `git fetch origin && git diff --stat <the branch> origin/main`. What it prints came into `main` beside the
 branch, and goes out with it: the checks are run again, on `main`'s commit.
 
-**Its notes** are the changelog's section, in a file of their own, each paragraph and each item on one line: GitHub shows a line's end in a
-release's notes as a break. This block writes it so:
+**Its notes** are the changelog's section, in a file of their own, outside the clone, each paragraph and each item on one line: GitHub shows
+a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
 
 ```sh
 awk '/^## \[/ { on = index($0, "## [1.0.1]") == 1; next } on' CHANGELOG.md |
-  perl -0pe 's/(?<=[^\n])\n(?!\n|\z|#| *[-*] )\s*/ /g' > <the notes>
+  perl -0pe 's/^ *`{3}.*?^ *`{3}\n(*SKIP)(*FAIL)|(?<=[^\n])\n(?!\n|\z|#+ | *(`{3}|\||([-*]|\d+\.) ))\s*/ /gms' > <the notes>
 ```
 
 The rest is by hand. Security, where the section has it, goes right after the upgrade notes; and before both a head, the same for each
@@ -336,9 +341,9 @@ The software bills of materials (CycloneDX) of this version are among its files:
 ```
 
 **The command that makes it** is given the bills. A release is not changed once it is out: by the repository's setting of release
-immutability, GitHub keeps its tag and its files as they are, and lets its title, its notes and its marks alone be edited
-([immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So the bills are its
-files from the start, and it is made from a clone at `main`'s commit:
+immutability, GitHub keeps its tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
+releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So the bills are its files from the
+start, and it is made from a clone at `main`'s commit, the folder and the notes outside it:
 
 ```sh
 git switch --detach origin/main && npm ci && ./tools/release-bills <a new folder>
