@@ -350,11 +350,14 @@ ufw --force enable
 22 is the port the host's own SSH answers on: another, where it answers on another.
 
 Kubernetes answers on its node ports (30000 to 32767) past any rule of ufw's: the front's LoadBalancer holds one, which k3s's ServiceLB
-forwards 443 to, and its health check another, each the front or kube-proxy on another port of the core's host name. They are dropped
-when they come from outside, on the external interface, before Kubernetes's rules, at every boot:
+forwards 443 to, and its health check another, each the front or kube-proxy on another port of the core's host name. What would open
+something on one of them from outside, a connection or a first datagram, is dropped on the external interface, before Kubernetes's rules,
+from every boot on. What answers a pod is let in: the host sends a pod's connections and DNS questions out from ports it takes at random,
+one in 23 of them a node port. On a host that has the service already, its rules go first, by the file that made them:
 
 ```sh
 IF=$(ip route show default | awk '{print $5; exit}')
+[ ! -e /etc/systemd/system/genesysbrain-node-ports.service ] || systemctl stop genesysbrain-node-ports.service
 cat > /etc/systemd/system/genesysbrain-node-ports.service <<UNIT
 [Unit]
 Description=Kubernetes's node ports unreachable from outside
@@ -364,10 +367,10 @@ Before=k3s.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/sbin/iptables -t raw -I PREROUTING -i $IF -p tcp --dport 30000:32767 -j DROP
-ExecStart=/usr/sbin/iptables -t raw -I PREROUTING -i $IF -p udp --dport 30000:32767 -j DROP
-ExecStop=/usr/sbin/iptables -t raw -D PREROUTING -i $IF -p tcp --dport 30000:32767 -j DROP
-ExecStop=/usr/sbin/iptables -t raw -D PREROUTING -i $IF -p udp --dport 30000:32767 -j DROP
+ExecStart=/usr/sbin/iptables -t mangle -I PREROUTING -i $IF -p tcp --dport 30000:32767 -m conntrack --ctstate NEW -j DROP
+ExecStart=/usr/sbin/iptables -t mangle -I PREROUTING -i $IF -p udp --dport 30000:32767 -m conntrack --ctstate NEW -j DROP
+ExecStop=/usr/sbin/iptables -t mangle -D PREROUTING -i $IF -p tcp --dport 30000:32767 -m conntrack --ctstate NEW -j DROP
+ExecStop=/usr/sbin/iptables -t mangle -D PREROUTING -i $IF -p udp --dport 30000:32767 -m conntrack --ctstate NEW -j DROP
 
 [Install]
 WantedBy=multi-user.target
@@ -668,6 +671,11 @@ lists them (`tools/model-calls/cli.ts`).
 An installation goes from any 1.x straight to the latest. Read the notes of every release between, [on
 GitHub](https://github.com/GenesysBrainLLD/brain_core/releases), then follow this section as the new release holds it: a step that not every
 release asks says when it is due. What a release may change is [Releases, compatibility and upgrades](../docs/guide/releases.md).
+
+**The node ports' rules, where 1.0.0's guide made them**: as root, on each host, type section 2's last block again. It is due where
+`iptables -t raw -S PREROUTING` lists a rule on `30000:32767`, and done once it lists none. Those rules also drop what answers a pod on such
+a port: one connection in 23 that a pod opens to the outside, a call to the model provider among them, and one DNS question in 23. The core
+may go on running.
 
 **Before**, keep what going back needs:
 

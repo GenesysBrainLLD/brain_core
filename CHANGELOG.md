@@ -18,6 +18,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   guide](docs/guide/sdks.md) do.
 - **A client you generated from `/v1/openapi.json`** with a generator that refuses what the document does not name: tell the generator to
   ignore it.
+- **On a server, type the guide's block of the node ports again, on each host**, as root: the last of
+  [section 2](deploy/README.md#2-a-single-host). The rules that 1.0.0's guide made there drop some of the answers your pods wait for (below,
+  under Fixed): the block takes them away and leaves the new ones, and the core may go on running.
 - **The images are tagged by release.** `TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')` gives `v1.0.1` at
   the release's tag, where `git rev-parse` gave the commit's digits. Build under it and set it in your kustomization, as at any upgrade. A
   tag of your own takes no part in it, unless the pattern takes it for a release's -- a `v`, then three parts with a point between them,
@@ -53,6 +56,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- On a server, the rules that keep Kubernetes's node ports from the outside let in what answers a pod. The host sends a pod's connections and
+  DNS questions out from ports it takes at random, one in 23 of them a node port, and what came back to one was dropped: one connection in 23
+  that a pod opened to the outside, a call to the model provider among them, waited until its time ran out, and one DNS question in 23 had no
+  answer.
 - On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under
   `umask 077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core
   ended at its start with `permission denied`.
