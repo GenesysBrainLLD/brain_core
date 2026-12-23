@@ -1,9 +1,11 @@
 // What a customer's installation holds and the program would not miss: each table it writes in emptied in turn, alone, with no other row of
 // the database touched, and every reading asked again. One of them at least says it, or the table is named as one no reading shows, with what
-// reads it; and none named so is said by any, so that the list says no more than is true.
+// reads it; and none named so is said by any, so that the list says no more than is true. And the operator's query, which reads them all.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createScratchDatabase } from '../../../services/core/src/repositories/testing/scratchDatabase.ts';
+import { heldWaitsReach } from '../../../services/core/src/repositories/testing/waits.ts';
 import { REPO } from '../../clients/testing/world.ts';
 import { write } from './program.ts';
 import { KEPT_SESSION, answerOf, differing, refusedAs, type Reading } from './readings.ts';
@@ -71,11 +73,33 @@ test('each table emptied is said by a reading, or is named as one no reading sho
     assert.deepEqual(unsaid.sort(), Object.keys(UNSEEN).sort());
 });
 
+type Row = { readonly name: string; readonly rows: string; readonly digest: string; readonly wrong: string };
+
+// @lesson -- red with the query's function left VOLATILE, as one is that says nothing: it then reads each table at an instant of its own, and
+// what one transaction wrote in two is in one and not in the other, as though the database had lost a row.
+test('@lesson the operator\'s query reads every table at one instant: of what one transaction writes in two, both or neither', { timeout: 60_000 }, async (t) => {
+    const held = await createScratchDatabase();
+    t.after(() => held.drop());
+    const { sql } = held;
+    await sql.unsafe('CREATE TABLE core.pair_a (n int4); CREATE TABLE core.pair_b (n int4)');
+    // The query goes from table to table as the catalog gives them: held at the later of the two, once it has read the earlier.
+    const [, later] = await sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::regnamespace AND relname IN ('pair_a', 'pair_b')`;
+    const answered: Array<Promise<readonly Row[]>> = [];
+    await sql.begin(async (tx) => {
+        await tx.unsafe(`LOCK TABLE core.${later!.relname} IN ACCESS EXCLUSIVE MODE`);
+        answered.push(sql.unsafe<Row[][]>(tablesQuery()).then((rows) => rows.flat()));
+        await heldWaitsReach(t, sql, held.name, 1, 'the query, at the later table');
+        await tx.unsafe('INSERT INTO core.pair_a VALUES (1); INSERT INTO core.pair_b VALUES (1)');
+    });
+    const pair = (rows: readonly Row[]) => rows.filter(({ name }) => /^pair_/.test(name)).map(({ rows: n }) => n);
+    assert.deepEqual(pair(await answered[0]!), ['0', '0'], 'as they stood when the query began');
+    assert.deepEqual(pair((await sql.unsafe<Row[][]>(tablesQuery())).flat()), ['1', '1']);
+});
+
 test('the operator\'s query reads every table once, says one left empty that should hold a row, and counts what is under way', { timeout: 60_000 }, async (t) => {
     const w = await installationWorld(t, REPO);
-    type Row = { readonly name: string; readonly rows: string; readonly digest: string; readonly wrong: string };
     const { sql } = w.world.h.scratch;
-    const read = async () => (await sql.unsafe<Row[][]>(tablesQuery())).flat() as unknown as readonly Row[];
+    const read = async (): Promise<readonly Row[]> => (await sql.unsafe<Row[][]>(tablesQuery())).flat();
     const others = (rows: readonly Row[], than: readonly Row[]) => rows.filter((row, i) => JSON.stringify(row) !== JSON.stringify(than[i])).map(({ name, rows: n, wrong }) => [name, n, wrong]);
     const before = await read();
     const underWay = ['under way: deletions', 'under way: erasures', "under way: identities' steps", 'under way: jobs'];

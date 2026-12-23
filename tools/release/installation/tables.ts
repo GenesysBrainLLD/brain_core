@@ -63,12 +63,14 @@ const UNDER_WAY: Readonly<Record<string, string>> = Object.freeze({
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
 /**
- * A query of an installation, which makes nothing but a function of its own session's: a line for each table its database holds, whichever release made it: its name, how many rows it holds
- * and a digest of them all, whatever their order, for an operator to compare before an upgrade and after it; and what is wrong where it is
- * empty and should not be, or holds a row and is named above as left empty. Then a line for each thing that may be under way, and how many.
+ * A query of an installation, which makes nothing but a function of its own session's: a line for each table its database holds, whichever
+ * release made it: its name, how many rows it holds and a digest of them all, whatever their order, for an operator to compare before an
+ * upgrade and after it; and what is wrong where it is empty and should not be, or holds a row and is named above as left empty. Then a line
+ * for each thing that may be under way, and how many. All is read at one instant, the query's own, which a function that is STABLE keeps to:
+ * two rows that one transaction writes are in no two lines one without the other.
  */
 export const tablesQuery = (): string => `SET TIME ZONE 'UTC';
-CREATE OR REPLACE FUNCTION pg_temp.held() RETURNS TABLE (name text, rows bigint, digest text) LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION pg_temp.held() RETURNS TABLE (name text, rows bigint, digest text) LANGUAGE plpgsql STABLE AS $$
 BEGIN
     FOR name IN SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'core'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition LOOP
         EXECUTE format('SELECT count(*), md5(coalesce(string_agg(md5(t::text), '''' ORDER BY md5(t::text)), '''')) FROM core.%I t', name) INTO rows, digest;
