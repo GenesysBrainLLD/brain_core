@@ -308,8 +308,9 @@ written that is not read again: the page is corrected, or the product, and the b
 
 ### The release
 
-The pull request is merged once its run and the checks are green. The merge is squashed, so `main` holds another commit. Compare its tree
-with the one that was checked, and take down its full name, the last line of this:
+The pull request is merged once its run and the checks are green, but for the one red with which [a server's
+check](#the-check-of-an-upgrade-on-a-server) lets a release go. The merge is squashed, so `main` holds another commit. Compare its tree with
+the one that was checked, and take down its full name, the last line of this:
 
 ```sh
 git fetch origin && git diff --stat <the branch> origin/main && git rev-parse origin/main
