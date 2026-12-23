@@ -9805,7 +9805,6 @@
 {"from_module":"tools/release/installation/later.test.ts","to_module":"tools/release/installation/program.ts","kind":"import"}
 {"from_module":"tools/release/installation/later.test.ts","to_module":"tools/release/installation/tables.ts","kind":"import"}
 {"from_module":"tools/release/installation/later.test.ts","to_module":"tools/release/installation/testing/world.ts","kind":"import"}
-{"from_module":"tools/release/installation/people.ts","to_module":"tools/idp/keycloak.ts","kind":"import"}
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/rehearsal/counting.ts","kind":"import"}
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/rehearsal/doors.ts","kind":"import"}
