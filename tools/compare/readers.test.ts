@@ -1,25 +1,35 @@
 // The gate's second half, and the two held to one another: that every answer the tree's document allows is asked of an SDK, that a
-// change made in every place of those answers is found by the comparison and refused by the reader alike, and that the gate says so
-// where they differ. Here the last release is the tree itself, read by its TypeScript SDK; the gate itself reads with both.
+// change made in every place of those answers is found by the comparison, and refused by a reader that refuses it, and that the gate says
+// so where they differ. An SDK of 1.0.0 refuses what it does not know and one of this tree takes it: the last release is here the one and
+// then the other, each held to its own documents by its TypeScript SDK; the gate itself reads with both of a release's SDKs.
 
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { rmSync } from 'node:fs';
+import { after, test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { PAST, Values, answersOf, type Answer } from './answers.ts';
 import { REPO, documentsOf } from './check.ts';
-import { answerOf, compareDocuments, operationsOf } from './documents.ts';
+import { answerOf, compareDocuments, operationsOf, type Documents } from './documents.ts';
 import { disagreements, questionsOf, type Read } from './gate.ts';
-import { askedOf, readByTypeScript, readingOf, sdkOf, type Reading } from './readers.ts';
+import { askedOf, readByTypeScript, readingOf, sdkOf, type Asked, type Reading } from './readers.ts';
+import { takenOut, versionOf, type Version } from './release.ts';
 import { verdictOf, type Finding } from './rules.ts';
 import { UNDECLARED, mark, membersOf, nodeOf, refuses, requiredOf, typesOf, unionOf } from './schemas.ts';
 import { Unwritten, takesTexts, textsOf } from './texts.ts';
 
-const TREE = await documentsOf(REPO);
-const ASKED = await askedOf(REPO);
-const CORE = resolverOf(TREE.core);
+/** A release as the last one: where its packages are, its documents, and how its SDK is asked each operation. */
+type Last = { readonly name: string; readonly folder: string; readonly documents: Documents; readonly asked: ReadonlyMap<string, Asked> };
+const lastOf = async (name: string, folder: string): Promise<Last> => ({ name, folder, documents: await documentsOf(folder), asked: await askedOf(folder) });
+
+// 1.0.0 by its commit, which a whole clone holds with the release's tag or without it.
+const FOLDER = takenOut(REPO, { tag: 'v1.0.0', commit: 'ec20c66cc3bc62a13f95042787e14b98f03d0871', version: versionOf('1.0.0') as Version });
+after(() => { rmSync(FOLDER, { recursive: true, force: true }); });
+const [FIRST, TREE] = [await lastOf('1.0.0', FOLDER), await lastOf('this tree', REPO)];
+const { core: OWN } = TREE.documents;
+const CORE = resolverOf(OWN);
 
 /** The nodes the core's answers reach, each once: those an SDK is asked for. */
-function nodesOf(core: JsonObject, resolve: Resolver): readonly JsonObject[] {
+function nodesOf(core: JsonObject, resolve: Resolver, asked = TREE.asked): readonly JsonObject[] {
     const nodes = new Set<JsonObject>();
     const walk = (schema: Json | undefined): void => {
         const node = nodeOf(schema, resolve);
@@ -30,7 +40,7 @@ function nodesOf(core: JsonObject, resolve: Resolver): readonly JsonObject[] {
     for (const { id, said } of operationsOf(core).values()) {
         for (const [status, response] of Object.entries(said.responses as JsonObject)) {
             const { schema } = answerOf((isObject(response) && typeof response.$ref === 'string' ? resolve(response.$ref) : response) as JsonObject);
-            if (ASKED.has(id) && /^2/.test(status) && schema !== undefined) walk(schema);
+            if (asked.has(id) && /^2/.test(status) && schema !== undefined) walk(schema);
         }
     }
     return [...nodes];
@@ -58,10 +68,10 @@ test('a later form of a text takes what the earlier one wrote, or it does not', 
 });
 
 test("each thing the core's answers may hold is in an answer, and each answer is one its document allows", () => {
-    const { answers, unwritten, refused } = answersOf(TREE.core, new Set(ASKED.keys()));
+    const { answers, unwritten, refused } = answersOf(OWN, new Set(TREE.asked.keys()));
     assert.deepEqual([[...unwritten], refused], [[], []]);
     const seen = new Set(answers.flatMap(({ marks }) => [...marks]));
-    const expected = nodesOf(TREE.core, CORE).flatMap((node) => {
+    const expected = nodesOf(OWN, CORE).flatMap((node) => {
         const members = Object.keys(membersOf(node));
         const listed = node.enum !== undefined || node.const !== undefined;
         const texts = !listed && typesOf(node).includes('string') && node.pattern === undefined && node.format === undefined;
@@ -78,82 +88,87 @@ test("each thing the core's answers may hold is in an answer, and each answer is
     assert.ok(expected.length > 2_000, `the control: ${expected.length} things looked for`);
     assert.deepEqual(expected.filter((one) => !seen.has(one)), []);
     // What stands where no bound is has to be past every bound there is.
-    const most = (word: string): number => Math.max(...nodesOf(TREE.core, CORE).map((node) => (typeof node[word] === 'number' ? node[word] : 0)));
+    const most = (word: string): number => Math.max(...nodesOf(OWN, CORE).map((node) => (typeof node[word] === 'number' ? node[word] : 0)));
     assert.deepEqual([most('maxItems') < PAST.items, most('maxLength') < PAST.characters], [true, true], `${most('maxItems')} items and ${most('maxLength')} characters: more than answers.ts writes where no bound is (PAST)`);
     for (const { operationId, status, body } of answers) {
         if (status >= 300 || body === undefined) continue;
-        const response = (operationsOf(TREE.core).get(operationId)?.said.responses as JsonObject)[status] as JsonObject;
+        const response = (operationsOf(OWN).get(operationId)?.said.responses as JsonObject)[status] as JsonObject;
         const { schema } = answerOf(typeof response.$ref === 'string' ? CORE(response.$ref) as JsonObject : response);
         assert.deepEqual(validate(body, schema, CORE), [], `${operationId} ${status}`);
     }
 });
 
-/** The gate's second half on a document of the core's, its last release the tree's own SDK, twice over in place of the two. */
-async function held(core: JsonObject): Promise<{ readonly findings: readonly Finding[]; readonly answers: readonly Answer[]; readonly read: Read; readonly problems: readonly string[]; readonly refused: readonly string[] }> {
-    const names = new Set(ASKED.keys());
-    const [findings, { answers, unwritten, refused }, { empty, unknown }] = [compareDocuments(TREE, { ...TREE, core }), answersOf(core, names), questionsOf(TREE.core, names)];
-    const readings = await readByTypeScript(REPO, ASKED, [...answers, empty, ...(unknown === null ? [] : [unknown])]);
+/** The gate's second half on a later document of a release's core, read by that release's TypeScript SDK, twice over in place of the two. */
+async function held({ folder, documents, asked }: Last, core: JsonObject): Promise<{ readonly findings: readonly Finding[]; readonly answers: readonly Answer[]; readonly read: Read; readonly problems: readonly string[]; readonly refused: readonly string[] }> {
+    const names = new Set(asked.keys());
+    const [findings, { answers, unwritten, refused }, { empty, unknown }] = [compareDocuments(documents, { ...documents, core }), answersOf(core, names), questionsOf(documents.core, names)];
+    const readings = await readByTypeScript(folder, asked, [...answers, empty, ...(unknown === null ? [] : [unknown])]);
     const read = { name: 'TypeScript', readings: readings.slice(0, answers.length), empty: readings[answers.length] as Reading, unknown: readings[answers.length + 1] ?? null };
     return { findings, answers, read, refused, problems: disagreements(findings, answers, [read, { ...read, name: 'other' }], { unwritten }) };
 }
 
-test('every operation the SDK knows is asked, and it takes each answer of its own document', async () => {
-    assert.deepEqual(Object.keys((await sdkOf(REPO)).OPERATIONS).filter((id) => !ASKED.has(id)), []);
-    const { findings, answers, read, problems } = await held(TREE.core);
-    assert.deepEqual([findings, problems, read.empty], [[], [], 'refused']);
-    assert.deepEqual([...new Set(read.readings)].filter((reading) => reading !== 'taken' && reading !== 'beside'), []);
-    assert.ok(answers.some(({ encrypted }) => encrypted) && answers.some(({ status }) => status >= 400) && answers.some(({ body }) => body === undefined), 'the control: encrypted, refused and empty ones among them');
-});
-
-/** One change, made wherever a node of the answers takes it; and whether every finding of it is of an answer that grows. */
-const SWEEPS: ReadonlyArray<readonly [string, boolean, (node: JsonObject) => unknown]> = [
-    ['a member more of each closed object', true, (node) => isObject(node.properties) && refuses(node) && (node.properties.notYet = { type: 'integer' })],
-    ['a value more of each list', false, (node) => Array.isArray(node.enum) && typeof node.enum[0] === 'string' && node.enum.push('not-yet')],
-    ['each longer bound', true, (node) => ['maximum', 'maxLength', 'maxItems'].filter((word) => typeof node[word] === 'number' && (node[word] as number) < 9_999).map((word) => { node[word] = node[word] as number + 1; })],
-    ['each smaller bound', true, (node) => ['minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && (word === 'minimum' || node[word] as number > 0)).map((word) => { node[word] = node[word] as number - 1; })],
-    ['each bound, no longer asked', true, (node) => ['maximum', 'maxLength', 'maxItems', 'minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && !(word.startsWith('min') && word !== 'minimum' && node[word] === 0)).map((word) => delete node[word])],
-    ['each list of distinct items', true, (node) => delete node.uniqueItems],
-    ['each closed object, open', true, (node) => refuses(node) && delete node.additionalProperties],
-    ['each closed object, open to texts', true, (node) => refuses(node) && (node.additionalProperties = { type: 'string' })],
-    ['each member that is always there', false, (node) => Array.isArray(node.required) && (node.required = node.required.slice(1))],
-    ['a null more of each type', false, (node) => typeof node.type === 'string' && node.const === undefined && node.enum === undefined && (node.type = [node.type, 'null'])],
-    ["each text's form", false, (node) => delete node.pattern],
-    ['a list in place of each text', false, (node) => node.type === 'string' && node.enum === undefined && node.const === undefined && (node.enum = ['not-yet']) && delete node.pattern && delete node.format],
-    ['a text beside each of a form of its own', false, (node) => typeof node.format === 'string' && Object.assign(node, { type: undefined, format: undefined, pattern: undefined, anyOf: [{ type: node.type, format: node.format }, { enum: ['not-yet'] }] })],
-];
-
-for (const [name, grows, change] of SWEEPS) {
-    test(`the two halves say one thing of ${name}`, async () => {
-        const core = structuredClone(TREE.core);
-        for (const node of nodesOf(core, resolverOf(core))) change(node);
-        const { findings, answers, read, problems, refused } = await held(core);
-        assert.deepEqual(problems, []);
-        const ofAnswers = findings.filter(({ rule }) => rule.startsWith('answer.'));
-        assert.ok(ofAnswers.length > 2, 'the control: it is found');
-        if (grows) assert.deepEqual(ofAnswers.filter((finding) => verdictOf(finding) !== 'grows'), []);
-        // What the comparison says of an answer the SDK is asked as well, but for a value of two forms that the document itself refuses.
-        const unasked = grows ? ofAnswers.filter(({ marks: [first] }) => !answers.some(({ marks }) => marks.has(first as string))) : [];
-        assert.ok(unasked.length === 0 || (unasked.length < 3 && refused.length > 0), unasked.map(({ rule, place }) => `${rule} ${place}`).join('\n'));
-        // An SDK that takes what it does not know takes a growth: only one that does not refuses every one of them (gate.ts holds each).
-        if (!grows || read.unknown === 'refused') assert.ok(read.readings.includes('refused'));
+for (const [last, unknown] of [[FIRST, 'refused'], [TREE, 'taken']] as const) {
+    test(`every operation the SDK of ${last.name} knows is asked, it takes each answer of its own document, and a member it does not know is ${unknown}`, async () => {
+        assert.deepEqual(Object.keys((await sdkOf(last.folder)).OPERATIONS).filter((id) => !last.asked.has(id)), []);
+        const { findings, answers, read, problems } = await held(last, last.documents.core);
+        assert.deepEqual([findings, problems, read.empty, read.unknown], [[], [], 'refused', unknown]);
+        assert.deepEqual([...new Set(read.readings)].filter((reading) => reading !== 'taken' && reading !== 'beside'), []);
+        assert.ok(answers.some(({ encrypted }) => encrypted) && answers.some(({ status }) => status >= 400) && answers.some(({ body }) => body === undefined), 'the control: encrypted, refused and empty ones among them');
     });
 }
 
-test('a name one form of an answer refused, and no longer: its SDKs refuse an answer that holds it, and the comparison says why', async () => {
-    const core = structuredClone(TREE.core);
-    const form = nodesOf(core, resolverOf(core)).find((node) => isObject(node.properties) && Object.values(node.properties).includes(false)) as JsonObject;
+/**
+ * One change, made wherever a node of the answers takes it, and what it is to an SDK: an answer that `grows`, as every finding of it says;
+ * one more thing it does not know, of which some is a break for a program, `unknown`; or what any SDK refuses, `broken`.
+ */
+const SWEEPS: ReadonlyArray<readonly [string, 'grows' | 'unknown' | 'broken', (node: JsonObject) => unknown]> = [
+    ['a member more of each closed object', 'grows', (node) => isObject(node.properties) && refuses(node) && (node.properties.notYet = { type: 'integer' })],
+    ['a value more of each list', 'unknown', (node) => Array.isArray(node.enum) && typeof node.enum[0] === 'string' && node.enum.push('not-yet')],
+    ['each longer bound', 'grows', (node) => ['maximum', 'maxLength', 'maxItems'].filter((word) => typeof node[word] === 'number' && (node[word] as number) < 9_999).map((word) => { node[word] = node[word] as number + 1; })],
+    ['each smaller bound', 'grows', (node) => ['minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && (word === 'minimum' || node[word] as number > 0)).map((word) => { node[word] = node[word] as number - 1; })],
+    ['each bound, no longer asked', 'grows', (node) => ['maximum', 'maxLength', 'maxItems', 'minimum', 'minLength', 'minItems'].filter((word) => typeof node[word] === 'number' && !(word.startsWith('min') && word !== 'minimum' && node[word] === 0)).map((word) => delete node[word])],
+    ['each list of distinct items', 'grows', (node) => delete node.uniqueItems],
+    ['each closed object, open', 'grows', (node) => refuses(node) && delete node.additionalProperties],
+    ['each closed object, open to texts', 'grows', (node) => refuses(node) && (node.additionalProperties = { type: 'string' })],
+    ['each member that is always there', 'broken', (node) => Array.isArray(node.required) && (node.required = node.required.slice(1))],
+    ['a null more of each type', 'broken', (node) => typeof node.type === 'string' && node.const === undefined && node.enum === undefined && (node.type = [node.type, 'null'])],
+    ["each text's form", 'broken', (node) => delete node.pattern],
+    ['a list in place of each text', 'broken', (node) => node.type === 'string' && node.enum === undefined && node.const === undefined && (node.enum = ['not-yet']) && delete node.pattern && delete node.format],
+    ['a text beside each of a form of its own', 'broken', (node) => typeof node.format === 'string' && Object.assign(node, { type: undefined, format: undefined, pattern: undefined, anyOf: [{ type: node.type, format: node.format }, { enum: ['not-yet'] }] })],
+];
+
+for (const [name, kind, change] of SWEEPS) {
+    for (const last of [FIRST, TREE]) test(`the two halves say one thing of ${name}, read by the SDK of ${last.name}`, async () => {
+        const core = structuredClone(last.documents.core);
+        for (const node of nodesOf(core, resolverOf(core), last.asked)) change(node);
+        const { findings, answers, read, problems, refused } = await held(last, core);
+        assert.deepEqual(problems, []);
+        const ofAnswers = findings.filter(({ rule }) => rule.startsWith('answer.'));
+        assert.ok(ofAnswers.length > 2, 'the control: it is found');
+        if (kind === 'grows') assert.deepEqual(ofAnswers.filter((finding) => verdictOf(finding) !== 'grows'), []);
+        // What the comparison says of an answer the SDK is asked as well, but for a value of two forms that the document itself refuses.
+        const unasked = kind === 'grows' ? ofAnswers.filter(({ marks: [first] }) => !answers.some(({ marks }) => marks.has(first as string))) : [];
+        assert.ok(unasked.length === 0 || (unasked.length < 3 && refused.length > 0), unasked.map(({ rule, place }) => `${rule} ${place}`).join('\n'));
+        // An SDK that takes what it does not know takes each of these answers, unless it is broken: gate.ts holds each refusal of the other.
+        assert.equal(read.readings.includes('refused'), kind === 'broken' || read.unknown === 'refused');
+    });
+}
+
+for (const last of [FIRST, TREE]) test(`a name one form of an answer refused, and no longer: the SDK of ${last.name} does with it as with any it does not know, and the comparison says why`, async () => {
+    const core = structuredClone(last.documents.core);
+    const form = nodesOf(core, resolverOf(core), last.asked).find((node) => isObject(node.properties) && Object.values(node.properties).includes(false)) as JsonObject;
     const names = Object.entries(form.properties as JsonObject).filter(([, schema]) => schema === false).map(([name]) => name);
     for (const name of names) delete (form.properties as JsonObject)[name];
-    const { findings, answers, read, problems } = await held(core);
+    const { findings, answers, read, problems } = await held(last, core);
     assert.deepEqual([[...new Set(findings.map(({ rule, names: [name] }) => `${rule} ${name}`))].sort(), problems], [names.map((name) => `answer.member.more ${name}`).sort(), []]);
-    assert.deepEqual(names.map((name) => [...new Set(read.readings.filter((_, at) => answers[at]?.marks.has(mark(form, 'member', name))))]), names.map(() => ['refused']));
+    assert.deepEqual(names.map((name) => [...new Set(read.readings.filter((_, at) => answers[at]?.marks.has(mark(form, 'member', name))))]), names.map(() => [read.unknown]));
 });
 
 test('a success under a status the release never answered: its SDKs refuse it, and the comparison says why', async () => {
-    const core = structuredClone(TREE.core);
+    const core = structuredClone(OWN);
     const responses = operationsOf(core).get('createProject')?.said.responses as JsonObject;
     responses[202] = structuredClone(responses[201] as Json);
-    const { findings, answers, read, problems } = await held(core);
+    const { findings, answers, read, problems } = await held(TREE, core);
     assert.deepEqual([findings.map(({ rule, detail }) => [rule, detail]), problems], [[['operation.success.more', '202']], []]);
     assert.deepEqual([...new Set(read.readings.filter((_, at) => answers[at]?.operationId === 'createProject' && answers[at]?.status === 202))], ['refused']);
 });
