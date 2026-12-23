@@ -1619,8 +1619,8 @@
 {"path":"tools/rehearsal/testing/world.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":207,"is_test":false}
 {"path":"tools/release/bills.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":141,"is_test":true}
 {"path":"tools/release/bills.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":158,"is_test":false}
-{"path":"tools/release/clients/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":275,"is_test":true}
-{"path":"tools/release/clients/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":214,"is_test":false}
+{"path":"tools/release/clients/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":295,"is_test":true}
+{"path":"tools/release/clients/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":216,"is_test":false}
 {"path":"tools/release/clients/differences.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":59,"is_test":true}
 {"path":"tools/release/clients/differences.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":119,"is_test":false}
 {"path":"tools/release/clients/keeper.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":8,"is_test":false}
@@ -1633,7 +1633,7 @@
 {"path":"tools/release/clients/verdict.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":298,"is_test":true}
 {"path":"tools/release/clients/verdict.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":280,"is_test":false}
 {"path":"tools/release/clients/way.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":51,"is_test":false}
-{"path":"tools/release/clients/witness.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":53,"is_test":false}
+{"path":"tools/release/clients/witness.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":61,"is_test":false}
 {"path":"tools/script.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":103,"is_test":true}
 {"path":"tools/script.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":21,"is_test":false}
 {"path":"tools/sealed/agentInterference.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":460,"is_test":true}
