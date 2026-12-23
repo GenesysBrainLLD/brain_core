@@ -117,8 +117,8 @@ function billOf(repo: string, lock: string, version: Version): Bill {
     const [npm, project] = [isNpms(lock), join(repo, dirname(lock))];
     const bill = JSON.parse(npm ? output(project, 'npm', ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'library', '--package-lock-only', '--include', 'dev', '--include', 'optional', '--include', 'peer', '--offline'])
         : output(project, 'uv', ['export', '--project', '.', '--format', 'cyclonedx1.5', '--preview-features', 'sbom-export', '--frozen', '--offline', '--all-extras', '--all-groups'])) as Bill;
-    // npm calls the project by the name of the folder it is in, and by the kind its settings say, but for the one given above, which is
-    // 1.0.0's; a Python project's own version is no release's.
+    // npm calls the project by its folder's name, and gives it the kind its settings say unless told another, as above: 1.0.0's kind. A
+    // Python project's own version is no release's.
     Object.assign(bill.metadata.component, {
         ...(npm ? { name: (JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { readonly name: string }).name } : {}), version: writtenOf(version),
         licenses: [{ license: { name: 'brain_core License 1.0', url: `https://github.com/GenesysBrainLLD/brain_core/blob/${version.dev ? 'main' : `v${writtenOf(version)}`}/LICENSE.md` } }],
