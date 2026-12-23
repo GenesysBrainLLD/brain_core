@@ -832,11 +832,12 @@ takes no connection. Each command in SQL below is given to `kubectl -n genesysbr
   and any setting back to the newer release's, and run this section's commands again. Nothing is lost.
 
 This drops `genesysbrain` only where `genesysbrain_upgraded` is there beside it, and does nothing where it is not: `genesysbrain` is then the
-only database you have.
+only database you have. It ends the connections to it, which the pooler keeps where the core has run on it since; what the core wrote in it
+goes with it.
 
 ```sh
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<'EOF'
-SELECT 'DROP DATABASE genesysbrain' WHERE EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain')
+SELECT 'DROP DATABASE genesysbrain WITH (FORCE)' WHERE EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain')
   AND EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain_upgraded') \gexec
 EOF
 ```
