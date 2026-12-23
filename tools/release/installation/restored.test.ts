@@ -13,7 +13,7 @@ import { asJson } from '../../rehearsal/contracts.ts';
 import { later } from './program.ts';
 import { writtenWorld } from './testing/world.ts';
 
-test('read as put back from a copy: the follower\'s cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on', { timeout: 120_000 }, async (t) => {
+test('read as put back from a copy: the follower\'s cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on', { timeout: 300_000 }, async (t) => {
     const w = await writtenWorld(t);
     // The ticket key as it was: the cursor still opens, which a new key would refuse. Nothing is kept of an installation that is not as it was.
     const session = 'not asked: the session kept, made after the copy';

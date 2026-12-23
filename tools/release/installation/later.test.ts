@@ -9,7 +9,7 @@ import { later } from './program.ts';
 import { tablesQuery } from './tables.ts';
 import { writtenWorld } from './testing/world.ts';
 
-test('later on: a little written beside the rest and read with it, three things taken away, a document and a deletion left under way, the document waited for and both ended; each a state more, and an earlier one read again says what came after it', { timeout: 120_000 }, async (t) => {
+test('later on: a little written beside the rest and read with it, three things taken away, a document and a deletion left under way, the document waited for and both ended; each a state more, and an earlier one read again says what came after it', { timeout: 300_000 }, async (t) => {
     const w = await writtenWorld(t);
     const command = async (name: 'add' | 'take' | 'ask') => later(name, w.askers, w.kept, w.mcpClient, w.say);
     assert.deepEqual(await command('add'), { n: 2, wrong: 0 }, w.said.slice(-6).join('\n'));

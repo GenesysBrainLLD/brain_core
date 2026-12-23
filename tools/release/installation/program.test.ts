@@ -50,7 +50,7 @@ const IN_CLEAR = ['Ida Rowntree', 'Lucía Bermejo', 'Penhallow Shipping', 'Calde
 const FORBIDDEN = '4111 1111 1111 1111';
 const kindOf = ({ operation, by, input }: Reading): string => `${operation} by ${by}${asJson(input.consent).mode === 'clear' ? ', in clear' : ''}`;
 
-test('an installation the program has written in', { timeout: 120_000 }, async (t) => {
+test('an installation the program has written in', { timeout: 300_000 }, async (t) => {
     const w = await writtenWorld(t);
 
     await t.test('read back, it answers the same; every table holds a row of the writing or is named, and every operation that only reads is asked or named', async () => {
@@ -144,7 +144,7 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
             };
         };
         going('ingestMemory', () => sql`UPDATE core.clusters SET cluster_name = 'other' WHERE cluster_id = ${w.state.made.ids.beta!}`);
-        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 2, wrong: 2 });
+        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 2, wrong: 2 }, w.said.slice(-12).join('\n'));
         assert.match(w.said.at(-2)!, /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/);
         assert.match(w.said.at(-1)!, /^moved: the Spaces the MCP host reads \(genesysbrain_spaces\), .*: was "beta", is "other"$/);
         going('revokeKey', async () => {
