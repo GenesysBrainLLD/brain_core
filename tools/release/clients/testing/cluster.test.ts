@@ -3,7 +3,7 @@
 // transaction rolled back, which none of them sees.
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,8 +19,9 @@ before(async () => { free = await clusterLock(DELIVERED_ROLES, 'alone'); });
 after(async () => { await free?.(); });
 
 // @lesson -- red with every role that nothing depends on dropped, or with none (cluster.ts, left): somebody else's goes with the suites', or
-// theirs stay for the next run to refuse; red with the call to left taken out, and with a record read to its first line that is no whole one.
-test('@lesson what the suites of a run left on the cluster goes, a database by the number of its process and a role by its name; somebody else\'s stays, and is said', { timeout: 60_000 }, async (t) => {
+// theirs stay for the next run to refuse; red with a role of a suite that runs beside them dropped; red with the call to left taken out, and
+// with a record read to its first line that is no whole one.
+test('@lesson what the suites of a run left on the cluster goes, a database by the number of its process and a role by its name; a suite\'s that runs beside them stays, and so does somebody else\'s, which is said', { timeout: 60_000 }, async (t) => {
     const root = mkdtempSync(join(tmpdir(), 'gb-cluster-'));
     const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
     const suites = [0, 1].map(() => spawn('sh', ['-c', 'read end'], { stdio: ['pipe', 'ignore', 'ignore'] }));
@@ -39,14 +40,17 @@ test('@lesson what the suites of a run left on the cluster goes, a database by t
     execFileSync(process.execPath, [join(import.meta.dirname, 'cluster.ts'), 'left', join(root, 'seen')], { encoding: 'utf8', timeout: 30_000 });
     assert.deepEqual(await there(admin, [ended, cut]), [cut]);
 
-    const [suite, another] = [`${SCRATCH_PREFIX}${process.pid}_0a1b2c3d`, `somebody_${process.pid}`];
+    // A role of a process that has ended; of one of the run's, whose number a program has again; of this one, which runs; and somebody else's.
+    const role = (pid: number): string => `${SCRATCH_PREFIX}${pid}_0a1b2c3d`;
+    const [past, again, beside, another] = [role(spawnSync('true').pid), ended, role(process.pid), `somebody_${process.pid}`];
     const unmade = new Error('rolled back');
     await admin.begin(async (tx) => {
-        const roles = ['svc_core', 'svc_core_owner', suite, another];
-        for (const role of roles) await tx.unsafe(`CREATE ROLE "${role}"`);
-        const refused = await asked(tx, 'left', []);
-        assert.deepEqual(await there(tx, roles), [another]);
+        const roles = ['svc_core', 'svc_core_owner', past, again, beside, another];
+        for (const name of roles) await tx.unsafe(`CREATE ROLE "${name}"`);
+        const refused = await asked(tx, 'left', [join(root, 'seen')]);
+        assert.deepEqual(await there(tx, roles), [beside, another].sort());
         assert.match(refused ?? '', new RegExp(`^the cluster still holds (.*, )?role ${another}(,|$)`));
+        assert.ok(!refused?.includes(beside), refused ?? '');
         assert.match(await asked(tx, 'free', []) ?? '', new RegExp(`^the cluster DATABASE_URL names is not empty: it holds (.*, )?role ${another}[,.]`));
         throw unmade;
     }).catch((error: unknown) => { if (error !== unmade) throw error; });

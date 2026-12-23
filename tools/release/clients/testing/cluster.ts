@@ -2,8 +2,8 @@
 // what it takes for somebody else's, is the suites' to say (scratchDatabase.ts), and no other module imports theirs. `cluster.ts free`
 // refuses a cluster that is not empty, as each suite would after it, once for all of them. `cluster.ts left <file>…` takes off it what the
 // processes those files tell of (witness.ts), ended by then, made there and, cut short, did not take away: each database under the number of
-// one of them, and then, of the roles nothing depends on any more, those the suites make, by their names. What is there still, somebody
-// else's or one of a process whose line was cut short, is refused by its name.
+// one of them, and then, of the roles nothing depends on any more, those the suites make, by their names, but for one of a suite that runs
+// beside them. What is there still, somebody else's or one of a process whose line was cut short, is refused by its name.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,14 +18,17 @@ const GRANTS = join(import.meta.dirname, '..', '..', '..', '..', 'services', 'co
 
 async function left(admin: postgres.Sql | postgres.TransactionSql, files: readonly string[]): Promise<void> {
     const processes = new Set(files.flatMap(seenIn).map(({ pid }) => pid));
+    /** The number of the process that a suite's name for what it makes holds. */
+    const maker = (name: string): number => Number(name.slice(SCRATCH_PREFIX.length).split('_')[0]);
     for (const { kind, name } of await catalogObjects(admin)) {
-        const process = Number(name.slice(SCRATCH_PREFIX.length).split('_')[0]);
-        if (kind === 'database' && name.startsWith(SCRATCH_PREFIX) && processes.has(process)) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+        if (kind === 'database' && name.startsWith(SCRATCH_PREFIX) && processes.has(maker(name))) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
     }
     const delivered = new Set([...readFileSync(GRANTS, 'utf8').matchAll(/^CREATE ROLE "([^"]+)"/gm)].map(([, name]) => name));
     for (const { kind, name, within = [] } of await catalogObjects(admin)) {
-        // One a suite running beside these has just taken to itself is refused by the server, and stays.
-        if (kind === 'role' && within.length === 0 && (name.startsWith(SCRATCH_PREFIX) || delivered.has(name))) await admin.unsafe(`DROP ROLE IF EXISTS "${name}"`).catch(() => {});
+        // A role that a suite has just made has nothing on it yet either: the suite runs, and these have ended.
+        const suites = name.startsWith(SCRATCH_PREFIX) ? processes.has(maker(name)) || !processIsLive(maker(name)) : delivered.has(name);
+        // One that something has come to depend on meanwhile is refused by the server, and stays.
+        if (kind === 'role' && within.length === 0 && suites) await admin.unsafe(`DROP ROLE IF EXISTS "${name}"`).catch(() => {});
     }
 }
 
