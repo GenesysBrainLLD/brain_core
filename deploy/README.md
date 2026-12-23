@@ -114,11 +114,14 @@ installation's, as nothing of this base names one: its manifests in its own fold
 with its own TLS; the front given that name, its connections passed through whole, by the installation's copy of `kubernetes/front.cfg`
 with one rule and one backend more, as the edge's, put in place of the base's (`configMapGenerator` with `behavior: replace`) and compared
 with the base's at each upgrade; the core reaching it by the same name, which the cluster's DNS answers with the front's Service; and
-network policies of the installation's letting the core's two processes reach the front, and the front the issuer.
+network policies of the installation's letting the core's two processes reach the front, and the front the issuer. Where its certificate is
+of an authority of the installation's own, the core's two processes are given that authority by a `NODE_EXTRA_CA_CERTS` in their `env`, as
+section 11 gives it to the watch.
 
 **Keycloak, as code.** `tools/idp/apply.ts` makes the realm, its two clients and the core's role in a Keycloak of the installation's,
 through Keycloak's admin interface, signed in as an administrator of its `master` realm. It runs from a clone of the source on Node 24
-alone, no package installed. The instance, its administrator and the core's client's secret are the installation's: the secret is the
+alone, no package installed. An issuer in the cluster answers by its name once the front does, so its realm is made after the first start
+(section 5), which asks nothing of it. The instance, its administrator and the core's client's secret are the installation's: the secret is the
 folder's `oidc-client-secret` (section 4). The core's origin is the value of the core's `GENESYSBRAIN_CORE_AUTHORIZATION_ISSUER`: an
 https origin with nothing after it, no path and no wildcard, required, as the issuer sends a person's code there and nowhere else.
 
@@ -266,24 +269,26 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 
 ## 2. A single host
 
-On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root, the
-source a clone of the repository at the release to install, checked out by its tag (`git checkout v1.0.1` for release 1.0.1):
+On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root. The source is a
+clone of the repository at the release to install, checked out by its tag, `v1.0.1` for release 1.0.1, in a folder named `genesysbrain`: the
+example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
-SOURCE=<the source's root>
+SOURCE=<the source's root, its last folder genesysbrain>
+git clone https://github.com/GenesysBrainLLD/brain_core.git "$SOURCE" && git -C "$SOURCE" checkout <the release's tag>
 # NVIDIA's container toolkit, at the version this guide was tried with, held.
 apt-get install -y --no-install-recommends nvidia-container-toolkit=1.20.3-1 nvidia-container-toolkit-base=1.20.3-1 \
   libnvidia-container-tools=1.20.3-1 libnvidia-container1=1.20.3-1
 apt-mark hold nvidia-container-toolkit nvidia-container-toolkit-base libnvidia-container-tools libnvidia-container1
 # An image builder, and the runtime its build steps run in.
 apt-get install -y --no-install-recommends buildah crun
-# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed.
+# k3s v1.37.3+k3s1, each file held to the release's sha256 before it is installed: where one is not as the release has it, the three go.
 mkdir -p /root/k3s && cd /root/k3s
 B=https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1
 curl -sSfL -o k3s "$B/k3s"
 curl -sSfL -o k3s-airgap-images-amd64.tar.zst "$B/k3s-airgap-images-amd64.tar.zst"
 curl -sSfL -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/v1.37.3%2Bk3s1/install.sh"
-sha256sum -c <<'SUMS'
+sha256sum -c <<'SUMS' || rm -f k3s k3s-airgap-images-amd64.tar.zst install.sh
 08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c  k3s
 0dc2fb9892e27f19c72ef640310afa20ee418b653a0049b44dce21bafbd8a308  k3s-airgap-images-amd64.tar.zst
 ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b  install.sh
@@ -576,8 +581,8 @@ The core's line, `core_start_refused`, names the setting and the reason. The mas
 outside this repository, the root's private key offline (docs/architecture/formats/anchor.md), the certificates the core serves the same as the
 masker holds. A trial with no ceremony runs on TEST material, which `services/masker/src/custody/testing/provision.ts` makes, its
 certificates valid 90 days under a TEST root whose private key it throws away: clients take its anchor by their profile's `--anchor`.
-With the source, its packages installed (`npm ci`) and Node 24 (the repository's `tools/node` names the version), the
-recovery key in a folder of its own:
+With the source, its packages installed (`npm ci`) and Node 24 -- 24.24.0, which the images pin, from nodejs.org, its archive held to that
+release's `SHASUMS256.txt` --, the recovery key in a folder of its own:
 
 ```sh
 cd "$SOURCE"
@@ -634,13 +639,14 @@ kubectl apply -k <installation>
 kubectl -n genesysbrain get pods -w
 ```
 
-The database starts, initialized empty; then each of the core's pods runs the schema's step, the first to take its lock making the
-schema and the service's role, the others keeping it, each setting that role's password to the one the core's address holds; then the
-API, two replicas (up to eight: section 7), and the worker. The masker's pod starts its two runtimes first and waits for each to say it is ready, the judge
-compiling its kernels on a GPU the first time, about a minute, kept on the pod's volume; then the masker reads their identities and
+The database starts, initialized empty; then each of the core's pods runs the schema's step, the first to take its lock making the schema
+and the service's role, the others keeping it, each setting that role's password to the one the core's address holds; then the API, two
+replicas (up to eight: section 7), and the worker. Until the database answers, some seconds, that step ends and is started again, its pods
+shown as `Init:Error` and `Init:CrashLoopBackOff`. The masker's pod starts its two runtimes first and waits for each to say it is ready, the
+judge compiling its kernels on a GPU the first time, about a minute, kept on the pod's volume; then the masker reads their identities and
 starts. Each step says what it did on its standard output, one JSON line: `schema_ready`, `core_started`, `masker_started`,
-`masker_edge_started`; a refusal names its setting and why (`core_start_refused`, `masker_start_refused`), and a runtime whose model did
-not load says why on its last line and ends, Kubernetes starting it again.
+`masker_edge_started`; a refusal names its setting and why (`core_start_refused`, `masker_start_refused`), and a runtime whose model did not
+load says why on its last line and ends, Kubernetes starting it again.
 
 **The models, before users come.** The start knows a few model names, and only to refuse one put on a surface that does not serve it:
 any other name passes as given, `gpt-6.1-terra` and `gpt-6.2-sol` among them, a gateway's `auto`, a `provider/model` name. Only the
@@ -1211,10 +1217,10 @@ component.
   not there, and the database waits rather than writing its copies on the host's own disk. The folder is so part of the database's
   start: a share away at a host's start, or at a pod's, holds the database -- and the product with it -- until it is back, where a
   bucket that does not answer stops the copies alone.
-- **A key**, made on the machine, X25519: `openssl genpkey -algorithm X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3),
-  its recipient `openssl pkey -in <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The
-  pods hold the recipient alone: a copy is made for it and read by the key alone. The key's owner keeps a copy of it off the machine;
-  without it no copy says anything, to anyone.
+- **A key**, made on the machine, X25519, in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey
+  -algorithm X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
+  <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The pods hold the recipient alone: a copy
+  is made for it and read by the key alone. The key's owner keeps a copy of it off the machine; without it no copy says anything, to anyone.
 - **The component**: the installation's kustomization names `../<source>/deploy/copies` among its `components` -- for a folder,
   `../<source>/deploy/copies-to-folder` in its place, which takes it whole, mounts the host's folder at the place's path into the
   database's container and the copies' sidecar, and opens no way out to a store --, a ConfigMap `copies` of its settings
@@ -1267,17 +1273,18 @@ stopped; a record alone, one whose archive went. Each of these is an orphan -- a
 copy began --, which the sidecar says (`copies_orphans`) and the watch alerts (section 11); the days kept take it a day after its copy
 began, and a whole copy's record alone makes a whole copy due at once.
 
-The series is the cluster's system identifier: a cluster made again starts a series of its own -- the one the restore's data step loads
-into among them --, and one restored whole keeps its series, on a timeline of its own. The sidecar reads the series at each turn, every
-ten minutes, and starts `pg_basebackup` only for a whole copy due: where the series holds none, its newest is a day old, or was taken on
-another timeline than the server's -- a whole restore's, whose history the sidecar archives at its first turn, so that a restore after
-it follows that timeline. It keeps the days (`GENESYSBRAIN_COPIES_KEPT_DAYS`, 30), a whole copy judged by when it was done, as a restore
-picks one: a whole copy done before them goes once a newer one done before them holds what restores the window's first point, and the
-log before it; a series that wrote nothing in them goes whole. A series that holds a file older than them and no whole copy done before
-their border loses nothing: it is held back (`copies_prune_held_back`, and in the status), until a whole copy's record is older than the
-border -- where the series holds none, one is taken now (`main.ts whole`), and the span before it cannot be restored. Of the folder's
-copies, each goes with both its objects, the newest whole one before the border kept. The prune takes away the names the copies give
-alone, never another file of the place: still, a place is best given to the copies alone.
+The series is the cluster's system identifier: a cluster made again starts a series of its own -- the one the restore's data step loads into
+among them --, and one restored whole keeps its series, on a timeline of its own. The sidecar reads the series at each turn, every ten
+minutes, and starts `pg_basebackup` only for a whole copy due: where the series holds none, its newest is a day old, or was taken on another
+timeline than the server's -- a whole restore's, whose history the sidecar archives at its first turn, so that a restore after it follows
+that timeline. At an installation's first start its first turn may come before the database answers: it says so (`copies_turn_failed`), the
+watch alerts `copies.<name>.whole`, and the next turn, ten minutes on, takes the copy. It keeps the days (`GENESYSBRAIN_COPIES_KEPT_DAYS`,
+30), a whole copy judged by when it was done, as a restore picks one: a whole copy done before them goes once a newer one done before them
+holds what restores the window's first point, and the log before it; a series that wrote nothing in them goes whole. A series that holds a
+file older than them and no whole copy done before their border loses nothing: it is held back (`copies_prune_held_back`, and in the
+status), until a whole copy's record is older than the border -- where the series holds none, one is taken now (`main.ts whole`), and the
+span before it cannot be restored. Of the folder's copies, each goes with both its objects, the newest whole one before the border kept. The
+prune takes away the names the copies give alone, never another file of the place: still, a place is best given to the copies alone.
 
 A bucket that keeps versions -- as the copies' lack of a signature asks, above -- keeps a deleted copy's bytes until its own rule for
 noncurrent versions takes them (S3's `NoncurrentVersionExpiration`): a datum deleted from the product then lives in the copies for the
