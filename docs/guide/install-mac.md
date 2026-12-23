@@ -384,7 +384,7 @@ documents stay in the old one's database.
 Going back puts the copy in the place of what the newer release left, and the clone at the release the copy names. It costs you, each time:
 
 - **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
-  each again, from your own record of them.
+  each again, from your own record of them. Whoever signed in after the copy signs in again.
 - **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
   start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would be told nothing of what
   is written next, until the feed passed the point it had read to. The new key refuses once the edge's tickets in flight too, which are
