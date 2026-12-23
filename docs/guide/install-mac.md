@@ -459,10 +459,10 @@ mkdir "$AFTER" && [ "$(psql "$DATABASE_URL" -XAtc "SELECT count(*) FROM pg_datab
   exchange "$AFTER/copy" "$AFTER" && restore && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
 ```
 
-Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. To take the folder away is
-`rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"`, which takes the copy and what the Finder may have left there, and stops where
-it holds anything else. Not to go back after all, start the server and the product as in section 8 where that line says that nothing has
-changed; elsewhere, go forward again by the second way below.
+Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. This takes the folder away:
+`rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"`. The copy goes with it, and what the Finder may have left there; it stops where
+the folder holds anything else. Not to go back after all, start the server and the product as in section 8 where that line says that nothing
+has changed; elsewhere, go forward again by the second way below.
 
 - **No such folder, or nothing in it**: nothing has changed. Put right what the block said, take the folder away where there is one, and run
   the block again. On a server of yours, where it said nothing, an earlier way back left a database named `$DB-after-$TAG`: give it another
