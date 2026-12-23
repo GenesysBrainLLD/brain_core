@@ -9813,8 +9813,11 @@
 {"from_module":"tools/release/clients/reporter.ts","to_module":"tools/release/clients/differences.ts","kind":"import"}
 {"from_module":"tools/release/clients/reporter.ts","to_module":"tools/tests/reporter.ts","kind":"import"}
 {"from_module":"tools/release/clients/sides.test.ts","to_module":"tools/release/clients/sides.ts","kind":"import"}
+{"from_module":"tools/release/clients/testing/cluster.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
+{"from_module":"tools/release/clients/testing/cluster.test.ts","to_module":"tools/release/clients/testing/cluster.ts","kind":"import"}
 {"from_module":"tools/release/clients/testing/cluster.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
-{"from_module":"tools/release/clients/testing/cluster.ts","to_module":"tools/release/clients/witness.ts","kind":"import-type"}
+{"from_module":"tools/release/clients/testing/cluster.ts","to_module":"tools/release/clients/witness.ts","kind":"import"}
+{"from_module":"tools/release/clients/testing/cluster.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/compare/release.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/sides.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/trees.ts","kind":"import"}
@@ -9833,7 +9836,6 @@
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/release/clients/witness.ts","kind":"import"}
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/tests/run.ts","kind":"import"}
-{"from_module":"tools/release/clients/witness.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/files.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/indexer/testing/child.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/script.ts","kind":"import"}
