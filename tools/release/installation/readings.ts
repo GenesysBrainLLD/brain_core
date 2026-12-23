@@ -62,7 +62,7 @@ async function called(askers: Askers, made: Made, { by, operation, input }: Aske
     if (by.startsWith('key ')) return clients.call(keyOf(askers, by.slice(4)), operation, input);
     if (by.startsWith('end user of ')) return clients.call(keyOf(askers, by.slice(12)), operation, { endUser: made.ids.endUser, ...input });
     if (by === 'no one') return clients.call(null, operation, input);
-    if (by === KEPT_SESSION) return clients.call(askers.kept.session, operation, input);
+    if (by === KEPT_SESSION) return clients.call(askers.stateSession, operation, input);
     const [label, use = 'data'] = by.split(' ') as [string, string?];
     const person = await askers.person(label, String(made.people[`${label} name`]), made.people[label]);
     return clients.call(await askers.session(person, use === 'administrator' ? 'admin' : 'data'), operation, input);
@@ -129,16 +129,26 @@ export function differing({ operation }: Asked, was: unknown, is: unknown): read
     return differences(was, { data: listOf(asJson(is).data).filter((line) => before.has(line.id)) });
 }
 
-/** The operations whose answers rank or count what is there, which one document more moves: what they say of a text stands in the others' too. */
+/** The operations whose answers rank or count what is there, which one document more or less moves. */
 const RANKED: ReadonlySet<string> = new Set(['search', 'genesysbrain_search', 'toolRecords', 'toolRecordSearch', 'toolEntity']);
-/** The counts beside what a list holds. */
-const COUNTS: Readonly<Record<string, readonly string[]>> = { listIdentities: ['documents', 'passages', 'writings', 'forms', 'pairs'].map((name) => `data.*.${name}`) };
+/** The lists that grow by what is written beside the rest, and the forms of a name written again in one; one more in any other is a difference. */
+const GROWING: ReadonlySet<string> = new Set(['readChanges', 'changes', 'listIdentities', 'readMaskedHistory', 'readHistory', 'listSpaces', 'genesysbrain_spaces']);
+/** What a text more moves beside what a list holds: the counts of its rows; and that the classes were published again since a follower's cursor. */
+const COUNTS: Readonly<Record<string, readonly string[]>> = {
+    listIdentities: ['documents', 'passages', 'writings', 'forms', 'unsure', 'unsureOf'].map((name) => `data.*.${name}`), readChanges: ['reread'], changes: ['reread'],
+};
 
-/** What moved of what an answer held, where a little was written beside it: neither what was added, nor a count, nor the answers that rank. */
+/**
+ * What moved of what an answer held, where a little was written beside it or something else was taken away: neither a row more in a list that
+ * grows, nor a count, nor an answer that ranks, unless it is refused where it was not. The declared type's records are no ranking: nothing
+ * written later on is of it.
+ */
 export function moved(asked: Asked, was: unknown, is: unknown): readonly Difference[] {
-    if (RANKED.has(asked.operation) || asked.by === KEPT_SESSION) return [];
+    if (asked.by === KEPT_SESSION) return [];
+    if (isRefusal(was) === isRefusal(is) && RANKED.has(asked.operation) && !(asked.operation === 'toolRecords' && asked.input.type === INSPECTION.name)) return [];
     const uncounted = (answer: unknown): unknown => (COUNTS[asked.operation] ?? []).reduce((held, path) => without(held, path.split('.')), answer);
-    return differing(asked, uncounted(was), uncounted(is)).filter((difference) => difference.was !== undefined);
+    const found = differing(asked, uncounted(was), uncounted(is));
+    return GROWING.has(asked.operation) ? found.filter((difference) => difference.was !== undefined || !/^(?:data|items)\[\d+\](?:\.values\[\d+\])?$/.test(difference.place)) : found;
 }
 
 /** The code a reading is refused with, null where it is answered. */
@@ -196,7 +206,7 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
         if (name === 'endUser') ask('a search for the end user', 'end user of writer', 'search', { spaces: [alpha], question });
         else ask(`a search: ${name}`, 'key writer', 'search', { spaces: [alpha, beta], question });
     }
-    // In clear, each row's names and values beside its tags: among them those of every text above, which no tool that reads a page renders.
+    // In clear, each row's names and values beside its tags, which no tool that reads a page renders.
     for (const [name, question] of Object.entries(QUESTIONS)) if (name !== 'endUser') ask(`a search in clear: ${name}`, 'owner', 'search', { spaces: [alpha, beta], question, ...CLEAR });
     ask('a search by a key that may not read in clear', 'key reader', 'search', { spaces: [alpha], question: QUESTIONS.english, ...CLEAR });
     ask("a search by the member", 'member', 'search', { spaces: [alpha], question: QUESTIONS.said });

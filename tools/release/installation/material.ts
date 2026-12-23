@@ -67,8 +67,8 @@ export const IN_THE_SPACE_DELETED = 'Minutes of the closed committee: Nadia Verh
 /** Written before it, while the masking profile leaves people's names in clear: once that Space is gone, the one text that still knows hers. */
 export const IN_CLEAR = 'Open note: Nadia Verhulst sends the papers of the old tug on 14 March 2026.';
 
-/** The person erased later on, of the German document. */
-export const TAKEN = 'Clara Feldmann';
+/** What is taken away later on: a person, of the German document; and a word that the Spanish document alone holds. */
+export const TAKEN = Object.freeze({ person: 'Clara Feldmann', word: 'remolcador' });
 
 /** The person erased by her names, alone in a note of its own; and what the person whose account is erased wrote. */
 export const ERASED = Object.freeze({ name: 'Greta Soames', note: 'Visitors of 13 March 2026: Greta Soames of Penhallow Shipping saw the north quay with Owen Strand.' });
@@ -125,4 +125,8 @@ export const ADDED = Object.freeze({
     document: (n: number) => `Work order ${n} of the breakwater light: Elias Kern paints it on ${n + 1} April 2026 for £${n}40. Ida Rowntree has the bill sent to quay@tarnwick.example.`,
     turn: (n: number) => `Which work order did Elias Kern get for the breakwater light, the one numbered ${n}?`,
 });
-export const UNDER_WAY = 'The last thing asked for: all was found in order, and nothing is left to do.';
+export const UNDER_WAY = Object.freeze({
+    text: 'The last thing asked for: all was found in order, and £75 is left to pay.',
+    /** As it is read masked: a value of it crosses the stop sealed, and names no identity that another reading lists. */
+    read: /^The last thing asked for: all was found in order, and \[AMOUNT_[0-9a-f]{16}(?:_\d+)?\] is left to pay\.$/,
+});

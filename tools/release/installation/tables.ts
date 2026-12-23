@@ -21,7 +21,7 @@ export const SOON_GONE: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /**
- * The tables no reading of the program's shows, each with what reads it: a later write, an erasure or the worker, never an answer. What a
+ * The tables no reading of the program's shows, each with what reads it: a later write, an erasure or the worker, or an answer that these texts leave without it. What a
  * customer loses with a row of theirs is met only then, so an operator holds them by the query below, before an upgrade and after it.
  */
 export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
@@ -47,7 +47,7 @@ export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
     oauth_authorizations: 'spent by the sign-in it served',
     oauth_codes: 'spent by the sign-in it served',
     tier3_namespaces: "the stamp of each write's masking, which an operator's query reads (docs/architecture/releases.md)",
-    vocabulary_counts: "read as a model's own text is masked",
+    vocabulary_counts: "read as a question is masked, once by each process of the core, which keeps it in its memory from then on",
     vocabulary_units: "read as a model's own text is masked",
 });
 

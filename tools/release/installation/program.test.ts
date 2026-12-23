@@ -14,6 +14,7 @@ import type { State } from './kept.ts';
 import { later, settledReadings } from './program.ts';
 import { NOT_READ, refusedAs, type Reading } from './readings.ts';
 import { NOT_WRITTEN, TABLES } from './tables.ts';
+import { Writer, add } from './write.ts';
 import { writtenWorld } from './testing/world.ts';
 
 /** Every kind of reading, by its operation, who asks it and whether in clear, and how many there are of each: what one left out would change. */
@@ -45,7 +46,7 @@ const REFUSED: Readonly<Record<string, string>> = {
     'the creation of the Space deleted, asked again': 'idempotency_key_reused',
 };
 /** What the texts write of each kind, read in clear beside its tag somewhere; and what the policy lets no one read in clear. */
-const IN_CLEAR = ['Ida Rowntree', 'Lucía Bermejo', 'Penhallow Shipping', 'Calder Bay', 'example.org', '£12,400', 'quay@tarnwick.example', 'GB82 WEST 1234 5698 7654 32', ...Object.values(VALUES_READ).filter((value) => value !== VALUES_READ.street)];
+const IN_CLEAR = ['Ida Rowntree', 'Lucía Bermejo', 'Penhallow Shipping', 'Calder Bay', 'example.org', '£12,400', 'quay@tarnwick.example', 'GB82 WEST 1234 5698 7654 32', VALUES_READ.phone, VALUES_READ.dob, `${VALUES_READ.street}, Calder Bay`];
 const FORBIDDEN = '4111 1111 1111 1111';
 const kindOf = ({ operation, by, input }: Reading): string => `${operation} by ${by}${asJson(input.consent).mode === 'clear' ? ', in clear' : ''}`;
 
@@ -84,7 +85,7 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
         for (const path of paths.filter((held) => !held.startsWith(join(w.kept.home, '.')))) assert.equal(lstatSync(path).mode & 0o077, 0, path);
         const secrets = [...w.state.made.ids['key writer'] === undefined ? [] : ['writer', 'reader', 'closer', 'rotated', 'revoked', 'before the rotation', 'of the app removed'].flatMap((name) => { const { bearer, clientKey } = w.kept.key(name); return [bearer, clientKey]; }),
             ...Object.entries(asJson(w.kept.grant())).filter(([name]) => ['token', 'refresh'].includes(name)).map(([, value]) => String(value))];
-        secrets.push(w.kept.session.bearer, w.kept.session.clientKey);
+        secrets.push(w.kept.session(1).bearer, w.kept.session(1).clientKey);
         assert.equal(secrets.length, 18);
         const states = w.kept.states.map((n) => readFileSync(join(w.kept.folder, `state-${n}.json`), 'utf8')).join('\n');
         for (const secret of secrets) assert.equal(states.includes(secret), false, 'a secret in a state');
@@ -150,6 +151,7 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
         const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
         assert.equal(taken?.n === 3 && taken.wrong > 0, true);
         assert.equal(w.said.includes('the note of an agent, page 1 (toolRead) still holds Clara Feldmann, which was taken away'), true);
+        assert.match(w.said.join('\n'), /^moved: the note of an agent, page 1 \(toolRead\), data\.passages\[0\]\.text: was "Agent note: .*, is "Clara Feldmann asked for this"$/m);
         clients.call = async (held, asked, input) => (asked === 'toolRecordSearch' ? { value: null, refused: { code: 'unavailable', retryable: true } } : call(held, asked, input));
         await assert.rejects(settledReadings(w.askers, w.kept.state(3).made, w.say), /^Error: the records nearest a question \(toolRecordSearch\) is refused each time it is asked, unavailable, and for the moment alone/);
         clients.call = call;
@@ -161,15 +163,22 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
         writeFileSync(path, JSON.stringify({ ...kept, leaves: kept.leaves! + 1 }));
         assert.equal(kept.leaves! > 10, true);
         assert.deepEqual(await w.readAgain(), [`the audit's lines that asking every reading once leaves: was ${kept.leaves! + 1}, is ${kept.leaves!}`]);
-        writeFileSync(path, JSON.stringify({ ...kept, at: new Date(Date.parse(kept.at) - 23.5 * 3_600_000).toISOString() }));
-        await assert.rejects(w.readAgain(), /^Error: state 3 is of .*, more than 23 hours ago: /);
+        writeFileSync(path, JSON.stringify({ ...kept, made: { ...kept.made, began: new Date(Date.parse(kept.made.began) - 23.5 * 3_600_000).toISOString() } }));
+        await assert.rejects(w.readAgain(), /^Error: the writing of state 3 began at .*, more than 23 hours ago: /);
         writeFileSync(path, JSON.stringify(kept, null, 1));
     });
 
-    await t.test('a name written again under another tag than the one it has stops what is written later', async () => {
+    await t.test('a name or a mail written again under another tag than the one it has stops what is written later', async () => {
         const path = join(w.kept.folder, 'state-3.json');
         const text = readFileSync(path, 'utf8');
+        const stops = (expected: RegExp) => assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), expected);
+        // The mail's tag read of the contact sheet as another, once the installation has been read.
+        const page = Writer.prototype.page;
+        t.after(() => { Writer.prototype.page = page; });
+        Writer.prototype.page = async function other(name, n) { const read = await page.call(this, name, n); return name === 'the contact sheet' ? read.replace(/\[EMAIL_[0-9a-f]{16}/, `[EMAIL_${'0'.repeat(16)}`) : read; };
+        await stops(/^Error: the document added 4 names the mail of the quay by another tag than the texts before it: \[EMAIL_0{16}\] is not in "Work order 4 /);
+        Writer.prototype.page = page;
         writeFileSync(path, text.replace(/("tag of the harbour master": "\[PERSON_)[0-9a-f]{16}/, `$1${'0'.repeat(16)}`));
-        await assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), /^Error: the document added 4 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 4 /);
+        await assert.rejects(add(new Writer(w.askers, w.kept.state(3).made, w.mcpClient, w.say), 5), /^Error: the document added 5 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 5 /);
     });
 });

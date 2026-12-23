@@ -1,5 +1,5 @@
-// How a reading is made: a list read to its last page and handed as one, a tool's pages as they came, a feed's documents each at the last
-// state told, whoever answers; a call refused for the moment alone asked again, and any other refusal kept by what a program acts on.
+// How a reading is made: a list read to its last page and handed as one, a tool's pages and a feed's documents as they came, whoever answers;
+// a call refused for the moment alone asked again, and any other refusal kept by what a program acts on; and what two answers' difference is.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import type { Askers } from './people.ts';
 import { lineOf } from './differences.ts';
 import { answerOf, differing, moved, type Asked } from './readings.ts';
 
-const MADE = { ids: {}, people: {}, asked: {}, underWay: [] };
+const MADE = { began: '2026-12-23T00:00:00.000Z', ids: {}, people: {}, asked: {}, underWay: [] };
 
 /** Askers whose every call is answered by `answers`, one after the other: the inputs asked, and how long was waited. */
 function answering(answers: readonly Called[]): { readonly askers: Askers; readonly asked: Json[]; readonly waited: () => number } {
@@ -73,11 +73,16 @@ test('the audit is held to the lines it had before, each reading in clear writin
     assert.deepEqual(said('toolPrivate', { data: { steps: [{ result: 'b', of: 1 }] } }, { data: { steps: [{ result: 'a', of: 2 }] } }), ['data.steps[0].of: was 2, is 1']);
 });
 
-test('beside a little written, what an answer held must stand: neither what was added, nor a count, nor an answer that ranks is told', () => {
-    const said = (operation: string, was: unknown, is: unknown) => moved(of(operation), was, is).map(lineOf);
-    const row = (identity: string, documents: number, members: readonly string[]) => ({ identity, documents, members });
+test('beside a little written, what an answer held must stand: neither a row more where a list grows, nor a count, nor an answer that ranks is told; a refusal that came or went is, and a row more anywhere else', () => {
+    const said = (operation: string, was: unknown, is: unknown, input = {}) => moved({ ...of(operation), input }, was, is).map(lineOf);
+    const row = (identity: string, documents: number, members: readonly string[]) => ({ identity, documents, unsureOf: documents, members });
     assert.deepEqual(said('listIdentities', { data: [row('a', 1, ['a']), row('c', 1, ['c'])] }, { data: [row('a', 2, ['a']), row('b', 1, ['b']), row('c', 1, ['c'])] }), []);
     assert.deepEqual(said('listIdentities', { data: [row('a', 1, ['a', 'c'])] }, { data: [row('a', 1, ['a'])] }), ['data[0].members[1]: was "c", is nothing']);
-    assert.deepEqual(said('toolRead', { data: { text: 'x' } }, { data: { text: 'y' } }), ['data.text: was "x", is "y"']);
-    assert.deepEqual(said('search', { data: [1] }, { data: [2] }), []);
+    assert.deepEqual(said('listIdentities', { data: [row('a', 1, ['a'])] }, { data: [row('a', 1, ['a', 'c'])] }), ['data[0].members[1]: was nothing, is "c"']);
+    assert.deepEqual(said('listIdentities', { data: [{ values: ['a'] }] }, { data: [{ values: ['a', 'b'] }] }), []);
+    assert.deepEqual(said('listMembers', { data: ['a'] }, { data: ['a', 'b'] }), ['data[1]: was nothing, is "b"']);
+    assert.deepEqual(said('toolRead', { data: { passages: ['x'] } }, { data: { passages: ['x', 'x'] } }), ['data.passages[1]: was nothing, is "x"']);
+    assert.deepEqual([said('search', { data: [1] }, { data: [2] }), said('toolRecords', { data: [1] }, { data: [2] }, { type: 'event' })], [[], []]);
+    assert.deepEqual(said('toolRecords', { data: [1] }, { data: [2] }, { type: 'berth_inspection' }), ['data[0]: was 1, is 2']);
+    assert.deepEqual(said('search', { refused: { code: 'not_a_member' } }, { data: [1] }), ['the answer: was {"refused":{"code":"not_a_member"}}, is {"data":[1]}']);
 });

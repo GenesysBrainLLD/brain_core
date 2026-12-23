@@ -11,7 +11,7 @@ import type { RehearsalSettings } from '../../rehearsal/environment.ts';
 import type { Issuer, Person } from '../../rehearsal/issuer.ts';
 import { hostAuthorized, hostRenewed } from '../../rehearsal/signIns.ts';
 import { Clients, taken, type Called, type Held } from './clients.ts';
-import type { Kept } from './kept.ts';
+import type { Kept, Session } from './kept.ts';
 import { inItsTurn } from './readings.ts';
 
 /** What carries the program beside its clients: plain HTTPS requests, as an MCP host makes them; the people's issuer; the time; and the operator's reader of the audits, where one is given. */
@@ -47,7 +47,7 @@ export class Askers {
     }
 
     /** A new session of a person's, for `use`, and when it ends; with `closing`, every earlier one of hers ended, as one who fears a theft asks. */
-    async signIn(person: Person, use: 'data' | 'admin', closing = false): Promise<Held & { readonly until: number }> {
+    async signIn(person: Person, use: 'data' | 'admin', closing = false): Promise<Session> {
         const { sdk } = this.clients;
         const clientKey = await sdk.generateClientKey({ extractable: true });
         const nonceSalt = sdk.newNonceSalt();
@@ -68,9 +68,10 @@ export class Askers {
         return made;
     }
 
-    /** A new session of a person's kept for the next commands, and whether the one kept is still within its hour, with a call's time to spare. */
-    async keepSession(person: Person): Promise<void> { this.kept.keepSession(await this.signIn(person, 'data')); }
-    get sessionHolds(): boolean { return this.kept.session.until - this.clock.now() > RENEWED_BEFORE_MS; }
+    /** The session a state is read by: made as the state is, or the one kept with it. */
+    stateSession: Session | null = null;
+    /** Whether that session is still within its hour, with a call's time to spare. */
+    get sessionHolds(): boolean { return this.stateSession !== null && this.stateSession.until - this.clock.now() > RENEWED_BEFORE_MS; }
 
     /** What the grant functions of the rehearsal take of an installation: its requests, its issuer and its clock. */
     get #installed(): Installed { return this.#carried as unknown as Installed; }

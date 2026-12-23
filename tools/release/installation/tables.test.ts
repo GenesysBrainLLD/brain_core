@@ -66,6 +66,11 @@ test('the operator\'s query reads every table once, says one left empty that sho
     await sql`INSERT INTO core.authentication_barriers (subject, barred_at) VALUES ('TEST-barred', now())`;
     const after = await read();
     assert.deepEqual(others(after, before), [['authentication_barriers', '1', 'HOLDS A ROW: the program names it as left empty']]);
+    // A row changed in its place moves its table's digest, and no other's.
+    await sql`UPDATE core.authentication_barriers SET subject = 'TEST-other' WHERE subject = 'TEST-barred'`;
+    const changed = await read();
+    assert.deepEqual(others(changed, after).map(([name]) => name), ['authentication_barriers']);
+    assert.notEqual(changed.find(({ name }) => name === 'authentication_barriers')!.digest, after.find(({ name }) => name === 'authentication_barriers')!.digest);
     // A table another release has is read too.
     await sql`CREATE TABLE core.a_later_table AS SELECT 1 AS held`;
     assert.deepEqual((await read()).filter(({ name }) => name === 'a_later_table').map(({ rows, wrong }) => [rows, wrong]), [['1', '']]);

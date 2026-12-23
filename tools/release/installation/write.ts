@@ -337,14 +337,18 @@ export async function add(w: Writer, n: number): Promise<void> {
     }
 }
 
-/** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back; what no reading may hold any more. */
-export async function take(w: Writer): Promise<readonly string[]> {
-    await w.admin('deleteDocument', { spaceId: w.id('beta'), documentId: w.id('document the Spanish document') }, 'the Spanish document deleted');
-    const tag = (await identities(w)).get(material.TAKEN)?.tag;
-    await erasedByName(w, material.TAKEN);
+/** What was taken away: what no reading may hold any more; the key that opens nothing more; and what else their taking away moves, by the ids that name it, the key that one replaced among them. */
+export type Taken = { readonly gone: readonly string[]; readonly key: string; readonly touched: readonly string[] };
+
+/** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back. */
+export async function take(w: Writer): Promise<Taken> {
+    const document = w.id('document the Spanish document');
+    await w.admin('deleteDocument', { spaceId: w.id('beta'), documentId: document }, 'the Spanish document deleted');
+    const hers = (await identities(w)).get(material.TAKEN.person)?.identity;
+    await erasedByName(w, material.TAKEN.person);
     await w.admin('revokeKey', { keyId: w.id('key rotated') }, 'the rotated key revoked');
     await w.rested();
-    return [material.TAKEN, String(tag)];
+    return { gone: [material.TAKEN.person, String(hers), material.TAKEN.word], key: 'rotated', touched: [document, w.id('key rotated'), w.id('key before the rotation')] };
 }
 
 /**
@@ -363,7 +367,7 @@ export async function readyToAsk(w: Writer): Promise<void> {
  */
 export async function ask(w: Writer): Promise<void> {
     await w.must('key writer', 'deleteEndUser', { endUserId: w.id('the end user to delete') }, 'an end user deleted');
-    const accepted = await w.must('owner', 'ingestMemory', { spaceId: w.id('apart'), content: material.UNDER_WAY, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');
+    const accepted = await w.must('owner', 'ingestMemory', { spaceId: w.id('apart'), content: material.UNDER_WAY.text, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');
     w.made.underWay = [{ name: 'the document asked for before the stop', accepted }];
 }
 
@@ -378,7 +382,7 @@ export async function ended(w: Writer): Promise<void> {
         }, STAGES_MS);
         const page = asJson((await w.must('owner', 'toolRead', { spaces, doc: documentId, page: 1 }, String(name))).data);
         const texts = listOf(page.passages).map((passage) => passage.text);
-        if (version !== 1 || item.version !== 1 || item.changes !== 3 || texts.length !== 1 || texts[0] !== material.UNDER_WAY) {
+        if (version !== 1 || item.version !== 1 || item.changes !== 3 || texts.length !== 1 || !material.UNDER_WAY.read.test(String(texts[0]))) {
             throw new Error(`${String(name)} was not done once: ${JSON.stringify({ version, item, passages: texts.length })}`);
         }
         w.say(`ended, once: ${String(name)}`);

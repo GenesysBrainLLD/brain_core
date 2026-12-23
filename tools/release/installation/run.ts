@@ -25,7 +25,7 @@ const USAGE = `usage: ./tools/installation <command>
   add                            reads, then writes a little beside the rest, keeps what it reads as then, and says what moved of what was
                                  there: nothing should
   take                           reads, then deletes a document, erases a person and revokes a key, keeps what it reads as then, and says
-                                 what still holds her: nothing should
+                                 what still holds any of the three, and what else moved: nothing should
   ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for the
                                  document; the deletion's end is in what the query of \`tables\` answers
   tables                         writes a query for the operator's psql: each table's rows and their digest, one left empty that should hold
