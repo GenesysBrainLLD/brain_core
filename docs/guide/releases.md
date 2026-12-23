@@ -53,8 +53,8 @@ upgrade lengthens it.
   client and the release that each key's requests name. A key whose requests name none may be a program of 1.0.0, or one of another making,
   or one whose name something on the way took off ([what the log says](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
 - **Can I go back?** The notes say how far: `Way back: 1.0.1` would mean that 1.0.1 starts again on the data as the new release leaves it.
-  To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is lost, and what
-  was deleted, erased or revoked after it is there again.
+  To an older one, where they say `a copy alone`, and always on a Mac, only the copy goes back: what was written after it is not in it, and
+  stays set aside until you remove it, and what was deleted, erased or revoked after it is there again.
 - **What is already stored** stays as it was masked and read. Where a fix concerns it, the notes give a query that lists the texts done
   before: whoever wrote a document sends it again, whoever wrote a memory writes it again under its id, and a chat's message, or a fact
   the chat remembered, can only be deleted.
