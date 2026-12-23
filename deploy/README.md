@@ -882,10 +882,11 @@ after all, run the block that follows. Either stops again at the same place unti
 - **`No space left on device`**: the volume has no room for both. Drop each `genesysbrain_restored_<a moment>` there is by its name, as
   below; where there is none, make room on the volume first.
 
-**Not to go back after all**, from wherever that block stopped or after it, as long as `genesysbrain_upgraded_<the number>` is there or was
-never made. This stops the core, where it runs; makes the ticket key once more, since a follower of the feed may have read the database put
-back; sets that one aside, as `genesysbrain_restored_<that moment>`; and gives its name back to the database the upgrade left. Where no
-name has changed yet, it changes none:
+**Not to go back after all.** Before that block was ever run nothing of the database has moved: what follows `ready for the newer release`,
+below, is all there is to do. From wherever it stopped, or after it, as long as `genesysbrain_upgraded_<the number>` is there or was never
+made, this comes first. It stops the core, where it runs; makes the ticket key once more, since a follower of the feed may have read the
+database put back; sets that one aside, as `genesysbrain_restored_<that moment>`; and gives its name back to the database the upgrade left.
+Where no name has changed yet, it changes none:
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&

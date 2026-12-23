@@ -68,13 +68,13 @@ function typed(lines: string, way: string | null = WAY): Ran {
     const run = spawnSync('sh', ['-c', lines], { encoding: 'utf8', env });
     return { status: run.status, last: run.stdout.trim().split('\n').at(-1) ?? '', err: run.stderr };
 }
-/** A block whose connection is lost once its first `n` lines of SQL are sent: they end there. */
+/** How many lines of SQL a block sends; and its command that sends them, its connection lost after the first `n`: they end there. */
+const sqlLines = (block: string): number => block.split('\n').indexOf('EOF') - block.split('\n').indexOf('BEGIN;');
 function lost(block: string, n: number): string {
     const lines = block.split('\n');
-    const [from, to] = [lines.indexOf('BEGIN;'), lines.indexOf('EOF')];
-    return [...lines.slice(0, from - 1), lines[from - 1]!.replace(/ &&$/, ''), ...lines.slice(from, from + n), ...lines.slice(to, to + 1)].join('\n');
+    const from = lines.indexOf('BEGIN;');
+    return [lines[from - 2], lines[from - 1]!.replace(/ &&$/, ''), ...lines.slice(from, from + n), 'EOF'].join('\n');
 }
-const sqlLines = (block: string): number => block.split('\n').indexOf('EOF') - block.split('\n').indexOf('BEGIN;');
 const flag = (name: string, on: boolean): void => { if (on) writeFileSync(join(dir, name), ''); else rmSync(join(dir, name), { force: true }); };
 
 /** What the upgrade left, and nothing beside it: what it wrote is told by the database's comment, which a rename leaves. */
@@ -82,7 +82,7 @@ const upgraded = async (): Promise<void> => { await cleared(); await made(PRODUC
 /** Each state a stop may leave, by how it is come to, and what the block that was cut had set aside by then beside the database the upgrade left. */
 const STATES: ReadonlyArray<readonly [string, () => Promise<void>, readonly string[]]> = [
     ['nothing run yet', upgraded, []],
-    ...Array.from({ length: sqlLines(BACK) }, (_, n) => [`the connection lost after ${n + 1} lines of the statements`, async () => { await upgraded(); typed(lost(BACK, n + 1)); }, []] as const),
+    ['the connection lost once the database is set aside', async () => { await upgraded(); assert.equal(typed(lost(BACK, sqlLines(BACK))).status, 0); }, []],
     ['pg_restore cut short, its database made', async () => { await upgraded(); flag('cut', true); assert.equal(typed(BACK).status, 1); flag('cut', false); }, ['the copy']],
     ['the block ended', async () => { await upgraded(); assert.equal(typed(BACK).status, 0); }, ['the copy']],
     ['the core run on the database put back, and that one written in', async () => {
@@ -97,7 +97,6 @@ const keyLength = (): number => readFileSync(join(dir, 'secrets/ticket-key'), 'u
 // @lesson -- red with a database dropped under the product's name, or with a block that takes up only from its own first state: what the
 // upgrade left, or what was written since, is lost or left under a name nobody was told.
 test('@lesson from every state a stop may leave, the way back goes on, or is given up, by one block of the guide, and every database stands', async () => {
-    assert.ok(sqlLines(BACK) > 8, 'the block\'s statements are read');
     for (const [what, reach, aside] of STATES) {
         for (const [block, end, holds, others] of [[BACK, 'ready for the older release', 'the copy', ['the upgrade', ...aside]], [GIVEN, 'ready for the newer release', 'the upgrade', aside]] as const) {
             await reach();
@@ -111,6 +110,22 @@ test('@lesson from every state a stop may leave, the way back goes on, or is giv
             assert.match(readFileSync(join(dir, 'asked'), 'utf8'), /^\S+ \S+ scale deployment\/core-api deployment\/core-worker --replicas=0\n.* wait --for=delete pod /, 'the core stopped before a name changes');
             assert.equal(keyLength(), 43, 'the ticket key made anew');
         }
+    }
+});
+
+// @lesson -- red with the statements of a block committed one by one: a connection lost between two leaves the database closed, or no
+// database under the product's name.
+test('@lesson a connection lost at any line of either block\'s statements leaves every database under its name, open or closed as it was', async () => {
+    for (const [block, reach] of [[BACK, upgraded], [GIVEN, async () => { await upgraded(); typed(BACK); }]] as const) {
+        await reach();
+        const stood = await databases();
+        assert.ok(sqlLines(block) > 8, 'the statements are read');
+        for (let n = 1; n < sqlLines(block); n += 1) {
+            typed(lost(block, n));
+            assert.deepEqual(await databases(), stood, `after ${n} lines`);
+        }
+        typed(lost(block, sqlLines(block)));
+        assert.notDeepEqual(await databases(), stood, 'the control: whole, they change names');
     }
 });
 
