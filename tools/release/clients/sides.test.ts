@@ -54,23 +54,36 @@ test('a folder is a client\'s, the server\'s or both\'s by what each loads', () 
         'packages/sdk/src/said.ts': '// import \'../../rows/src/index.ts\';\nexport const text = "import \'../../rows/src/index.ts\'";',
     }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/words']); });
     // What loads it: each form that runs, through another package and through a link; in a module of JavaScript too.
-    for (const loads of ['import { ROWS } from \'../../rows/src/index.ts\'; export const rows = ROWS;', 'import { ROWS, type R } from \'../../rows/src/index.ts\'; export const rows = ROWS as R;', 'import \'../../rows/src/index.ts\';', 'import { type R } from \'../../rows/src/index.ts\'; export type S = R;', 'export { type R } from \'../../rows/src/index.ts\';',
+    for (const loads of ['import { ROWS } from \'../../rows/src/index.ts\'; export const rows = ROWS;', 'import \'../../rows/src/index.ts?once-more\';', 'import \'../../rows/names.json\' with { type: \'json\' };', 'import { ROWS, type R } from \'../../rows/src/index.ts\'; export const rows = ROWS as R;', 'import \'../../rows/src/index.ts\';', 'import { type R } from \'../../rows/src/index.ts\'; export type S = R;', 'export { type R } from \'../../rows/src/index.ts\';',
         'export { ROWS } from \'../../rows/src/index.ts\';', 'export * from \'../../rows/src/index.ts\';', 'export const rows = () => import(\'../../rows/src/index.ts\');']) {
-        tree({ 'packages/sdk/src/more.ts': loads }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words'], loads); });
-        tree({ 'packages/words/src/more.ts': loads, 'packages/words/src/index.ts': 'import \'./more.ts\'; export const NAMES = [];' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words'], loads); });
+        const names = { 'packages/rows/names.json': '[]' };
+        tree({ ...names, 'packages/sdk/src/more.ts': loads }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words'], loads); });
+        tree({ ...names, 'packages/words/src/more.ts': loads, 'packages/words/src/index.ts': 'import \'./more.ts\'; export const NAMES = [];' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words'], loads); });
     }
-    tree({ 'packages/sdk/src/more.mjs': 'import \'../../rows/src/index.ts\';', 'packages/sdk/src/more.ts': 'import \'./more.mjs\'; import \'node:fs\'; import \'fs/promises\'; import \'a-library/part\'; import \'@a/library/part\'; import \'inner\'; import \'./none.ts\'; import \'./data.json\';', 'packages/sdk/src/data.json': '{}' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words']); });
+    tree({ 'packages/sdk/src/more.mjs': 'import \'../../rows/src/index.ts\';', 'packages/sdk/src/more.ts': 'import \'./more.mjs\'; import \'node:fs\'; import \'fs/promises\'; import \'a-library/part\'; import \'@a/library/part\'; import \'inner\';' }, (dir) => { assert.deepEqual(sidesOf(dir).shared, ['packages/rows', 'packages/words']); });
     // A project of a folder that modules are loaded from is the clients', where the server loads none of them.
     tree({ 'packages/sdk/pyproject.toml': '[project]' }, (dir) => { assert.deepEqual(sidesOf(dir).clients, ['apps/cli', 'packages/python', 'packages/sdk']); });
 });
 
+test('an app is a client\'s and a service the server\'s whatever each is written in, with the packages its modules load', () => {
+    for (const kind of ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs']) {
+        tree({ [`apps/desk/src/main.${kind}`]: 'import \'../../../packages/rows/src/index.ts\';', [`services/clock/src/main.${kind}`]: 'import \'../../../packages/sdk/src/index.ts\';' }, (dir) => {
+            assert.deepEqual(sidesOf(dir), { clients: ['apps/cli', 'apps/desk', 'packages/python'], server: ['services/clock', 'services/core', 'services/masker'], shared: ['packages/rows', 'packages/sdk', 'packages/words'] }, kind);
+        });
+    }
+    tree({ 'apps/notebook/main.py': 'print()', 'services/reranker/pyproject.toml': '[project]', 'packages/kotlin/python/pyproject.toml': '[project]' }, (dir) => {
+        assert.deepEqual(sidesOf(dir), { clients: ['apps/cli', 'apps/notebook', 'packages/kotlin/python', 'packages/python', 'packages/sdk'], server: ['packages/rows', 'services/core', 'services/masker', 'services/reranker'], shared: ['packages/words'] });
+    });
+});
+
 test('what cannot be told is refused by its name', () => {
-    refuses({ 'packages/alone/src/index.ts': 'export {};' }, /^packages\/alone: neither a client nor the server loads it/);
+    for (const alone of ['src/index.ts', 'index.mjs', 'words.json', 'build.gradle.kts']) refuses({ [`packages/alone/${alone}`]: '// one' }, /^packages\/alone: neither a client nor the server loads it/);
+    refuses({ 'packages/kotlin/python/pyproject.toml': '[project]', 'packages/kotlin/src/index.ts': 'export {};' }, /^packages\/kotlin: neither a client nor the server loads it/);
     refuses({ 'packages/sdk/src/late.ts': 'export const late = (name: string) => import(name);' }, /^packages\/sdk\/src\/late\.ts loads import\(name\), whose module no reading of its imports tells/);
     tree({ 'packages/sdk/src/testing/late.ts': 'export const late = (name: string) => import(name);' }, (dir) => { assert.equal(sidesOf(dir).clients.length, 3); });
-    // A name that says no file: a workspace's, whose folder is one of the tree's, a path of package.json's, a package the lock has not.
-    for (const name of ['@a/words', '#words', 'another', '@a/another']) {
-        refuses({ 'packages/sdk/src/more.ts': `import '${name}';` }, new RegExp(`^packages/sdk/src/more\\.ts loads ${name}, which is no path, no module of Node's and no package its lock installs`));
+    // A name that says no file: a workspace's, whose folder is one of the tree's, a path of package.json's, a package the lock has not, a file that is not there.
+    for (const name of ['@a/words', '#words', 'another', '@a/another', './none.ts', './none.json', '../../rows/src/index']) {
+        refuses({ 'packages/sdk/src/more.ts': `import '${name}';` }, new RegExp(`^packages/sdk/src/more\\.ts loads ${name}, which is no file that is there, no module of Node's and no package its lock installs`));
         refuses({ 'tools/clients/testing/more.ts': `import '${name}';`, 'tools/clients/crossing.test.ts': 'import \'./testing/more.ts\';' }, new RegExp(`^tools/clients/testing/more\\.ts loads ${name}, `), suitesOf);
     }
     refuses({ 'packages/words/pyproject.toml': '[project]' }, /^packages\/words: a Python project, a client's, whose folder holds modules the server loads/);
@@ -101,19 +114,27 @@ test('a suite puts a client before the server where it reaches one and starts a 
         'tools/clients/coreAlone.test.ts': `${client} ${core}`,
         'tools/clients/python.test.ts': `${world} import './testing/python.ts';`, 'tools/clients/testing/python.ts': 'import { join } from \'node:path\'; export const SDK = join(import.meta.dirname, \'..\', \'..\', \'..\', \'packages\', \'python\', \'sdk.py\');',
         'tools/clients/pythonPath.test.ts': `${masker} export const SDK = \`\${process.cwd()}/packages/python/sdk.py\`;`,
+        // A client run as a program, or loaded by a name the lesson computes: by the path it writes, in a module of its own too.
+        'tools/clients/program.test.ts': `${core} export const RUN = 'node apps/cli/src/main.ts --help';`,
+        'tools/clients/computed.test.ts': `${core} const CLIENT = '../../packages/sdk/src/index.ts'; export const client = () => import(CLIENT);`,
+        'tools/clients/parts.test.ts': `${core} import './testing/gb.ts';`, 'tools/clients/testing/gb.ts': 'import { join } from \'node:path\'; export const GB = join(import.meta.dirname, \'..\', \'..\', \'..\', \'apps\', \'cli\', \'main.ts\');',
+        'tools/clients/another.test.ts': `${core} export const OTHERS = ['apps/cli-old/main.ts', 'my-apps/cli/main.ts', 'packages/sdks/index.ts', 'apps/gb-desk/main.ts'];`, 'apps/gb.desk/main.py': '',
+        'tools/clients/data.test.ts': `${core} import './paths.json' with { type: 'json' };`, 'tools/clients/paths.json': '["apps/cli/src/main.ts"]',
+        'tools/clients/programAlone.test.ts': 'export const RUN = \'node apps/cli/src/main.ts --help\';',
+        'tools/clients/serverComputed.test.ts': `${client} const CORE = '../../services/core/src/server.ts'; export const core = () => import(CORE);`,
         // The product's own reason to load what opens a server is not the lesson's.
         'tools/clients/through.test.ts': `${client} import '../../services/core/src/answers.ts';`, 'services/core/src/answers.ts': 'import \'./server.ts\';',
         'tools/clients/noServer.test.ts': client, 'tools/clients/ownProcess.test.ts': `${client} export const CORE = '../../services/core/src/server.ts';`,
         'tools/clients/noClient.test.ts': world, 'tools/clients/byHand.test.ts': `import '../../packages/words/src/index.ts'; ${world}`,
-        'tools/clients/types.test.ts': `import type { ask } from '../../apps/cli/src/main.ts'; ${world}`,
+        'tools/clients/types.test.ts': `import type { ask } from '../../apps/cli/src/main.ts'; export type { run } from '../../apps/cli/src/main.ts'; export type Sdk = typeof import('../../packages/sdk/src/index.ts'); ${world}`,
         'tools/clients/crossing.ts': `${client} ${world}`,
     }, (dir) => {
         // A folder a link leads to is another release's: what it holds is not read as this one's.
         symlinkSync(join(dir, 'tools', 'clients'), join(dir, 'tools', 'linked'));
         const { crossing, others } = suitesOf(dir);
         const both = ['services/core', 'services/masker'];
-        assert.deepEqual([...crossing], [['coreAlone', ['services/core']], ['crossing', both], ['nested/world', both], ['python', both], ['pythonPath', ['services/masker']], ['sdk', both]].map(([name, services]) => [`tools/clients/${name}.test.ts`, services]));
-        assert.deepEqual(others, ['noServer', 'ownProcess', 'through'].map((name) => `tools/clients/${name}.test.ts`));
+        assert.deepEqual([...crossing], [['computed', ['services/core']], ['coreAlone', ['services/core']], ['crossing', both], ['nested/world', both], ['parts', ['services/core']], ['program', ['services/core']], ['python', both], ['pythonPath', ['services/masker']], ['sdk', both]].map(([name, services]) => [`tools/clients/${name}.test.ts`, services]));
+        assert.deepEqual(others, ['noServer', 'ownProcess', 'programAlone', 'serverComputed', 'through'].map((name) => `tools/clients/${name}.test.ts`));
     });
     refuses({ 'tools/clients/crossing.test.ts': client }, /holds no suite that loads both a client and what starts the server/, suitesOf);
 });

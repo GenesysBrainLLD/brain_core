@@ -1,11 +1,12 @@
 // Whose each folder of a release is: a client's, the server's, or both's; and which of its suites put the one before the other. All of it
 // is read from what the release's modules import, never written down, so that a package that changes sides, or a new suite, is seen by the
-// next run; and what a module loads by a name that says no file is refused, never passed over.
+// next run. A name that leads to no file and to no package is refused, never passed over, and so is one that a module of the product
+// computes; a module of the lessons' that computes one, or that runs a program, reaches what it writes the path of.
 //
-// A CLIENT is what somebody calls -- an app, the CLI with its local MCP among them, the TypeScript SDK, a Python project among the packages
-// -- with every package it loads. THE SERVER is every module of the services, whatever starts it, with every package they load. A package that
-// neither loads belongs to nobody, and is refused by its name rather than left out of the reading. A suite and a module of a testing/ folder
-// are the lessons': what they load says nothing of a side.
+// A CLIENT is what somebody calls -- an app, whatever it is written in, the CLI with its local MCP among them, the TypeScript SDK, a Python
+// project among the packages -- with every package it loads. THE SERVER is every service, whatever starts it, with every package they load. A
+// package that neither loads belongs to nobody, and is refused by its name rather than left out of the reading. A suite and a module of a
+// testing/ folder are the lessons': what they load says nothing of a side.
 
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
@@ -21,8 +22,10 @@ export class NotRunnable extends Error {
 }
 
 const SUITE = /\.test\.ts$/;
+/** What Node runs, by its name. */
+const MODULE = /\.[cm]?[jt]s$/;
 /** A module of the lessons': a suite, or what suites alone import. */
-const OF_THE_LESSONS = /\.test\.ts$|(^|\/)testing\//;
+const OF_THE_LESSONS = /\.test\.[cm]?[jt]s$|(^|\/)testing\//;
 const TYPESCRIPT_SDK = 'packages/sdk';
 /** Node's modules that make a server: one that calls a `listen` and names none of them calls another's, such as a database's. */
 const MAKES_A_SERVER = /^node:(http|https|http2|net|tls)$/;
@@ -30,26 +33,33 @@ const MAKES_A_SERVER = /^node:(http|https|http2|net|tls)$/;
 /**
  * What a module loads as it runs, by its text: the specifier of each import but an `import type`'s, for Node loads a module of which types
  * alone are named one by one; and each specifier that is computed; whether it opens a server; and the texts it writes, joined as the parts of a
- * path are.
+ * path are. Any other file loads nothing.
  */
 type Loads = { readonly specifiers: readonly string[]; readonly computed: readonly string[]; readonly listens: boolean; readonly texts: string };
 
+const NOTHING: Loads = { specifiers: [], computed: [], listens: false, texts: '' };
 const read = new Map<string, Loads>();
 
 function loadsOf(file: string): Loads {
-    const known = read.get(file);
+    const known = MODULE.test(file) ? read.get(file) : NOTHING;
     if (known !== undefined) return known;
     const [specifiers, computed, texts]: [string[], string[], string[]] = [[], [], []];
     let [calls, makes] = [false, false];
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone }, false, ts.ScriptKind.TS);
     const visit = (node: ts.Node): void => {
+        // The name in one of these is no text the module writes, and a type's says nothing that runs.
         if (ts.isImportDeclaration(node)) {
             const { text } = node.moduleSpecifier as ts.StringLiteral;
             if (node.importClause?.isTypeOnly !== true) specifiers.push(text);
             makes ||= MAKES_A_SERVER.test(text);
-        } else if (ts.isExportDeclaration(node)) {
+            return;
+        }
+        if (ts.isExportDeclaration(node)) {
             if (node.moduleSpecifier !== undefined && !node.isTypeOnly) specifiers.push((node.moduleSpecifier as ts.StringLiteral).text);
-        } else if (ts.isCallExpression(node)) {
+            return;
+        }
+        if (ts.isImportTypeNode(node)) return;
+        if (ts.isCallExpression(node)) {
             const [argument] = node.arguments;
             if (node.expression.kind === ts.SyntaxKind.ImportKeyword && argument !== undefined) {
                 if (ts.isStringLiteralLike(argument)) specifiers.push(argument.text);
@@ -79,18 +89,17 @@ function treeAt(tree: string): Tree {
 /** The path of a file from its tree, written as git writes it. */
 const from = ({ root }: Tree, file: string): string => relative(root, file).split(sep).join('/');
 
-/** The modules of the repository a module loads, each where its links end, as Node keeps it: two folders that are one are one. */
+/** The files of the repository a module loads, each where its links end, as Node keeps it: two folders that are one are one. */
 function loadedBy(tree: Tree, file: string): readonly string[] {
     const known = tree.loaded.get(file);
     if (known !== undefined) return known;
     const loaded = loadsOf(file).specifiers.flatMap((specifier) => {
-        if (specifier.startsWith('.')) {
-            const target = join(dirname(file), specifier);
-            return /\.[cm]?[jt]s$/.test(target) && existsSync(target) ? [realpathSync(target)] : [];
-        }
+        // What follows a path's name has Node load the file once more.
+        const target = join(dirname(file), specifier.replace(/[?#].*$/, ''));
+        if (specifier.startsWith('.') && existsSync(target)) return [realpathSync(target)];
         const [scope = '', name = ''] = specifier.split('/');
         if (isBuiltin(specifier) || tree.installed.has(scope.startsWith('@') ? `${scope}/${name}` : scope)) return [];
-        throw new NotRunnable(`${from(tree, file)} loads ${specifier}, which is no path, no module of Node's and no package its lock installs: what it loads cannot be said (tools/release/clients/sides.ts)`);
+        throw new NotRunnable(`${from(tree, file)} loads ${specifier}, which is no file that is there, no module of Node's and no package its lock installs: what it loads cannot be said (tools/release/clients/sides.ts)`);
     });
     tree.loaded.set(file, loaded);
     return loaded;
@@ -118,13 +127,11 @@ function filesBelow(tree: string, folder: string, takes: (name: string) => boole
     }).sort();
 }
 
-const productModules = (tree: string, folder: string): readonly string[] => filesBelow(tree, folder, (name) => name.endsWith('.ts')).filter((path) => !OF_THE_LESSONS.test(path));
+const productModules = (tree: string, folder: string): readonly string[] => filesBelow(tree, folder, (name) => MODULE.test(name)).filter((path) => !OF_THE_LESSONS.test(path));
 
-/** The folder of a tree a module belongs to: a package, a service or an app. */
+/** The folder of a tree a file belongs to: a package, a service or an app; and those of one of the three, whatever each holds. */
 const folderOf = (path: string): string => path.split('/').slice(0, 2).join('/');
-
-/** Whether a module is of what somebody calls, in TypeScript. */
-const called = (path: string): boolean => path.startsWith('apps/') || path.startsWith(`${TYPESCRIPT_SDK}/`);
+const foldersIn = (tree: string, kind: 'apps' | 'packages' | 'services'): readonly string[] => (existsSync(join(tree, kind)) ? readdirSync(join(tree, kind), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => `${kind}/${name}`) : []);
 
 /** Whose the folders of a release are, each by its path from the tree. */
 export type Sides = {
@@ -136,8 +143,9 @@ export type Sides = {
     readonly shared: readonly string[];
 };
 
-/** The Python projects among a tree's packages, each by its folder. */
+/** The Python projects among a tree's packages, each by its folder; and all that somebody calls, those among it. */
 const pythonIn = (root: string): readonly string[] => filesBelow(root, 'packages', (name) => name === 'pyproject.toml').map((path) => dirname(path));
+const calledIn = (root: string): readonly string[] => [...foldersIn(root, 'apps'), TYPESCRIPT_SDK, ...pythonIn(root)];
 
 /** The sides of a release, `tree` its files. */
 export function sidesOf(tree: string): Sides {
@@ -153,10 +161,11 @@ export function sidesOf(tree: string): Sides {
     };
     const python = pythonIn(at.root);
     if (python.length === 0) throw new NotRunnable(`${tree} holds no Python project among its packages, where the Python SDK is`);
-    const clients = loads([...productModules(at.root, 'apps'), ...productModules(at.root, TYPESCRIPT_SDK)], `the clients, apps/ and ${TYPESCRIPT_SDK}/`);
-    const server = loads(productModules(at.root, 'services'), 'the server, services/');
-    const nobodys = productModules(at.root, 'packages').map(folderOf).filter((folder) => !clients.has(folder) && !server.has(folder));
-    if (nobodys.length > 0) throw new NotRunnable(`${[...new Set(nobodys)].join(', ')}: neither a client nor the server loads it, and whose it is cannot be said (tools/release/clients/sides.ts)`);
+    const clients = new Set([...foldersIn(at.root, 'apps'), ...loads([...productModules(at.root, 'apps'), ...productModules(at.root, TYPESCRIPT_SDK)], `the clients, apps/ and ${TYPESCRIPT_SDK}/`)]);
+    const server = new Set([...foldersIn(at.root, 'services'), ...loads(productModules(at.root, 'services'), 'the server, services/')]);
+    // One that holds a Python project, and no module, is that project's.
+    const nobodys = foldersIn(at.root, 'packages').filter((folder) => !clients.has(folder) && !server.has(folder) && (productModules(at.root, folder).length > 0 || !python.some((project) => `${project}/`.startsWith(`${folder}/`))));
+    if (nobodys.length > 0) throw new NotRunnable(`${nobodys.join(', ')}: neither a client nor the server loads it, and whose it is cannot be said (tools/release/clients/sides.ts)`);
     const twice = python.filter((folder) => server.has(folder));
     if (twice.length > 0) throw new NotRunnable(`${twice.join(', ')}: a Python project, a client's, whose folder holds modules the server loads: whose it is cannot be said (tools/release/clients/sides.ts)`);
     const alone = (one: ReadonlySet<string>, other: ReadonlySet<string>) => [...one].filter((folder) => !other.has(folder));
@@ -178,28 +187,30 @@ export function listeners(tree: string): ReadonlyMap<string, readonly string[]> 
 export type Suites = {
     /** Those that start a server, each with the services it starts one of: they may put the one before the other. */
     readonly crossing: ReadonlyMap<string, readonly string[]>;
-    /** The others, which start none that is seen: a program they start may. */
+    /** The others, which are not seen to start one: a program they start may, or what they load by a name they compute. */
     readonly others: readonly string[];
 };
 
 /**
- * The suites of a release that load what somebody calls, or write the path of a Python project, which no import names; and which of them
- * start a server: those of which a module of the lessons', the suite or one it loads, loads itself what opens one, and not by a module of the
- * product that has it for another reason. They are in tools/, where alone a suite may load both sides: one in a folder of a side goes with it.
- * A suite that loads a client's package alone, to write by hand what a client would, reaches none.
+ * The suites of a release that load what somebody calls, or write its path, as one does that runs it as a program or computes what it loads;
+ * and which of them start a server: those of which a module of the lessons', the suite or one it loads, loads itself what opens one, and not
+ * by a module of the product that has it for another reason. They are in tools/, where alone a suite may load both sides: one in a folder of a
+ * side goes with it. A suite that loads a client's package alone, to write by hand what a client would, reaches none.
  */
 export function suitesOf(tree: string): Suites {
     const at = treeAt(tree);
     const services = [...listeners(tree)];
     if (services.length === 0) throw new NotRunnable(`${tree} holds no service that opens a listener`);
-    const python = pythonIn(at.root);
+    const called = calledIn(at.root);
+    const paths = new RegExp(`(?<![\\w-])(${called.map((folder) => folder.replaceAll('.', '\\.')).join('|')})(?![\\w-])`);
     const products = (path: string): boolean => /^(apps|packages|services)\//.test(path) && !OF_THE_LESSONS.test(path);
     const crossing = new Map<string, readonly string[]>();
     const others: string[] = [];
     for (const suite of filesBelow(at.root, 'tools', (name) => SUITE.test(name))) {
         const files = [...closure(at, [join(at.root, suite)])];
         const lessons = files.filter((file) => !products(from(at, file)));
-        if (!files.some((file) => products(from(at, file)) && called(from(at, file))) && !lessons.some((file) => python.some((folder) => loadsOf(file).texts.includes(folder)))) continue;
+        const ofOneCalled = (path: string): boolean => products(path) && called.some((folder) => path.startsWith(`${folder}/`));
+        if (!files.some((file) => ofOneCalled(from(at, file))) && !lessons.some((file) => paths.test(loadsOf(file).texts))) continue;
         const loaded = new Set(lessons.flatMap((file) => loadedBy(at, file)).map((file) => from(at, file)));
         const started = services.filter(([, modules]) => modules.some((module) => loaded.has(module))).map(([service]) => service);
         if (started.length > 0) crossing.set(suite, started); else others.push(suite);
