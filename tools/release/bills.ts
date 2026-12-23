@@ -6,10 +6,10 @@
 // THE LOCKS ARE FOUND, by what a file's name says, whatever tool writes it, and one that BILLS gives no name is refused by its own: a project
 // added with a lock of its own goes out with its bill or not at all. EACH BILL IS HELD TO ITS LOCK before any is written: every package the
 // lock names, once for each source it takes it from, at its version, and nothing else, whatever the program that made it was told by its
-// settings to leave out.
+// settings to leave out. THEY COME TO THE FOLDER AT ONCE: a write that fails, on a full disk for one, leaves none of them there to go out.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { NotComparable, namedVersion, treeRead, writtenOf, type Version } from '../compare/release.ts';
 import { repoFiles } from '../files.ts';
@@ -115,9 +115,10 @@ function heldToThePin(repo: string): void {
 /** The bill of a lock, by the program that wrote the lock; its own component said as the release says itself. */
 function billOf(repo: string, lock: string, version: Version): Bill {
     const [npm, project] = [isNpms(lock), join(repo, dirname(lock))];
-    const bill = JSON.parse(npm ? output(project, 'npm', ['sbom', '--sbom-format', 'cyclonedx', '--package-lock-only', '--include', 'dev', '--include', 'optional', '--include', 'peer', '--offline'])
+    const bill = JSON.parse(npm ? output(project, 'npm', ['sbom', '--sbom-format', 'cyclonedx', '--sbom-type', 'library', '--package-lock-only', '--include', 'dev', '--include', 'optional', '--include', 'peer', '--offline'])
         : output(project, 'uv', ['export', '--project', '.', '--format', 'cyclonedx1.5', '--preview-features', 'sbom-export', '--frozen', '--offline', '--all-extras', '--all-groups'])) as Bill;
-    // npm calls the project by the name of the folder it is in; a Python project's own version is no release's.
+    // npm calls the project by the name of the folder it is in, and by the kind its settings say, but for the one given above, which is
+    // 1.0.0's; a Python project's own version is no release's.
     Object.assign(bill.metadata.component, {
         ...(npm ? { name: (JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')) as { readonly name: string }).name } : {}), version: writtenOf(version),
         licenses: [{ license: { name: 'brain_core License 1.0', url: `https://github.com/GenesysBrainLLD/brain_core/blob/${version.dev ? 'main' : `v${writtenOf(version)}`}/LICENSE.md` } }],
@@ -138,9 +139,17 @@ export function writeBills(repo: string, folder: string, bills = BILLS): readonl
     const wrong = made.flatMap(({ lock, packages, bill }) => disagreements(lock, packages, bill));
     if (wrong.length > 0) throw new NoBill(['no bill is written:', ...wrong.map((line) => `  ${line}`),
         'npm and uv make the bills, by their settings too (npm config list). npm leaves out a package that another one bundles, and says once two of one name and version from two sources: take that dependency otherwise, or write it in its bill (tools/release/bills.ts)'].join('\n'));
-    mkdirSync(folder, { recursive: true });
+    mkdirSync(dirname(folder), { recursive: true });
+    const aside = mkdtempSync(`${folder}-`);
+    try {
+        const whole = join(aside, basename(folder));
+        mkdirSync(whole);
+        for (const { bill, file } of made) writeFileSync(join(whole, file), `${JSON.stringify(bill, null, 2)}\n`);
+        renameSync(whole, folder);
+    } finally {
+        rmSync(aside, { recursive: true, force: true });
+    }
     return [...made.map(({ lock, bill, file }) => {
-        writeFileSync(join(folder, file), `${JSON.stringify(bill, null, 2)}\n`);
         const { metadata: { tools: [tool] }, components = [] } = bill;
         return `  ${file}: the ${components.length} packages of ${lock}, by ${tool?.vendor === 'npm' ? 'npm' : tool?.name} ${tool?.version}`;
     }), `${COMMAND}: ${made.length} bills of ${tree}`];

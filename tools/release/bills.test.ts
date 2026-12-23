@@ -4,9 +4,10 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { treeRead } from '../compare/release.ts';
 import { repoFiles } from '../files.ts';
@@ -87,7 +88,9 @@ console.log(JSON.stringify({ metadata: { tools: [{ vendor: 'A', name: 'uv', vers
 
 const PINNED = /uv\/releases\/download\/([\d.]+)\//.exec(readFileSync(join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8'))?.[1] as string;
 
-test('the bills are written under the release\'s names, its number and its licence in each, npm\'s with the packages that build it marked', () => {
+test('the bills are written under the release\'s names, its number and its licence in each, npm\'s with the packages that build it marked and of the kind 1.0.0\'s was, whatever npm is set to say', (t) => {
+    process.env.npm_config_sbom_type = 'application';
+    t.after(() => { delete process.env.npm_config_sbom_type; });
     written(PINNED, 'packages', (folder, write) => {
         const tree = treeRead(REPO);
         const said = write();
@@ -99,7 +102,8 @@ test('the bills are written under the release\'s names, its number and its licen
             assert.deepEqual([component.name, component.version, component.supplier], [file.endsWith('-node.cdx.json') ? name : 'a-project', version, { name: 'GenesysBrain, LLC', url: ['https://genesysbrain.com'] }]);
             assert.match(JSON.stringify(component.licenses), new RegExp(`"name":"brain_core License 1\\.0","url":"https://github\\.com/GenesysBrainLLD/brain_core/blob/${version.endsWith('-dev') ? 'main' : `v${version}`}/LICENSE\\.md"`));
         }
-        const { components } = JSON.parse(readFileSync(join(folder, `genesysbrain-${version}-node.cdx.json`), 'utf8')) as { readonly components: readonly { readonly name: string; readonly properties?: readonly { readonly name: string }[] }[] };
+        const { metadata, components } = JSON.parse(readFileSync(join(folder, `genesysbrain-${version}-node.cdx.json`), 'utf8')) as { readonly metadata: { readonly component: { readonly type: string } }; readonly components: readonly { readonly name: string; readonly properties?: readonly { readonly name: string }[] }[] };
+        assert.equal(metadata.component.type, 'library');
         const locked = Object.entries((JSON.parse(readFileSync(join(REPO, 'package-lock.json'), 'utf8')) as { readonly packages: Readonly<Record<string, { readonly dev?: boolean }>> }).packages).filter(([, { dev }]) => dev === true);
         assert.equal(components.filter(({ properties = [] }) => properties.some((one) => one.name === 'cdx:npm:package:development')).length, locked.length);
         refuses(write, /is not empty: a bill of another release left in it would go out with these/);
@@ -126,6 +130,29 @@ test('a lock of a project of its own has its own bill, and the bills\' folder in
         const read = (name: string) => JSON.parse(readFileSync(join(repo, 'bills', `genesysbrain-1.0.0-${name}.cdx.json`), 'utf8')) as Bill;
         assert.deepEqual(['node', 'desk'].map((name) => [read(name).metadata.component.name, read(name).components?.map((one) => one.name)]), [['a-product', ['one']], ['a-desk', ['other']]]);
         assert.match(write(repo, join(repo, 'others'), bills).at(-1) as string, / with changes that are in no commit: /);
+    });
+});
+
+test('a write that fails half way leaves no bill in the folder, nor anything beside it; the folder takes them all once there is room', (t) => {
+    written(PINNED, 'packages', (folder, write) => {
+        const { writeFileSync: real } = fs;
+        let writes = 0;
+        t.mock.method(fs, 'writeFileSync', (...given: Parameters<typeof real>) => {
+            if (String(given[0]).endsWith('.cdx.json') && (writes += 1) === 3) throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
+            real(...given);
+        });
+        syncBuiltinESMExports();
+        try {
+            assert.throws(() => write(), { code: 'ENOSPC' });
+        } finally {
+            t.mock.restoreAll();
+            syncBuiltinESMExports();
+        }
+        assert.deepEqual([writes, readdirSync(dirname(folder))], [3, []]);
+        // One that is there, empty, is filled as a new one is.
+        mkdirSync(folder);
+        write();
+        assert.deepEqual([readdirSync(folder).length, readdirSync(dirname(folder))], [Object.keys(BILLS).length, [basename(folder)]]);
     });
 });
 

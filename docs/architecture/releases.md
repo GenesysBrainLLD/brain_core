@@ -280,13 +280,14 @@ counts as the service; the releases between 1.0.0 and the last one; a program th
 keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
 
 **The bills of materials** (`tools/release/bills.ts`): one file for each lock, in CycloneDX 1.5, made by the program that wrote the lock and
-held to it: every package once, at its version, and nothing else. Nothing is installed or downloaded. A file whose path says that it pins
-packages, `lock`, `freeze` or `requirements` among its words (`PINS`), and that has no bill stops it: name it in `BILLS`, and among the last
-lines of the notes, below. A bill is made of `npm`'s locks and of uv's: another program's wants first, in the same module, what reads its
-packages (`packagesIn`) and what makes its bill (`billOf`). A package that `npm` or uv leaves out, or says once where the lock takes it from
-two sources, stops it as well, named with what to do. The last line names the commit they are of, and says where the clone held a change
-beside it. `npm`'s holds the packages that build and check the code too, which `npm ci` installs on a Mac, each marked
-`cdx:npm:package:development`: 56 of its 62 in 1.0.0, and the product runs on the other six. What no lock holds, no bill says:
+held to it: every package once, at its version, and nothing else. The folder takes them all at once, or none. Nothing is installed or
+downloaded. A file whose path says that it pins packages, `lock`, `freeze` or `requirements` among its words (`PINS`), and that has no bill
+stops it: name it in `BILLS`, and among the last lines of the notes, below. A bill is made of `npm`'s locks and of uv's: another program's
+wants first, in the same module, what reads its packages (`packagesIn`) and what makes its bill (`billOf`). A package that `npm` or uv
+leaves out, or says once where the lock takes it from two sources, stops it as well, named with what to do. The last line names the commit
+they are of, and says where the clone held a change beside it. `npm`'s holds the packages that build and check the code too, which `npm ci`
+installs on a Mac, each marked `cdx:npm:package:development`: 56 of its 62 in 1.0.0, and the product runs on the other six. What no lock
+holds, no bill says:
 
 | In no bill | Where its version is |
 | --- | --- |
