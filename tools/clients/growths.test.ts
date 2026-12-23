@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { importClientKey, type PrivateKeyJwk, type PublicKeyJwk } from '../../packages/client/src/index.ts';
+import { VECTORS_FILE } from '../../packages/client/src/testing/vectors.ts';
+import { RENDERED_MEMBERS } from '../../packages/seal/src/formats.ts';
 import { encryptReply } from '../../packages/seal/src/index.ts';
 import { CLI_COMMANDS, GenesysBrain, MCP_TOOLS, OPERATIONS, Secret, type ClientOperation, type Credential, type OperationId } from '../../packages/sdk/src/index.ts';
 import { READ_SCHEMAS } from '../../packages/sdk/src/generated.ts';
@@ -61,6 +63,24 @@ test('the opened table holds the components an answer or the problem reaches, ea
         word === 'properties' ? Object.values(value as JsonObject).flatMap(words) : [word, ...words(value)])));
     assert.deepEqual([...new Set(Object.values(READ_SCHEMAS).flatMap((schema) => words(schema as Json)))].sort(), ['$ref', 'items', 'pattern', 'required', 'type']);
     assert.ok(['Problem', 'Job', 'SearchResult', 'ListedIdentity'].every((name) => name in READ_SCHEMAS) && !('ApiKeyCreate' in READ_SCHEMAS), 'a request\'s body in none of it');
+});
+
+// @lesson -- red with a member the declaration gives an answer and not a released one (packages/surface/src/schemas/content.ts) that no released
+// answer of the common vectors holds: written again they hold it, and each client that hands on what the core writes under it is red by them
+// (packages/client/src/rendering.ts, RELEASED_BY_RENDERING, and its Python twin).
+test('@lesson a released answer of the common vectors, a search\'s, a turn\'s and a history\'s, holds of the core\'s every member the declaration gives an answer and not a released one, but those whose presence refuses it', () => {
+    const membersOf = (name: string) => Object.keys((((SERVED.components as JsonObject).schemas as JsonObject)[name] as JsonObject).properties as JsonObject);
+    const released = membersOf('ReleasedSearchAnswer');
+    const alone = membersOf('SearchAnswer').filter((name) => !released.includes(name) && !RENDERED_MEMBERS.includes(name));
+    assert.ok(alone.length > 0 && released.includes('released'), 'the control: the two forms read');
+    const { honest } = (JSON.parse(readFileSync(VECTORS_FILE, 'utf8')) as { readonly rendered: { readonly honest: ReadonlyArray<{ readonly operationId: string; readonly plaintext: string }> } }).rendered;
+    for (const operationId of ['search', 'sendMessage', 'readHistory']) {
+        const lacking = honest.filter((c) => c.operationId === operationId).flatMap((c) => {
+            const body = JSON.parse(c.plaintext) as { readonly answer?: object; readonly data: ReadonlyArray<{ readonly answer?: object }> };
+            return [body.answer, ...body.data.map((item) => item.answer)].filter((answer) => answer !== undefined && 'released' in answer).map((answer) => alone.filter((name) => !(name in answer!)));
+        });
+        assert.ok(lacking.some((names) => names.length === 0), `${operationId}: ${JSON.stringify(lacking)}`);
+    }
 });
 
 // @lesson -- red with the MCP's output schemas the operations' as declared (packages/surface/src/emission.ts, buildMcp): a host that holds a
@@ -210,6 +230,56 @@ test('@lesson each of the CLI\'s printers prints each growth of the answer it re
             const { printed: held, left } = projectionOf(output, g.changed as JsonObject, { kind: 'keychain', location: 'TEST' });
             assert.ok(!('later' in held) && (g.kind !== 'member' || left > 0), `${view.command}, ${said(g)}: ${JSON.stringify(held)}`);
         }
+    }
+});
+
+/** An answer of today's holding every member it may at once but why none came, which an answer that came has not; and that one, beside one. */
+const WHOLE_ANSWER: JsonObject = {
+    want: 'answer', text: 'TEST [PERSON_0123456789abcdef] signed.', stated: true, from: 'memory', complete: false, partialReads: [{ step: 0, tool: 'search', why: 'ranked' }], reasoned: true, steps: 2,
+    restsOn: [{ step: 1 }], handles: ['[RESULT_0123456789abcdef_1]'], unitsStatedTwiceTotal: 9, marksUnused: 1, part: { tags: ['[PERSON_0123456789abcdef]'] },
+    unitsStatedTwice: [{ unit: 'TEST Lot 7', values: [{ documentId: 'doc_B', table: 1, line: 2, value: 'TEST 3', day: '2026-01-15' }, { documentId: 'doc_A', table: 1, line: 4, value: null, day: null }], valuesTotal: 4 }],
+    values: [{ tag: '[PERSON_0123456789abcdef]', value: 'TEST Ada' }], releasedPart: { from: 'knowledge', text: 'TEST [PERSON_0123456789abcdef] did.', values: [{ tag: '[PERSON_0123456789abcdef]', value: 'TEST Bea' }] },
+};
+const NO_ANSWER: JsonObject = { want: 'answer', text: 'TEST none.', stated: false, complete: false, partialReads: [], reasoned: true, steps: 1, restsOn: [], handles: [], noAnswer: { cause: 'time_ran_out', action: 'retry' } };
+
+// @lesson -- red with a member of an answer read for its line in a shape this CLI does not know (apps/cli/src/commands/search.ts, readable): the text of
+// a search, and of a turn once it was written, stopped with an error; with one left out of the text where its line is not printed; or with the closed
+// schema in the opened one's place, a member more inside one taking its line from it.
+test('@lesson in the text of a search and of a turn, each member of today\'s answer in another shape is printed as it came, the lines of the others as they were; one that holds a member more keeps its line', async () => {
+    const inText = async (operationId: 'search' | 'sendMessage', answer: JsonObject): Promise<readonly string[]> => {
+        const out: string[] = [];
+        const ctx = { format: 'text', shell: false, globals: new Map(), io: { signal: new AbortController().signal, streams: { out: (text: string) => out.push(text), err: () => {} } } } as unknown as Context;
+        const run = { client: { call: async () => ({ data: [], partial: false, answer }) }, options: {}, status: () => 200, pattern: { view: { operationId } }, operation: OPERATIONS[operationId], parsed: { flags: new Map() } } as unknown as CommandRun;
+        assert.equal(await PRINTERS[operationId]!.run(ctx, run, {} as never).catch((error: unknown) => error), 0, `${operationId}: ${JSON.stringify(answer)}`);
+        const lines = out.join('').trimEnd().split('\n');
+        assert.deepEqual(lines.slice(-2), ['data: []', 'partial: false']);
+        return lines.slice(0, -2);
+    };
+    assert.deepEqual(await inText('search', WHOLE_ANSWER), ['answer: TEST TEST Ada signed.', 'handles: [RESULT_0123456789abcdef_1]', 'rows: [{"step":1}]', 'complete: false', 'partial reads: step 0 search (ranked)',
+        'stated twice: TEST Lot 7: doc_B 1/2 TEST 3 (2026-01-15); doc_A 1/4 no value (4 values in all) (9 units counted)', 'marked names not shown to the model: 1', 'found by the release: TEST TEST Bea did.',
+        'what it found comes from: knowledge'], 'the control: today\'s lines');
+    const declared = ((SERVED.components as JsonObject).schemas as JsonObject);
+    const members = (declared.SearchAnswer as JsonObject).properties as JsonObject;
+    assert.deepEqual(Object.keys(members).filter((name) => !(name in WHOLE_ANSWER) && !(name in NO_ANSWER)), [], 'the control: every member the declaration gives an answer');
+    const resolve = resolverOf({ components: { schemas: Object.fromEntries(Object.entries(declared).map(([name, schema]) => [name, opened(schema, { resolve: resolverOf(SERVED) })])) } });
+    const said = (name: string, value: Json) => `${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`;
+    // What says nothing but beside a member goes as it came with it: the units in all beside the units, the values beside the text.
+    const beside = (name: string) => (name === 'unitsStatedTwice' ? ['unitsStatedTwiceTotal'] : name === 'text' ? ['values'] : []);
+    for (const base of [WHOLE_ANSWER, NO_ANSWER]) {
+        for (const name of Object.keys(base)) {
+            const others = [null, true, 5, 'TEST', { count: 1 }, [null], ['TEST'], [{ count: 1 }]].filter((shape) => !taken(shape, opened(members[name]!, { resolve: resolverOf(SERVED) }), resolve));
+            assert.ok(others.length >= 5, `${name}: ${others.length} shapes that are not its own`);
+            for (const shape of others) {
+                const without = Object.fromEntries(Object.entries(base).filter(([member]) => member !== name && !beside(name).includes(member)));
+                const came = Object.keys(base).filter((member) => member === name || (beside(name).includes(member) && member in base)).map((member) => said(member, member === name ? shape : base[member]!));
+                for (const operationId of ['search', 'sendMessage'] as const) assert.deepEqual(await inText(operationId, { ...base, [name]: shape }), [...await inText(operationId, without), ...came]);
+            }
+        }
+        // A member more inside each object a member holds, at every depth: the lines as they are, but the rows', which are printed whole.
+        const grown = (value: Json): Json => (Array.isArray(value) ? value.map(grown) : isObject(value) ? { ...Object.fromEntries(Object.entries(value).map(([name, held]) => [name, grown(held)])), later: 'TEST' } : value);
+        const more = Object.fromEntries(Object.entries(base).map(([name, value]) => [name, name === 'restsOn' ? value : grown(value)]));
+        assert.notDeepEqual(more, base, 'the control: grown');
+        assert.deepEqual(await inText('search', more), await inText('search', base));
     }
 });
 
