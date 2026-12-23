@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REPO } from '../../clients/testing/world.ts';
 import { write } from './program.ts';
-import { answerOf, differing, type Reading } from './readings.ts';
+import { KEPT_SESSION, answerOf, differing, refusedAs, type Reading } from './readings.ts';
 import { NOT_WRITTEN, SOON_GONE, TABLES, UNSEEN, tablesQuery } from './tables.ts';
 import { installationWorld } from './testing/world.ts';
 
@@ -18,14 +18,20 @@ test('each table emptied is said by a reading, or is named as one no reading sho
     await write(w.askers, w.kept, 'https://core.example.test', w.mcpClient, w.say);
     const { sql } = w.world.h.scratch;
     const { made, readings } = w.kept.state(1);
-    const plain = readings.filter(({ again }) => again !== true);
+    // Of the searches, one for each thing a question may meet a text by: the rest ask the same tables of other words.
+    const plain = readings.filter(({ again, name }) => again !== true && (!/^a search(?: in clear)?: /.test(name) || /: (?:english|table|partial|mail)$/.test(name)));
     /** The operations whose answers differ now from what they were. */
     const nowOther = async (asked: readonly Reading[]): Promise<readonly string[]> => {
         // Past every window of the core's rates, the sessions made again where their hour is over.
         w.world.h.clock.advance(60_000);
         const said = await Promise.all(asked.map(async ({ answer, ...one }) => {
-            const now = await answerOf(w.askers, made, one).catch((error: Error) => ({ failed: error.message }));
-            return differing(one, answer, now).length > 0 ? [one.operation] : [];
+            // The session kept is asked within its hour, as the program does. And all are asked at once on a clock that a call put off moves for
+            // each of the others: an envelope that expires so is sealed again.
+            if (one.by === KEPT_SESSION && !w.askers.sessionHolds) return [];
+            for (let n = 1; ; n += 1) {
+                const now = await answerOf(w.askers, made, one).catch((error: Error) => ({ failed: error.message }));
+                if (refusedAs(now) !== 'envelope_expired' || n === 10) return differing(one, answer, now).length > 0 ? [one.operation] : [];
+            }
         }));
         return [...new Set(said.flat())];
     };
@@ -45,16 +51,22 @@ test('each table emptied is said by a reading, or is named as one no reading sho
     assert.deepEqual(unsaid.sort(), Object.keys(UNSEEN).sort());
 });
 
-test('the operator\'s query reads every table once, and says one left empty that should hold a row', { timeout: 60_000 }, async (t) => {
+test('the operator\'s query reads every table once, says one left empty that should hold a row, and counts what is under way', { timeout: 60_000 }, async (t) => {
     const w = await installationWorld(t, REPO);
     type Row = { readonly name: string; readonly rows: string; readonly digest: string; readonly wrong: string };
-    const read = async () => (await w.world.h.scratch.sql.unsafe<Row[][]>(tablesQuery())).flat() as unknown as readonly Row[];
+    const { sql } = w.world.h.scratch;
+    const read = async () => (await sql.unsafe<Row[][]>(tablesQuery())).flat() as unknown as readonly Row[];
+    const others = (rows: readonly Row[], than: readonly Row[]) => rows.filter((row, i) => JSON.stringify(row) !== JSON.stringify(than[i])).map(({ name, rows: n, wrong }) => [name, n, wrong]);
     const before = await read();
-    assert.deepEqual(before.map(({ name }) => name), [...TABLES].sort());
+    const underWay = ['under way: deletions', 'under way: erasures', "under way: identities' steps", 'under way: jobs'];
+    assert.deepEqual(before.map(({ name }) => name), [...[...TABLES].sort(), ...underWay]);
     // Nothing is written yet: every table is said, but those the program leaves empty and those whose rows soon go by themselves.
-    assert.deepEqual(before.filter(({ rows, wrong }) => rows === '0' && wrong === '').map(({ name }) => name), [...Object.keys(NOT_WRITTEN), ...Object.keys(SOON_GONE)].sort());
+    assert.deepEqual(before.filter(({ name, rows, wrong }) => !underWay.includes(name) && rows === '0' && wrong === '').map(({ name }) => name), [...Object.keys(NOT_WRITTEN), ...Object.keys(SOON_GONE)].sort());
     assert.deepEqual([...new Set(before.filter(({ wrong }) => wrong !== '').map(({ rows, wrong }) => `${rows}: ${wrong}`))], ['0: EMPTY: the program should have written in it']);
-    await w.world.h.scratch.sql`INSERT INTO core.authentication_barriers (subject, barred_at) VALUES ('TEST-barred', now())`;
+    await sql`INSERT INTO core.authentication_barriers (subject, barred_at) VALUES ('TEST-barred', now())`;
     const after = await read();
-    assert.deepEqual(after.filter((row, i) => JSON.stringify(row) !== JSON.stringify(before[i])).map(({ name, rows, wrong }) => [name, rows, wrong]), [['authentication_barriers', '1', 'HOLDS A ROW: the program names it as left empty']]);
+    assert.deepEqual(others(after, before), [['authentication_barriers', '1', 'HOLDS A ROW: the program names it as left empty']]);
+    // A table another release has is read too.
+    await sql`CREATE TABLE core.a_later_table AS SELECT 1 AS held`;
+    assert.deepEqual((await read()).filter(({ name }) => name === 'a_later_table').map(({ rows, wrong }) => [rows, wrong]), [['1', '']]);
 });

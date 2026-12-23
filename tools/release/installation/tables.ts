@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO } from '../../rehearsal/contracts.ts';
 
-/** Every table of the schema, by the DDL. */
+/** Every table of this tree's schema, by the DDL. */
 export const TABLES: readonly string[] = Object.freeze([...readFileSync(join(REPO, 'services/core/db/ddl.sql'), 'utf8').matchAll(/^CREATE TABLE "core"\."([a-z0-9_]+)" \(/gm)].map(([, table]) => table!));
 
 /** The tables the program leaves empty, each with why: no public door writes them, or none at a caller's will. */
@@ -30,12 +30,11 @@ export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
     document_fences: 'read by a page that comes after its document was deleted',
     document_receipts: 'read by the next page of the document',
     received_pages: 'read by the next page of the document',
-    memory_ids: "what a write asked again is answered by once its job has left the queue",
+    memory_ids: "read by the next write under a memory's id, which it may refuse",
     entity_values: "a name's own form, sealed, which an erasure and the identities' step open: a reading in clear shows the forms of its write's dictionary",
-    entity_canonicals: 'a name kept past the Space that held it, sealed, which her erasure alone opens',
+    entity_canonicals: "a name kept past the Space that held it, sealed, which her erasure opens, and the deletions' own look at the names kept",
     erasure_marks: 'read by a write, against an erasure that came meanwhile',
-    identity_links: "read by the identities' next step: the classes read are the last one's",
-    identity_vetoes: "read by the identities' next step, and by a link asked across one",
+    identity_vetoes: "read by the identities' next step, by a link asked across one, and by the list of the pairs the judge is unsure of, where it has any",
     identity_judgments: "the identities' step's own cache, sealed",
     identity_keys: "the identities' step's own index, sealed",
     identity_proposals: "the identities' step's own cache, sealed",
@@ -44,7 +43,7 @@ export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
     upkeep_asks: "the queue of the upkeep",
     logout_clock: 'read as a session is made',
     logout_epochs: 'read as a session is made',
-    users: "a person's own row, made at her sign-in",
+    users: "a person's own row, made as she makes a project or is given a part in one",
     oauth_authorizations: 'spent by the sign-in it served',
     oauth_codes: 'spent by the sign-in it served',
     tier3_namespaces: "the stamp of each write's masking, which an operator's query reads (docs/architecture/releases.md)",
@@ -52,12 +51,33 @@ export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
     vocabulary_units: "read as a model's own text is masked",
 });
 
+/** What is under way in an installation, each by what counts it: before a stop, what the stop leaves half done; none, and all of it has ended. */
+const UNDER_WAY: Readonly<Record<string, string>> = Object.freeze({
+    jobs: 'SELECT 1 FROM core.ingest_jobs WHERE finished_at IS NULL',
+    deletions: ['projects', 'clusters', 'end_users'].map((table) => `SELECT 1 FROM core.${table} WHERE deleted_at IS NOT NULL`).join(' UNION ALL '),
+    erasures: 'SELECT 1 FROM core.person_erasures WHERE finished_at IS NULL',
+    "identities' steps": 'SELECT 1 FROM core.identity_steps WHERE requested > served',
+});
+
+const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
+
 /**
- * A read-only query of an installation, a line a table: its name, how many rows it holds and a digest of them all, whatever their order, for
- * an operator to compare before an upgrade and after it; and what is wrong where it is empty and should not be, or holds a row and is named
- * above as left empty.
+ * A query of an installation, which makes nothing but a function of its own session's: a line for each table its database holds, whichever release made it: its name, how many rows it holds
+ * and a digest of them all, whatever their order, for an operator to compare before an upgrade and after it; and what is wrong where it is
+ * empty and should not be, or holds a row and is named above as left empty. Then a line for each thing that may be under way, and how many.
  */
-export const tablesQuery = (): string => `SET TIME ZONE 'UTC';\nSELECT * FROM (\n${TABLES.map((table) => `SELECT '${table}', count(*), md5(coalesce(string_agg(md5(t::text), '' ORDER BY md5(t::text)), '')), ${
-    SOON_GONE[table] !== undefined ? "''"
-        : NOT_WRITTEN[table] === undefined ? "CASE WHEN count(*) = 0 THEN 'EMPTY: the program should have written in it' ELSE '' END" : "CASE WHEN count(*) > 0 THEN 'HOLDS A ROW: the program names it as left empty' ELSE '' END"
-} FROM core.${table} t`).join('\nUNION ALL ')}\n) AS tables (name, rows, digest, wrong) ORDER BY name COLLATE "C";`;
+export const tablesQuery = (): string => `SET TIME ZONE 'UTC';
+CREATE OR REPLACE FUNCTION pg_temp.held() RETURNS TABLE (name text, rows bigint, digest text) LANGUAGE plpgsql AS $$
+BEGIN
+    FOR name IN SELECT c.relname FROM pg_catalog.pg_class c WHERE c.relnamespace = 'core'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition LOOP
+        EXECUTE format('SELECT count(*), md5(coalesce(string_agg(md5(t::text), '''' ORDER BY md5(t::text)), '''')) FROM core.%I t', name) INTO rows, digest;
+        RETURN NEXT;
+    END LOOP;
+END $$;
+WITH named (name, how) AS (VALUES ${[...Object.keys(NOT_WRITTEN).map((name) => [name, 'left empty']), ...Object.keys(SOON_GONE).map((name) => [name, 'soon gone'])].map((row) => `(${row.map((text) => quoted(text!)).join(', ')})`).join(', ')})
+SELECT * FROM (
+    SELECT t.name, t.rows, t.digest, CASE WHEN t.rows = 0 AND n.how IS NULL THEN 'EMPTY: the program should have written in it'
+        WHEN t.rows > 0 AND n.how = 'left empty' THEN 'HOLDS A ROW: the program names it as left empty' ELSE '' END AS wrong
+    FROM pg_temp.held() t LEFT JOIN named n USING (name)
+    ${Object.entries(UNDER_WAY).map(([what, rows]) => `UNION ALL SELECT ${quoted(`under way: ${what}`)}, (SELECT count(*) FROM (${rows}) w), '', ''`).join('\n    ')}
+) answered ORDER BY name LIKE 'under way:%', name COLLATE "C";`;
