@@ -1059,7 +1059,7 @@ past a cap, and every one after a call that failed. It starts closed, sending no
 reads it, 15 s from a reading at the most, and nothing after its end. An overlay in a folder of its own beside the installation's puts it
 on; `example/rehearsal/` is one to copy. Its kustomization names the installation's folder; `counter.env`, the provider's addresses, as
 `core.env` and `masker.env` give them, and the most any run may spend. The counter's certificate is made there, and is the first of what
-the three processes trust meanwhile, in the place of their own `NODE_EXTRA_CA_CERTS`:
+the three processes trust meanwhile, in the place of their own `NODE_EXTRA_CA_CERTS`, and the counter with them:
 
 ```sh
 REHEARSAL=$INSTALLATION-rehearsal

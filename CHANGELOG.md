@@ -56,6 +56,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under `umask
   077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core ended at
   its start with `permission denied`.
+- The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
+  masker trust, where each such run ended at its first call.
 - Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it
   came, where in most places they refused the whole answer. They still refuse an answer that lacks a member it must have, or holds one of
   another type or an id of another form.

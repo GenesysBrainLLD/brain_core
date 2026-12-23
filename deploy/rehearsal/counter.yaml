@@ -64,6 +64,8 @@ spec:
             - { name: GENESYSBRAIN_COUNTER_TLS_CERT_FILE, value: /run/counter/own/tls-cert }
             - { name: GENESYSBRAIN_COUNTER_PORT, value: "8443" }
             - { name: GENESYSBRAIN_COUNTER_CONTROL_PORT, value: "9090" }
+            # What the processes it stands for trust: the provider's certificate may be of an authority of the installation's own.
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/rehearsal/authorities.pem }
           ports:
             - { name: relay, containerPort: 8443 }
           readinessProbe:
@@ -79,11 +81,14 @@ spec:
             # By its subPath, a file and not a link: Node reads a module's imports from where a link leads.
             - { name: code, mountPath: /opt/genesysbrain/tools/rehearsal/counter.ts, subPath: counter.ts, readOnly: true }
             - { name: own, mountPath: /run/counter/own, readOnly: true }
+            - { name: rehearsal-trust, mountPath: /etc/genesysbrain/rehearsal, readOnly: true }
       volumes:
         - name: given
           secret: { secretName: rehearsal-counter, defaultMode: 0400 }
         - name: code
           configMap: { name: rehearsal-counter-code }
+        - name: rehearsal-trust
+          configMap: { name: rehearsal-trust }
         # In memory, 1 MiB, past what it holds: the key and the certificate.
         - name: own
           emptyDir: { medium: Memory, sizeLimit: 1Mi }
