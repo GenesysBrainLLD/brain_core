@@ -104,9 +104,9 @@ export const QUESTIONS = Object.freeze({
     partial: 'What did Strand count on the north quay?', deleted: 'When was the crane inspected?', added: 'Who paints the breakwater light?',
 });
 
-/** What is written beside the rest later on, once by each release's clients; and what is asked just before a stop. */
+/** What is written beside the rest later on, once by each release's clients; and what is asked just before a stop, which names no one. */
 export const ADDED = Object.freeze({
     document: (n: number) => `Work order ${n} of the breakwater light: Elias Kern paints it on ${n + 1} April 2026 for £${n}40.`,
     turn: (n: number) => `Which work order did Elias Kern get for the breakwater light, the one numbered ${n}?`,
 });
-export const UNDER_WAY = 'Report asked for just before the stop: Ida Rowntree inspected the slipway on 18 March 2026 and found it sound.';
+export const UNDER_WAY = 'The last thing asked for: all was found in order, and nothing is left to do.';

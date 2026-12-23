@@ -5,6 +5,7 @@
 import { REPO, asJson, listOf, texts, type Json } from '../../rehearsal/contracts.ts';
 import { PAGES_MOST } from '../../rehearsal/rehearsal.ts';
 import type { Called, Held } from './clients.ts';
+import { differences, type Difference } from './differences.ts';
 import type { Made } from './kept.ts';
 import { INSPECTION, QUESTIONS } from './material.ts';
 import type { Askers, Label } from './people.ts';
@@ -16,6 +17,8 @@ export type Reading = Asked & { readonly answer: unknown };
 
 /** The members no two readings agree on, by the operation, each with why: a path's `*` any item of a list. */
 export const VOLATILE: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+    listIdentities: { generation: 'how many times the classes were published, once more after each step a write asks: the classes themselves are held' },
+    proposeErasure: { generation: 'the same' },
     toolRecords: { 'data.day': 'the day it is read on' },
     toolPrivate: { 'data.steps.*.result': 'a tag of the reply, drawn at each call', 'data.values.*.tag': 'the same tag, beside its value' },
     readChanges: { cursor: 'sealed anew at each answer', nextPollMs: "the pause a feed's head asks" },
@@ -104,13 +107,14 @@ export async function answerOf(askers: Askers, made: Made, asked: Asked): Promis
 }
 
 /**
- * What a reading answers now that can be held to what it answered before: all of it, but of the audit the lines it had then, since each
- * reading in clear, the program's own among them, writes one more.
+ * What differs between two answers of a reading: all of each but the members no two readings agree on, taken out of the one kept too, which an
+ * earlier program may have kept with more; and of the audit the lines it had then, since each reading in clear, the program's own among them,
+ * writes one more.
  */
-export function heldTo({ operation }: Asked, was: unknown, is: unknown): unknown {
-    if (operation !== 'audits') return is;
+export function differing({ operation }: Asked, was: unknown, is: unknown): readonly Difference[] {
+    if (operation !== 'audits') return differences(settled(operation, was), settled(operation, is));
     const before = new Set(listOf(asJson(was).data).map((line) => line.id));
-    return { data: listOf(asJson(is).data).filter((line) => before.has(line.id)) };
+    return differences(was, { data: listOf(asJson(is).data).filter((line) => before.has(line.id)) });
 }
 
 const CLEAR = { consent: { mode: 'clear' } } as const;

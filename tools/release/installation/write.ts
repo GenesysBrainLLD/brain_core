@@ -140,6 +140,14 @@ async function erasedByName(w: Writer, name: string): Promise<void> {
     await erased(w, `of ${name}`, { identity, generation: proposal.generation, identities: [...new Set([identity, ...hers])] });
 }
 
+/** An end user of the writer's app, and a memory its agent keeps for her: her id. */
+async function endUserWithMemory(w: Writer): Promise<string> {
+    const endUser = String((await w.must('key writer', 'createEndUser', {}, 'an end user')).endUserId);
+    const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), endUser, content: material.FOR_THE_END_USER, source: 'said', memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a memory of hers');
+    await w.until('a memory of an end user', async () => (FINISHED.includes(String((await w.must('key writer', 'getJob', { jobId: accepted.jobId }, 'its job')).state)) ? true : null), STAGES_MS);
+    return endUser;
+}
+
 const ALL = ['ingest', 'search', 'chat', 'history'];
 
 /** What fills an installation, in its order: each step a line of the program's. */
@@ -210,11 +218,7 @@ export const WRITE: readonly Step[] = [
         await w.writes('the first inspection', 'key writer', typed(material.INSPECTED.first));
         const second = await w.writes('the second inspection', 'key writer', typed(material.INSPECTED.second));
         await w.writes('the handoff of the second inspection', 'key closer', { ...typed(material.INSPECTED.handedOver), replaces: { document: second.documentId, version: second.version, because: 'changed' } });
-        for (const name of ['endUser', 'the end user deleted']) w.made.ids[name] = String((await w.must('key writer', 'createEndUser', {}, `an end user: ${name}`)).endUserId);
-        for (const name of ['endUser', 'the end user deleted']) {
-            const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), endUser: w.id(name), content: material.FOR_THE_END_USER, source: 'said', memoryId: newMemoryId(), idempotencyKey: randomUUID() }, `a memory of ${name}`);
-            await w.until(`the memory of ${name}`, async () => (FINISHED.includes(String((await w.must('key writer', 'getJob', { jobId: accepted.jobId }, 'its job')).state)) ? true : null), STAGES_MS);
-        }
+        for (const name of ['endUser', 'the end user deleted']) w.made.ids[name] = await endUserWithMemory(w);
     }],
     ['a chat, a fact kept and one forgotten', async (w) => {
         const alpha = w.id('alpha');
@@ -294,19 +298,37 @@ export async function take(w: Writer): Promise<void> {
     await w.rested();
 }
 
-/** A document and a Space's deletion asked for and left under way, as just before a stop: what is owed of each kept, for the next command to wait for. */
-export async function ask(w: Writer): Promise<void> {
-    const spaceId = String((await w.admin('createSpace', { name: 'short-lived' }, 'a Space to delete')).spaceId);
-    await w.writes('the note of the short-lived Space', 'owner', { content: material.SAID, spaceId });
-    for (const name of ['document the note of the short-lived Space', 'where the note of the short-lived Space']) delete w.made.ids[name];
-    await w.admin('deleteSpace', { spaceId }, 'that Space deleted');
-    const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), content: material.UNDER_WAY, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');
-    w.made.underWay = [{ name: 'the document asked for before the stop', by: 'key writer', accepted }];
+/**
+ * What a document and a deletion left under way need, made before everything is read: a Space of the document's own, which no other reading
+ * reads, and an end user with a memory of hers, whom no operation lists -- so that once both have ended the rest still answers as it did.
+ */
+export async function readyToAsk(w: Writer): Promise<void> {
+    w.made.ids.apart ??= String((await w.admin('createSpace', { name: 'apart' }, 'a Space apart')).spaceId);
+    w.made.ids['the end user to delete'] = await endUserWithMemory(w);
+    await w.rested();
 }
 
-/** What was left under way waited for, each to its good end, and kept with the rest. */
+/** The two asked for and left under way, as just before a stop: what is owed of the document kept, for the next command to wait for. */
+export async function ask(w: Writer): Promise<void> {
+    await w.must('key writer', 'deleteEndUser', { endUserId: w.id('the end user to delete') }, 'an end user deleted');
+    const accepted = await w.must('owner', 'ingestMemory', { spaceId: w.id('apart'), content: material.UNDER_WAY, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');
+    w.made.underWay = [{ name: 'the document asked for before the stop', accepted }];
+}
+
+/** The document left under way waited for to its last stage, and held to have been done once: one version, each of its three stages told once, its words in one passage. */
 export async function ended(w: Writer): Promise<void> {
-    for (const { name, by, accepted } of w.made.underWay) await w.written(String(name), by as By, asJson(accepted));
-    if (w.made.underWay.length > 0) await w.rested();
-    w.made.underWay = [];
+    for (const { name, accepted } of w.made.underWay) {
+        const { documentId, version } = asJson(accepted);
+        const spaces = [w.id('apart')];
+        const item = await w.until(`${String(name)} at its last stage`, async () => {
+            const page = await w.must('owner', 'readChanges', { spaces }, 'the feed of the Space apart');
+            return listOf(page.items).find((held) => held.documentId === documentId && held.stage === 3) ?? null;
+        }, STAGES_MS);
+        const page = asJson((await w.must('owner', 'toolRead', { spaces, doc: documentId, page: 1 }, String(name))).data);
+        const texts = listOf(page.passages).map((passage) => passage.text);
+        if (version !== 1 || item.version !== 1 || item.changes !== 3 || texts.length !== 1 || texts[0] !== material.UNDER_WAY) {
+            throw new Error(`${String(name)} was not done once: ${JSON.stringify({ version, item, passages: texts.length })}`);
+        }
+        w.say(`ended, once: ${String(name)}`);
+    }
 }

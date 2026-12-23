@@ -13,7 +13,7 @@ import { openCursor, sealCursor } from '../../../services/core/src/http/feedCurs
 import { ticketKeyOf } from '../../../services/core/src/http/admissionTicket.ts';
 import { testTicketKey } from '../../../services/core/src/http/testing/admissionTicket.ts';
 import { REPO } from '../../clients/testing/world.ts';
-import { asJson, listOf } from '../../rehearsal/contracts.ts';
+import { asJson } from '../../rehearsal/contracts.ts';
 import type { State } from './kept.ts';
 import { later, read, write } from './program.ts';
 import { NOT_READ, type Reading } from './readings.ts';
@@ -54,7 +54,7 @@ async function written(t: TestContext): Promise<InstallationWorld & { readonly s
             const from = w.said.length;
             const differing = await read(w.askers, w.kept, options, w.mcpClient, w.say);
             const lines = w.said.slice(from, -1);
-            assert.equal(lines.length > 0, differing > 0, w.said.at(-1));
+            assert.equal(lines.filter((line) => !line.startsWith('ended')).length > 0, differing > 0, w.said.at(-1));
             return lines;
         },
     };
@@ -132,13 +132,13 @@ test('later on: a little written beside the rest and read with it, three things 
     for (const line of [/^the Spanish document, page 1 \(toolRead\), /m, /^the key rotated \(getKey\), revokedAt: was null, is "/m, /^what the key rotated says of itself \(getCurrentCredential\), /m, /^the German document, page 1 \(toolRead\), .*\[REDACTED\]/m]) assert.match(taken, line);
     assert.deepEqual(await w.readAgain(), []);
     assert.equal(await command('ask'), 4);
-    const asked = w.kept.state(4);
-    assert.equal(asked.made.underWay.length, 1);
-    // Read once both have ended: the document is there, once, beside what the state before it held.
-    const lines = (await w.readAgain()).join('\n');
-    assert.match(lines, /^the feed of alpha, from the start \(readChanges\), items\[\d+\]: was nothing, is \{/m);
-    const [{ n }] = await w.world.h.scratch.sql<Array<{ n: string }>>`SELECT count(*)::text AS n FROM core.passages p JOIN core.documents d USING (project_id, document_id) WHERE d.document_id = ${String(listOf(asked.made.underWay)[0] === undefined ? '' : asJson(listOf(asked.made.underWay)[0]!.accepted).documentId)}`;
-    assert.equal(n, '1', 'one passage, written once');
+    assert.equal(w.kept.state(4).made.underWay.length, 1);
+    // Read once the document has ended, done once; and nothing else is other than it was.
+    assert.deepEqual(await w.readAgain(), ['ended, once: the document asked for before the stop']);
+    // One done twice, as after a stop that lost what it had done, is said.
+    const document = String(asJson(asJson(w.kept.state(4).made.underWay[0]).accepted).documentId);
+    await w.world.h.scratch.sql`UPDATE core.document_changes SET changes = changes + 1 WHERE document_id = ${document}`;
+    await assert.rejects(w.readAgain(), /was not done once/);
 });
 
 test('a later command writes nothing over an installation that no longer answers as its newest state says', BOUND, async (t) => {
