@@ -3,14 +3,15 @@
 //
 //   tools/release-bills <folder>     a new folder, or an empty one
 //
-// THE LOCKS ARE FOUND, by the name each kind of them has, and one that BILLS gives no name is refused by its own: a project added with a lock
-// of its own goes out with its bill or not at all. EACH BILL IS HELD TO ITS LOCK before any is written: every package the lock names, once,
-// at its version, and nothing else, whatever the program that made it was told by its settings to leave out.
+// THE LOCKS ARE FOUND, by what a file's name says, whatever tool writes it, and one that BILLS gives no name is refused by its own: a project
+// added with a lock of its own goes out with its bill or not at all. EACH BILL IS HELD TO ITS LOCK before any is written: every package the
+// lock names, once for each source it takes it from, at its version, and nothing else, whatever the program that made it was told by its
+// settings to leave out.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { NotComparable, namedVersion, writtenOf, type Version } from '../compare/release.ts';
+import { NotComparable, namedVersion, treeRead, writtenOf, type Version } from '../compare/release.ts';
 import { repoFiles } from '../files.ts';
 import { invokedAsScript } from '../script.ts';
 
@@ -26,8 +27,18 @@ export const BILLS: Readonly<Record<string, string>> = Object.freeze({
     'services/masker/ner-runtime/cuda13/uv.lock': 'masker-ner-cuda13',
 });
 
-/** A lock's name, whoever writes it: `<something>.lock` and `<something>-lock.<form>`, npm's among them, and those that are called otherwise. */
-const LOCK = /(^|\/)([^/]*[.-]lock(file|\.(json|ya?ml|toml|hcl))?|[^/]+\.lockb|npm-shrinkwrap\.json|go\.sum|pylock(\.[^/]+)?\.toml|requirements[^/]*\.txt|Package\.resolved)$/;
+/**
+ * The names that say a file pins packages, whoever writes it: a word of the file's name or of its folder's, lock or another tool's for it,
+ * and pip's requirements and constraints; what ends as Go's and Swift's do; and the whole names of those that say nothing.
+ */
+const PINS = [
+    /(^|[/._-])(py)?(lock|locks|locked|lockb|lockfile|shrinkwrap|freeze)([._-][^/]*|\/[^/]+)?$/i,
+    /(^|[/._-])(requirements|constraints)([._-][^/]*|\/[^/]+)?\.txt$/i,
+    /\.(sum|resolved)$/i,
+    /(^|\/)(environment\.ya?ml|Manifest\.toml|maven_install\.json|verification-metadata\.xml|packages\.config|cpanfile\.snapshot|vendor\/modules\.txt)$/,
+];
+/** What a module, a page or a picture ends with: it pins nothing, whatever its name says. */
+const NO_PINS = /\.([cm]?[jt]sx?|py|sh|sql|md|html|css|svg|png)$/i;
 
 /** Where npm puts a package, below the project or below another one. */
 const INSTALLED = 'node_modules/';
@@ -39,45 +50,51 @@ const WORKFLOW = '.github/workflows/ci.yml';
 export class NoBill extends Error {}
 
 /** The members of a bill that are read or written here; the rest is as its program wrote it. */
-type Component = { name: string; version?: string; licenses?: unknown; supplier?: unknown };
+type Component = { name: string; version?: string; purl?: string; licenses?: unknown; supplier?: unknown };
 export type Bill = { metadata: { component: Component; tools: readonly { readonly vendor: string; readonly name: string; readonly version: string }[] }; components?: readonly Component[] };
 
 /** The locks among a tree's files, each with its bill's name: refused where a lock has none, or a name no lock. */
 export function locksIn(files: readonly string[]): readonly (readonly [string, string])[] {
-    const locks = files.filter((file) => LOCK.test(file));
+    const locks = files.filter((file) => !NO_PINS.test(file) && PINS.some((name) => name.test(file)));
     const nameless = locks.filter((lock) => !Object.hasOwn(BILLS, lock));
-    if (nameless.length > 0) throw new NoBill(`${nameless.join(', ')}: a lock with no bill, whose packages the release would not tell: name it in BILLS (tools/release/bills.ts), and in docs/architecture/releases.md`);
+    if (nameless.length > 0) throw new NoBill(`${nameless.join(', ')}: by its name a lock, with no bill, whose packages the release would not tell: name it in BILLS (tools/release/bills.ts), and in docs/architecture/releases.md; a file that pins nothing takes another name`);
     const gone = Object.keys(BILLS).filter((lock) => !locks.includes(lock));
     if (gone.length > 0) throw new NoBill(`${gone.join(', ')}: BILLS (tools/release/bills.ts) names its bill, and the lock is not there`);
     return locks.map((lock) => [lock, BILLS[lock] as string]);
 }
 
 /**
- * Every package a lock names but the project the lock is of, `name@version`, one in a folder of the repository among them. npm's lock is JSON,
- * each package by its folder, whose name it is where no other is written, and a link to one beside it; uv's writes each package's name,
- * version and source, in that order, the project's own the folder it is in.
+ * Every package a lock names but the project the lock is of, `name@version`, one in a folder of the repository among them, and as many times
+ * as the sources it takes it from: a fork that kept the number is another package. npm's lock is JSON, each package by its folder, whose name
+ * it is where no other is written, and a link to one beside it; uv's writes each package's name, version and source, in that order, the
+ * project's own the folder it is in.
  */
 export function packagesIn(lock: string, text: string): readonly string[] {
+    const named = (packages: ReadonlyArray<readonly [string, string]>): readonly string[] => [...new Map(packages.map(([name, source]) => [`${name} ${source}`, name])).values()];
     if (lock.endsWith('package-lock.json')) {
-        const { packages = {} } = JSON.parse(text) as { readonly packages?: Readonly<Record<string, { readonly name?: string; readonly version?: string; readonly link?: boolean }>> };
-        const named = (path: string): string => (path.includes(INSTALLED) ? path.slice(path.lastIndexOf(INSTALLED) + INSTALLED.length) : basename(path));
-        return Object.entries(packages).flatMap(([path, { name = named(path), version, link = false }]) => (path === '' || link ? [] : [`${name}@${version}`]));
+        const { packages = {} } = JSON.parse(text) as { readonly packages?: Readonly<Record<string, { readonly name?: string; readonly version?: string; readonly link?: boolean; readonly integrity?: string; readonly resolved?: string }>> };
+        const folder = (path: string): string => (path.includes(INSTALLED) ? path.slice(path.lastIndexOf(INSTALLED) + INSTALLED.length) : basename(path));
+        return named(Object.entries(packages).flatMap(([path, { name = folder(path), version, link = false, integrity, resolved = '' }]) => (path === '' || link ? [] : [[`${name}@${version}`, integrity ?? resolved] as const])));
     }
-    const read = [...text.matchAll(/^\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"\nsource = \{ \w+ = "([^"]+)"/gm)];
+    const read = [...text.matchAll(/^\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"\nsource = \{ (\w+ = "([^"]+)".*)\}$/gm)];
     if (read.length === 0 || read.length !== text.split('[[package]]').length - 1) throw new NoBill(`${lock}: a package of it says no name, version and source where they are read (tools/release/bills.ts)`);
-    return read.flatMap(([, name, version, source]) => (source === '.' ? [] : [`${name}@${version}`]));
+    return named(read.flatMap(([, name, version, source = '', place]) => (place === '.' ? [] : [[`${name}@${version}`, source] as const])));
 }
 
-/** What a bill does not say as its lock does: a package it leaves out, one the lock has not, one said twice. */
+/** What a bill calls a package, `name@version`: by its address, which is its registry's name for it, and not the one it is taken under; by its name where it has none. */
+const calledIn = ({ name, version, purl }: Component): string => (purl === undefined ? `${name}@${version}` : decodeURIComponent(purl.replaceAll(/^pkg:[^/]+\/|[?#].*$/g, '')));
+
+/** What a bill does not say as its lock does: a package it leaves out, one the lock has not, one said more times than it is taken from a source. */
 export function disagreements(lock: string, packages: readonly string[], { components = [] }: Bill): readonly string[] {
-    const said = components.map(({ name, version }) => `${name}@${version}`);
-    const wanted = new Set(packages);
-    const twice = said.filter((one, i) => said.indexOf(one) !== i);
-    return [
-        ...packages.filter((one) => !said.includes(one)).map((one) => `${lock}: ${one} is left out of its bill`),
-        ...said.filter((one) => !wanted.has(one)).map((one) => `${lock}: its bill holds ${one}, which the lock does not name`),
-        ...twice.map((one) => `${lock}: its bill holds ${one} more than once`),
-    ];
+    const said = components.map(calledIn);
+    const times = (list: readonly string[], one: string): number => list.filter((other) => other === one).length;
+    return [...new Set([...packages, ...said])].flatMap((one) => {
+        const [wanted, found] = [times(packages, one), times(said, one)];
+        if (wanted === found) return [];
+        if (wanted === 0) return [`${lock}: its bill holds ${one}, which the lock does not name`];
+        if (found === 0) return [`${lock}: ${one} is left out of its bill`];
+        return [`${lock}: its bill holds ${one} ${found === 1 ? 'once' : `${found} times`}, and the lock takes it from ${wanted === 1 ? 'one source' : `${wanted} sources`}`];
+    });
 }
 
 function output(repo: string, program: string, args: readonly string[]): string {
@@ -117,7 +134,7 @@ export function writeBills(repo: string, folder: string): readonly string[] {
     const made = locks.map(([lock, name]) => ({ lock, bill: billOf(repo, lock, version), file: `genesysbrain-${writtenOf(version)}-${name}.cdx.json` }));
     const wrong = made.flatMap(({ lock, bill }) => disagreements(lock, packagesIn(lock, readFileSync(join(repo, lock), 'utf8')), bill));
     if (wrong.length > 0) throw new NoBill(['no bill is written:', ...wrong.map((line) => `  ${line}`),
-        'npm and uv make them, by their settings too (npm config list); and npm leaves out a package bundled in another, and calls one taken under an alias by it: take that dependency otherwise, or write it here (tools/release/bills.ts)'].join('\n'));
+        'npm and uv make the bills, by their settings too (npm config list). npm leaves out a package that another one bundles, and says once two of one name and version from two sources: take that dependency otherwise, or write it in its bill (tools/release/bills.ts)'].join('\n'));
     mkdirSync(folder, { recursive: true });
     return made.map(({ lock, bill, file }) => {
         writeFileSync(join(folder, file), `${JSON.stringify(bill, null, 2)}\n`);
@@ -130,7 +147,7 @@ if (invokedAsScript(import.meta.filename)) {
     const [folder] = process.argv.slice(2);
     try {
         const said = writeBills(REPO, resolve(folder as string));
-        process.stdout.write(`${[...said, `${COMMAND}: ${said.length} bills`].join('\n')}\n`);
+        process.stdout.write(`${[...said, `${COMMAND}: ${said.length} bills of ${treeRead(REPO)}`].join('\n')}\n`);
     } catch (error) {
         if (!(error instanceof NoBill || error instanceof NotComparable)) throw error;
         process.stdout.write(`${COMMAND}: ${error.message}\n`);

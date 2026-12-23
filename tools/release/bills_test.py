@@ -1,7 +1,7 @@
 """The bills of materials (tools/release-bills), as the command writes them on this tree with the programs a release is made with: npm,
 and uv at the version the CI pins, both on the PATH. Each bill is held to its lock as another program reads the two, Python's own readers
-of TOML and of JSON: every package the lock names, once, at its version, and nothing else, and those the project asks for itself; and two
-runs, to each other. The gates' job runs it on the anchor's environment, through the tests' guard (tools/python-suites):
+of TOML and of JSON: every package the lock names, once for each source, at its version, and nothing else, and those the project asks for
+itself; and two runs, to each other. The gates' job runs it on the anchor's environment, through the tests' guard (tools/python-suites):
   python -I tools/tests/confinement.py tools/release/bills_test.py
 """
 
@@ -18,15 +18,17 @@ COMMAND = os.path.join(REPO, "tools", "release-bills")
 
 
 def locked(lock):
-    """The packages of a lock but the project it is of, each with its version, and how many times the lock names it."""
+    """The packages of a lock but the project it is of, each with its version, and how many sources the lock takes it from."""
     path = os.path.join(REPO, lock)
     if lock.endswith("uv.lock"):
         with open(path, "rb") as file:
             packages = tomllib.load(file)["package"]
-        return collections.Counter((one["name"], one["version"]) for one in packages if "." not in one["source"].values())
+        named = {(one["name"], one["version"], json.dumps(one["source"])) for one in packages if "." not in one["source"].values()}
+        return collections.Counter((name, version) for name, version, _ in named)
     with open(path, encoding="utf-8") as file:
         packages = json.load(file)["packages"]
-    return collections.Counter((one.get("name", at.split("node_modules/")[-1]), one["version"]) for at, one in packages.items() if at != "" and "link" not in one)
+    named = {(one.get("name", at.split("node_modules/")[-1]), one["version"], one.get("integrity")) for at, one in packages.items() if at != "" and "link" not in one}
+    return collections.Counter((name, version) for name, version, _ in named)
 
 
 def bills(folder):
@@ -52,7 +54,7 @@ class BillsTest(unittest.TestCase):
         for name, (lock, bill) in one.items():
             with self.subTest(lock):
                 self.assertEqual((bill["bomFormat"], bill["specVersion"]), ("CycloneDX", "1.5"))
-                self.assertEqual(collections.Counter((c["name"], c["version"]) for c in bill["components"]), collections.Counter(dict.fromkeys(locked(lock), 1)))
+                self.assertEqual(collections.Counter((c["name"], c["version"]) for c in bill["components"]), locked(lock))
                 asked = [one.get("dependsOn", []) for one in bill["dependencies"] if one["ref"] == bill["metadata"]["component"]["bom-ref"]]
                 self.assertEqual([len(asked), all(asked)], [1, True], "the packages the project itself asks for")
                 again = other[name][1]

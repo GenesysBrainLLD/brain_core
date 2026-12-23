@@ -16,33 +16,50 @@ const refuses = (body: () => unknown, words: RegExp): void => assert.throws(body
 test('every lock of the tree has its bill\'s name, and a lock of any kind that has none is refused by its own', () => {
     assert.deepEqual(new Map(locksIn(repoFiles(REPO))), new Map(Object.entries(BILLS)));
     const locks = Object.keys(BILLS);
-    for (const lock of ['packages/sdk/package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'apps/cli/bun.lock', 'bun.lockb', 'tools/uv.lock', 'poetry.lock', 'pylock.toml', 'pylock.dev.toml', 'Cargo.lock', 'go.sum', 'Pipfile.lock', '.terraform.lock.hcl', 'gradle.lockfile', 'tools/requirements.txt', 'requirements-dev.txt', 'Package.resolved']) refuses(() => locksIn([...locks, lock]), new RegExp(`^${lock.replaceAll('.', '\\.')}: a lock with no bill`));
-    assert.equal(locksIn([...locks, 'docs/assets/lockup.svg', 'tools/work/blocks.ts', 'services/masker/src/ner/runtimeLocks.test.ts', 'packages/db/src/lock.ts', 'packages/db/src/row-lock.ts', 'packages/db/src/clock.json', 'docs/requirements.md']).length, locks.length);
+    const OTHERS = [
+        'packages/sdk/package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'apps/cli/bun.lock', 'bun.lockb', 'packages.lock.json', 'gems.locked', 'tools/uv.lock', 'poetry.lock', 'pylock.toml', 'pylock.dev.toml', 'Pipfile.lock', 'tools/conda-lock.yml', 'environment.yml',
+        'tools/requirements.txt', 'requirements-dev.txt', 'dev-requirements.txt', 'tools/requirements/linux.txt', 'constraints.txt', 'pip-freeze.txt', 'tools/locks/linux.txt', 'Cargo.lock', 'go.sum', 'go.work.sum', 'vendor/modules.txt', 'Manifest.toml', '.terraform.lock.hcl',
+        'gradle.lockfile', 'gradle/verification-metadata.xml', 'maven_install.json', 'packages.config', 'cpanfile.snapshot', 'Package.resolved', 'Cartfile.resolved',
+    ];
+    for (const lock of OTHERS) refuses(() => locksIn([...locks, lock]), new RegExp(`^${lock.replaceAll('.', '\\.')}: by its name a lock, with no bill`));
+    const NONE = ['docs/assets/lockup.svg', 'tools/work/blocks.ts', 'services/masker/src/ner/runtimeLocks.test.ts', 'packages/db/src/lock.ts', 'packages/db/src/row-lock.ts', 'packages/db/src/lock/rows.ts', 'packages/db/src/clock.json', 'docs/requirements.md', 'tools/classes/digit-sum.json', 'docs/unlocked.txt', 'docs/requirements.json', 'requirements.in'];
+    assert.equal(locksIn([...locks, ...NONE]).length, locks.length);
     for (const lock of locks) refuses(() => locksIn(locks.filter((one) => one !== lock)), new RegExp(`^${lock}: BILLS .* names its bill, and the lock is not there`));
 });
 
-test('a lock\'s packages are all it names but the project, each at its version', () => {
+test('a lock\'s packages are all it names but the project, each at its version and once for each source', () => {
     assert.deepEqual(packagesIn('package-lock.json', JSON.stringify({ packages: {
         '': { name: 'a-tree', version: '1.0.0' }, 'node_modules/a': { version: '1.0.0', dev: true }, 'node_modules/@b/c': { version: '2.0.0' }, 'node_modules/a/node_modules/@b/c': { version: '3.0.0' }, 'node_modules/other': { name: 'd', version: '4.0.0' },
         'node_modules/e': { resolved: 'packages/e', link: true }, 'packages/e': { version: '5.0.0' }, 'packages/f': { name: '@b/f', version: '6.0.0' }, 'packages/e/node_modules/a': { version: '7.0.0' },
     } })), ['a@1.0.0', '@b/c@2.0.0', '@b/c@3.0.0', 'd@4.0.0', 'e@5.0.0', '@b/f@6.0.0', 'a@7.0.0']);
+    // One package below two others is one, by its digest or, with none, by its place; a fork that kept its number is another.
+    const twice = (one: object, other: object): readonly string[] => packagesIn('package-lock.json', JSON.stringify({ packages: { '': {}, 'node_modules/a': { version: '1.0.0', ...one }, 'node_modules/b/node_modules/a': { version: '1.0.0', ...other } } }));
+    assert.deepEqual([twice({ integrity: 'x', resolved: 'y' }, { integrity: 'x' }), twice({ resolved: 'y' }, { resolved: 'y' }), twice({}, {})], [['a@1.0.0'], ['a@1.0.0'], ['a@1.0.0']]);
+    assert.deepEqual([twice({ integrity: 'x' }, { integrity: 'z' }), twice({ resolved: 'y' }, { resolved: 'z' })], [['a@1.0.0', 'a@1.0.0'], ['a@1.0.0', 'a@1.0.0']]);
     const python = (name: string, source: string, version = 'version = "1.0"\n'): string => `[[package]]\nname = "${name}"\n${version}source = { ${source} }\ndependencies = [\n    { name = "z", version = "9" },\n]\n`;
     const lock = `version = 1\n\n${python('a', 'registry = "https://pypi.org/simple"')}\n${python('project', 'virtual = "."')}\n${python('b', 'url = "https://example.invalid/b.whl"')}\n${python('b', 'registry = "x"', 'version = "2.0"\n')}`;
     assert.deepEqual(packagesIn('uv.lock', lock), ['a@1.0', 'b@1.0', 'b@2.0']);
     assert.deepEqual(packagesIn('uv.lock', lock.replace('virtual', 'editable')), ['a@1.0', 'b@1.0', 'b@2.0']);
+    assert.deepEqual(packagesIn('uv.lock', `${lock}\n${python('a', 'url = "https://example.invalid/a.whl", subdirectory = "a"')}\n${python('a', 'registry = "https://pypi.org/simple"')}`), ['a@1.0', 'b@1.0', 'b@2.0', 'a@1.0']);
     for (const kind of ['virtual', 'editable', 'directory']) assert.deepEqual(packagesIn('uv.lock', `${lock}\n${python('member', `${kind} = "packages/member"`)}`), ['a@1.0', 'b@1.0', 'b@2.0', 'member@1.0'], kind);
     refuses(() => packagesIn('uv.lock', `${lock}\n${python('c', 'registry = "x"', '')}`), /^uv\.lock: a package of it says no name, version and source/);
     refuses(() => packagesIn('uv.lock', ''), /^uv\.lock: a package of it says no name, version and source/);
 });
 
-test('a bill holds its lock\'s packages, each once and at its version, and nothing else', () => {
-    const bill = (...packages: readonly (readonly [string, string])[]): Bill => ({ metadata: { component: { name: 'a-tree' }, tools: [] }, components: packages.map(([name, version]) => ({ name, version })) });
+test('a bill holds its lock\'s packages, each at its version and once for each source, and nothing else', () => {
+    const bill = (...packages: readonly (readonly [string, string, string?])[]): Bill => ({ metadata: { component: { name: 'a-tree' }, tools: [] }, components: packages.map(([name, version, purl]) => ({ name, version, ...(purl === undefined ? {} : { purl }) })) });
     const packages = ['a@1.0', 'b@1.0', 'b@2.0'];
     assert.deepEqual(disagreements('x.lock', packages, bill(['b', '2.0'], ['a', '1.0'], ['b', '1.0'])), []);
     assert.deepEqual(disagreements('x.lock', packages, bill(['a', '1.0'], ['b', '1.0'])), ['x.lock: b@2.0 is left out of its bill']);
     assert.deepEqual(disagreements('x.lock', packages, bill(['a', '1.1'], ['b', '1.0'], ['b', '2.0'])), ['x.lock: a@1.0 is left out of its bill', 'x.lock: its bill holds a@1.1, which the lock does not name']);
-    assert.deepEqual(disagreements('x.lock', packages, bill(['a', '1.0'], ['b', '1.0'], ['b', '1.0'], ['b', '2.0'])), ['x.lock: its bill holds b@1.0 more than once']);
+    assert.deepEqual(disagreements('x.lock', packages, bill(['a', '1.0'], ['b', '1.0'], ['b', '1.0'], ['b', '2.0'])), ['x.lock: its bill holds b@1.0 2 times, and the lock takes it from one source']);
     assert.deepEqual(disagreements('x.lock', ['a@1.0'], { metadata: { component: { name: 'a-tree' }, tools: [] } }), ['x.lock: a@1.0 is left out of its bill']);
+    // Two sources of one number: a bill that says them both, and one that says one.
+    assert.deepEqual(disagreements('x.lock', ['a@1.0', 'a@1.0'], bill(['a', '1.0'], ['a', '1.0'])), []);
+    assert.deepEqual(disagreements('x.lock', ['a@1.0', 'a@1.0'], bill(['a', '1.0'])), ['x.lock: its bill holds a@1.0 once, and the lock takes it from 2 sources']);
+    // A package goes by its address: a workspace's, whose bill's name is its folder's; one taken under another name; a build's.
+    assert.deepEqual(disagreements('x.lock', ['@a/sdk@1.0.0', 'd@4.0.0', 'torch@2.0+cpu', 'c@1.0', 'm@0.2'], bill(['sdk', '1.0.0', 'pkg:npm/%40a/sdk@1.0.0'], ['other', '4.0.0', 'pkg:npm/d@4.0.0'], ['torch', '2.0+cpu', 'pkg:pypi/torch@2.0%2Bcpu'], ['c', '1.0', 'pkg:pypi/c@1.0?download_url=https://example.invalid/c.whl#c'], ['m', '0.2'])), []);
+    assert.deepEqual(disagreements('x.lock', ['a@1.0'], bill(['a', '1.0', 'pkg:npm/b@1.0'])), ['x.lock: a@1.0 is left out of its bill', 'x.lock: its bill holds b@1.0, which the lock does not name']);
 });
 
 /** The command on this tree, its uv a program that stands for it: at `version`, writing of each lock what `writes` makes of its packages. */
@@ -85,7 +102,7 @@ test('the bills are written under the release\'s names, its number and its licen
 
 test('no bill is written where one of them leaves a package out, or where uv is not the CI\'s', () => {
     written(PINNED, 'project.endsWith(\'cuda13\') ? packages.slice(1) : packages', (folder, write) => {
-        refuses(write, /^no bill is written:\n {2}services\/masker\/ner-runtime\/cuda13\/uv\.lock: \S+@\S+ is left out of its bill\nnpm and uv make them, /);
+        refuses(write, /^no bill is written:\n {2}services\/masker\/ner-runtime\/cuda13\/uv\.lock: \S+@\S+ is left out of its bill\nnpm and uv make the bills, /);
         assert.equal(existsSync(folder), false);
     });
     for (const [version, there] of [['0.0.1', 'the uv on the PATH is 0\\.0\\.1'], ['', 'no uv answers on the PATH']] as const) written(version, 'packages', (folder, write) => {
