@@ -13234,7 +13234,7 @@
 {"name":"asked","kind":"function","module":"tools/final-proof/relay.test.ts","file":"tools/final-proof/relay.test.ts","line":54,"exported":false}
 {"name":"asked","kind":"function","module":"tools/product/testing/hostToken.ts","file":"tools/product/testing/hostToken.ts","line":18,"exported":true}
 {"name":"asked","kind":"function","module":"tools/rehearsal/issuer.ts","file":"tools/rehearsal/issuer.ts","line":47,"exported":false}
-{"name":"asked","kind":"function","module":"tools/release/clients/testing/cluster.ts","file":"tools/release/clients/testing/cluster.ts","line":33,"exported":true}
+{"name":"asked","kind":"function","module":"tools/release/clients/testing/cluster.ts","file":"tools/release/clients/testing/cluster.ts","line":36,"exported":true}
 {"name":"asked","kind":"function","module":"tools/sealed/agentInterference.test.ts","file":"tools/sealed/agentInterference.test.ts","line":113,"exported":false}
 {"name":"asked","kind":"function","module":"tools/sealed/clearMark.test.ts","file":"tools/sealed/clearMark.test.ts","line":58,"exported":false}
 {"name":"asked","kind":"function","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":148,"exported":false}
@@ -16435,6 +16435,7 @@
 {"name":"frameSection","kind":"function","module":"packages/client/src/vectors.test.ts","file":"packages/client/src/vectors.test.ts","line":506,"exported":false}
 {"name":"free","kind":"const","module":"services/core/src/process/schema.test.ts","file":"services/core/src/process/schema.test.ts","line":33,"exported":false}
 {"name":"free","kind":"const","module":"tools/db/verify.test.ts","file":"tools/db/verify.test.ts","line":22,"exported":false}
+{"name":"free","kind":"const","module":"tools/release/clients/testing/cluster.test.ts","file":"tools/release/clients/testing/cluster.test.ts","line":15,"exported":false}
 {"name":"free","kind":"function","module":"tools/compare/schemas.ts","file":"tools/compare/schemas.ts","line":257,"exported":false}
 {"name":"freePieces","kind":"function","module":"services/masker/src/pipeline/spans.ts","file":"services/masker/src/pipeline/spans.ts","line":546,"exported":false}
 {"name":"freePort","kind":"function","module":"tools/copies/main.test.ts","file":"tools/copies/main.test.ts","line":86,"exported":false}
