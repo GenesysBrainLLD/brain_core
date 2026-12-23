@@ -316,8 +316,9 @@ from the same release, move it aside first: `mkdir` refuses a folder that is the
 release. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is done: settle what git names, and run that
 line alone.
 
-On a server of yours leave out the lines of this section that name `pg_ctl`: that server's own means copy its database. The block's line
-that begins with `mkdir` is then `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`.
+On a server of yours leave out the lines of this section that name `pg_ctl`: that server's own means copy its database, whole, its comment
+with it, which going back asks for. The block's line that begins with `mkdir` is then
+`mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -375,10 +376,29 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
-**Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
-place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
-release it names, `git checkout` of what follows `before-`, its packages and its runtimes brought to their locks by the lines above. Then,
-before the start, the core's ticket key is made anew, as on a server: the start keeps the one it finds in the folder.
+**Going back** is the copy put in the place of what the new release left, and the clone at the release the copy names. Stop the product, then
+run this block, `B` the folder the upgrade's made. Once no server runs on the data, it puts what is there now aside, in `$GB/after-` and the
+same tag, which nothing reads any more and is yours to remove, and the copy in its place, itself kept for another time:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+B="$GB/before-<the release before>"; TAG="${B##*/before-}"
+pg_ctl -D "$GB/postgres-data" stop
+pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
+  mkdir "$GB/after-$TAG" && mv "$GB/up" "$GB/postgres-data" "$GB/node" "$GB/postgres" "$GB/after-$TAG/" &&
+  cp -Rp "$B/up" "$B/postgres-data" "$B/node" "$B/postgres" "$GB/" &&
+  git -C "$GB/genesysbrain" checkout "$TAG"
+```
+
+- After an upgrade that stopped before the new Node or Postgres was in place, no server runs: leave out the two lines that begin with
+  `pg_ctl`, and from the `mv` the folders that are not there.
+- On a server of yours leave out the same two lines, and `postgres-data` and `postgres` from the `mv` and the `cp`; that server's own means
+  put the database back, whole, its comment with it (`COMMENT ON DATABASE`): it holds the mark of the schema, without which the start
+  refuses, `holds a schema no step of this tree leads from`. A copy of `pg_dump` brings it back by `pg_restore --create` alone, onto a
+  server where that database has been dropped first.
+
+Then the block above that starts the server and brings the packages, the runtimes and the weights to the clone's release, and, before the
+product's start, the core's ticket key made anew, as on a server: the start keeps the one it finds in the folder.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -387,8 +407,9 @@ before the start, the core's ticket key is made anew, as on a server: the start 
 
 - What was written after the copy is lost. What was deleted, erased or revoked after it is back: ask each again, from your own record of
   them.
-- Whoever follows the feed is refused once, `invalid_cursor`, and reads its changes again from the start. Under the old key, a follower that
-  had read past the copy would be told nothing of what is written next, until the feed passed the point it had read to.
+- Whoever follows the feed is refused once, `400 invalid_request`, its issue `invalid_cursor`, and reads its changes again from the start.
+  Under the old key, a follower that had read past the copy would be told nothing of what is written next, until the feed passed the point
+  it had read to.
 - The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's, which a Mac
   has not ([the server's guide](../../deploy/README.md), section 4, "The ticket key").
 
