@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as after } from 'node:timers/promises';
 import { released, swept, type Cluster } from './check.ts';
-import type { Seen } from './witness.ts';
+import { SEEN_FILE, STAYS, type Seen } from './witness.ts';
 
 const server = (answer: string): string => `import { once } from 'node:events'; import { createServer } from 'node:http';
 export const start = async () => { const server = createServer((request, response) => { ${answer} }).listen(0, '127.0.0.1'); await once(server, 'listening'); return server; };`;
@@ -20,6 +20,9 @@ const LISTEN = 'import type { Server } from \'node:http\'; export const listen =
 const world = `import { start as core } from '../../services/core/src/server.ts'; import { start as masker } from '../../services/masker/src/server.ts';
 export const on = async (t: any) => { const servers = await Promise.all([core(), masker()]); t.after(() => { for (const server of servers) server.close(); }); return 'http://127.0.0.1:' + (servers[0].address() as any).port; };`;
 const suite = (...lessons: readonly string[]): string => ['import assert from \'node:assert/strict\';', 'import { test } from \'node:test\';', 'import { RELEASE, ask } from \'../../apps/cli/src/main.ts\';', 'import { on } from \'./world.ts\';', ...lessons].join('\n');
+
+/** How long a suite's process is to stay here, where none has a database: as good as nothing. */
+const STAYS_MS = 3;
 
 /** The older release. */
 const OLDER: Readonly<Record<string, string>> = {
@@ -103,7 +106,7 @@ async function ran(older: Readonly<Record<string, string>>, newer: Readonly<Reco
             }
             return { free, left }[step] ?? null;
         };
-        const run = released(repo, folder, { told: told.signal, say: (line) => { lines.push(line); }, asked: cluster });
+        const run = released(repo, folder, { told: told.signal, say: (line) => { lines.push(line); }, asked: cluster, staysMs: STAYS_MS });
         let ended = false;
         void run.then(() => { ended = true; });
         while (until !== undefined && !ended && !until(seen())) await after(20);
@@ -126,7 +129,7 @@ test('two releases that say the same are passed, the number each its own', async
     const found = await ran({
         // Its servers started before any lesson; the core put before alone, which its suite loads alone; and a suite that starts nothing.
         'tools/clients/before.test.ts': suite('import { after, before } from \'node:test\';', core, masker, 'let servers: any[] = []; before(async () => { servers = [await core(), await masker()]; }); after(() => { for (const one of servers) one.close(); });', `test('a job, its servers there', async () => { ${job} });`),
-        'tools/clients/core.test.ts': suite(core, `test('a job of the core alone', async (t) => { const servers: any[] = [await core()]; t.after(() => { servers[0].close(); }); ${job} });`).replace('import { on } from \'./world.ts\';', ''),
+        'tools/clients/core.test.ts': suite(core, `test('a job of the core alone', async (t) => { const servers: any[] = [await core()]; t.after(() => { servers[0].close(); }); ${job} assert.equal(process.env.${STAYS}, '${STAYS_MS}', 'how long it stays'); });`).replace('import { on } from \'./world.ts\';', ''),
         'tools/clients/alone.test.ts': 'import \'../../apps/cli/src/main.ts\'; throw new Error(\'it is not to run\');',
     }, {
         // This tree's core opens its listener by a package of the server's, once that has waited.
@@ -258,6 +261,23 @@ test('what a run leaves whose keeper is gone is taken away: a way has the time t
         assert.deepEqual(await swept(folder, () => null, 300), [`its processes ${one.pid} have not ended`]);
     } finally {
         for (const one of all) one.kill('SIGKILL');
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('a suite\'s process stays a while past its end, for whoever looks for it by its number, and that of no other program', () => {
+    const root = realpathSync(mkdtempSync('/tmp/gb-small-'));
+    /** How long after its last word a program of this name ended, told to stay so long. */
+    const stayed = (name: string, staysMs?: number): number => {
+        writeFileSync(join(root, name), 'process.stdout.write(String(Date.now()));');
+        const env = { ...process.env, [SEEN_FILE]: join(root, 'seen'), [STAYS]: staysMs === undefined ? undefined : String(staysMs) };
+        const last = execFileSync(process.execPath, [`--require=${join(import.meta.dirname, 'witness.ts')}`, join(root, name)], { env, encoding: 'utf8', timeout: 60_000 });
+        return Date.now() - Number(last);
+    };
+    try {
+        assert.ok(stayed('one.test.ts', 700) >= 700);
+        for (const [name, staysMs] of [['one.test.ts', undefined], ['main.ts', 300_000]] as const) stayed(name, staysMs);
+    } finally {
         rmSync(root, { recursive: true, force: true });
     }
 });

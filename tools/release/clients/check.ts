@@ -23,7 +23,7 @@ import { NotRunnable } from './sides.ts';
 import { mixed, takenOlder, type Older } from './trees.ts';
 import { ACCEPTED_FILE, acceptedIn, verdictOf, type Pair, type Verdict, type Way } from './verdict.ts';
 import type { Order } from './way.ts';
-import { SEEN_FILE, type Seen } from './witness.ts';
+import { SEEN_FILE, STAYS, type Seen } from './witness.ts';
 
 /** The repository this module is in. */
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -34,6 +34,8 @@ const TEMPORARY = '/tmp';
 /** How long the processes of a run cut short are waited for: run.ts gives what it ends ten seconds of them. */
 const ENDING_MS = 30_000;
 const TICK_MS = 100;
+/** How long a suite's process stays past its end (witness.ts): far past the moment between a suite's two looks. */
+const STAYS_MS = 1_000;
 /** The lines of what a way said that are printed where it left no account. */
 const TAIL = 12;
 
@@ -60,13 +62,13 @@ const WAYS = [
     { side: 'clients', name: (tag: string) => `this tree's clients on the server of ${tag}` },
 ] as const;
 
-/** What a run is given: when it is to end, who hears its lines, and who asks the cluster. */
-export type Given = { readonly told: AbortSignal; readonly say: (line: string) => void; readonly asked: Cluster };
+/** What a run is given: when it is to end, who hears its lines, who asks the cluster, and how long each suite's process stays there for the others'. */
+export type Given = { readonly told: AbortSignal; readonly say: (line: string) => void; readonly asked: Cluster; readonly staysMs: number };
 
 /** A way that runs: told to end; ended, with why where it left no account; and what it said, where it left one. */
 type Running = { readonly end: () => void; readonly ended: Promise<string | null>; readonly said: () => Way };
 
-function started(folder: string, repo: string, older: Older, { side, name }: (typeof WAYS)[number], atOnce: number): Running {
+function started(folder: string, repo: string, older: Older, { side, name }: (typeof WAYS)[number], { atOnce, staysMs }: Pick<Order, 'atOnce'> & Pick<Given, 'staysMs'>): Running {
     const tree = `${folder}/tree`;
     const file = (what: string): string => join(folder, what);
     mkdirSync(file('tmp'), { recursive: true });
@@ -75,7 +77,7 @@ function started(folder: string, repo: string, older: Older, { side, name }: (ty
     writeFileSync(file('order'), JSON.stringify(order));
     const env = {
         ...process.env, TZ: 'UTC', TMPDIR: file('tmp'), [SEEN_FILE]: file('seen'), [LESSONS_FILE]: file('lessons'),
-        [NUMBERS]: `${writtenOf(namedVersion(repo))} ${writtenOf(older.release.version)}`,
+        [NUMBERS]: `${writtenOf(namedVersion(repo))} ${writtenOf(older.release.version)}`, [STAYS]: String(staysMs),
     };
     const way = spawn(process.execPath, [join(import.meta.dirname, 'way.ts'), file('order')], { env, stdio: ['pipe', openSync(file('out'), 'w'), openSync(file('err'), 'w')] });
     way.stdin?.on('error', () => {});
@@ -91,7 +93,7 @@ function started(folder: string, repo: string, older: Older, { side, name }: (ty
 }
 
 /** The ways run in `folder`, and what they say; `told`, that they are to end. */
-async function run(repo: string, folder: string, { told, say, asked }: Given): Promise<Verdict> {
+async function run(repo: string, folder: string, { told, say, asked, staysMs }: Given): Promise<Verdict> {
     const named = namedVersion(repo);
     const sections = sectionsOf(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8'));
     const accepted = acceptedIn(readFileSync(join(repo, ACCEPTED_FILE), 'utf8'));
@@ -110,7 +112,7 @@ async function run(repo: string, folder: string, { told, say, asked }: Given): P
     told.throwIfAborted();
     const [forth, back] = WAYS;
     const running = olders.map((older, i) => {
-        const on = (way: (typeof WAYS)[number], n: number): Running => started(join(folder, `${i}${n}`), repo, older, way, atOnce);
+        const on = (way: (typeof WAYS)[number], n: number): Running => started(join(folder, `${i}${n}`), repo, older, way, { atOnce, staysMs });
         return { sections: sectionsAfter(sections, older.release), ways: [on(forth, 0), on(back, 1)] as const };
     });
     const each = running.flatMap(({ ways }) => ways);
@@ -185,7 +187,7 @@ export async function keep(folder: string): Promise<number> {
     for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(signal, () => told.abort());
     process.stdin.on('end', () => told.abort()).on('error', () => told.abort()).resume();
     process.stdout.on('error', () => told.abort());
-    const exit = await released(REPO, folder, { told: told.signal, say: (line) => { process.stdout.write(`${line}\n`); }, asked: cluster });
+    const exit = await released(REPO, folder, { told: told.signal, say: (line) => { process.stdout.write(`${line}\n`); }, asked: cluster, staysMs: STAYS_MS });
     process.stdin.destroy();
     return exit;
 }

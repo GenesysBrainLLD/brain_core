@@ -2,7 +2,7 @@
 // each listener the process opens -- the modules it was opened by, where their links end, and the lesson it was opened in --, and one for the
 // process itself, whose number its scratch databases carry (testing/cluster.ts). So a lesson that passed on a server is told from one that
 // passed on none, or on a double's, whose listener a module of a testing/ folder opens. What a suite starts in a process of its own is not
-// watched, and a server there is not seen.
+// watched, and a server there is not seen. It keeps that process a while past its end, too, for the suites beside it (STAYS).
 
 import diagnostics from 'node:diagnostics_channel';
 import { appendFileSync } from 'node:fs';
@@ -10,6 +10,13 @@ import { fileURLToPath } from 'node:url';
 
 /** The variable that names the file. Not of the product's prefix, which the lessons take out of what they start. */
 export const SEEN_FILE = 'GENESYSBRAIN_RELEASE_SEEN';
+
+/**
+ * The variable that says how long a suite's process stays once it has ended, in milliseconds. The suites know whose a scratch database is by
+ * its process (createScratchDatabase): one that read which there are before another dropped its own looks for that one's process a moment
+ * after, and refuses the cluster where it is gone. What a suite starts makes none, and ends as it does by itself.
+ */
+export const STAYS = 'GENESYSBRAIN_RELEASE_STAYS';
 
 /** A line of that file. */
 export type Seen = {
@@ -43,6 +50,7 @@ function callers(): readonly string[] {
 if (to !== undefined && to !== '') {
     const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program: process.argv[1] ?? '', ...seen })}\n`);
     say({});
+    if (/\.test\.ts$/.test(process.argv[1] ?? '')) process.on('exit', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env[STAYS] ?? 0)); });
     diagnostics.subscribe('tracing:net.server.listen:asyncStart', () => {
         const opened = callers().flatMap((name) => (name.startsWith('file:') ? [fileURLToPath(name)] : [])).filter((file) => file !== import.meta.filename && !file.includes('/node_modules/'));
         // Asked here and not imported above: a program that is no suite never loads the test runner.
