@@ -9283,6 +9283,7 @@
 {"from_module":"tools/rehearsal/issuer.test.ts","to_module":"tools/rehearsal/issuer.ts","kind":"import"}
 {"from_module":"tools/rehearsal/issuer.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/rehearsal/issuer.ts","to_module":"tools/idp/keycloak.ts","kind":"import"}
+{"from_module":"tools/rehearsal/issuer.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/rehearsal/journey.faults.deletions.test.ts","to_module":"tools/rehearsal/journey.ts","kind":"import"}
 {"from_module":"tools/rehearsal/journey.faults.deletions.test.ts","to_module":"tools/rehearsal/testing/fault.ts","kind":"import"}
 {"from_module":"tools/rehearsal/journey.faults.deletions.test.ts","to_module":"tools/rehearsal/testing/faulted.ts","kind":"import"}
@@ -9801,7 +9802,7 @@
 {"from_module":"tools/release/installation/clients.ts","to_module":"tools/rehearsal/rehearsal.ts","kind":"import"}
 {"from_module":"tools/release/installation/differences.test.ts","to_module":"tools/release/installation/differences.ts","kind":"import"}
 {"from_module":"tools/release/installation/differences.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
-{"from_module":"tools/release/installation/kept.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import-type"}
+{"from_module":"tools/release/installation/kept.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/kept.ts","to_module":"tools/release/installation/clients.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/kept.ts","to_module":"tools/release/installation/readings.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/later.test.ts","to_module":"services/core/src/worker/deletionRunner.ts","kind":"import"}
@@ -9820,6 +9821,7 @@
 {"from_module":"tools/release/installation/people.ts","to_module":"tools/release/installation/readings.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
+{"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import-type"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/material.ts","kind":"import"}
 {"from_module":"tools/release/installation/program.test.ts","to_module":"tools/release/installation/program.ts","kind":"import"}
@@ -9855,6 +9857,7 @@
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/rehearsal/environment.ts","kind":"import"}
+{"from_module":"tools/release/installation/run.test.ts","to_module":"tools/rehearsal/issuer.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/clients.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/kept.ts","kind":"import"}
 {"from_module":"tools/release/installation/run.test.ts","to_module":"tools/release/installation/people.ts","kind":"import"}

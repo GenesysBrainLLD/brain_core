@@ -4806,6 +4806,7 @@
 {"test_file":"tools/release/installation/later.test.ts","module":"tools/release/installation/testing/world.ts","kind":"spec"}
 {"test_file":"tools/release/installation/program.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/program.test.ts","module":"tools/rehearsal/contracts.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/program.test.ts","module":"tools/release/installation/clients.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/program.test.ts","module":"tools/release/installation/kept.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/program.test.ts","module":"tools/release/installation/material.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/program.test.ts","module":"tools/release/installation/program.ts","kind":"lesson"}
@@ -4827,6 +4828,7 @@
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/rehearsal/contracts.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/rehearsal/environment.ts","kind":"lesson"}
+{"test_file":"tools/release/installation/run.test.ts","module":"tools/rehearsal/issuer.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/clients.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/kept.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/run.test.ts","module":"tools/release/installation/people.ts","kind":"lesson"}
