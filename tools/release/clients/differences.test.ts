@@ -28,20 +28,32 @@ test('lists are set side by side as they differ least: what is put in or taken o
     assert.equal(differences(long.map((i) => i + 1_000), long.slice(1)).length, 300);
 });
 
-test('of two long texts of one line the words between their like ends are told, and short ones whole', () => {
+test('of two long texts of one line what lies between their like ends is told, to the sign, and short ones whole', () => {
     const long = (...words: readonly string[]): string => ['every operation of the core', ...words, 'and of the edge, with what each of them asks of whoever calls it, and answers'].join(' ');
-    says(long('built or planned'), long('built'), ['\'… …\' -> \'… or planned …\'']);
-    says({ a: long('one', 'two', 'three') }, { a: long('1', 'two', '3') }, ['a: \'… 1 two 3 …\' -> \'… one two three …\'']);
-    says(`new ${long()}`, long(), ['\'…\' -> \'new …\'']);
-    says(`${long()} more`, long(), ['\'…\' -> \'… more\'']);
+    says(long('built or planned'), long('built'), ['\'...\' -> \'...or planned ...\'']);
+    says({ a: long('one', 'two', 'three') }, { a: long('1', 'two', '3') }, ['a: \'...1 two 3...\' -> \'...one two three...\'']);
+    says(`new ${long()}`, long(), ['\'...\' -> \'new ...\'']);
+    says(`${long()} more`, long(), ['\'...\' -> \'... more\'']);
+    says(`"${long()}":1,`, `"${long()}":2`, ['\'...2\' -> \'...1,\'']);
+    says(long(), '', [`'' -> '${long()}'`]);
+    says('x', long(), [`'${long()}' -> 'x'`]);
     says('one more word', 'one word', ['\'one word\' -> \'one more word\'']);
 });
 
-test('texts are read by their lines, and those that write JSON as what they write', () => {
+test('texts are read by their lines, whatever they write', () => {
     says('one\ntwo\nfour\n', 'one\nthree\nfour\nfive\n', ['[1]: \'three\' -> \'two\'', '- \'five\'']);
     says('one', 'two', ['\'two\' -> \'one\'']);
-    says('{"a":1,"b":[1]}\n', '{\n  "a": 1,\n  "b": [1, 2]\n}\n', ['b: - 2']);
+    // What reads them by their lines meets a line end that is gone, and a member said twice.
+    says('{"a":2}', '{"a":1}\n', ['[0]: \'{"a":1}\' -> \'{"a":2}\'', '- \'\'']);
+    says('{"a":2,"b":1,"b":1}\n', '{"a":1,"b":1}\n', ['[0]: \'{"a":1,"b":1}\' -> \'{"a":2,"b":1,"b":1}\'']);
     says('{"a":1}', '{ "a": 1 }', ['\'{ "a": 1 }\' -> \'{"a":1}\'']);
-    says('{"a":1', '{"a":1}', ['\'{"a":1}\' -> \'{"a":1\'']);
-    says('1', '2', ['\'2\' -> \'1\'']);
+});
+
+test('two errors at one place are told, alike as they are, for the members that no run sends', () => {
+    const [gone, other] = ['TypeError: gone', 'RangeError: other'].map((text) => `[${text}]`);
+    const not = ', and no run tells the members of an error';
+    says({ a: 1, error: new TypeError('gone') }, { a: 2, error: new TypeError('gone') }, ['a: 2 -> 1', `error: ${gone} -> ${gone}${not}`]);
+    says([{ error: new RangeError('other') }, 1], [{ error: new TypeError('gone') }, 1, 2], [`[0]: error: ${gone} -> ${other}${not}`, '- 2']);
+    says({ all: [[new TypeError('gone')]] }, { all: [[new TypeError('gone')]] }, [`all[0][0]: ${gone} -> ${gone}${not}`]);
+    says({ error: null }, { error: 'gone' }, ['error: \'gone\' -> null']);
 });

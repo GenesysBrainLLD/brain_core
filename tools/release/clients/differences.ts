@@ -6,10 +6,10 @@
 //   jobs[2]: - state: 'done'              one that was, and is not there
 //
 // Two lists are set side by side as they differ least, so that what is put in or taken out is one difference, and not each that comes after
-// it; and so are two texts, by their lines, while two that write JSON are read as what they write. Of two long texts of one line only what
-// lies between their like ends is written, `…` for those.
+// it; and so are two texts, by their lines. Of two long lines only what lies between their like ends is written, `...` for those. Two errors
+// are always said, alike as they may be: a run sends one from a process to another without its own members, and a code that changed is one.
 
-import { inspect, isDeepStrictEqual } from 'node:util';
+import { inspect, isDeepStrictEqual, types } from 'node:util';
 
 type Plain = Readonly<Record<string, unknown>>;
 
@@ -26,34 +26,32 @@ const weightOf = (value: unknown): number => (Array.isArray(value) || isPlain(va
 /** The most pairs two lists are tried in: longer ones are set side by side by their places. */
 const MOST_PAIRS = 40_000;
 
-/** An object or a list a text writes as JSON; undefined where it writes none. */
-function written(text: string): unknown {
-    if (!/^\s*[[{]/.test(text)) return undefined;
-    try {
-        return JSON.parse(text) as unknown;
-    } catch {
-        return undefined;
-    }
-}
+/** Whether an error is in a value, and whether two values are the same for all that a run sends of them. */
+const holdsError = (value: unknown): boolean => types.isNativeError(value) || ((Array.isArray(value) || isPlain(value)) && Object.values(value).some(holdsError));
+const same = (mine: unknown, theirs: unknown): boolean => isDeepStrictEqual(mine, theirs) && !holdsError(mine);
 
 /** How many elements two lists have alike at their beginning, and how many of the others at their end. */
 function alike(mine: readonly unknown[], theirs: readonly unknown[]): readonly [number, number] {
     const most = Math.min(mine.length, theirs.length);
     let [head, tail] = [0, 0];
-    while (head < most && isDeepStrictEqual(mine[head], theirs[head])) head += 1;
-    while (tail < most - head && isDeepStrictEqual(mine[mine.length - 1 - tail], theirs[theirs.length - 1 - tail])) tail += 1;
+    while (head < most && same(mine[head], theirs[head])) head += 1;
+    while (tail < most - head && same(mine[mine.length - 1 - tail], theirs[theirs.length - 1 - tail])) tail += 1;
     return [head, tail];
 }
 
-/** The longest text that a difference writes whole. */
+/** The longest text that a difference writes whole; and what stands for a like end of a longer one, no sign of an entry's (verdict.ts). */
 const WHOLE_TEXT = 100;
+const LIKE = '...';
 
-/** Two texts, one of them longer than that, by the words between their like ends. */
+/** Two texts, one of them longer than that, by the words and the signs between their like ends. */
 function between(mine: string, theirs: string): readonly [string, string] {
-    const [one, other] = [mine.split(' '), theirs.split(' ')];
+    const [one, other] = [mine, theirs].map((text) => text.split(/(?<=\W)|(?=\W)/u)) as [string[], string[]];
     const [head, tail] = alike(one, other);
-    const ends = (words: readonly string[]): string => [...(head > 0 ? ['…'] : []), ...words.slice(head, words.length - tail), ...(tail > 0 ? ['…'] : [])].join(' ');
-    return [ends(one), ends(other)];
+    const of = (pieces: readonly string[]): string => {
+        const unlike = pieces.slice(head, pieces.length - tail).join('');
+        return unlike === '' && head + tail > 0 ? LIKE : `${head > 0 ? LIKE : ''}${unlike}${tail > 0 ? LIKE : ''}`;
+    };
+    return [of(one), of(other)];
 }
 
 /** Two lists' elements side by side, by their places, -1 where one has none: as they differ least, their like ends apart. */
@@ -89,7 +87,7 @@ function paired(mine: readonly unknown[], theirs: readonly unknown[]): ReadonlyA
 
 /** What differs between two values, the ones a place holds under a name or by themselves, each difference said, and how much of the two it is. */
 function told(mine: unknown, theirs: unknown, at: string, name: string, say: Say | null): number {
-    if (isDeepStrictEqual(mine, theirs)) return 0;
+    if (same(mine, theirs)) return 0;
     const named = name === '' ? '' : `${name}: `;
     const here = name === '' ? at : at === '' ? name : `${at}.${name}`;
     const alone = (sign: '+' | '-', of: string, value: unknown): number => {
@@ -100,13 +98,13 @@ function told(mine: unknown, theirs: unknown, at: string, name: string, say: Say
         return [...new Set([...Object.keys(theirs), ...Object.keys(mine)])].reduce((sum, member) => sum + (!Object.hasOwn(theirs, member) ? alone('+', `${member}: `, mine[member])
             : !Object.hasOwn(mine, member) ? alone('-', `${member}: `, theirs[member]) : told(mine[member], theirs[member], here, member, say)), 0);
     }
-    if (typeof mine === 'string' && typeof theirs === 'string') {
-        const [one, other] = [written(mine), written(theirs)];
-        if (one !== undefined && other !== undefined && !isDeepStrictEqual(one, other)) return told(one, other, at, name, say);
-        if (/\n/.test(mine + theirs)) return told(mine.split('\n'), theirs.split('\n'), at, name, say);
-    }
+    if (typeof mine === 'string' && typeof theirs === 'string' && /\n/.test(mine + theirs)) return told(mine.split('\n'), theirs.split('\n'), at, name, say);
     if (Array.isArray(mine) && Array.isArray(theirs)) {
         return paired(mine, theirs).reduce((sum, [i, j]) => sum + (j === -1 ? alone('+', '', mine[i]) : i === -1 ? alone('-', '', theirs[j]) : told(mine[i], theirs[j], `${here}[${j}]`, '', say)), 0);
+    }
+    if (types.isNativeError(mine) && types.isNativeError(theirs)) {
+        say?.({ at, what: `${named}[${String(theirs)}] -> [${String(mine)}], and no run tells the members of an error` });
+        return 1;
     }
     const [is, was] = typeof mine === 'string' && typeof theirs === 'string' && Math.max(mine.length, theirs.length) > WHOLE_TEXT ? between(mine, theirs) : [mine, theirs];
     say?.({ at, what: `${named}${shown(was)} -> ${shown(is)}` });

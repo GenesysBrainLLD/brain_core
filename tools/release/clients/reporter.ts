@@ -30,7 +30,7 @@ export type Told = {
     /** What the failure said, and where: a frame of the stack, `file:line`. */
     readonly says?: string;
     readonly at?: string;
-    /** Where it compared two values, each thing they differ in, and the lesson's own words of the comparison first, where it wrote any. */
+    /** Where it compared two values, each thing they differ in, and what it said first, where those are the lesson's own words. */
     readonly things?: readonly Difference[];
 };
 
@@ -73,10 +73,16 @@ function ofTheNumber({ operator = '', actual, expected }: Cause, [newer = '', ol
     return !held(actual, expected) && held(renumbered(actual, newer, older), renumbered(expected, newer, older));
 }
 
-/** Each thing two values that were to be the same differ in, each release's number written as the other's, and what the lesson calls the comparison. */
-function differing({ operator = '', message = '', generatedMessage = true, actual, expected }: Cause, [newer = '', older = '']: readonly string[]): Pick<Told, 'things'> {
+/** Each thing two values that were to be the same differ in, each release's number written as the other's, under Node's words of it or the lesson's own, which are one of them: without the two values that Node writes below either. */
+function differing({ operator = '', message = '', generatedMessage = true, actual, expected }: Cause, [newer = '', older = '']: readonly string[]): Pick<Told, 'says' | 'things'> {
     const found = SAME.includes(operator) ? differences(renumbered(actual, newer, older), renumbered(expected, newer, older)) : [];
-    return found.length === 0 ? {} : { things: [...(generatedMessage ? [] : [{ at: '', what: message }]), ...found] };
+    if (found.length === 0) return {};
+    const { message: generated } = new assert.AssertionError({ operator, actual, expected });
+    const first = generated.indexOf('\n');
+    if (generatedMessage) return { says: generated.slice(0, first), things: found };
+    const below = generated.slice(first);
+    const says = (message.endsWith(below) ? message.slice(0, -below.length) : message).trim();
+    return { says, things: [{ at: '', what: says }, ...found] };
 }
 
 /** What a failure says: its words, the frame it came from, the first in the suite where one is, and of what it is. */
@@ -86,7 +92,7 @@ function failure(error: Failure | undefined, suite: string, numbers: readonly st
     const frames = [...(cause?.stack ?? error?.stack ?? '').matchAll(/(?<=[\s(])(file:\/\/)?(\/[^\s():]+):(\d+):\d+/g)].map(([, url, file = '', line]) => `${url === undefined ? file : fileURLToPath(`${url}${file}`)}:${line}`);
     const at = frames.find((frame) => frame.startsWith(`${suite}:`)) ?? frames[0];
     return {
-        says: cause?.message ?? (typeof error?.cause === 'string' ? error.cause : error?.message ?? ''), ...(at === undefined ? {} : { at }),
+        says: (cause?.message ?? (typeof error?.cause === 'string' ? error.cause : error?.message ?? '')).trim(), ...(at === undefined ? {} : { at }),
         ...(cause === undefined ? {} : ofTheNumber(cause, numbers) ? { of: 'number' } : differing(cause, numbers)),
     };
 }

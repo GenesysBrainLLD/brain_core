@@ -7,7 +7,6 @@
 import diagnostics from 'node:diagnostics_channel';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { getCallSites } from 'node:util';
 
 /** The variable that names the file. Not of the product's prefix, which the lessons take out of what they start. */
 export const SEEN_FILE = 'GENESYSBRAIN_RELEASE_SEEN';
@@ -29,11 +28,23 @@ const FRAMES = 40;
 /** What Node calls the whole of a suite, whose hooks run in no lesson. */
 const WHOLE = '<root>';
 
+/** The modules on the way here, the nearest first, those that wait for it among them: a server that is opened after a wait has its caller there. */
+function callers(): readonly string[] {
+    const { prepareStackTrace, stackTraceLimit } = Error;
+    try {
+        Error.stackTraceLimit = FRAMES;
+        Error.prepareStackTrace = (_, sites) => sites.map((site) => site.getFileName() ?? '');
+        return new Error().stack as unknown as readonly string[];
+    } finally {
+        Object.assign(Error, { prepareStackTrace, stackTraceLimit });
+    }
+}
+
 if (to !== undefined && to !== '') {
     const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program: process.argv[1] ?? '', ...seen })}\n`);
     say({});
     diagnostics.subscribe('tracing:net.server.listen:asyncStart', () => {
-        const opened = getCallSites(FRAMES).flatMap(({ scriptName }) => (scriptName.startsWith('file:') ? [fileURLToPath(scriptName)] : [])).filter((file) => file !== import.meta.filename && !file.includes('/node_modules/'));
+        const opened = callers().flatMap((name) => (name.startsWith('file:') ? [fileURLToPath(name)] : [])).filter((file) => file !== import.meta.filename && !file.includes('/node_modules/'));
         // Asked here and not imported above: a program that is no suite never loads the test runner.
         const { getTestContext } = process.getBuiltinModule('node:test') as unknown as { readonly getTestContext?: () => { readonly fullName?: string } | undefined };
         const { fullName = WHOLE } = getTestContext?.() ?? {};

@@ -84,7 +84,7 @@ function started(folder: string, repo: string, older: Older, { side, name }: (ty
         end: () => { way.stdin?.end(); },
         ended: new Promise<void>((resolve) => { way.once('error', () => resolve()).once('exit', () => resolve()); }).then(() => (existsSync(file('report')) ? null : without())),
         said: () => ({
-            name: name(older.release.tag), tree, server: side === 'server' ? repo : tree, suites: older.suites.crossing,
+            name: name(older.release.tag), tree, server: side === 'server' ? repo : tree, newer: repo, suites: older.suites.crossing,
             told: linesOf<Told>(file('lessons')), seen: linesOf<Seen>(file('seen')), report: JSON.parse(readFileSync(file('report'), 'utf8')) as Report,
         }),
     };
@@ -105,7 +105,7 @@ async function run(repo: string, folder: string, { told, say, asked }: Given): P
     for (const { release: { tag }, suites: { crossing, others }, sides, samePackages } of olders) {
         say(`${tag} and this tree, each one's clients on the other's server: ${crossing.size} suites of ${tag} each way, ${atOnce} at once${samePackages ? '' : `, on the packages of its own lock, which npm installs`}`);
         say(`  the clients ${sides.clients.join(', ')}; the server ${sides.server.join(', ')}; each side's own ${sides.shared.join(', ') || 'none'}`);
-        if (others.length > 0) say(`  not run: ${others.length} more of ${tag}'s, which reach a client and start no server themselves: ${others.join(', ')}`);
+        if (others.length > 0) say(`  not run: ${others.length} more of ${tag}'s, which reach a client and are not seen to start a server: ${others.join(', ')}`);
     }
     told.throwIfAborted();
     const [forth, back] = WAYS;

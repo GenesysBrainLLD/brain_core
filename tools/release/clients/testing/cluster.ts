@@ -1,4 +1,4 @@
-// The cluster the lessons run on, before them and after (keeper.ts), a process of its own: what a suite calls the databases it makes, and
+// The cluster the lessons run on, before them and after (check.ts), a process of its own: what a suite calls the databases it makes, and
 // what it takes for somebody else's, is the suites' to say (scratchDatabase.ts), and no other module imports theirs. `cluster.ts free`
 // refuses a cluster that is not empty, as each suite would after it, once for all of them. `cluster.ts left <file>…` takes off it what the
 // processes those files tell of (witness.ts), ended by then, made there and, cut short, did not take away: each database under the number of
