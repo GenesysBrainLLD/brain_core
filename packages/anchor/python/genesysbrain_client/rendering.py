@@ -29,9 +29,10 @@ ROWS_OPERATIONS = ("search", "sendMessage")
 # A released answer's lists of candidates, each beside the name of its frame's picks among it, in the frame's order.
 _CANDIDATES = (("restsOn", "rows"), ("partialReads", "reads"), ("unitsStatedTwice", "units"), ("handles", "handles"))
 # The members of a released answer its rendering alone gives: those the declaration gives an answer (packages/surface, SearchAnswer) and not a
-# released one (ReleasedSearchAnswer). The masker signs what a released answer says; what the core writes under one of these is none of it.
+# released one (ReleasedSearchAnswer), but the two whose presence refuses the reply (holds_rendered). The masker signs what a released answer
+# says; what the core writes under one of these is none of it.
 _RELEASED_BY_RENDERING = frozenset((
-    "text", "stated", "from", "complete", "partialReads", "restsOn", "handles", "unitsStatedTwice", "unitsStatedTwiceTotal", "values", "noAnswer", "part", "releasedPart",
+    "text", "stated", "from", "complete", "partialReads", "restsOn", "handles", "unitsStatedTwice", "unitsStatedTwiceTotal", "noAnswer", "part",
 ))
 # The administrator's list of identities, whose rendering holds each identity's forms and the pairs the judge is unsure of; the members
 # only its rendering gives at its top, those pairs and how many the judge is unsure of in all.

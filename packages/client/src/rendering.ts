@@ -189,10 +189,11 @@ const holdsRendering = (operationId: string, result: unknown): boolean => (ROWS_
 
 /**
  * The members of a released answer its rendering alone gives: those the declaration gives an answer (packages/surface, SearchAnswer) and not a
- * released one (ReleasedSearchAnswer). The masker signs what a released answer says; what the core writes under one of these is none of it.
+ * released one (ReleasedSearchAnswer), but the two whose presence refuses the reply (holdsRendered). The masker signs what a released answer
+ * says; what the core writes under one of these is none of it.
  */
 const RELEASED_BY_RENDERING: ReadonlySet<string> = new Set([
-    'text', 'stated', 'from', 'complete', 'partialReads', 'restsOn', 'handles', 'unitsStatedTwice', 'unitsStatedTwiceTotal', 'values', 'noAnswer', 'part', 'releasedPart',
+    'text', 'stated', 'from', 'complete', 'partialReads', 'restsOn', 'handles', 'unitsStatedTwice', 'unitsStatedTwiceTotal', 'noAnswer', 'part',
 ]);
 
 /** The operations a reply rendered carries a frame beside whatever it found: the masker renders a search's, a turn's, a list's and a history's every time. */

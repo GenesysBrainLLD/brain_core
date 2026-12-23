@@ -220,6 +220,7 @@ test('@lesson each of the CLI\'s printers prints each growth of the answer it re
     };
     const kept = { want: 'answer', reasoned: false, steps: 1 };
     assert.deepEqual(inText({ ...kept, clarify: 'TEST which depot?' }), ['clarify: TEST which depot?']);
+    assert.deepEqual(inText({ ...kept, from: 'web', clarify: 'TEST which depot?' }), ['answer, from web: ', 'clarify: TEST which depot?']);
     assert.deepEqual(inText({ ...kept, text: 'TEST it did.', from: 'web', restsOn: [{ step: 1 }], rows: 3, answer: 'TEST' }), ['answer, from web: TEST it did.', 'rows: [{"step":1}]', 'rows: 3', 'answer: TEST']);
     assert.deepEqual(inText({ ...kept, noAnswer: { cause: 'quota_spent', action: 'ask_later' } }), ['no answer (quota_spent, ask_later): ']);
     const credentials = CLI_COMMANDS.flatMap((view) => view.outputs.flatMap((output) => (output.kind === 'projection' ? [{ view, output }] : [])));
@@ -307,6 +308,10 @@ test('@lesson in the text of a search and of a turn, each member of today\'s ans
         assert.notDeepEqual(more, base, 'the control: grown');
         assert.deepEqual(await inText('search', more), await inText('search', base));
     }
+    // The units in all with no unit beside them, and a member the SDK gives as none: no line says them.
+    const { unitsStatedTwice: _units, ...unitless } = WHOLE_ANSWER;
+    const { unitsStatedTwiceTotal: _total, marksUnused: _marks, ...neither } = unitless;
+    assert.deepEqual(await inText('search', { ...unitless, marksUnused: undefined } as unknown as JsonObject), await inText('search', neither));
 });
 
 /** What a schema asks once opened, by an instance it takes and one it refuses. */
