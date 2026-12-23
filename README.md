@@ -26,6 +26,8 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
   or a gateway compatible with it, on a key of yours. A Mac installation started with no model settings runs on doubles of the models
   instead, whose canned answers show the steps of a write and a search rather than your documents, and there a chat turn that asks for
   an answer is refused, `answer_unavailable`.
+- **To upgrade it**: [Releases, compatibility and upgrades](docs/guide/releases.md) says what a new release may change, what to do first,
+  how to go back and how to learn of a fix; [the changelog](CHANGELOG.md) says what each one changed.
 - **To read or change the code**: [the architecture](docs/architecture/README.md) says how the repository is laid out, how a request
   travels through the services, how the data is kept and how the code is built and checked. [AGENTS.md](AGENTS.md) is the short form,
   for a coding agent.

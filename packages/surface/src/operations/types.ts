@@ -16,7 +16,7 @@ const types = {
     tags: ['types'],
     'x-gb-plane': 'core',
     'x-gb-unit': 'types',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',
 } as const;

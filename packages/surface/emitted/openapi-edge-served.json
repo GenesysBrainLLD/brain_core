@@ -2916,7 +2916,7 @@
   }
  },
  "info": {
-  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. An operation not built yet is planned, and is not served. The edge's document: the REST forms of who does not seal, with the unbound credential alone (edgeToken, gbe_ with the audience edge-rest), JSON bodies in clear on TLS and the consent field; no proof, no envelope; and the hosted MCP's Protected Resource Metadata. The MCP endpoint itself is in mcp.json.",
+  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The edge's document: the REST forms of who does not seal, with the unbound credential alone (edgeToken, gbe_ with the audience edge-rest), JSON bodies in clear on TLS and the consent field; no proof, no envelope; and the hosted MCP's Protected Resource Metadata. The MCP endpoint itself is in mcp.json.",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
   "version": "1.0.1-dev"
@@ -2969,8 +2969,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/openapi.json": {
@@ -3025,8 +3024,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-lists": {
@@ -3127,8 +3125,7 @@
     "x-gb-round-trips": "1 call from the masker to the core, 2 statements and 4 round trips, no lock: the credential with its subject's facts of the project; the page, each identity's class at the current generation and its counts by the passages' tags, and asked in clear in the same statement the writings that name them, their wraps, the levels again and the audit line, its one write, and asked with pairs the newest generation's sealed state, its roots, the inputs given and each name identity's first writing",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/jobs/{jobId}": {
@@ -3243,8 +3240,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips; 1 read-only call from the masker to the core",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/search": {
@@ -3385,8 +3381,7 @@
     "x-gb-round-trips": "2 calls from the masker to the core: the admission, the credential, the project and its subject's candidates in 1 statement and the project's vocabulary summary in a 2nd once the gate admitted; the search, its 1 statement past the ticket and 1 call to the vectors' model: 3 statements and 6 round trips; rows in clear the same, the search's statement reading their writings, the levels again and the audit line too. An answer or its reason: the same two calls, the continuation sealed at the edge with no call of its own, the second call the answer's whole as the sealed search counts it past its search's statement, which reads the rows' source too (search), each completion and computation a call of the core to the masker on its channel; in clear, 1 statement more after its model, in the same call, what its rendering reads, the levels again and the audit line",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces": {
@@ -3465,8 +3460,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips; 1 read-only call from the masker to the core",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "mcp"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/memories": {
@@ -3611,8 +3605,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "2 statements, 4 round trips; 2 calls from the masker to the core (the admission with its ticket, the enqueueing)",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   }
  },
@@ -3660,8 +3653,7 @@
   "proofs": "On the core a bound credential (gbs_, gbk_) holds only with its proof (x-gb-proof): GB-Envelope-Proof on the sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key (body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated within the window is accepted.",
   "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
   "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
-  "units": "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.",
-  "versioning": "/v1 in the path; additive changes alone within v1: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+  "versioning": "/v1 in the path. A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A preview operation may change, or go, in a minor release."
  },
  "x-gb-plane": "edge",
  "x-gb-public": true,

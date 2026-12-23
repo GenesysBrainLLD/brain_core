@@ -182,7 +182,9 @@ function checkServed(src: Source, decl: JsonObject, built: ReadonlySet<string>, 
         const source = declared.get(String(o.operationId));
         if (source !== undefined && source['x-gb-stability'] === 'planned') problem(src.name, w, `${oid} is planned, and served: an operation is served once its unit is built`);
         if (o['x-gb-stability'] === 'planned') problem(src.name, w, `${oid} is served as planned`);
-        if (typeof o['x-gb-unit'] === 'string' && !built.has(o['x-gb-unit'])) problem(src.name, w, `${oid} is served before its unit ${o['x-gb-unit']} is built`);
+        // The unit is the declaration's: the document names none.
+        const unit = source?.['x-gb-unit'];
+        if (typeof unit === 'string' && !built.has(unit)) problem(src.name, w, `${oid} is served before its unit ${unit} is built`);
         if ('x-gb-since' in o) problem(src.name, w, `${oid} carries x-gb-since in the served document, which a projection consumes`);
         const answered = new Set((Array.isArray(o['x-gb-errors']) ? o['x-gb-errors'] : []).map(String)
             .filter((code) => Object.prototype.hasOwnProperty.call(PROBLEMS, code)).map((code) => String(PROBLEMS[code as keyof typeof PROBLEMS].status)));

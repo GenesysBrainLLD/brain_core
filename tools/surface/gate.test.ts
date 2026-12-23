@@ -160,9 +160,11 @@ test('an API key admitted before the keys are built is red, one dropped once the
     assert.ok(use.some((line) => /DELETE \/v1\/sessions\/current: deleteCurrentSession declares x-gb-session-use before the administrator's session is built/.test(line)), use.join('\n'));
 });
 
-test('the served document\'s own rules: x-gb-since, which the projection consumes, and a problem response no code of the operation answers, each red by hand', () => {
+test('the served document\'s own rules: x-gb-since, which the projection consumes, x-gb-unit, the declaration\'s own, and a problem response no code of the operation answers, each red by hand', () => {
     const since = problemsOf(() => {}, (served) => { (((served.paths as JsonObject)[JOB] as JsonObject).get as JsonObject)['x-gb-since'] = { '4-bis/2': {} }; });
     assert.ok(since.includes(`openapi-served.json: GET ${JOB}: getJob carries x-gb-since in the served document, which a projection consumes`), since.join('\n'));
+    const unit = problemsOf(() => {}, (served) => { (((served.paths as JsonObject)[JOB] as JsonObject).get as JsonObject)['x-gb-unit'] = 'today'; });
+    assert.ok(unit.includes(`openapi-served.json: GET ${JOB}: x-gb-unit in a document: the unit is the declaration's own, which no caller of the API reads`), unit.join('\n'));
     const conflict = problemsOf(() => {}, (served) => {
         ((((served.paths as JsonObject)[JOB] as JsonObject).get as JsonObject).responses as JsonObject)['409'] = { $ref: '#/components/responses/Problem' };
     });

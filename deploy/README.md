@@ -653,30 +653,64 @@ lists them (`tools/model-calls/cli.ts`).
 
 ## 6. An upgrade, and the schema's evolution
 
-Build the six images at the new commit (section 3) and set their tags in the kustomization. Before anything is replaced, note which Postgres
-the database runs, which nothing says any more once its image is replaced: where it is older than 17.12, its GIN indexes are rebuilt during
-the upgrade, before the core is back.
+An installation goes from any 1.x straight to the latest. Read the notes of every release between, [on
+GitHub](https://github.com/GenesysBrainLLD/brain_core/releases), then follow this section as the new release holds it: a step that not every
+release asks says when it is due. What a release may change is [Releases, compatibility and upgrades](../docs/guide/releases.md).
+
+**Before**, keep what going back needs:
+
+- **The images that run.** Move the source to the new release (`git fetch --tags && git checkout <its tag>`) and build the six images there
+  (section 3), and take none of those in use away from the build host or the registry: one day an old release may no longer build.
+- **The installation's folder**, which holds every secret, copied beside itself and named after the release that runs, as private as it is,
+  by a command that refuses a copy already there:
+  `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. A copy that a failure cut short
+  is removed before it is made again. Then set the new images' tags in the kustomization of `<installation>` itself.
+- **Which Postgres the database runs**, only where the installation was made before 1.0.0, which came with 17.12: nothing says it any more
+  once its image is replaced, and where it is older than 17.12 its GIN indexes are rebuilt during the upgrade, before the core is back.
 
 ```sh
 kubectl -n genesysbrain exec database-0 -c postgres -- postgres --version
 ```
 
-The core's two processes are stopped first; the rest is applied with the core left out, and each of the database, the pooler, the masker and
-the front waited for at the new commit's revision, ready:
+Each block below stops at its first command that fails. Where one does, go no further: find why, and run that block again before the next.
+
+The core's two processes are stopped first:
 
 ```sh
-kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0
-kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (core-api,core-worker)' --timeout=120s
-kubectl apply -k <installation> -l 'app.kubernetes.io/name notin (core-api,core-worker)'
-for r in statefulset/database deployment/pooler statefulset/masker deployment/front; do
-  kubectl -n genesysbrain rollout status $r --timeout=600s
-done
+kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&
+  kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (core-api,core-worker)' --timeout=120s
 ```
 
-Where the Postgres before was older than 17.12, rebuild the database's GIN indexes now, with the core still stopped: those releases could
-lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows, and by these indexes the product finds,
-among other things, the rows that a person's erasure rewrites. Once back, the worker takes up each erasure not yet ended, and over an index
-that lacks a row the erasure can end with that row as it was.
+**The database's copy** is made now, while nothing writes: the first command puts the whole database in a new file on the machine it runs
+on, and writes over none (`set -C`); the second reads that file to its end. A file that a failure cut short is removed before it is made
+again.
+
+```sh
+COPY=<a new file named after the release that runs, its absolute path>
+(umask 077 && set -C && kubectl -n genesysbrain exec database-0 -c postgres -- pg_dump -U postgres -Fc genesysbrain > "$COPY") &&
+  kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -f /dev/null < "$COPY"
+```
+
+Nothing seals this file: it holds all that the database holds, and goes on holding what is deleted from it later. Keep it where the
+installation's owner alone reads, and remove it, and the folder's copy with it, once you will not go back. Where the installation makes
+copies (section 9), which are sealed, they may stand for it once the place holds every commit (`copies.<name>.unprotected`, section 11, says
+`all off the machine`): they go back by section 10, into a new installation, and this one into the database it came from.
+
+The rest is applied with the core left out, and each of the database, the pooler, the masker and the front waited for at the new release's
+revision, ready:
+
+```sh
+kubectl apply -k <installation> -l 'app.kubernetes.io/name notin (core-api,core-worker)' &&
+  kubectl -n genesysbrain rollout status statefulset/database --timeout=600s &&
+  kubectl -n genesysbrain rollout status deployment/pooler --timeout=600s &&
+  kubectl -n genesysbrain rollout status statefulset/masker --timeout=600s &&
+  kubectl -n genesysbrain rollout status deployment/front --timeout=600s
+```
+
+Where the Postgres before was older than 17.12, as in an installation made before 1.0.0, rebuild the database's GIN indexes now, with the
+core still stopped: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows,
+and by these indexes the product finds, among other things, the rows that a person's erasure rewrites. Once back, the worker takes up each
+erasure not yet ended, and over an index that lacks a row the erasure can end with that row as it was.
 
 ```sh
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 <<'EOF'
@@ -685,31 +719,83 @@ SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
 EOF
 ```
 
-Go on once it has ended without an error. Cut short, it leaves each index either rebuilt or as it was: run it again, from the start. 17.12's
-notes ask nothing else of a database whose indexes no one but the product has rebuilt: no dump and restore, no other index; their warning
-on incremental backups is not for section 9's copies, which are whole. Then, on every upgrade, the core is applied, and waited for:
+Cut short, it leaves each index either rebuilt or as it was: run it again, from the start. 17.12's notes ask nothing else of a database
+whose indexes no one but the product has rebuilt: no dump and restore, no other index; their warning on incremental backups is not for
+section 9's copies, which are whole. Then, on every upgrade, the core is applied, and waited for:
 
 ```sh
-kubectl apply -k <installation>
-kubectl -n genesysbrain rollout status deployment/core-api --timeout=600s
-kubectl -n genesysbrain rollout status deployment/core-worker --timeout=600s
+kubectl apply -k <installation> &&
+  kubectl -n genesysbrain rollout status deployment/core-api --timeout=600s &&
+  kubectl -n genesysbrain rollout status deployment/core-worker --timeout=600s
 ```
 
-Every process of the commit before has ended, within its 27 s, a request in flight answered or refused as at any end, before the first
-apply, which takes every object of the installation but the core's: the database, the pooler, the masker and the front are replaced by
-their new commit's, each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their
-identities, the judge compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two
-Deployments back, at the new commit, their pods' schema's step bringing the schema to the new commit's with no process of the one
-before on it, its rows kept. Then the folder, which names the new tags, is copied at once where the installation makes copies (section
-9): the watch's `copies.<name>.folder` stays red until the folder's newest whole copy names the version the database runs. The database
-keeps its volume: a Postgres 17 opens what another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
+The core's two processes have ended, within their 27 s, a request in flight answered or refused as at any end, before the first apply. It
+takes every object of the installation but the core's: the database, the pooler, the masker and the front are replaced by the new release's,
+each waited for until its pods are the new revision's and ready -- the masker's once its runtimes have said their identities, the judge
+compiling its kernels anew where the GPU's driver changed. Only then does the second apply put the core's two Deployments back, at the new
+release, their pods' schema's step bringing the schema to that release's with no process of the one before on it, its rows kept. Then the
+folder, which names the new tags, is copied at once where the installation makes copies (section 9): the watch's `copies.<name>.folder`
+stays red until the folder's newest whole copy names the version the database runs. The database keeps its volume: a Postgres 17 opens what
+another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
-stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The rebuild, where
-it is due, is within that time, and lasts as long as the database's own indexes take. Each `rollout status` waits 600 s at most.
+stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
+and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
+status` waits 600 s at most.
 The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
 driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
+
+**Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
+database as the new one leaves it, or says `a copy alone`. Read this section as the new release holds it, since an older one may not say how
+to go back: `git show <its tag>:deploy/README.md`. Either way the source goes back to the older release's tag (`git checkout`), and the
+images' tags in the kustomization, and any setting the upgrade changed, to what the folder's copy holds; the images that the cluster no
+longer holds are loaded as section 3 loads them; and this section's commands are run again from the core's stop, but for the database's
+copy, which is not made again: the one from before the upgrade is what may be needed. An apply takes nothing away: an object that only the
+newer release has stays in the cluster until you delete it by its name.
+
+- **To that release, or to one after it**, that is all: the data stays as it is, and nothing is lost.
+- **To an older one, or where only a copy goes back**, the older core would refuse the schema (`schema_refused`), or read stored rows
+  otherwise than they were written. So the database is put back from its copy, once the rest is applied and before the core is, and the
+  core's ticket key is made anew, with no predecessor: where the folder sets one (`GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`), that
+  setting, its file and its entry in the core's Secret are taken away. The volume holds both databases meanwhile.
+
+```sh
+COPY=<the file made before the upgrade, its absolute path>
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<'EOF' &&
+DO $$ BEGIN
+  IF EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain_upgraded') THEN
+    RAISE 'genesysbrain_upgraded is there already: nothing is changed';
+  END IF;
+END $$;
+ALTER DATABASE genesysbrain ALLOW_CONNECTIONS false;
+SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'genesysbrain';
+ALTER DATABASE genesysbrain RENAME TO genesysbrain_upgraded;
+EOF
+kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE &&
+(umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > <installation>/secrets/ticket-key)
+```
+
+The core is applied only once the whole block has ended well. The database the upgrade left stays beside, as `genesysbrain_upgraded`, and
+takes no connection: drop it once the installation answers. Where the block stops:
+
+- **`genesysbrain_upgraded` is there already.** Nothing is changed yet. Left by an earlier way back, it is dropped, or given another name
+  (`ALTER DATABASE genesysbrain_upgraded RENAME TO <another>`), and the block run again. Left by this same way back, whose block had stopped
+  at a later line, it is the data the upgrade left: keep it, and go on from the line that stopped.
+- **The rename is refused**, as where a connection has outlived its 10 s, or `kubectl` is cut off before it. The database is whole, and closed
+  to everyone: run the block again; or, not to go back after all, open it:
+  `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true'`.
+- **`pg_restore` stops at an error.** What it made is no database to start on: drop it (`DROP DATABASE IF EXISTS genesysbrain`), and run the
+  block again from its line on.
+
+What was written after the copy is lost. What was deleted, erased or taken away after it is back, a revoked key too: ask each again, from
+your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The core answers everyone as soon
+as it is applied: where somebody could use what is back, close port 443 before that to every address but your own, at the load balancer or
+the firewall in front of the host, or on the host before Kubernetes's own rules, as section 2 drops the node ports, and open it once you
+have asked each again. The new ticket key is for the feed's followers: under the old one, a follower that had read past the copy is told
+nothing of what is written next, until the feed passes the point it had read to; under a new one its cursor is refused once,
+`invalid_cursor`, and it reads its changes again from the start.
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema

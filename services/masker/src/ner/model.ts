@@ -77,7 +77,8 @@ export type NerDescription = {
 /**
  * What of a description can change a span, and so tells two maskers apart: the threads too (a score moves up to 2.6e-5 between 1 and 10),
  * the labels as a list, since the model reads them with the text in their order (as an object, sorted, two orders would share a digest).
- * Not the licence, nor the limits that refuse or queue a call: each text is read alone, so a stamp moved by them would remask for nothing.
+ * Not the licence, nor the limits that refuse or queue a call: each text is read alone, so a stamp moved by them would tell apart two
+ * maskers that mask alike.
  */
 export function spanConfiguration(d: NerDescription) {
     return {

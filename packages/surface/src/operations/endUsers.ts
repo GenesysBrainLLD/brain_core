@@ -13,7 +13,7 @@ const endUsers = {
     security: [{ apiKey: [] }],
     'x-gb-plane': 'core',
     'x-gb-unit': 'end-user',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'bound',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',

@@ -1,7 +1,7 @@
-// The stamp masked_by: what masked a family, and against what state of its project, on every family the masker writes, so that a mix of
-// maskers shows and a campaign of remasking finds what to redo. Its one canonical text, JSON with its keys sorted at every level and no
-// whitespace, makes two stamps one masker only when they are equal byte for byte; each field is one whose change masks a text otherwise
-// or mints other ids (maskedBy.test.ts holds each).
+// The stamp masked_by: what masked a family, and against what state of its project, on every family the masker writes, so that two
+// maskers are told apart and a query can list the texts an older one masked; no code masks a stored text again. Its one canonical text,
+// JSON with its keys sorted at every level and no whitespace, makes two stamps one masker only when they are equal byte for byte; each
+// field is one whose change masks a text otherwise or mints other ids (maskedBy.test.ts holds each).
 // The pipeline's version is raised by hand, since no stamp sees code it was not told about; what the detectors read as data is a field.
 // The root's generation and the registry's are the project's state a masking read, no version of the pipeline's: two writes stamped with
 // one registry's generation read one published state of its classes, the known identities handed beside it data no generation fixes. The
@@ -17,9 +17,9 @@ import { DETECTORS_DATA, type DetectorsData } from './detectors/index.ts';
 import { profileStamp, type Profile } from './categories.ts';
 
 /**
- * The pipeline's version: written by hand, raised with every change of what the pipeline masks, so that a remasking campaign tells two maskers
- * apart; a change made before its version reaches `main`, no write masked under it yet, keeps it. The profile a write was masked under is
- * stamped beside it, its version and the categories it switched off.
+ * The pipeline's version: written by hand, raised with every change of what the pipeline masks, so that the stamp tells two maskers apart;
+ * a change made before its version reaches `main`, no write masked under it yet, keeps it. The profile a write was masked under is stamped
+ * beside it, its version and the categories it switched off.
  */
 export const PIPELINE_VERSION = 'pipeline/9';
 
