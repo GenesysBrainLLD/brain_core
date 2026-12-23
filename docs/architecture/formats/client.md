@@ -578,9 +578,15 @@ units picked; and `reply_not_for_result` where its slots are not `released.tags`
 
 A client opens it as the answer member: `text` the section's; `stated` where it is the memory's; `complete`; `partialReads`, `restsOn`,
 `unitsStatedTwice` and `handles` the candidates picked, each in its order, `unitsStatedTwice` and `unitsStatedTwiceTotal` (`total`)
-where it picks a unit; `from`; `reasoned`, `steps` and `marksUnused` the member's, and any member a later release adds beside them as it
-came, `released` itself giving way; and `values`, beside each distinct tag and handle of its text in the order it first stands, its slot's
-value or reason, else `not_held` (`releasedMember`).
+where it picks a unit; `from`; `want`, `reasoned`, `steps` and `marksUnused` the member's; and `values`, beside each distinct tag and
+handle of its text in the order it first stands, its slot's value or reason, else `not_held` (`releasedMember`).
+
+The masker signs what a released answer says; the core writes what stands beside `released`, which itself gives way. Of the members it
+writes there past those four, a client reads the name. One an answer has and a released one has not (`SearchAnswer` and
+`ReleasedSearchAnswer`, `packages/surface`) is the rendering's alone: `noAnswer` for one, or `unitsStatedTwice` where the section picks no
+unit. What the core writes under it is no word of the answer's, and is left out -- where it does not refuse the reply: `values` and
+`releasedPart` by the ninth check, and a `text` that is one, or a `part` that holds `tags`, by the eleventh, a place the frame does not
+hold. A name no answer of today has is a later release's, and its member is handed on as it came.
 
 ### A release's part
 
