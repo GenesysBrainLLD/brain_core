@@ -35,11 +35,9 @@ it away, with its command and its tool, and the changelog says so; a patch may n
 
 ## Which release a change goes in
 
-- **A patch** fixes, and sends nothing that an SDK or the CLI of 1.0.0 refuses. It adds only where that is the fix itself: a refusal in
-  place of a 500, an optional input, an operation with its command and its tool, or a member of an answer's object that its schema leaves
-  open, which those SDKs take. Four answers take no such member: those of `gb auth login`, `gb auth edge-token`, `gb keys create` and
-  `gb keys adopt`, which the CLI of 1.0.0 refuses with anything new in them, the session or the key made by then. Before 1.1 no other answer
-  grows, but for who asks for it with a new input.
+- **A patch** fixes. It adds only where that is the fix itself: a refusal in place of a 500, an optional input, an operation with its
+  command and its tool. In a 1.0.x no answer grows, not even where its schema leaves its object open, but for who asks for it with a new
+  input: an SDK or the CLI of 1.0.0 refuses most of what would be new there, and a client of somebody's own may refuse the rest.
 - **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold.
 - **A major** breaks.
 
@@ -49,13 +47,17 @@ anyway. A vulnerability whose fix has to break a promise goes out at once, as a 
 would leave every 1.x without it.
 
 One number is the server's, the SDKs', the CLI's and the MCP servers'. `version` in `package.json` names the release the tree is on its way
-to, with `-dev`: `1.0.1-dev` after 1.0.0. The commit that makes a release takes `-dev` off, gives the changelog's Unreleased its number and
-its date, and turns the relative links of that section to the release's own tag, since its notes are read away from the repository. The tag,
-`v1.0.1`, goes on that commit of `main`; and the commit after it names the next number, with `-dev`, under an Unreleased of its own. A
-release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+to, with `-dev`: `1.0.1-dev` after 1.0.0. Every part of the product says it (`tools/clients/release.test.ts`):
+`npm version <number> --no-git-tag-version` writes it in `package.json` and the lock, then `./tools/emit-surface` in the documents, then
+`./tools/emit-clients` in the SDKs' tables and the Python project.
 
-**The notes of a release**, on GitHub, are that section of the changelog, Security first where it has one, under a head that is the same for
-each, so that whoever reads several finds the same thing in the same place:
+The commit that makes a release takes `-dev` off so, gives the changelog's Unreleased its number and its date, with the number's link at the
+file's end, and turns the relative links of that section to the release's own tag, since its notes are read away from the repository. The
+tag, `v1.0.1`, goes on that commit of `main`; and the commit after it names the next number in the same way, with `-dev`, under an
+Unreleased of its own. A release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+
+**The notes of a release**, on GitHub, are that section of the changelog, its upgrade notes first and then Security, where it has them,
+under a head that is the same for each, so that whoever reads several finds the same thing in the same place:
 
 - what to do or to know first, where there is anything: a fault a script may have relied on, now a refusal; a fix marked **Breaking**; the
   programs still of 1.0.0, which go to a later release before the server does;
@@ -73,7 +75,7 @@ policy](https://genesysbrain.com/support.html), and with a software bill of mate
 | A change of | Comes with |
 | --- | --- |
 | A setting, or an optional input | A default that does what is done today |
-| An answer that would grow | In a 1.0.x, a new input that asks for it, so that who does not ask is answered as before; a member of an object whose schema has no `additionalProperties: false` needs none, but in [four answers](#which-release-a-change-goes-in). From 1.1 on, nothing: the programs of 1.0.1 and later take what they do not know |
+| An answer that would grow | In a 1.0.x, a new input that asks for it, so that who does not ask is answered as before, where its schema leaves its object open too. From 1.1 on, nothing: the programs of 1.0.1 and later take what they do not know |
 | A refusal | A code of its own in `packages/surface/src/problems.ts`, with one of the actions there are and its next step |
 | The database's schema | A step from the schema before ([a change of the schema](data.md#a-change-of-the-schema)). The release before no longer starts on a database a step has moved, so the notes of the one that brings the step say `Way back: a copy alone`: a step that can wait goes with one that cannot, and `ddl.sql` never changes for a comment alone, which moves the schema's mark too |
 | What the masker computes again to compare ([below](#what-is-already-stored)) | A bridge from the stored form, and a lesson on rows the release before wrote |
@@ -137,7 +139,7 @@ A memory whose id begins with a digit from `8` to `f` is a fact a chat remembere
 | A fault a script may have relied on, now a refusal | Patch | The first line of the notes, with what to write in its place |
 | A list that shows less, where what it no longer shows was refused | Patch | A line under Fixed |
 | An operation, an optional input, a tool, a command, a flag | Minor; a patch where it is the fix itself | A line under Added |
-| A member, a value, a form or a length more in an answer; a member more in a folder's manifest | Minor; a patch only as [above](#which-release-a-change-goes-in) | A line under Added; the notes of 1.1 say it in their head: every program of 1.0.0 goes to 1.0.1 or later first |
+| A member, a value, a form or a length more in an answer; a member more in a folder's manifest | Minor; in a 1.0.x an answer's only for [who asks for it](#which-release-a-change-goes-in) | A line under Added; the notes of 1.1 say it in their head: every program of 1.0.0 goes to 1.0.1 or later first |
 | A bound of a request raised | Minor | A line under Added |
 | A bound of a request lowered | Major | [Taking something away](#taking-something-away) |
 | A length counted another way | Patch | It goes towards the wider of the two counts: what was taken still is |
@@ -160,21 +162,27 @@ kind of answer that the tree's core may give them.
 
 The last release is the highest number tagged behind the head, `vX.Y.Z`, read from git; the one being made is `version`'s. A clone that is
 shallow, or lacks the tag, is refused with the command that fetches it; so is a branch that does not hold the last release its own changelog
-tells, with what to merge.
+tells, with what to merge, and one whose changelog tells already the number that `version` still names with `-dev`. A tag of somebody's own,
+written as a release's is, looks like one of ours: the refusal says how to tell ours, and to give it another name.
 
 Every difference has a verdict (`tools/compare/rules.ts` holds each rule):
 
 | Verdict | What it means | What it asks |
 | --- | --- | --- |
 | `break` | A program right by the last release's documents, or an SDK of ours, stops working | Refused in every 1.x: do what the gate says instead |
-| `grows` | An answer holds what a program has to ignore, and what an SDK or the CLI of 1.0.0 refuses | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
+| `grows` | An answer, what a command prints or what a tool answers holds what a program has to ignore. An SDK or the CLI of 1.0.0 refuses it, but where its schema left room for it or no SDK reads it: a reader of somebody's own may refuse it there, and the gate says which of the two | Refused in a 1.0.x: send it only to who asks for it with a new input, or hold it for a minor. From 1.1 on it passes, told in the changelog |
 | `person` | Only a person can say whom it breaks: another form of a text, another requirement of an operation, a value an answer no longer gives, two forms that nothing tells apart | Refused until a person has read who meets it and accepted it |
-| `adds` | An addition no reader refuses, a member of an answer's open object among them, or one more of the values known beside any other | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
+| `adds` | An addition that no answer holds: an operation, an optional input, a wider bound of a request, a refusal's code, a command, a flag, a tool | It passes, told in the changelog, in a patch too: whether it waits for a minor is the reviewer's to say |
 | `gone` | A name never promised, gone | It passes, told in the changelog |
 | `declared` | An answer declared tighter, or what a command prints and a tool answers declared otherwise: nothing new is sent | It passes: an SDK of 1.0.1 or later holds an answer to its types, its required members and the form of its texts alone, so it takes what an older server sends |
 | `unpromised` | A name never promised, new or changed | It passes |
 | `words` | What a person reads | It passes: whether it is still true is the reviewer's to read |
 | `number` | The documents' own number | It passes |
+
+What a command prints and what a tool answers are read after the operations' own answers, for what they alone say otherwise: with nothing
+new in them they pass, `declared`; a member or a value more `grows`; the rest is judged as an operation's answer is. Four answers the CLI
+prints without their secret, those of `gb auth login`, `gb auth edge-token`, `gb keys create` and `gb keys adopt`: the CLI of 1.0.0 refuses
+each whole with anything new in it, the session or the key made by then, whatever a later one prints of it.
 
 In a minor, a `break` or a `person` that `preview` operations alone meet passes too, told in the changelog: in their documents, their
 commands and their tools.
