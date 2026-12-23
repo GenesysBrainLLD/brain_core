@@ -142,8 +142,10 @@ export const SURFACE: Declaration = {
             + 'sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key '
             + '(body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated '
             + 'within the window is accepted.',
-        versioning: '/v1 in the path; additive changes alone within v1: a later release may answer a member, a value or a form this document '
-            + 'does not name, which a client ignores, one generated from it told to; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594).',
+        versioning: '/v1 in the path. A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a '
+            + 'vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client '
+            + 'ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A '
+            + 'preview operation may change, or go, in a minor release.',
         planes: 'x-gb-plane core | edge | internal: one document a plane, with the plane\'s servers on its root and on every operation.',
         secrets: "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; "
             + 'the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or '

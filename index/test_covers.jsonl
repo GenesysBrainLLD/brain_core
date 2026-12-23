@@ -4012,6 +4012,7 @@
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/documents.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/gate.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/readers.ts","kind":"spec"}
+{"test_file":"tools/compare/readers.test.ts","module":"tools/compare/release.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/rules.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/schemas.ts","kind":"spec"}
 {"test_file":"tools/compare/readers.test.ts","module":"tools/compare/texts.ts","kind":"spec"}

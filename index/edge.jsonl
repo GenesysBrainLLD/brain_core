@@ -7902,6 +7902,7 @@
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/documents.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/gate.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/readers.ts","kind":"import"}
+{"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/rules.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/schemas.ts","kind":"import"}
 {"from_module":"tools/compare/readers.test.ts","to_module":"tools/compare/texts.ts","kind":"import"}
