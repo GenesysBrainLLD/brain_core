@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { isObject, resolverOf, validate, type Json, type JsonObject, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
 import { PAST, Values, answersOf, type Answer } from './answers.ts';
-import { REPO, documentsOf } from './check.ts';
+import { REPO, documentsOf, readSaid } from './check.ts';
 import { answerOf, compareDocuments, operationsOf, type Documents } from './documents.ts';
 import { disagreements, questionsOf, type Read } from './gate.ts';
 import { askedOf, readByTypeScript, readingOf, sdkOf, type Asked, type Reading } from './readers.ts';
@@ -225,6 +225,11 @@ test('what the gate says where the two halves differ, or a reader was not asked'
     assert.match(String(disagreements([], [answer()], [read('taken'), read('taken')], { unasked: ['makeThing'] })), /^READERS {2}the SDKs of the last release send no request for makeThing, which the tree serves\n/);
     assert.match(String(disagreements([], [answer()], [read('taken'), read('taken')], { unwritten: new Map([['a text of the form x', ['readThing', 'listThings']]]) })), /^READERS {2}no answer is written of readThing, listThings: a text of the form x\n {4}instead {2}teach it/);
     assert.equal(of([], Array.from({ length: 9 }, () => answer()), { ...read(...Array.from({ length: 9 }, (): Reading => 'refused')) }).filter((line) => /more answers refused so/.test(String(line))).length, 1);
+});
+
+test('what the gate says it read: how many answers, how many refused, and how many up to the part no one here writes', () => {
+    assert.equal(readSaid('v1.0.0', ['taken', 'beside', 'refused', 'beside', 'beside'], ['readThing', 'makeThing', 'dropThing'], new Set(['readThing', 'gone'])),
+        "  5 answers of the core read by both SDKs of v1.0.0, 1 refused, 3 read up to the masker's part alone, which the gate does not write; 2 operations of 3 are not theirs to ask");
 });
 
 test("the end of an SDK's call: taken, refused for its schema, or not read at all", () => {

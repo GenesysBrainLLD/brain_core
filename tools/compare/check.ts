@@ -37,6 +37,13 @@ function passedLines(findings: readonly Finding[]): readonly string[] {
     return lines.sort();
 }
 
+/** What the readers were given and what they made of it, by the readings of one of them: the two are held to one another (gate.ts). */
+export function readSaid(tag: string, readings: readonly Reading[], served: readonly string[], known: ReadonlySet<string>): string {
+    const count = (one: Reading): number => readings.filter((reading) => reading === one).length;
+    return `  ${readings.length} answers of the core read by both SDKs of ${tag}, ${count('refused')} refused, ${count('beside')} read up to the masker's part alone, which the gate does not write; `
+        + `${served.filter((id) => !known.has(id)).length} operations of ${served.length} are not theirs to ask`;
+}
+
 /** The gate on a tree: its problems, and what it says of what it passed. */
 export async function checkTree(repo: string, python: string): Promise<{ readonly problems: readonly string[]; readonly said: readonly string[] }> {
     const next = namedVersion(repo);
@@ -56,12 +63,11 @@ export async function checkTree(repo: string, python: string): Promise<{ readonl
         const all = [...answers, questions.empty, ...(questions.unknown === null ? [] : [questions.unknown])];
         const readOf = (name: string, readings: readonly Reading[]): Read => ({ name, readings: readings.slice(0, answers.length), empty: readings[answers.length] as Reading, unknown: readings[answers.length + 1] ?? null });
         const reads = await Promise.all([readByTypeScript(folder, asked, all).then((read) => readOf('TypeScript', read)), readByPython(folder, asked, all, python).then((read) => readOf('Python', read))]);
-        const refusals = reads[0].readings.filter((reading) => reading === 'refused').length;
         const said = [
             `the tree, on its way to ${numberOf(next)}, against ${last.tag} (${last.commit.slice(0, 12)})`,
             ...passedLines(passed),
             ...taken.map((finding) => `  accepted   ${lineOf(finding)}`),
-            `  ${answers.length} answers of the core read by both SDKs of ${last.tag}, ${refusals} refused; ${served.filter((id) => !known.has(id)).length} operations of ${served.length} are not theirs to ask`,
+            readSaid(last.tag, reads[0].readings, served, known),
             ...(refused.length === 0 ? [] : [`  not all that ${some(refused, 6)} may answer is among them: some is of two forms at once where the document takes one alone, and refuses it`]),
         ];
         return { problems: [...problems, ...disagreements(findings, answers, reads, { unasked: served.filter((id) => known.has(id) && !asked.has(id)), unwritten })], said };
