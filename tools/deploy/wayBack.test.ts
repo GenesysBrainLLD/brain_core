@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import { SCRATCH_PREFIX, maintenanceUrl } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
-import { LESSON, heldWaitsReach } from '../../services/core/src/repositories/testing/waits.ts';
+import { LESSON, heldWaiters } from '../../services/core/src/repositories/testing/waits.ts';
 import { guideBlock } from './testing/guide.ts';
 import { REPO } from './testing/manifests.ts';
 
@@ -136,7 +136,8 @@ test('@lesson from every state a stop may leave, the way back goes on, or is giv
     written.push('the copy, and what the core wrote since');
     await runs('back once more, the core having run on the database put back', BACK, 'the copy', [upgrade]);
     written.push('the copy');
-    await runs('given up once the block had ended', GIVEN, 'the upgrade', []);
+    await keptOpen(t);
+    await runs('given up once the block had ended, a connection idle on the database put back', GIVEN, 'the upgrade', []);
     cutShort();
     written.push('the copy');
     await runs('back, pg_restore cut short the time before', BACK, 'the copy', [upgrade]);
@@ -181,6 +182,9 @@ test('@lesson a connection lost at any line of either block\'s statements: those
 test('@lesson of two runs at once, of one block or of both, the second waits for the statements of the first: each finds the names the other left', { timeout: 60_000 }, async (t) => {
     const holder = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
     t.after(() => holder.end({ timeout: 1 }));
+    const [{ key }] = await holder<[{ key: number }]>`SELECT hashtext(${PRODUCT}) AS key`;
+    /** How many wait for this lock of the lesson's, and for no other suite's. */
+    const waiting = async (): Promise<number> => (await heldWaiters(admin, 'postgres')).filter(({ locktype, objid }) => locktype === 'advisory' && objid === key >>> 0).length;
     for (const [first, second, inUse] of [[GIVEN, GIVEN, ['the upgrade']], [BACK, GIVEN, ['the upgrade', 'the copy']]] as const) {
         await upgraded();
         assert.equal(typed(BACK).status, 0);
@@ -188,7 +192,12 @@ test('@lesson of two runs at once, of one block or of both, the second waits for
         // The lesson holds the lock the two take: neither has read a name yet, nor changed one, once both are seen to wait for it.
         await holder`SELECT pg_advisory_lock(hashtext(${PRODUCT}))`;
         const runs = [typing(first), typing(second)];
-        await heldWaitsReach(t, admin, 'postgres', 2, 'the two runs', Promise.race(runs));
+        let over = false;
+        void Promise.race(runs).then(() => { over = true; });
+        while ((await waiting()) < 2) {
+            assert.equal(over, false, 'one of them ended, and had waited for nobody');
+            await new Promise((resolve) => { setTimeout(resolve, 5); });
+        }
         assert.deepEqual(await databases(), stood);
         await holder`SELECT pg_advisory_unlock(hashtext(${PRODUCT}))`;
         const ended = await Promise.all(runs);
