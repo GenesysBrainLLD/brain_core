@@ -41,6 +41,8 @@ test('the last release, from its own commit to the next one', () => {
         git('tag', 'v1.0.0');
         commit('1.0.1-dev', 'Unreleased', '1.0.0');
         assert.equal(last(dir), 'v1.0.0', 'on the way to it');
+        commit('1.0.1-dev', 'Unreleased', '1.0.1', '1.0.0');
+        refuses(dir, /CHANGELOG\.md tells 1\.0\.1, and package\.json is still on its way there, 1\.0\.1-dev: the commit that makes a release takes -dev off, .*; where it is out, this clone lacks its tag: git fetch https:\S+ 'refs\/tags\/v\*:refs\/tags\/v\*', and package\.json names the number after it/);
         commit('1.0.1', 'Unreleased', '1.0.1', '1.0.0');
         assert.equal(last(dir), 'v1.0.0', 'the commit that makes it');
         git('tag', '-a', '-m', 'the next', 'v1.0.1');
@@ -55,10 +57,18 @@ test('the last release, from its own commit to the next one', () => {
         refuses(dir, /v1\.0\.0 is released/);
         commit('0.9.0', 'Unreleased', '1.0.1');
         refuses(dir, /package\.json names 0\.9\.0, and v1\.0\.1 is behind the head/);
+        // A tag of whoever cloned it, written as a release's: which are ours is said, by the command that lists them.
+        commit('1.0.2-dev', 'Unreleased', '1.0.1', '1.0.0');
+        const OURS = String.raw`: name the number after it, with -dev; if v\d\.0\.\d is a tag of your own, which git ls-remote --tags https://\S+ 'v\*' does not list, give it a name that is not a release's`;
+        git('tag', 'v3.0.0');
+        refuses(dir, new RegExp(`package\\.json names 1\\.0\\.2, and v3\\.0\\.0 is behind the head${OURS}`));
+        git('tag', '-d', 'v3.0.0');
+        git('tag', 'v1.0.2');
+        refuses(dir, new RegExp(`v1\\.0\\.2 is released, and package\\.json still names 1\\.0\\.2${OURS}`));
+        git('tag', '-d', 'v1.0.2');
         // A tag that is no release's, and one of another line, are none of its own.
         commit('1.1.0-dev', 'Unreleased', '1.0.1');
-        git('tag', 'v1.1.0-dev');
-        git('tag', 'vector');
+        for (const tag of ['v1.1.0-dev', 'vector', 'x9.0.0']) git('tag', tag);
         git('checkout', '-q', '-b', 'release/1.0', 'v1.0.1');
         commit('1.0.2', 'Unreleased', '1.0.2', '1.0.1');
         git('tag', 'v1.0.2');
@@ -113,6 +123,23 @@ test('the last release is the highest number behind the head, however near anoth
         git('merge', '-q', '-s', 'ours', '-m', 'the fix', 'v1.0.3');
         commit('1.2.0-dev', 'Unreleased', '1.0.3', '1.1.0', '1.0.2', '1.0.1');
         assert.equal(last(dir), 'v1.1.0');
+    });
+});
+
+test('the tags are read alike whatever the settings of who runs it, and beside a branch of the same name', () => {
+    repository(({ dir, git, commit }) => {
+        commit('1.0.0', '1.0.0');
+        git('tag', '-a', '-m', 'the first', 'v1.0.0');
+        const first = git('rev-parse', 'HEAD');
+        commit('1.0.1', 'Unreleased', '1.0.1', '1.0.0');
+        git('tag', 'v1.0.1');
+        commit('1.0.2-dev', 'Unreleased', '1.0.1', '1.0.0');
+        for (const [name, value] of [['column.tag', 'always'], ['column.ui', 'always'], ['color.ui', 'always'], ['tag.sort', '-refname'], ['core.warnAmbiguousRefs', 'true']] as const) git('config', name, value);
+        git('branch', 'v1.0.1', 'v1.0.0^{commit}');
+        const found = (number: string) => lastRelease(dir, version(number), []);
+        assert.deepEqual(found('1.0.2-dev'), { tag: 'v1.0.1', commit: git('rev-parse', 'HEAD~1'), version: version('1.0.1') });
+        git('checkout', '-q', '--detach', 'HEAD~1');
+        assert.deepEqual(found('1.0.1'), { tag: 'v1.0.0', commit: first, version: version('1.0.0') }, 'the commit an annotated tag is on, and no other');
     });
 });
 

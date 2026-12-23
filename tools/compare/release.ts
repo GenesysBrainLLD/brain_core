@@ -23,6 +23,8 @@ export class NotComparable extends Error {
 /** Where the tags are, whatever a clone calls it: a fork may hold none. */
 const PUBLIC = 'https://github.com/GenesysBrainLLD/brain_core';
 const FETCH = `git fetch ${PUBLIC} 'refs/tags/v*:refs/tags/v*'`;
+/** What to do about a release's tag behind the head. One that whoever cloned it wrote so looks like ours: only the public list tells them apart. */
+const passed = (tag: string): string => `name the number after it, with -dev; if ${tag} is a tag of your own, which git ls-remote --tags ${PUBLIC} 'v*' does not list, give it a name that is not a release's`;
 
 /** A release's number, and whether the tree is still on its way to it. */
 export type Version = { readonly major: number; readonly minor: number; readonly patch: number; readonly dev: boolean };
@@ -41,6 +43,14 @@ export type Release = { readonly tag: string; readonly commit: string; readonly 
 
 const git = (repo: string, ...given: readonly string[]): string => execFileSync('git', ['-C', repo, ...given], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
+/** The releases tagged in the clone, each by its tag's own commit, or those alone behind the head: read by a command no setting of git moves. */
+const taggedIn = (repo: string, ...given: readonly string[]): readonly Release[] => git(repo, 'for-each-ref', '--format=%(refname) %(objectname) %(*objectname)', ...given, 'refs/tags/v*').split('\n').flatMap((line) => {
+    const [name = '', object = '', peeled = ''] = line.split(' ');
+    const tag = name.slice('refs/tags/'.length);
+    const version = versionOf(tag.slice(1));
+    return version === null || version.dev ? [] : [{ tag, commit: peeled === '' ? object : peeled, version }];
+});
+
 /** The number package.json names. */
 export function namedVersion(repo: string): Version {
     const { version } = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { readonly version?: unknown };
@@ -55,21 +65,20 @@ export function lastRelease(repo: string, named: Version, changelog: readonly Se
     if (git(repo, 'rev-parse', '--is-shallow-repository') === 'true') throw new NotComparable('this clone holds a part of the history, and the last release may be behind it: git fetch --unshallow --tags');
     const head = git(repo, 'rev-parse', 'HEAD');
     const own = `v${numberOf(named)}`;
-    const commitOf = (tag: string): string => git(repo, 'rev-parse', `${tag}^{commit}`);
-    const behind = git(repo, 'tag', '--merged', 'HEAD', '--list', 'v*').split('\n').flatMap((tag) => {
-        const version = versionOf(tag.slice(1));
-        return version === null || version.dev ? [] : [{ tag, commit: commitOf(tag), version }];
-    });
+    const behind = taggedIn(repo, '--merged=HEAD');
     const made = behind.find(({ tag }) => tag === own);
-    if (made !== undefined && (named.dev || made.commit !== head)) throw new NotComparable(`${own} is released, and package.json still names ${numberOf(named)}: name the number after it, with -dev`);
-    const [told] = changelog.flatMap(({ name }) => versionOf(name) ?? []).filter((version) => numberOf(version) !== numberOf(named)).sort((one, other) => order(other, one));
+    if (made !== undefined && (named.dev || made.commit !== head)) throw new NotComparable(`${own} is released, and package.json still names ${numberOf(named)}: ${passed(own)}`);
+    // The commit that makes a release tells it before it is tagged, and names it without -dev: any other tells what is tagged behind it alone.
+    const [told] = changelog.flatMap(({ name }) => versionOf(name) ?? []).filter((version) => named.dev || numberOf(version) !== numberOf(named)).sort((one, other) => order(other, one));
     if (told !== undefined && !behind.some(({ tag }) => tag === `v${numberOf(told)}`)) {
-        const here = git(repo, 'tag', '--list', `v${numberOf(told)}`) !== '';
-        throw new NotComparable(`CHANGELOG.md tells ${numberOf(told)}, and ${here ? `v${numberOf(told)} is not behind the head: merge the commit it is on, which is what that release holds` : `this clone lacks its tag: ${FETCH}`}`);
+        const here = taggedIn(repo).some(({ tag }) => tag === `v${numberOf(told)}`);
+        throw new NotComparable(`CHANGELOG.md tells ${numberOf(told)}, and ${here ? `v${numberOf(told)} is not behind the head: merge the commit it is on, which is what that release holds`
+            : numberOf(told) !== numberOf(named) ? `this clone lacks its tag: ${FETCH}`
+            : `package.json is still on its way there, ${numberOf(named)}-dev: the commit that makes a release takes -dev off, as it gives the section its number; where it is out, this clone lacks its tag: ${FETCH}, and package.json names the number after it`}`);
     }
     const [highest] = behind.filter(({ tag }) => tag !== own).sort((one, other) => order(other.version, one.version));
     if (highest === undefined) throw new NotComparable(`no release's tag is behind the head, in this clone: ${FETCH}`);
-    if (order(named, highest.version) <= 0) throw new NotComparable(`package.json names ${numberOf(named)}, and ${highest.tag} is behind the head: name the number after it, with -dev`);
+    if (order(named, highest.version) <= 0) throw new NotComparable(`package.json names ${numberOf(named)}, and ${highest.tag} is behind the head: ${passed(highest.tag)}`);
     return highest;
 }
 
