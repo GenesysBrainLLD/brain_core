@@ -7,7 +7,6 @@
 import diagnostics from 'node:diagnostics_channel';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { programRun } from '../../script.ts';
 
 /** The variable that names the file. Not of the product's prefix, which the lessons take out of what they start. */
 export const SEEN_FILE = 'GENESYSBRAIN_RELEASE_SEEN';
@@ -49,7 +48,8 @@ function callers(): readonly string[] {
 }
 
 if (to !== undefined && to !== '') {
-    const program = programRun();
+    // The program this process runs, by its path as Node holds it; none, as under -e, is empty.
+    const [, program = ''] = process.argv;
     const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program, ...seen })}\n`);
     say({});
     if (/\.test\.ts$/.test(program)) process.on('exit', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env[STAYS] ?? 0)); });
