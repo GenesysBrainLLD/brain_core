@@ -84,7 +84,8 @@ output it reads to no secret's form.
   before the last line. In text the answer's text comes first, under `answer`, under `answer, from what the model knows` or `answer, the
   model does not know` where its `from` is `knowledge` or `unknown`, under `answer, from <from>` where a later release says another, or
   under `no answer (<cause>, <action>)` where none came; then its handles, the rows it rests on, whether its reads make it complete, the
-  partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of, then the rest.
+  partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of; then, as it came, each
+  member of the answer this CLI does not know, or whose shape it does not know, as a later release may give one; then the rest.
 - `complete` is never the model's word. It is true where every read the answer rests on read its set whole -- a list whose reply says
   `complete` from its first page, a graph whose reply says so, an identity's summary that cuts no list, a computation whose reply shows its
   rows whole --, and false for an answer that rests on no read, a direct answer, which rests on the first search, and an answer not from
@@ -128,8 +129,9 @@ output it reads to no secret's form.
   call's Spaces, from 0, never the Space.
 - The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error }`, the call refused by the tool by the name
   of what it cannot read, with exit 0: the call was answered. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
-  records, passages or candidates -- a line each, then its other members beside the presentation on a last line; in text its members a
-  line each. A page's `next_cursor` goes back as the call's `cursor`.
+  records, passages or candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their
+  names: one a later release puts beside `data` under a name `data` holds is in JSON alone; in text its members a line each. A page's
+  `next_cursor` goes back as the call's `cursor`.
 - `gb tools private` takes one plan, `{ "steps": [...] }`, its steps the agent's computation, an earlier step's result named
   `{"step": n}`; its reply a step each, a handle with its kind and size where the step depends on a value, a value or rows in clear where
   it is public; no handle names a result of another call. Asked in clear, each handle's value or why it stays a handle stands beside it.
@@ -312,12 +314,12 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
 - **A document's pages** (`gb memories ingest --document <file>`). They are sent by a plan the CLI keeps in its state folder before the
   first page, bound to the writer -- a session's person, a key's app --: the same writer runs it again after a refusal, a signal or a kill,
   signed in again or under a key's heir, and each page is written once, none known admitted sent again. A plan that does not hold together,
-  or that another hand edited -- the plan holds a MAC under the machine's secret --, is refused before any page (`document_plan_invalid`,
-  exit 1), and a run is done only when the document is whole. A run's end touches its own plan alone. `--publish` publishes the document,
-  every page asking it, and `--speaker` and `--source` declare who spoke its pages and what they are, every page alike; the plan holds both
-  choices, and a run that asks another than its plan's is refused before any page, exit 2. The CLI sends each page alone, so each makes a
-  version of the document ([Limits](limits.md)); a program that needs the pages as one version sends them through an SDK
-  ([The two SDKs](sdks.md#pages-documents-and-what-neither-does)).
+  that another hand edited -- the plan holds a MAC, under the machine's secret, of all it holds -- or that holds a member the CLI does not
+  know, a later release's, is refused before any page (`document_plan_invalid`, exit 1), and a run is done only when the document is whole.
+  A run's end touches its own plan alone. `--publish` publishes the document, every page asking it, and `--speaker` and `--source` declare
+  who spoke its pages and what they are, every page alike; the plan holds both choices, and a run that asks another than its plan's is
+  refused before any page, exit 2. The CLI sends each page alone, so each makes a version of the document ([Limits](limits.md)); a program
+  that needs the pages as one version sends them through an SDK ([The two SDKs](sdks.md#pages-documents-and-what-neither-does)).
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

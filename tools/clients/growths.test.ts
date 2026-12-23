@@ -233,6 +233,31 @@ test('@lesson each of the CLI\'s printers prints each growth of the answer it re
     }
 });
 
+// @lesson -- red with a member beside a tool's `data` printed over the one its data holds of the same name (apps/cli/src/commands/tools.ts): the last
+// line's `next_cursor`, by which a program asks the next page, was another's.
+test('@lesson on the last line a tool prints in NDJSON, what its data holds keeps its value beside a member a later release adds to the reply under the same name, which JSON prints; today\'s line as it was', async () => {
+    const data = { type: 'TEST', rows: [{ id: 'TEST 1' }], returned: 1, complete: false, day: '2026-12-22', next_cursor: 'TEST-page-2' };
+    const presentation = { requested: 'masked', effective: 'masked' };
+    const last = '"type":"TEST","returned":1,"complete":false,"day":"2026-12-22","next_cursor":"TEST-page-2","presentation":{"requested":"masked","effective":"masked"}';
+    const tools = Object.entries(PRINTERS).filter(([, handler]) => (Object.values(TOOL_HANDLERS) as unknown[]).includes(handler));
+    assert.ok(tools.length > 0, 'the control: the opened tools');
+    for (const [operationId, handler] of tools) {
+        const printed = async (format: 'json' | 'ndjson', reply: object): Promise<string> => {
+            const out: string[] = [];
+            const ctx = { format, shell: false, globals: new Map(), io: { signal: new AbortController().signal, streams: { out: (text: string) => out.push(text), err: () => {} } } } as unknown as Context;
+            const run = { client: { call: async () => reply }, options: {}, status: () => 200, pattern: { view: { operationId } }, operation: OPERATIONS[operationId as OperationId], parsed: { flags: new Map() } } as unknown as CommandRun;
+            assert.equal(await handler.run(ctx, run, {} as never), 0);
+            return out.join('');
+        };
+        assert.equal(await printed('ndjson', { data, presentation }), `{"id":"TEST 1"}\n{${last}}\n`, operationId);
+        for (const name of Object.keys(data)) {
+            const grown = { data, [name]: 'TEST another', presentation, later: 'TEST' };
+            assert.equal(await printed('ndjson', grown), `{"id":"TEST 1"}\n{${last},"later":"TEST"}\n`, `${operationId}: ${name}`);
+            assert.deepEqual(JSON.parse(await printed('json', grown)), grown, `${operationId}: ${name}`);
+        }
+    }
+});
+
 /** An answer of today's holding every member it may at once but why none came, which an answer that came has not; and that one, beside one. */
 const WHOLE_ANSWER: JsonObject = {
     want: 'answer', text: 'TEST [PERSON_0123456789abcdef] signed.', stated: true, from: 'memory', complete: false, partialReads: [{ step: 0, tool: 'search', why: 'ranked' }], reasoned: true, steps: 2,
