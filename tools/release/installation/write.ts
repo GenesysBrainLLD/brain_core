@@ -13,7 +13,7 @@ import { taken, type Held } from './clients.ts';
 import type { Made } from './kept.ts';
 import * as material from './material.ts';
 import { PEOPLE, type Askers, type Label } from './people.ts';
-import { inItsTurn, type By } from './readings.ts';
+import { FOLLOWER, inItsTurn, type By } from './readings.ts';
 
 /** How often a wait asks again. */
 const ASK_EVERY_MS = 2_000;
@@ -205,7 +205,7 @@ export const WRITE: readonly Step[] = [
         await w.writes('the document written again', 'key writer', { content: material.REPLACED.before, ...tides });
         // Where the follower of the feed stops: past these, before all that comes after.
         await w.rested();
-        w.made.ids['the cursor of the follower'] = String((await w.must('key writer', 'readChanges', { spaces: [alpha] }, 'the feed of alpha')).cursor);
+        w.made.ids[FOLLOWER] = String((await w.must('key writer', 'readChanges', { spaces: [alpha] }, 'the feed of alpha')).cursor);
         await w.writes('the document written again', 'key writer', { content: material.REPLACED.after, ...tides });
         await w.writes('the document deleted', 'owner', { content: material.DELETED, ...page(newDocument(), 1) });
         await w.writes('the note of the person erased', 'owner', { content: material.ERASED.note });

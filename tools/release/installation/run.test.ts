@@ -103,7 +103,7 @@ export class GenesysBrain {
     writeFileSync(join(clone, 'apps/cli/src/gb.ts'), 'process.stdout.write(JSON.stringify({ by: "the clone", argv: process.argv.slice(2), home: process.env.HOME, credentials: process.env.GB_CREDENTIALS }));\n');
     const place: Place = { core: 'https://core.example.test', environment: 'dev', anchor: { roots: [] }, anchorFile: '/dev/null', issuer: 'https://id.example.test/realms/a', appClient: 'app' };
     const clients = await Clients.of(clone, place, join(clone, 'home'), { PATH: process.env.PATH ?? '' });
-    assert.equal(clients.sdk.RELEASE, '0.0.1-other');
+    assert.equal(clients.named, `${clone}, of release 0.0.1-other`);
     const held = { kind: 'apiKey', bearer: 'TEST-bearer', clientKey: 'TEST-key' } as const;
     assert.deepEqual(await clients.call(held, 'listSpaces', { projectId: 'prj' }), {
         value: { by: 'the clone', operation: 'listSpaces', input: { projectId: 'prj' }, options: { endpoint: place.core, environment: 'dev', anchor: place.anchor, credential: { kind: 'apiKey', bearer: 'TEST-bearer', clientKey: { held: 'TEST-key' } } } }, refused: null,

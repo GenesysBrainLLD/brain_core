@@ -49,12 +49,12 @@ async function written(t: TestContext): Promise<InstallationWorld & { readonly s
     assert.equal(n, 1);
     return {
         ...w, state: w.kept.state(1),
-        // The lines of a reading, the last of them, its count, left out.
+        // The lines of a reading, the last of them, its count, left out: a difference each, but for what it did on the way.
         async readAgain(options = {}) {
             const from = w.said.length;
             const differing = await read(w.askers, w.kept, options, w.mcpClient, w.say);
             const lines = w.said.slice(from, -1);
-            assert.equal(lines.filter((line) => !line.startsWith('ended')).length > 0, differing > 0, w.said.at(-1));
+            assert.equal(lines.filter((line) => !/^(?:ended|signed in again|kept as state|not at rest yet)/.test(line)).length > 0, differing > 0, w.said.at(-1));
             return lines;
         },
     };
@@ -148,15 +148,21 @@ test('a later command writes nothing over an installation that no longer answers
     assert.deepEqual(w.kept.states, [1]);
 });
 
-test('read as put back from a copy, the follower\'s cursor of before must be refused, once, and nothing else differs', BOUND, async (t) => {
+test('read as put back from a copy: the follower\'s cursor of before it must be refused, an MCP host whose sign-in the copy does not hold signs in again, and the state it was read as is the newest from then on', BOUND, async (t) => {
     const w = await written(t);
-    // The ticket key as it was: the cursor still opens, which a new key would refuse.
+    // The ticket key as it was: the cursor still opens, which a new key would refuse. Nothing is kept of an installation that is not as it was.
     assert.deepEqual(await w.readAgain({ restored: true }), ['the feed of alpha, from where its follower stopped (readChanges): its cursor of before the copy was not refused invalid_cursor']);
-    // The same cursor sealed under another ticket key, as one of before a copy is put back.
+    assert.deepEqual(w.kept.states, [1]);
+    // The same cursor sealed under another ticket key, as one of before a copy is put back, and the host's token one the core never gave.
     const path = join(w.kept.folder, 'state-1.json');
     const [cursor] = w.state.readings.filter(({ operation, input }) => operation === 'readChanges' && input.cursor !== undefined).map(({ input }) => String(input.cursor));
     const other = sealCursor(ticketKeyOf(randomBytes(32)), openCursor([testTicketKey()], cursor!)!);
     writeFileSync(path, readFileSync(path, 'utf8').replaceAll(cursor!, other), { mode: 0o600 });
-    assert.deepEqual(await w.readAgain({ restored: true }), []);
-    assert.match((await w.readAgain()).join('\n'), /invalid_cursor/, 'and without the word it is a difference');
+    const refresh = String(asJson(w.kept.grant()).refresh);
+    w.kept.keepGrant({ ...asJson(w.kept.grant()), refresh: `${refresh.slice(0, -8)}${refresh.endsWith('AAAAAAAA') ? 'BBBBBBBB' : 'AAAAAAAA'}` });
+    assert.deepEqual(await w.readAgain({ restored: true }), ['signed in again: the MCP host, whose sign-in was renewed after the copy', 'kept as state 2']);
+    // From then on it is read, and written in, as any other: what was taken after the copy is taken again.
+    assert.deepEqual(await w.readAgain(), []);
+    assert.match((await w.readAgain({ state: 1 })).join('\n'), /invalid_cursor/, 'and without the word the cursor refused is a difference');
+    assert.equal(await later('take', w.askers, w.kept, w.mcpClient, w.say), 3, w.said.slice(-4).join('\n'));
 });

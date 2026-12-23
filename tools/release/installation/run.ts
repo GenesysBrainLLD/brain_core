@@ -20,7 +20,8 @@ import { tablesQuery } from './tables.ts';
 const USAGE = `usage: ./tools/installation <command>
   write                          fills the installation and keeps what every reading of it answers
   read [--state <n>] [--restored] asks every reading of the newest state again, or of the n-th, and says each difference; --restored for
-                                 an installation put back from a copy, where a follower's cursor of before it is refused
+                                 an installation put back from a copy, read as the state of the copy's day: a follower's cursor of before
+                                 it is refused, and that state is the newest again once nothing differs
   add                            reads, then writes a little beside the rest, and keeps what it reads as then
   take                           reads, then deletes a document, erases a person and revokes a key, and keeps what it reads as then
   ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for them
@@ -71,7 +72,7 @@ export async function run(argv: readonly string[], env: NodeJS.ProcessEnv, say: 
         PATH: env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8', ...(caFile === null ? {} : { NODE_EXTRA_CA_CERTS: caFile }), ...preloadOf(hosts),
     });
     const askers = new Askers(clients, kept, carried, { core, edge, mcpClient });
-    say(`${line.command}: the clients of ${clients.sdk.RELEASE ?? '1.0.0'}`);
+    say(`${line.command}: the clients of ${clients.named}`);
     try {
         if (line.command === 'write') {
             await write(askers, kept, core, mcpClient, say);

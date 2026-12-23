@@ -1,13 +1,14 @@
 // The program's commands, over the clients of a clone and whatever carries them to an installation (people.ts): `write` fills one and keeps
 // what every reading of it answers; `read` asks each of those readings again and says every difference; `add`, `take` and `ask` read it
 // first, then write a little beside the rest, take three things away, or ask for a document and a deletion and leave them under way, and
-// keep what it reads as then. Each command that writes leaves a state more, none written over.
+// keep what it reads as then. Each command that writes leaves a state more, none written over, and so does a reading of an installation put
+// back from a copy, which holds from then on what the state of the copy's day says.
 
 import { asJson, texts } from '../../rehearsal/contracts.ts';
 import { lineOf } from './differences.ts';
 import type { Kept, Made, State } from './kept.ts';
 import type { Askers } from './people.ts';
-import { answerOf, differing, readingsOf, type Asked, type Reading } from './readings.ts';
+import { FOLLOWER, answerOf, differing, readingsOf, type Asked, type Reading } from './readings.ts';
 import { Writer, WRITE, add, ask, ended, readyToAsk, take } from './write.ts';
 
 export type Say = (line: string) => void;
@@ -56,18 +57,36 @@ export async function write(askers: Askers, kept: Kept, core: string, mcpClient:
     return n;
 }
 
-/** The names of the readings a copy put back changes by itself, with what they answer then: a follower's cursor is refused once. */
+/** What the feed answers a cursor sealed under a ticket key the core no longer has. */
 const REFUSED_CURSOR = 'invalid_cursor';
 
 /**
+ * What a copy put back asks of an MCP host: its sign-in renewed after the copy is one the copy does not hold, so its person signs in again.
+ * One not renewed since holds as it was.
+ */
+async function hostBack(askers: Askers, made: Made, say: Say): Promise<void> {
+    if ((await askers.renewed()).refused === null) return;
+    await askers.hostSignsIn(await askers.person('owner', String(made.people['owner name']), made.people.owner));
+    say("signed in again: the MCP host, whose sign-in was renewed after the copy");
+}
+
+/** What a follower does once its cursor is refused, its feed read from the start: where it stands now. */
+async function followerBack(w: Writer): Promise<void> {
+    w.made.ids[FOLLOWER] = String((await w.must('key writer', 'readChanges', { spaces: [w.id('alpha')] }, 'the feed of alpha')).cursor);
+}
+
+/**
  * Every reading of a state asked again: each difference said, by its operation and its place; how many there are. Of an installation put
- * back from a copy with a new ticket key, the follower's cursor must be refused, and its reading from the start is the feed's own.
+ * back from a copy with a new ticket key, the follower's cursor must be refused, and its reading from the start is the feed's own; and
+ * where nothing differs that state is what the installation holds from then on, kept as the newest.
  */
 export async function read(askers: Askers, kept: Kept, { state: n = kept.states.at(-1), restored = false }: ReadOptions, mcpClient: string, say: Say): Promise<number> {
     if (n === undefined) throw new Error('nothing was written: no state is kept');
     const state = kept.state(n);
-    const { made } = state;
-    await ended(new Writer(askers, made, mcpClient, say));
+    const made = structuredClone(state.made) as Made;
+    const w = new Writer(askers, made, mcpClient, say);
+    await ended(w);
+    if (restored) await hostBack(askers, made, say);
     let count = 0;
     for (const { answer, ...asked } of state.readings) {
         const now = await answerOf(askers, made, asked);
@@ -82,6 +101,11 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
         const found = differing(asked, answer, now);
         count += found.length;
         for (const difference of found) say(`${asked.name} (${asked.operation}), ${lineOf(difference)}`);
+    }
+    if (restored && count === 0) {
+        await followerBack(w);
+        made.underWay = [];
+        say(`kept as state ${kept.add(stateOf(`read, as state ${n}`, state.core, askers, made, await settledReadings(askers, made, say)))}`);
     }
     say(count === 0 ? `state ${n}, of ${state.command}: ${state.readings.length} readings, no difference` : `state ${n}, of ${state.command}: ${state.readings.length} readings, ${count} differences`);
     return count;

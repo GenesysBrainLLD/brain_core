@@ -120,6 +120,9 @@ export function differing({ operation }: Asked, was: unknown, is: unknown): read
 
 const CLEAR = { consent: { mode: 'clear' } } as const;
 
+/** The name of what the feed's follower stopped at. */
+export const FOLLOWER = 'the cursor of the follower';
+
 /** Everything there is to read of what `made` says was made, in one order; its audit where the program is given the operator's reader of it. */
 export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     const { ids } = made;
@@ -151,7 +154,7 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     // The documents, the memories and the feed.
     ask('the feed of alpha, from the start', 'key writer', 'readChanges', { spaces: [alpha] });
     ask('the feed of beta, from the start', 'owner', 'readChanges', { spaces: [beta] });
-    if (ids['the cursor of the follower'] !== undefined) ask('the feed of alpha, from where its follower stopped', 'key writer', 'readChanges', { spaces: [alpha], cursor: id('the cursor of the follower') });
+    if (ids[FOLLOWER] !== undefined) ask('the feed of alpha, from where its follower stopped', 'key writer', 'readChanges', { spaces: [alpha], cursor: id(FOLLOWER) });
     for (const [name, doc] of named('document ')) {
         const [space, pages] = String(ids[`where ${name}`] ?? 'alpha 1').split(' ') as [string, string];
         for (let page = 1; page <= Number(pages); page += 1) ask(`${name}, page ${page}`, 'owner', 'toolRead', { spaces: [id(space)], doc, page });

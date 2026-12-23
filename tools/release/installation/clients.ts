@@ -44,6 +44,12 @@ export class Clients {
         return new Clients(root, sdk, place, home, env);
     }
 
+    /** Whose they are, as a line says it: the clone's folder and the release its SDK names, which 1.0.0's does not. */
+    get named(): string {
+        const release = (this.sdk as Partial<Sdk>).RELEASE;
+        return `${this.root}, ${release === undefined ? 'whose clients name no release' : `of release ${release}`}`;
+    }
+
     async #client(held: Held | null): Promise<InstanceType<Sdk['GenesysBrain']>> {
         const name = held?.bearer ?? '';
         const known = this.#clients.get(name);
