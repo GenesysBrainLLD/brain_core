@@ -4794,6 +4794,16 @@
 {"test_file":"tools/rehearsal/testing/world.test.ts","module":"tools/rehearsal/contracts.ts","kind":"spec"}
 {"test_file":"tools/rehearsal/testing/world.test.ts","module":"tools/rehearsal/testing/state.ts","kind":"spec"}
 {"test_file":"tools/rehearsal/testing/world.test.ts","module":"tools/rehearsal/testing/world.ts","kind":"spec"}
+{"test_file":"tools/release/bills.test.ts","module":"tools/files.ts","kind":"spec"}
+{"test_file":"tools/release/bills.test.ts","module":"tools/release/bills.ts","kind":"spec"}
+{"test_file":"tools/release/clients/check.test.ts","module":"tools/release/clients/check.ts","kind":"spec"}
+{"test_file":"tools/release/clients/check.test.ts","module":"tools/release/clients/witness.ts","kind":"spec"}
+{"test_file":"tools/release/clients/sides.test.ts","module":"tools/release/clients/sides.ts","kind":"spec"}
+{"test_file":"tools/release/clients/verdict.test.ts","module":"tools/compare/release.ts","kind":"spec"}
+{"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/reporter.ts","kind":"spec"}
+{"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/verdict.ts","kind":"spec"}
+{"test_file":"tools/release/clients/verdict.test.ts","module":"tools/release/clients/witness.ts","kind":"spec"}
+{"test_file":"tools/release/clients/verdict.test.ts","module":"tools/tests/run.ts","kind":"spec"}
 {"test_file":"tools/script.test.ts","module":"tools/files.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/indexer/testing/child.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/script.ts","kind":"lesson"}
@@ -5573,6 +5583,8 @@
 {"test_file":"tools/tests/confinementRun.test.ts","module":"tools/tests/run.ts","kind":"spec"}
 {"test_file":"tools/tests/confinementRun.test.ts","module":"tools/tests/testing/offTheMachineProbe.ts","kind":"spec"}
 {"test_file":"tools/tests/files.test.ts","module":"tools/tests/files.ts","kind":"spec"}
+{"test_file":"tools/tests/preloads.test.ts","module":"tools/indexer/testing/child.ts","kind":"spec"}
+{"test_file":"tools/tests/preloads.test.ts","module":"tools/tests/confinement.ts","kind":"spec"}
 {"test_file":"tools/tests/processes.test.ts","module":"tools/tests/files.ts","kind":"spec"}
 {"test_file":"tools/tests/processes.test.ts","module":"tools/tests/processes.ts","kind":"spec"}
 {"test_file":"tools/tests/run.test.ts","module":"tools/indexer/testing/child.ts","kind":"lesson"}
