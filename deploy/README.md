@@ -1234,8 +1234,11 @@ operator's shell finds and its context. It signs in as a role that reads those t
 nothing, made for the rehearsal:
 
 ```sh
-kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain < "$REHEARSAL/audits-role.sql"
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 < "$REHEARSAL/audits-role.sql"
 ```
+
+Where the role is there already it stops at `role "rehearsal_audits" already exists`, and changes nothing. An earlier rehearsal's serves as it
+is; one made for a copy put back (section 6) is dropped first, as this section's end drops it.
 
 **The run's settings**, all from its environment, every path absolute; one that is missing or of another form is refused by its name, with
 every other such, before anything is made:

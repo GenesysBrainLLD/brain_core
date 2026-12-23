@@ -102,6 +102,13 @@ test('the reader prints one JSON object a row, of a project\'s clear served and 
     assert.deepEqual([none.status, none.out], [0, ''], 'a project of no row');
 });
 
+// @lesson -- red without psql told to stop at an error: a second making rolls back and ends 0, as though the role had been made.
+test('@lesson the role is made once: made again, the guide\'s command ends with the error that stopped it, and the role is as it was', () => {
+    const again = shell(guideBlock('audits-role.sql'));
+    assert.deepEqual([again.status, /^ERROR: {2}role "rehearsal_audits" already exists$/m.test(again.err)], [3, true]);
+    assert.deepEqual(asReader('SELECT 1 FROM core.audit_logs LIMIT 1'), { status: 0, out: '1\n', err: '' });
+});
+
 // @lesson -- red with the id written into the statement: what an argument holds would be read as SQL.
 test('the project\'s id is the statement\'s parameter, never its text; one of another form, and any other line, is refused before anything is asked', () => {
     reader(PROJECT);
