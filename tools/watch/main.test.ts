@@ -173,14 +173,17 @@ test('@lesson the fill\'s sidecar serves its volume\'s fill alone; a round reads
 });
 
 // The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
-test('@lesson each sidecar ends by itself once told to, so that the pod it stands in never waits for it', { timeout: 30_000 }, async (t) => {
+// The database's image names SIGINT, as Postgres's own does, and SIGTERM is what any other is told by.
+test('@lesson each sidecar ends by itself once told to, by either signal, so that the pod it stands in never waits for it', { timeout: 30_000 }, async (t) => {
     const dir = folderOf(t);
-    const sockets = { GENESYSBRAIN_WATCH_RUNTIMES_PORT: String(await freePort()), GENESYSBRAIN_MASKER_NER_SOCKET: join(dir, 'ner.sock'), GENESYSBRAIN_MASKER_JUDGE_SOCKET: join(dir, 'judge.sock') };
-    for (const [name, env] of [['runtimes', sockets], ['fill', { GENESYSBRAIN_WATCH_FILL_PORT: '0', GENESYSBRAIN_WATCH_FILL_PATH: dir }]] as const) {
-        const { child } = await sidecar(t, name, env);
-        const ended = new Promise((resolve) => { child.on('exit', (code, signal) => resolve({ code, signal })); });
-        child.kill('SIGTERM');
-        assert.deepEqual(await ended, { code: 0, signal: null }, name);
+    const sockets = { GENESYSBRAIN_MASKER_NER_SOCKET: join(dir, 'ner.sock'), GENESYSBRAIN_MASKER_JUDGE_SOCKET: join(dir, 'judge.sock') };
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+        for (const [name, env] of [['runtimes', { ...sockets, GENESYSBRAIN_WATCH_RUNTIMES_PORT: String(await freePort()) }], ['fill', { GENESYSBRAIN_WATCH_FILL_PORT: '0', GENESYSBRAIN_WATCH_FILL_PATH: dir }]] as const) {
+            const { child } = await sidecar(t, name, env);
+            const ended = new Promise((resolve) => { child.on('exit', (code, by) => resolve({ code, by })); });
+            child.kill(signal);
+            assert.deepEqual(await ended, { code: 0, by: null }, `${name}, ${signal}`);
+        }
     }
 });
 

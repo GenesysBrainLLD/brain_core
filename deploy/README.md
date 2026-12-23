@@ -121,8 +121,8 @@ section 11 gives it to the watch.
 **Keycloak, as code.** `tools/idp/apply.ts` makes the realm, its two clients and the core's role in a Keycloak of the installation's,
 through Keycloak's admin interface, signed in as an administrator of its `master` realm. It runs from a clone of the source on Node 24
 alone, no package installed. An issuer in the cluster answers by its name once the front does, so its realm is made after the first start
-(section 5), which asks nothing of it. The instance, its administrator and the core's client's secret are the installation's: the secret is the
-folder's `oidc-client-secret` (section 4). The core's origin is the value of the core's `GENESYSBRAIN_CORE_AUTHORIZATION_ISSUER`: an
+(section 5), which asks nothing of it. The instance, its administrator and the core's client's secret are the installation's: the secret is
+the folder's `oidc-client-secret` (section 4). The core's origin is the value of the core's `GENESYSBRAIN_CORE_AUTHORIZATION_ISSUER`: an
 https origin with nothing after it, no path and no wildcard, required, as the issuer sends a person's code there and nowhere else.
 
 ```sh
@@ -669,8 +669,10 @@ release asks says when it is due. What a release may change is [Releases, compat
   (section 3), and take none of those in use away from the build host or the registry: one day an old release may no longer build.
 - **The installation's folder**, which holds every secret, copied beside itself and named after the release that runs, as private as it is,
   by a command that refuses a copy already there:
-  `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. A copy that a failure cut short
-  is removed before it is made again. Then set the new images' tags in the kustomization of `<installation>` itself.
+  `mkdir -m 0700 <installation>-<that release> && cp -Rp <installation>/. <installation>-<that release>/`. Where `mkdir` says `File exists`,
+  nothing is done: an earlier upgrade from the same release left that copy, which is given another name before this one is made. A copy that
+  a failure cut short is removed before it is made again (`diff -r` of the two says nothing where one is whole). Then set the new images'
+  tags in the kustomization of `<installation>` itself.
 - **Which Postgres the database runs**, only where the installation was made before 1.0.0, which came with 17.12: nothing says it any more
   once its image is replaced, and where it is older than 17.12 its GIN indexes are rebuilt during the upgrade, before the core is back.
 
@@ -796,12 +798,21 @@ takes no connection: drop it once the installation answers. Where the block stop
   block again from its line on.
 
 What was written after the copy is lost. What was deleted, erased or taken away after it is back, a revoked key too: ask each again, from
-your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The core answers everyone as soon
-as it is applied: where somebody could use what is back, close port 443 before that to every address but your own, at the load balancer or
-the firewall in front of the host, or on the host before Kubernetes's own rules, as section 2 drops the node ports, and open it once you
-have asked each again. The new ticket key is for the feed's followers: under the old one, a follower that had read past the copy is told
-nothing of what is written next, until the feed passes the point it had read to; under a new one its cursor is refused once,
-`invalid_cursor`, and it reads its changes again from the start.
+your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The new ticket key is for the feed's
+followers: under the old one, a follower that had read past the copy is told nothing of what is written next, until the feed passes the
+point it had read to; under a new one its cursor is refused once, `invalid_cursor`, and it reads its changes again from the start.
+
+The core answers everyone as soon as it is applied. Where somebody could use what is back, close port 443 before that to every address but
+your own, and open it once you have asked each again: at the load balancer or the firewall in front of the host; or on the host, before
+Kubernetes's own rules, as section 2 drops the node ports. A rule of ufw's does not close it, since Kubernetes takes 443 before ufw reads
+a packet: under `ufw deny 443/tcp` the installation answered from outside as before. The first two lines close it, to the connections
+already open too, until the host's next boot; the last one opens it again:
+
+```sh
+IF=$(ip route show default | awk '{print $5; exit}')
+iptables -t raw -I PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
+iptables -t raw -D PREROUTING -i $IF -p tcp --dport 443 ! -s <your own address> -j DROP
+```
 
 The schema's evolution is a chain of steps (services/core/src/process/schemaSteps.ts), each from the schema of one commit to the next's,
 applied in their order in one transaction each, the database's mark (its comment, `genesysbrain schema <digest>`) the step's. The schema
