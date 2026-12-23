@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { cliHome } from '../../clients/testing/world.ts';
 import { REPO } from '../../rehearsal/contracts.ts';
 import { SETTINGS } from '../../rehearsal/environment.ts';
+import { signedIn } from '../../rehearsal/issuer.ts';
 import { Clients, taken, type Place } from './clients.ts';
 import { Kept } from './kept.ts';
 import { Askers } from './people.ts';
@@ -91,8 +92,8 @@ test('the program ends 2 on a line it does not take, its usage said, and on sett
 const SECRET = 'SAMPLE0123456789';
 
 // @lesson -- red with a file of the program's own said by the parser's words, which quote what stands where the JSON breaks: a piece of a
-// session's bearer, or of a grant's, on the console of whoever runs it.
-test('@lesson a file of the program\'s own that is no JSON is said by its name: none of its text, a session\'s, a state\'s or a grant\'s', async (t) => {
+// session's bearer, of a grant's or of a person's password, on the console of whoever runs it.
+test('@lesson a file of the program\'s own that is no JSON is said by its name: none of its text, a session\'s, a state\'s, a grant\'s or a person\'s', async (t) => {
     const home = folder(t);
     const env = whole(home);
     const issuer = env[SETTINGS.issuer]!;
@@ -108,11 +109,13 @@ test('@lesson a file of the program\'s own that is no JSON is said by its name: 
     for (const broken of [`{"bearer":${SECRET},"use":"data"}`, `{"bearer":"${SECRET}","use":}`, `{"bearer":"${SECRET}"}x`, `"${SECRET}`, '']) {
         writeFileSync(join(kept.folder, 'state-1.json'), state);
         writeFileSync(join(kept.folder, 'session-1.json'), broken);
-        assert.deepEqual(await read(), ['stopped: session-1.json, of the folder the program keeps, is no JSON: it is not read'], broken);
+        assert.deepEqual(await read(), ['stopped: session-1.json, which the program keeps for itself, is no JSON: it is not read'], broken);
         writeFileSync(join(kept.folder, 'state-1.json'), broken);
-        assert.deepEqual(await read(), ['stopped: state-1.json, of the folder the program keeps, is no JSON: it is not read'], broken);
+        assert.deepEqual(await read(), ['stopped: state-1.json, which the program keeps for itself, is no JSON: it is not read'], broken);
         writeFileSync(join(kept.folder, 'host.json'), broken);
-        assert.throws(() => kept.grant(), /^Error: host\.json, of the folder the program keeps, is no JSON: it is not read$/, broken);
+        assert.throws(() => kept.grant(), /^Error: host\.json, which the program keeps for itself, is no JSON: it is not read$/, broken);
+        writeFileSync(kept.personFile('owner'), broken);
+        await assert.rejects(signedIn(kept.personFile('owner'), `${issuer}/auth`, 'http://127.0.0.1/callback'), /^Error: owner\.json, which the program keeps for itself, is no JSON: it is not read$/, broken);
     }
 });
 

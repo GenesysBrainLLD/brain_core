@@ -5,7 +5,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Json } from '../../rehearsal/contracts.ts';
+import { keptJson, type Json } from '../../rehearsal/contracts.ts';
 import type { Held } from './clients.ts';
 import type { Reading } from './readings.ts';
 
@@ -41,21 +41,12 @@ export class Kept {
         writeFileSync(`${path}.part`, text, { mode: 0o600 });
         renameSync(`${path}.part`, path);
     }
-    /** A file of the program's own, read back: one that is no JSON is said by its name, never by the parser's words, which quote a piece of it. */
-    #read<T>(name: string): T {
-        const text = readFileSync(join(this.folder, name), 'utf8');
-        try {
-            return JSON.parse(text) as T;
-        } catch {
-            throw new Error(`${name}, of the folder the program keeps, is no JSON: it is not read`);
-        }
-    }
 
     /** The numbers of the states kept, in their order. */
     get states(): readonly number[] {
         return readdirSync(this.folder).flatMap((name) => { const n = STATE.exec(name)?.[1]; return n === undefined ? [] : [Number(n)]; }).sort((a, b) => a - b);
     }
-    state(n: number): State { return this.#read(`state-${n}.json`); }
+    state(n: number): State { return keptJson(join(this.folder, `state-${n}.json`)); }
     /** A state after the newest one: its number. */
     add(state: State): number {
         const n = (this.states.at(-1) ?? 0) + 1;
@@ -78,8 +69,8 @@ export class Kept {
 
     /** The session a state was read by, as a program keeps one between its runs, and when its hour ends. */
     keepSession(n: number, session: Session): void { this.#write(`session-${n}.json`, JSON.stringify(session)); }
-    session(n: number): Session { return this.#read(`session-${n}.json`); }
+    session(n: number): Session { return keptJson(join(this.folder, `session-${n}.json`)); }
 
     keepGrant(grant: unknown): void { this.#write('host.json', JSON.stringify(grant)); }
-    grant<T>(): T { return this.#read('host.json'); }
+    grant<T>(): T { return keptJson(join(this.folder, 'host.json')); }
 }
