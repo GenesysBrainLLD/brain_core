@@ -4,7 +4,8 @@
 // people; deletions, two erasures and a reading in clear; a follower of the feed stopped half way, an MCP host signed in. Every id is kept
 // by its name (Made), so that all of it is read again (readings.ts). And what is written later on: a little beside the rest, what is taken
 // away, and what is asked for and left under way. What it does not make: a fact published out of a private one, a conversation off the
-// record, an unmerge, a link across two types, an adopted key, a type with a period, a reference or a person's values.
+// record, an unmerge, a link across two types, an adopted key, a type with a period, with a field that names another record or with a
+// person's values.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { asJson, listOf, type Json } from '../../rehearsal/contracts.ts';
@@ -68,14 +69,16 @@ export class Writer {
         }
     }
 
-    /** A write's job followed to its end, which must be a good one: its document kept by its name, with its Space and its pages. */
-    async written(name: string, by: By, accepted: Json, { space = 'alpha', pages = 1 } = {}): Promise<{ readonly documentId: string; readonly version: number }> {
-        const jobId = String(accepted.jobId);
-        const job = await this.until(`the job of ${name}`, async () => {
-            const read = await this.must(by, 'getJob', { jobId }, `the job of ${name}`);
-            return FINISHED.includes(String(read.state)) ? read : null;
-        }, STAGES_MS);
-        if (job.state !== 'succeeded') throw new Error(`the job of ${name} ended ${String(job.state)}`);
+    /** A job followed to its end by whoever may read it, which must be a good one: what it says of itself then. */
+    async succeeded(what: string, read: () => Promise<Json>): Promise<Json> {
+        const job = await this.until(what, async () => { const held = await read(); return FINISHED.includes(String(held.state)) ? held : null; }, STAGES_MS);
+        if (job.state !== 'succeeded') throw new Error(`${what} ended ${String(job.state)}`);
+        return job;
+    }
+
+    /** A write's job followed to its end: its document kept by its name, with its Space and its pages. */
+    async written(name: string, by: By, { jobId }: Json, { space = 'alpha', pages = 1 } = {}): Promise<{ readonly documentId: string; readonly version: number }> {
+        const job = await this.succeeded(`the job of ${name}`, () => this.must(by, 'getJob', { jobId }, `the job of ${name}`));
         Object.assign(this.made.ids, { [`document ${name}`]: String(job.documentId), [`where ${name}`]: `${space} ${pages}` });
         return { documentId: String(job.documentId), version: Number(job.version) };
     }
@@ -160,7 +163,7 @@ async function erasedByName(w: Writer, name: string): Promise<void> {
 async function endUserWithMemory(w: Writer): Promise<string> {
     const endUser = String((await w.must('key writer', 'createEndUser', {}, 'an end user')).endUserId);
     const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), endUser, content: material.FOR_THE_END_USER, source: 'said', memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a memory of hers');
-    await w.until('a memory of an end user', async () => (FINISHED.includes(String((await w.must('key writer', 'getJob', { jobId: accepted.jobId }, 'its job')).state)) ? true : null), STAGES_MS);
+    await w.succeeded('the job of a memory of an end user', () => w.must('key writer', 'getJob', { jobId: accepted.jobId }, 'its job'));
     return endUser;
 }
 
@@ -217,6 +220,8 @@ export const WRITE: readonly Step[] = [
         await w.writes('the contact sheet', 'owner', { content: material.VALUES });
         await w.admin('updateProject', { masking: { off: ['person'] } }, "the masking profile, people's names left in clear");
         await w.writes('the open note', 'owner', { content: material.IN_CLEAR });
+        // The next change withholds it, and a version withheld goes to no stage after the one it is at: it would never be at its last.
+        await w.rested();
         await w.admin('updateProject', { masking: { off: ['phone'] } }, 'the masking profile, telephone numbers left in clear');
         await w.writes('the note of the Space deleted', 'owner', { content: material.IN_THE_SPACE_DELETED }, { space: 'gone' });
         for (const name of ['document the note of the Space deleted', 'where the note of the Space deleted']) delete w.made.ids[name];
@@ -296,10 +301,7 @@ export const WRITE: readonly Step[] = [
         await w.must('owner', 'search', { spaces: [w.id('alpha')], question: material.QUESTIONS.english, want: 'answer', clear: ['Ida Rowntree', material.ERASED.name], consent: { mode: 'clear' } }, 'a search in clear, a name marked');
         await w.askers.hostSignsIn(await w.askers.person('owner', String(w.made.people['owner name']), w.made.people.owner));
         const note = taken(await w.askers.tool('genesysbrain_ingest', { projectId: w.id('project'), spaceId: w.id('alpha'), content: material.BY_THE_HOST, publishToSpace: true }), "the MCP host's note");
-        const job = await w.until("the job of the MCP host's note", async () => {
-            const read = taken(await w.askers.tool('genesysbrain_get_job', { projectId: w.id('project'), jobId: note.jobId }), 'its job');
-            return FINISHED.includes(String(read.state)) ? read : null;
-        }, STAGES_MS);
+        const job = await w.succeeded("the job of the MCP host's note", async () => taken(await w.askers.tool('genesysbrain_get_job', { projectId: w.id('project'), jobId: note.jobId }), 'its job'));
         Object.assign(w.made.ids, { "document the MCP host's note": String(job.documentId), "where the MCP host's note": 'alpha 1' });
     }],
     ['a document, a Space and an end user deleted, a person erased by her names and one by her account', async (w) => {

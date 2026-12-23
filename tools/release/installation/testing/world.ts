@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { chatWritten, directWritten } from '../../../../packages/masker-wire/src/testing/steps.ts';
-import type { Attempt, Outcome } from '../../../../packages/model-client/src/testing/transport.ts';
+import { CACHE_ON_NO_FAST, TEST_LINEUP, promptOf, providerDouble, type Attempt, type Outcome } from '../../../../packages/model-client/src/testing/transport.ts';
 import { ORIGIN } from '../../../../services/core/src/http/testing/harness.ts';
 import { hostAt } from '../../../../services/core/src/oauth/testing/authorizationWorld.ts';
 import { TEST_CHANGE_OWNERS } from '../../../../services/core/src/repositories/testing/changeOwners.ts';
@@ -22,7 +22,7 @@ import { REPO, clientsWorld, type ClientsWorld } from '../../../clients/testing/
 import { EDGE_ORIGIN, sendTo } from '../../../edge/testing/world.ts';
 import type { Installed, Requested } from '../../../rehearsal/doors.ts';
 import type { Issuer, Person } from '../../../rehearsal/issuer.ts';
-import { NEVER_FIRED } from '../../../sealed/testing/worker.ts';
+import { NEVER_FIRED, worldStageAnswer } from '../../../sealed/testing/worker.ts';
 import { Clients, type Place } from '../clients.ts';
 import { Kept, type State } from '../kept.ts';
 import { NAMES, VALUES_READ } from '../material.ts';
@@ -77,8 +77,30 @@ const httpsOf = (world: ClientsWorld): Installed['https'] => async (what, url, {
     return { status: answer.status, headers: { ...Object.fromEntries(answer.headers), 'set-cookie': answer.headers.getSetCookie() }, text: await answer.text() };
 };
 
-/** The world, its workers and the program's askers on the clients of `clone`, the tree's own unless given. */
-export async function installationWorld(t: TestContext, clone: string): Promise<InstallationWorld> {
+/** A call of the stages' model held until it is let through, as a slow provider holds one: each whose prompt `of` takes. */
+export class HeldCall {
+    readonly #of: (prompt: string) => boolean;
+    #atIt = (): void => {};
+    #letGo = (): void => {};
+    /** Settled once the worker has made the call. */
+    readonly reached = new Promise<void>((resolve) => { this.#atIt = resolve; });
+    readonly #let = new Promise<void>((resolve) => { this.#letGo = resolve; });
+    /** Whether it is held still, or to come. */
+    holding = true;
+    constructor(of: (prompt: string) => boolean) { this.#of = of; }
+    async before(prompt: string): Promise<void> {
+        if (!this.holding || !this.#of(prompt)) return;
+        this.#atIt();
+        await this.#let;
+    }
+    letThrough(): void {
+        this.holding = false;
+        this.#letGo();
+    }
+}
+
+/** The world, its workers and the program's askers on the clients of `clone`; a call of the stages' model held, where a lesson gives one. */
+export async function installationWorld(t: TestContext, clone: string, held?: HeldCall): Promise<InstallationWorld> {
     const world = await clientsWorld(t, {
         edge: true, release: releaseDouble(({ prompt }) => { const row = bestRow(prompt); return { answer: directWritten(row === null ? 'It is not in the memory.' : `From the memory: ${row.text}`, row === null ? [] : [row.n], row === null ? 'unknown' : 'memory'), json: true }; }),
         double: { names: [...NAMES.people.map((surface) => ({ surface, category: 'person' as const })), ...NAMES.organizations.map((surface) => ({ surface, category: 'organization' as const })),
@@ -90,7 +112,10 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
     url.pathname = `/${h.scratch.name}`;
     const database = connectDatabase(url.toString(), { max: 6 });
     t.after(() => database.close());
-    const worker = await world.worker(t);
+    const model = providerDouble(worldStageAnswer);
+    const worker = await world.worker(t, held === undefined ? {} : { models: {
+        transport: { ...model, async chat(request, options) { await held.before(promptOf(request)); return model.chat(request, options); } }, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST,
+    } });
     const now = () => h.clock.now();
     const masker = world.channel;
     const runners = [
@@ -119,7 +144,9 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
                 // A mark is made by the database's clock, months past the world's: put at the world's, so that what it waits for passes with it.
                 for (const table of ['clusters', 'end_users']) await h.scratch.sql`UPDATE core.${h.scratch.sql(table)} SET deleted_at = ${new Date(now())}, created_at = least(created_at, ${new Date(now())}) WHERE deleted_at > ${new Date(now())}`;
                 h.clock.advance(ms);
-                await worker.settled();
+                // While a call is held the worker does not come to rest: the wait ends once the worker is at it.
+                await (held?.holding === true ? Promise.race([worker.settled(), held.reached]) : worker.settled());
+                if (held?.holding === true) return;
                 for (let more = 1; more > 0;) {
                     more = 0;
                     for (const runner of runners) more += await runner.pass();
