@@ -1,15 +1,18 @@
 // The reporter of a run (way.ts): the account's own (tools/tests/reporter.ts), and beside it a line for each lesson, to the file LESSONS_FILE
-// names -- its suite, its name and those above it, what Node counts it as, and, where it did not pass, what it said and where --, with what
-// a suite's process said on its stderr where the suite itself failed: one that did not load ran no lesson, and says why there alone.
+// names -- its suite, its name and those above it, what Node counts it as, and, where it did not pass, what it said and where, with each
+// difference of the two values it compared (differences.ts) --, and what a suite's process said on its stderr where the suite itself
+// failed: one that did not load ran no lesson, and says why there alone.
 //
 // THE RELEASE'S NUMBER IS EACH RELEASE'S OWN: a lesson that holds what a client or a server says of itself to its own release's fails on the
 // other's by the number alone. That is asked of the assertion itself, made again on its two values with the newer number written as the
-// older's: it holds then, or the failure is another.
+// older's: it holds then, or the failure is another, whose differences are told the same way, the number none of them.
 
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import type { TestEvent } from 'node:test/reporters';
+import { fileURLToPath } from 'node:url';
 import fileEvents, { kind } from '../../tests/reporter.ts';
+import { differences, type Difference } from './differences.ts';
 
 /** The variable that names the file. */
 export const LESSONS_FILE = 'GENESYSBRAIN_RELEASE_LESSONS';
@@ -27,9 +30,11 @@ export type Told = {
     /** What the failure said, and where: a frame of the stack, `file:line`. */
     readonly says?: string;
     readonly at?: string;
+    /** Where it compared two values, each thing they differ in, and the lesson's own words of the comparison first, where it wrote any. */
+    readonly things?: readonly Difference[];
 };
 
-type Cause = { readonly message?: string; readonly stack?: string; readonly operator?: string; readonly actual?: unknown; readonly expected?: unknown };
+type Cause = { readonly message?: string; readonly generatedMessage?: boolean; readonly stack?: string; readonly operator?: string; readonly actual?: unknown; readonly expected?: unknown };
 type Failure = { readonly message?: string; readonly stack?: string; readonly failureType?: string; readonly cause?: Cause | string };
 type Data = { readonly nesting?: number; readonly name?: string; readonly file?: string; readonly entryFile?: string; readonly message?: string; readonly details?: { readonly error?: Failure } };
 
@@ -42,6 +47,8 @@ const COMPARISONS: Readonly<Record<string, (actual: unknown, expected: unknown) 
     deepStrictEqual: (actual, expected) => assert.deepStrictEqual(actual, expected),
     match: (actual, expected) => assert.match(actual as string, expected as RegExp),
 };
+/** Those that hold two values to be the same. */
+const SAME: readonly string[] = ['strictEqual', 'deepStrictEqual'];
 
 /** A value whose texts say one number as another: what is no text, list or plain object stays as it is. */
 export function renumbered(value: unknown, from: string, to: string): unknown {
@@ -66,15 +73,21 @@ function ofTheNumber({ operator = '', actual, expected }: Cause, [newer = '', ol
     return !held(actual, expected) && held(renumbered(actual, newer, older), renumbered(expected, newer, older));
 }
 
+/** Each thing two values that were to be the same differ in, each release's number written as the other's, and what the lesson calls the comparison. */
+function differing({ operator = '', message = '', generatedMessage = true, actual, expected }: Cause, [newer = '', older = '']: readonly string[]): Pick<Told, 'things'> {
+    const found = SAME.includes(operator) ? differences(renumbered(actual, newer, older), renumbered(expected, newer, older)) : [];
+    return found.length === 0 ? {} : { things: [...(generatedMessage ? [] : [{ at: '', what: message }]), ...found] };
+}
+
 /** What a failure says: its words, the frame it came from, the first in the suite where one is, and of what it is. */
-function failure(error: Failure | undefined, suite: string, numbers: readonly string[]): Pick<Told, 'says' | 'at' | 'of'> {
+function failure(error: Failure | undefined, suite: string, numbers: readonly string[]): Pick<Told, 'says' | 'at' | 'of' | 'things'> {
     if (error?.failureType === 'subtestsFailed') return { of: 'parts' };
     const cause = typeof error?.cause === 'object' ? error.cause : undefined;
-    const frames = [...(cause?.stack ?? error?.stack ?? '').matchAll(/(?:file:\/\/)?(\/[^\s():]+):(\d+):\d+/g)].map(([, file, line]) => `${file}:${line}`);
+    const frames = [...(cause?.stack ?? error?.stack ?? '').matchAll(/(?<=[\s(])(file:\/\/)?(\/[^\s():]+):(\d+):\d+/g)].map(([, url, file = '', line]) => `${url === undefined ? file : fileURLToPath(`${url}${file}`)}:${line}`);
     const at = frames.find((frame) => frame.startsWith(`${suite}:`)) ?? frames[0];
     return {
         says: cause?.message ?? (typeof error?.cause === 'string' ? error.cause : error?.message ?? ''), ...(at === undefined ? {} : { at }),
-        ...(cause !== undefined && ofTheNumber(cause, numbers) ? { of: 'number' } : {}),
+        ...(cause === undefined ? {} : ofTheNumber(cause, numbers) ? { of: 'number' } : differing(cause, numbers)),
     };
 }
 
