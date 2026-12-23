@@ -58,12 +58,17 @@ test('@lesson every part of the product says package.json\'s release: the lock, 
     assert.deepEqual(Object.entries(json('package.json')).slice(0, 2), [['name', 'genesysbrain'], ['version', release]], 'its line right under the name');
 });
 
+/** Whether an image's recipe copies `what` of the repository, its mode given or not: a copy `--from` another image is none of the repository's. */
+const copies = (dockerfile: string, what: string): boolean => new RegExp(`^COPY (?:--chmod=[0-7]{4} )?${what}$`, 'mu').test(dockerfile);
+
 // @lesson -- red with package.json left out of an image whose processes read the release as they load (deploy/images/): none of them starts.
 test('@lesson each image that holds the packages holds the root\'s package.json, which the release is read from, where they read it', () => {
     const images = readdirSync(join(REPO, 'deploy', 'images')).filter((name) => existsSync(join(REPO, 'deploy', 'images', name, 'Dockerfile')));
-    const holding = images.filter((name) => /^COPY (?:--\S+ )*packages packages$/mu.test(text(`deploy/images/${name}/Dockerfile`)));
+    const recipe = (name: string): string => text(`deploy/images/${name}/Dockerfile`);
+    const holding = images.filter((name) => copies(recipe(name), 'packages packages'));
     assert.deepEqual(holding, ['core', 'masker'], 'the control: the images of the product\'s own processes');
-    for (const name of holding) assert.match(text(`deploy/images/${name}/Dockerfile`), /^COPY (?:--\S+ )*package\.json (?:package-lock\.json )?\.\/$/mu, name);
+    for (const name of holding) assert.equal(copies(recipe(name), 'package\\.json (?:package-lock\\.json )?\\./'), true, name);
+    assert.equal(copies(recipe('masker').replace(/^COPY (?=.*packages packages$)/mu, 'COPY --from=another '), 'packages packages'), false, 'the control: another image\'s files');
 });
 
 test('a release is its three numbers, and -dev between two; any other in package.json is refused as the declaration loads; PEP 440 writes the second as a development release', () => {
