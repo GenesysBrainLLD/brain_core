@@ -800,11 +800,13 @@ apply takes nothing away: an object that only the newer release has stays in the
 **Back from the copy**, in this order: the number of this way back; port 443, closed; the database, put back; the core, applied; what is back
 and should not be, asked again; the port, opened; and what was set aside, dropped. No command of this page drops `genesysbrain`: the
 database in use is set aside, closed to everyone, under a name of its own that says when, and goes by that name alone, once you say so. The
-volume holds each of them meanwhile, so it must have room for one more: `kubectl -n genesysbrain exec database-0 -c postgres -- df -h
-/var/lib/postgresql/data`.
+volume holds each of them meanwhile, and needs room for one more each time the copy is put back: `kubectl -n genesysbrain exec database-0 -c
+postgres -- df -h /var/lib/postgresql/data` says what it has.
 
 The number is the day and the time this way back begins. Write it down: it tells the database set aside now from one that another way back
-left. In another shell, as after a lost connection, give the copy's path again and the same number, never a new one:
+left. In another shell, as after a lost connection, give the copy's path again and the same number, not a new one. Where you lost it, the
+name of the database set aside ends in it, and the last commands of this way back list the names; where none is set aside yet, a new one will
+do:
 
 ```sh
 COPY=<the file made before the upgrade, its absolute path>
@@ -815,14 +817,17 @@ WAY=$(date -u +%Y%m%d%H%M%S) && echo "$WAY"
 with it, a revoked key too. Where somebody could use it, close the port now to every address but your own: at the load balancer or the
 firewall in front of the host; or on the host, as root, before Kubernetes's own rules, as section 2 drops the node ports. A rule of ufw's
 does not close it, since Kubernetes takes 443 before ufw reads a packet: under `ufw deny 443/tcp` the installation still answers from
-outside. This closes it on every interface of the host, to the connections already open too, until the host's next boot. Your own address is
-the one the host sees you ask from, your network's where it shares one; `10.42.0.0/16` is the pods' own range, as in section 2:
+outside. This closes 443, and the node ports with it, on every interface of the host, to the connections already open too, until the host's
+next boot, after which it is typed again. Your own address is the one the host sees you ask from, your network's where it shares one;
+`10.42.0.0/16` is the pods' own range, as in section 2:
 
 ```sh
-iptables -t raw -N genesysbrain-back &&
+iptables -t raw -N genesysbrain-back 2> /dev/null
+iptables -t raw -F genesysbrain-back &&
   iptables -t raw -A genesysbrain-back -s <your own address>,10.42.0.0/16 -j RETURN &&
   iptables -t raw -A genesysbrain-back -j DROP &&
-  iptables -t raw -I PREROUTING -p tcp --dport 443 -m addrtype --dst-type LOCAL -j genesysbrain-back
+  { iptables -t raw -C PREROUTING -p tcp -m multiport --dports 443,30000:32767 -m addrtype --dst-type LOCAL -j genesysbrain-back 2> /dev/null ||
+    iptables -t raw -I PREROUTING -p tcp -m multiport --dports 443,30000:32767 -m addrtype --dst-type LOCAL -j genesysbrain-back; }
 ```
 
 It closes the IPv4 addresses of this host, and no other way in: an IPv6 address that the cluster serves, or another host that leads to it, is
@@ -834,7 +839,7 @@ This opens the port again, later. It takes away what the block above put, whole 
 host's interfaces and routes meanwhile:
 
 ```sh
-iptables -t raw -D PREROUTING -p tcp --dport 443 -m addrtype --dst-type LOCAL -j genesysbrain-back
+iptables -t raw -D PREROUTING -p tcp -m multiport --dports 443,30000:32767 -m addrtype --dst-type LOCAL -j genesysbrain-back
 iptables -t raw -F genesysbrain-back && iptables -t raw -X genesysbrain-back
 ```
 
@@ -850,7 +855,6 @@ kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (cor
   [ "$(wc -c < ticket-key)" -eq 43 ]) &&
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 \
   -v upgraded="genesysbrain_upgraded_${WAY:?}" -v restored="genesysbrain_restored_$(date -u +%Y%m%d%H%M%S)" <<'EOF' &&
-BEGIN;
 SELECT format('DO %L', format('BEGIN RAISE %L; END', datname || ' is there, of another way back: no database is changed'))
   FROM pg_database WHERE datname LIKE 'genesysbrain\_upgraded%' AND datname <> :'upgraded' \gexec
 SELECT EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain') AS there,
@@ -860,7 +864,6 @@ ALTER DATABASE genesysbrain ALLOW_CONNECTIONS false;
 SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'genesysbrain';
 ALTER DATABASE genesysbrain RENAME TO :"aside";
 \endif
-COMMIT;
 EOF
 kubectl -n genesysbrain exec -i database-0 -c postgres -- pg_restore -U postgres -d postgres --create --exit-on-error < "$COPY" &&
 kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -c ANALYZE &&
@@ -873,14 +876,16 @@ after all, run the block that follows. Either stops again at the same place unti
 
 - **`genesysbrain_upgraded_<a number> is there, of another way back`**: that number says when it began. If it is this same way back's, begun
   in another shell, give it, `WAY=<that number>`. If it is an earlier one's, done with, drop that database by its name, as below.
-- **`database "genesysbrain" is being accessed by other users`**: a connection outlived its 10 s, and no name has changed. Where it says so
-  twice, end every connection: `kubectl -n genesysbrain rollout restart statefulset/database && kubectl -n genesysbrain rollout status
-  statefulset/database --timeout=600s`.
+- **`database "genesysbrain" is being accessed by other users`**: a connection outlived its 10 s. The database has its name still, and is
+  closed to everyone. Where it says so twice, end every connection: `kubectl -n genesysbrain rollout restart statefulset/database && kubectl
+  -n genesysbrain rollout status statefulset/database --timeout=600s`.
 - **`role "<a role>" does not exist`**, said by `pg_restore`: the copy gives rights to a role dropped since, as `rehearsal_audits` is once a
   rehearsal is over (section 8). Make it, `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'CREATE ROLE <a
   role>'`, and drop it as it was dropped then, once what was set aside is dropped too.
-- **`No space left on device`**: the volume has no room for both. Drop each `genesysbrain_restored_<a moment>` there is by its name, as
-  below; where there is none, make room on the volume first.
+- **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
+  sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
+  the copy does not; make room for one more, and run this block again.
+- **`timed out waiting for the condition`**: a pod of the core still runs, and may write. What to do of it is said above, of the core's stop.
 
 **Not to go back after all.** Before that block was ever run nothing of the database has moved: what follows `ready for the newer release`,
 below, is all there is to do. From wherever it stopped, or after it, as long as `genesysbrain_upgraded_<the number>` is there or was never
@@ -895,7 +900,6 @@ kubectl -n genesysbrain wait --for=delete pod -l 'app.kubernetes.io/name in (cor
   [ "$(wc -c < ticket-key)" -eq 43 ]) &&
 kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 \
   -v upgraded="genesysbrain_upgraded_${WAY:?}" -v restored="genesysbrain_restored_$(date -u +%Y%m%d%H%M%S)" <<'EOF' &&
-BEGIN;
 SELECT format('DO %L', format('BEGIN RAISE %L; END', datname || ' is there, of another way back: no database is changed'))
   FROM pg_database WHERE datname LIKE 'genesysbrain\_upgraded%' AND datname <> :'upgraded' \gexec
 SELECT EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain') AS there,
@@ -907,9 +911,10 @@ SELECT pg_terminate_backend(pid, 10000) FROM pg_stat_activity WHERE datname = 'g
 ALTER DATABASE genesysbrain RENAME TO :"restored";
 \endif
 ALTER DATABASE :"upgraded" RENAME TO genesysbrain;
+\else
+\echo no database is set aside under this number: the one in use stays as it is
 \endif
 ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true;
-COMMIT;
 EOF
 echo 'ready for the newer release'
 ```
