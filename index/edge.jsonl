@@ -9833,6 +9833,7 @@
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/release/clients/witness.ts","kind":"import"}
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/release/clients/way.ts","to_module":"tools/tests/run.ts","kind":"import"}
+{"from_module":"tools/release/clients/witness.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/files.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/indexer/testing/child.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/script.ts","kind":"import"}

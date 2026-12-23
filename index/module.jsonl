@@ -1633,9 +1633,9 @@
 {"path":"tools/release/clients/verdict.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":298,"is_test":true}
 {"path":"tools/release/clients/verdict.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":280,"is_test":false}
 {"path":"tools/release/clients/way.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":51,"is_test":false}
-{"path":"tools/release/clients/witness.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":61,"is_test":false}
+{"path":"tools/release/clients/witness.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":63,"is_test":false}
 {"path":"tools/script.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":103,"is_test":true}
-{"path":"tools/script.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":21,"is_test":false}
+{"path":"tools/script.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":27,"is_test":false}
 {"path":"tools/sealed/agentInterference.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":460,"is_test":true}
 {"path":"tools/sealed/amountWorlds.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":84,"is_test":true}
 {"path":"tools/sealed/chatDeletion.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":835,"is_test":true}
