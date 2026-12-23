@@ -1,6 +1,6 @@
 // How the program knows that it wrote whatever an installation holds: every table of the schema's DDL holds a row once it has written, or is
 // named here with why it does not. Its lesson reads the DDL's own list on the world it wrote in; an operator reads the same of an
-// installation by the query `./tools/installation tables` writes, which gives a line for each table left empty, and none where all is as here.
+// installation by the query `./tools/installation tables` writes, a line for each table, which says at its end where one is not as here.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,8 +21,9 @@ export const SOON_GONE: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /**
- * The tables no reading of the program's shows, each with what reads it: a later write, an erasure or the worker, or an answer that these texts leave without it. What a
- * customer loses with a row of theirs is met only then, so an operator holds them by the query below, before an upgrade and after it.
+ * The tables no reading of the program's shows, each with what reads it: a later write, an erasure or the worker, or an answer that these
+ * texts leave without it. What a customer loses with a row of theirs is met only then, so an operator holds them by the query below, before
+ * an upgrade and after it.
  */
 export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
     deletion_audits: 'the line of each deletion, which no operation lists: the operator reads it',

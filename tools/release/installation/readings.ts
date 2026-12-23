@@ -3,7 +3,7 @@
 // An answer is kept whole, its pages read to the last -- the CLI's and the MCP host's alone their first --, but for the members no two readings
 // of one thing agree on, each named here with why.
 
-import { REPO, asJson, listOf, texts, type Json } from '../../rehearsal/contracts.ts';
+import { asJson, listOf, texts, type Json } from '../../rehearsal/contracts.ts';
 import { PAGES_MOST } from '../../rehearsal/rehearsal.ts';
 import type { Called, Held } from './clients.ts';
 import { differences, type Difference } from './differences.ts';
@@ -257,5 +257,3 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
 export const NOT_READ: Readonly<Record<string, string>> = Object.freeze({
     getSurface: "it says the release the server runs, which an upgrade changes, and nothing of what an installation holds: ./tools/check-compare compares it",
 });
-
-export { REPO };

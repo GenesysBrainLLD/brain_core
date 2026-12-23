@@ -15,9 +15,10 @@ import { Writer, WRITE, add, ask, ended, readyToAsk, take } from './write.ts';
 
 export type Say = (line: string) => void;
 
-/** Whether the installation was put back from a copy since: with a new ticket key, and with every sign-in made after the copy gone. */
 /** How long after the writing began its states are read: within the day the core keeps a job that ended, with an hour to spare. */
 const READ_WITHIN_MS = INGEST_JOBS_RETENTION_MS - 3_600_000;
+
+/** Which state is read, the newest unless given; and whether the installation was put back from a copy since: with a new ticket key, and with every sign-in made after the copy gone. */
 export type ReadOptions = { readonly state?: number; readonly restored?: boolean };
 
 /** Every reading asked once, and the lines they left in the project's audit, a line at the least for each answered in clear; null where the audits are not read. */

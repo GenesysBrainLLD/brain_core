@@ -3,7 +3,6 @@
 // a person gave it. A session is made when it is first needed and lives as long as the run: a person signs in again at the next. One is kept
 // beside them from one command to the next, as a program that stays signed in keeps its own.
 
-import { APP_REDIRECT_URI } from '../../idp/keycloak.ts';
 import { asJson, type Json } from '../../rehearsal/contracts.ts';
 import { Halt } from '../../rehearsal/counting.ts';
 import { HostedMcpDoor, Reached, type HostToken, type Installed } from '../../rehearsal/doors.ts';
@@ -120,6 +119,3 @@ export class Askers {
         return printed.split('\n').filter((line) => line.trim() !== '').map((line) => asJson(JSON.parse(line)));
     }
 }
-
-/** The client document an MCP host of the program's serves, its id the address it is served at. */
-export const clientDocument = (address: string): Json => ({ client_id: address, client_name: 'GenesysBrain rehearsal', redirect_uris: [APP_REDIRECT_URI] });

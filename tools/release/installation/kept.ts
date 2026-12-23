@@ -1,7 +1,7 @@
-// What the program keeps of an installation it wrote in, in a folder of its user's alone (0700, each file 0600): a state after each
-// command that wrote -- what it made and what every reading answered then, numbered, each beside the one before, so that an installation put back to
+// What the program keeps of an installation it wrote in, in a folder of its user's alone (0700, each file 0600): a state after each command
+// that wrote -- what it made and what every reading answered then, numbered, each beside the one before, so that an installation put back to
 // an earlier day is read against that day's --; and what a client keeps by itself whatever becomes of the server: the keys, the people's
-// sign-ins, a session, the MCP host's grant and the CLI's home. The secrets are in these files and in no state.
+// sign-ins, a session for each state, the MCP host's grant and the CLI's home. The secrets are in these files and in no state.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,8 +1,10 @@
-// What the program writes in an installation, by its public doors alone, as a customer's comes to hold it: people and their roles, a
-// project, its Spaces, apps and keys, its masking profile and policy changed; documents in three languages; memories, typed records and a
-// handoff; a chat; links and requests between people; deletions, two erasures and a reading in clear; a follower of the feed stopped half
-// way, an MCP host signed in. Every id is kept by its name (Made), so that all of it is read again (readings.ts). And what is written later
-// on: a little beside the rest, what is taken away, and what is asked for and left under way.
+// What the program writes in an installation, by its public doors alone, as a customer's comes to hold it: people and their roles, one whose
+// were taken away; a project, its Spaces, apps and keys, its masking profile and policy changed; a value of each kind; documents in three
+// languages; memories, a type in two versions, its records and a handoff; two chats, a private one among them; links and requests between
+// people; deletions, two erasures and a reading in clear; a follower of the feed stopped half way, an MCP host signed in. Every id is kept
+// by its name (Made), so that all of it is read again (readings.ts). And what is written later on: a little beside the rest, what is taken
+// away, and what is asked for and left under way. What it does not make: a fact published out of a private one, a conversation off the
+// record, an unmerge, a link across two types, an adopted key, a type with a period, a reference or a person's values.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { asJson, listOf, type Json } from '../../rehearsal/contracts.ts';
