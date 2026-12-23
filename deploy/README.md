@@ -1282,8 +1282,8 @@ component.
   not there, and the database waits rather than writing its copies on the host's own disk. The folder is so part of the database's
   start: a share away at a host's start, or at a pod's, holds the database -- and the product with it -- until it is back, where a
   bucket that does not answer stops the copies alone.
-- **A key**, made on the machine, X25519, in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey
-  -algorithm X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
+- **A key**, made on the machine in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey -algorithm
+  X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
   <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The pods hold the recipient alone: a copy
   is made for it and read by the key alone. The key's owner keeps a copy of it off the machine; without it no copy says anything, to anyone.
 - **The component**: the installation's kustomization names `../<source>/deploy/copies` among its `components` -- for a folder,
