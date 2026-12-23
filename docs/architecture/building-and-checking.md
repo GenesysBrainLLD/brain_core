@@ -662,8 +662,9 @@ run on a corpus reads one that is never in the repository nor on a runner.
 server, and 1.0.0's too where that is another; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each
 is due, what it says and what its red asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci`
 does, its cluster empty, and npm's registry where the older release's lock names other packages; it takes some five minutes for each of the
-two releases: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/`), on small
-repositories made there, and makes the bills of the tree twice, each held to its lock (`tools/release/bills_test.py`).
+two releases: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/clients/` and
+`tools/release/bills.test.ts`), on small repositories made there, and makes the bills of the tree twice, each held to its lock
+(`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 

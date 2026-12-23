@@ -239,11 +239,10 @@ holds, and [above](#the-gate) is what the one that reads the last release asks. 
 **The clients** (`tools/release/clients/`): the last release is taken out of git, and those of its suites that put a client before a server
 they start, the core's or the masker's, run twice, on its own clients with this tree's server, and on this tree's clients with its server;
 then the same with 1.0.0, where the last release is another. Whose each folder is, and which suites those are, is read from the code: from
-what each module imports, and from the paths a suite writes. It names first the commit it runs on, the suites that reach a client and are
-not run, since none of their modules is seen to start a server, and how many start one and reach no client, which are not run either: they
-call it by hand. Then, of each way, how many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did
-not pass. It wants the empty cluster of a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's
-registry, to install them.
+what each module imports, and from the paths a suite writes. It names first the commit it runs on, then what it does not run: by name the
+suites that reach a client and are not seen to start a server, by number those that start one and call it by hand. Then, of each way, how
+many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It wants the empty cluster of
+a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's registry, to install them.
 
 It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
 roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own
@@ -254,10 +253,10 @@ What it refuses opens with a word, and says what to do:
 
 - **`REFUSED`**: a lesson that failed, by the line of its suite it failed at, and what it says there; where it compared two values, each
   thing they differ in, by its place: `what the lesson wants -> what came`, `+` what came besides, `-` what did not, and `...` for what two
-  long texts have alike. Whoever has that client and that server meets it: undo what was not meant. What was, and the changelog tells, an
-  entry of `tools/release/clients/accepted.json` takes: `lesson`, the line printed after the word; `says`, a list, which holds each thing
-  the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell it. One thing that
-  is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two places is two
+  long texts have alike. Whoever has that client and that server meets it: undo what was not meant. What was meant, and the changelog tells,
+  is taken by an entry of `tools/release/clients/accepted.json`: `lesson`, the line printed after the word; `says`, a list, which holds each
+  thing the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell it. One thing
+  that is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two places is two
   entries, each text in one of them alone. A lesson that failed for the release's number alone, which each release has its own of, is said
   and not refused. A suite whose process fails though its lessons ran is refused too, and no entry takes it.
 - **`UNTOLD`**: such an entry, whose words of the changelog are not in it as they stand, after the older of the two releases.
@@ -299,11 +298,11 @@ holds, no bill says:
 | What a server's host has of its own: k3s and NVIDIA's container toolkit | Section 2 of [its guide](../../deploy/README.md); `buildah` and `crun` are those its Ubuntu gives, and NVIDIA's driver is the host's |
 
 **A guide, typed as it stands**: the last release installed by the page it holds; documents, memories and records written, some deleted, a
-person erased, a key revoked, a follower of the feed stopped half way; the upgrade by this tree's page; the same read by the clients of
-both releases; the way back; and the upgrade again. The new release has no tag yet: where the page asks for it, give its commit's full name,
+person erased, a key revoked, a follower of the feed stopped half way; the upgrade by this tree's page; the same read by the clients of both
+releases; the way back; and the upgrade again. The new release has no tag yet: where the page asks for it, give its commit's full name,
 which the page's own `git fetch` brings. How this is done on a server, and what a red asks there, is [its own
-section](#the-check-of-an-upgrade-on-a-server). On a Mac it is [section 11](../guide/install-mac.md#11-upgrading) in zsh: every line as it
-is written, nothing replaced, what the page downloads downloaded. A red there is a line that ends otherwise than the page says, or a thing
+section](#the-check-of-an-upgrade-on-a-server). On a Mac it is [section 11](../guide/install-mac.md#11-upgrading) in zsh: type every line as
+it is written, with no stand-in for anything, downloads included. A red there is a line that ends otherwise than the page says, or a thing
 written that is not read again: the page is corrected, or the product, and the block typed again.
 
 ### The release
