@@ -9791,6 +9791,7 @@
 {"from_module":"tools/rehearsal/testing/world.ts","to_module":"tools/rehearsal/testing/requests.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/world.ts","to_module":"tools/rehearsal/testing/sealed.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/world.ts","to_module":"tools/rehearsal/testing/state.ts","kind":"import"}
+{"from_module":"tools/release/bills.test.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/bills.test.ts","to_module":"tools/files.ts","kind":"import"}
 {"from_module":"tools/release/bills.test.ts","to_module":"tools/release/bills.ts","kind":"import"}
 {"from_module":"tools/release/bills.ts","to_module":"tools/compare/release.ts","kind":"import"}
