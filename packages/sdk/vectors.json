@@ -87,7 +87,8 @@
      "reason": "project_gone"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch abandoned-project-gone, against the abandoned outcome",
@@ -115,7 +116,8 @@
      "reason": "project_replaced"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch abandoned-project-replaced-at-claim, against the abandoned outcome",
@@ -143,7 +145,8 @@
      "reason": "project_replaced"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch abandoned-project-replaced-at-commit, against the abandoned outcome",
@@ -175,7 +178,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-invalid-request, against the refused outcome",
@@ -208,7 +212,8 @@
      "field": "source.hints"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-unsupported-field, against the refused outcome",
@@ -237,7 +242,8 @@
      "reason": "operation_not_permitted"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-operation-not-permitted, against the refused outcome",
@@ -265,7 +271,8 @@
      "reason": "project_not_found"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-project-not-found, against the refused outcome",
@@ -293,7 +300,8 @@
      "reason": "not_a_member"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-not-a-member, against the refused outcome",
@@ -321,7 +329,8 @@
      "reason": "project_not_active"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-project-not-active, against the refused outcome",
@@ -349,7 +358,8 @@
      "reason": "project_frozen"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-project-frozen, against the refused outcome",
@@ -377,7 +387,8 @@
      "reason": "space_not_found"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-space-not-found, against the refused outcome",
@@ -405,7 +416,8 @@
      "reason": "space_rekeying"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-space-rekeying, against the refused outcome",
@@ -433,7 +445,8 @@
      "reason": "credential_revoked"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-credential-revoked, against the refused outcome",
@@ -462,7 +475,8 @@
      "code": "23514"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-lasting-with-code, against the failed outcome",
@@ -491,7 +505,8 @@
      "failure": "ModelCallRefused"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-lasting-without-code, against the failed outcome",
@@ -519,7 +534,8 @@
      "failure": "deadline_exceeded"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-deadline-on-the-last-attempt, against the failed outcome",
@@ -548,7 +564,8 @@
      "until": "2026-10-28T10:00:00.000Z"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-wait-past-horizon, against the failed outcome",
@@ -577,7 +594,8 @@
      "failure": "wait_past_horizon"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-wait-past-horizon-no-date, against the failed outcome",
@@ -605,7 +623,8 @@
      "failure": "lease_expired"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-lease-expired, against the failed outcome",
@@ -633,7 +652,8 @@
      "failure": "version_incomplete"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-version-incomplete, against the failed outcome",
@@ -661,7 +681,8 @@
      "written": 3
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-written, against the succeeded outcome",
@@ -690,7 +711,8 @@
      "recordsDropped": 2
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-records-dropped, against the succeeded outcome",
@@ -720,7 +742,8 @@
      "unchanged": "older_version"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-stage-left, against the succeeded outcome",
@@ -749,7 +772,8 @@
      "written": 0
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-stage-done, against the succeeded outcome",
@@ -778,7 +802,8 @@
      "unchanged": "erased"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-records-taken, against the succeeded outcome",
@@ -807,7 +832,8 @@
      "written": 2
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-page-taken, against the succeeded outcome",
@@ -836,7 +862,8 @@
      "redactedLarge": 2
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-redacted-large, against the succeeded outcome",
@@ -866,7 +893,8 @@
      "pagesRefused": 1
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-pages-refused, against the succeeded outcome",
@@ -896,7 +924,8 @@
      "unchanged": "older_version"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-page-superseded, against the succeeded outcome",
@@ -926,7 +955,8 @@
      "unchanged": "another_list"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch succeeded-page-another-list, against the succeeded outcome",
@@ -955,7 +985,8 @@
      "reason": "masked_before_an_erasure"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-page-masked-before-an-erasure, against the refused outcome",
@@ -983,7 +1014,8 @@
      "reason": "masked_before_an_erasure"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-stage-masked-before-an-erasure, against the refused outcome",
@@ -1011,7 +1043,8 @@
      "reason": "masked_before_a_veto"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-page-masked-before-a-veto, against the refused outcome",
@@ -1039,7 +1072,8 @@
      "reason": "masked_before_a_veto"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-stage-masked-before-a-veto, against the refused outcome",
@@ -1067,7 +1101,8 @@
      "reason": "masked_under_a_weaker_profile"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-page-masked-under-a-weaker-profile, against the refused outcome",
@@ -1095,7 +1130,8 @@
      "reason": "masked_under_a_weaker_profile"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-stage-masked-under-a-weaker-profile, against the refused outcome",
@@ -1123,7 +1159,8 @@
      "reason": "publication_changed"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-page-publication-changed, against the refused outcome",
@@ -1151,7 +1188,8 @@
      "reason": "publication_changed"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch refused-stage-publication-changed, against the refused outcome",
@@ -1179,7 +1217,8 @@
      "failure": "StageKeptMoving"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-stage-kept-moving, against the failed outcome",
@@ -1208,7 +1247,8 @@
      "code": "GB011"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the worker's branch failed-stage-store-failure, against the failed outcome",
@@ -1430,7 +1470,8 @@
     "jobId": "job_0123456789abcdef0123456789abcdef",
     "state": "queued"
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a job finished, read with ?fields=state",
@@ -1441,7 +1482,8 @@
     "jobId": "job_0123456789abcdef0123456789abcdef",
     "state": "succeeded"
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a job without its id, which every selection holds",
@@ -1451,7 +1493,8 @@
    "instance": {
     "state": "queued"
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a job with its body, which the route never answers",
@@ -1465,7 +1508,8 @@
      "content": "TEST"
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a job in a state the queue does not have",
@@ -1476,7 +1520,8 @@
     "jobId": "job_0123456789abcdef0123456789abcdef",
     "state": "done"
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a job past its attempts",
@@ -1488,7 +1533,8 @@
     "state": "running",
     "attempts": 4
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a 202 naming the document and the version received",
@@ -1503,7 +1549,8 @@
     "documentId": "doc_0123456789abcdef0123456789abcdef",
     "version": 1
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a 202 naming the document and the version 0 of a page a newer one overtook",
@@ -1518,7 +1565,8 @@
     "documentId": "doc_0123456789abcdef0123456789abcdef",
     "version": 0
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a 202 of a write of no document, naming neither",
@@ -1531,7 +1579,8 @@
     "state": "queued",
     "repeated": false
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a 202 naming the document without its version",
@@ -1545,7 +1594,8 @@
     "repeated": false,
     "documentId": "doc_0123456789abcdef0123456789abcdef"
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a 202 naming the version without its document",
@@ -1559,7 +1609,97 @@
     "repeated": false,
     "version": 1
    },
-   "valid": false
+   "valid": false,
+   "taken": true
+  },
+  {
+   "name": "a 202 without its job",
+   "schema": {
+    "$ref": "#/components/schemas/JobAccepted"
+   },
+   "instance": {
+    "status": "Accepted",
+    "state": "queued",
+    "repeated": false,
+    "documentId": "doc_0123456789abcdef0123456789abcdef",
+    "version": 1
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a 202 whose job's id is of another form",
+   "schema": {
+    "$ref": "#/components/schemas/JobAccepted"
+   },
+   "instance": {
+    "status": "Accepted",
+    "jobId": "job_TEST",
+    "state": "queued",
+    "repeated": false,
+    "documentId": "doc_0123456789abcdef0123456789abcdef",
+    "version": 1
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a 202 whose document's id is of another form",
+   "schema": {
+    "$ref": "#/components/schemas/JobAccepted"
+   },
+   "instance": {
+    "status": "Accepted",
+    "jobId": "job_0123456789abcdef0123456789abcdef",
+    "state": "queued",
+    "repeated": false,
+    "documentId": "doc_TEST",
+    "version": 1
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a job whose state is a number",
+   "schema": {
+    "$ref": "#/components/schemas/Job"
+   },
+   "instance": {
+    "jobId": "job_0123456789abcdef0123456789abcdef",
+    "state": 3
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a job with no state",
+   "schema": {
+    "$ref": "#/components/schemas/Job"
+   },
+   "instance": {
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a job finished with an outcome of a form no release had",
+   "schema": {
+    "$ref": "#/components/schemas/Job"
+   },
+   "instance": {
+    "jobId": "job_0123456789abcdef0123456789abcdef",
+    "kind": "ingest",
+    "state": "succeeded",
+    "attempts": 1,
+    "enqueuedAt": "2027-01-15T08:00:00.000Z",
+    "finishedAt": "2027-01-15T08:00:05.000Z",
+    "outcome": {
+     "later": "TEST"
+    }
+   },
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a job read with ?fields=documentId: the document alone",
@@ -1571,7 +1711,8 @@
     "state": "queued",
     "documentId": "doc_0123456789abcdef0123456789abcdef"
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a job read with ?fields=version: the version alone",
@@ -1583,7 +1724,8 @@
     "state": "queued",
     "version": 1
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "an API key issued, its secret in apiKey",
@@ -1612,7 +1754,8 @@
     "replaceKind": null,
     "revokedAt": null
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "an API key asked for again: its secret null, shown once",
@@ -1641,7 +1784,8 @@
     "replaceKind": null,
     "revokedAt": null
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "an API key issued without apiKey, which the answer always names",
@@ -1669,7 +1813,8 @@
     "replaceKind": null,
     "revokedAt": null
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "an API key of no operation",
@@ -1696,7 +1841,8 @@
     "replaceKind": null,
     "revokedAt": null
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an API key of an operation that is none",
@@ -1725,7 +1871,8 @@
     "replaceKind": null,
     "revokedAt": null
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a key's view naming the release of each name's family",
@@ -1791,7 +1938,8 @@
     "lineageId": "key_fedcba987654fedcba987654",
     "sessionUse": null
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a key's view whose project releases none",
@@ -1857,7 +2005,8 @@
     "lineageId": "key_fedcba987654fedcba987654",
     "sessionUse": null
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a session's view, which names no project and so no release",
@@ -1871,7 +2020,8 @@
     "expiresAt": "2027-01-15T08:00:00.000Z",
     "sessionUse": "data"
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a key's view releasing a family in a word no switch has",
@@ -1937,7 +2087,8 @@
     "lineageId": "key_fedcba987654fedcba987654",
     "sessionUse": null
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a key's view whose release leaves a name's family out",
@@ -2002,7 +2153,8 @@
     "lineageId": "key_fedcba987654fedcba987654",
     "sessionUse": null
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "the Spaces' list naming its project's release beside each Space",
@@ -2022,7 +2174,8 @@
      }
     ]
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the Spaces' list of a project that releases none",
@@ -2042,7 +2195,8 @@
      }
     ]
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the Spaces' list with a Space that says no release",
@@ -2057,7 +2211,8 @@
      }
     ]
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "the Spaces' list whose release leaves a name's family out",
@@ -2076,7 +2231,8 @@
      }
     ]
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "the Spaces' list releasing a family in a word no switch has",
@@ -2096,7 +2252,8 @@
      }
     ]
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a project's change of its masking profile alone",
@@ -2161,7 +2318,8 @@
     "nextStep": "Name a job the credential enqueued by the jobId its 202 named; a day past its end, cite the write by its documentId and version.",
     "detail": "TEST"
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a problem with its issues",
@@ -2189,7 +2347,8 @@
      }
     ]
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a problem of an action no table names",
@@ -2206,7 +2365,8 @@
     "nextStep": "Name a job the credential enqueued by the jobId its 202 named; a day past its end, cite the write by its documentId and version.",
     "detail": "TEST"
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a problem whose code is in capitals",
@@ -2223,7 +2383,8 @@
     "nextStep": "Name a job the credential enqueued by the jobId its 202 named; a day past its end, cite the write by its documentId and version.",
     "detail": "TEST"
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a problem whose retryable is a text",
@@ -2240,7 +2401,8 @@
     "nextStep": "Name a job the credential enqueued by the jobId its 202 named; a day past its end, cite the write by its documentId and version.",
     "detail": "TEST"
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a problem whose next step is no text",
@@ -2257,7 +2419,8 @@
     "nextStep": 1,
     "detail": "TEST"
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a problem whose issue matches both forms",
@@ -2281,7 +2444,8 @@
      }
     ]
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a problem whose issue is past its 200 characters",
@@ -2305,7 +2469,8 @@
      }
     ]
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a search's rows, no answer asked",
@@ -2337,7 +2502,8 @@
      "effective": "masked"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a search's rows and the agent's answer, its nine members",
@@ -2411,7 +2577,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a complete answer: no partial read",
@@ -2470,7 +2637,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a direct answer: never complete, the first search its partial read, no step, no handle",
@@ -2533,7 +2701,8 @@
      "handles": []
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "an answer whose completeness is null",
@@ -2607,7 +2776,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer without its partial reads",
@@ -2665,7 +2835,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a partial read of a computation whose reply shows its rows in part",
@@ -2733,7 +2904,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a partial read of another tool",
@@ -2798,7 +2970,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer resting on a computation in clear by its step",
@@ -2862,7 +3035,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a resting step 0",
@@ -2926,7 +3100,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer resting on a version of the catalog, by its type's id and its number",
@@ -2991,7 +3166,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a resting version 0",
@@ -3056,7 +3232,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a resting type of no version",
@@ -3120,7 +3297,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a resting version of an empty type id",
@@ -3185,7 +3363,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a resting version of a type id not of the catalog's form",
@@ -3250,7 +3429,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a resting version of a member more",
@@ -3316,7 +3496,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a partial read of a member more",
@@ -3382,7 +3563,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer giving a unit stated twice",
@@ -3477,7 +3659,8 @@
      ]
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "an answer giving the units in all",
@@ -3573,7 +3756,8 @@
      "unitsStatedTwiceTotal": 7
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "the units in all fewer than two",
@@ -3669,7 +3853,8 @@
      "unitsStatedTwiceTotal": 1
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer of no unit stated twice in its list",
@@ -3744,7 +3929,8 @@
      "unitsStatedTwice": []
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a unit stated twice of one value",
@@ -3832,7 +4018,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a value of a day of no day's form",
@@ -3927,7 +4114,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer with a member more",
@@ -4002,7 +4190,8 @@
      "clear": "TEST"
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer without its handles",
@@ -4073,7 +4262,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer citing a handle of another form",
@@ -4147,7 +4337,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer resting on a row of no shape",
@@ -4214,7 +4405,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer resting on a place 0",
@@ -4279,7 +4471,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer of the want rows",
@@ -4353,7 +4546,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "an answer whose completeness is a text",
@@ -4427,7 +4621,189 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
+  },
+  {
+   "name": "a search's row displaced by a writer of a class",
+   "schema": {
+    "$ref": "#/components/schemas/SearchResult"
+   },
+   "instance": {
+    "partial": false,
+    "presentation": {
+     "requested": "masked",
+     "effective": "masked"
+    },
+    "data": [
+     {
+      "spaceId": "space_00112233aabb00112233aabb",
+      "text": "TEST [PERSON_0123456789abcdef] signed.",
+      "writtenAt": "2027-01-15",
+      "order": 1,
+      "source": "document",
+      "speaker": "person",
+      "mine": false,
+      "app": null,
+      "host": null,
+      "version": 1,
+      "day": "2027-01-15",
+      "dayIs": "bound",
+      "displaced": {
+       "by": "doc_00000000000000000000000000000000",
+       "day": "2027-01-15",
+       "writer": "host_0a1b2c",
+       "now": "TEST"
+      },
+      "alsoSaid": []
+     }
+    ]
+   },
+   "valid": true,
+   "taken": true
+  },
+  {
+   "name": "a search's row displaced by a writer of a class no release had",
+   "schema": {
+    "$ref": "#/components/schemas/SearchResult"
+   },
+   "instance": {
+    "partial": false,
+    "presentation": {
+     "requested": "masked",
+     "effective": "masked"
+    },
+    "data": [
+     {
+      "spaceId": "space_00112233aabb00112233aabb",
+      "text": "TEST [PERSON_0123456789abcdef] signed.",
+      "writtenAt": "2027-01-15",
+      "order": 1,
+      "source": "document",
+      "speaker": "person",
+      "mine": false,
+      "app": null,
+      "host": null,
+      "version": 1,
+      "day": "2027-01-15",
+      "dayIs": "bound",
+      "displaced": {
+       "by": "doc_00000000000000000000000000000000",
+       "day": "2027-01-15",
+       "writer": "service_0a1b2c",
+       "now": "TEST"
+      },
+      "alsoSaid": []
+     }
+    ]
+   },
+   "valid": false,
+   "taken": true
+  },
+  {
+   "name": "a search's row whose writer is no writer's form",
+   "schema": {
+    "$ref": "#/components/schemas/SearchResult"
+   },
+   "instance": {
+    "partial": false,
+    "presentation": {
+     "requested": "masked",
+     "effective": "masked"
+    },
+    "data": [
+     {
+      "spaceId": "space_00112233aabb00112233aabb",
+      "text": "TEST [PERSON_0123456789abcdef] signed.",
+      "writtenAt": "2027-01-15",
+      "order": 1,
+      "source": "document",
+      "speaker": "person",
+      "mine": false,
+      "app": null,
+      "host": null,
+      "version": 1,
+      "day": "2027-01-15",
+      "dayIs": "bound",
+      "displaced": {
+       "by": "doc_00000000000000000000000000000000",
+       "day": "2027-01-15",
+       "writer": "TEST Ada",
+       "now": "TEST"
+      },
+      "alsoSaid": []
+     }
+    ]
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a search's row of no text",
+   "schema": {
+    "$ref": "#/components/schemas/SearchResult"
+   },
+   "instance": {
+    "partial": false,
+    "presentation": {
+     "requested": "masked",
+     "effective": "masked"
+    },
+    "data": [
+     {
+      "spaceId": "space_00112233aabb00112233aabb",
+      "text": 5,
+      "writtenAt": "2027-01-15",
+      "order": 1,
+      "source": "document",
+      "speaker": "person",
+      "mine": false,
+      "app": null,
+      "host": null,
+      "version": 1,
+      "day": "2027-01-15",
+      "dayIs": "bound",
+      "displaced": null,
+      "alsoSaid": []
+     }
+    ]
+   },
+   "valid": false,
+   "taken": false
+  },
+  {
+   "name": "a search's row with a member more",
+   "schema": {
+    "$ref": "#/components/schemas/SearchResult"
+   },
+   "instance": {
+    "partial": false,
+    "presentation": {
+     "requested": "masked",
+     "effective": "masked"
+    },
+    "data": [
+     {
+      "spaceId": "space_00112233aabb00112233aabb",
+      "text": "TEST [PERSON_0123456789abcdef] signed.",
+      "writtenAt": "2027-01-15",
+      "order": 1,
+      "source": "document",
+      "speaker": "person",
+      "mine": false,
+      "app": null,
+      "host": null,
+      "version": 1,
+      "day": "2027-01-15",
+      "dayIs": "bound",
+      "displaced": null,
+      "alsoSaid": [],
+      "later": "TEST"
+     }
+    ]
+   },
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a tool's page of records, masked",
@@ -4455,7 +4831,8 @@
      "effective": "masked"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a tool's refusal of a call it cannot read, by name, in its data",
@@ -4471,7 +4848,8 @@
      "effective": "masked"
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a tool's reply asked in clear, masked and said so, each family on request",
@@ -4535,7 +4913,8 @@
      }
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a tool's reply asked in clear, a family forbidden by its project's switch and the key",
@@ -4603,7 +4982,8 @@
      }
     }
    },
-   "valid": true
+   "valid": true,
+   "taken": true
   },
   {
    "name": "a tool's reply asked in clear, a family forbidden by no level",
@@ -4668,7 +5048,8 @@
      }
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a tool's reply asked in clear, a family it does not hold",
@@ -4735,7 +5116,8 @@
      }
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": true
   },
   {
    "name": "a tool's reply without its data",
@@ -4748,7 +5130,8 @@
      "effective": "masked"
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a tool's data that is a list",
@@ -4778,7 +5161,8 @@
      "effective": "masked"
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "a tool's reply without its presentation",
@@ -4802,7 +5186,8 @@
      ]
     }
    },
-   "valid": false
+   "valid": false,
+   "taken": false
   },
   {
    "name": "an identity's call, a name in clear",
@@ -5727,7 +6112,8 @@
     "headers": [
      "authorization",
      "content-type",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -5792,7 +6178,8 @@
     "target": "/v1/projects/prj_64656d6f0000000000000000/jobs/job_0123456789abcdef0123456789abcdef?fields=state",
     "headers": [
      "authorization",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES"
@@ -5851,7 +6238,8 @@
     "target": "/v1/projects/prj_64656d6f0000000000000000/keys?limit=5&cursor=c_TEST",
     "headers": [
      "authorization",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES"
@@ -5922,7 +6310,8 @@
      "authorization",
      "content-type",
      "gb-request-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6047,7 +6436,8 @@
      "authorization",
      "content-type",
      "gb-request-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6145,7 +6535,8 @@
      "authorization",
      "content-type",
      "gb-request-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6250,7 +6641,8 @@
     "method": "POST",
     "target": "/v1/sessions",
     "headers": [
-     "content-type"
+     "content-type",
+     "user-agent"
     ],
     "values": {
      "content-type": "application/json"
@@ -6312,7 +6704,8 @@
     "method": "POST",
     "target": "/v1/sessions",
     "headers": [
-     "content-type"
+     "content-type",
+     "user-agent"
     ],
     "values": {
      "content-type": "application/json"
@@ -6377,7 +6770,8 @@
     "target": "/v1/sessions/current/rotations",
     "headers": [
      "authorization",
-     "content-type"
+     "content-type",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6467,7 +6861,8 @@
     "target": "/v1/projects/prj_64656d6f0000000000000000/keys/key_fedcba987654fedcba987654",
     "headers": [
      "authorization",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES"
@@ -6527,7 +6922,8 @@
      "authorization",
      "content-type",
      "gb-request-proof",
-     "if-match"
+     "if-match",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6601,7 +6997,8 @@
     "headers": [
      "authorization",
      "content-type",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6683,7 +7080,8 @@
     "headers": [
      "authorization",
      "content-type",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -6756,7 +7154,8 @@
     "target": "/v1/projects",
     "headers": [
      "authorization",
-     "gb-request-proof"
+     "gb-request-proof",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES"
@@ -7215,7 +7614,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7224,7 +7625,8 @@
      "content-type",
      "gb-end-user",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7318,7 +7720,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7326,7 +7730,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7414,7 +7819,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7422,7 +7829,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7567,7 +7975,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7575,7 +7985,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7654,7 +8065,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7662,7 +8075,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7748,7 +8162,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7756,7 +8172,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7845,7 +8262,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7853,7 +8272,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -7939,7 +8359,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -7947,7 +8369,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -8026,7 +8449,9 @@
     "certificates": {
      "method": "GET",
      "target": "/v1/masker/certificates",
-     "headers": []
+     "headers": [
+      "user-agent"
+     ]
     },
     "method": "POST",
     "target": "/v1/projects/prj_64656d6f0000000000000000/spaces/space_00112233aabb00112233aabb/memories",
@@ -8034,7 +8459,8 @@
      "authorization",
      "content-type",
      "gb-envelope-proof",
-     "idempotency-key"
+     "idempotency-key",
+     "user-agent"
     ],
     "values": {
      "authorization": "Bearer gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
@@ -12911,7 +13337,7 @@
    }
   },
   {
-   "name": "a problem of six errors of its declared schema, a code and an action no table names: response_invalid, sent once, none of its members printed",
+   "name": "a problem of five errors of its declared schema, beside them an action no table names: response_invalid, sent once, none of its members printed",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -12951,7 +13377,7 @@
      "exhausted": false
     },
     "canary": "unlisted_action",
-    "detail": "status 400: a problem off its declared schema, 6 errors"
+    "detail": "status 400: a problem off its declared schema, 5 errors"
    }
   },
   {
@@ -13124,7 +13550,51 @@
    }
   },
   {
-   "name": "a 200 with a member more, named in Latin: response_invalid, said by its errors' count, never the name",
+   "name": "a 200 of two texts of another form, its GB-Request-Id a request's id with a text after it: response_invalid, two errors counted, no request's id carried",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "gb-request-id": "req_000000000000000000000006 velmorande"
+     },
+     "body": {
+      "jobId": "velmorande",
+      "state": "queued",
+      "documentId": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d"
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "response_invalid",
+     "action": "none",
+     "status": null,
+     "exhausted": false
+    },
+    "canary": "velmorande",
+    "detail": "getJob 200: an answer off its declared schema, 2 errors",
+    "requestId": null
+   }
+  },
+  {
+   "name": "a later release's 200 with a member more, named in Latin: taken, and handed back as it came",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -13156,17 +13626,17 @@
     "waits": [],
     "clockOffsetMs": 0,
     "outcome": {
-     "code": "response_invalid",
-     "action": "none",
-     "status": null,
-     "exhausted": false
+     "ok": true
     },
-    "canary": "velmorande",
-    "detail": "getJob 200: an answer off its declared schema, 1 error"
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "queued",
+     "velmorande": "TEST"
+    }
    }
   },
   {
-   "name": "a 200 with a member more, named in Cyrillic: response_invalid, said by its errors' count, never the name",
+   "name": "a later release's 200 with a member more, named in Cyrillic: taken, and handed back as it came",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -13198,17 +13668,17 @@
     "waits": [],
     "clockOffsetMs": 0,
     "outcome": {
-     "code": "response_invalid",
-     "action": "none",
-     "status": null,
-     "exhausted": false
+     "ok": true
     },
-    "canary": "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d",
-    "detail": "getJob 200: an answer off its declared schema, 1 error"
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "queued",
+     "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d": "TEST"
+    }
    }
   },
   {
-   "name": "a 200 with a member more, named in Han: response_invalid, said by its errors' count, never the name",
+   "name": "a later release's 200 with a member more, named in Han: taken, and handed back as it came",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -13240,17 +13710,17 @@
     "waits": [],
     "clockOffsetMs": 0,
     "outcome": {
-     "code": "response_invalid",
-     "action": "none",
-     "status": null,
-     "exhausted": false
+     "ok": true
     },
-    "canary": "\u6cfd\u74e6\u6d1b\u5c9a",
-    "detail": "getJob 200: an answer off its declared schema, 1 error"
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "queued",
+     "\u6cfd\u74e6\u6d1b\u5c9a": "TEST"
+    }
    }
   },
   {
-   "name": "a 200 with a member more, named in Arabic: response_invalid, said by its errors' count, never the name",
+   "name": "a later release's 200 with a member more, named in Arabic: taken, and handed back as it came",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -13282,17 +13752,17 @@
     "waits": [],
     "clockOffsetMs": 0,
     "outcome": {
-     "code": "response_invalid",
-     "action": "none",
-     "status": null,
-     "exhausted": false
+     "ok": true
     },
-    "canary": "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646",
-    "detail": "getJob 200: an answer off its declared schema, 1 error"
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "queued",
+     "\u0632\u064a\u0641\u0627\u0644\u0648\u0631\u0646": "TEST"
+    }
    }
   },
   {
-   "name": "a 200 with two members more, its GB-Request-Id a request's id with a text after it: response_invalid, two errors counted, no request's id carried",
+   "name": "a later release's 200 with a value no table names in a closed list: taken, and handed back as it came",
    "operationId": "getJob",
    "credential": {
     "kind": "apiKey",
@@ -13310,14 +13780,11 @@
     {
      "status": 200,
      "headers": {
-      "content-type": "application/json",
-      "gb-request-id": "req_000000000000000000000006 velmorande"
+      "content-type": "application/json"
      },
      "body": {
       "jobId": "job_0123456789abcdef0123456789abcdef",
-      "state": "queued",
-      "velmorande": "TEST",
-      "\u0442\u0435\u0432\u0430\u0448\u043e\u0440\u043d": "TEST"
+      "state": "paused"
      }
     }
    ],
@@ -13326,14 +13793,264 @@
     "waits": [],
     "clockOffsetMs": 0,
     "outcome": {
-     "code": "response_invalid",
+     "ok": true
+    },
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "paused"
+    }
+   }
+  },
+  {
+   "name": "a later release's 200 with a form of its outcome no table names: taken, and handed back as it came",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "jobId": "job_0123456789abcdef0123456789abcdef",
+      "state": "refused",
+      "outcome": {
+       "later": {
+        "reason": "TEST"
+       }
+      }
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "ok": true
+    },
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "refused",
+     "outcome": {
+      "later": {
+       "reason": "TEST"
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "a later release's 200 with a number past its declared bound: taken, and handed back as it came",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "jobId": "job_0123456789abcdef0123456789abcdef",
+      "state": "running",
+      "attempts": 9
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "ok": true
+    },
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "running",
+     "attempts": 9
+    }
+   }
+  },
+  {
+   "name": "a later release's 200 with another constant: taken, and handed back as it came",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "jobId": "job_0123456789abcdef0123456789abcdef",
+      "state": "queued",
+      "kind": "import"
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "ok": true
+    },
+    "answer": {
+     "jobId": "job_0123456789abcdef0123456789abcdef",
+     "state": "queued",
+     "kind": "import"
+    }
+   }
+  },
+  {
+   "name": "a refusal of an action no table names, a member more in it and in its issue: read as its code, the action none, its declared members kept",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/invalid_request",
+      "title": "invalid_request",
+      "status": 400,
+      "code": "invalid_request",
+      "action": "ask_later",
+      "retryable": false,
+      "later": "TEST",
+      "issues": [
+       {
+        "path": "/name",
+        "code": "too_big",
+        "later": "TEST"
+       }
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "requests": 1,
+    "waits": [],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "code": "invalid_request",
      "action": "none",
-     "status": null,
+     "status": 400,
      "exhausted": false
     },
-    "canary": "velmorande",
-    "detail": "getJob 200: an answer off its declared schema, 2 errors",
-    "requestId": null
+    "problem": {
+     "type": "/problems/invalid_request",
+     "title": "invalid_request",
+     "status": 400,
+     "code": "invalid_request",
+     "action": "ask_later",
+     "retryable": false,
+     "issues": [
+      {
+       "path": "/name",
+       "code": "too_big",
+       "later": "TEST"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "a retryable refusal of an action no table names: sent again, then the answer",
+   "operationId": "getJob",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "jobId": "job_0123456789abcdef0123456789abcdef"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/test_unlisted_code",
+      "title": "test_unlisted_code",
+      "status": 503,
+      "code": "test_unlisted_code",
+      "action": "ask_later",
+      "retryable": true
+     }
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "jobId": "job_0123456789abcdef0123456789abcdef",
+      "state": "queued"
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "outcome": {
+     "ok": true
+    }
    }
   },
   {

@@ -82,13 +82,14 @@ that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node
 
 ## 3. The repository
 
-A clone of the repository, from the address it is published at, checked out at the commit to install, and its packages from its lock:
+A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.1` is release
+1.0.1 --, and its packages from its lock:
 
 ```sh
 cd "$GB"
 git clone <the repository's address> genesysbrain
 cd genesysbrain
-git checkout <the commit to install>
+git checkout <the release's tag>
 npm ci --no-audit --no-fund
 ```
 
@@ -304,32 +305,32 @@ cost more.
 
 ## 11. Upgrading
 
-Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped, in a
-folder named after the commit it belongs to: the folder `$GB/up` and the server's data, neither of any use without the other, copied, and
-the Node and the Postgres they run on, moved there, so that the new commit's go into folders of their own. On a server of yours the fifth
-line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in the place of this
-section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move it aside first: `mkdir`
-refuses a folder that is there, and the block stops at it, the clone still at its commit. A fetch that fails, or a commit it does not find,
-stops it before `$B` is made.
+Stop the product (Ctrl-C). Before the clone changes release, keep a copy to go back to, made with the product and the server stopped, in a
+folder named after the release it belongs to, by its tag: the folder `$GB/up` and the server's data, neither of any use without the other,
+copied, and the Node and the Postgres they run on, moved there, so that the new release's go into folders of their own. On a server of
+yours the fifth line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in
+the place of this section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same release, move it
+aside first: `mkdir` refuses a folder that is there, and the block stops at it, the clone still at its release. A fetch that fails, or a
+tag it does not find, stops it before `$B` is made.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
 pg_ctl -D "$GB/postgres-data" stop
-B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"; NEW=<the new commit>
-cd "$GB/genesysbrain" && git fetch && git rev-parse --verify "$NEW^{commit}" &&
+B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
+cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" &&
   mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
   git checkout "$NEW"
 ```
 
 Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
-step's own block again. Run twice, it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say
+step's own block again. Run twice, it would name `$B` after the new release and move the new Postgres there, and `$B` would no longer say
 which one came before, which a step below asks. In a new terminal, read `env.sh` and set `B` to the `$GB/before-` folder this block made.
 
-Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
+Then two blocks of this page as the new release holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
 wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
-page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new commit's
+page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new release's
 locks; a weights' file the manifest still names is kept where it is right:
 
 ```sh
@@ -362,14 +363,14 @@ Then the start, as in [section 8](#8-starting-and-stopping):
 cd "$GB/genesysbrain" && ./tools/up "$GB/up" --settings "$GB/settings.env"
 ```
 
-It brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
+It brings the folder's database to the new release's schema, its rows kept, where the new release's steps lead from the schema it holds
 (`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
 **Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
 place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
-commit it names, its packages and its runtimes brought to their locks by the lines above.
+release it names, `git checkout` of what follows `before-`, its packages and its runtimes brought to their locks by the lines above.
 
 ## 12. Removing it
 

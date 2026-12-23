@@ -134,6 +134,7 @@ export function createFeedRoute(options: FeedRouteOptions): Handler {
                 if (proofs.keyProof !== null) {
                     const read = await readFeedFactsUnderApiKey(db, { projectId, ...(caller.endUser === undefined ? {} : { endUser: caller.endUser }) }, proofs.keyProof);
                     if (read.key === null) return unauthorized(read.reason);
+                    request.calledWith?.(read.key.keyId);
                     const pastApp = pastAppRate(options.limiter, read.key);
                     if (pastApp !== null) return pastApp;
                     if (read.owner === null) return refused('end_user_not_found');

@@ -7,7 +7,10 @@
 // they have opened it with the private key they hold in memory. What each emission must hold, the gate says (tools/surface/views.ts).
 
 import type { DeclarationDocument, Json } from './describe.ts';
+import { resolverOf } from './jsonSchema.ts';
+import { opened } from './opened.ts';
 import { projectDocument } from './served.ts';
+import { WIDER_FORMS } from './widerForms.ts';
 
 type JsonObject = { [key: string]: Json };
 
@@ -436,8 +439,11 @@ export function buildMcp(declaration: DeclarationDocument): JsonObject {
         };
         // A result of no JSON is the gate's to refuse, by its operation's rules: the tool says none.
         const output = toolOutput(declaration, operation);
+        // Opened, since a host may hold an answer to it: what a later release's holds beside stops none, and a model still reads each value
+        // and each form a release knows.
         if (output !== null) {
-            entry.outputSchema = bundle(declaration, { type: 'object', allOf: [output] });
+            const answered = bundle(declaration, { type: 'object', allOf: [output] });
+            entry.outputSchema = opened(answered, { resolve: resolverOf(answered), wider: WIDER_FORMS, known: true });
         }
         tools.push(entry);
     }

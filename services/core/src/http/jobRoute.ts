@@ -82,7 +82,7 @@ export function createJobRoute(options: JobRouteOptions): Handler {
     const now = options.now ?? Date.now;
     return Object.freeze({
         bodyLimitBytes: 0,
-        async handle({ method, target: url, headers, bytes, params, fields, signal }): Promise<RouteAnswer> {
+        async handle({ method, target: url, headers, bytes, params, fields, signal, calledWith }): Promise<RouteAnswer> {
             const refusedEarly = refusedSessionOrKey(headers);
             if (refusedEarly !== null) return refusedEarly;
             const bearer = presentedBearer(headers) as string;
@@ -105,6 +105,7 @@ export function createJobRoute(options: JobRouteOptions): Handler {
                 }
                 if (underKey.key === null) return unauthorized(underKey.reason);
                 const { key } = underKey;
+                calledWith?.(key.keyId);
                 const pastApp = pastAppRate(options.limiter, key);
                 if (pastApp !== null) return pastApp;
                 if (!keyMayDo({ kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations }, 'ingest')) {

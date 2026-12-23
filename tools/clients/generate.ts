@@ -16,6 +16,8 @@ import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, type ConversationMember } f
 import { ENVELOPE_OPERATIONS } from '../../packages/seal/src/gbenv.ts';
 import { BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, PROBLEMS } from '../../packages/surface/src/index.ts';
 import { VALIDATE_DEPTH, resolverOf, saysSomething, type Json as JsonSchemaJson, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
+import { opened } from '../../packages/surface/src/opened.ts';
+import { WIDER_FORMS } from '../../packages/surface/src/widerForms.ts';
 import type {
     ClientBinding, ClientInput, ClientOperation, ClientProblemEntry, ClientResponse, CliCommandView, CliOutput, LocalCommandView, McpToolView, ProblemEntry, TableJson,
 } from '../../packages/sdk/src/table.ts';
@@ -36,6 +38,15 @@ export const GENERATED = Object.freeze({
     typescript: 'packages/sdk/src/generated.ts',
     python: 'packages/anchor/python/genesysbrain/generated.py',
 });
+
+/** The Python project and its lock, each with the line that gives its version: the generator writes the release there, in the form PEP 440 gives it. */
+export const PYTHON_PROJECT: Readonly<Record<string, RegExp>> = Object.freeze({
+    'packages/anchor/python/pyproject.toml': /(?<=^name = "genesysbrain-anchor"\nversion = ")[^"]*(?="$)/mu,
+    'packages/anchor/python/uv.lock': /(?<=^name = "genesysbrain-anchor"\nversion = ")[^"]*(?="$)/mu,
+});
+
+/** A release as PEP 440 writes it: the number, and between two releases a development release of the next, 1.0.1.dev0. */
+export const pep440 = (release: string): string => release.replace(/-dev$/u, '.dev0');
 
 type Json = TableJson;
 type JsonObject = { readonly [key: string]: Json };
@@ -383,10 +394,50 @@ function operationOf(served: JsonObject, method: string, path: string, operation
     };
 }
 
+/** The words of a schema that say something to a reader and hold no value to anything: no schema an answer is read by keeps them. */
+const SAID: ReadonlySet<string> = new Set(['description', 'title', 'default', 'format', 'x-gb-secret', 'x-gb-outcome-by-state']);
+
+/** A schema with nothing said in it (SAID): a member of an object named by one of those words is a member, and stays. */
+function unsaid(schema: Json): Json {
+    if (Array.isArray(schema)) return schema.map(unsaid);
+    if (!isObject(schema)) return schema;
+    return Object.fromEntries(Object.entries(schema).filter(([word]) => !SAID.has(word)).map(([word, value]) => [word,
+        word === 'properties' && isObject(value) ? Object.fromEntries(Object.entries(value).map(([name, of]) => [name, unsaid(of)])) : unsaid(value)]));
+}
+
+/**
+ * The schemas both SDKs read an answer and a refusal by: each component an answer or the problem reaches, opened (opened.ts), so that what
+ * a later release adds is taken. One table, made once here, so that the two SDKs read every answer alike. An answer whose own schema is no
+ * component and is closed is refused: its opened form would stand in no table.
+ */
+function readsOf(schemas: JsonObject, answers: ReadonlyArray<readonly [string, Json | null]>): Readonly<Record<string, Json>> {
+    const how = { resolve: resolverOf({ components: { schemas } } as unknown as JsonSchemaJson), wider: WIDER_FORMS };
+    const open = (schema: Json): Json => unsaid(opened(schema as JsonSchemaJson, how) as Json);
+    const reads: Record<string, Json> = {};
+    const reached = [...answers.map(([, schema]) => schema), { $ref: `${SCHEMA_REF}Problem` } as Json];
+    for (let node = reached.pop(); node !== undefined; node = reached.pop()) {
+        if (Array.isArray(node)) reached.push(...node);
+        if (!isObject(node)) continue;
+        const name = typeof node.$ref === 'string' && node.$ref.startsWith(SCHEMA_REF) ? node.$ref.slice(SCHEMA_REF.length) : null;
+        if (name === null) reached.push(...Object.values(node));
+        else if (!Object.hasOwn(reads, name)) {
+            reads[name] = open(member(schemas, name)!);
+            reached.push(reads[name]!);
+        }
+    }
+    const closed = answers.find(([, schema]) => isObject(schema ?? undefined) && !('$ref' in (schema as JsonObject)) && sortedJson(open(schema!)) !== sortedJson(unsaid(schema!)));
+    if (closed !== undefined) throw new GenerationRefused(`${closed[0]}: an answer of a closed schema of its own, which no table opens: name it a component`);
+    return Object.fromEntries(Object.keys(reads).sort().map((name) => [name, reads[name]!]));
+}
+
 /** The clients' table, read off the sources. */
 export type ClientTable = {
+    /** The release the served document names (`info.version`), which each client says it is. */
+    readonly release: string;
     readonly operations: readonly ClientOperation[];
     readonly schemas: Readonly<Record<string, Json>>;
+    /** The schemas an answer and a refusal are read by, opened (readsOf). */
+    readonly reads: Readonly<Record<string, Json>>;
     readonly problems: Readonly<Record<string, ProblemEntry>>;
     readonly clientProblems: Readonly<Record<string, ClientProblemEntry>>;
     /** The SDKs' own causes whose code's step reads what their refusal does not carry: each one's step. */
@@ -452,6 +503,7 @@ export function clientTable(sources: GeneratorSources): ClientTable {
         ...o.responses.map((response) => [o.operationId, response.reply?.plaintext ?? response.schema] as const)]), ['Problem', schemas.Problem] as const];
     const past = read.find(([, schema]) => !readWhole(schema, resolve));
     if (past !== undefined) throw new GenerationRefused(`${past[0]}: a schema its clients read past ${VALIDATE_DEPTH} levels, or that reaches itself`);
+    const reads = readsOf(schemas, operations.flatMap((o) => o.responses.map((response) => [o.operationId, response.reply?.plaintext ?? response.schema] as const)));
     const problems = Object.fromEntries(Object.keys(sources.problems).sort().map((code) => [code, sources.problems[code]!]));
     const clientProblems = Object.fromEntries(Object.keys(sources.clientProblems).sort().map((code) => [code, sources.clientProblems[code]!]));
     const shared = Object.keys(clientProblems).filter((code) => Object.hasOwn(problems, code));
@@ -459,7 +511,8 @@ export function clientTable(sources: GeneratorSources): ClientTable {
     const keeps = (((sources.mcp.servers as JsonObject).local as JsonObject).minting as JsonObject | undefined)?.keepsSeconds;
     if (typeof keeps !== 'number' || !Number.isSafeInteger(keeps) || keeps <= 0) throw new GenerationRefused('the local MCP server keeps no minted call for a time its view says');
     const clientSteps = Object.fromEntries(Object.keys(sources.clientSteps).sort().map((cause) => [cause, sources.clientSteps[cause]!]));
-    return { operations, schemas, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String(sources.mcp.protocolVersion), mcpKeepsSeconds: keeps, mcpTools };
+    const release = String((served.info as JsonObject).version);
+    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String(sources.mcp.protocolVersion), mcpKeepsSeconds: keeps, mcpTools };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -603,14 +656,20 @@ export function typescriptOf(table: ClientTable): string {
     out.push("import type { Secret } from './secret.ts';");
     out.push("import type { CliCommandView, ClientOperation, ClientProblemEntry, LocalCommandView, McpToolView, ProblemEntry, TableJson } from './table.ts';");
     out.push('');
+    out.push('/** The release this SDK, the CLI and the local MCP server are of, which each request says and the server\'s document names as its own. */');
+    out.push(`export const RELEASE = ${JSON.stringify(table.release)};`);
+    out.push('');
     out.push('/** The operations the core serves, by their operationId. */');
     out.push(`export type OperationId =\n${ids.map((id) => `    | ${JSON.stringify(id)}`).join('\n')};`);
     out.push('');
     out.push('/** Each operation, as the clients call it. */');
     out.push(`export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = ${parsedTable(Object.fromEntries(table.operations.map((o) => [o.operationId, o as unknown as Json])))};`);
     out.push('');
-    out.push('/** The schemas the operations reach, as the served document declares them: what the SDK validates every answer against. */');
+    out.push('/** The schemas the operations reach, as the served document declares them: what the SDK holds a request to. */');
     out.push(`export const SCHEMAS: Readonly<Record<string, TableJson>> = ${parsedTable(table.schemas as Json)};`);
+    out.push('');
+    out.push('/** The schemas the SDK reads an answer and a refusal by, by the same names: opened, so that what a later release adds is taken. */');
+    out.push(`export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = ${parsedTable(table.reads as Json)};`);
     out.push('');
     out.push('/** The codes of the problem table, each of which travels on the wire. */');
     out.push(`export type ProblemCode =\n${Object.keys(table.problems).map((code) => `    | ${JSON.stringify(code)}`).join('\n')};`);
@@ -725,11 +784,17 @@ export function pythonOf(table: ClientTable): string {
     out.push('if TYPE_CHECKING:');
     out.push('    from .secret import Secret');
     out.push('');
+    out.push("# The release this SDK is of, which each request says and the server's document names as its own.");
+    out.push(`RELEASE = ${JSON.stringify(table.release)}`);
+    out.push('');
     out.push('# Each operation, as the clients call it, by its operationId.');
     out.push(`OPERATIONS: dict[str, Any] = ${pythonLiteral(Object.fromEntries(table.operations.map((o) => [o.operationId, o as unknown as Json])))}`);
     out.push('');
-    out.push('# The schemas the operations reach, as the served document declares them: what the SDK validates every answer against.');
+    out.push('# The schemas the operations reach, as the served document declares them: what the SDK holds a request to.');
     out.push(`SCHEMAS: dict[str, Any] = ${pythonLiteral(table.schemas as Json)}`);
+    out.push('');
+    out.push('# The schemas the SDK reads an answer and a refusal by, by the same names: opened, so that what a later release adds is taken.');
+    out.push(`READ_SCHEMAS: dict[str, Any] = ${pythonLiteral(table.reads as Json)}`);
     out.push('');
     out.push("# The problem table: each code's status, action, whether a retry may answer, and its next step.");
     out.push(`PROBLEMS: dict[str, Any] = ${pythonLiteral(table.problems as unknown as Json)}`);
@@ -769,10 +834,15 @@ export function pythonOf(table: ClientTable): string {
     return `${out.join('\n')}\n`;
 }
 
-/** Every table, by the path it is committed at. */
+/** Every file the generator writes, by the path it is committed at: the two tables whole, and of the Python project its version alone. */
 export function generated(sources: GeneratorSources = readSources()): Map<string, string> {
     const table = clientTable(sources);
-    return new Map([[GENERATED.typescript, typescriptOf(table)], [GENERATED.python, pythonOf(table)]]);
+    const project = Object.entries(PYTHON_PROJECT).map(([file, version]) => {
+        const text = readFileSync(join(REPO, file), 'utf8');
+        if (!version.test(text)) throw new GenerationRefused(`${file}: no version of the Python project where one is written`);
+        return [file, text.replace(version, pep440(table.release))] as const;
+    });
+    return new Map([[GENERATED.typescript, typescriptOf(table)], [GENERATED.python, pythonOf(table)], ...project]);
 }
 
 if (invokedAsScript(import.meta.filename)) {

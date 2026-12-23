@@ -267,7 +267,7 @@ on, the schema's step evolves the schema of its database at each upgrade, its ro
 ## 2. A single host
 
 On Ubuntu 24.04 with NVIDIA's driver installed (its CUDA repository configured, which carries the container toolkit), as root, the
-source a clone of the repository at the commit to install:
+source a clone of the repository at the release to install, checked out by its tag (`git checkout v1.0.1` for release 1.0.1):
 
 ```sh
 SOURCE=<the source's root>
@@ -366,12 +366,17 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 
 ## 3. The images
 
-From the root of the source, at the commit to install, on the build host; the tag is the commit, the same for the six, and the
-database's image holds it as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy
-to (sections 9 and 11):
+From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
+what is checked out, by the releases' tags alone: a release's own, `v1.0.1`; between two, the last release's, the commits since and the
+commit's first twelve digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
+the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
+commit, but for one the pattern takes for a release's: a `v`, then three parts with a point between them, each begun by a digit, whatever
+follows it, such as `v2-ours.1.0`. Keep such a one out of the clone you build from: it would name the images in the release's place, and a
+restore's clone, which lacks it, would find no commit by that name. The database's image holds the tag as its version
+(`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy to (sections 9 and 11):
 
 ```sh
-TAG=$(git rev-parse --short=12 HEAD)
+TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')
 for n in core masker ner judge pooler; do buildah build --layers -f deploy/images/$n/Dockerfile -t genesysbrain/$n:$TAG .; done
 buildah build --layers -f tools/db/postgres.Dockerfile --build-arg GENESYSBRAIN_VERSION=$TAG -t genesysbrain/database:$TAG .
 ```
@@ -640,7 +645,7 @@ not load says why on its last line and ends, Kubernetes starting it again.
 **The models, before users come.** The start knows a few model names, and only to refuse one put on a surface that does not serve it:
 any other name passes as given, `gpt-6.1-terra` and `gpt-6.2-sol` among them, a gateway's `auto`, a `provider/model` name. Only the
 first call says whether the address serves it, and a job whose model is not served ends failed at its first attempt (`ModelNotServed`).
-To check them first, from a clone of the source at the installation's commit, its packages installed (`npm ci`):
+To check them first, from a clone of the source at the installation's release, its packages installed (`npm ci`):
 `./tools/models check --settings <file>` writes the settings it would run with, never the key, and exits 2 where one is missing or
 wrong; `./tools/models first-call --settings <file>` makes one call of each kind on an invented masked text -- the ingest's three, the
 answer's, the reasoning's and one embedding --, paid, with the model settings and the key's file that `<file>` names, as `.env.example`
@@ -890,6 +895,19 @@ nothing of them changed (`schema_refused`).
   text, an error's message, a subject, a project's or a Space's id, a key, or an id a client chose; the masker's lines hold no span,
   value, tag, key or wrap either. A value of another kind is left out, and a code outside its set is written `unlisted`, each counted
   under the line's `refused`.
+- **Who called.** An answer's line at the core, `http_answered`, says in `caller` whose request it answers, so that whoever runs the
+  installation sees with which client each key calls before it goes to a release whose answers grow
+  ([the SDKs' guide](../docs/guide/sdks.md#what-a-later-release-may-answer)): `client`, one of `genesysbrain-typescript`,
+  `genesysbrain-python` and `gb`, and `release`, its numbers, `major`, `minor` and `patch`, with `dev` for a source between two releases,
+  where the request's `User-Agent` is exactly one of these clients' own; and `key`, the id of the API key it called with. A line with a
+  `key` and no `client` does not say why it names none: a client of 1.0.0, or of another making, says nothing of itself, and something on
+  the way, such as a proxy, may have taken the header off or written its own. A `User-Agent` of any other form leaves nothing on the line,
+  not a part of it, and no answer turns on it. A person's line, under a session, names the client and its release alone, never the session
+  nor the person; and not even the client where its `outcome` names something by its id -- the job of a write, the key made, the session
+  minted, the audit line of a reply in clear --, since the database ties that id to the person. A request refused before its key was found
+  holding names no key -- a proof that does not verify, a key ended, a key past its own limit wherever that is counted before the key is
+  read, on every route but a sealed body's --, nor does a poll of the feed answered from its cursor alone, which reads no key. The edge's
+  lines name no caller: none of these clients calls the edge.
 - **A request's trace.** Each request the core's listener takes gets a trace id minted as it arrives, 32 lowercase hexadecimal digits,
   under `logging.googleapis.com/trace` on that request's lines; the masker's lines for the same request carry it too, sent on the
   channel as `gb-trace-id`. The core never reads it from a client's or a balancer's header -- `traceparent`, `X-Cloud-Trace-Context` --
@@ -949,7 +967,7 @@ nothing of them changed (`schema_refused`).
   most, and an API key to its own, 90 days unless its issuer set another, a year at most, and no request asks the issuer. When a person
   leaves, or her account is compromised, the operator bars her subject, the issuer's name for her:
   `./tools/bar-subject <subject> --operator <name>`. No operation of the API or the CLI bars a subject, and the images do not hold the
-  command: it runs from a clone of the source at the installation's commit, its packages installed (`npm ci`), with `DATABASE_URL` naming
+  command: it runs from a clone of the source at the installation's release, its packages installed (`npm ci`), with `DATABASE_URL` naming
   the installation's database as a role that writes the schema `core`, as `svc_core` does. The database takes connections from the pooler
   and from pods labelled `genesysbrain/database-client: "true"` alone (`kubernetes/network.yaml`). In one transaction, behind the subject's
   lock, the command writes her barrier; revokes every session of hers and every API key she holds, in every project, each project's audit
@@ -965,6 +983,15 @@ nothing of them changed (`schema_refused`).
   runtime as they load, before any text is read: a process whose Node reports a Unicode older than 17.0, or a later one that reads a
   character of 17.0 otherwise, ends at its start, before it writes any line, with `UnicodeRuntimeRefused` on its standard error
   (`packages/gbtag/src/unicode.ts`). The images pin Node 24.24.0, which passes it; a process run on another Node may not.
+
+Which keys may still call from an older release: each key by the client and the release its requests said, or alone where they named none,
+and how many, in the log file each of the core's pods writes now, all that `kubectl logs` reads -- the kubelet begins another at 10 MiB
+unless told otherwise --; where an agent keeps the lines, the same filter reads them there:
+
+```sh
+kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 |
+  grep -o '"caller":{.*"key":"key_[0-9a-f]*"}' | sort | uniq -c
+```
 
 ## 8. The rehearsal
 
@@ -992,7 +1019,7 @@ of any deletion, which the section's end says. This section is the whole of it, 
 - **Its MCP host's client document**, which the core fetches at every authorization, on no redirect and as `application/json`: served by the
   operator at an https address that is on the public internet, its certificate one the core trusts, `client_id` that address as it is
   written: `{"client_id":"<its address>","client_name":"GenesysBrain rehearsal","redirect_uris":["http://127.0.0.1/callback"]}`.
-- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the commit whose clients it
+- **The machine it runs on**: Node 24 and the repository with its packages (`npm ci`), at the release whose clients it
   rehearses; the Python SDK's environment (`uv sync --frozen` in `packages/anchor/python`); `kubectl` on the installation's cluster; and a
   keychain the CLI keeps a session in, the system's, or on macOS one the run makes and deletes. On Linux the system's keychain is the
   Secret Service, which the CLI reaches through libsecret's `secret-tool`, the secret written on its standard input: where `secret-tool`
@@ -1074,7 +1101,8 @@ every other such, before anything is made:
 with what was spent of the two caps and where the report is, and a line for each thing it could not remove. It exits 0 where every step and
 every check passed and nothing is left, 1 otherwise, 2 on settings it cannot use. `report.json` and `report.md` hold every check with what
 was seen, what the surface declares held against what the run reached, the kinds of refusal no caller can bring about, and the clean-up.
-They say the installation's build is unknown, since nothing an installation answers names it: the images' tag is the operator's to add.
+They name the release the installation says it runs (`info.version` of what its core and its edge serve), and say its build is unknown,
+since nothing it answers names the commit its images were built from: the images' tag is the operator's to add.
 Each run needs a counter started for it: before another, the counter is started again, the port-forward with it, and a new folder named.
 
 ```sh
@@ -1309,10 +1337,10 @@ or that the archive gives twice, a file whose base64, nested within it, gives it
 list, it is left out --, and a name or a link holding a control character, a line end
 among them, or a path outside the folder that a kustomization writes holding one. Its version is the database image's tag in the root
 kustomization or one it reaches, root first (`images`, its `newTag`, quoted where it could read as a number, beside a `digest` or not), a
-tag of Docker's grammar, without which it refuses, as it refuses a `digest` alone: the tag is the commit the image was built from (section
-3), the version the sidecar runs. The copy is `folder/<time>-<version>`, its record saying its time, version and kustomization, each file
-it left out and why, and the resources and components it names outside the folder, which a restore takes from the source at that version,
-or remote -- a URL, a git repository's --, which kustomize fetches.
+tag of Docker's grammar, without which it refuses, as it refuses a `digest` alone: the tag is git's name for what the image was built from,
+a release's tag or a commit (section 3), the version the sidecar runs. The copy is `folder/<time>-<version>`, its record saying its time,
+version and kustomization, each file it left out and why, and the resources and components it names outside the folder, which a restore
+takes from the source at that version, or remote -- a URL, a git repository's --, which kustomize fetches.
 It leaves out, each listed in the record: the settings' list
 (`GENESYSBRAIN_COPIES_FOLDER_LEAVES_OUT`, paths in the folder, comma-separated, a dot or a repeated slash taken out) -- the place's
 writing credentials and the mail server's may be named there, each then placed again by its holder --; `secrets/model-key` whatever it
@@ -1393,7 +1421,7 @@ key").
 
 The steps, in turn:
 
-1. **The plan**, before anything is built: the source at any commit that has the restore (`git clone` of the repository), the place's
+1. **The plan**, before anything is built: the source at any release that has the restore (`git clone` of the repository), the place's
    settings and the copies' key in the environment (those of `example/copies.env`, the files at the operator's own paths, a folder's
    place at its path on the host):
 
@@ -1410,8 +1438,9 @@ The steps, in turn:
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
-   version. On an empty host each of these is a step of its own (below); beside a running installation they are there, the images built
-   from the source at the version, their layers kept from before.
+   version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a release's tag
+   set since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
+   beside a running installation they are there, the images built from the source at the version, their layers kept from before.
 3. **The folder**, as its newest whole copy before the point held it, into a new folder of the operator's, named by a path with no
    symbolic link on the way, empty or not there, its parent the restoring user's to write:
 
@@ -1548,9 +1577,9 @@ standing in for public ones (step 3); and a larger copy, log or data takes longe
 
 **An empty host.** A restore beside a running installation proves the copies and the steps, not the host: on an empty host, before step
 3, each of these is a step of its own, in this order -- the system (section 1); NVIDIA's driver, then its container runtime; the cluster
-(section 2), and its GPU's device plugin; the images built from the source at the version (section 3), some 12 GB fetched the first
-time; the names in the DNS, or a resolver's, for the core, the hosted MCP and the issuer, and their certificates (section 4). The
-restore's own commands make none of these: each is its own section's.
+(section 2), and its GPU's device plugin; the images built from the source at the version (section 3) and under its name (step 2), some
+12 GB fetched the first time; the names in the DNS, or a resolver's, for the core, the hosted MCP and the issuer, and their certificates
+(section 4). The restore's own commands make none of these: each is its own section's.
 
 ## 11. The watch and its alerts
 

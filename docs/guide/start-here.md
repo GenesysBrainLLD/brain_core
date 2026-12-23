@@ -22,8 +22,8 @@ Two ways, each its own guide:
 The CLI is `gb`, the repository's `apps/cli/bin/gb`, run by the repository's Node. A profile names the installation; the sign-in opens the
 browser at the identity provider, and keeps the session, an hour, in the system's keychain ([The CLI](cli.md)). With a server's
 installation, the user's machine needs Git, Node 24 and its npm, a browser, and a keychain or a file in its place; it takes a clone of
-the repository at the server's commit, with its packages (`npm ci`), and `apps/cli/bin` on the `PATH`, then `gb profile add` with the
-values its operator gives and `gb auth login` ([profiles](cli.md#profiles), [signing
+the repository at the server's release, checked out by its tag, with its packages (`npm ci`), and `apps/cli/bin` on the `PATH`, then `gb
+profile add` with the values its operator gives and `gb auth login` ([profiles](cli.md#profiles), [signing
 in](cli.md#signing-in-and-the-administrators-session)). On a Mac installation the environment of its section 6 puts `gb` on the `PATH`,
 and its section 9 adds the profile and signs in; in a new terminal:
 

@@ -14,27 +14,35 @@ import { closeSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, unlinkS
 import { basename, dirname, join } from 'node:path';
 import { inClientForm, newDocumentId, newMemoryId } from '../../../../packages/client/src/index.ts';
 import { PDF_DOCUMENT_ID, SOURCES, SPEAKERS, selectorParts, type Source, type Speaker } from '../../../../packages/masker-wire/src/index.ts';
+import { ADMITTED_MEMBERS, STOP_MEMBERS } from '../../../../packages/sdk/src/client.ts';
 import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type DocumentStop, type GenesysBrain, type Job, type JobAccepted } from '../../../../packages/sdk/src/index.ts';
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
 import { fileBytes, fileText, inputsOf, writerOf, type CommandLine, type CommandRun, type Context, type Handler } from '../context.ts';
-import { EXIT, failureSaid, jsonText, printDiagnostic, printResult, printStepOf } from '../output.ts';
+import { EXIT, TO_ITS_RELEASE, failureSaid, jsonText, printDiagnostic, printResult, printStepOf, whole } from '../output.ts';
 import { heldAt, localSecret, removeLeftovers, writeStateFile } from '../store.ts';
 import { codeOf, inState, pastMark, readTextIfThere, unwritable, written } from '../text.ts';
 
+/** The states a job ends in, and those it is followed from, as this release knows them. */
 const FINISHED = new Set(['succeeded', 'refused', 'failed', 'abandoned']);
+const FOLLOWED = new Set(['queued', 'running']);
 
 /** How long the wait between two reads of a job's state is when the core sends no Retry-After, in milliseconds. */
 const DEFAULT_WAIT_MS = 2_000;
 
-/** A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. */
+/**
+ * A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. A state this release does not know, a later
+ * one's, is waited on only while the core asks for another read, its Retry-After: without one it is the job's end, and said so.
+ */
 export async function followJob(ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined): Promise<Job> {
     let last: string | null = null;
     for (;;) {
         let wait = DEFAULT_WAIT_MS;
+        let asked = false;
         const job = await client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, {
             signal: ctx.io.signal,
             answered: (_status, headers) => {
+                asked = headers.has('retry-after');
                 const after = Number(headers.get('retry-after'));
                 if (Number.isInteger(after) && after > 0) wait = after * 1000;
             },
@@ -42,6 +50,12 @@ export async function followJob(ctx: Context, client: GenesysBrain, projectId: s
         if (ctx.format === 'ndjson' && job.state !== last) ctx.io.streams.out(`${jsonText(job)}\n`);
         last = job.state;
         if (FINISHED.has(job.state)) return job;
+        if (!FOLLOWED.has(job.state) && !asked) {
+            const say = printDiagnostic(ctx.io.streams);
+            say`gb: the job is in a state this CLI does not know, and the core asks for no other read of it: it is taken for the job's end`;
+            say`gb: next step: ${whole(TO_ITS_RELEASE)}.`;
+            return job;
+        }
         await new Promise<void>((resolveWait, reject) => {
             const timer = setTimeout(resolveWait, wait);
             ctx.io.signal.addEventListener('abort', () => { clearTimeout(timer); reject(refusedHere('interrupted', 'none', 'The wait was interrupted', jobId)); }, { once: true });
@@ -64,15 +78,26 @@ type DocumentPlan = {
     readonly speaker?: Speaker; readonly source?: Source;
 };
 
+/** The members a plan holds, its MAC beside its type's, and those a page of it holds. */
+const PLAN_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, mac: true,
+} satisfies Record<keyof DocumentPlan | 'mac', true>));
+const PLANNED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof PlannedPage, true>));
+
+/** Whether a plan holds a member this CLI does not know: at its top, in a page, in its stop or in a page that stop admitted. */
+function holdsMore({ pages, stop, ...plan }: DocumentPlan): boolean {
+    const more = (held: unknown, known: ReadonlySet<string>): boolean => held !== null && typeof held === 'object' && Object.keys(held).some((member) => !known.has(member));
+    return more(plan, PLAN_MEMBERS) || pages.some((page) => more(page, PLANNED_MEMBERS)) || more(stop, STOP_MEMBERS) || (stop?.ingested ?? []).some((page) => more(page, ADMITTED_MEMBERS));
+}
+
 /**
- * A plan's MAC, under the machine's local secret, over its name and its JSON with every object's keys sorted: the plan is the CLI's word
- * to itself, and what holds it together with the core is no rule's to check without a request, so a plan another hand edited, or another
- * document's put at this one's name, is refused before any page. A process of the user's own reads the secret, and is out of reach.
+ * A plan's MAC, under the machine's local secret, over its name and all its file holds but the MAC, as JSON with every object's keys sorted:
+ * the plan is the CLI's word to itself, and what holds it together with the core is no rule's to check without a request, so a plan another
+ * hand edited or added to, or another document's put at this one's name, is refused before any page. A process of the user's own reads the
+ * secret, and is out of reach.
  */
 export function planMac(secret: Uint8Array, name: string, plan: DocumentPlan): string {
-    const { format, sourceDoc, pages, stop, publishToSpace, speaker, source } = JSON.parse(JSON.stringify(plan)) as DocumentPlan;
-    // A member a plan does not hold is no member of the JSON the MAC covers.
-    const held = { format, sourceDoc, pages, stop, publishToSpace, speaker, source };
+    const { mac: _mac, ...held } = JSON.parse(JSON.stringify(plan)) as DocumentPlan & { readonly mac?: unknown };
     return createHmac('sha256', secret).update(['gb-document-plan-mac/2', name, sortedJson(held as unknown as Json)].join('\0'), 'utf8').digest('hex');
 }
 
@@ -95,8 +120,9 @@ export function documentPlanPath(state: string, secret: Uint8Array, write: {
 /** A plan by its place, its name the CLI's own MAC, never the state folder's path. */
 const planPlace = (path: string): string => `the document's plan, ${inState(`documents/${basename(path)}`)}`;
 
-/** A plan's refusal: by its place, and why, with what to do of it. */
-const planRefused = (path: string, title: string, why: string) => refusedHere('document_plan_invalid', 'none', title, `${planPlace(path)}: ${why}`);
+/** A plan's refusal: by its place, and why, with what to do of it, its code's step unless it gives its own. */
+const planRefused = (path: string, title: string, why: string, nextStep?: string) => refusedHere('document_plan_invalid', 'none', title, `${planPlace(path)}: ${why}`,
+    nextStep === undefined ? {} : { nextStep });
 
 /** What a plan's refusal says to do of it. */
 const PLAN_STEP = 'read it, or remove it to send the document as a new one';
@@ -149,6 +175,12 @@ function planOf(path: string, text: string, pages: readonly string[], named: str
     const mac = typeof kept.mac === 'string' && /^[a-f0-9]{64}$/.test(kept.mac) ? Buffer.from(kept.mac, 'hex') : null;
     if (mac === null || !timingSafeEqual(mac, Buffer.from(planMac(secret, basename(path), plan), 'hex'))) {
         throw planRefused(path, 'The plan this document left is not one this machine\'s CLI wrote', `it was written or edited otherwise; ${PLAN_STEP}`);
+    }
+    // One a later release's CLI wrote with a member more, under a MAC that holds: followed as though the member were not there, its pages would
+    // be sent otherwise than they were.
+    if (holdsMore(plan)) {
+        throw planRefused(path, 'The plan this document left holds a member this CLI does not know', 'a later release\'s CLI wrote it, and resumes the document by it',
+            'Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.');
     }
     // One that reads and does not hold together is never followed: a stop moved past a page no run sent, or another document's id in it,
     // would send the rest under it and print the document whole, a page lost.

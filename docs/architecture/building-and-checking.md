@@ -290,6 +290,7 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
 | `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions | `tools/clients/generated.test.ts` |
+| the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |
 | `packages/anchor/vectors.json` | `./tools/node packages/anchor/src/testing/vectors.ts` | `packages/anchor/src/vectors.test.ts`, byte for byte |
@@ -302,6 +303,19 @@ mint new keys and randomized signatures for what the file does not hold (below).
 
 `./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json` and the problem table, so it
 runs after `./tools/emit-surface`. A change of the DDL or the grants also needs its step, as [the data](data.md) says.
+
+**The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
+them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'
+tables take it, and from them both SDKs (`RELEASE`), the CLI and the local MCP server; the hosted one takes it from the edge's document;
+the Python project holds it in PEP 440's form, `1.0.1.dev0`. A new number is written there and in the lock, then `./tools/emit-surface` and
+`./tools/emit-clients` are run; `tools/clients/release.test.ts` refuses a place that holds another.
+
+**The clients' tables hold the answers' schemas twice.** `SCHEMAS` is the surface's own, closed, which a request is held to and the views
+print. `READ_SCHEMAS` is what an answer and a refusal are held to: the same components opened (`packages/surface/src/opened.ts`), so that a
+later release may add to an answer and no client stops: no list of values, no constant, no bound and no closed object; the types, the
+required members and the texts' patterns kept; of a union, what every form asks. Two patterns that are a list written as a form, an
+identity's tag and a row's writer, are read by a wider one (`packages/surface/src/widerForms.ts`). The output schemas of the MCP's tools
+are opened the same way, what is known listed beside.
 
 ### The DDL and the type contract
 

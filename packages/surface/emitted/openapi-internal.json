@@ -361,7 +361,7 @@
   "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "2026-10-25"
+  "version": "1.0.1-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",
@@ -1099,7 +1099,7 @@
   "proofs": "On the core a bound credential (gbs_, gbk_) holds only with its proof (x-gb-proof): GB-Envelope-Proof on the sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key (body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated within the window is accepted.",
   "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
   "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
-  "versioning": "/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+  "versioning": "/v1 in the path; additive changes alone within v1: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
  },
  "x-gb-plane": "internal",
  "x-gb-public": false,
