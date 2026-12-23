@@ -273,24 +273,25 @@ of the page or of an image, corrected before the release. The guide is the last 
 | Turn | What is done | What must hold |
 | --- | --- | --- |
 | 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
-| 2. Filled | `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY` |
+| 2. Filled | `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
 | 4. Read | `read` and `add` by both releases' clients; the query; `main.ts once`; the folder copied (section 9); `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
 | 5. The rehearsal | Section 8, on the stand-in | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
-| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy, the follower's cursor refused once; nothing `still holds` what was taken away |
+| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
 would change rows besides. A table it changes has another digest, and must have the rows the step says.
 
 **What it does not see**: an erasure stopped between two of its steps, a document half sent, and what no reading shows (`UNSEEN` in
-`tools/release/installation/tables.ts`) but by the query's counts.
+`tools/release/installation/tables.ts`) but by the query. It writes the forms that a customer's installation holds most, not each one there
+is: `tools/release/installation/write.ts` says which.
 
-**How long it takes**, once what it needs is there: an afternoon, most of it waits, half an hour of attention, all within the 23 hours that
-a state may be read in. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first time and one afterwards,
-and seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each upgrade or way back four
-to six; the rehearsal thirteen, and four each to put its counter on and to take it off.
+**How long it takes**, once what it needs is there: an afternoon, most of it waits, half an hour of attention, all within 23 hours of
+`write`, past which its states are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first
+time and one afterwards, and seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each
+upgrade or way back four to six; the rehearsal thirteen, and four each to put its counter on and to take it off.
 
 **A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
 whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
