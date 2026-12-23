@@ -151,6 +151,19 @@ export function moved(asked: Asked, was: unknown, is: unknown): readonly Differe
     return GROWING.has(asked.operation) ? found.filter((difference) => difference.was !== undefined || !/^(?:data|items)\[\d+\](?:\.values\[\d+\])?$/.test(difference.place)) : found;
 }
 
+/**
+ * The readings refused of an installation the program has just written in, each by its code: whoever has no part in a thing, a key that opens
+ * nothing more, a text withheld, deleted or erased, and a key asked again for what is gone. Every other is answered: one that fails each
+ * time it is asked would else be what the installation holds, and no later reading a difference.
+ */
+export const REFUSED: Readonly<Record<string, string>> = Object.freeze({
+    'the app removed': 'app_not_found', 'its keys, to one who administers no more': 'operation_not_permitted', 'a search of beta, by one who is no longer of it': 'not_a_member',
+    'what the key revoked says of itself': 'unauthorized', 'what the key before the rotation says of itself': 'unauthorized', 'what the key of the app removed says of itself': 'unauthorized',
+    // Written while the masking left more in clear than it does now, and so withheld; deleted; and of one whose account was erased.
+    'the open note, page 1': 'tool_error', 'the document deleted, page 1': 'tool_error', "the leaver's own note, page 1": 'tool_error',
+    'the creation of the Space deleted, asked again': 'idempotency_key_reused',
+});
+
 /** The code a reading is refused with, null where it is answered. */
 export const refusedAs = (answer: unknown): string | null => (isRefusal(answer) ? String(asJson(asJson(answer).refused).code) : null);
 
@@ -159,8 +172,8 @@ const CLEAR = { consent: { mode: 'clear' } } as const;
 /** The name of what the feed's follower stopped at. */
 export const FOLLOWER = 'the cursor of the follower';
 
-/** Everything there is to read of what `made` says was made, in one order; its audit where the program is given the operator's reader of it. */
-export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
+/** Everything there is to read of what `made` says was made, in one order. */
+export function readingsOf(made: Made): readonly Asked[] {
     const { ids } = made;
     const id = (name: string): string => {
         const held = ids[name];
@@ -241,7 +254,7 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     }
 
     // The project's audit, which no operation lists.
-    if (audited) ask('its audit', 'the operator', 'audits');
+    ask('its audit', 'the operator', 'audits');
 
     // What the MCP host reads on its sign-in, and what is asked again under the key it was asked with.
     readings.push({ name: 'the Spaces the MCP host reads', by: 'host', operation: 'genesysbrain_spaces', input: { projectId } });

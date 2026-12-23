@@ -1,7 +1,8 @@
 // The program on the clients' world of the suites (testing/world.ts): an installation written once, then read back, nothing differing; every
 // table of the schema holding a row of its writing or named with why not, and every operation that only reads asked or named; what is kept,
 // in files of its user's alone, its secrets in none of the states; a row changed, taken away or added said by the operation that reads it;
-// and nothing written over an installation that no longer answers as it did. What is written later on is later.test.ts's.
+// nothing written over an installation that no longer answers as it did; and nothing kept of one that answers otherwise than it must. What
+// is written later on is later.test.ts's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +12,8 @@ import { OPERATIONS } from '../../../packages/sdk/src/index.ts';
 import { asJson } from '../../rehearsal/contracts.ts';
 import { VALUES_READ } from './material.ts';
 import type { State } from './kept.ts';
-import { later, settledReadings } from './program.ts';
-import { NOT_READ, refusedAs, type Reading } from './readings.ts';
+import { later, settledReadings, written } from './program.ts';
+import { NOT_READ, REFUSED, refusedAs, type Reading } from './readings.ts';
 import { NOT_WRITTEN, TABLES } from './tables.ts';
 import { Writer, add } from './write.ts';
 import { writtenWorld } from './testing/world.ts';
@@ -37,14 +38,6 @@ const KINDS: ReadonlyMap<string, number> = new Map([
     ['getMaskerCertificates by no one', 1], ['createProject by owner administrator', 1], ['createSpace by owner administrator', 2],
     ['ingestMemory by key writer', 1], ['linkIdentities by owner administrator', 1], ['vetoIdentities by owner administrator', 1],
 ]);
-/** The readings refused as the installation stands, each with the code it is refused with: none that should be answered is among them. */
-const REFUSED: Readonly<Record<string, string>> = {
-    'the app removed': 'app_not_found', 'its keys, to one who administers no more': 'operation_not_permitted', 'a search of beta, by one who is no longer of it': 'not_a_member',
-    'what the key revoked says of itself': 'unauthorized', 'what the key before the rotation says of itself': 'unauthorized', 'what the key of the app removed says of itself': 'unauthorized',
-    // Written while the masking left more in clear than it does now, and so withheld; deleted; and of one whose account was erased.
-    'the open note, page 1': 'tool_error', 'the document deleted, page 1': 'tool_error', "the leaver's own note, page 1": 'tool_error',
-    'the creation of the Space deleted, asked again': 'idempotency_key_reused',
-};
 /** What the texts write of each kind, read in clear beside its tag somewhere; and what the policy lets no one read in clear. */
 const IN_CLEAR = ['Ida Rowntree', 'Lucía Bermejo', 'Penhallow Shipping', 'Calder Bay', 'example.org', '£12,400', 'quay@tarnwick.example', 'GB82 WEST 1234 5698 7654 32', VALUES_READ.phone, VALUES_READ.dob, `${VALUES_READ.street}, Calder Bay`];
 const FORBIDDEN = '4111 1111 1111 1111';
@@ -130,68 +123,105 @@ test('an installation the program has written in', { timeout: 300_000 }, async (
         await named('beta');
     });
 
-    await t.test('what an installation answers wrongly once something is written in it is said: what was there and moved, what was taken away and stands; a call refused for ever as for the moment stops it', async () => {
-        const { sql } = w.world.h.scratch;
-        const clients = w.askers.clients as { call: typeof w.askers.clients.call };
-        const call = clients.call.bind(clients);
-        /** The clients, `done` made in the database as the core first takes `operation`: what a release that goes wrong would do by itself. */
-        const going = (operation: string, done: () => Promise<unknown>) => {
-            let once = done;
-            clients.call = async (held, asked, input) => {
-                const answer = await call(held, asked, input);
-                if (asked === operation) { await once(); once = async () => {}; }
-                return answer;
-            };
+    /** The program's clients, `call` in the place of theirs, until `undone` puts theirs back. */
+    const clients = w.askers.clients as { call: typeof w.askers.clients.call };
+    const theirs = clients.call.bind(clients);
+    const undone = () => { clients.call = theirs; };
+    /** The state the installation is in now, kept as a writing's, for a lesson to go on from: what the ones before it left written is in it. */
+    const keptNow = () => written(w.askers, w.kept, 'https://core.example.test', structuredClone(w.state.made), w.say);
+
+    // @lesson -- red with whatever is refused kept as what is refused ever after: an operation that fails each time it is asked was the
+    // installation's state, and every reading after it said no difference.
+    await t.test('@lesson nothing is kept of a writing one of whose readings is refused and must be answered, is answered and must be refused, or is refused by another code: each is said', async () => {
+        clients.call = async (held, operation, input) => {
+            if (operation === 'toolRecordSearch') return { value: null, refused: { code: 'internal', status: 500, retryable: false } };
+            if (operation === 'getApp') return { value: { appId: 'app' }, refused: null };
+            const answer = await theirs(held, operation, input);
+            return operation === 'listKeys' && answer.refused !== null ? { value: null, refused: { ...answer.refused, code: 'internal' } } : answer;
         };
-        going('ingestMemory', () => sql`UPDATE core.clusters SET cluster_name = 'other' WHERE cluster_id = ${w.state.made.ids.beta!}`);
-        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 2, wrong: 2 }, w.said.slice(-12).join('\n'));
-        assert.match(w.said.at(-2)!, /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/);
-        assert.match(w.said.at(-1)!, /^moved: the Spaces the MCP host reads \(genesysbrain_spaces\), .*: was "beta", is "other"$/);
-        going('revokeKey', async () => {
-            await sql`UPDATE core.clusters SET cluster_name = 'Clara Feldmann' WHERE cluster_id = ${w.state.made.ids.beta!}`;
-            await sql`UPDATE core.api_keys SET revoked_at = NULL WHERE key_id = ${w.state.made.ids['key rotated']!}`;
-        });
-        const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
-        assert.equal(taken?.n === 3 && taken.wrong > 0, true);
-        assert.equal(w.said.includes('its Spaces (listSpaces) still holds Clara Feldmann, which was taken away'), true);
-        assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential) is still answered, by a key that was revoked'), true);
-        assert.match(w.said.join('\n'), /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "other", is "Clara Feldmann"$/m);
-        clients.call = async (held, asked, input) => (asked === 'toolRecordSearch' ? { value: null, refused: { code: 'unavailable', retryable: true } } : call(held, asked, input));
-        await assert.rejects(settledReadings(w.askers, w.kept.state(3).made, w.say), /^Error: the records nearest a question \(toolRecordSearch\) is refused each time it is asked, unavailable, and for the moment alone/);
-        clients.call = call;
-        // A line more that a call asked again by itself left in one round: the readings are not at rest, though each answers alike.
+        await assert.rejects(keptNow(), { message: 'nothing is kept of a writing whose readings are not as they must be: the app removed (getApp): must be refused, app_not_found, and is answered; '
+            + 'its keys, to one who administers no more (listKeys): must be refused, operation_not_permitted, and is refused, internal; the records nearest a question (toolRecordSearch): must be answered, and is refused, internal' });
+        undone();
+        assert.deepEqual(w.kept.states, [1]);
+    });
+
+    const { sql } = w.world.h.scratch;
+    /** The clients, `done` made in the database as the core first takes `operation`: what a release that goes wrong would do by itself. */
+    const going = (operation: string, done: () => Promise<unknown>) => {
+        let once = done;
+        clients.call = async (held, asked, input) => {
+            const answer = await theirs(held, asked, input);
+            if (asked === operation) { await once(); once = async () => {}; }
+            return answer;
+        };
+    };
+    const named = (name: string) => sql`UPDATE core.clusters SET cluster_name = ${name} WHERE cluster_id = ${w.state.made.ids.beta!}`;
+
+    // @lesson -- red with the state kept before it is judged: the red a command says once is no difference at the next one.
+    await t.test('@lesson what moved beside a little written is said, and nothing is kept: the state before stands, and the next command says it again and writes nothing', async () => {
+        going('ingestMemory', () => named('other'));
+        assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 1, wrong: 2 }, w.said.slice(-12).join('\n'));
+        undone();
+        assert.match(w.said.at(-3)!, /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/);
+        assert.match(w.said.at(-2)!, /^moved: the Spaces the MCP host reads \(genesysbrain_spaces\), .*: was "beta", is "other"$/);
+        assert.equal(w.said.at(-1), 'nothing is kept: state 1 stands');
+        const from = w.said.length;
+        assert.equal(await later('add', w.askers, w.kept, w.mcpClient, w.say), null);
+        assert.match(w.said.slice(from).join('\n'), /^its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/m);
+        assert.deepEqual(w.kept.states, [1]);
+        await named('beta');
+    });
+
+    await t.test('a call refused for ever as for the moment stops what reads; a line of the audit more in one round, and the readings are not at rest', async () => {
+        clients.call = async (held, asked, input) => (asked === 'toolRecordSearch' ? { value: null, refused: { code: 'unavailable', retryable: true } } : theirs(held, asked, input));
+        await assert.rejects(settledReadings(w.askers, w.state.made, w.say), /^Error: the records nearest a question \(toolRecordSearch\) is refused each time it is asked, unavailable, and for the moment alone/);
+        undone();
+        // A line more that a call asked again by itself left in one round, though each answers alike.
         const askers = w.askers as { audits: typeof w.askers.audits };
         const audits = askers.audits.bind(askers);
         let n = 0;
         askers.audits = async (projectId) => { n += 1; const lines = await audits(projectId); return n === 3 ? [...lines, { id: 'one more' }] : lines; };
         const from = w.said.length;
-        await settledReadings(w.askers, w.kept.state(3).made, w.say);
+        assert.equal(await keptNow(), 2);
         assert.match(w.said.slice(from).join('\n'), /^not at rest yet, 1 places of its answers moved: the audit's lines that asking every reading once leaves: was \d+, is \d+$/m);
         askers.audits = audits;
     });
 
     await t.test('a state is read within the day the core keeps what it is asked again by; and the audit\'s lines that the readings leave are counted', async () => {
-        const path = join(w.kept.folder, 'state-3.json');
+        const path = join(w.kept.folder, 'state-2.json');
         const kept = JSON.parse(readFileSync(path, 'utf8')) as State;
-        writeFileSync(path, JSON.stringify({ ...kept, leaves: kept.leaves! + 1 }));
-        assert.equal(kept.leaves! > 10, true);
-        assert.deepEqual(await w.readAgain(), [`the audit's lines that asking every reading once leaves: was ${kept.leaves! + 1}, is ${kept.leaves!}`]);
+        writeFileSync(path, JSON.stringify({ ...kept, leaves: kept.leaves + 1 }));
+        assert.equal(kept.leaves > 10, true);
+        assert.deepEqual(await w.readAgain(), [`the audit's lines that asking every reading once leaves: was ${kept.leaves + 1}, is ${kept.leaves}`]);
         writeFileSync(path, JSON.stringify({ ...kept, made: { ...kept.made, began: new Date(Date.parse(kept.made.began) - 23.5 * 3_600_000).toISOString() } }));
-        await assert.rejects(w.readAgain(), /^Error: the writing of state 3 began at .*, more than 23 hours ago: /);
+        await assert.rejects(w.readAgain(), /^Error: the writing of state 2 began at .*, more than 23 hours ago: /);
         writeFileSync(path, JSON.stringify(kept, null, 1));
     });
 
     await t.test('a name or a mail written again under another tag than the one it has stops what is written later', async () => {
-        const path = join(w.kept.folder, 'state-3.json');
-        const text = readFileSync(path, 'utf8');
-        const stops = (expected: RegExp) => assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), expected);
         // The mail's tag read of the contact sheet as another, once the installation has been read.
         const page = Writer.prototype.page;
         t.after(() => { Writer.prototype.page = page; });
         Writer.prototype.page = async function other(name, n) { const read = await page.call(this, name, n); return name === 'the contact sheet' ? read.replace(/\[EMAIL_[0-9a-f]{16}/, `[EMAIL_${'0'.repeat(16)}`) : read; };
-        await stops(/^Error: the document added 4 names the mail of the quay by another tag than the texts before it: \[EMAIL_0{16}\] is not in "Work order 4 /);
+        await assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), /^Error: the document added 3 names the mail of the quay by another tag than the texts before it: \[EMAIL_0{16}\] is not in "Work order 3 /);
         Writer.prototype.page = page;
-        writeFileSync(path, text.replace(/("tag of the harbour master": "\[PERSON_)[0-9a-f]{16}/, `$1${'0'.repeat(16)}`));
-        await assert.rejects(add(new Writer(w.askers, w.kept.state(3).made, w.mcpClient, w.say), 5), /^Error: the document added 5 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 5 /);
+        const made = structuredClone(w.state.made);
+        made.ids['tag of the harbour master'] = `[PERSON_${'0'.repeat(16)}]`;
+        await assert.rejects(add(new Writer(w.askers, made, w.mcpClient, w.say), 4), /^Error: the document added 4 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 4 /);
+    });
+
+    await t.test('what was taken away and stands is said, and what else moved, and nothing is kept', async () => {
+        assert.equal(await keptNow(), 3);
+        going('revokeKey', async () => {
+            await named('Clara Feldmann');
+            await sql`UPDATE core.api_keys SET revoked_at = NULL WHERE key_id = ${w.state.made.ids['key rotated']!}`;
+        });
+        const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
+        undone();
+        assert.equal(taken?.n === 3 && taken.wrong > 0, true);
+        assert.equal(w.said.includes('its Spaces (listSpaces) still holds Clara Feldmann, which was taken away'), true);
+        assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential) is still answered, by a key that was revoked'), true);
+        assert.match(w.said.join('\n'), /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "Clara Feldmann"$/m);
+        assert.deepEqual(w.kept.states, [1, 2, 3]);
     });
 });

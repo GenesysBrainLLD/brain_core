@@ -70,7 +70,10 @@ test('the audit is held to the lines it had before, each reading in clear writin
     // Answered then and refused now is one difference, and not one a member; a list an answer holds by that name is no refusal.
     assert.deepEqual(said('getErasure', { refused: { code: 'erasure_not_found' } }, { state: 'erased', attempts: 1 }), ['the answer: was {"state":"erased","attempts":1}, is {"refused":{"code":"erasure_not_found"}}']);
     assert.deepEqual(said('linkIdentities', { refused: [], moved: 2 }, { refused: [{ a: 1 }], moved: 1 }), ['refused[0]: was {"a":1}, is nothing', 'moved: was 1, is 2']);
-    assert.deepEqual(said('toolPrivate', { data: { steps: [{ result: 'b', of: 1 }] } }, { data: { steps: [{ result: 'a', of: 2 }] } }), ['data.steps[0].of: was 2, is 1']);
+    // A sum's result is named by a tag drawn at each call; the figure it gives back is held.
+    const sum = (tag: string, of: number, value: string) => ({ data: { steps: [{ result: tag, of }], values: [{ tag, value }] } });
+    assert.deepEqual(said('toolPrivate', sum('b', 1, '35'), sum('a', 1, '35')), []);
+    assert.deepEqual(said('toolPrivate', sum('b', 1, '36'), sum('a', 2, '35')), ['data.steps[0].of: was 2, is 1', 'data.values[0].value: was "35", is "36"']);
 });
 
 test('beside a little written, what an answer held must stand: neither a row more where a list grows, nor a count, nor an answer that ranks is told; a refusal that came or went is, and a row more anywhere else', () => {

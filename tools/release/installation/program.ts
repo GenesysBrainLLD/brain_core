@@ -1,16 +1,16 @@
 // The program's commands, over the clients of a clone and whatever carries them to an installation (people.ts): `write` fills one and keeps
 // what every reading of it answers; `read` asks each of those readings again and says every difference; `add`, `take` and `ask` read it
-// first, then write a little beside the rest, take three things away, or ask for a document and a deletion and leave them under way, keep
-// what it reads as then, and say what moved that should stand, or stands that should be gone. Each command that writes leaves a state more
-// beside those before it, and so does a reading of an installation put back from a copy, which holds from then on what the state of the
-// copy's day says.
+// first, then write a little beside the rest, take three things away, or ask for a document and a deletion and leave them under way, and
+// say what moved that should stand, or stands that should be gone. Each command that writes leaves a state more beside those before it, and
+// so does a reading of an installation put back from a copy, which holds from then on what the state of the copy's day says. A state is
+// kept once nothing in it is wrong: where something is, the one before stands, and the next command says it too.
 
 import { asJson, listOf, texts } from '../../rehearsal/contracts.ts';
 import { INGEST_JOBS_RETENTION_MS } from '../../../services/core/src/worker/ingestWorker.ts';
 import { lineOf } from './differences.ts';
-import type { Kept, Made, State } from './kept.ts';
+import type { Kept, Made, Session, State } from './kept.ts';
 import type { Askers } from './people.ts';
-import { FOLLOWER, KEPT_SESSION, answerOf, differing, isRefusal, moved, readingsOf, refusedAs, type Asked, type Reading } from './readings.ts';
+import { FOLLOWER, KEPT_SESSION, REFUSED, answerOf, differing, isRefusal, moved, readingsOf, refusedAs, type Asked, type Reading } from './readings.ts';
 import { Writer, WRITE, add, ask, ended, readyToAsk, take } from './write.ts';
 
 export type Say = (line: string) => void;
@@ -21,18 +21,18 @@ const READ_WITHIN_MS = INGEST_JOBS_RETENTION_MS - 3_600_000;
 /** Which state is read, the newest unless given; and whether the installation was put back from a copy since: with a new ticket key, and with every sign-in made after the copy gone. */
 export type ReadOptions = { readonly state?: number; readonly restored?: boolean };
 
-/** Every reading asked once, and the lines they left in the project's audit, a line at the least for each answered in clear; null where the audits are not read. */
-async function readAll(askers: Askers, made: Made, asked: readonly Asked[]): Promise<{ readonly readings: readonly Reading[]; readonly leaves: number | null }> {
-    const lines = async () => (askers.audited ? (await askers.audits(String(made.ids.project))).length : null);
+/** What every reading answers, asked once, and how many lines asking them left in the project's audit, one more or several for each answered in clear. */
+type Answered = { readonly readings: readonly Reading[]; readonly leaves: number };
+async function readAll(askers: Askers, made: Made, asked: readonly Asked[]): Promise<Answered> {
+    const lines = async () => (await askers.audits(String(made.ids.project))).length;
     const before = await lines();
     const readings: Reading[] = [];
     for (const one of asked) readings.push({ ...one, answer: await answerOf(askers, made, one) });
-    const after = await lines();
-    return { readings, leaves: before === null || after === null ? null : after - before };
+    return { readings, leaves: (await lines()) - before };
 }
 
 /** What says that asking every reading once left another number of lines in the audit. */
-const leavesOther = (was: number | null | undefined, is: number | null): string => `the audit's lines that asking every reading once leaves: was ${String(was)}, is ${String(is)}`;
+const leavesOther = (was: number, is: number): string => `the audit's lines that asking every reading once leaves: was ${was}, is ${is}`;
 
 /** How often everything is read before an installation whose answers still move is given up. */
 const ROUNDS_MOST = 12;
@@ -41,8 +41,8 @@ const ROUNDS_MOST = 12;
  * The readings that hold as they are read twice: one whose two answers differ says nothing of an installation, and is said, never kept; nor is
  * one that was refused for the moment alone each time it was asked, which would stand for its answer ever after.
  */
-export async function settledReadings(askers: Askers, made: Made, say: Say): Promise<{ readonly readings: readonly Reading[]; readonly leaves: number | null }> {
-    const asked = readingsOf(made, askers.audited);
+export async function settledReadings(askers: Askers, made: Made, say: Say): Promise<Answered> {
+    const asked = readingsOf(made);
     for (let before = await readAll(askers, made, asked), n = 1; ; n += 1) {
         await askers.clock.sleep(5_000);
         const now = await readAll(askers, made, asked);
@@ -60,16 +60,33 @@ export async function settledReadings(askers: Askers, made: Made, say: Say): Pro
     }
 }
 
-/** The state an installation is in now, kept: every reading of it settled, by a session of the owner's made for it and kept with it; each reading that is refused said, since it holds a refusal ever after. */
-async function keep(command: string, core: string, askers: Askers, kept: Kept, made: Made, say: Say): Promise<{ readonly n: number; readonly readings: readonly Reading[] }> {
+/** What an installation answers now, every reading of it settled, by a session of the owner's made for it. */
+async function standing(askers: Askers, made: Made, say: Say): Promise<Answered & { readonly session: Session }> {
     const session = await askers.signIn(await askers.person('owner', String(made.people['owner name']), made.people.owner), 'data');
     askers.stateSession = session;
-    const { readings, leaves } = await settledReadings(askers, made, say);
-    const n = kept.add({ command, core, at: new Date(askers.clock.now()).toISOString(), made, readings, ...(leaves === null ? {} : { leaves }) });
+    return { ...await settledReadings(askers, made, say), session };
+}
+/** What it answers kept as a state, its session with it: its number. Each reading that is refused is said, since the state holds a refusal ever after. */
+function keep(command: string, core: string, askers: Askers, kept: Kept, made: Made, { readings, leaves, session }: Awaited<ReturnType<typeof standing>>, say: Say): number {
+    const n = kept.add({ command, core, at: new Date(askers.clock.now()).toISOString(), made, readings, leaves });
     kept.keepSession(n, session);
     const refused = readings.flatMap(({ name, answer }) => { const code = refusedAs(answer); return code === null ? [] : [`${name}: ${code}`]; });
-    say(`kept as state ${n}: ${readings.length} readings, ${refused.length} of them refusals${refused.length === 0 ? '' : ` (${refused.join('; ')})`}`);
-    return { n, readings };
+    say(`kept as state ${n}: ${readings.length} readings, ${refused.length} of them refusals (${refused.join('; ')})`);
+    return n;
+}
+
+/** What of a writing's readings is refused where it should be answered, answered where it should be refused, or refused by another code (REFUSED). */
+const refusedOtherwise = (readings: readonly Reading[]): readonly string[] => readings.flatMap(({ name, operation, answer }) => {
+    const [is, must] = [refusedAs(answer), REFUSED[name] ?? null];
+    return is === must ? [] : [`${name} (${operation}): must be ${must === null ? 'answered' : `refused, ${must}`}, and is ${is === null ? 'answered' : `refused, ${is}`}`];
+});
+
+/** What a writing left, kept as a state once every reading of it is answered or refused as it must be: its number. */
+export async function written(askers: Askers, kept: Kept, core: string, made: Made, say: Say): Promise<number> {
+    const now = await standing(askers, made, say);
+    const wrong = refusedOtherwise(now.readings);
+    if (wrong.length > 0) throw new Error(`nothing is kept of a writing whose readings are not as they must be: ${wrong.join('; ')}`);
+    return keep('write', core, askers, kept, made, now, say);
 }
 
 /** Fills an installation and keeps what each reading of it answers: the number of the state. */
@@ -81,7 +98,7 @@ export async function write(askers: Askers, kept: Kept, core: string, mcpClient:
         await step(w);
         say(`written: ${what}`);
     }
-    return (await keep('write', core, askers, kept, made, say)).n;
+    return written(askers, kept, core, made, say);
 }
 
 /** What the feed answers a cursor sealed under a ticket key the core no longer has. */
@@ -126,7 +143,7 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
     });
     const first = await readAll(askers, made, again);
     // Counted twice where the count is another: a call that a client asked again by itself leaves a line more.
-    const { readings, leaves } = first.leaves === null || state.leaves === undefined || first.leaves === state.leaves ? first : await readAll(askers, made, again);
+    const { readings, leaves } = first.leaves === state.leaves ? first : await readAll(askers, made, again);
     for (const { answer: now, ...asked } of readings) {
         const { answer } = state.readings.find(({ name }) => name === asked.name)!;
         if (restored && asked.operation === 'readChanges' && asked.input.cursor !== undefined) {
@@ -142,14 +159,14 @@ export async function read(askers: Askers, kept: Kept, { state: n = kept.states.
         for (const difference of found) say(`${asked.name} (${asked.operation}), ${lineOf(difference)}`);
     }
     // One reading in clear that leaves no line any more is no answer's difference.
-    if (state.leaves !== undefined && leaves !== null && leaves !== state.leaves) {
+    if (leaves !== state.leaves) {
         count += 1;
         say(leavesOther(state.leaves, leaves));
     }
     if (restored && count === 0) {
         await followerBack(w);
         made.underWay = [];
-        await keep(`read, as state ${n}`, state.core, askers, kept, made, say);
+        keep(`read, as state ${n}`, state.core, askers, kept, made, await standing(askers, made, say), say);
     }
     say(count === 0 ? `state ${n}, of ${state.command}: ${state.readings.length} readings, no difference` : `state ${n}, of ${state.command}: ${state.readings.length} readings, ${count} differences`);
     return count;
@@ -171,20 +188,22 @@ const movedSince = (state: State, readings: readonly Reading[], touched?: readon
 const HISTORIES: ReadonlySet<string> = new Set(['readMaskedHistory', 'readHistory']);
 
 /**
- * What a later command writes, over an installation that still answers as its newest state says, or null, nothing written: the number of the
- * state after it; and how many places are not as they should be, each said. What was there before stands after a little is written beside it,
- * whatever the core makes of all of it anew. What is taken away is in no reading, its key opens nothing, and whatever held none of it stands.
+ * What a later command writes, over an installation that still answers as its newest state says, or null, nothing written: how many places
+ * are not as they should be, each said; and the number of the state that stands, the one after it where none is, else the one before. What
+ * was there before stands after a little is written beside it, whatever the core makes of all of it anew. What is taken away is in no
+ * reading, its key opens nothing, and whatever held none of it stands.
  */
 export async function later(command: Later, askers: Askers, kept: Kept, mcpClient: string, say: Say): Promise<{ readonly n: number; readonly wrong: number } | null> {
-    const before = kept.states.at(-1);
+    const before = kept.states.at(-1) as number;
     if (await read(askers, kept, {}, mcpClient, say) > 0) return null;
-    const state = kept.state(before as number);
+    const state = kept.state(before);
     const made = structuredClone({ ...state.made, underWay: [] }) as Made;
     const w = new Writer(askers, made, mcpClient, say);
     const taken = command === 'take' ? await take(w) : null;
-    if (command === 'add') await add(w, (before as number) + 1);
+    if (command === 'add') await add(w, before + 1);
     if (command === 'ask') await readyToAsk(w);
-    const { n, readings } = await keep(command, state.core, askers, kept, made, say);
+    const now = await standing(askers, made, say);
+    const { readings } = now;
     const wrong = [...movedSince(state, readings, taken === null ? undefined : [...taken.gone, ...taken.touched, ...holding(state, taken.gone)])];
     if (taken !== null) {
         for (const { name, operation, by, answer } of readings) {
@@ -193,12 +212,17 @@ export async function later(command: Later, askers: Askers, kept: Kept, mcpClien
         }
     }
     for (const line of wrong) say(line);
+    if (wrong.length > 0) {
+        say(`nothing is kept: state ${before} stands`);
+        return { n: before, wrong: wrong.length };
+    }
+    const n = keep(command, state.core, askers, kept, made, now, say);
     // Asked for once everything has been read: what is left under way changes nothing of what was read. The state is given then what is owed.
     if (command === 'ask') {
         await ask(w);
         kept.owes(n, made.underWay);
     }
-    return { n, wrong: wrong.length };
+    return { n, wrong: 0 };
 }
 
 /** The documents whose pages held any of `gone`: what an erasure writes over them moves whatever names them. */
