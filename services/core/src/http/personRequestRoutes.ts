@@ -178,6 +178,7 @@ export function createPersonRequestRoutes(options: PersonRequestRouteOptions): R
                 }
                 const read = await readAskUnderKey(by.db, by.key.proof, by.key.endUser, projectId, asked);
                 if (read.key === null) return unauthorized(read.reason);
+                request.calledWith?.(read.key.keyId);
                 const pastApp = pastAppRate(options.limiter, read.key);
                 if (pastApp !== null) return pastApp;
                 if (read.key.projectId !== projectId) return refused('not_a_member');
@@ -218,6 +219,7 @@ export function createPersonRequestRoutes(options: PersonRequestRouteOptions): R
                     }
                     const read = await readRequestUnderKey(by.db, by.key.proof, by.key.endUser, projectId, requestId);
                     if (read.key === null) return unauthorized(read.reason);
+                    request.calledWith?.(read.key.keyId);
                     const pastApp = pastAppRate(options.limiter, read.key);
                     if (pastApp !== null) return pastApp;
                     if (read.key.projectId !== projectId) return refused('not_a_member');

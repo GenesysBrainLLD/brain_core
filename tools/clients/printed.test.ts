@@ -21,7 +21,7 @@ import { main } from '../../apps/cli/src/main.ts';
 import { CONTRACT_RULE } from '../../services/core/src/catalog/contractRule.ts';
 import { partRequires } from '../../services/core/src/catalog/contractWords.ts';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
-import { PRINTED_DEPTH_MAX, PRINTED_TEXT_MAX, printRefusal, printResult } from '../../apps/cli/src/output.ts';
+import { PRINTED_DEPTH_MAX, PRINTED_ITEMS_MAX, PRINTED_TEXT_MAX, printRefusal, printResult } from '../../apps/cli/src/output.ts';
 import {
     GenesysBrain, GenesysBrainError, MCP_PROTOCOL_VERSION, PROBLEMS, SCHEMAS, Secret, exportClientKey, generateClientKey, refusedHere,
 } from '../../packages/sdk/src/index.ts';
@@ -484,9 +484,12 @@ test('@lesson an issue the core names by its place -- a query\'s pair, a body\'s
         'gb: issue: query: unknown_parameter: the query\'s pair at place 2, from 0, names no parameter of the operation',
         'gb: issue: body /writing: unrecognized_keys: the member at place 0, from 0, is none the object declares',
     ], err);
+    // A later release's, which says its place by neither, or by a name alone: its code and its words, and no place made up.
+    const elsewhere = await refusalOf(problemOf(400, 'invalid_request', 'fix_request', { issues: [{ code: 'later_code', message: 'TEST of a page', page: 3 }, { code: 'later_code', name: 'limit' }] }), 400);
+    assert.deepEqual(printed(elsewhere, 'json').err.split('\n').filter((line) => line.startsWith('gb: issue: ')), ['gb: issue: later_code: TEST of a page', 'gb: issue: limit: later_code']);
 });
 
-test('a refusal keeps and prints no list a peer wrote past the declared bounds -- a member the declaration does not name is dropped, positions past their most are no problem --, its detail cut; the longest list the core answers, 50 positions, printed whole', async () => {
+test('a refusal keeps no list of a member the declaration does not name, and prints a declared one\'s first PRINTED_ITEMS_MAX items, however many a peer wrote, its detail cut; the longest list the core answers, 50 positions, and one past it, printed whole', async () => {
     const listed = Array.from({ length: 5_000 }, (_, i) => `TEST-space-${i}-${'s'.repeat(480)}`);
     const body = problemOf(403, 'space_write_forbidden', 'ask_admin', { detail: `TEST ${'d'.repeat(10_000)}`, spaces: listed });
     assert.deepEqual(validate(body as unknown as Json, SCHEMAS.Problem as Json, resolve), [], 'the control: the problem holds the declared schema');
@@ -498,10 +501,14 @@ test('a refusal keeps and prints no list a peer wrote past the declared bounds -
     }
     assert.ok((JSON.parse(printed(error, 'json').out) as { detail: string }).detail.length <= PRINTED_TEXT_MAX + 1, 'the detail cut');
     const positions = (n: number) => Array.from({ length: n }, (_, i) => i);
-    assert.equal((await refusalOf(problemOf(403, 'not_a_member', 'ask_admin', { spacePositions: positions(51) }), 403)).code, 'response_invalid');
-    // The control: the longest list the core answers -- a request names 50 Spaces at most -- is printed whole.
-    const whole = JSON.parse(printed(await refusalOf(problemOf(403, 'not_a_member', 'ask_admin', { spacePositions: positions(50) }), 403), 'json').out) as { spacePositions: number[] };
-    assert.deepEqual(whole.spacePositions, positions(50), 'the core\'s own list, whole');
+    const listing = async (n: number) => {
+        const refused = await refusalOf(problemOf(403, 'not_a_member', 'ask_admin', { spacePositions: positions(n) }), 403);
+        assert.equal(refused.code, 'not_a_member', `${n} positions: a longer list is a later release's, read as its code`);
+        return (JSON.parse(printed(refused, 'json').out) as { spacePositions: unknown[] }).spacePositions;
+    };
+    // The longest list the core answers today -- a request names 50 Spaces at most --, one past it, and what a peer could write.
+    for (const n of [50, 51]) assert.deepEqual(await listing(n), positions(n), `${n} positions, whole`);
+    assert.deepEqual(await listing(5_000), [...positions(PRINTED_ITEMS_MAX), `\u2026 ${5_000 - PRINTED_ITEMS_MAX} more`], 'cut at the bound, the cut said');
 });
 
 // ------------------------------------------------------------------ the redaction before the cut

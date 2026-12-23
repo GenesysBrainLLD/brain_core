@@ -66,7 +66,7 @@ export type GenesysBrainErrorInit = {
     readonly detail?: string | null;
     /** The id its answer's GB-Request-Id named, where of the form of a person request's id, the one request id the core mints; none today. */
     readonly requestId?: string | null;
-    /** The problem as the core sent it, whole, when it answered one. */
+    /** The problem as the core sent it, when it answered one: each member the declaration names, as it came. */
     readonly problem?: Readonly<Record<string, unknown>> | null;
     /** Whether the client spent its retries on it: a retryable refusal or a conflict left after them. */
     readonly exhausted?: boolean;

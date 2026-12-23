@@ -28,6 +28,12 @@ TOOL_OPERATIONS = ("toolRecords", "toolUnitHistory", "toolEntity", "toolRead", "
 ROWS_OPERATIONS = ("search", "sendMessage")
 # A released answer's lists of candidates, each beside the name of its frame's picks among it, in the frame's order.
 _CANDIDATES = (("restsOn", "rows"), ("partialReads", "reads"), ("unitsStatedTwice", "units"), ("handles", "handles"))
+# The members of a released answer its rendering alone gives: those the declaration gives an answer (packages/surface, SearchAnswer) and not a
+# released one (ReleasedSearchAnswer), but the two whose presence refuses the reply (holds_rendered). The masker signs what a released answer
+# says; what the core writes under one of these is none of it.
+_RELEASED_BY_RENDERING = frozenset((
+    "text", "stated", "from", "complete", "partialReads", "restsOn", "handles", "unitsStatedTwice", "unitsStatedTwiceTotal", "noAnswer", "part",
+))
 # The administrator's list of identities, whose rendering holds each identity's forms and the pairs the judge is unsure of; the members
 # only its rendering gives at its top, those pairs and how many the judge is unsure of in all.
 LIST_OPERATION = "listIdentities"
@@ -379,7 +385,9 @@ def _answer_opened(member, values, part):
 def released_member(member, section):
     """A released answer as its reader reads it: its text as its model wrote it; stated where it is the memory's; the candidates its frame
     picks, each list in its order; where it comes from; beside each distinct tag and handle of its text, in the order it first stands, its
-    slot's value or reason, else not_held; and the member's own want, reasoned, steps and marksUnused, each where it holds it."""
+    slot's value or reason, else not_held; the member's own want, reasoned, steps and marksUnused, each where it holds it. A member of the
+    core's no answer of today has, as a later release may add one, as it came; one its rendering alone gives (_RELEASED_BY_RENDERING) left
+    out, whether the rendering gives it or not."""
     tail = section["released"]
     picked = {name: [item for item, pick in zip(member["released"][name], tail["picks"][picks]) if pick] for name, picks in _CANDIDATES}
     slots = {slot["tag"]: _value_of(slot) for slot in section["slots"]}
@@ -389,13 +397,14 @@ def released_member(member, section):
 
     units = picked["unitsStatedTwice"]
     total = {} if tail["total"] == 0 else {"unitsStatedTwiceTotal": tail["total"]}
-    return {
+    opened = {
         **own("want"), "text": tail["text"], "stated": tail["from"] == "memory", "complete": tail["complete"],
         "partialReads": picked["partialReads"], **own("reasoned"), **own("steps"), "restsOn": picked["restsOn"], "handles": picked["handles"],
         "from": tail["from"],
         **({} if not units else {"unitsStatedTwice": units, **total}), **own("marksUnused"),
-        "values": [slots.get(tag, {"tag": tag, "reason": "not_held"}) for tag in tags_in(tail["text"])],
     }
+    added = {name: value for name, value in member.items() if name != "released" and name not in _RELEASED_BY_RENDERING}
+    return {**opened, **added, "values": [slots.get(tag, {"tag": tag, "reason": "not_held"}) for tag in tags_in(tail["text"])]}
 
 
 def _carried(result):

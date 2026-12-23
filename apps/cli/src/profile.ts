@@ -17,6 +17,7 @@ import { originProblem } from '../../../packages/client/src/index.ts';
 import { ENVS, compileAnchor, type AnchorSpec, type AnchorStateSnapshot, type Env } from '../../../packages/client/src/anchor.ts';
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace, sortedJson, type Json } from '../../../packages/surface/src/jsonSchema.ts';
+import { printDiagnostic, type Streams } from './output.ts';
 import { keychainFileProblem, removeLeftovers, writeStateFile } from './store.ts';
 import { codeOf, inState, readText, readTextIfThere, unreadable, unwritable, written, type FileRefused } from './text.ts';
 
@@ -150,10 +151,13 @@ const MANIFEST_MEMBERS = new Set(['format', 'profile', 'endpoint', 'project', 'a
 export const MANIFEST_PLACE = `${MANIFEST} in the working folder`;
 
 /**
- * The working folder's manifest, or null; one with a member the CLI does not know, or a project or a Space in another form than the
- * server's, is refused, each refusal naming the file by its place and what writes it again.
+ * The working folder's manifest, or null; one with a project or a Space in another form than the server's is refused, the refusal naming
+ * the file by its place and what writes it again. A member the CLI does not know, as a later release's `gb init` may write one, is taken,
+ * and said on the stderr by its place among the manifest's, never as written: once, as the manifest is read, by a command run alone, by a
+ * shell as it starts and by a local MCP server as it starts. Its step never writes the manifest again: gb init writes what its line gives
+ * alone, and would drop the Spaces and the app beside it.
  */
-export function readManifest(cwd: string): Manifest | null {
+export function readManifest(cwd: string, streams: Pick<Streams, 'err'>): Manifest | null {
     const again = `${MANIFEST_PLACE}: gb init --force writes it again`;
     const text = readTextIfThere(join(cwd, MANIFEST), (why) => refusedHere('manifest_invalid', 'fix_request', 'The manifest does not read', `${MANIFEST_PLACE} does not open or read: ${why}`));
     if (text === null) return null;
@@ -166,15 +170,18 @@ export function readManifest(cwd: string): Manifest | null {
     if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest) || (manifest as { format?: unknown }).format !== 'gb-manifest/1') {
         throw refusedHere('manifest_invalid', 'fix_request', 'The manifest is not of its format', again);
     }
-    for (const [place, member] of Object.keys(manifest).entries()) {
-        if (!MANIFEST_MEMBERS.has(member)) throw refusedHere('manifest_invalid', 'fix_request', 'The manifest holds a member the CLI does not know', `${again}, without its member ${atPlace(place)}`);
-    }
     const { project, spaces } = manifest as { project?: unknown; spaces?: unknown };
     if (project !== undefined && (typeof project !== 'string' || !MINTED_PROJECT_ID.test(project))) {
         throw refusedHere('manifest_invalid', 'fix_request', 'The manifest\'s project is a project\'s id, prj_ and 24 lowercase hex', `${again}, with the ids the server minted`);
     }
     if (spaces !== undefined && (!Array.isArray(spaces) || !spaces.every((s) => typeof s === 'string' && MINTED_SPACE_ID.test(s)))) {
         throw refusedHere('manifest_invalid', 'fix_request', 'The manifest\'s Spaces are a list of Space ids, space_ and 24 lowercase hex', `${again}, with the ids the server minted`);
+    }
+    const unknown = Object.keys(manifest).flatMap((member, place) => (MANIFEST_MEMBERS.has(member) ? [] : [atPlace(place)]));
+    if (unknown.length > 0) {
+        const say = printDiagnostic(streams);
+        for (const place of unknown) say`gb: ${MANIFEST_PLACE}: its member ${place}, is none this CLI knows: it is not read, and the others are`;
+        say`gb: next step: bring the CLI to the release that wrote it, or take ${unknown.length === 1 ? 'that member' : 'those members'} out of the file.`;
     }
     return manifest as Manifest;
 }

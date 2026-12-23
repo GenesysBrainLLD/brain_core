@@ -128,9 +128,10 @@ test('the ids a line holds are a closed list, each minted by the server: a field
     // route's statement at the document's first receipt (maskedIngest.ts, mintDocumentId); the fifth, an audit line's, by the database.
     assert.deepEqual(Object.keys(LINE_IDS), ['job', 'key', 'session', 'document', 'audit']);
     // Every id field of the core's table is one of the list's, by identity: a grammar written at the field, even the same
-    // one, is not the list's. A zero here would be a walk that found nothing: the seven known fields are among the found.
+    // one, is not the list's. A zero here would be a walk that found nothing: the eight known fields are among the found.
     const found = Object.entries(CORE_EVENTS).flatMap(([event, fields]) => idFields(fields, event)).map((f) => f.path).sort();
     assert.deepEqual(found, [
+        'http_answered.caller.key',
         'http_answered.outcome.documentId', 'http_answered.outcome.jobId', 'http_answered.outcome.keyId', 'http_answered.outcome.minted', 'http_answered.outcome.released',
         'job_attempt_ended.documentId', 'job_attempt_ended.jobId',
     ]);

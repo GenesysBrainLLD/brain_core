@@ -187,6 +187,15 @@ const LIST_MEMBERS: readonly string[] = Object.freeze(['unsure', 'unsureOf']);
 const holdsRendering = (operationId: string, result: unknown): boolean => (ROWS_RENDERED.has(operationId) || operationId === LIST || TOOLS.has(operationId)
     || HISTORIES.has(operationId)) && (holdsRendered(result) || (operationId === LIST && isObject(result) && LIST_MEMBERS.some((member) => Object.hasOwn(result, member))));
 
+/**
+ * The members of a released answer its rendering alone gives: those the declaration gives an answer (packages/surface, SearchAnswer) and not a
+ * released one (ReleasedSearchAnswer), but the two whose presence refuses the reply (holdsRendered). The masker signs what a released answer
+ * says; what the core writes under one of these is none of it.
+ */
+const RELEASED_BY_RENDERING: ReadonlySet<string> = new Set([
+    'text', 'stated', 'from', 'complete', 'partialReads', 'restsOn', 'handles', 'unitsStatedTwice', 'unitsStatedTwiceTotal', 'noAnswer', 'part',
+]);
+
 /** The operations a reply rendered carries a frame beside whatever it found: the masker renders a search's, a turn's, a list's and a history's every time. */
 const RENDERED_ALWAYS: ReadonlySet<string> = new Set([...RENDERED_OPERATIONS, LIST, HISTORY]);
 
@@ -311,12 +320,14 @@ function answerOpened(member: Record<string, unknown>, values: TagValue[] | unde
 
 /**
  * A released answer as its reader reads it (packages/seal, releasedMember), and beside each distinct tag and handle of its text, in the order
- * it first stands, its slot's value or reason, else not_held.
+ * it first stands, its slot's value or reason, else not_held. A member of the core's no answer of today has, as a later release may add one,
+ * as it came; one its rendering alone gives (RELEASED_BY_RENDERING) left out, whether the rendering gives it or not.
  */
 function releasedOpened(member: ReleasedAnswerMember, section: FrameSection): Record<string, unknown> {
     const opened = sealedReleasedMember(member, section.released as ReleasedTail);
+    const added = Object.entries(member).filter(([name]) => name !== 'released' && !RELEASED_BY_RENDERING.has(name));
     const slots = new Map(section.slots.map((slot) => [slot.tag, valueOf(slot)]));
-    return { ...opened, values: tagsIn(opened.text).map((tag): TagValue => slots.get(tag) ?? { tag, reason: 'not_held' }) };
+    return { ...opened, ...Object.fromEntries(added), values: tagsIn(opened.text).map((tag): TagValue => slots.get(tag) ?? { tag, reason: 'not_held' }) };
 }
 
 /**

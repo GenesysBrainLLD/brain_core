@@ -1,13 +1,15 @@
 // The TypeScript SDK's client: every operation the core serves, called from the generated table
 // (generated.ts), none written by hand. One call, driven by what the declaration says of the operation: its path, its query and
 // effect headers, its credential and the session's use it wants, its proof, its body -- JSON, or sealed for the masker -- and the
-// keys its body binds; its answers validated against their declared schemas, a secret handed back in a Secret. What the client adds
-// to an operation is this alone: the masker's certificates verified with the anchor before anything is sealed; a retry, on a retryable
-// answer or a transport's failure, of a request safe, keyed -- one Idempotency-Key for every try -- or a
-// write declared repeatable; the clock a request signs at corrected once by a stale answer's Date; a sealed request sealed again on `reseal`,
-// and after the certificates are read again on `refresh_certificates`; a reply key the call mints, its public half under the request's
-// proof, its private half never leaving the call (gbcrep/1). Every other request is the operation's own; what the client cannot send it
-// refuses before any request. The bytes go to the endpoint, the origin every proof names, or to the loopback address `connect` names.
+// keys its body binds; its answers held to the types, the required members and the forms their schemas declare, and handed back as they
+// came, whatever a later release's hold beside (READ_SCHEMAS), a secret in a Secret. What the client adds to an operation is this alone:
+// the masker's certificates verified with the anchor before anything is sealed; a retry, on a retryable answer or a transport's failure,
+// of a request safe, keyed -- one Idempotency-Key for every try -- or a write declared repeatable; the clock a request signs at
+// corrected once by a stale answer's Date; a sealed request sealed again on `reseal`, and after the certificates are read again on
+// `refresh_certificates`; a reply key the call mints, its public half under the request's proof, its private half never leaving the call
+// (gbcrep/1); and the client's name and release in each request's User-Agent, outside every proof (userAgent.ts). Every other request is
+// the operation's own; what the client cannot send it refuses before any request. The bytes go to the endpoint, the origin every proof
+// names, or to the loopback address `connect` names.
 
 import {
     DocumentStopped, PageAttemptsSpent, PageUnsendable, envelopeProof, exchangeProof, generateReplyKey, ingestDocument, keyProof, newDocumentId, newMemoryId, openReply,
@@ -22,9 +24,11 @@ import { rendered } from '../../client/src/rendering.ts';
 import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, conversationMemberHolds, type ConversationMember } from '../../seal/src/conversation.ts';
 import { ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, IDEMPOTENCY_KEY, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
+import { ACTIONS } from '../../surface/src/actions.ts';
 import { atPlace, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
+import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
 import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
-import { CLIENT_STEPS, OPERATIONS, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
+import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
 import { Secret, knowSecret } from './secret.ts';
 import type { ClientInput, ClientOperation, ClientResponse } from './table.ts';
 
@@ -206,6 +210,9 @@ export function platformCodeOf(error: unknown): string | null {
     return typeof code === 'string' && ERROR_CODE.test(code) ? code : null;
 }
 
+/** What each request names the SDK by: nothing of the system, the runtime nor the person. */
+const SELF = userAgentOf('genesysbrain-typescript', RELEASE);
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
 const LOOPBACK_IPV4 = /^127\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/;
 /** A URL as connect takes one: its scheme, an authority, and what may follow, each read by connectProblem. */
@@ -246,6 +253,8 @@ export function connectProblem(connect: string): string | null {
 
 const SCHEMA_ROOT = { components: { schemas: SCHEMAS } } as unknown as Json;
 const resolveSchema = resolverOf(SCHEMA_ROOT);
+/** The same components as an answer and a refusal are read by, opened: never a request's, whose typing error is said. */
+const resolveRead = resolverOf({ components: { schemas: READ_SCHEMAS } } as unknown as Json);
 
 const reveal = (secret: Secret | string): string => (typeof secret === 'string' ? secret : secret.reveal());
 
@@ -335,12 +344,12 @@ function sealedHeader(operation: ClientOperation, values: ReadonlyMap<string, un
 const PAGE_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ content: true, number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof DocumentPage, true>));
 
 /** The members a stop given back takes, every one of its type's. */
-const STOP_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+export const STOP_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
     sourceDoc: true, version: true, closes: true, page: true, memoryId: true, idempotencyKey: true, attempts: true, ingested: true, speaker: true, source: true,
 } satisfies Record<keyof DocumentStop, true>));
 
 /** The members a page a stop admitted takes, every one of its type's. */
-const ADMITTED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+export const ADMITTED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
     number: true, memoryId: true, idempotencyKey: true, jobId: true, repeated: true, attempts: true, documentId: true, version: true,
 } satisfies Record<keyof DocumentPageAdmitted, true>));
 
@@ -779,7 +788,11 @@ export class GenesysBrain {
                 }
                 const answered = last as Answer | null;
                 if (answered === null) throw transportFailed(error.cause, false, reached);
-                const invalid = unaccepted as GenesysBrainError | null;
+                // A success the flow takes for no acceptance is an answer off its schema, as one #accepted refused, and never a refusal of the core's.
+                const invalid = (unaccepted as GenesysBrainError | null) ?? (answered.status < 200 || answered.status >= 300 ? null
+                    : refusedHere('response_invalid', 'none', 'The core\'s answer does not hold its declared schema',
+                        `${operation.operationId} ${answered.status}: an answer that names its document or its version alone, or one the client cannot read`,
+                        { requestId: requestIdOf(answered.headers) }));
                 if (invalid !== null) {
                     throw new GenesysBrainError({ code: invalid.code, action: invalid.action, retryable: false, title: invalid.title, status: null, detail: invalid.detail, requestId: invalid.requestId, document: reached });
                 }
@@ -1026,7 +1039,7 @@ export class GenesysBrain {
 
     async #send(prepared: Prepared, signal: AbortSignal | undefined): Promise<Answer> {
         const response = await this.#fetch(`${this.#connect}${prepared.target}`, {
-            method: prepared.method, headers: prepared.headers, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
+            method: prepared.method, headers: { ...prepared.headers, [USER_AGENT]: SELF }, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
             ...(signal === undefined ? {} : { signal }),
         });
         return { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };
@@ -1034,8 +1047,8 @@ export class GenesysBrain {
 
     /**
      * A page's answer as the document flow reads it: its body parsed; an envelope refused for the clock correcting it once, by its Date.
-     * A refusal's body reaches the flow only as a problem that holds its declaration, since the flow reads its retryable and its action:
-     * one that does not is no body, the page refused, and the stop read as problemOf reads it -- response_invalid.
+     * A refusal's body reaches the flow only as a problem the client reads (problemFault), since the flow reads its retryable and its
+     * action: one it does not is no body, the page refused, and the stop read as problemOf reads it -- response_invalid.
      */
     #documentAnswer(answer: Answer, clock: { corrected: boolean }): DocumentAnswer {
         let body: unknown = null;
@@ -1098,7 +1111,7 @@ export class GenesysBrain {
             }
         }
         // Read within the validator's levels, which the generator holds every schema of the table to, however deep the answer.
-        const errors = validate(body, readSchema(response) as Json, resolveSchema);
+        const errors = validate(body, readSchema(response) as Json, resolveRead);
         if (errors.length > 0) {
             throw refusedHere('response_invalid', 'none', 'The core\'s answer does not hold its declared schema', `${operation.operationId} ${answer.status}: an answer ${offSchema(errors)}`, said);
         }
@@ -1599,13 +1612,17 @@ function targetOf(operation: ClientOperation, values: ReadonlyMap<string, unknow
     return query.length === 0 ? path : `${path}?${query.join('&')}`;
 }
 
-/** The members of a problem the declaration names (SCHEMAS.Problem): what a refusal keeps of the problem the core sent. */
+/**
+ * The members of a problem the declaration names (SCHEMAS.Problem): what a refusal keeps of the problem the core sent, each as it came.
+ * Another is taken and left out: a peer that named one as the client's own -- a stop, a recovery -- would have its word read as the client's.
+ */
 const PROBLEM_MEMBERS: ReadonlySet<string> = new Set(Object.keys((SCHEMAS.Problem as { readonly properties: Readonly<Record<string, unknown>> }).properties));
 
 /**
- * A refusal as the core sent it, or the client's own of an answer it cannot take. A JSON object of any media type is held to the declared
- * problem (RFC 9457) and the answer's status BEFORE ANY MEMBER IS READ, or it sets nothing: response_invalid. Then it is read as it says, its
- * step the one it carries, never off a list of codes a peer could name, its declared members kept; no JSON object is read by its status alone.
+ * A refusal as the core sent it, or the client's own of an answer it cannot take. A JSON object of any media type is held to the problem
+ * (RFC 9457) as an answer is to its schema, and to the answer's status, BEFORE ANY MEMBER IS READ, or it sets nothing: response_invalid. Then
+ * it is read as it says, its code any of the grammar, its step the one it carries, an action this client does not know as none; no JSON object
+ * is read by its status alone.
  */
 function problemOf(answer: Answer): Omit<GenesysBrainErrorInit, 'exhausted'> {
     const requestId = requestIdOf(answer.headers);
@@ -1631,7 +1648,7 @@ function problemOf(answer: Answer): Omit<GenesysBrainErrorInit, 'exhausted'> {
         };
     }
     return {
-        code: problem.code as string, action: problem.action as ProblemAction, retryable: problem.retryable === true, status: answer.status,
+        code: problem.code as string, action: ACTIONS.find((action) => action === problem.action) ?? 'none', retryable: problem.retryable === true, status: answer.status,
         title: problem.title as string, detail: typeof problem.detail === 'string' ? problem.detail : null, requestId,
         ...(typeof problem.nextStep === 'string' ? { nextStep: problem.nextStep } : {}),
         problem: Object.fromEntries(Object.entries(problem).filter(([name]) => PROBLEM_MEMBERS.has(name))),
@@ -1639,11 +1656,11 @@ function problemOf(answer: Answer): Omit<GenesysBrainErrorInit, 'exhausted'> {
 }
 
 /**
- * Why a JSON object is no problem the client reads, or null: off the declared schema -- its errors counted, never quoted, since the
- * validator's words quote the values it refused -- or its status not the answer's.
+ * Why a JSON object is no problem the client reads, or null: off what the declared schema asks of one, opened -- its errors counted, never
+ * quoted, since the validator's words quote the values it refused -- or its status not the answer's.
  */
 function problemFault(problem: Record<string, unknown>, status: number): string | null {
-    const errors = validate(problem as Json, SCHEMAS.Problem as Json, resolveSchema);
+    const errors = validate(problem as Json, READ_SCHEMAS.Problem as Json, resolveRead);
     if (errors.length > 0) return `a problem ${offSchema(errors)}`;
     if (problem.status !== status) return 'a problem whose status is not the answer\'s';
     return null;

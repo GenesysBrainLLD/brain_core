@@ -7,7 +7,7 @@ kind: Kustomization
 resources:
   - ../<installation>                       # the installation's own folder, as it stands
 components:
-  - ../genesysbrain/deploy/rehearsal        # the source at the commit the images are built from
+  - ../genesysbrain/deploy/rehearsal        # the source the images are built from
 configMapGenerator:
   - name: rehearsal-counter
     namespace: genesysbrain

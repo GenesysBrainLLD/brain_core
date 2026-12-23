@@ -19,7 +19,7 @@ import { search } from '../../../apps/cli/src/commands/search.ts';
 import { TOOL_HANDLERS } from '../../../apps/cli/src/commands/tools.ts';
 import { CLI_VERSION, ownFlags, shellIo } from '../../../apps/cli/src/main.ts';
 import { serveMcp } from '../../../apps/cli/src/mcp/server.ts';
-import { printRefusal, printResult, projectionOf } from '../../../apps/cli/src/output.ts';
+import { printProjection, printRefusal, printResult } from '../../../apps/cli/src/output.ts';
 import { placesOf, readManifest, selectProfile } from '../../../apps/cli/src/profile.ts';
 import { sessionAccount, type Keychain } from '../../../apps/cli/src/store.ts';
 import { GenesysBrainError, exportClientKey, generateClientKey, newNonceSalt, nonceCommitment, refusedHere, type Credential, type GenesysBrain, type Secret } from '../../../packages/sdk/src/index.ts';
@@ -70,7 +70,7 @@ const loginOver = (world: World): Handler => ({
             const stored = await destination.store(sessionAccount(ctx.profileName), {
                 format: 'gb-credential/1', kind: 'session', bearer: created.bearer.reveal(), clientKey: await exportClientKey(key), use: 'data', person: personOf(ctx.profile.issuer, subject), expiresAt: created.expiresAt,
             });
-            printResult(ctx.io.streams, ctx.format, projectionOf(outputFor(run.pattern.view, run.status()), created, stored));
+            printProjection(ctx.io.streams, ctx.format, outputFor(run.pattern.view, run.status()), created, stored);
             return 0;
         } finally {
             destination.release();
@@ -177,7 +177,7 @@ async function entered(world: World, io: Io): Promise<number> {
     if (words[0] === 'init') return spoken(world, io, name, (streams) => init({ ...io, streams }, places, 'json', tokensFrom(line, 1), named));
 
     const commands = new Commands(world);
-    const manifest = readManifest(io.cwd);
+    const manifest = readManifest(io.cwd, io.streams);
     const { name: profileName, profile } = selectProfile(places, named, manifest, '--profile');
     const ctx: Context = { io, format: 'json', globals, places, manifest, profileName, profile, keychain: keychainAt(world.state, profile.keychain ?? null), admin: null, shell: false };
     const one = (of: Line, run: (held: Context, of: Line) => Promise<number>, held = ctx): Promise<number> =>
@@ -213,7 +213,7 @@ export function mcpServed(world: World, { env, cwd }: Parameters<Installed['mcp'
         let answered: (line: string) => void = () => {};
         const answer = new Promise<string>((resolve) => { answered = resolve; });
         const io = ioOf(['mcp', 'serve'], { env, cwd }, { out: (text) => answered(text), err() {} });
-        const manifest = readManifest(cwd);
+        const manifest = readManifest(cwd, io.streams);
         const { name: profileName, profile } = selectProfile(placesOf(env), null, manifest, 'GB_PROFILE');
         const ctx: Context = { io, format: 'json', globals: new Map(), places: placesOf(env), manifest, profileName, profile, keychain: null, admin: null, shell: false };
         const client = async (id: string) => world.over(await credentialFor(ctx, operationOf(id))) as unknown as GenesysBrain;

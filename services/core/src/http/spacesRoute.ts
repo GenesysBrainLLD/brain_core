@@ -54,7 +54,7 @@ export function createSpacesRoute(options: SpacesRouteOptions): Handler {
     const now = options.now ?? Date.now;
     return Object.freeze({
         bodyLimitBytes: 0,
-        async handle({ method, target: url, headers, bytes, params, signal }): Promise<RouteAnswer> {
+        async handle({ method, target: url, headers, bytes, params, signal, calledWith }): Promise<RouteAnswer> {
             const refusedEarly = refusedSessionOrKey(headers);
             if (refusedEarly !== null) return refusedEarly;
             const bearer = presentedBearer(headers) as string;
@@ -69,6 +69,7 @@ export function createSpacesRoute(options: SpacesRouteOptions): Handler {
                     const read = await readSpacesUnderApiKey(database.forRequest(signal), scope, keyProof);
                     if (read.key === null) return unauthorized(read.reason);
                     const { key } = read;
+                    calledWith?.(key.keyId);
                     const pastApp = pastAppRate(options.limiter, key);
                     if (pastApp !== null) return pastApp;
                     return readableAnswer(read.facts, read.spaces, { kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations },

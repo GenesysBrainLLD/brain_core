@@ -238,6 +238,33 @@ test('a page answered 202 whose job id quotes the bearer is no acceptance: the d
     for (const [form, text] of Object.entries(await printedForms(error))) assert.ok(!text.includes(bearer), `the ${form} holds the bearer`);
 });
 
+// @lesson -- red with a success the document's flow does not take read as a problem (packages/sdk/src/client.ts, ingestDocument): the program is told
+// that the core refused the page, where it answered one the client cannot read. The Python SDK's is sdk_test.py's.
+test('@lesson a page answered 202 that names its document or its version alone, or a version below none, is no acceptance: the document stopped there, response_invalid, said of the core\'s answer; one that names both, or neither, is', async () => {
+    const roots = mintTestAnchor();
+    const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const certificates = { certificates: [certify(roots.principal, publicKey, { env: 'dev', use: 'ingress-p256', ver: 1, nbf: 100, exp: 2_000_000_000 })] };
+    const documentId = `doc_${'0a'.repeat(16)}`;
+    const ingested = async (named: object) => {
+        const fetch = (async (url: string | URL | Request) => {
+            if (String(url).endsWith('/v1/masker/certificates')) return new Response(JSON.stringify(certificates), { status: 200, headers: { 'content-type': 'application/json' } });
+            return new Response(JSON.stringify({ status: 'Accepted', jobId: `job_${'0b'.repeat(16)}`, state: 'queued', repeated: false, ...named }), { status: 202, headers: { 'content-type': 'application/json' } });
+        }) as typeof globalThis.fetch;
+        const sdk = new GenesysBrain({ endpoint: ORIGIN, environment: 'dev', anchor: roots.spec, credential: await credentialWith(new Secret(canary())), fetch, sleep: async () => {}, now: () => NOW_MS });
+        return sdk.ingestDocument({ projectId: PROJECT, spaceId: `space_${'00112233aabb'.repeat(2)}`, pages: ['TEST page one.'] });
+    };
+    for (const [what, named] of [['its document alone', { documentId }], ['its version alone', { version: 1 }], ['a version below none', { documentId, version: -1 }]] as const) {
+        const error = await refusal(ingested(named));
+        assert.deepEqual([error.code, error.action, error.status, error.document?.page, error.document?.ingested.length], ['response_invalid', 'none', null, 1, 0], what);
+        assert.equal(error.title, 'The core\'s answer does not hold its declared schema', what);
+        assert.equal(error.detail, 'ingestMemory 202: an answer that names its document or its version alone, or one the client cannot read', what);
+    }
+    for (const named of [{ documentId, version: 1 }, {}]) {
+        const { pages: [page] } = await ingested(named);
+        assert.deepEqual([page?.documentId, page?.version], [(named as { documentId?: string }).documentId, (named as { version?: number }).version], 'the control');
+    }
+});
+
 test('a document stopped at a page a caller gave a key the process knows as a secret: the stop, printed, holds none of it', async () => {
     const roots = mintTestAnchor();
     const { publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
