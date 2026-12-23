@@ -15,6 +15,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { generateClientKey } from '../../packages/client/src/index.ts';
 import { PROJECT_ID } from '../../packages/masker-wire/src/index.ts';
+import { createAccountsClient } from '../../services/core/src/accounts/client.ts';
+import { accountServiceDouble, type Asked, type ServiceDouble } from '../../services/core/src/accounts/testing/service.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { idempotencyKeyDigest } from '../../services/core/src/http/ingestOperation.ts';
 import { refusal, rows, type Reply } from '../../services/core/src/http/testing/harness.ts';
@@ -215,7 +217,7 @@ test('the project and its root in one transaction: a wrap its constraint refuses
     const proof = createSessionReader({ store: new PostgresSessionStore(w.h.database.db), now: w.h.clock.now }).prove(session.bearer, key.thumbprint);
     assert.ok(proof !== null);
     const minted = w.masker.custody.mintWorkspaceRoot('prj_00000000000000000000aaaa');
-    const write = { proof, projectId: 'prj_00000000000000000000aaaa', name: 'Field notes', operation: { keyDigest: 'a'.repeat(64), fingerprint: 'b'.repeat(64) }, root: { keyId: minted.kid, ciphertext: minted.blob } };
+    const write = { proof, projectId: 'prj_00000000000000000000aaaa', incarnation: randomUUID(), name: 'Field notes', operation: { keyDigest: 'a'.repeat(64), fingerprint: 'b'.repeat(64) }, root: { keyId: minted.kid, ciphertext: minted.blob } };
     const cut = { ...write, root: { keyId: minted.kid, ciphertext: minted.blob.subarray(0, 59) } };
     await assert.rejects(w.h.database.db.transaction((tx) => writeProject(tx, cut)),
         (e: unknown) => e instanceof EnclaveWrapStoreFailure && e.constraint === 'enclave_wraps_ciphertext_len_chk');
@@ -780,4 +782,117 @@ test('a project\'s creation whose operation another took while it waited at the 
         }
     }
     assert.deepEqual(answers, expected);
+});
+
+// ---- the account port on: the account service is asked for the project's place before anything is minted or written
+
+/** A world whose installation answers to an account service, a double on the loopback that allows every project unless told otherwise. */
+async function accountedWorld(t: TestContext): Promise<{ readonly w: CreationWorld; readonly double: ServiceDouble; readonly places: () => Asked[] }> {
+    const double = await accountServiceDouble(() => ({ status: 201, body: { account: 'org_1' } }));
+    t.after(() => double.close());
+    const w = await creationWorld(t, { accounts: createAccountsClient({ service: double.service, callMs: 1_000 }) });
+    return { w, double, places: () => double.asked.filter((each) => each.method === 'PUT') };
+}
+
+test('with the account port on, a project\'s place is asked under the id and the incarnation its row then holds, before its root is minted; the account named goes with it; asked again once made, the service is not asked', async (t: TestContext) => {
+    const { w, double, places } = await accountedWorld(t);
+    const session = await w.h.signIn('accounted-creator', { use: 'admin' });
+    const mintsAtTheAsking: number[] = [];
+    double.answer = () => { mintsAtTheAsking.push(w.mints.length); return { status: 201, body: { account: 'org_1' } }; };
+    const key = randomUUID();
+    const first = await createProject(w, session, { name: 'Field notes', account: 'org_1' }, key);
+    assert.equal(first.status, 201, JSON.stringify(first.body));
+    const [row] = await w.h.scratch.sql<Array<{ project_id: string; incarnation_id: string }>>`SELECT project_id, incarnation_id FROM core.projects`;
+    assert.equal(row!.project_id, (first.body as { projectId: string }).projectId);
+    assert.deepEqual(places().map(({ path, body }) => [path, body]), [[`/core/v1/projects/${row!.project_id}`, { incarnation: row!.incarnation_id, subject: 'accounted-creator', name: 'Field notes', account: 'org_1' }]]);
+    assert.deepEqual(mintsAtTheAsking, [0], 'asked before anything was minted');
+    const again = await createProject(w, session, { name: 'Field notes', account: 'org_1' }, key);
+    assert.deepEqual([again.status, again.body], [201, first.body]);
+    for (const other of [{ name: 'Field notes' }, { name: 'Field notes', account: 'org_2' }, { name: 'Other notes', account: 'org_1' }]) {
+        const reused = await createProject(w, session, other, key);
+        assert.deepEqual([reused.status, reused.body], [422, refusal('idempotency_key_reused')], JSON.stringify(other));
+    }
+    assert.deepEqual([places().length, w.mints.length], [1, 1], 'a request answered by its row asks and mints nothing');
+});
+
+test('with the account port on, a creation that failed once its place was given asks again for that very place: the masker away, then back; the operation\'s row deleted, the key asks for none', async (t: TestContext) => {
+    const { w, places } = await accountedWorld(t);
+    const session = await w.h.signIn('accounted-retry', { use: 'admin' });
+    const key = randomUUID();
+    w.down = true;
+    const away = await createProject(w, session, { name: 'Field notes' }, key);
+    assert.deepEqual([away.status, (away.body as { code: string }).code], [503, 'masker_unavailable']);
+    assert.deepEqual((await held(w)).projects, []);
+    w.down = false;
+    const made = await createProject(w, session, { name: 'Field notes' }, key);
+    assert.equal(made.status, 201);
+    const [first, second] = places();
+    assert.equal(places().length, 2);
+    assert.deepEqual([second!.path, second!.body], [first!.path, first!.body], 'one place, asked twice');
+    assert.equal(first!.path, `/core/v1/projects/${(made.body as { projectId: string }).projectId}`);
+    await w.h.scratch.sql`UPDATE core.projects SET deleted_at = now()`;
+    assert.equal((await createProject(w, session, { name: 'Field notes' }, key)).status, 422);
+    assert.equal(places().length, 2, 'a key that makes nothing more asks for no place');
+});
+
+test('with the account port on, each refusal of the service is the creation\'s own, and a service away, silent, or answering outside its contract is 503 accounts_unavailable: nothing minted, nothing written, and the same request makes the project once the service allows it', async (t: TestContext) => {
+    const { w, double } = await accountedWorld(t);
+    const accounts = [{ id: 'org_1', name: 'TEST one' }, { id: 'org_2', name: 'TEST two' }];
+    const refusals: Array<readonly [ReturnType<ServiceDouble['answer']>, number, unknown, Record<string, unknown>]> = [
+        [{ status: 409, body: { error: { code: 'account_required', message: 'x' }, accounts } }, 409, { ...refusal('account_required'), accounts }, { refusal: 'account_required' }],
+        [{ status: 403, body: { error: { code: 'not_a_member', message: 'x' } } }, 403, refusal('not_an_account_member'), { refusal: 'not_an_account_member' }],
+        [{ status: 409, body: { error: { code: 'plan_limit', message: 'x' } } }, 409, refusal('plan_limit'), { refusal: 'plan_limit' }],
+        [{ status: 403, body: { error: { code: 'account_suspended', message: 'x' } } }, 403, refusal('account_suspended'), { refusal: 'account_suspended' }],
+        [{ status: 409, body: { error: { code: 'conflict', message: 'x' } } }, 503, refusal('accounts_unavailable'), { refusal: 'accounts_unavailable', accountsAnswer: 'another_status', status: 409 }],
+        [{ status: 500 }, 503, refusal('accounts_unavailable'), { refusal: 'accounts_unavailable', accountsAnswer: 'another_status', status: 500 }],
+        [{ status: 200, text: 'no json' }, 503, refusal('accounts_unavailable'), { refusal: 'accounts_unavailable', accountsAnswer: 'malformed_answer', status: 200 }],
+        ['cut', 503, refusal('accounts_unavailable'), { refusal: 'accounts_unavailable', accountsAnswer: 'no_answer' }],
+        ['silence', 503, refusal('accounts_unavailable'), { refusal: 'accounts_unavailable', accountsAnswer: 'timed_out' }],
+    ];
+    for (const [n, [answer, status, body, outcome]] of refusals.entries()) {
+        // A creator each: the limit of a credential's creations is five at once.
+        const session = await w.h.signIn(`accounted-refused-${n}`, { use: 'admin' });
+        const key = randomUUID();
+        double.answer = () => answer;
+        const told = await createProject(w, session, { name: 'Field notes' }, key);
+        assert.deepEqual([told.status, told.body, w.h.answered.at(-1)?.outcome], [status, body, outcome], JSON.stringify(answer));
+        assert.equal(told.headers.get('retry-after') !== null, status === 503, 'when to ask again, of a 503 alone');
+        assert.deepEqual([w.mints.length, (await held(w)).projects.length], [n, n], 'nothing minted, nothing written');
+        double.answer = () => ({ status: 200, body: { account: 'org_1' } });
+        assert.equal((await createProject(w, session, { name: 'Field notes' }, key)).status, 201);
+    }
+});
+
+test('with the account port on, two creations racing under one key name one project: the second gives way at the row of the first and is answered it, neither failed; one row, one wrap', async (t: TestContext) => {
+    const { w, places } = await accountedWorld(t);
+    const session = await w.h.signIn('accounted-race', { use: 'admin' });
+    const key = randomUUID();
+    let both: Array<Promise<Reply>> = [];
+    await w.h.scratch.sql.begin(async (tx) => {
+        await tx`INSERT INTO core.users (subject) VALUES ('accounted-race')`;
+        both = [createProject(w, session, { name: 'Field notes' }, key), createProject(w, session, { name: 'Field notes' }, key)];
+        await waiting(w, 2);
+    });
+    const [a, b] = await Promise.all(both);
+    assert.deepEqual([a!.status, b!.status, b!.body], [201, 201, a!.body]);
+    assert.deepEqual(w.h.answered.slice(-2).map((x) => JSON.stringify(x.outcome)).sort(), ['{"repeated":false}', '{"repeated":true}']);
+    assert.equal(new Set(places().map((each) => JSON.stringify([each.path, each.body]))).size, 1, 'both asked for one place');
+    const tables = await held(w);
+    assert.deepEqual([tables.projects.length, tables.wraps.length], [1, 1]);
+});
+
+test('with the account port off, a creation that names an account is refused as any member the body does not hold is; and one made with the port on is counted: a statement and two round trips more than with it off', async (t: TestContext) => {
+    const off = await creationWorld(t);
+    const alone = await off.h.signIn('unaccounted', { use: 'admin' });
+    const named = await createProject(off, alone, { name: 'Field notes', account: 'org_1' });
+    const unknown = await createProject(off, alone, { name: 'Field notes', another: 'org_1' });
+    assert.deepEqual([named.status, named.body], [400, unknown.body]);
+    assert.equal((named.body as { code: string }).code, 'invalid_request');
+    const { w } = await accountedWorld(t);
+    const session = await w.h.signIn('accounted-counted', { use: 'admin' });
+    await createProject(w, session, { name: 'Field notes 0' });
+    const before = w.h.relay!.counts().roundTrips;
+    w.h.log.clear();
+    assert.equal((await createProject(w, session, { name: 'Field notes 1' })).status, 201);
+    assert.deepEqual([w.h.log.statements().length, w.h.relay!.counts().roundTrips - before], [9, 15]);
 });

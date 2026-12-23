@@ -1544,14 +1544,14 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const projectOperation = { keyDigest: '5e'.repeat(32), fingerprint: '5a'.repeat(32) };
         const spaceOperation = { keyDigest: '5b'.repeat(32), fingerprint: '5c'.repeat(32) };
         const project = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: MADE_PROJECT, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
+            proof: creator, projectId: MADE_PROJECT, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
         }));
         // The operation again under another id: the row its operation names is another's, and nothing is written, the root neither.
         const taken = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: `${MADE_PROJECT}-again`, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
+            proof: creator, projectId: `${MADE_PROJECT}-again`, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
         }));
         const stolen = await db.transaction((tx) => writeProject(tx, {
-            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, name: 'A project made',
+            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, incarnation: randomUUID(), name: 'A project made',
             operation: { keyDigest: '5d'.repeat(32), fingerprint: '5a'.repeat(32) }, root: { keyId: WRAP_KID, ciphertext: wrapBytes(43) },
         }));
         const space = await db.transaction((tx) => writeSpace(tx, {

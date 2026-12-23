@@ -134,7 +134,7 @@ const core = await startHttpServer(createRequestListener({
         createEndUser: createEndUserRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         deleteEndUser: createDeleteEndUserRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         ...createPersonRequestRoutes({ database: { forRequest: reach }, verifyRequestProof, now }),
-        createProject: createProjectRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof }),
+        createProject: createProjectRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof, registrar: null }),
         createSpace: createSpaceRoute({ database: { forRequest: reach }, reader, masker, verifyRequestProof }),
         updateProject: createProjectSettingsRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
         ...createPolicyRoutes({ database: { forRequest: reach }, verifyRequestProof, now }),

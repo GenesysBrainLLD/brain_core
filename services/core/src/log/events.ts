@@ -200,6 +200,8 @@ const OUTCOME = record({
     closure: code(['complete', 'provider_not_ended']),
     maskerRefusal: code(MASKER_REFUSALS),
     maskerAnswer: code(['refused_by_the_contract']),
+    // Why a creation took the account service as not answering, its status beside where it gave one (accounts/client.ts).
+    accountsAnswer: code(ACCOUNTS_FAILURES),
     revoked: FLAG,
     described: FLAG,
     rows: COUNT,

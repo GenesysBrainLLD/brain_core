@@ -160,6 +160,29 @@
    "Problem": {
     "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
     "properties": {
+     "accounts": {
+      "description": "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
+      "items": {
+       "properties": {
+        "id": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "name": {
+         "maxLength": 500,
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "type": "object"
+      },
+      "maxItems": 100,
+      "type": "array"
+     },
      "action": {
       "description": "What to do about it.",
       "enum": [

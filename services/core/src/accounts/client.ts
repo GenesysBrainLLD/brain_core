@@ -9,6 +9,7 @@
 import { Buffer } from 'node:buffer';
 import { z } from 'zod/v3';
 import { PROJECT_ID } from '../../../../packages/masker-wire/src/index.ts';
+import { ACCOUNTS_NAMED_MOST, ACCOUNT_ID_MOST, ACCOUNT_NAME_MOST } from '../../../../packages/surface/src/schemas/common.ts';
 
 /** The account service as the settings give it: its base address, whose path every call keeps, and this core's credential there. */
 export type AccountService = { readonly baseUrl: string; readonly key: string };
@@ -21,15 +22,6 @@ export const ANSWER_MOST_BYTES = 1024 * 1024;
 
 /** The most changes a page asks for, and the most projects a page of counts names. */
 export const ACCOUNTS_PAGE = 500;
-
-/** The most accounts a refusal names to choose from. */
-export const ACCOUNTS_NAMED_MOST = 100;
-
-/** The longest id of an account, in UTF-16 code units, given or answered. */
-export const ACCOUNT_ID_MOST = 200;
-
-/** The longest name of an account that is answered. */
-export const ACCOUNT_NAME_MOST = 500;
 
 /** Why the service is taken as not answering: no answer, one past the time a call has, a status the contract does not name, an answer that is none of its. */
 export const ACCOUNTS_FAILURES = ['no_answer', 'timed_out', 'another_status', 'malformed_answer'] as const;

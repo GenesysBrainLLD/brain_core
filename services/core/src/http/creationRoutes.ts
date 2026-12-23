@@ -10,10 +10,12 @@
 // is on a line: the outcome holds codes, the creation's repetition and its failure's code.
 
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { PROJECT_ID, type KeyMintAnswer, type KeyMintRequest } from '../../../../packages/masker-wire/src/index.ts';
 import { ProjectCreate, SpaceCreate } from '../../../../packages/surface/src/schemas/projects.ts';
+import { AccountsUnavailable } from '../accounts/client.ts';
+import type { ProjectRegistrar } from '../accounts/registration.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { refusalAnswer } from '../masker/refusals.ts';
 import { AdministrationReadFailure, readAdministrationCaller } from '../repositories/administration.ts';
@@ -25,7 +27,7 @@ import {
 import type { Session, SessionProof, SessionRefusal } from '../session/ports.ts';
 import type { SessionReader } from '../session/sessions.ts';
 import { callerRefused } from './administrationRoute.ts';
-import { internal, maskerDeadline, maskerUnavailable, rateLimited, refusedBearer, statementFailure, thrown, unauthorized, unavailable } from './answers.ts';
+import { accountsUnavailable, internal, maskerDeadline, maskerUnavailable, rateLimited, refusedBearer, statementFailure, thrown, unauthorized, unavailable } from './answers.ts';
 import { twice } from './bodyStructure.ts';
 import { limitedAs, type CredentialLimiter, type LimitClass } from './credentialLimits.ts';
 import { idempotencyKeyDigest, readIdempotencyKey } from './ingestOperation.ts';
@@ -38,7 +40,7 @@ import { UNSET_PROFILE } from '../../../../packages/masker-wire/src/index.ts';
 /** The most bytes a creation's body may hold: a name and a description, each a few thousand bytes at most. */
 export const CREATION_BODY_LIMIT_BYTES = 16 * 1024;
 
-/** The most structure a creation's body may hold, twice its largest valid one's: { name, description }, one level, three values, two keys. */
+/** The most structure a creation's body may hold, twice its largest valid one's: { name, description }, or { name, account }: one level, three values, two keys. */
 export const CREATION_BODY_STRUCTURE = twice({ depth: 1, values: 3, keys: 2 });
 
 /**
@@ -185,16 +187,36 @@ function projectCaller<S extends Pick<Session, 'use'>>(session: S | SessionRefus
 /** The operation's row read again with its caller: the caller's refusal, as the route's first read would answer it now, or none; and the row's answer, or none. */
 type ReadAgain = { readonly refusal: RouteAnswer | null; readonly found: RouteAnswer | null };
 
-/** The project's creation, createProject. */
-export function createProjectRoute(options: CreationRouteOptions): Handler {
-    const { database, reader, masker } = options;
+/** A project's creation in an installation that answers to no account service: no account is named. */
+const ProjectCreateAlone = ProjectCreate.omit({ account: true });
+
+/** A place asked of the account service for the project: null where it gives one; its refusal, or its absence, as the creation answers it. */
+async function placeRefused(registrar: ProjectRegistrar, asked: Parameters<ProjectRegistrar['register']>[0], signal: AbortSignal): Promise<RouteAnswer | null> {
+    try {
+        const answer = await registrar.register(asked, signal);
+        if (answer.allowed) return null;
+        if (answer.code === 'account_required') return refused('account_required', { accounts: answer.accounts });
+        return refused(answer.code === 'not_a_member' ? 'not_an_account_member' : answer.code);
+    } catch (error) {
+        return error instanceof AccountsUnavailable ? accountsUnavailable(error) : thrown(error);
+    }
+}
+
+/**
+ * The project's creation, createProject. With a `registrar`, where the installation answers to an account service, two steps come before the
+ * masker's: the operation's row read, so that a request answered already asks for nothing; then the project's place asked of the service,
+ * under the id and the incarnation the request derives. Refused or not answered there, nothing is minted and nothing written.
+ */
+export function createProjectRoute(options: CreationRouteOptions & { readonly registrar: ProjectRegistrar | null }): Handler {
+    const { database, reader, masker, registrar } = options;
+    const takes: { safeParse(body: unknown): ReturnType<typeof ProjectCreate.safeParse> } = registrar === null ? ProjectCreateAlone : ProjectCreate;
     const mintId = options.mintId ?? mintProjectId;
     return Object.freeze({
         bodyLimitBytes: CREATION_BODY_LIMIT_BYTES,
         bodyStructure: CREATION_BODY_STRUCTURE,
         refuseUnread,
         async handle(request: RouteRequest): Promise<RouteAnswer> {
-            const admitted = admit(request, options, 'project_creation', (body) => ProjectCreate.safeParse(body));
+            const admitted = admit(request, options, 'project_creation', (body) => takes.safeParse(body));
             if (isAnswer(admitted)) return admitted;
             const { bearer, thumbprint, key, body } = admitted;
             const proof = reader.prove(bearer, thumbprint);
@@ -209,10 +231,25 @@ export function createProjectRoute(options: CreationRouteOptions): Handler {
             }
             if (isAnswer(caller)) return caller;
             const { subject } = caller;
-            const operation: CreationOperation = { keyDigest: idempotencyKeyDigest(key), fingerprint: fingerprintOf(['createProject', body.name]) };
-            const projectId = mintId();
+            const operation: CreationOperation = { keyDigest: idempotencyKeyDigest(key), fingerprint: fingerprintOf(['createProject', body.name, ...(body.account === undefined ? [] : [body.account])]) };
+            const account = body.account === undefined ? {} : { account: body.account };
+            const { project: projectId, incarnation } = registrar === null ? { project: mintId(), incarnation: randomUUID() }
+                : registrar.identify({ subject, keyDigest: operation.keyDigest, ...account });
             // An id outside the authority's grammar is never minted: no masker asked, no row.
             if (!PROJECT_ID.test(projectId)) return internal({ failure: 'project_id_outside_its_grammar' });
+            const readAgain = async (): Promise<ReadAgain> => {
+                const again = await readProjectCreation(db, proof, subject, operation.keyDigest);
+                const holds = projectCaller(again.caller);
+                return {
+                    refusal: isAnswer(holds) ? holds : null,
+                    found: again.receipted && again.found === null ? refused('idempotency_key_reused')
+                        : answerFound(again.found, operation.fingerprint, (row) => row.rootWrapped, (row) => projectAnswer(row, subject)),
+                };
+            };
+            if (registrar !== null) {
+                const answered = await answerHeld(readAgain) ?? await placeRefused(registrar, { project: projectId, incarnation, subject, name: body.name, ...account }, request.signal);
+                if (answered !== null) return answered;
+            }
             const asked: KeyMintRequest = { workspace: projectId, space: null };
             const budgetMs = budgetOf(request.timeLeft);
             if (budgetMs < 1) return maskerDeadline('deadline_passed');
@@ -224,18 +261,9 @@ export function createProjectRoute(options: CreationRouteOptions): Handler {
             }
             const root = storedWrap(minted, asked);
             if (root === null) return internal({ maskerAnswer: 'refused_by_the_contract' });
-            const readAgain = async (): Promise<ReadAgain> => {
-                const again = await readProjectCreation(db, proof, subject, operation.keyDigest);
-                const holds = projectCaller(again.caller);
-                return {
-                    refusal: isAnswer(holds) ? holds : null,
-                    found: again.receipted && again.found === null ? refused('idempotency_key_reused')
-                        : answerFound(again.found, operation.fingerprint, (row) => row.rootWrapped, (row) => projectAnswer(row, subject)),
-                };
-            };
             let written: Written;
             try {
-                written = await db.transaction((tx) => writeProject(tx, { proof, projectId, name: body.name, operation, root }));
+                written = await db.transaction((tx) => writeProject(tx, { proof, projectId, incarnation, name: body.name, operation, root }));
             } catch (error) {
                 if (isDefect(error)) return internal({ failure: (error as Error).name });
                 return answerUnknown(readAgain, error);
@@ -313,6 +341,16 @@ export function createSpaceRoute(options: CreationRouteOptions): Handler {
             return { status: 201, body: spaceAnswer({ projectId, spaceId, name: body.name, description, createdAt: written.createdAt }), outcome: { repeated: false } };
         },
     });
+}
+
+/** What the operation's row and its caller answer before anything is asked for it: the caller's refusal, the row's answer, or none. */
+async function answerHeld(readAgain: () => Promise<ReadAgain>): Promise<RouteAnswer | null> {
+    try {
+        const { refusal, found } = await readAgain();
+        return refusal ?? found;
+    } catch (error) {
+        return error instanceof CreationFailure ? statementFailure(error.name, error.code) : thrown(error);
+    }
 }
 
 /**
