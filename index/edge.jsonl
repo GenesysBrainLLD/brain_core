@@ -8219,6 +8219,7 @@
 {"from_module":"tools/deploy/left.test.ts","to_module":"tools/deploy/left.ts","kind":"import"}
 {"from_module":"tools/deploy/left.test.ts","to_module":"tools/deploy/testing/manifests.ts","kind":"import"}
 {"from_module":"tools/deploy/left.ts","to_module":"tools/script.ts","kind":"import"}
+{"from_module":"tools/deploy/nodePorts.test.ts","to_module":"tools/deploy/testing/guide.ts","kind":"import"}
 {"from_module":"tools/deploy/rehearsal.test.ts","to_module":"packages/masker-wire/src/testing/certificates.ts","kind":"import"}
 {"from_module":"tools/deploy/rehearsal.test.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
 {"from_module":"tools/deploy/rehearsal.test.ts","to_module":"tools/deploy/left.ts","kind":"import"}

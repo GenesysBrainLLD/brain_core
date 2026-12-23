@@ -1310,6 +1310,7 @@
 {"path":"tools/deploy/images.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":144,"is_test":true}
 {"path":"tools/deploy/left.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":223,"is_test":true}
 {"path":"tools/deploy/left.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":124,"is_test":false}
+{"path":"tools/deploy/nodePorts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":109,"is_test":true}
 {"path":"tools/deploy/rehearsal.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":320,"is_test":true}
 {"path":"tools/deploy/restore.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":86,"is_test":true}
 {"path":"tools/deploy/testing/guide.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":14,"is_test":false}

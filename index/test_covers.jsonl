@@ -4167,6 +4167,7 @@
 {"test_file":"tools/deploy/left.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"tools/deploy/left.test.ts","module":"tools/deploy/left.ts","kind":"lesson"}
 {"test_file":"tools/deploy/left.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
+{"test_file":"tools/deploy/nodePorts.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"packages/model-client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/deploy/rehearsal.test.ts","module":"tools/deploy/left.ts","kind":"lesson"}
