@@ -1,0 +1,8 @@
+#!/bin/sh
+# What an installation holds, written and read back by a program (tools/release/installation/): the check of an upgrade
+# (docs/architecture/releases.md). `./tools/installation` alone says its commands. The trust the installation's names are of is given to
+# this process at its start, as Node reads it.
+set -e
+DIR=$(cd "$(dirname "$0")" && pwd)
+if [ -n "$GENESYSBRAIN_REHEARSAL_CA" ]; then export NODE_EXTRA_CA_CERTS="$GENESYSBRAIN_REHEARSAL_CA"; fi
+exec "$DIR/node" "$DIR/release/installation/run.ts" "$@"

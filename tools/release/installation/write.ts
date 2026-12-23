@@ -1,0 +1,312 @@
+// What the program writes in an installation, by its public doors alone, as a customer's comes to hold it: people and their roles, a
+// project, its Spaces, apps and keys, its masking profile and policy changed; documents in three languages; memories, typed records and a
+// handoff; a chat; links and requests between people; deletions, two erasures and a reading in clear; a follower of the feed stopped half
+// way, an MCP host signed in. Every id is kept by its name (Made), so that all of it is read again (readings.ts). And what is written later
+// on: a little beside the rest, what is taken away, and what is asked for and left under way.
+
+import { randomBytes, randomUUID } from 'node:crypto';
+import { asJson, listOf, type Json } from '../../rehearsal/contracts.ts';
+import { ERASURE_MS, STAGES_MS } from '../../rehearsal/rehearsal.ts';
+import { DELETION_KEPT_MS } from '../../../services/core/src/repositories/deletions.ts';
+import { END_USER_KEPT_MS } from '../../../services/core/src/worker/deletionRunner.ts';
+import { taken, type Held } from './clients.ts';
+import type { Made } from './kept.ts';
+import * as material from './material.ts';
+import { PEOPLE, type Askers, type Label } from './people.ts';
+import { inItsTurn, type By } from './readings.ts';
+
+/** How often a wait asks again. */
+const ASK_EVERY_MS = 2_000;
+const FINISHED = ['succeeded', 'refused', 'failed', 'abandoned'];
+
+/** A memory id of the form a client mints, a document's of the CLI's form. */
+const newMemoryId = (): string => `0${randomBytes(16).toString('hex').slice(1)}`;
+const newDocument = (): string => `pdf_${randomBytes(8).toString('hex')}`;
+
+export class Writer {
+    readonly askers: Askers;
+    readonly made: Made;
+    readonly say: (line: string) => void;
+    /** The MCP host's client document's address, the id of its app. */
+    readonly mcpClient: string;
+    constructor(askers: Askers, made: Made, mcpClient: string, say: (line: string) => void) { [this.askers, this.made, this.mcpClient, this.say] = [askers, made, mcpClient, say]; }
+
+    id(name: string): string {
+        const held = this.made.ids[name];
+        if (held === undefined) throw new Error(`nothing of the name ${name} was made`);
+        return held;
+    }
+
+    /** A call that must be taken, by a person's session, `administrator`'s included, or on a key: what it returned. */
+    async must(by: By, operation: string, input: Json, what: string): Promise<Json> {
+        const { askers } = this;
+        const held = async (): Promise<Held> => {
+            if (by.startsWith('key ')) return askers.kept.key(by.slice(4));
+            const [label, use = 'data'] = by.split(' ') as [Label, string?];
+            return askers.session(await askers.person(label, String(this.made.people[`${label} name`]), this.made.people[label]), use === 'administrator' ? 'admin' : 'data');
+        };
+        const [credential, whole] = [await held(), { ...(operation === 'createProject' ? {} : { projectId: this.id('project') }), ...input }];
+        return taken(await inItsTurn(askers, () => askers.clients.call(credential, operation, whole)), what);
+    }
+    admin(operation: string, input: Json, what: string): Promise<Json> { return this.must('owner administrator', operation, input, what); }
+    /** A call of the administrator's under an Idempotency-Key kept with it, to be asked again later: the answer it had, and nothing made again. */
+    again(what: string, operation: string, input: Json): Promise<Json> {
+        const asked = { ...input, idempotencyKey: randomUUID() };
+        this.made.asked[what] = { by: 'owner administrator', operation, input: { ...(operation === 'createProject' ? {} : { projectId: this.id('project') }), ...asked } };
+        return this.admin(operation, asked, what);
+    }
+
+    async until<T>(what: string, probe: () => Promise<T | null>, ms: number): Promise<T> {
+        const { clock } = this.askers;
+        for (const end = clock.now() + ms; ;) {
+            const held = await probe();
+            if (held !== null) return held;
+            if (clock.now() > end) throw new Error(`waited ${Math.round(ms / 1000)} s for ${what}`);
+            await clock.sleep(ASK_EVERY_MS);
+        }
+    }
+
+    /** A write's job followed to its end, which must be a good one: its document kept by its name, with its Space and its pages. */
+    async written(name: string, by: By, accepted: Json, { space = 'alpha', pages = 1 } = {}): Promise<{ readonly documentId: string; readonly version: number }> {
+        const jobId = String(accepted.jobId);
+        const job = await this.until(`the job of ${name}`, async () => {
+            const read = await this.must(by, 'getJob', { jobId }, `the job of ${name}`);
+            return FINISHED.includes(String(read.state)) ? read : null;
+        }, STAGES_MS);
+        if (job.state !== 'succeeded') throw new Error(`the job of ${name} ended ${String(job.state)}`);
+        Object.assign(this.made.ids, { [`document ${name}`]: String(job.documentId), [`where ${name}`]: `${space} ${pages}` });
+        return { documentId: String(job.documentId), version: Number(job.version) };
+    }
+
+    /** A memory or a page written and followed, asked under keys of its own. */
+    async writes(name: string, by: By, input: Json, options: { readonly space?: string; readonly pages?: number } = {}): Promise<{ readonly documentId: string; readonly version: number; readonly asked: Json }> {
+        const asked = { spaceId: this.id(options.space ?? 'alpha'), publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID(), ...input };
+        return { ...(await this.written(name, by, await this.must(by, 'ingestMemory', asked, name), options)), asked };
+    }
+
+    /** Every document of the Spaces at its last stage, and no step of the identities owed: what the worker does after an answer is done. */
+    async rested(): Promise<void> {
+        for (const [space, by] of [['alpha', 'key writer'], ['beta', 'owner']] as const) {
+            await this.until(`every document of ${space} at its last stage`, async () => {
+                for (let cursor: unknown; ;) {
+                    const page = await this.must(by, 'readChanges', { spaces: [this.id(space)], ...(cursor === undefined ? {} : { cursor }) }, `the feed of ${space}`);
+                    if (!listOf(page.items).every((item) => item.stage === 3 || item.change === 'deleted')) return null;
+                    if (page.nextPollMs !== 0) return page;
+                    cursor = page.cursor;
+                }
+            }, STAGES_MS);
+        }
+    }
+}
+
+type Step = readonly [string, (w: Writer) => Promise<void>];
+
+/** A key of an app's: made for a client key of its own, both kept in a file. */
+async function key(w: Writer, name: string, input: Json): Promise<void> {
+    const { sdk } = w.askers.clients;
+    const clientKey = await sdk.generateClientKey({ extractable: true });
+    const created = await w.admin('createKey', { clientKey, name, ...input }, `the key ${name}`);
+    w.askers.kept.keepKey(name, { kind: 'apiKey', bearer: (created.apiKey as { reveal(): string }).reveal(), clientKey: await sdk.exportClientKey(clientKey) });
+    w.made.ids[`key ${name}`] = String(created.keyId);
+}
+
+/** The identity a name's own tag gives it, as the owner reads the project's identities in clear. */
+async function identities(w: Writer): Promise<ReadonlyMap<string, { readonly identity: string; readonly tag: string }>> {
+    const found = new Map<string, { readonly identity: string; readonly tag: string }>();
+    for (let cursor: unknown; ;) {
+        const page = await w.must('owner', 'listIdentities', { consent: { mode: 'clear' }, limit: 100, ...(cursor === undefined ? {} : { cursor }) }, 'the identities, in clear');
+        for (const row of listOf(page.data)) {
+            const [value] = listOf(row.values);
+            if (typeof value?.value === 'string') found.set(value.value, { identity: String(row.identity), tag: String(value.tag) });
+        }
+        if (typeof page.nextCursor !== 'string') return found;
+        cursor = page.nextCursor;
+    }
+}
+
+/** An erasure confirmed, followed to its end. */
+async function erased(w: Writer, name: string, input: Json): Promise<void> {
+    const confirmed = await w.admin('confirmErasure', { idempotencyKey: randomUUID(), ...input }, `the erasure ${name}`);
+    const erasureId = String(confirmed.erasureId);
+    w.made.ids[`erasure ${name}`] = erasureId;
+    await w.until(`the erasure ${name}`, async () => ((await w.must('owner', 'getErasure', { erasureId }, `the erasure ${name}`)).state === 'erased' ? true : null), ERASURE_MS);
+}
+/** A person's erasure by one of her names: what is proposed as hers, by her class or by the installation's own step, confirmed. */
+async function erasedByName(w: Writer, name: string): Promise<void> {
+    const identity = (await identities(w)).get(name)?.identity;
+    if (identity === undefined) throw new Error(`the project has no identity of ${name}`);
+    const proposal = await w.must('owner', 'proposeErasure', { identity }, `the erasure of ${name}, proposed`);
+    const hers = listOf(proposal.candidates).filter((c) => c.type === 'PERSON' && ['class', 'step'].includes(String(c.relation))).map((c) => String(c.identity));
+    await erased(w, `of ${name}`, { identity, generation: proposal.generation, identities: [...new Set([identity, ...hers])] });
+}
+
+const ALL = ['ingest', 'search', 'chat', 'history'];
+
+/** What fills an installation, in its order: each step a line of the program's. */
+export const WRITE: readonly Step[] = [
+    ['the people, the project, its Spaces and its members', async (w) => {
+        const run = randomBytes(4).toString('hex');
+        for (const label of PEOPLE) {
+            const username = `installation-${run}-${label}`;
+            Object.assign(w.made.people, { [label]: (await w.askers.person(label, username)).subject, [`${label} name`]: username });
+        }
+        w.made.ids.project = String((await w.again('the creation of the project', 'createProject', { name: `installation-${run}` })).projectId);
+        w.made.ids.alpha = String((await w.again('the creation of a Space', 'createSpace', { name: 'alpha', description: 'The harbour office.' })).spaceId);
+        w.made.ids.beta = String((await w.admin('createSpace', { name: 'beta' }, 'the Space beta')).spaceId);
+        w.made.ids.gone = String((await w.again('the creation of the Space deleted', 'createSpace', { name: 'gone' })).spaceId);
+        for (const label of ['member', 'leaver'] as const) await w.admin('addMember', { spaceId: w.id('alpha'), subject: w.made.people[label] }, `${label}, a member of alpha`);
+        await w.admin('addAdministrator', { subject: w.made.people.deputy }, 'the deputy, an administrator');
+        // One who fears a theft ends every session of hers as she signs in again.
+        await w.askers.signIn(await w.askers.person('member', String(w.made.people['member name']), w.made.people.member), 'data');
+        await w.askers.signIn(await w.askers.person('member', String(w.made.people['member name']), w.made.people.member), 'data', true);
+    }],
+    ['the apps, the keys, the type of the agents and the policy', async (w) => {
+        for (const app of ['writer', 'reader', 'closer']) w.made.ids[`app ${app}`] = String((await w.admin('createApp', { name: app, kind: 'agent' }, `the app ${app}`)).appId);
+        const host = await w.admin('createApp', { name: 'host', kind: 'mcp_client', mcpClientId: w.mcpClient }, 'the app of the MCP host');
+        w.made.ids['app host'] = String(host.appId);
+        await w.admin('updateApp', { appId: host.appId, ifMatch: String(host.revision), approval: 'approved', limits: { requestsPerMinute: 600 } }, "the MCP host's approval");
+        const [alpha, beta] = [w.id('alpha'), w.id('beta')];
+        await key(w, 'writer', { appId: w.id('app writer'), spaces: [alpha, beta], readSpaces: [alpha, beta], operations: ALL });
+        await key(w, 'reader', { appId: w.id('app reader'), spaces: [beta], readSpaces: [alpha], operations: ['search'], readClear: 'forbidden' });
+        await key(w, 'closer', { appId: w.id('app closer'), spaces: [alpha], readSpaces: [alpha], operations: ['ingest', 'search'] });
+        await key(w, 'before the rotation', { appId: w.id('app reader'), spaces: [alpha], operations: ['search'] });
+        await key(w, 'rotated', { appId: w.id('app reader'), spaces: [alpha], operations: ['search'], replaces: w.id('key before the rotation'), overlapSeconds: 0 });
+        await key(w, 'revoked', { appId: w.id('app reader'), spaces: [alpha], operations: ['search'] });
+        await w.admin('revokeKey', { keyId: w.id('key revoked') }, 'a key revoked');
+        w.made.ids.type = String((await w.admin('declareType', { ...material.INSPECTION }, 'the type of the agents')).typeId);
+        w.made.ids['closing grant'] = String((await w.admin('createClosingGrant', { writers: [w.id('app writer'), w.id('app closer')], typeId: w.id('type') }, 'a closing grant')).grantId);
+        await w.admin('putPolicy', { families: { CARD: 'forbidden' }, release: { PERSON: 'on_request' } }, 'the policy');
+    }],
+    ['a note while names are left in clear, the masking profile, and a Space that will be deleted', async (w) => {
+        await w.admin('updateProject', { masking: { off: ['person'] } }, "the masking profile, people's names left in clear");
+        await w.writes('the open note', 'owner', { content: material.IN_CLEAR });
+        await w.admin('updateProject', { masking: { off: ['phone'] } }, 'the masking profile, telephone numbers left in clear');
+        await w.writes('the note of the Space deleted', 'owner', { content: material.IN_THE_SPACE_DELETED }, { space: 'gone' });
+        for (const name of ['document the note of the Space deleted', 'where the note of the Space deleted']) delete w.made.ids[name];
+    }],
+    ['documents in three languages, whole and page by page, one written again', async (w) => {
+        const [alpha, beta] = [w.id('alpha'), w.id('beta')];
+        const whole = taken(await w.askers.clients.document(w.askers.kept.key('writer'), { projectId: w.id('project'), spaceId: alpha, pages: material.ENGLISH, publishToSpace: true }), 'the English document');
+        w.made.ids['job the English document'] = String(listOf(whole.pages).at(-1)?.jobId);
+        await w.written('the English document', 'key writer', listOf(whole.pages).at(-1) as Json, { pages: material.ENGLISH.length });
+        const page = (sourceDoc: string, n: number): Json => ({ source: 'document', provenance: { docType: 'pdf', sourceDoc, pageNumber: String(n) } });
+        const german = newDocument();
+        for (const [i, content] of material.GERMAN.entries()) await w.writes('the German document', 'key writer', { content, ...page(german, i + 1) }, { pages: i + 1 });
+        await w.writes('the Spanish document', 'owner', { content: material.SPANISH, ...page(newDocument(), 1), spaceId: beta }, { space: 'beta' });
+        const tides = page(newDocument(), 1);
+        await w.writes('the document written again', 'key writer', { content: material.REPLACED.before, ...tides });
+        // Where the follower of the feed stops: past these, before all that comes after.
+        await w.rested();
+        w.made.ids['the cursor of the follower'] = String((await w.must('key writer', 'readChanges', { spaces: [alpha] }, 'the feed of alpha')).cursor);
+        await w.writes('the document written again', 'key writer', { content: material.REPLACED.after, ...tides });
+        await w.writes('the document deleted', 'owner', { content: material.DELETED, ...page(newDocument(), 1) });
+        await w.writes('the note of the person erased', 'owner', { content: material.ERASED.note });
+    }],
+    ['memories said, typed records and a handoff, an end user', async (w) => {
+        const said = await w.writes('the note of an agent', 'key writer', { content: material.SAID, source: 'said', speaker: 'agent' });
+        w.made.asked['a memory'] = { by: 'key writer', operation: 'ingestMemory', input: { projectId: w.id('project'), content: material.SAID, source: 'said', speaker: 'agent', ...said.asked } };
+        await w.writes("the leaver's own note", 'leaver', { content: material.BY_THE_LEAVER, source: 'said' });
+        const typed = (record: Json): Json => ({ type: { id: w.id('type'), version: 1 }, records: [record], source: 'said' });
+        await w.writes('the first inspection', 'key writer', typed(material.INSPECTED.first));
+        const second = await w.writes('the second inspection', 'key writer', typed(material.INSPECTED.second));
+        await w.writes('the handoff of the second inspection', 'key closer', { ...typed(material.INSPECTED.handedOver), replaces: { document: second.documentId, version: second.version, because: 'changed' } });
+        for (const name of ['endUser', 'the end user deleted']) w.made.ids[name] = String((await w.must('key writer', 'createEndUser', {}, `an end user: ${name}`)).endUserId);
+        for (const name of ['endUser', 'the end user deleted']) {
+            const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), endUser: w.id(name), content: material.FOR_THE_END_USER, source: 'said', memoryId: newMemoryId(), idempotencyKey: randomUUID() }, `a memory of ${name}`);
+            await w.until(`the memory of ${name}`, async () => (FINISHED.includes(String((await w.must('key writer', 'getJob', { jobId: accepted.jobId }, 'its job')).state)) ? true : null), STAGES_MS);
+        }
+    }],
+    ['a chat, a fact kept and one forgotten', async (w) => {
+        const alpha = w.id('alpha');
+        const turn = async (by: By, conversationId: string, text: string, more: Json = {}): Promise<Json> =>
+            w.must(by, 'sendMessage', { spaceId: alpha, conversationId, text, want: 'answer', message: newMemoryId(), idempotencyKey: randomUUID(), ...more }, `a turn: ${text}`);
+        w.made.ids['conversation of the owner'] = String((await w.must('owner', 'createConversation', { spaceId: alpha }, 'a conversation')).conversationId);
+        const conversationId = w.id('conversation of the owner');
+        await turn('owner', conversationId, material.CHAT.asks);
+        for (const text of [material.CHAT.keeps, material.CHAT.forgets]) {
+            if (listOf(asJson((await turn('owner', conversationId, text)).memory).remembered).length === 0) throw new Error(`the chat kept no fact of the turn that asks to keep one: ${text}`);
+        }
+        const asked = await turn('owner', conversationId, material.CHAT.forget);
+        const proposed = listOf(asJson(asked.memory).forget).filter((fact) => String(fact.text).includes(material.CHAT.forgotten)).map((fact) => String(fact.id));
+        if (proposed.length === 0) throw new Error(`the chat proposed nothing forgotten, asked to forget a fact: ${JSON.stringify(asked.memory)}`);
+        await w.must('owner', 'forgetFacts', { spaceId: alpha, conversationId, messageId: String(asked.message), ids: proposed }, 'a fact forgotten');
+        w.made.ids['conversation of the end user'] = String((await w.must('key writer', 'createConversation', { spaceId: alpha, endUser: w.id('endUser') }, "the end user's conversation")).conversationId);
+        await turn('key writer', w.id('conversation of the end user'), material.QUESTIONS.endUser, { endUser: w.id('endUser') });
+    }],
+    ["the identities linked and kept apart, and what people ask of theirs", async (w) => {
+        await w.rested();
+        const known = await w.until('the names of the documents among the identities', async () => {
+            const found = await identities(w);
+            return ['Ida Rowntree', 'Owen Strand', 'Tarnwick Marine', 'Clara Feldmann', 'Matthias Oberlin', 'Lucía Bermejo', 'Tomás Arrieta'].every((name) => found.has(name)) ? found : null;
+        }, STAGES_MS);
+        const of = (name: string) => known.get(name)!;
+        Object.assign(w.made.ids, { 'identity of the deputy': of('Owen Strand').identity, 'tag of the harbour master': of('Ida Rowntree').tag, 'tag of the harbour company': of('Tarnwick Marine').tag });
+        const amount = /\[AMOUNT_[0-9a-f]{16}(?:_\d+)?\]/.exec(JSON.stringify(await w.must('owner', 'toolRead', { spaces: [w.id('alpha')], doc: w.id('document the English document'), page: 1 }, 'the English document')))?.[0];
+        if (amount !== undefined) w.made.ids['tag of an amount'] = amount;
+        await w.again('two identities linked', 'linkIdentities', { identity: of('Matthias Oberlin').identity, other: of('Tomás Arrieta').identity });
+        await w.again('two identities kept apart', 'vetoIdentities', { identity: of('Clara Feldmann').identity, other: of('Lucía Bermejo').identity });
+        const ask = async (name: string, operation: string, input: Json) => { w.made.ids[`request ${name}`] = String((await w.must('member', operation, input, `a request ${name}`)).requestId); };
+        await ask('of an erasure', 'askErasure', { identity: of('Owen Strand').identity });
+        await ask('of a veto, closed', 'askVeto', { identity: of('Owen Strand').identity, other: of('Ida Rowntree').identity });
+        await w.admin('closePersonRequest', { requestId: w.id('request of a veto, closed'), outcome: 'refused' }, 'a request closed');
+        const inspections = await w.must('owner', 'toolRecords', { spaces: [w.id('alpha')], type: material.INSPECTION.name }, 'the inspections');
+        const record = /\["space_[0-9a-f]{24}","([^"]+)"\]/.exec(JSON.stringify(listOf(asJson(inspections.data).rows).find((row) => asJson(row.unit).berth === material.INSPECTED.second.berth)))?.[1];
+        if (record === undefined) throw new Error('no record of the unit handed over');
+        w.made.ids['record handed over'] = record;
+    }],
+    ['a reading in clear, a name shown to a model, and an MCP host signed in', async (w) => {
+        await w.must('owner', 'search', { spaces: [w.id('alpha')], question: material.QUESTIONS.english, want: 'answer', clear: ['Ida Rowntree', material.ERASED.name], consent: { mode: 'clear' } }, 'a search in clear, a name marked');
+        await w.askers.hostSignsIn(await w.askers.person('owner', String(w.made.people['owner name']), w.made.people.owner));
+        const note = taken(await w.askers.tool('genesysbrain_ingest', { projectId: w.id('project'), spaceId: w.id('alpha'), content: material.BY_THE_HOST, publishToSpace: true }), "the MCP host's note");
+        const job = await w.until("the job of the MCP host's note", async () => {
+            const read = taken(await w.askers.tool('genesysbrain_get_job', { projectId: w.id('project'), jobId: note.jobId }), 'its job');
+            return FINISHED.includes(String(read.state)) ? read : null;
+        }, STAGES_MS);
+        Object.assign(w.made.ids, { "document the MCP host's note": String(job.documentId), "where the MCP host's note": 'alpha 1' });
+    }],
+    ['a document, a Space and an end user deleted, a person erased by her names and one by her account', async (w) => {
+        await w.rested();
+        await w.admin('deleteDocument', { spaceId: w.id('alpha'), documentId: w.id('document the document deleted') }, 'a document deleted');
+        await w.admin('deleteSpace', { spaceId: w.id('gone') }, 'a Space deleted');
+        await w.must('key writer', 'deleteEndUser', { endUserId: w.id('the end user deleted') }, 'an end user deleted');
+        // The time what is deleted is kept, and the worker's pass after it: past it, what it held is gone before anything is read as it stands.
+        const gone = w.askers.clock.now() + Math.max(DELETION_KEPT_MS, END_USER_KEPT_MS) + 30_000;
+        await erasedByName(w, material.ERASED.name);
+        await w.must('leaver', 'askErasure', { account: true }, 'the leaver asks for her erasure');
+        await erased(w, 'by account', { account: w.made.people.leaver });
+        await w.askers.clock.sleep(Math.max(0, gone - w.askers.clock.now()));
+        await w.rested();
+    }],
+];
+
+/** What is written later on, beside the rest: a document, a turn of the chat that asks of it. `n` tells one such writing from another. */
+export async function add(w: Writer, n: number): Promise<void> {
+    await w.writes(`the document added ${n}`, 'key writer', { content: material.ADDED.document(n), source: 'document', provenance: { docType: 'pdf', sourceDoc: newDocument(), pageNumber: '1' } });
+    await w.must('owner', 'sendMessage', { spaceId: w.id('alpha'), conversationId: w.id('conversation of the owner'), text: material.ADDED.turn(n), want: 'answer', message: newMemoryId(), idempotencyKey: randomUUID() }, 'a turn added');
+    await w.rested();
+}
+
+/** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back. */
+export async function take(w: Writer): Promise<void> {
+    await w.admin('deleteDocument', { spaceId: w.id('beta'), documentId: w.id('document the Spanish document') }, 'the Spanish document deleted');
+    await erasedByName(w, 'Clara Feldmann');
+    await w.admin('revokeKey', { keyId: w.id('key rotated') }, 'the rotated key revoked');
+    await w.rested();
+}
+
+/** A document and a Space's deletion asked for and left under way, as just before a stop: what is owed of each kept, for the next command to wait for. */
+export async function ask(w: Writer): Promise<void> {
+    const spaceId = String((await w.admin('createSpace', { name: 'short-lived' }, 'a Space to delete')).spaceId);
+    await w.writes('the note of the short-lived Space', 'owner', { content: material.SAID, spaceId });
+    for (const name of ['document the note of the short-lived Space', 'where the note of the short-lived Space']) delete w.made.ids[name];
+    await w.admin('deleteSpace', { spaceId }, 'that Space deleted');
+    const accepted = await w.must('key writer', 'ingestMemory', { spaceId: w.id('alpha'), content: material.UNDER_WAY, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');
+    w.made.underWay = [{ name: 'the document asked for before the stop', by: 'key writer', accepted }];
+}
+
+/** What was left under way waited for, each to its good end, and kept with the rest. */
+export async function ended(w: Writer): Promise<void> {
+    for (const { name, by, accepted } of w.made.underWay) await w.written(String(name), by as By, asJson(accepted));
+    if (w.made.underWay.length > 0) await w.rested();
+    w.made.underWay = [];
+}
