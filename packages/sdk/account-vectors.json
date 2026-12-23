@@ -1,0 +1,1312 @@
+{
+ "warning": "TEST MATERIAL ONLY. Written by hand: what both SDKs' account clients do of each call, which tools/clients/accountClient.test.ts and packages/anchor/python/sdk_test.py each hold.",
+ "addresses": {
+  "held": [
+   "https://accounts.example.test",
+   "https://accounts.example.test:8443/",
+   "https://example.test/a/b",
+   "http://localhost:8090",
+   "http://127.0.0.1",
+   "http://[::1]:8090",
+   "https://[2001:db8::1]"
+  ],
+  "refused": [
+   "",
+   "accounts.example.test",
+   "ftp://accounts.example.test",
+   "http://accounts.example.test",
+   "http://127.0.0.1.example.test",
+   "http://localhost.example.test",
+   "https://user@accounts.example.test",
+   "https://user:TEST@accounts.example.test",
+   "https://accounts.example.test?a=1",
+   "https://accounts.example.test/#a",
+   "https://accounts.example.test/a b",
+   "https://accounts.example.test/a\\b",
+   "https://accounts.example.test:99999",
+   "https://",
+   "https://accounts.example.test\n",
+   "//accounts.example.test",
+   7,
+   null,
+   {}
+  ]
+ },
+ "cases": [
+  {
+   "what": "a read, its path and its query",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "after": "TEST",
+    "limit": 2
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"items\":[{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}],\"next\":null}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects?limit=2&after=TEST",
+     "body": null
+    }
+   ],
+   "result": {
+    "items": [
+     {
+      "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+     }
+    ],
+    "next": null
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a query encoded, and an input of a keyword's name in Python",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "usage.totals",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "from": "2026-01-01",
+    "by": "project,day"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"items\":[],\"next\":null}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/usage?from=2026-01-01&by=project%2Cday",
+     "body": null
+    }
+   ],
+   "result": {
+    "items": [],
+    "next": null
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a member the client's document does not hold passes, the service shipping apart",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"later\":{\"added\":true}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/catalogue",
+     "body": null
+    }
+   ],
+   "result": {
+    "later": {
+     "added": true
+    }
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "the address's own path kept, its last slash dropped",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://example.test/accounts/",
+   "call": "projects.get",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "project": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://example.test/accounts/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects/prj_bbbbbbbbbbbbbbbbbbbb",
+     "body": null
+    }
+   ],
+   "result": {
+    "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "an address on this machine's loopback, in http",
+   "token": "gbm_TEST-management-key",
+   "accounts": "http://127.0.0.1:8090",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "http://127.0.0.1:8090/v1/catalogue",
+     "body": null
+    }
+   ],
+   "result": {},
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a write, its body of the inputs that are the body's",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST project"
+   },
+   "answers": [
+    {
+     "status": 201,
+     "headers": {},
+     "text": "{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST project"
+     }
+    }
+   ],
+   "result": {
+    "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "an operation that answers no body",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.delete",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "project": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "answers": [
+    {
+     "status": 204,
+     "headers": {},
+     "text": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "DELETE",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects/prj_bbbbbbbbbbbbbbbbbbbb",
+     "body": null
+    }
+   ],
+   "result": null,
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a restore, its version in the path and the other in the body",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "configurations.restore",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "configuration": "cfg_dddddddddddddddddddd",
+    "restored_version": 2,
+    "version": 5
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"version\":6}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations/cfg_dddddddddddddddddddd/versions/2/restore",
+     "body": {
+      "version": 5
+     }
+    }
+   ],
+   "result": {
+    "version": 6
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a secret minted, handed back as a secret",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "managementKeys.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST key",
+    "role": "admin"
+   },
+   "answers": [
+    {
+     "status": 201,
+     "headers": {},
+     "text": "{\"key\":{\"id\":\"x\"},\"secret\":\"gbm_TEST-minted-secret\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/management-keys",
+     "body": {
+      "name": "TEST key",
+      "role": "admin"
+     }
+    }
+   ],
+   "result": {
+    "key": {
+     "id": "x"
+    }
+   },
+   "secrets": {
+    "secret": "gbm_TEST-minted-secret"
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a walk, page after page to its end",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "walk": true,
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "limit": 1
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"items\":[1],\"next\":\"TEST+next\"}"
+    },
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"items\":[2,3],\"next\":null}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects?limit=1",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects?limit=1&after=TEST%2Bnext",
+     "body": null
+    }
+   ],
+   "result": [
+    1,
+    2,
+    3
+   ],
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a read asked again after a transport that failed, a 503 and a 429 that says when",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+   },
+   "answers": [
+    {
+     "failed": true
+    },
+    {
+     "status": 503,
+     "headers": {},
+     "text": ""
+    },
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "7"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    },
+    {
+     "status": 200,
+     "headers": {},
+     "text": "{\"items\":[],\"next\":null}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    }
+   ],
+   "waits": [
+    null,
+    null,
+    7000
+   ],
+   "result": {
+    "items": [],
+    "next": null
+   },
+   "asksTheCore": true
+  },
+  {
+   "what": "a write refused for its rate, asked again",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST"
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "1"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    },
+    {
+     "status": 201,
+     "headers": {},
+     "text": "{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    },
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    }
+   ],
+   "waits": [
+    1000
+   ],
+   "result": {
+    "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "asksTheCore": true
+  },
+  {
+   "what": "a wait past the longest a client keeps, told to the caller",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "61"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "rate_limited",
+    "status": 429,
+    "action": "retry",
+    "retryable": true,
+    "step": "account_refused_rate",
+    "detail": "TEST too many",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a rate that does not lift, given up",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "1"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "1"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "1"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "retry-after": "1"
+     },
+     "text": "{\"error\":{\"code\":\"rate_limited\",\"message\":\"TEST too many\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    },
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    }
+   ],
+   "waits": [
+    1000,
+    1000,
+    1000
+   ],
+   "refused": {
+    "code": "rate_limited",
+    "status": 429,
+    "action": "retry",
+    "retryable": true,
+    "step": "account_refused_rate",
+    "detail": "TEST too many",
+    "requestId": null,
+    "exhausted": true
+   },
+   "asksTheCore": true
+  },
+  {
+   "what": "a write whose answer did not come, never asked again",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST"
+   },
+   "answers": [
+    {
+     "failed": true
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    }
+   ],
+   "refused": {
+    "code": "transport_failed",
+    "status": null,
+    "action": "retry",
+    "retryable": true,
+    "step": "account_unanswered",
+    "detail": null,
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a write answered 503, never asked again",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST"
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {},
+     "text": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    }
+   ],
+   "refused": {
+    "code": "unavailable",
+    "status": 503,
+    "action": "retry",
+    "retryable": true,
+    "step": "account_unanswered",
+    "detail": "projects.create answered 503",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a refusal with the service's code, one the core's own table gives another step",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST"
+   },
+   "answers": [
+    {
+     "status": 409,
+     "headers": {
+      "x-request-id": "TEST-request_1"
+     },
+     "text": "{\"error\":{\"code\":\"plan_limit\",\"message\":\"TEST the plan holds no more\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    }
+   ],
+   "refused": {
+    "code": "plan_limit",
+    "status": 409,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_refused_state",
+    "detail": "TEST the plan holds no more",
+    "requestId": "TEST-request_1",
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a token the service refuses",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "accounts.list",
+   "input": {},
+   "answers": [
+    {
+     "status": 401,
+     "headers": {},
+     "text": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"TEST signed out\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "unauthorized",
+    "status": 401,
+    "action": "reauthenticate",
+    "retryable": false,
+    "step": "account_refused_token",
+    "detail": "TEST signed out",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a role too low",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.delete",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "project": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "answers": [
+    {
+     "status": 403,
+     "headers": {},
+     "text": "{\"error\":{\"code\":\"forbidden\",\"message\":\"TEST a viewer\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "DELETE",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects/prj_bbbbbbbbbbbbbbbbbbbb",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "forbidden",
+    "status": 403,
+    "action": "ask_admin",
+    "retryable": false,
+    "step": "account_refused_role",
+    "detail": "TEST a viewer",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "an id of another account",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.get",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "project": "prj_bbbbbbbbbbbbbbbbbbbb"
+   },
+   "answers": [
+    {
+     "status": 404,
+     "headers": {},
+     "text": "{\"error\":{\"code\":\"not_found\",\"message\":\"TEST no such project\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects/prj_bbbbbbbbbbbbbbbbbbbb",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "not_found",
+    "status": 404,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_refused_missing",
+    "detail": "TEST no such project",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a request the service refuses",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST"
+   },
+   "answers": [
+    {
+     "status": 422,
+     "headers": {},
+     "text": "{\"error\":{\"code\":\"invalid_request\",\"message\":\"TEST the name is taken\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": {
+      "name": "TEST"
+     }
+    }
+   ],
+   "refused": {
+    "code": "invalid_request",
+    "status": 422,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_refused_request",
+    "detail": "TEST the name is taken",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "the token quoted back in a refusal, never shown",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "accounts.list",
+   "input": {},
+   "answers": [
+    {
+     "status": 400,
+     "headers": {},
+     "text": "{\"error\":{\"code\":\"invalid_request\",\"message\":\"TEST gbm_TEST-management-key is off\"}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "invalid_request",
+    "status": 400,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_refused_request",
+    "detail": "TEST [redacted] is off",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a proxy's page in place of a refusal, and a request's id off its form",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "accounts.list",
+   "input": {},
+   "answers": [
+    {
+     "status": 404,
+     "headers": {
+      "x-request-id": "TEST off form"
+     },
+     "text": "<html>TEST</html>"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "unexpected_answer",
+    "status": 404,
+    "action": "none",
+    "retryable": false,
+    "step": "account_answer_off",
+    "detail": "accounts.list answered 404",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a redirect, never followed",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "accounts.list",
+   "input": {},
+   "answers": [
+    {
+     "status": 302,
+     "headers": {
+      "location": "https://elsewhere.example.test/"
+     },
+     "text": ""
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "unexpected_answer",
+    "status": 302,
+    "action": "none",
+    "retryable": false,
+    "step": "account_answer_off",
+    "detail": "accounts.list answered 302",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a page with no next, off what the client reads",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.list",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+   },
+   "answers": [
+    {
+     "status": 200,
+     "headers": {
+      "x-request-id": "TEST-2"
+     },
+     "text": "{\"items\":[]}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "response_invalid",
+    "status": null,
+    "action": "none",
+    "retryable": false,
+    "step": "account_answer_off",
+    "detail": "projects.list answered 200 with a body off its form",
+    "requestId": "TEST-2",
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a success that is no JSON",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [
+    {
+     "status": 200,
+     "headers": {},
+     "text": "TEST"
+    }
+   ],
+   "requests": [
+    {
+     "method": "GET",
+     "url": "https://accounts.example.test/v1/catalogue",
+     "body": null
+    }
+   ],
+   "refused": {
+    "code": "response_invalid",
+    "status": null,
+    "action": "none",
+    "retryable": false,
+    "step": "account_answer_off",
+    "detail": "catalogue.get answered 200 with a body off its form",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "a secret the answer does not hold",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "managementKeys.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": "TEST",
+    "role": "admin"
+   },
+   "answers": [
+    {
+     "status": 201,
+     "headers": {},
+     "text": "{\"key\":{}}"
+    }
+   ],
+   "requests": [
+    {
+     "method": "POST",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/management-keys",
+     "body": {
+      "name": "TEST",
+      "role": "admin"
+     }
+    }
+   ],
+   "refused": {
+    "code": "response_invalid",
+    "status": null,
+    "action": "none",
+    "retryable": false,
+    "step": "account_answer_off",
+    "detail": "managementKeys.create answered 201 with a body off its form",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "an installation with no account service: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": null,
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "account_service_none",
+    "status": null,
+    "action": "none",
+    "retryable": false,
+    "step": null,
+    "detail": "the core's description names none",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "an address a credential is not sent to: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "http://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "response_invalid",
+    "status": null,
+    "action": "none",
+    "retryable": false,
+    "step": "account_address_off",
+    "detail": "http reaches this machine's loopback alone",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": true,
+   "waits": []
+  },
+  {
+   "what": "no token: nothing sent",
+   "token": null,
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "credential_missing",
+    "status": null,
+    "action": "reauthenticate",
+    "retryable": false,
+    "step": "account_token_missing",
+    "detail": "the account service takes an account token, and the client holds none",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a key of the core's for a token: nothing sent",
+   "token": "gbk_TEST-a-key-of-the-core",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "credential_invalid",
+    "status": null,
+    "action": "reauthenticate",
+    "retryable": false,
+    "step": "account_token_off",
+    "detail": "a credential of the core's, or a value no header carries: it is never printed",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a session of the core's for a token: nothing sent",
+   "token": "gbs_TEST-a-session",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "credential_invalid",
+    "status": null,
+    "action": "reauthenticate",
+    "retryable": false,
+    "step": "account_token_off",
+    "detail": "a credential of the core's, or a value no header carries: it is never printed",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a token no header carries: nothing sent",
+   "token": "TEST token\n",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "credential_invalid",
+    "status": null,
+    "action": "reauthenticate",
+    "retryable": false,
+    "step": "account_token_off",
+    "detail": "a credential of the core's, or a value no header carries: it is never printed",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "an operation the service does not have: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.TEST",
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_no_operation",
+    "detail": "the call's first argument names no operation of the account service",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a walk of an operation that answers no page: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "walk": true,
+   "input": {},
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_no_page",
+    "detail": "catalogue.get answers no page of items and next",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "an input the operation does not take: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "catalogue.get",
+   "input": {
+    "TEST": 1
+   },
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_input_unknown",
+    "detail": null,
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a required input not given: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+   },
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "input_missing",
+    "detail": "projects.create requires name",
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "an id off its form, which would leave its place in the path: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.get",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "project": "../../accounts"
+   },
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_input_off",
+    "detail": null,
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  },
+  {
+   "what": "a value of another type: nothing sent",
+   "token": "gbm_TEST-management-key",
+   "accounts": "https://accounts.example.test",
+   "call": "projects.create",
+   "input": {
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "name": 3
+   },
+   "answers": [],
+   "requests": [],
+   "refused": {
+    "code": "invalid_request",
+    "status": null,
+    "action": "fix_request",
+    "retryable": false,
+    "step": "account_input_off",
+    "detail": null,
+    "requestId": null,
+    "exhausted": false
+   },
+   "asksTheCore": false,
+   "waits": []
+  }
+ ]
+}

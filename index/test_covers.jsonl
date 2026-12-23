@@ -571,6 +571,7 @@
 {"test_file":"services/core/src/http/listeners.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/listeners.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/listeners.test.ts","module":"services/core/src/http/surface.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/listeners.test.ts","module":"services/core/src/http/surfaceRoute.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/listeners.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/logoutEpochEdge.test.ts","module":"packages/auth-server/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/logoutEpochEdge.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
@@ -3588,6 +3589,8 @@
 {"test_file":"tools/client/joseInterop.test.ts","module":"packages/client/src/testing/keys.ts","kind":"spec"}
 {"test_file":"tools/client/joseInterop.test.ts","module":"packages/seal/src/index.ts","kind":"spec"}
 {"test_file":"tools/client/joseInterop.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"spec"}
+{"test_file":"tools/clients/accountClient.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/accountClient.test.ts","module":"tools/clients/generate.ts","kind":"lesson"}
 {"test_file":"tools/clients/admin.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/admin.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/admin.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
@@ -3765,6 +3768,7 @@
 {"test_file":"tools/clients/generated.test.ts","module":"packages/sdk/src/generated.ts","kind":"lesson"}
 {"test_file":"tools/clients/generated.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/generated.test.ts","module":"packages/surface/src/jsonSchema.ts","kind":"lesson"}
+{"test_file":"tools/clients/generated.test.ts","module":"tools/clients/account.ts","kind":"lesson"}
 {"test_file":"tools/clients/generated.test.ts","module":"tools/clients/generate.ts","kind":"lesson"}
 {"test_file":"tools/clients/identities.test.ts","module":"apps/cli/src/commands/identities.ts","kind":"lesson"}
 {"test_file":"tools/clients/identities.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}

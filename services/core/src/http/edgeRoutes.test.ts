@@ -737,6 +737,7 @@ test('the composition refuses an admission ticket\'s key absent or short, and ta
         masker: h.masker, maskerCertificates: h.maskerCertificates, embeddings: EMBEDDINGS, admissionTicketKey: admissionTicketKey as Uint8Array, authorizationServer: h.authorizationServer,
         ownerKey: TEST_OWNER_KEY,
         accounts: null,
+        accountsPublicUrl: null,
     });
     assert.throws(start(undefined), /admission ticket's key/);
     assert.throws(start(new Uint8Array(31)), /admission ticket's key/);
@@ -750,6 +751,7 @@ test('the composition refuses a deadline past the statements\' bound on the serv
         masker: h.masker, maskerCertificates: h.maskerCertificates, embeddings: EMBEDDINGS, admissionTicketKey: TEST_ADMISSION_TICKET_KEY, authorizationServer: h.authorizationServer,
         ownerKey: TEST_OWNER_KEY,
         accounts: null,
+        accountsPublicUrl: null,
     });
     assert.throws(start(20_001, 20_000), /past its statements' bound on the server/);
     assert.throws(start(2_000, 1_000), /past its statements' bound on the server/);

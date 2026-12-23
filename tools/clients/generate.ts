@@ -7,7 +7,8 @@
 // path's, query's and effect headers', its body's or sealed payload's members, the client's key a body binds and the reply key it
 // carries, which the client mints --; two inputs of one name, or a body member of a shape the generator cannot classify, refuse the
 // generation: a new shape is a decision. THE OPERATIONS OF THE SDKs are the served document's but those a third party calls
-// (SDK_EXCLUDED_TAGS): the authorization server's and an MCP host's, which neither SDK nor the CLI calls.
+// (SDK_EXCLUDED_TAGS): the authorization server's and an MCP host's, which neither SDK nor the CLI calls. In the same run it writes the
+// account service's tables, from that service's own document (tools/clients/account.ts); what both draw by is tools/clients/render.ts.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +21,10 @@ import type {
     ClientBinding, ClientInput, ClientOperation, ClientProblemEntry, ClientResponse, CliCommandView, CliOutput, LocalCommandView, McpToolView, ProblemEntry, TableJson,
 } from '../../packages/sdk/src/table.ts';
 import { invokedAsScript } from '../script.ts';
+import { accountGenerated, readAccountDocument } from './account.ts';
+import { GenerationRefused, IDENTIFIER, SCHEMA_REF, isObject, parsedTable, pythonLiteral, pythonSchemas, sortedJson, tsKey, typescriptType, type Json, type JsonObject } from './render.ts';
+
+export { GenerationRefused } from './render.ts';
 
 /** The repository the generator's module is in. */
 export const REPO = join(import.meta.dirname, '..', '..');
@@ -37,11 +42,6 @@ export const GENERATED = Object.freeze({
     python: 'packages/anchor/python/genesysbrain/generated.py',
 });
 
-type Json = TableJson;
-type JsonObject = { readonly [key: string]: Json };
-
-const isObject = (value: Json | undefined): value is JsonObject => value !== null && typeof value === 'object' && !Array.isArray(value);
-const SCHEMA_REF = '#/components/schemas/';
 const PARAMETER_REF = '#/components/parameters/';
 
 /**
@@ -61,19 +61,13 @@ const REPLY_PROFILE = 'gbcrep/1';
 const RENDERED_PROFILE = 'gbreply/1';
 const REPLY_KEY_SCHEMA = '#/components/schemas/ReplyKey';
 
-/** A refusal of the generator: the emissions hold a shape it does not classify. */
-export class GenerationRefused extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'GenerationRefused';
-    }
-}
-
 /** The emissions, the problem table and the clients' own codes, read. */
 export type GeneratorSources = {
     readonly served: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: Readonly<Record<string, ProblemEntry>>;
     readonly clientProblems: Readonly<Record<string, ClientProblemEntry>>;
     readonly clientSteps: Readonly<Record<string, string>>;
+    /** The account service's document, whose tables tools/clients/account.ts writes. */
+    readonly account: JsonObject;
 };
 
 /** The sources as `repo` holds them. */
@@ -81,7 +75,7 @@ export function readSources(repo: string = REPO): GeneratorSources {
     const read = (path: string) => JSON.parse(readFileSync(join(repo, path), 'utf8')) as JsonObject;
     const problems = Object.fromEntries(Object.entries(PROBLEMS).map(([code, spec]) => [code, { status: spec.status, action: spec.action, retryable: spec.retryable, nextStep: spec.nextStep }]));
     const clientProblems = Object.fromEntries(Object.entries(CLIENT_PROBLEMS).map(([code, spec]) => [code, { nextStep: spec.nextStep }]));
-    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS } };
+    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS }, account: readAccountDocument(repo) };
 }
 
 /** A name in Python's spelling: `idempotencyKey` is `idempotency_key`. */
@@ -465,105 +459,6 @@ export function clientTable(sources: GeneratorSources): ClientTable {
 // ------------------------------------------------------------------------------------------------------------------------------
 // The renderings. Data as JSON with its members sorted (the emissions' canonical order), one level a line for a reader of a diff.
 
-function sortedJson(value: Json, indent = ''): string {
-    if (Array.isArray(value)) {
-        if (value.length === 0) return '[]';
-        const inner = `${indent} `;
-        return `[\n${value.map((item) => `${inner}${sortedJson(item, inner)}`).join(',\n')}\n${indent}]`;
-    }
-    if (isObject(value)) {
-        const keys = Object.keys(value).sort();
-        if (keys.length === 0) return '{}';
-        const inner = `${indent} `;
-        return `{\n${keys.map((key) => `${inner}${JSON.stringify(key)}: ${sortedJson(value[key]!, inner)}`).join(',\n')}\n${indent}}`;
-    }
-    return JSON.stringify(value);
-}
-
-/**
- * A table the SDK holds, as the text of its JSON sortedJson writes, parsed once at its load: one string to the type checker, where an object
- * literal of the same data is a type of each of its objects, every one held at once by every program that reads the SDK.
- */
-function parsedTable(value: Json): string {
-    return `JSON.parse(\`${sortedJson(value).replace(/\\/gu, '\\\\').replace(/`/gu, '\\`').replace(/\$\{/gu, '\\${')}\`)`;
-}
-
-function pythonLiteral(value: Json, indent = ''): string {
-    if (value === null) return 'None';
-    if (value === true) return 'True';
-    if (value === false) return 'False';
-    if (Array.isArray(value)) {
-        if (value.length === 0) return '[]';
-        const inner = `${indent}    `;
-        return `[\n${value.map((item) => `${inner}${pythonLiteral(item, inner)}`).join(',\n')},\n${indent}]`;
-    }
-    if (isObject(value)) {
-        const keys = Object.keys(value).sort();
-        if (keys.length === 0) return '{}';
-        const inner = `${indent}    `;
-        return `{\n${keys.map((key) => `${inner}${JSON.stringify(key)}: ${pythonLiteral(value[key]!, inner)}`).join(',\n')},\n${indent}}`;
-    }
-    return JSON.stringify(value);
-}
-
-const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-const tsKey = (name: string) => (IDENTIFIER.test(name) ? name : JSON.stringify(name));
-const literal = (value: Json) => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value === null ? JSON.stringify(value) : 'unknown');
-
-/** A tuple's places, by their position: the one tuple a table writes holds each place, minItems and maxItems their count, none past them. */
-function tuplePlaces(schema: JsonObject): readonly Json[] {
-    const places = schema.prefixItems as readonly Json[];
-    const fixed = schema.minItems === places.length && schema.maxItems === places.length && (!Object.hasOwn(schema, 'items') || schema.items === false);
-    if (!fixed) throw new GenerationRefused(`a tuple of ${places.length} places, ${String(schema.minItems)} to ${String(schema.maxItems)} items: not each place and none past them`);
-    return places;
-}
-
-/** A schema's TypeScript type, its components by their names and a secret as the Secret the SDK hands back. */
-function typescriptType(schema: Json | undefined, indent: string): string {
-    // A member no value may hold is one the answer never names.
-    if (schema === false) return 'never';
-    if (schema === undefined || schema === true || (isObject(schema) && Object.keys(schema).length === 0)) return 'unknown';
-    if (!isObject(schema)) return 'unknown';
-    if (typeof schema.$ref === 'string') {
-        if (schema.$ref.startsWith(SCHEMA_REF)) return schema.$ref.slice(SCHEMA_REF.length);
-        return 'unknown';
-    }
-    const union = (members: readonly string[]) => (members.length === 1 ? members[0]! : members.map((m) => (m.includes(' ') && !m.startsWith('{') ? `(${m})` : m)).join(' | '));
-    for (const key of ['oneOf', 'anyOf'] as const) {
-        const branches = schema[key];
-        if (Array.isArray(branches)) return union(branches.map((branch) => typescriptType(branch, indent)));
-    }
-    if (Array.isArray(schema.allOf)) return schema.allOf.map((branch) => typescriptType(branch, indent)).join(' & ');
-    const secret = schema['x-gb-secret'] === true;
-    if (Object.hasOwn(schema, 'const')) return literal(schema.const!);
-    if (Array.isArray(schema.enum)) return union(schema.enum.map(literal));
-    const types = Array.isArray(schema.type) ? schema.type.map(String) : typeof schema.type === 'string' ? [schema.type] : [];
-    if (types.length === 0) return 'unknown';
-    return union(types.map((type) => {
-        switch (type) {
-            case 'string': return secret ? 'Secret' : 'string';
-            case 'integer':
-            case 'number': return 'number';
-            case 'boolean': return 'boolean';
-            case 'null': return 'null';
-            case 'array': {
-                if (Array.isArray(schema.prefixItems)) return `readonly [${tuplePlaces(schema).map((place) => typescriptType(place, indent)).join(', ')}]`;
-                const item = typescriptType(schema.items, indent);
-                return `readonly ${/[ |&]/.test(item) ? `(${item})` : item}[]`;
-            }
-            case 'object': {
-                const properties = isObject(schema.properties) ? schema.properties : {};
-                const required = Array.isArray(schema.required) ? schema.required : [];
-                const inner = `${indent}    `;
-                const lines = Object.keys(properties).sort().map((name) => `${inner}readonly ${tsKey(name)}${required.includes(name) ? '' : '?'}: ${typescriptType(properties[name], inner)};`);
-                if (schema.additionalProperties !== false) lines.push(`${inner}readonly [member: string]: unknown;`);
-                return lines.length === 0 ? '{}' : `{\n${lines.join('\n')}\n${indent}}`;
-            }
-            default: throw new GenerationRefused(`a schema of type ${type}`);
-        }
-    }));
-}
-
 /** An operation's input, as the caller of the TypeScript SDK writes it. */
 function typescriptInput(operation: ClientOperation): string {
     // The reply key is the client's to mint, never the caller's to give.
@@ -671,48 +566,6 @@ export function typescriptOf(table: ClientTable): string {
     return `${out.join('\n')}\n`;
 }
 
-/** A schema's Python annotation, its components by their names and a secret as the Secret the SDK hands back. */
-function pythonType(schema: Json | undefined): string {
-    if (schema === undefined || schema === true || !isObject(schema) || Object.keys(schema).length === 0) return 'Any';
-    if (typeof schema.$ref === 'string') return schema.$ref.startsWith(SCHEMA_REF) ? JSON.stringify(schema.$ref.slice(SCHEMA_REF.length)) : 'Any';
-    const union = (members: readonly string[]) => (members.length === 1 ? members[0]! : `Union[${members.join(', ')}]`);
-    for (const key of ['oneOf', 'anyOf'] as const) {
-        const branches = schema[key];
-        if (Array.isArray(branches)) return union(branches.map((branch) => pythonType(branch)));
-    }
-    if (Array.isArray(schema.allOf)) return 'Any';
-    const secret = schema['x-gb-secret'] === true;
-    const pyLiteral = (value: Json) => (value === null ? 'None' : value === true ? 'True' : value === false ? 'False' : JSON.stringify(value));
-    if (Object.hasOwn(schema, 'const')) return `Literal[${pyLiteral(schema.const!)}]`;
-    if (Array.isArray(schema.enum)) {
-        const values = schema.enum.filter((value) => value !== null);
-        const literalType = `Literal[${values.map(pyLiteral).join(', ')}]`;
-        return schema.enum.includes(null) ? `Optional[${literalType}]` : literalType;
-    }
-    const types = Array.isArray(schema.type) ? schema.type.map(String) : typeof schema.type === 'string' ? [schema.type] : [];
-    const mapped = types.map((type) => {
-        switch (type) {
-            case 'string': return secret ? '"Secret"' : 'str';
-            case 'integer': return 'int';
-            case 'number': return 'float';
-            case 'boolean': return 'bool';
-            case 'null': return 'None';
-            case 'array': return Array.isArray(schema.prefixItems) ? `tuple[${tuplePlaces(schema).map(pythonType).join(', ')}]` : `list[${pythonType(schema.items)}]`;
-            case 'object': return 'dict[str, Any]';
-            default: throw new GenerationRefused(`a schema of type ${type}`);
-        }
-    });
-    if (mapped.length === 0) return 'Any';
-    const nonNull = mapped.filter((m) => m !== 'None');
-    if (nonNull.length < mapped.length) return `Optional[${union(nonNull)}]`;
-    return union(mapped);
-}
-
-/** Python's keywords, which no attribute is named: a schema holding one as a member is written in TypedDict's functional form. */
-const PYTHON_KEYWORDS: ReadonlySet<string> = new Set(['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del',
-    'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try',
-    'while', 'with', 'yield']);
-
 /** The Python table: packages/anchor/python/genesysbrain/generated.py. */
 export function pythonOf(table: ClientTable): string {
     const out: string[] = [];
@@ -740,39 +593,14 @@ export function pythonOf(table: ClientTable): string {
     out.push("# The SDKs' own causes whose code's step reads what their refusal does not carry, an issue: each one's next step.");
     out.push(`CLIENT_STEPS: dict[str, str] = ${pythonLiteral(table.clientSteps as unknown as Json)}`);
     out.push('');
-    const aliases: string[] = [];
-    for (const name of Object.keys(table.schemas).sort()) {
-        const schema = table.schemas[name];
-        if (isObject(schema) && schema.type === 'object' && isObject(schema.properties)) {
-            const properties = schema.properties;
-            const required = Array.isArray(schema.required) ? schema.required : [];
-            const names = Object.keys(properties).sort();
-            if (names.some((n) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(n))) throw new GenerationRefused(`${name}: a member Python cannot name`);
-            const typed = (member: string) => { const type = pythonType(properties[member]); return required.includes(member) ? `Required[${type}]` : type; };
-            out.push('');
-            if (names.some((member) => PYTHON_KEYWORDS.has(member))) {
-                out.push(`${name} = TypedDict(${JSON.stringify(name)}, {`);
-                for (const member of names) out.push(`    ${JSON.stringify(member)}: ${typed(member)},`);
-                out.push('}, total=False)');
-                continue;
-            }
-            out.push(`class ${name}(TypedDict, total=False):`);
-            for (const member of names) out.push(`    ${member}: ${typed(member)}`);
-            if (names.length === 0) out.push('    pass');
-        } else {
-            aliases.push(`${name} = ${pythonType(schema)}`);
-        }
-    }
-    out.push('');
-    out.push('');
-    out.push(...aliases);
+    out.push(...pythonSchemas(table.schemas));
     return `${out.join('\n')}\n`;
 }
 
 /** Every table, by the path it is committed at. */
 export function generated(sources: GeneratorSources = readSources()): Map<string, string> {
     const table = clientTable(sources);
-    return new Map([[GENERATED.typescript, typescriptOf(table)], [GENERATED.python, pythonOf(table)]]);
+    return new Map([[GENERATED.typescript, typescriptOf(table)], [GENERATED.python, pythonOf(table)], ...accountGenerated(sources.account)]);
 }
 
 if (invokedAsScript(import.meta.filename)) {

@@ -131,17 +131,17 @@ test('one row a served operation, its method and path the declaration\'s, its ha
 });
 
 test('a handler for an operation not served, one on the other plane\'s listener, a served operation with no handler, a handler of no imported factory, and a member of another operation\'s name are refused', () => {
-    const elsewhere = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: createSurfaceRoute(),\n                internalEdgeAdmit: edge.internalEdgeAdmit,')
+    const elsewhere = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: createSurfaceRoute(options.accountsPublicUrl),\n                internalEdgeAdmit: edge.internalEdgeAdmit,')
         .replace(/ {16}internalEdgeAdmit: edge\.internalEdgeAdmit,\n(?=\s*internalEdgeGetJob)/, '');
     assert.notEqual(elsewhere, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(elsewhere), /a handler for internalEdgeAdmit, of the internal plane, on the core plane's listener/);
-    const stray = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: createSurfaceRoute(),\n                listMessages: createSurfaceRoute(),');
+    const stray = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: createSurfaceRoute(options.accountsPublicUrl),\n                listMessages: createSurfaceRoute(),');
     assert.notEqual(stray, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(stray), /a handler for listMessages, which the declaration does not serve/);
-    const missing = TEXT.replace('getSurface: createSurfaceRoute(),', '');
+    const missing = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', '');
     assert.notEqual(missing, TEXT, 'the mutation applied');
     assert.throws(() => rowsOf(missing), /serves getSurface, which no handler of the composition serves/);
-    const unknown = TEXT.replace('getSurface: createSurfaceRoute(),', 'getSurface: madeElsewhere(),');
+    const unknown = TEXT.replace('getSurface: createSurfaceRoute(options.accountsPublicUrl),', 'getSurface: madeElsewhere(),');
     assert.throws(() => rowsOf(unknown), /getSurface's handler is made by no factory the composition imports/);
     const another = TEXT.replace('listApps: apps.listApps,', 'listApps: apps.getApp,');
     assert.notEqual(another, TEXT, 'the mutation applied');

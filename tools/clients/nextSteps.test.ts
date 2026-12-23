@@ -281,8 +281,11 @@ const READING_ISSUES = Object.entries(PROBLEMS).filter(([, entry]) => /\bissues?
  * Each refusal the TypeScript SDK makes of a code in `codes`, a code written as it is made or a name its function assigns it: whether its
  * call gives a step, CLIENT_STEPS' by its cause, or its problem carries the issues its code's step reads.
  */
-function sdkRefusals(codes: readonly string[]): Array<{ readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
-    const file = join(REPO, 'packages', 'sdk', 'src', 'client.ts');
+function sdkRefusals(codes: readonly string[]): Array<{ readonly file: string; readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
+    return ['client.ts', 'wire.ts', 'account.ts'].flatMap((name) => refusalsIn(join(REPO, 'packages', 'sdk', 'src', name), codes).map((refusal) => ({ file: name, ...refusal })));
+}
+
+function refusalsIn(file: string, codes: readonly string[]): Array<{ readonly line: number; readonly cause: string | null; readonly issues: boolean }> {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
     const textsOf = (node: ts.Node | undefined): string[] => (node === undefined ? [] : ts.isStringLiteralLike(node) ? [node.text]
         : ts.isConditionalExpression(node) ? [...textsOf(node.whenTrue), ...textsOf(node.whenFalse)]
@@ -330,7 +333,7 @@ test('@lesson every refusal an SDK makes with a code whose step reads an issue s
     const made = sdkRefusals(READING_ISSUES);
     assert.ok(made.length >= 20, `the census finds the TypeScript SDK's refusals: ${made.length}`);
     assert.deepEqual(made.filter((refusal) => refusal.cause === null && !refusal.issues), [], 'a refusal of the TypeScript SDK with no step of its cause and no issue');
-    const python = readFileSync(join(REPO, 'packages', 'anchor', 'python', 'genesysbrain', 'client.py'), 'utf8');
+    const python = ['client.py', 'account.py'].map((name) => readFileSync(join(REPO, 'packages', 'anchor', 'python', 'genesysbrain', name), 'utf8')).join('\n');
     const said = new Set([...made.flatMap((refusal) => (refusal.cause === null ? [] : [refusal.cause])), ...[...python.matchAll(/CLIENT_STEPS\["([a-z_]+)"\]/g)].map((m) => m[1]!)]);
     assert.deepEqual([...said].sort(), Object.keys(CLIENT_STEPS).sort(), 'each cause said by an SDK, and none it does not hold');
     assert.deepEqual(SDK_STEPS, CLIENT_STEPS, 'the table the SDKs read, the declaration\'s');

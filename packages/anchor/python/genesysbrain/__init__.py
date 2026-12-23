@@ -9,6 +9,8 @@ from genesysbrain_client import (
     tags_in,
 )
 
+from .account import AccountClient, account_address_problem
+from .account_generated import ACCOUNT_OPERATIONS, ACCOUNT_SCHEMAS
 from .client import (
     OPERATION_METHODS, Credential, GenesysBrain, TransportAnswer, TransportRequest, connect_problem, merged_anchor_state, python_name, urllib_transport,
 )
@@ -17,7 +19,7 @@ from .generated import CLIENT_PROBLEMS, CLIENT_STEPS, OPERATIONS, PROBLEMS, SCHE
 from .secret import REDACTED, SECRET_MIN_LENGTH, Secret, know_secret, redact, redact_json
 
 __all__ = [
-    "ACTIONS", "CLIENT_PROBLEMS", "CLIENT_STEPS", "OPERATIONS", "OPERATION_METHODS", "PROBLEMS", "REDACTED", "SCHEMAS", "SEALED_CLEAR", "SECRET_MIN_LENGTH", "ClientKey", "Credential", "GenesysBrain",
+    "ACCOUNT_OPERATIONS", "ACCOUNT_SCHEMAS", "ACTIONS", "AccountClient", "account_address_problem", "CLIENT_PROBLEMS", "CLIENT_STEPS", "OPERATIONS", "OPERATION_METHODS", "PROBLEMS", "REDACTED", "SCHEMAS", "SEALED_CLEAR", "SECRET_MIN_LENGTH", "ClientKey", "Credential", "GenesysBrain",
     "GenesysBrainError", "Secret", "TransportAnswer", "TransportRequest", "connect_problem", "export_client_key", "generate_client_key", "know_secret",
     "load_client_key", "load_client_key_pkcs8", "merged_anchor_state", "new_nonce_salt", "nonce_commitment", "python_name", "redact", "redact_json", "refused_here", "step_of_code",
     "render", "shown_text", "tags_in", "urllib_transport",

@@ -164,7 +164,7 @@ package the core imports that reached the masker would turn `core-reaches-no-mas
 | `packages/line-writer` | The logger's writer, one JSON line an event, and what a process owns of its end, for both services; each brings its own table of events. It imports `node:crypto` and the contract alone |
 | `packages/masker-wire` | The internal channel as both services read it: each call's path, what it carries and answers, its refusals; and `src/settingFiles.ts`, the one check both starts make of the files their settings name |
 | `packages/model-client` | The client of a model provider's API, one copy for the core and the masker |
-| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client` |
+| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client`; and of an installation's account service (`src/account.ts`), from that service's own document, pinned as `account-api.v1.json` (`src/accountGenerated.ts`) |
 | `packages/seal` | The sealed formats as a server reads them: the envelope without its key, the proofs of a client's key, the reply `gbcrep/1` and the masker's rendering `gbreply/1`. It holds no one's key, opens nothing and logs nothing |
 | `packages/surface` | The API's surface, declared once (`src/declaration.ts`), and what `./tools/emit-surface` writes of it (`emitted/`), which gate 16 holds |
 

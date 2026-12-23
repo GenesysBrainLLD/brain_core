@@ -108,7 +108,7 @@ const core = await startHttpServer(createRequestListener({
         rotateClientKey: createRotationRoute({ database: { forRequest: reach }, origins, now }),
         getJob: createJobRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
         getCurrentCredential: createCredentialRoute({ database: { forRequest: reach }, verifyRequestProof, now }),
-        getSurface: createSurfaceRoute(),
+        getSurface: createSurfaceRoute(null),
         ingestMemory: createSealedIngestRoute({ database: { forRequest: reach }, reader, masker, origins, ingress, now }),
         search: createSearchRoute({
             database: { forRequest: reach }, reader, masker, origins, ingress, now, embed: reach, embeddingModel: EMBEDDING_SPACE_STAMP, vocabulary: { of: reach },

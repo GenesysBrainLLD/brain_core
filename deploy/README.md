@@ -897,7 +897,9 @@ nothing of them changed (`schema_refused`).
   to none: `GENESYSBRAIN_ACCOUNTS_URL` and `GENESYSBRAIN_ACCOUNTS_KEY_FILE` are both empty, nothing is called, and a creation that names an
   account is refused. To answer to one, `core.env` gives its base address, `https`, whose path is kept, and
   `GENESYSBRAIN_ACCOUNTS_KEY_FILE=/run/core/own/accounts-key`; and the kustomization's `core` Secret gives `accounts-key`, a file of one line,
-  the credential the service knows this core by, sent to it as a bearer. One without the other refuses the start of both processes. The base's
+  the credential the service knows this core by, sent to it as a bearer. One without the other refuses the start of both processes. A service
+  with an API of its own for people gives its address in `GENESYSBRAIN_ACCOUNTS_PUBLIC_URL`, which the core's description tells the clients
+  (`GET /v1/openapi.json`, `x-gb-accounts`): the core never calls it. The base's
   network lets the core reach it on 443 alone (`kubernetes/network.yaml`). The core is always the caller, on three paths under the address
   (`services/core/src/accounts/client.ts`), each call bounded at 3 s, following no redirect:
   - `PUT /core/v1/projects/{project}`, by the API, before a project is created: its incarnation, its name, its creator's subject at the

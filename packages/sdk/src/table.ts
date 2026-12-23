@@ -160,3 +160,33 @@ export type McpToolView = {
     readonly inputSchema: TableJson;
     readonly outputSchema: TableJson;
 };
+
+/** One input of an account service's operation: a segment of its path, a query parameter or a member of its JSON body. */
+export type AccountInput = {
+    readonly name: string;
+    /** Its keyword in Python: the name, a keyword of the language with a last underscore. */
+    readonly python: string;
+    readonly in: 'path' | 'query' | 'body';
+    readonly required: boolean;
+    /** Whether it carries a secret of the caller's, which the process knows before a refusal could quote it. */
+    readonly secret: boolean;
+    readonly schema: TableJson;
+};
+
+/** An operation of the account service, as its own document declares it (packages/sdk/account-api.v1.json). */
+export type AccountOperation = {
+    /** Its group and its name, `projects.list`. */
+    readonly operationId: string;
+    readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    readonly path: string;
+    readonly summary: string;
+    readonly inputs: readonly AccountInput[];
+    /** Whether it takes a JSON body. */
+    readonly body: boolean;
+    /** Its answer's schema, or null for an answer with no body. */
+    readonly answer: TableJson | null;
+    /** The answer's members the SDK hands back in a Secret. */
+    readonly secrets: readonly string[];
+    /** Whether it answers a page, `{ items, next }`, the next asked by `after`. */
+    readonly paged: boolean;
+};

@@ -20133,6 +20133,9 @@ PROBLEMS: dict[str, Any] = {
 
 # The clients' own codes, never on the wire: each one's next step.
 CLIENT_PROBLEMS: dict[str, Any] = {
+    "account_service_none": {
+        "nextStep": "Ask the operator whether the installation has an account service: its description (getSurface) names none, so it has no accounts to call.",
+    },
     "anchor_env_mismatch": {
         "nextStep": "Use the profile of the environment the endpoint serves: the certificates are another environment's.",
     },
@@ -20311,6 +20314,21 @@ CLIENT_PROBLEMS: dict[str, Any] = {
 
 # The SDKs' own causes whose code's step reads what their refusal does not carry, an issue: each one's next step.
 CLIENT_STEPS: dict[str, str] = {
+    "account_address_off": "Report it to the operator: the address of the account service the core's description gives is none a client sends a credential to.",
+    "account_answer_off": "Check what answers at the address of the account service, a proxy among them, and whether a write was done, before asking again.",
+    "account_input_off": "Give the input the detail names in the form the detail says, as the operation declares it (ACCOUNT_OPERATIONS).",
+    "account_input_unknown": "Call the operation with the inputs it takes alone (ACCOUNT_OPERATIONS): the one at the place the detail names is none of them.",
+    "account_no_operation": "Call an operation of the account service by its id, a group and a name as projects.list, from the client's table (ACCOUNT_OPERATIONS).",
+    "account_no_page": "Walk an operation of the account service that answers a page of items and next, by its id, and call any other once.",
+    "account_refused_missing": "Check each id against the lists of the account the caller belongs to: one of another account reads as missing.",
+    "account_refused_rate": "Wait for the answer's Retry-After, then call it again, fewer at once.",
+    "account_refused_request": "Give the operation what the detail says, then call it again.",
+    "account_refused_role": "Ask an administrator of the account for the role the operation takes, or for the change itself.",
+    "account_refused_state": "Read what the operation names again, then settle what the detail says, or ask with what was read.",
+    "account_refused_token": "Sign in again for the account service's address, or give a management key that is neither revoked nor expired.",
+    "account_token_missing": "Give the client an account token: a person's access token for the account service's address, or a management key of the account.",
+    "account_token_off": "Give the account token as it was issued, a person's access token or a management key, with no white space around it: a credential of the core is never sent to the account service.",
+    "account_unanswered": "Ask again once the account service is reachable: read first whether a write was done, since it may have been.",
     "copies_past_most": "Copy into one write no more tags of masked reads than the detail says, its content and its records together, and the others into another write.",
     "document_off_form": "Give the document as the SDK takes it: the members it, its pages and its stop take alone, one page at least, and no end user, a document being its app's.",
     "document_unsendable": "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
