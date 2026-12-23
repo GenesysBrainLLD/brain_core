@@ -344,12 +344,12 @@ function sealedHeader(operation: ClientOperation, values: ReadonlyMap<string, un
 const PAGE_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ content: true, number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof DocumentPage, true>));
 
 /** The members a stop given back takes, every one of its type's. */
-const STOP_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+export const STOP_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
     sourceDoc: true, version: true, closes: true, page: true, memoryId: true, idempotencyKey: true, attempts: true, ingested: true, speaker: true, source: true,
 } satisfies Record<keyof DocumentStop, true>));
 
 /** The members a page a stop admitted takes, every one of its type's. */
-const ADMITTED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
+export const ADMITTED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
     number: true, memoryId: true, idempotencyKey: true, jobId: true, repeated: true, attempts: true, documentId: true, version: true,
 } satisfies Record<keyof DocumentPageAdmitted, true>));
 

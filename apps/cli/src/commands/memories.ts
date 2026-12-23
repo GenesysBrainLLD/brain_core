@@ -14,6 +14,7 @@ import { closeSync, linkSync, mkdirSync, openSync, readFileSync, rmSync, unlinkS
 import { basename, dirname, join } from 'node:path';
 import { inClientForm, newDocumentId, newMemoryId } from '../../../../packages/client/src/index.ts';
 import { PDF_DOCUMENT_ID, SOURCES, SPEAKERS, selectorParts, type Source, type Speaker } from '../../../../packages/masker-wire/src/index.ts';
+import { ADMITTED_MEMBERS, STOP_MEMBERS } from '../../../../packages/sdk/src/client.ts';
 import { GenesysBrainError, fieldsRefused, refusedHere, resumptionProblem, type DocumentStop, type GenesysBrain, type Job, type JobAccepted } from '../../../../packages/sdk/src/index.ts';
 import { sortedJson, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { kebab, usage } from '../args.ts';
@@ -77,10 +78,17 @@ type DocumentPlan = {
     readonly speaker?: Speaker; readonly source?: Source;
 };
 
-/** The members a plan holds beside its MAC, every one of its type's. */
+/** The members a plan holds, its MAC beside its type's, and those a page of it holds. */
 const PLAN_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
-    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true,
-} satisfies Record<keyof DocumentPlan, true>));
+    format: true, sourceDoc: true, pages: true, stop: true, publishToSpace: true, speaker: true, source: true, mac: true,
+} satisfies Record<keyof DocumentPlan | 'mac', true>));
+const PLANNED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ number: true, memoryId: true, idempotencyKey: true } satisfies Record<keyof PlannedPage, true>));
+
+/** Whether a plan holds a member this CLI does not know: at its top, in a page, in its stop or in a page that stop admitted. */
+function holdsMore({ pages, stop, ...plan }: DocumentPlan): boolean {
+    const more = (held: unknown, known: ReadonlySet<string>): boolean => held !== null && typeof held === 'object' && Object.keys(held).some((member) => !known.has(member));
+    return more(plan, PLAN_MEMBERS) || pages.some((page) => more(page, PLANNED_MEMBERS)) || more(stop, STOP_MEMBERS) || (stop?.ingested ?? []).some((page) => more(page, ADMITTED_MEMBERS));
+}
 
 /**
  * A plan's MAC, under the machine's local secret, over its name and all its file holds but the MAC, as JSON with every object's keys sorted:
@@ -170,7 +178,7 @@ function planOf(path: string, text: string, pages: readonly string[], named: str
     }
     // One a later release's CLI wrote with a member more, under a MAC that holds: followed as though the member were not there, its pages would
     // be sent otherwise than they were.
-    if (Object.keys(kept).some((member) => member !== 'mac' && !PLAN_MEMBERS.has(member))) {
+    if (holdsMore(plan)) {
         throw planRefused(path, 'The plan this document left holds a member this CLI does not know', 'a later release\'s CLI wrote it, and resumes the document by it',
             'Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.');
     }

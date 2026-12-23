@@ -236,25 +236,28 @@ test('a plan another hand edited is refused by its MAC before any page: the stop
 });
 
 // @lesson -- red with a plan's MAC over the members this CLI knows alone (commands/memories.ts, planMac), so that one another hand put beside them was
-// followed as though it were not there; or with a later release's plan, its MAC over a member more, followed so (planOf, PLAN_MEMBERS).
+// followed as though it were not there; or with a later release's plan, its MAC over a member more, followed so, or refused by the SDK as a line to
+// give again where the member stands inside a page or the stop (holdsMore).
 test('@lesson a plan holding a member the CLI does not know is refused before any page: put there by another hand, by its MAC; under a MAC that holds, as a later release\'s CLI writes one, by its own words, its step to bring the CLI to that release', async (t) => {
     const s = await setting(t);
-    const more = (plan: KeptPlan) => { Object.assign(plan, { zone: 'TEST-zone' }); };
     await t.test('another hand\'s', async () => {
         const document = newDocument(s);
-        await refusedBeforeAnyPage(s, document, await stopped(s, document), more, 'written or edited otherwise', true);
+        await refusedBeforeAnyPage(s, document, await stopped(s, document), (plan) => { Object.assign(plan, { zone: 'TEST-zone' }); }, 'written or edited otherwise', true);
     });
-    await t.test('a later release\'s', async () => {
-        const document = newDocument(s);
-        const kept = await stopped(s, document);
-        await refusedBeforeAnyPage(s, document, kept, more, 'a later release\'s CLI wrote it');
-        const again = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
-        assert.ok(again.stderr.includes('gb: next step: Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.'), again.stderr);
-        // The control: the plan as this CLI wrote it resumes the document.
-        writeFileSync(kept.path, JSON.stringify(kept.plan));
-        const resumed = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
-        assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
-    });
+    const document = newDocument(s);
+    const kept = await stopped(s, document);
+    for (const [where, at] of [['beside its own', (plan: KeptPlan) => plan], ['in a page', (plan: KeptPlan) => plan.pages[2]!], ['in its stop', (plan: KeptPlan) => plan.stop!],
+        ['in a page its stop admitted', (plan: KeptPlan) => plan.stop!.ingested[0]!]] as const) {
+        await t.test(`a later release's, ${where}`, async () => {
+            await refusedBeforeAnyPage(s, document, kept, (plan) => { Object.assign(at(plan), { zone: 'TEST-zone' }); }, 'a later release\'s CLI wrote it');
+        });
+    }
+    const again = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
+    assert.ok(again.stderr.includes('gb: next step: Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.'), again.stderr);
+    // The control: the plan as this CLI wrote it resumes the document.
+    writeFileSync(kept.path, JSON.stringify(kept.plan));
+    const resumed = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
+    assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
 });
 
 // @lesson -- red with the MAC of a plan's own members made otherwise (commands/memories.ts, planMac): the CLI of 1.0.0 wrote these two, and a document it
