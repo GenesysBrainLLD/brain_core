@@ -46,10 +46,11 @@ output it reads to no secret's form.
 - `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration
   gives the answer. `--format ndjson`: a list's items, or the states of a wait, one a line. `--format text` is for a person.
 - An installation of a later release may answer more than this CLI's schemas say: a member, a value of a list, a form of a union. From
-  1.0.1 on the CLI prints it as it came, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a
-  later release may answer](sdks.md#what-a-later-release-may-answer)); a CLI of 1.0.0 refuses the whole answer, `response_invalid`. So the
-  program ignores a member it does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's
-  `writer` -- a default.
+  1.0.1 on the CLI takes it, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a later
+  release may answer](sdks.md#what-a-later-release-may-answer)), and in JSON prints it as it came. In NDJSON the lists whose items it prints
+  alone -- `gb spaces list`, and those [The CLI](cli.md#what-it-prints) names --, and `--all` in every format, leave out what stands beside
+  the items, as they do a page's cursor. A CLI of 1.0.0 may refuse the whole answer, `response_invalid`. So the program ignores a member it
+  does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's `writer` -- a default.
 - The standard output carries the data. The standard error carries diagnostics for a person, and the banner GENESYSBRAIN where a person
   reads the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
@@ -271,14 +272,15 @@ session lives until its expiry, 15 minutes after its exchange, of no use to anyo
 
 ## No secret on the standard output
 
-`gb` prints no bearer, no key and no token, on the standard output or the standard error, a terminal's included. The commands whose answer
-carries a secret -- `gb auth login`, `gb keys create`, `gb keys adopt` and `gb auth edge-token` -- put it in the keychain, or in a new file
-at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print the projection their output
-declares: the members it names, none of them the secret, and `stored`, where it went. A member a later release adds to that answer may be
-a secret: it is left out, at any depth, and the standard error says how many were, never a name nor a value, and to bring the CLI to the
-installation's release. A store that fails says its cause by a code of its own: a write
-the system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process took
-(`out_replaced`), an ACL (`out_unverified`). A program never receives a secret to keep.
+`gb` prints no bearer, no key and no token its release knows, on the standard output or the standard error, a terminal's included. The
+commands whose answer carries a secret -- `gb auth login`, `gb keys create`, `gb keys adopt` and `gb auth edge-token` -- put it in the
+keychain, or in a new file at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print
+the projection their output declares: the members it names, none of them the secret, and `stored`, where it went. A member a later release
+adds to that answer may be a secret: it is left out, at any depth, and the standard error says how many were, never a name nor a value, and
+to bring the CLI to the installation's release. Those four commands alone leave out what they do not know: any other may print what a later
+release adds to its answer, a secret too, which it has no way to tell from the rest. A store that fails says its cause by a code of its
+own: a write the system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process
+took (`out_replaced`), an ACL (`out_unverified`). A program is given no secret to keep by an answer of this CLI's own release.
 
 `gb auth edge-token` is a person's, for a `curl` of their own to the edge: the core encrypts its answer for a reply key the CLI makes for
 the request and holds in memory alone, and the CLI opens it. Its file is one line, `Authorization: Bearer gbe_...`, for `curl -H @<path>`,

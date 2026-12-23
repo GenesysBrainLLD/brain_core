@@ -276,10 +276,12 @@ SDK of 1.0.1 or later takes them all, and hands the program the answer as it cam
   the values of the SDK's own release, so a `switch` closed by `never` compiles, and still meets another value as it runs.
 - **A client generated from the served document** (`GET /v1/openapi.json`) reads what the document says: exactly what its release answers,
   many of its objects closed (`additionalProperties: false`), its lists of values an `enum`. Where its generator makes readers that refuse
-  the rest, tell the generator to ignore what they do not know -- members, values, forms --, or the first addition stops the program.
-- **An SDK of 1.0.0 stops at the first addition**: it refuses the whole answer, `response_invalid`, a write's among them, once the write is
-  done. No 1.0.x release sends one. Before an installation goes to a release that does, 1.1.0 or later, bring each program's SDK, each
-  person's CLI and each host's MCP server to 1.0.1 or later; the core's lines say which keys still call from an older one.
+  the rest, tell the generator to ignore what they do not know -- members, values, forms --, or an addition to one of these stops the
+  program.
+- **An SDK of 1.0.0 may stop at an addition**: it takes a member more where the schema leaves its object open, and elsewhere, in most
+  places, it refuses the whole answer, `response_invalid`, a write's among them, once the write is done. No 1.0.x release sends one. Before
+  an installation goes to a release that does, 1.1.0 or later, bring each program's SDK, each person's CLI and each host's MCP server to
+  1.0.1 or later; the core's lines say which keys still call from an older one.
 
 ## A reply in clear
 

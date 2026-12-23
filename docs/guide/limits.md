@@ -692,19 +692,20 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 ## Clients of another release
 
-- **An SDK, a CLI or a local MCP server of 1.0.0 stops at the first answer a later release adds to**: it refuses the whole answer,
-  `response_invalid`, a write's among them, once the write is done. No 1.0.x release sends one; before an installation goes to a release
-  that does, 1.1.0 or later, each is brought to 1.0.1 or later ([The two SDKs](sdks.md#what-a-later-release-may-answer)).
+- **An SDK, a CLI or a local MCP server of 1.0.0 may stop at an answer a later release adds to**: it takes a member more where its schema
+  leaves the object open, and elsewhere, in most places, it refuses the whole answer, `response_invalid`, a write's among them, once the
+  write is done. No 1.0.x release sends one; before an installation goes to a release that does, 1.1.0 or later, each is brought to 1.0.1 or
+  later ([The two SDKs](sdks.md#what-a-later-release-may-answer)).
 - **From 1.0.1 on a client holds an answer to its types, its required members and the form of its ids, days and tags alone**: a value
   outside its lists, a member it does not know, a text or a number past its bound are handed on as they came, and each choice a program
   makes on a value needs a default. Of a union it holds an answer to what every form requires, so an answer of a known form that lacks a
   member only that form requires is handed on too.
-- **A client generated from the served document by a strict generator** stops at the first addition unless its generator is told to ignore
-  what it does not know: the document says exactly what its own release answers.
+- **A client generated from the served document by a strict generator** stops at an addition to what the document closes, unless its
+  generator is told to ignore what it does not know: the document says exactly what its own release answers.
 - **The core's lines say which keys call from an older release, never which persons do**: a line names the client and the release a request
   says, and the key it called with, never a session or whose it is; under a session, no client beside an id that leads to its person, such
-  as the job of a write. A client of 1.0.0, or of another making, says nothing of itself ([the installation's
-  guide](../../deploy/README.md), section 7).
+  as the job of a write. A client of 1.0.0, or of another making, says nothing of itself, and neither does one whose header something on
+  the way took off ([the installation's guide](../../deploy/README.md), section 7).
 
 ## Bounds
 

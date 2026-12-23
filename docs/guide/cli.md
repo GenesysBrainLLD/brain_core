@@ -143,11 +143,15 @@ cursor among them, on a last line. An answer that carries a secret, a key's or a
 never the secret.
 
 A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
-and prints it as it came. The four commands whose answer carries a secret -- `gb auth login`, `gb auth edge-token`, `gb keys create` and
-`gb keys adopt` -- print the members this CLI knows and no other, since what it does not know may be a secret: the standard error says how
-many it left out, never a name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe`
-prints under `info`. A CLI of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each
-of its requests says it too, `gb/1.0.1`, in the standard `User-Agent`, and nothing of the system or the person.
+and in JSON prints it as it came. In NDJSON the lists above that leave out their `nextCursor`, and `gb spaces list`, print each item as it
+came and nothing that stands beside the items, as `--all` does in every format. In text a line in the CLI's own words, such as an
+identity's of `gb identities list`, says what this CLI knows.
+
+The four commands whose answer carries a secret -- `gb auth login`, `gb auth edge-token`, `gb keys create` and `gb keys adopt` -- print the
+members this CLI knows and no other, since what it does not know may be a secret: the standard error says how many it left out, never a
+name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe` prints under `info`. A CLI
+of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each of its requests says it
+too, `gb/1.0.1`, in the standard `User-Agent`, and nothing of the system or the person.
 
 A reply the masker renders -- a search, a turn, a thread, a tool -- is masked unless the command asks the clear: `--consent clear`, or
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that
