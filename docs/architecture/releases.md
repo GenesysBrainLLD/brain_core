@@ -228,16 +228,22 @@ The CI builds no image and starts no cluster. So before a release, someone insta
 one, back, and forward again, by [the server's guide](../../deploy/README.md) alone. What only a server shows -- an image that does not
 start, a step the guide leaves out, a row the older release cannot read -- is met there, or by whoever upgrades first.
 
-**When a release owes it**: when something a server runs, or is brought up by, changed since the last tag. This lists it:
+**When a release owes it**: when something changed, since the release before, that a server runs, that its images are built of, or that a
+command of the server's guide runs. This lists it, on the commit the release is made of, its tag there already or not:
 
 ```sh
-LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
-git diff --stat "$LAST" HEAD -- deploy services packages tools/db tools/copies tools/watch tools/idp tools/script.ts tools/gold/weights.ts \
-  package-lock.json ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
+LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD^)
+git diff --stat -I '"version": ' "$LAST" HEAD -- deploy services packages package.json package-lock.json .dockerignore tools/node tools/script.ts \
+  tools/db tools/copies tools/watch tools/gold/weights.ts tools/idp tools/custody tools/operator tools/bar-subject tools/model-calls tools/models \
+  tools/rehearsal tools/rehearse tools/deploy/left.ts tools/rehearsal-left ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
+git diff --stat "$LAST" HEAD -- services/masker/src/custody/testing/provision.ts packages/anchor/src/testing/testAnchor.ts
 ```
 
-A release of the SDKs, of the CLI, of the Mac's guide or of the pages alone does not owe it; nor does the release's own number, which the
-documents of `packages/surface/emitted/` hold. Where the list holds anything else the whole of it is done, not the part that seems touched.
+Where it lists anything the whole check is done, not the part that seems touched; where it says nothing the release does not owe it. It leaves
+out what no server runs: the CLI and the two SDKs (`apps`, `packages/sdk`, `packages/anchor/python`), of which an image may hold a copy and
+starts nothing; the lessons, and what they alone import, but for the two files of its last line, which make a trial's TEST material; and the
+release's own number, a line `"version":` of `package.json`, of its lock and of the documents. A lesson holds the list to what the images
+copy and to the files the guide names (`tools/deploy/images.test.ts`).
 
 **What it needs.** The first time it is some hours' work, none of it in the repository; kept, it serves every release after.
 
@@ -246,7 +252,9 @@ documents of `packages/surface/emitted/` hold. Where the list holds anything els
 - **The installation's names**, under `.test` and an authority of the trial's own: in the host's `/etc/hosts`, and in the cluster's DNS,
   which k3s reads from a ConfigMap `coredns-custom` of `kube-system`.
 - **Keycloak** in the cluster, its realm made by `tools/idp/apply.ts`; and, of [section 8](../../deploy/README.md#8-the-rehearsal), the
-  rehearsal's client in it and the audits' reader, whose role goes with the rehearsal's counter and is made again for the turns after it.
+  rehearsal's client in it, and the audits' reader, which the program requires. Its role is made before the second turn, by that section's
+  command on `deploy/example/rehearsal/audits-role.sql`, which refuses to make it twice: at the fifth turn it is there, and the command is
+  left out. What takes the rehearsal's counter off takes the role too: it is made once more for the turns after.
 - **The MCP host's client document**, at an https address the core takes, which refuses one that is private or reserved
   (`cimd_address_refused`). Where there is none, its name is given an address that nobody uses and no rule reserves, such as 192.0.1.1,
   which the host turns to the pod that serves it: `iptables -t nat -I PREROUTING -d 192.0.1.1 -p tcp --dport 443 -j DNAT --to-destination
@@ -263,9 +271,10 @@ documents of `packages/surface/emitted/` hold. Where the list holds anything els
 again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and says on its first
 line whose they are: read it, since nothing else tells one release's clients from the other's. It keeps what it wrote in a folder of its
 own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's and the report's.
-What is wrong is a line, with its operation and its place, and an exit status of 1. Alone, it lists its commands. **The query** that
-`./tools/installation tables` writes is run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a
-table, with its rows and their digest, and what is under way.
+What is wrong is a line, with its operation and its place, and an exit status of 1: a command that writes then keeps nothing, and the state
+before it stands, so that the next one says it again. Alone, it lists its commands. **The query** that `./tools/installation tables` writes
+is run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest,
+all read at one instant, and what is under way.
 
 **In order.** The guide's commands are typed as they stand, each timed and logged: one that has to be typed otherwise, or added, is a fault
 of the page or of an image, corrected before the release. The guide is the last release's for the first turn, the tree's for all the others.
@@ -275,21 +284,23 @@ of the page or of an image, corrected before the release. The guide is the last 
 | 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; and once the folder is copied and the first whole copy is there, ten minutes after the start, the watch's `main.ts once`: each check within its bound |
 | 2. Filled | `write` by the last release's clients, `read` by both; the query | No difference; no table `EMPTY`, and nothing `under way` |
 | 3. The upgrade | The tree's section 6. The stand-in told to wait; `ask` by the last release's clients and, on the same line, the stop of the core; the query before the first apply and after it; the stand-in let go before the second | A job and a deletion `under way` at the stop; the query's two answers alike, line for line; every pod on the new images |
-| 4. Read | `read` and `add` by both releases' clients; the query; `main.ts once`; the folder copied (section 9); `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
-| 5. The rehearsal | Section 8, on the stand-in | Every step passed, and nothing left |
+| 4. Read | `read` and `add` by both releases' clients; the query; the folder copied (section 9), then `main.ts once`; `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`; no difference, and nothing `moved`; nothing `under way`; each check within its bound; each plan names the version of its day |
+| 5. The rehearsal | Section 8, on the stand-in, but for the audits' role, which is there; then that role made again | Every step passed, and nothing left |
 | 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
-| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
+| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy -- where nothing was put back, what the first `take` took away is a difference --, the follower's cursor refused once; at each `take`, nothing `still holds` what was taken away, and nothing else `moved` |
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
 <installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
 would change rows besides. A table it changes has another digest, and must have the rows the step says.
 
-**What it does not see**: an erasure stopped between two of its steps, a document half sent, and what no reading shows (`UNSEEN` in
-`tools/release/installation/tables.ts`) but by the query. It writes the forms that a customer's installation holds most, not each one there
-is: `tools/release/installation/write.ts` says which.
+**What it does not see**: an erasure stopped between two of its steps, and a document half sent. What no reading shows is seen by the query
+alone, and only while the two releases have one schema: the tables `UNSEEN` names, in `tools/release/installation/tables.ts`, and, of any
+other, the rows and the members that no answer holds, such as the audit's line of a member added. What a later writing moves in an answer
+that ranks or counts what is there is not compared (`moved`, in `tools/release/installation/readings.ts`). And the program writes the forms
+that a customer's installation holds most, not each one there is: `tools/release/installation/write.ts` says which.
 
-**How long it takes**, once what it needs is there: an afternoon, most of it waits, half an hour of attention, all within 23 hours of
-`write`, past which its states are read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first
+**How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states are
+read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first
 time and one afterwards, and seven to load them; the first start two; `write` twelve, seven of them the wait of an account's erasure; each
 upgrade or way back four to six; the rehearsal thirteen, and four each to put its counter on and to take it off.
 
