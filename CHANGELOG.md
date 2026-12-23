@@ -73,7 +73,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder: the CLI says the member by
   its place, and what to do of it, and goes on by the others.
 - `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
-  were not there. A document 1.0.0's CLI left half sent is resumed as before.
+  were not there. A document 1.0.0's CLI left half sent is resumed all the same.
 - `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
 - The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds, for a host that holds an answer
   to them. They still list every value and form this release answers.
