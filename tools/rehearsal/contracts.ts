@@ -3,7 +3,7 @@
 // code the operation's own, with the status and the action the table of problems gives it. An answer that holds neither reached nothing.
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { resolverOf, validate, type Json as SchemaJson } from '../../packages/surface/src/jsonSchema.ts';
 import { CLI_COMMANDS, OPERATIONS, PROBLEMS, SCHEMAS, redactJson, type ClientOperation, type ClientResponse } from '../../packages/sdk/src/index.ts';
 
@@ -13,6 +13,16 @@ export type Json = Readonly<Record<string, unknown>>;
 export const asJson = (value: unknown): Json => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {});
 export const listOf = (value: unknown): readonly Json[] => (Array.isArray(value) ? value.map(asJson) : []);
 export const texts = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+/** A file a program keeps for itself, read back: one that is no JSON is said by its name, never by the parser's words, which quote a piece of what it holds. */
+export function keptJson<T>(path: string): T {
+    const text = readFileSync(path, 'utf8');
+    try {
+        return JSON.parse(text) as T;
+    } catch {
+        throw new Error(`${basename(path)}, which the program keeps for itself, is no JSON: it is not read`);
+    }
+}
 
 /** A document this checkout's surface emits, as it emits it. */
 export const emitted = (name: string): Json => JSON.parse(readFileSync(join(REPO, 'packages/surface/emitted', name), 'utf8')) as Json;

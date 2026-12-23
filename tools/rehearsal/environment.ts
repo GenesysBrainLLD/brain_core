@@ -88,12 +88,8 @@ const executable = (path: string): boolean => {
     }
 };
 
-/**
- * The settings the environment names, or every problem with them: a rehearsal never starts on a guess. `cleaning` for a clean-up of its own,
- * which takes the folder of the run it cleans up after, its ledger in it, where a run takes one that is not there yet.
- */
-export function settingsOf(env: NodeJS.ProcessEnv, cleaning = false): RehearsalSettings {
-    const problems: string[] = [];
+/** The settings of `env` by their names, each one missing or of another form said in `problems`, which a caller refuses whole. */
+export function readerOf(env: NodeJS.ProcessEnv, problems: string[]) {
     const named = (name: string): string => {
         const value = env[name];
         if (value === undefined || value === '') problems.push(`${name} is not set`);
@@ -112,12 +108,12 @@ export function settingsOf(env: NodeJS.ProcessEnv, cleaning = false): RehearsalS
         else if (kind === 'program' && !executable(value)) problems.push(`${name}: a program its user may run is required`);
         return value;
     };
-    const cap = (name: string, least: number): number => {
-        const value = named(name);
-        const given = /^\d+$/.test(value) ? Number(value) : Number.NaN;
-        if (value !== '' && (!isCap(given) || given < least)) problems.push(`${name}: a whole number of calls is required, ${least} or more: what a run spends at the least`);
-        return given;
-    };
+    return { named, origin, file };
+}
+
+/** Where an installation is and by what its clients trust it: what every program that reaches one from outside is told (tools/release/installation too). */
+export function placeOf(env: NodeJS.ProcessEnv, problems: string[]): Pick<RehearsalSettings, 'core' | 'edge' | 'environment' | 'anchorFile' | 'anchor' | 'caFile' | 'hosts' | 'issuer' | 'mcpClient'> {
+    const { named, origin, file } = readerOf(env, problems);
     const core = origin(SETTINGS.core);
     const edge = origin(SETTINGS.edge);
     const environment = named(SETTINGS.environment);
@@ -138,12 +134,28 @@ export function settingsOf(env: NodeJS.ProcessEnv, cleaning = false): RehearsalS
     if (issuer !== '' && !isRealm(issuer)) problems.push(`${SETTINGS.issuer}: a Keycloak realm's https address, ending in /realms/<realm>, is required`);
     const mcpClient = named(SETTINGS.mcpClient);
     if (mcpClient !== '' && !/^https:\/\/[^/]+\/.+/.test(mcpClient)) problems.push(`${SETTINGS.mcpClient}: the https address of the MCP host's client document is required`);
+    return { core, edge, environment: environment as Environment, anchorFile, anchor, caFile, hosts: given.hosts, issuer, mcpClient };
+}
+
+/**
+ * The settings the environment names, or every problem with them: a rehearsal never starts on a guess. `cleaning` for a clean-up of its own,
+ * which takes the folder of the run it cleans up after, its ledger in it, where a run takes one that is not there yet.
+ */
+export function settingsOf(env: NodeJS.ProcessEnv, cleaning = false): RehearsalSettings {
+    const problems: string[] = [];
+    const { named, file } = readerOf(env, problems);
+    const cap = (name: string, least: number): number => {
+        const value = named(name);
+        const given = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+        if (value !== '' && (!isCap(given) || given < least)) problems.push(`${name}: a whole number of calls is required, ${least} or more: what a run spends at the least`);
+        return given;
+    };
+    const place = placeOf(env, problems);
     const counter = named(SETTINGS.counter);
     if (counter !== '' && !isControl(counter)) problems.push(`${SETTINGS.counter}: the origin of the counter's control, no path, https or http on the loopback, is required`);
     const settings: RehearsalSettings = {
-        core, edge, environment: environment as Environment, anchorFile, anchor, caFile, hosts: given.hosts, issuer,
-        appClient: named(SETTINGS.appClient), issuerClient: named(SETTINGS.issuerClient), issuerSecretFile: file(SETTINGS.issuerSecretFile, 'secret'),
-        mcpClient, counter, caps: { model: cap(SETTINGS.capModel, LEAST.model), vectors: cap(SETTINGS.capVectors, LEAST.vectors) },
+        ...place, appClient: named(SETTINGS.appClient), issuerClient: named(SETTINGS.issuerClient), issuerSecretFile: file(SETTINGS.issuerSecretFile, 'secret'),
+        counter, caps: { model: cap(SETTINGS.capModel, LEAST.model), vectors: cap(SETTINGS.capVectors, LEAST.vectors) },
         python: file(SETTINGS.python, 'program'), out: named(SETTINGS.out), audit: file(SETTINGS.audit, 'program'),
     };
     if (settings.out !== '' && cleaning && !(isAbsolute(settings.out) && existsSync(join(settings.out, LEDGER_FILE)))) problems.push(`${SETTINGS.out}: the folder of the run to clean up after, its ${LEDGER_FILE} in it, is required`);

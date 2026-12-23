@@ -58,6 +58,8 @@ export async function statementLog(databaseUrl: string): Promise<StatementLog> {
     };
     const sockets = new Set<Socket>();
     const relay = createServer((client) => {
+        // Forward every part of a reply promptly, including the notices that precede the result.
+        client.setNoDelay(true);
         const upstream = connect(Number(server.port || 5432), server.hostname.replace(/^\[|\]$/g, ''));
         sockets.add(client).add(upstream);
         let pending = Buffer.alloc(0);

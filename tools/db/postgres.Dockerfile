@@ -16,11 +16,13 @@ RUN mv /etc/apt/sources.list.d/debian.sources /tmp/debian.sources.image && cp /t
     && sh /tmp/textsearch.sh build \
     && mv /tmp/debian.sources.image /etc/apt/sources.list.d/debian.sources && rm /etc/apt/apt.conf.d/99snapshot /tmp/textsearch.sh /tmp/debian.sources
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
-COPY deploy/images/own.sh /usr/local/bin/gb-own
-COPY tools/script.ts /opt/genesysbrain/tools/script.ts
-COPY tools/copies /opt/genesysbrain/tools/copies
-COPY tools/watch /opt/genesysbrain/tools/watch
-COPY packages/masker-wire/src/settingFiles.ts /opt/genesysbrain/packages/masker-wire/src/settingFiles.ts
-RUN printf '{ "type": "module" }\n' > /opt/genesysbrain/package.json && chmod 0755 /usr/local/bin/gb-own && node --version && ! ldd /usr/local/bin/node | grep -q 'not found'
+# Each file it runs on is given its mode here, readable by the user it runs as: a copy keeps the mode the file has in the source, which a
+# checkout under a stricter umask than 022 leaves to its owner alone.
+COPY --chmod=0755 deploy/images/own.sh /usr/local/bin/gb-own
+COPY --chmod=0755 tools/script.ts /opt/genesysbrain/tools/script.ts
+COPY --chmod=0755 tools/copies /opt/genesysbrain/tools/copies
+COPY --chmod=0755 tools/watch /opt/genesysbrain/tools/watch
+COPY --chmod=0755 packages/masker-wire/src/settingFiles.ts /opt/genesysbrain/packages/masker-wire/src/settingFiles.ts
+RUN printf '{ "type": "module" }\n' > /opt/genesysbrain/package.json && node --version && ! ldd /usr/local/bin/node | grep -q 'not found'
 ARG GENESYSBRAIN_VERSION=
 ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}
