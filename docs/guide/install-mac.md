@@ -313,7 +313,8 @@ The block stops the server, and goes on only once none runs on that data (`pg_ct
 good. Where the server does not stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and run the block again. A
 fetch that fails, or a tag it does not find, stops the block before `$B` is made. Where `$B` is there already, as after a refused upgrade
 from the same release, move it aside first: `mkdir` refuses a folder that is there, and the block stops at it, the clone still at its
-release.
+release. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is done: settle what git names, and run that
+line alone.
 
 On a server of yours leave out the lines of this section that name `pg_ctl`: that server's own means copy its database. The block's line
 that begins with `mkdir` is then `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`.
@@ -388,9 +389,8 @@ before the start, the core's ticket key is made anew, as on a server: the start 
   them.
 - Whoever follows the feed is refused once, `invalid_cursor`, and reads its changes again from the start. Under the old key, a follower that
   had read past the copy would be told nothing of what is written next, until the feed passed the point it had read to.
-- The new key refuses once the sign-ins under way and the edge's tickets in flight too, which are asked again; and what an MCP host writes
-  from then on carries another label, the rows written before keeping theirs ([the server's guide](../../deploy/README.md), section 4, "The
-  ticket key").
+- The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's, which a Mac
+  has not ([the server's guide](../../deploy/README.md), section 4, "The ticket key").
 
 ## 12. Removing it
 
