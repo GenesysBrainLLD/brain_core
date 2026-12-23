@@ -1315,7 +1315,7 @@
 {"path":"tools/deploy/testing/guide.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":14,"is_test":false}
 {"path":"tools/deploy/testing/manifests.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":142,"is_test":false}
 {"path":"tools/deploy/watch.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":204,"is_test":true}
-{"path":"tools/deploy/wayBack.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":181,"is_test":true}
+{"path":"tools/deploy/wayBack.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":243,"is_test":true}
 {"path":"tools/edge/agentScenario.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":215,"is_test":true}
 {"path":"tools/edge/edgeChat.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":129,"is_test":true}
 {"path":"tools/edge/edgeCopiedTags.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":129,"is_test":true}
@@ -1622,14 +1622,14 @@
 {"path":"tools/release/installation/differences.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":41,"is_test":true}
 {"path":"tools/release/installation/differences.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":80,"is_test":false}
 {"path":"tools/release/installation/kept.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":76,"is_test":false}
-{"path":"tools/release/installation/later.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":35,"is_test":true}
+{"path":"tools/release/installation/later.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":34,"is_test":true}
 {"path":"tools/release/installation/material.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":132,"is_test":false}
 {"path":"tools/release/installation/people.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":122,"is_test":false}
 {"path":"tools/release/installation/program.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":224,"is_test":true}
 {"path":"tools/release/installation/program.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":239,"is_test":false}
 {"path":"tools/release/installation/readings.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":94,"is_test":true}
 {"path":"tools/release/installation/readings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":272,"is_test":false}
-{"path":"tools/release/installation/restored.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":46,"is_test":true}
+{"path":"tools/release/installation/restored.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":45,"is_test":true}
 {"path":"tools/release/installation/run.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":172,"is_test":true}
 {"path":"tools/release/installation/run.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":83,"is_test":false}
 {"path":"tools/release/installation/settings.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":47,"is_test":false}

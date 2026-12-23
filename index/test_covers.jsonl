@@ -4183,6 +4183,7 @@
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/watch/settings.ts","kind":"lesson"}
 {"test_file":"tools/deploy/watch.test.ts","module":"tools/watch/states.ts","kind":"lesson"}
 {"test_file":"tools/deploy/wayBack.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"tools/deploy/wayBack.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
 {"test_file":"tools/deploy/wayBack.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
 {"test_file":"tools/deploy/wayBack.test.ts","module":"tools/deploy/testing/manifests.ts","kind":"lesson"}
 {"test_file":"tools/edge/agentScenario.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"spec"}
