@@ -15,6 +15,11 @@ export const NOT_WRITTEN: Readonly<Record<string, string>> = Object.freeze({
     overtaken_versions: 'a version of a document whose first page was taken in before that of a newer one and admitted after it: two writers at once, in an order no caller can ask for',
 });
 
+/** The tables whose rows go by themselves soon after the writing: empty, they say only that a while has passed. */
+export const SOON_GONE: Readonly<Record<string, string>> = Object.freeze({
+    oauth_authorizations: 'the sign-ins under way, some minutes long, taken by the worker once past them',
+});
+
 /**
  * The tables no reading of the program's shows, each with what reads it: a later write, an erasure or the worker, never an answer. What a
  * customer loses with a row of theirs is met only then, so an operator holds them by the query below, before an upgrade and after it.
@@ -53,5 +58,6 @@ export const UNSEEN: Readonly<Record<string, string>> = Object.freeze({
  * above as left empty.
  */
 export const tablesQuery = (): string => `SET TIME ZONE 'UTC';\nSELECT * FROM (\n${TABLES.map((table) => `SELECT '${table}', count(*), md5(coalesce(string_agg(md5(t::text), '' ORDER BY md5(t::text)), '')), ${
-    NOT_WRITTEN[table] === undefined ? "CASE WHEN count(*) = 0 THEN 'EMPTY: the program should have written in it' ELSE '' END" : "CASE WHEN count(*) > 0 THEN 'HOLDS A ROW: the program names it as left empty' ELSE '' END"
+    SOON_GONE[table] !== undefined ? "''"
+        : NOT_WRITTEN[table] === undefined ? "CASE WHEN count(*) = 0 THEN 'EMPTY: the program should have written in it' ELSE '' END" : "CASE WHEN count(*) > 0 THEN 'HOLDS A ROW: the program names it as left empty' ELSE '' END"
 } FROM core.${table} t`).join('\nUNION ALL ')}\n) AS tables (name, rows, digest, wrong) ORDER BY name COLLATE "C";`;

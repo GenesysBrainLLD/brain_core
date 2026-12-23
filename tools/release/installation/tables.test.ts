@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { REPO } from '../../clients/testing/world.ts';
 import { write } from './program.ts';
 import { answerOf, differing, type Reading } from './readings.ts';
-import { NOT_WRITTEN, TABLES, UNSEEN, tablesQuery } from './tables.ts';
+import { NOT_WRITTEN, SOON_GONE, TABLES, UNSEEN, tablesQuery } from './tables.ts';
 import { installationWorld } from './testing/world.ts';
 
 /** The tables of what is asked again under its key, each with what asks it: where a row of them is gone it is done anew, so they are emptied last. */
@@ -51,7 +51,9 @@ test('the operator\'s query reads every table once, and says one left empty that
     const read = async () => (await w.world.h.scratch.sql.unsafe<Row[][]>(tablesQuery())).flat() as unknown as readonly Row[];
     const before = await read();
     assert.deepEqual(before.map(({ name }) => name), [...TABLES].sort());
-    assert.deepEqual([...new Set(before.filter(({ rows }) => rows === '0').map(({ name, wrong }) => `${NOT_WRITTEN[name] === undefined}: ${wrong}`))].sort(), ['false: ', 'true: EMPTY: the program should have written in it']);
+    // Nothing is written yet: every table is said, but those the program leaves empty and those whose rows soon go by themselves.
+    assert.deepEqual(before.filter(({ rows, wrong }) => rows === '0' && wrong === '').map(({ name }) => name), [...Object.keys(NOT_WRITTEN), ...Object.keys(SOON_GONE)].sort());
+    assert.deepEqual([...new Set(before.filter(({ wrong }) => wrong !== '').map(({ rows, wrong }) => `${rows}: ${wrong}`))], ['0: EMPTY: the program should have written in it']);
     await w.world.h.scratch.sql`INSERT INTO core.authentication_barriers (subject, barred_at) VALUES ('TEST-barred', now())`;
     const after = await read();
     assert.deepEqual(after.filter((row, i) => JSON.stringify(row) !== JSON.stringify(before[i])).map(({ name, rows, wrong }) => [name, rows, wrong]), [['authentication_barriers', '1', 'HOLDS A ROW: the program names it as left empty']]);

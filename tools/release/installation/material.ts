@@ -97,10 +97,10 @@ export const CHAT = Object.freeze({
     forgotten: 'tour starts at',
 });
 
-/** What is searched, each a question one of the texts answers. */
+/** What is searched, each a question one of the texts answers: with no amount and no day in it, whose tag a question's masking draws anew each time. */
 export const QUESTIONS = Object.freeze({
-    english: 'Who renewed the mooring contract with Penhallow Shipping?', german: 'Who is responsible for questions about the dry dock?', spanish: 'What is the price of the new tugboat?',
-    table: 'Which vessel lies at berth 2?', said: 'When does the pilot boat go back in the water?', replaced: 'When is high water at the south gate?', endUser: 'Which ferry does she prefer?',
+    english: 'Who renewed the mooring contract with Penhallow Shipping?', german: 'Who is responsible for questions about the dry dock?', spanish: 'Who presented the plan of the new tugboat?',
+    table: 'Which vessel lies at the second berth?', said: 'When does the pilot boat go back in the water?', replaced: 'When is high water at the south gate?', endUser: 'Which ferry does she prefer?',
     partial: 'What did Strand count on the north quay?', deleted: 'When was the crane inspected?', added: 'Who paints the breakwater light?',
 });
 

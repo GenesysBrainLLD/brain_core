@@ -20,6 +20,7 @@ export const VOLATILE: Readonly<Record<string, Readonly<Record<string, string>>>
     listIdentities: { generation: 'how many times the classes were published, once more after each step a write asks: the classes themselves are held' },
     proposeErasure: { generation: 'the same' },
     toolRecords: { 'data.day': 'the day it is read on' },
+    toolUnitHistory: { 'data.day': 'the same' },
     toolPrivate: { 'data.steps.*.result': 'a tag of the reply, drawn at each call', 'data.values.*.tag': 'the same tag, beside its value' },
     readChanges: { cursor: 'sealed anew at each answer', nextPollMs: "the pause a feed's head asks" },
     changes: { cursor: 'sealed anew at each answer', nextPollMs: "the pause a feed's head asks" },
