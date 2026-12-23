@@ -9117,6 +9117,7 @@
 {"from_module":"tools/operator/barSubject.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/packages/build.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
 {"from_module":"tools/packages/check.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
+{"from_module":"tools/packages/check.ts","to_module":"tools/clients/testing/python.ts","kind":"import"}
 {"from_module":"tools/packages/check.ts","to_module":"tools/packages/build.ts","kind":"import"}
 {"from_module":"tools/pointers/check.test.ts","to_module":"tools/pointers/check.ts","kind":"import"}
 {"from_module":"tools/pointers/check.ts","to_module":"tools/files.ts","kind":"import"}

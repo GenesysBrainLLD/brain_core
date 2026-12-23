@@ -12,11 +12,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
+import { PYTHON } from '../clients/testing/python.ts';
 import { NOTICES, NPM_PACKAGES, PYTHON_MODULES, REPO, buildPackages, filesUnder } from './build.ts';
 
 const run = promisify(execFile);
-const python = process.env.GENESYSBRAIN_PYTHON;
-if (python === undefined || python === '') {
+const python = PYTHON;
+if (python === '') {
     console.error("check-packages: GENESYSBRAIN_PYTHON names no interpreter: the anchor's environment (docs/architecture/building-and-checking.md)");
     process.exit(2);
 }
