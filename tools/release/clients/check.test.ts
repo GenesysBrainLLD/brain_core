@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as after } from 'node:timers/promises';
 import { released, swept, type Cluster } from './check.ts';
-import { SEEN_FILE, STAYS, type Seen } from './witness.ts';
+import { SEEN_FILE, STAYS, seenIn, type Seen } from './witness.ts';
 
 const server = (answer: string): string => `import { once } from 'node:events'; import { createServer } from 'node:http';
 export const start = async () => { const server = createServer((request, response) => { ${answer} }).listen(0, '127.0.0.1'); await once(server, 'listening'); return server; };`;
@@ -23,6 +24,9 @@ const suite = (...lessons: readonly string[]): string => ['import assert from \'
 
 /** How long a suite's process is to stay here, where none has a database: as good as nothing. */
 const STAYS_MS = 3;
+/** The file of its way's temporary folder where a suite writes the number of what it starts, which says itself nowhere. */
+const CHILD = 'child';
+const lives = (pid: number): boolean => { try { return process.kill(pid, 0); } catch { return false; } };
 
 /** The older release. */
 const OLDER: Readonly<Record<string, string>> = {
@@ -96,9 +100,11 @@ async function ran(older: Readonly<Record<string, string>>, newer: Readonly<Reco
         }
         write({ ...NEWER, ...newer });
         const [lines, asked, told, processes] = [[] as string[], [] as (readonly [string, number])[], new AbortController(), new Set<number>()];
-        const seen = (): readonly Seen[] => ['00', '01'].map((way) => join(folder, way, 'seen')).filter((file) => existsSync(file)).flatMap((file) => readFileSync(file, 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line) as Seen));
+        const ways = ['00', '01'].map((way) => join(folder, way));
+        const seen = (): readonly Seen[] => ways.flatMap((way) => seenIn(join(way, 'seen')));
         const cluster: Cluster = (step, files) => {
             for (const { pid } of seen()) processes.add(pid);
+            for (const file of ways.map((way) => join(way, 'tmp', CHILD))) if (existsSync(file)) processes.add(Number(readFileSync(file, 'utf8')));
             asked.push([step, files.length]);
             if (signalled && step === 'free') {
                 setImmediate(() => told.abort());
@@ -220,25 +226,54 @@ test('the release that began the major is asked beside the last one, each with w
 });
 
 test('a run told to stop, or one of whose ways is killed, ends all it started at once, and says nothing of the two', async () => {
-    const waitsMs = 30_000;
-    const waits = { 'tools/clients/waits.test.ts': suite(`test('waits', async (t) => { await on(t); await new Promise((resolve) => { setTimeout(resolve, ${waitsMs}); }); });`) };
+    // It ends as it is ended, and never by itself; and it starts what no witness is in.
+    const waits = { 'tools/clients/waits.test.ts': suite('import { spawn } from \'node:child_process\';', 'import { writeFileSync } from \'node:fs\';', 'import { tmpdir } from \'node:os\';',
+        `test('waits', async (t) => { writeFileSync(tmpdir() + '/${CHILD}', String(spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)']).pid)); await on(t); await new Promise(() => { setInterval(() => {}, 1_000); }); });`) };
     const until = (seen: readonly Seen[]): boolean => ['00', '01'].every((way) => seen.some(({ program, opened }) => opened !== undefined && program.endsWith(`/${way}/tree/tools/clients/waits.test.ts`)));
     for (const [around, said] of [
         [{ until }, /^release-clients: stopped before its end: nothing is said of the two$/m],
         [{ until, killed: ({ program }: Seen) => program.endsWith('/way.ts') }, new RegExp(`^release-clients: ${FORTH}: its run ended with no account$`, 'm')],
     ] as const) {
-        const began = performance.now();
         const found = await ran(waits, {}, around);
-        assert.ok(performance.now() - began < waitsMs, 'before what it runs would end');
         assert.match(found.said, said);
         assert.deepEqual([found.exit, found.asked], [1, [['free', 0], ['left', 2]]], found.said);
-        assert.ok(found.processes.length > 4);
-        assert.deepEqual(found.processes.filter((pid) => { try { return process.kill(pid, 0); } catch { return false; } }), []);
+        assert.ok(found.processes.length > 6);
+        assert.deepEqual(found.processes.filter(lives), []);
     }
     assert.equal((await ran({}, {}, { signalled: true })).said, 'release-clients: stopped before its end: nothing is said of the two');
 });
 
-test('what a run leaves whose keeper is gone is taken away: a way has the time to end by itself, the rest is ended, and what stays is said', async (t) => {
+test('a way killed as npm installs its packages leaves no npm', async () => {
+    // What npm asks for its package: it takes the call, and answers nothing.
+    let calls = 0;
+    const registry = createServer(() => { calls += 1; }).listen(0, '127.0.0.1');
+    await once(registry, 'listening');
+    const [name, version] = ['a-package', '1.0.0'];
+    const asked = { version, resolved: `http://127.0.0.1:${(registry.address() as AddressInfo).port}/a-package.tgz`, integrity: `sha512-${Buffer.alloc(64).toString('base64')}` };
+    const root = { name: 'a-product', version, dependencies: { [name]: version } };
+    const npms: number[] = [];
+    try {
+        const found = await ran({ 'package.json': JSON.stringify({ ...root, type: 'module' }), 'package-lock.json': JSON.stringify({ name: root.name, version, lockfileVersion: 3, packages: { '': root, [`node_modules/${name}`]: asked } }), 'services/masker/src/server.ts': server('response.end();') }, {}, {
+            until: (seen) => {
+                if (calls < 2) return false;
+                const ways = new Set(seen.filter(({ program }) => program.endsWith('/way.ts')).map(({ pid }) => pid));
+                for (const line of execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).split('\n')) {
+                    const [pid, parent] = line.trim().split(/ +/).map(Number) as [number, number];
+                    if (ways.has(parent)) npms.push(pid);
+                }
+                return true;
+            },
+            killed: ({ program }) => program.endsWith('/way.ts'),
+        });
+        assert.match(found.said, /its run ended with no account$/m);
+        assert.deepEqual([npms.length, npms.filter(lives)], [2, []]);
+    } finally {
+        for (const pid of npms) if (lives(pid)) process.kill(pid, 'SIGKILL');
+        registry.close();
+    }
+});
+
+test('what a run leaves whose keeper is gone is taken away: a way has the time to end by itself, what said itself there is ended, what is another\'s stays, and what stays of its own is said', async (t) => {
     const root = realpathSync(mkdtempSync('/tmp/gb-small-'));
     const [folder, ended] = [join(root, 'run'), join(root, 'ended')];
     const all: ChildProcess[] = [];
@@ -249,14 +284,26 @@ test('what a run leaves whose keeper is gone is taken away: a way has the time t
         await once(one, 'spawn');
         return { one, exit };
     };
+    /** Said in a way's file, before a line that a process killed as it writes leaves in part. */
+    const said = (...lines: ReadonlyArray<readonly [ChildProcess, string]>): void => {
+        mkdirSync(join(folder, '00'), { recursive: true });
+        writeFileSync(join(folder, '00', 'seen'), `${lines.map(([{ pid }, program]) => `${JSON.stringify({ pid, program: join(root, program) })}\n`).join('')}{"pid":`);
+    };
     try {
-        mkdirSync(folder);
         writeFileSync(join(root, 'way.ts'), 'import { writeFileSync } from \'node:fs\'; setTimeout(() => writeFileSync(String(process.argv[3]), \'\'), 700);');
         writeFileSync(join(root, 'stays.ts'), 'setInterval(() => {}, 1_000);');
-        const [way, stays] = [await started(join(root, 'way.ts'), join(folder, '00', 'order'), ended), await started(join(root, 'stays.ts'), join(folder, 'one'))];
+        const stays = () => started(join(root, 'stays.ts'), join(folder, '00', 'seen'));
+        // One that is the run's; one with the same file of its folder, of which the run says nothing; and one under a number the run said of a program that has ended.
+        const [way, its, reader, later] = [await started(join(root, 'way.ts'), join(folder, '00', 'order'), ended), await stays(), await stays(), await stays()];
+        said([its.one, 'stays.ts'], [later.one, 'ended.test.ts']);
         assert.deepEqual(await swept(folder, () => null), []);
-        assert.deepEqual([existsSync(ended), existsSync(folder), await way.exit, await stays.exit], [true, false, [0, null], [null, 'SIGKILL']]);
-        const { one } = await started(join(root, 'stays.ts'), join(folder, 'one'));
+        assert.deepEqual([existsSync(ended), existsSync(folder), await way.exit, await its.exit], [true, false, [0, null], [null, 'SIGKILL']]);
+        for (const { one, exit } of [reader, later]) {
+            one.kill();
+            assert.deepEqual(await exit, [null, 'SIGTERM'], 'it is there still, until the lesson ends it');
+        }
+        const { one } = await stays();
+        said([one, 'stays.ts']);
         t.mock.method(process, 'kill', () => true);
         assert.deepEqual(await swept(folder, () => null, 300), [`its processes ${one.pid} have not ended`]);
     } finally {

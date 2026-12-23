@@ -1,0 +1,50 @@
+// What the cluster is asked before a run of the clients and after it, on the Postgres the suites share, some of them beside this one: each
+// database here is under the number of a process that runs, so that none of them takes it for somebody else's, and each role is made in a
+// transaction rolled back, which none of them sees.
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import postgres from 'postgres';
+import { DELIVERED_ROLES, SCRATCH_PREFIX, catalogObjects, clusterLock, maintenanceUrl } from '../../../../services/core/src/repositories/testing/scratchDatabase.ts';
+import { asked } from './cluster.ts';
+
+// @lesson -- red with every role that nothing depends on dropped, or with none (cluster.ts, left): somebody else's goes with the suites', or
+// theirs stay for the next run to refuse; red with the call to left taken out, and with a record read to its first line that is no whole one.
+test('@lesson what the suites of a run left on the cluster goes, a database by the number of its process and a role by its name; somebody else\'s stays, and is said', { timeout: 60_000 }, async (t) => {
+    const root = mkdtempSync(join(tmpdir(), 'gb-cluster-'));
+    // Held as by a suite that makes the delivered grants' roles where no other sees them: another's are not there meanwhile.
+    const free = await clusterLock(DELIVERED_ROLES, 'alone');
+    const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
+    const suites = [0, 1].map(() => spawn('sh', ['-c', 'read end'], { stdio: ['pipe', 'ignore', 'ignore'] }));
+    const [ended, cut] = suites.map(({ pid }) => `${SCRATCH_PREFIX}${pid}_0a1b2c3d`) as [string, string];
+    t.after(async () => {
+        for (const name of [ended, cut]) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}"`);
+        for (const suite of suites) suite.stdin.end();
+        await admin.end({ timeout: 5 });
+        await free();
+        rmSync(root, { recursive: true, force: true });
+    });
+    const there = async (sql: postgres.Sql | postgres.TransactionSql, names: readonly string[]) => (await catalogObjects(sql)).map(({ name }) => name).filter((name) => names.includes(name)).sort();
+
+    for (const name of [ended, cut]) await admin.unsafe(`CREATE DATABASE "${name}"`);
+    // The second's line was cut short: what it made cannot be told from another's.
+    writeFileSync(join(root, 'seen'), `${JSON.stringify({ pid: suites[0]!.pid, program: 'one.test.ts' })}\n${JSON.stringify({ pid: suites[1]!.pid, program: 'other.test.ts' }).slice(0, -9)}`);
+    execFileSync(process.execPath, [join(import.meta.dirname, 'cluster.ts'), 'left', join(root, 'seen')], { encoding: 'utf8', timeout: 30_000 });
+    assert.deepEqual(await there(admin, [ended, cut]), [cut]);
+
+    const [suite, another] = [`${SCRATCH_PREFIX}${process.pid}_0a1b2c3d`, `somebody_${process.pid}`];
+    const unmade = new Error('rolled back');
+    await admin.begin(async (tx) => {
+        const roles = ['svc_core', 'svc_core_owner', suite, another];
+        for (const role of roles) await tx.unsafe(`CREATE ROLE "${role}"`);
+        const refused = await asked(tx, 'left', []);
+        assert.deepEqual(await there(tx, roles), [another]);
+        assert.match(refused ?? '', new RegExp(`^the cluster still holds (.*, )?role ${another}(,|$)`));
+        assert.match(await asked(tx, 'free', []) ?? '', new RegExp(`^the cluster DATABASE_URL names is not empty: it holds (.*, )?role ${another}[,.]`));
+        throw unmade;
+    }).catch((error: unknown) => { if (error !== unmade) throw error; });
+});

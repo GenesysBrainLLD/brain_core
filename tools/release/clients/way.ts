@@ -5,7 +5,7 @@
 // it gone or done with it, and with it all it started; a signal alone does not end it: one that came as run.ts starts the lessons would
 // leave them running.
 
-import './witness.ts';
+import { written } from './witness.ts';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +24,10 @@ export type Order = {
 /** The packages a tree's lock names, installed in it, none of their own programs run; npm's exit, 1 where a signal ended it. */
 function installed(tree: string): Promise<number> {
     const npm = spawn('npm', ['ci', '--prefix', tree, '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: tree, stdio: ['ignore', 'inherit', 'inherit'] });
-    process.once('SIGTERM', () => npm.kill());
+    // No witness is in it, and it is in no group of the lessons': said here, or nobody could end it once this process has been killed.
+    if (npm.pid !== undefined) written({ pid: npm.pid, program: 'npm' });
+    // Told to end, it would first put back what its tree held, and wait for what it has asked the network: nobody wants that tree any more.
+    process.once('SIGTERM', () => npm.kill('SIGKILL'));
     return new Promise((resolve) => { npm.once('error', () => resolve(1)).once('exit', (code) => resolve(code ?? 1)); });
 }
 
@@ -32,7 +35,7 @@ if (invokedAsScript(import.meta.filename)) {
     const { tree, install, suites, atOnce, report } = JSON.parse(readFileSync(String(process.argv[2]), 'utf8')) as Order;
     let ended = false;
     for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(signal, () => {});
-    // Told to run.ts, or to npm, as the signal each ends on.
+    // Told as the signal run.ts ends on, and on which installed() ends npm.
     process.stdin.on('end', () => {
         ended = true;
         process.emit('SIGTERM');

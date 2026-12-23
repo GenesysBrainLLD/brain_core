@@ -224,7 +224,7 @@ On that commit, those of every push and those that a release alone is worth:
 | Check | What it catches that the others do not | When it is due | What it takes |
 | --- | --- | --- | --- |
 | The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
-| `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, whatever the reason | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
+| `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
 | The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the first command below prints a file | Two hours by hand, some ten minutes of them the commands' |
 | The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | Where the second one does | Some three hours of the host, estimated |
@@ -240,12 +240,18 @@ holds, and [above](#the-gate) is what the one that reads the last release asks. 
 **The clients** (`tools/release/clients/`): the last release is taken out of git, and those of its suites that put a client before a server
 they start, the core's or the masker's, run twice, on its own clients with this tree's server, and on this tree's clients with its server;
 then the same with 1.0.0, where the last release is another. Whose each folder is, and which suites those are, is read from the code: from
-what each module imports, and from the paths a suite writes. It names first the commit it runs on, and the suites that reach a client and
-are not run, since none of their modules is seen to start a server; then, of each way, how many lessons ran, passed on its servers, passed
-without them, which say nothing of the two, and did not pass. It wants the empty cluster of a whole `./tools/ci`, and, where that release's
-lock names other packages than this tree's, npm's registry, to install them. It hands the cluster back empty, stopped half way too; only
-where both its own process and its keeper's are killed, its folder, `/tmp/gb-ways-` and six signs, is yours to remove, and what it made on
-the cluster to drop, which the next run names. What it refuses opens with a word, and says what to do:
+what each module imports, and from the paths a suite writes. It names first the commit it runs on, the suites that reach a client and are
+not run, since none of their modules is seen to start a server, and how many start one and reach no client, which are not run either: they
+call it by hand. Then, of each way, how many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did
+not pass. It wants the empty cluster of a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's
+registry, to install them.
+
+It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
+roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own
+process and its keeper's are killed, it takes nothing away: its folder, `/tmp/gb-ways-` and six signs, is yours to remove, and what it made
+on the cluster to drop, which the next run names.
+
+What it refuses opens with a word, and says what to do:
 
 - **`REFUSED`**: a lesson that failed, by the line of its suite it failed at, and what it says there; where it compared two values, each
   thing they differ in, by its place: `what the lesson wants -> what came`, `+` what came besides, `-` what did not, and `...` for what two
@@ -268,8 +274,8 @@ the cluster to drop, which the next run names. What it refuses opens with a word
 
 What it does not see: what is new in this tree, which no lesson of an older release asks; what a lesson does past the line it failed at,
 accepted or not; a lesson that neither way makes, such as one for each thing the client and the server both have, where this tree has taken
-it from both; the suites it names as not run; the servers a suite starts in processes of their own, whose lessons are counted with those
-that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
+it from both; the suites it names or counts as not run; the servers a suite starts in processes of their own, whose lessons are counted with
+those that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
 counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
 keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
 

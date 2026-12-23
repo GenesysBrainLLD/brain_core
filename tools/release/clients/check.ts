@@ -4,16 +4,18 @@
 // whose its folders are, and which of its suites put a client before the server, is read from its imports (sides.ts); each way is a tree
 // made of the two (trees.ts), whose lessons run at once with the others' (way.ts), and what they say is judged by verdict.ts.
 //
-//   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty and hands back so
+//   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty
 //
-// NOTHING IS LEFT BEHIND: every file is in one folder, the ways' temporary ones too, and every database carries the number of a process that
-// said itself there (witness.ts). The command's own process starts the keeper (keeper.ts), and holds its stdin: told to stop, or gone, its
-// keeper ends the ways and takes away what they left; the keeper gone instead, the command does.
+// IT TAKES AWAY WHAT ITS RUN MADE, AND NOTHING ELSE: its files, in one folder, the ways' temporary ones too; its processes and its databases,
+// by the numbers of those that said themselves there (witness.ts); the roles its suites make, by their names (testing/cluster.ts). What is
+// there still, or came to the cluster from elsewhere, it says, and leaves to whoever runs it. The command's own process starts the keeper
+// (keeper.ts), and holds its stdin: told to stop, or gone, its keeper ends the ways and takes away what they left; the keeper gone instead,
+// the command does. Both killed at once, the ways end by themselves, and the folder and the databases are left to whoever killed them.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as after } from 'node:timers/promises';
 import { NotComparable, firstRelease, lastRelease, namedVersion, sectionsAfter, sectionsOf, treeRead, writtenOf, type Release } from '../../compare/release.ts';
 import { invokedAsScript } from '../../script.ts';
@@ -23,7 +25,7 @@ import { NotRunnable } from './sides.ts';
 import { mixed, takenOlder, type Older } from './trees.ts';
 import { ACCEPTED_FILE, acceptedIn, verdictOf, type Pair, type Verdict, type Way } from './verdict.ts';
 import type { Order } from './way.ts';
-import { SEEN_FILE, STAYS, type Seen } from './witness.ts';
+import { SEEN_FILE, STAYS, seenIn } from './witness.ts';
 
 /** The repository this module is in. */
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -34,7 +36,7 @@ const TEMPORARY = '/tmp';
 /** How long the processes of a run cut short are waited for: run.ts gives what it ends ten seconds of them. */
 const ENDING_MS = 30_000;
 const TICK_MS = 100;
-/** How long a suite's process stays past its end (witness.ts): far past the moment between a suite's two looks. */
+/** How long a suite's process stays past its end (witness.ts), for the suites of a release that is out: far past the moment between their two looks. */
 const STAYS_MS = 1_000;
 /** The lines of what a way said that are printed where it left no account. */
 const TAIL = 12;
@@ -87,7 +89,7 @@ function started(folder: string, repo: string, older: Older, { side, name }: (ty
         ended: new Promise<void>((resolve) => { way.once('error', () => resolve()).once('exit', () => resolve()); }).then(() => (existsSync(file('report')) ? null : without())),
         said: () => ({
             name: name(older.release.tag), tree, server: side === 'server' ? repo : tree, newer: repo, suites: older.suites.crossing,
-            told: linesOf<Told>(file('lessons')), seen: linesOf<Seen>(file('seen')), report: JSON.parse(readFileSync(file('report'), 'utf8')) as Report,
+            told: linesOf<Told>(file('lessons')), seen: seenIn(file('seen')), report: JSON.parse(readFileSync(file('report'), 'utf8')) as Report,
         }),
     };
 }
@@ -108,9 +110,9 @@ async function run(repo: string, folder: string, { told, say, asked, staysMs }: 
         say(`${tag} and this tree, each one's clients on the other's server: ${crossing.size} suites of ${tag} each way, ${atOnce} at once${samePackages ? '' : `, on the packages of its own lock, which npm installs`}`);
         say(`  the clients ${sides.clients.join(', ')}; the server ${sides.server.join(', ')}; each side's own ${sides.shared.join(', ') || 'none'}`);
         if (others.length > 0) say(`  not run: ${others.length} more of ${tag}'s, which reach a client and are not seen to start a server: ${others.join(', ')}`);
+        if (byHand.length > 0) say(`  not run either: ${byHand.length} that start a server and reach no client: they call it by hand`);
     }
     told.throwIfAborted();
-        if (byHand.length > 0) say(`  not run either: ${byHand.length} that start a server and reach no client: they call it by hand`);
     const [forth, back] = WAYS;
     const running = olders.map((older, i) => {
         const on = (way: (typeof WAYS)[number], n: number): Running => started(join(folder, `${i}${n}`), repo, older, way, { atOnce, staysMs });
@@ -133,31 +135,36 @@ async function run(repo: string, folder: string, { told, say, asked, staysMs }: 
     return verdictOf(running.map(({ sections: after, ways: [one, other] }): Pair => ({ ways: [one.said(), other.said()], sections: after })), accepted);
 }
 
-/** The processes of a run, by their numbers: those whose command names a file of its folder. */
-function processesOf(folder: string): { readonly ways: readonly number[]; readonly all: readonly number[] } {
-    const { stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 });
-    const of = (words: string): readonly number[] => stdout.split('\n').filter((line) => line.includes(words)).map((line) => Number.parseInt(line, 10));
-    return { ways: of(`way.ts ${folder}/`), all: of(`${folder}/`) };
+/** The processes of this machine, each with its group's number and its command. */
+function processes(): ReadonlyArray<{ readonly pid: number; readonly group: number; readonly command: string }> {
+    const { stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,pgid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    return [...stdout.matchAll(/^ *(\d+) +(\d+) +(.*)$/gm)].map(([, pid, group, command = '']) => ({ pid: Number(pid), group: Number(group), command }));
 }
 
 /** What a run left taken away: its processes ended, its databases dropped, its folder removed; what is there still, a line each. */
 export async function swept(folder: string, asked: Cluster, endingMs = ENDING_MS): Promise<readonly string[]> {
-    /** Those of its processes that are there once they had the time to end. */
-    const still = async (which: 'ways' | 'all'): Promise<readonly number[]> => {
+    /** The processes `look` finds, by their numbers, once it finds none or they had the time to end. */
+    const still = async (look: () => ReturnType<typeof processes>): Promise<readonly number[]> => {
         const until = performance.now() + endingMs;
         for (;;) {
-            const { [which]: there } = processesOf(folder);
-            if (there.length === 0 || performance.now() >= until) return there;
+            const there = look();
+            if (there.length === 0 || performance.now() >= until) return there.map(({ pid }) => pid);
             await after(TICK_MS);
         }
     };
-    // A way ends all it started before it ends. What is there after is one's that was killed: node --test leads the group of its own.
-    await still('ways');
-    for (const to of processesOf(folder).all.flatMap((pid) => [-pid, pid])) {
-        try { process.kill(to, 'SIGKILL'); } catch { /* it leads no group, or has ended */ }
-    }
-    const all = await still('all');
+    // A way ends all it started before it ends. What is there after is one's that was killed.
+    await still(() => processes().filter(({ command }) => command.includes(`way.ts ${folder}/`)));
     const files = existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name, 'seen')).filter((file) => existsSync(file)) : [];
+    // Its processes are those that said themselves, and what is in a group one of them leads, as node --test does what the suites start: one
+    // that has a file of the folder open is somebody else's. So is one that runs another program under a number of theirs, given again; it
+    // is asked before any is ended, for one that has ended names no program.
+    const its = new Map(files.flatMap(seenIn).map(({ pid, program }) => [pid, basename(program)]));
+    for (const { pid, command } of processes()) if (!command.includes(its.get(pid) ?? '')) its.delete(pid);
+    const all = await still(() => {
+        const there = processes().filter(({ pid, group }) => its.has(pid) || its.has(group));
+        for (const { pid } of there) try { process.kill(pid, 'SIGKILL'); } catch { /* it has ended */ }
+        return there;
+    });
     const refused = files.length === 0 ? null : asked('left', files);
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     return [...(all.length > 0 ? [`its processes ${all.join(', ')} have not ended`] : []), ...(refused === null ? [] : [refused])];

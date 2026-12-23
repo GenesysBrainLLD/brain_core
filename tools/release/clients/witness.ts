@@ -5,7 +5,7 @@
 // watched, and a server there is not seen. It keeps that process a while past its end, too, for the suites beside it (STAYS).
 
 import diagnostics from 'node:diagnostics_channel';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** The variable that names the file. Not of the product's prefix, which the lessons take out of what they start. */
@@ -31,6 +31,19 @@ export type Seen = {
 };
 
 const to = process.env[SEEN_FILE];
+
+/** A line written to that file, where one is named. */
+export function written(seen: Seen): void {
+    if (to !== undefined && to !== '') appendFileSync(to, `${JSON.stringify(seen)}\n`);
+}
+
+/** The whole lines of such a file, none where it is not there: a process killed as it writes one, or a disk that is full, leaves a part of it. */
+export function seenIn(file: string): readonly Seen[] {
+    return (existsSync(file) ? readFileSync(file, 'utf8') : '').split('\n').flatMap((line) => {
+        try { return [JSON.parse(line) as Seen]; } catch { return []; }
+    });
+}
+
 /** Frames enough to pass the listener's own, Node's and a library's, up to a module of the repository. */
 const FRAMES = 40;
 /** What Node calls the whole of a suite, whose hooks run in no lesson. */
@@ -51,7 +64,7 @@ function callers(): readonly string[] {
 if (to !== undefined && to !== '') {
     // The program this process runs, by its path as Node holds it; none, as under -e, is empty.
     const [, program = ''] = process.argv;
-    const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program, ...seen })}\n`);
+    const say = (seen: Omit<Seen, 'pid' | 'program'>): void => written({ pid: process.pid, program, ...seen });
     say({});
     if (/\.test\.ts$/.test(program)) process.on('exit', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env[STAYS] ?? 0)); });
     diagnostics.subscribe('tracing:net.server.listen:asyncStart', () => {
