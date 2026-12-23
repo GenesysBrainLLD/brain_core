@@ -287,12 +287,15 @@ test('a lesson skipped or put off is said by its name, and counts for nothing; o
 });
 
 test('accepted.json holds entries of its two forms alone', () => {
-    const [one, other] = [{ lesson: 'a', says: ['b', 'd'], changelog: 'c' }, { suite: 'a', says: 'b', reason: 'c' }];
+    const [one, other] = [{ lesson: 'a', says: ['b', 'd'], changelog: 'c' }, { suite: 'e', says: 'b', reason: 'c' }];
     assert.deepEqual(acceptedIn(JSON.stringify([one, other])), [one, other]);
     for (const wrong of [{}, [{ ...one, reason: 'd' }], [{ ...one, says: [' '] }], [{ ...one, says: [] }], [{ ...one, says: 'b' }], [{ ...other, says: ['b'] }], [{ lesson: 'a', says: ['b'], reason: 'c' }]]) {
         assert.throws(() => acceptedIn(JSON.stringify(wrong)), (error: unknown) => error instanceof NotComparable && /accepted\.json is a list of \{ lesson, says\[\], changelog \} or \{ suite, says, reason \}, each a text, or a list of them where \[\] is written$/.test(error.message), JSON.stringify(wrong));
     }
     // A text of no word would take whatever a lesson says.
-    for (const wrong of [{ ...one, says: ['b', '…'] }, { ...one, says: ['…: …'] }, { ...other, says: '…' }]) assert.throws(() => acceptedIn(JSON.stringify([wrong])), /accepted\.json: a text of a holds no word, and would take whatever is said there$/, JSON.stringify(wrong));
+    for (const wrong of [{ ...one, says: ['b', '…'] }, { ...one, says: ['…: …'] }, { ...other, says: '…' }]) assert.throws(() => acceptedIn(JSON.stringify([wrong])), /accepted\.json: a text of [ae] holds no word, and would take whatever is said there$/, JSON.stringify(wrong));
     assert.equal(acceptedIn(JSON.stringify([{ ...one, says: ['…1…', 'λ…'] }])).length, 1);
+    // One text of a lesson, or of a suite, in two entries: the second takes nothing that the first does not, whatever else it says.
+    for (const more of [one, other, { ...one, says: ['e', 'd'], changelog: 'e' }]) assert.throws(() => acceptedIn(JSON.stringify([one, other, more])), /accepted\.json: a text of [ae] is there twice, and one of the two takes nothing: "[bd]"$/, JSON.stringify(more));
+    assert.equal(acceptedIn(JSON.stringify([one, other, { ...one, says: ['e'] }, { ...one, lesson: 'f' }, { ...other, suite: 'g' }])).length, 5);
 });

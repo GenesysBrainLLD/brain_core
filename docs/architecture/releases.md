@@ -249,12 +249,12 @@ the cluster to drop, which the next run names. What it refuses opens with a word
 
 - **`REFUSED`**: a lesson that failed, by the line of its suite it failed at, and what it says there; where it compared two values, each
   thing they differ in, by its place: `what the lesson wants -> what came`, `+` what came besides, `-` what did not, and `...` for what two
-  long texts have alike. Whoever has that client and that server meets it: it is undone. Where it was changed on purpose and the changelog
-  tells it, an entry of `tools/release/clients/accepted.json` takes it: `lesson`, the line printed after the word; `says`, a list, which
-  holds each thing the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell
-  it. One thing that is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two
-  places is two entries. A lesson that failed for the release's number alone, which each release has its own of, is said and not refused. A
-  suite whose process fails though its lessons ran is refused too, and no entry takes it.
+  long texts have alike. Whoever has that client and that server meets it: undo what was not meant. What was, and the changelog tells, an
+  entry of `tools/release/clients/accepted.json` takes: `lesson`, the line printed after the word; `says`, a list, which holds each thing
+  the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell it. One thing that
+  is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two places is two
+  entries, each text in one of them alone. A lesson that failed for the release's number alone, which each release has its own of, is said
+  and not refused. A suite whose process fails though its lessons ran is refused too, and no entry takes it.
 - **`UNTOLD`**: such an entry, whose words of the changelog are not in it as they stand, after the older of the two releases.
 - **`ACCEPTED`**: an entry, or a text of one, that nothing says any more: it is taken out. One of 1.0.0's stays as long as 1.0.0 is asked and
   still says so.

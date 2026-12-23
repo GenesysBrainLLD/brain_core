@@ -28,8 +28,11 @@ const wordsOf = ({ says }: Accepted): readonly string[] => (typeof says === 'str
 
 export function acceptedIn(text: string): readonly Accepted[] {
     const entries = entriesIn(ACCEPTED_FILE, text, ['lesson', 'says[]', 'changelog'], ['suite', 'says', 'reason']) as unknown as readonly Accepted[];
-    const empty = entries.find((entry) => wordsOf(entry).some((words) => !/[\p{L}\p{N}]/u.test(words)));
-    if (empty !== undefined) throw new NotComparable(`${ACCEPTED_FILE}: a text of ${'lesson' in empty ? empty.lesson : empty.suite} holds no word, and would take whatever is said there`);
+    const texts = entries.flatMap((entry) => wordsOf(entry).map((words) => ({ of: 'lesson' in entry ? entry.lesson : entry.suite, words })));
+    const empty = texts.find(({ words }) => !/[\p{L}\p{N}]/u.test(words));
+    if (empty !== undefined) throw new NotComparable(`${ACCEPTED_FILE}: a text of ${empty.of} holds no word, and would take whatever is said there`);
+    const twice = texts.find(({ of, words }, i) => texts.findIndex((one) => one.of === of && one.words === words) < i);
+    if (twice !== undefined) throw new NotComparable(`${ACCEPTED_FILE}: a text of ${twice.of} is there twice, and one of the two takes nothing: ${JSON.stringify(twice.words)}`);
     return entries;
 }
 
