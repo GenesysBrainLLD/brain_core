@@ -7,17 +7,21 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { after, before, test } from 'node:test';
 import postgres from 'postgres';
 import { DELIVERED_ROLES, SCRATCH_PREFIX, catalogObjects, clusterLock, maintenanceUrl } from '../../../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { asked } from './cluster.ts';
+
+let free: (() => Promise<void>) | undefined;
+// Held as by a suite that makes the delivered grants' roles where no other sees them: another's are not there meanwhile. A suite that leaves
+// them there for the product holds it for as long as it runs, so the wait is out of the lesson, whose time is its own.
+before(async () => { free = await clusterLock(DELIVERED_ROLES, 'alone'); });
+after(async () => { await free?.(); });
 
 // @lesson -- red with every role that nothing depends on dropped, or with none (cluster.ts, left): somebody else's goes with the suites', or
 // theirs stay for the next run to refuse; red with the call to left taken out, and with a record read to its first line that is no whole one.
 test('@lesson what the suites of a run left on the cluster goes, a database by the number of its process and a role by its name; somebody else\'s stays, and is said', { timeout: 60_000 }, async (t) => {
     const root = mkdtempSync(join(tmpdir(), 'gb-cluster-'));
-    // Held as by a suite that makes the delivered grants' roles where no other sees them: another's are not there meanwhile.
-    const free = await clusterLock(DELIVERED_ROLES, 'alone');
     const admin = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
     const suites = [0, 1].map(() => spawn('sh', ['-c', 'read end'], { stdio: ['pipe', 'ignore', 'ignore'] }));
     const [ended, cut] = suites.map(({ pid }) => `${SCRATCH_PREFIX}${pid}_0a1b2c3d`) as [string, string];
@@ -25,7 +29,6 @@ test('@lesson what the suites of a run left on the cluster goes, a database by t
         for (const name of [ended, cut]) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}"`);
         for (const suite of suites) suite.stdin.end();
         await admin.end({ timeout: 5 });
-        await free();
         rmSync(root, { recursive: true, force: true });
     });
     const there = async (sql: postgres.Sql | postgres.TransactionSql, names: readonly string[]) => (await catalogObjects(sql)).map(({ name }) => name).filter((name) => names.includes(name)).sort();
