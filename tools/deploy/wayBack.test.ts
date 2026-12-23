@@ -189,14 +189,18 @@ test('@lesson of two runs at once, of one block or of both, the second waits for
         await upgraded();
         assert.equal(typed(BACK).status, 0);
         const stood = await databases();
-        // The lesson holds the lock the two take: neither has read a name yet, nor changed one, once both are seen to wait for it.
+        // The lesson holds the lock the two take: neither has read a name yet, nor changed one, once both are seen to wait for it. The second
+        // is typed once the first waits: before its statements each makes the key, in one file, and looks at what is there.
         await holder`SELECT pg_advisory_lock(hashtext(${PRODUCT}))`;
-        const runs = [typing(first), typing(second)];
+        const runs: Array<Promise<Ran>> = [];
         let over = false;
-        void Promise.race(runs).then(() => { over = true; });
-        while ((await waiting()) < 2) {
-            assert.equal(over, false, 'one of them ended, and had waited for nobody');
-            await new Promise((resolve) => { setTimeout(resolve, 5); });
+        for (const block of [first, second]) {
+            runs.push(typing(block));
+            void runs.at(-1)!.then(() => { over = true; });
+            while ((await waiting()) < runs.length) {
+                assert.equal(over, false, 'one of them ended, and had waited for nobody');
+                await new Promise((resolve) => { setTimeout(resolve, 5); });
+            }
         }
         assert.deepEqual(await databases(), stood);
         await holder`SELECT pg_advisory_unlock(hashtext(${PRODUCT}))`;
