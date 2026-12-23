@@ -350,7 +350,7 @@ function bounds(say: Say, id: string, a: JsonObject, b: JsonObject): void {
     const [window, other] = [a['x-gb-idempotency-window'], b['x-gb-idempotency-window']];
     if (jeq(window, other)) return;
     // Two windows that differ in how long they are, and in nothing else, are longer or shorter; any other two, a person's to read.
-    if (isObject(window) && isObject(other) && jeq(without(window, 'seconds'), without(other, 'seconds'))) say(Number(other.seconds) > Number(window.seconds) ? 'operation.window.longer' : 'operation.window.shorter', id, `${String(window.seconds)} seconds are ${String(other.seconds)}`);
+    if (isObject(window) && isObject(other) && [window, other].every(({ seconds }) => typeof seconds === 'number') && jeq(without(window, 'seconds'), without(other, 'seconds'))) say(Number(other.seconds) > Number(window.seconds) ? 'operation.window.longer' : 'operation.window.shorter', id, `${String(window.seconds)} seconds are ${String(other.seconds)}`);
     else parts(say, 'operation.requirement', id, 'x-gb-idempotency-window', window, other);
 }
 

@@ -241,6 +241,7 @@ const CASES: ReadonlyArray<readonly [string, (parts: Parts) => void, ...string[]
     ['with something else of it changed, and nothing of how long', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 600, basis: 'created', until: 'swept' }; }, 'person, operation.requirement: createThing (x-gb-idempotency-window.until none is swept)'],
     ['and with how long', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 900, basis: 'created', until: 'swept' }; },
         'person, operation.requirement: createThing (x-gb-idempotency-window {"basis":"created","seconds":600} is {"basis":"created","seconds":900,"until":"swept"})'],
+    ['and no longer said how long', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { basis: 'created' }; }, 'person, operation.requirement: createThing (x-gb-idempotency-window.seconds 600 is none)'],
     ['and counted from another moment', ({ op }) => { op('/v1/things', 'post')['x-gb-idempotency-window'] = { seconds: 900, basis: 'ended' }; }, 'person, operation.requirement: createThing (x-gb-idempotency-window {"basis":"created","seconds":600} is {"basis":"ended","seconds":900})'],
     ['a media type more, one less', ({ op }) => { at(op('/v1/things', 'post'), 'requestBody').content = { 'text/plain': { schema: { type: 'string' } } }; },
         'break, operation.media.less: createThing body (application/json)', 'adds, operation.media.more: createThing body (text/plain)'],
