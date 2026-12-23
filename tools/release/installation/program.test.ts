@@ -147,14 +147,27 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
         assert.deepEqual(await later('add', w.askers, w.kept, w.mcpClient, w.say), { n: 2, wrong: 2 });
         assert.match(w.said.at(-2)!, /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "beta", is "other"$/);
         assert.match(w.said.at(-1)!, /^moved: the Spaces the MCP host reads \(genesysbrain_spaces\), .*: was "beta", is "other"$/);
-        going('revokeKey', () => sql`UPDATE core.passages SET text = 'Clara Feldmann asked for this' WHERE document_id = ${w.state.made.ids['document the note of an agent']!}`);
+        going('revokeKey', async () => {
+            await sql`UPDATE core.clusters SET cluster_name = 'Clara Feldmann' WHERE cluster_id = ${w.state.made.ids.beta!}`;
+            await sql`UPDATE core.api_keys SET revoked_at = NULL WHERE key_id = ${w.state.made.ids['key rotated']!}`;
+        });
         const taken = await later('take', w.askers, w.kept, w.mcpClient, w.say);
         assert.equal(taken?.n === 3 && taken.wrong > 0, true);
-        assert.equal(w.said.includes('the note of an agent, page 1 (toolRead) still holds Clara Feldmann, which was taken away'), true);
-        assert.match(w.said.join('\n'), /^moved: the note of an agent, page 1 \(toolRead\), data\.passages\[0\]\.text: was "Agent note: .*, is "Clara Feldmann asked for this"$/m);
+        assert.equal(w.said.includes('its Spaces (listSpaces) still holds Clara Feldmann, which was taken away'), true);
+        assert.equal(w.said.includes('what the key rotated says of itself (getCurrentCredential) is still answered, by a key that was revoked'), true);
+        assert.match(w.said.join('\n'), /^moved: its Spaces \(listSpaces\), data\[\d\]\.name: was "other", is "Clara Feldmann"$/m);
         clients.call = async (held, asked, input) => (asked === 'toolRecordSearch' ? { value: null, refused: { code: 'unavailable', retryable: true } } : call(held, asked, input));
         await assert.rejects(settledReadings(w.askers, w.kept.state(3).made, w.say), /^Error: the records nearest a question \(toolRecordSearch\) is refused each time it is asked, unavailable, and for the moment alone/);
         clients.call = call;
+        // A line more that a call asked again by itself left in one round: the readings are not at rest, though each answers alike.
+        const askers = w.askers as { audits: typeof w.askers.audits };
+        const audits = askers.audits.bind(askers);
+        let n = 0;
+        askers.audits = async (projectId) => { n += 1; const lines = await audits(projectId); return n === 3 ? [...lines, { id: 'one more' }] : lines; };
+        const from = w.said.length;
+        await settledReadings(w.askers, w.kept.state(3).made, w.say);
+        assert.match(w.said.slice(from).join('\n'), /^not at rest yet, 1 places of its answers moved: the audit's lines that asking every reading once leaves: was \d+, is \d+$/m);
+        askers.audits = audits;
     });
 
     await t.test('a state is read within the day the core keeps what it is asked again by; and the audit\'s lines that the readings leave are counted', async () => {
