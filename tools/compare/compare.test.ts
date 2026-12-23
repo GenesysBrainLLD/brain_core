@@ -353,7 +353,13 @@ test('a line of usage, by what a script that runs the command gives it', () => {
         ['[--ids <id>,...]', '[--ids <id>]', 'break, --ids with several values at once'], ['[--ids <id>]', '[--ids <id>,...]', 'adds, --ids with several values at once'],
         ['[--id <id>]...', '[--id <id>]', 'break, --id given again'], ['[--id <id>]', '[--id <id>]...', 'adds, --id given again'],
         ['[--all] [--one <id>]', '[--all | --one <id>]', 'break, --all beside --one'], ['[--all | --one <id>]', '[--all] [--one <id>]', 'adds, --all beside --one'], ['[--all | --one <id>]', '[--one <id> | --all]', 'words, usage'],
-        ['[--all | --one <id>]', '[--all | --one <id> | --none]', 'adds, --none'], ['[--a [--b] | --c]', '[--a | --b | --c]', 'break, --a beside --b'],
+        ['[--all | --one <id>]', '[--all | --one <id> | --none]', 'adds, --none'], ['[--a [--b] | --c]', '[--a | --b | --c]', 'break, --a beside --b', 'adds, --b without --a'], ['[--c] [--d]', '[[--d] | --c]', 'break, --c beside --d'],
+        // Two that a line gives together or not at all, where it gave one alone, and the contrary; one that goes with the other, and not the other way.
+        ['[--a] [--b]', '[--a --b]', 'break, --a without --b', 'break, --b without --a'], ['[--a --b]', '[--a] [--b]', 'adds, --a without --b', 'adds, --b without --a'], ['[--a --b]', '[--b --a]', 'words, usage'], ['[--a] [--b <id>]...', '[--b <id> --a]...', 'break, --b without --a', 'adds, --a given again', 'break, --a without --b'],
+        ['[--a] [--b]', '[--a [--b]]', 'break, --b without --a'], ['[--a [--b]]', '[--a] [--b]', 'adds, --b without --a'], ['[--a [--b [<c>]]]', '[--a] [--b] [<c>]', 'adds, --b without --a', 'adds, <c> without --a, --b'],
+        // One that comes with it and has to be given, one that goes, and what every line gives, or gave, already.
+        ['[--a]', '[--a --b]', 'break, --a without --b', 'adds, --b'], ['[--a --b]', '[--a]', 'break, --b'], ['--a [--b]', '--a [--b --c]', 'break, --b without --c', 'adds, --c'],
+        ['[--a --b]', '--a --b', 'break, --a', 'break, --b'], ['--a --b', '[--a --b]', 'adds, --a', 'adds, --b'], ['--a [--b]', '[--a --b]', 'adds, --a', 'break, --a without --b'], ['[--a --b]', '--a [--b]', 'break, --a', 'adds, --a without --b'],
     ];
     const line = (usage: string) => ({ ...smallSurface(), cli: { ...smallSurface().cli, localCommands: [{ command: 'gb a', usage: `gb a ${usage}` }] } });
     assert.deepEqual(LINES.map(([was, is]) => [was, is, ...compareDocuments(line(was), line(is)).map((finding) => `${verdictOf(finding)}, ${finding.detail}`)]), LINES);

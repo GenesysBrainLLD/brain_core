@@ -380,36 +380,42 @@ export type Taken = {
     readonly again: boolean;
     /** What a line gives in its place, and never with it: `[--all | --one <id>]`. */
     readonly instead: readonly string[];
+    /** What a line that gives it gives as well, itself among them, and may leave out with it: `--a` and `--b` of `[--a [--b]]`, for `--b`. */
+    readonly needs: readonly string[];
 };
 
 /** What a line of usage takes, each flag by its name and each argument by its place. */
 export function usageOf(usage: Json | undefined): ReadonlyMap<string, Taken> {
     const taken = new Map<string, { -readonly [Part in keyof Taken]: Taken[Part] }>();
-    // Each bracket still open, and the line itself: the names of each of its choices.
-    const open: string[][][] = [[[]]];
+    // Each bracket still open, and the line itself: the names of each of its choices, and of them those that stand in no bracket within it.
+    type Choice = { readonly names: string[]; readonly own: string[] };
+    const open: Choice[][] = [[{ names: [], own: [] }]];
     const close = (again: boolean): void => {
-        const choices = open.pop() as string[][];
-        for (const [at, names] of choices.entries()) {
-            for (const one of names.map((name) => taken.get(name) as { again: boolean; instead: readonly string[] })) {
+        const choices = open.pop() as Choice[];
+        for (const [at, { names, own }] of choices.entries()) {
+            for (const name of names) {
+                const one = taken.get(name) as { again: boolean; instead: readonly string[]; needs: readonly string[] };
                 one.again ||= again;
-                one.instead = [...one.instead, ...choices.flatMap((others, other) => (other === at ? [] : others))].sort();
+                one.instead = [...one.instead, ...choices.flatMap((others, other) => (other === at ? [] : others.names))].sort();
+                // What the line itself holds it gives whatever else it does, and asks of no name by itself.
+                if (open.length > 0) one.needs = [...one.needs, ...own].sort();
             }
         }
-        open.at(-1)?.at(-1)?.push(...choices.flat());
+        open.at(-1)?.at(-1)?.names.push(...choices.flatMap(({ names }) => names));
     };
     let [flag, places]: [string | null, number] = [null, 0];
     for (const [token, value, several] of String(usage ?? '').matchAll(/\[|\](?:\.\.\.)?|\||--[\w-]+|<([^>]*)>(,\.\.\.)?|[^\s[\]|<>]+/g)) {
         const after = flag;
         flag = null;
-        if (token === '[') open.push([[]]);
+        if (token === '[') open.push([{ names: [], own: [] }]);
         else if (token.startsWith(']') && open.length > 1) close(token !== ']');
-        else if (token === '|') open.at(-1)?.push([]);
+        else if (token === '|') open.at(-1)?.push({ names: [], own: [] });
         else if (value !== undefined && after !== null) Object.assign(taken.get(after) as object, { value: value.includes('|') ? value.split('|').sort() : 'any', word: value, several: several !== undefined });
         else if (value !== undefined || token.startsWith('--')) {
             const name = value === undefined ? token : `argument ${++places}`;
             if (value === undefined) flag = name;
-            taken.set(name, { said: value === undefined ? token : `<${value}>`, required: open.length === 1, value: value === undefined ? 'none' : value.includes('|') ? value.split('|').sort() : 'any', word: value ?? '', several: several !== undefined, again: false, instead: [] });
-            open.at(-1)?.at(-1)?.push(name);
+            taken.set(name, { said: value === undefined ? token : `<${value}>`, required: open.length === 1, value: value === undefined ? 'none' : value.includes('|') ? value.split('|').sort() : 'any', word: value ?? '', several: several !== undefined, again: false, instead: [], needs: [] });
+            for (const names of Object.values(open.at(-1)?.at(-1) as Choice)) names.push(name);
         }
     }
     close(false);
@@ -436,6 +442,12 @@ function compareUsage(say: Say, command: string, was: ReadonlyMap<string, Taken>
         } else if (typeof taken === 'object' && takes === 'any') more(`${y.said} with any value`);
         else if (taken !== takes) less(`${y.said} ${taken === 'none' ? 'with no value' : 'with any value'}`);
         for (const [part, what] of [['several', 'with several values at once'], ['again', 'given again']] as const) if (x[part] !== y[part]) (y[part] ? more : less)(`${y.said} ${what}`);
+        // What a line that gives it must give as well now, or no longer must: but what every line gave, or gives, whatever else it does.
+        const named = (names: readonly string[]): string => names.map((third) => is.get(third)?.said).join(', ');
+        const asked = y.needs.filter((third) => !x.needs.includes(third) && was.get(third)?.required !== true);
+        if (asked.length > 0) less(`${y.said} without ${named(asked)}`);
+        const spared = x.needs.filter((third) => !y.needs.includes(third) && is.get(third)?.required === false);
+        if (spared.length > 0) more(`${y.said} without ${named(spared)}`);
         // Two that a line gave together, or may give together now: said once, by the first of them.
         const beside = (one: Taken, other: Taken, line: ReadonlyMap<string, Taken>): readonly string[] => one.instead.filter((third) => third > name && !other.instead.includes(third) && line.has(third));
         for (const third of beside(y, x, was)) less(`${y.said} beside ${is.get(third)?.said}`);
