@@ -45,7 +45,8 @@ changes nothing for whoever uses the product. Whoever reviews the change checks 
 
 [CHANGELOG.md](CHANGELOG.md) is written by whoever makes a change, in the same pull request, in the words of whoever uses the product, and
 only of what they would notice. Its line goes under Unreleased, in the section for its kind: Added, Changed, Deprecated, Removed, Fixed,
-Security. It says what is different for them, and names what changed in a code span: the operation, the member, the command.
+Security. It says what is different for them, and names what changed in a code span: the operation, the member, the command. What whoever
+upgrades has to do, or to know first, goes in Upgrade notes, which open the release's section.
 
 A change of the public documents that a program may meet, and that no line tells, is refused by gate 17, `./tools/check-compare`, which
 says the names to tell it by. So is one that would break a program written on the last release: [what each verdict

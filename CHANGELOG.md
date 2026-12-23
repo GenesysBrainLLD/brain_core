@@ -6,21 +6,69 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Bring your programs to 1.0.1 before any installation goes to 1.1.0 or later.** An SDK, a CLI or a local MCP server of 1.0.0 may stop at
+  an answer a later release adds something to: in most places it refuses the whole answer, after the write is done. From 1.0.1 on they take
+  it. No 1.0.x release sends such an answer, so nothing stops today; the core's log now says with which client, and of which release, each
+  API key calls (below).
+- **Give each choice on a value a default.** A program that branches on a job's `state`, a row's `writer` or a refusal's `action` may meet,
+  from 1.1.0 on, a value it has no branch for. Where you wait for a job until one of four states, wait instead while it is `queued` or
+  `running`, and in a state you do not know only while the answer carries `Retry-After`: the two programs of [the SDKs'
+  guide](docs/guide/sdks.md) do.
+- **A client you generated from `/v1/openapi.json`** with a generator that refuses what the document does not name: tell the generator to
+  ignore it.
+- **The images are tagged by release.** `TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')` gives `v1.0.1` at
+  the release's tag, where `git rev-parse` gave the commit's digits. Build under it and set it in your kustomization, as at any upgrade. A
+  tag of your own takes no part in it, unless the pattern takes it for a release's -- a `v`, then three parts with a point between them,
+  each begun by a digit --: keep such a one out of the clone you build from. Copies of the installation's folder made before keep their
+  names, and [a restore](deploy/README.md#10-the-restore) checks out either; it builds the images under the version its copy names.
+- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
+
 ### Added
 
-- The guide says what a release may change, how to upgrade and go back, and how to learn of a fix:
-  [Releases, compatibility and upgrades](docs/guide/releases.md). How to report a vulnerability is [SECURITY.md](SECURITY.md).
+- The guide says what a release may change, how to upgrade and go back, and how to learn of a fix: [Releases, compatibility and
+  upgrades](docs/guide/releases.md). [SECURITY.md](SECURITY.md) says how to report a vulnerability, what we answer and when, and until when
+  1.x gets fixes.
 
 ### Changed
 
-- Every operation the core and the edge serve is marked `stable` in their documents (`x-gb-stability`): 83 were marked `preview`, and
-  1.0.0 promised the same of both. From now on `preview` marks a new operation alone, which a minor release may still change or take away.
+- Every operation the core and the edge serve is marked `stable` in their documents (`x-gb-stability`): 83 were marked `preview`, and 1.0.0
+  promised the same of both. From now on `preview` marks a new operation alone, which a minor release may still change or take away.
+- The SDKs and the CLI name themselves and their release in the standard `User-Agent`, as `genesysbrain-python/1.0.1`: nothing of the
+  system, the runtime or the person. It stays in the log of whoever runs the installation; nothing is sent to us.
+- The core's log line of a request, `http_answered`, says in `caller` which of these clients sent it, of which release, and the id of the
+  API key it called with. A person's line names no one: it says the client alone, and not even that beside an id that leads to a person,
+  such as the job of a write. [`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment), gives the
+  command that lists each key by the client and the release its requests named, or alone where they named none, as those of a client of
+  1.0.0 do.
 - On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
-  and says how to go back.
+  stops at the first command that fails, and says how to go back.
+- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data, and going back makes
+  the core's ticket key anew, as on a server: whoever follows the feed is refused once, and reads it again from the start.
 
 ### Removed
 
 - `x-gb-unit` from the served documents: a name of the project's own work, which no program reads.
+
+### Fixed
+
+- Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it
+  came, where in most places they refused the whole answer. They still refuse an answer that lacks a member it must have, or holds one of
+  another type or an id of another form.
+- Both SDKs, the CLI and the local MCP server read a refusal the same way: one member more no longer hides its `code`, and an action they do
+  not know reads as `none`. The CLI ends 7 on such a refusal where it is `retryable`, so that a program still knows to ask again.
+- The CLI's commands that make or adopt a credential (`gb auth login`, `gb auth edge-token`, `gb keys create`, `gb keys adopt`) print the
+  members they know, and say how many they left out, never which: what they do not know may be a secret.
+- A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder: the CLI says the member by
+  its place, and what to do of it, and goes on by the others.
+- `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
+  were not there. A document 1.0.0's CLI left half sent is resumed as before.
+- `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
+- The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds, for a host that holds an answer
+  to them. They still list every value and form this release answers.
+- The product says one release everywhere: `info.version` of the served documents, `gb --version`, both MCP servers, both SDKs (`RELEASE`)
+  and the Python project. The documents gave a date, `2026-10-25`, by which an installation of 1.0.0 is known.
 
 ## [1.0.0] - 2026-12-22
 
