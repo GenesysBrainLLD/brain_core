@@ -18,6 +18,7 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
 | The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites` and the `python` part |
+| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites` |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
 | Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
@@ -147,10 +148,11 @@ in the module's header: a process of another language than Python, a native addo
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
 (`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
-SDK's suite and the guard's own lessons, each through `tools/tests/confinement.py`, whatever the others did. With no
-`GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be green of nothing. Gates 8, 10 and 11 choose their files among
-those git lists and does not ignore, tracked or not (`repoFiles` in `tools/files.ts`), so a file just written is read before it is
-staged; [the text gates](#the-text-gates-8-10-and-11) say which files each reads.
+SDK's suite, the guard's own lessons and those of [a release's bills of materials](releases.md#the-checks), each through
+`tools/tests/confinement.py`, whatever the others did. With no `GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be
+green of nothing. Gates 8, 10 and 11 choose their files among those git lists and does not ignore, tracked or not (`repoFiles` in
+`tools/files.ts`), so a file just written is read before it is staged; [the text gates](#the-text-gates-8-10-and-11) say which files each
+reads.
 
 ### The index: gates 4 and 5+6
 
@@ -654,6 +656,14 @@ unless that part ran every suite green, none skipped.
 
 None of these is a job of the CI, which runs their lessons on the doubles. A run on the real models costs money, and a run on a corpus
 reads one that is never in the repository nor on a runner.
+
+### Before a release: `./tools/release-clients` and `./tools/release-bills`
+
+`./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
+server; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
+asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and takes
+some five minutes: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/`), on small
+repositories made there, and makes the bills twice, each held to its lock (`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 
