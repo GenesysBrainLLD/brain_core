@@ -446,10 +446,9 @@ a signal: remove them by hand. Its scratch databases stay too, and the next run 
 - **Scratch databases.** A suite that needs a database calls `createScratchDatabase`
   (`services/core/src/repositories/testing/scratchDatabase.ts`): a database of its own, named
   `genesysbrain_repository_test_<pid>_<hex>`, the delivered `ddl.sql` installed, dropped on the way out. Its guard refuses a cluster
-  holding anything `initdb` did not make, but a scratch database whose process still runs. It reads the cluster's catalogue once, then
-  asks whether each scratch database's process is alive: a suite that drops its database and exits between the two leaves a name whose
-  process is gone, and the guard refuses the cluster. The next run is green. The CI runs one file at a time, so two files' databases
-  never meet there; a run of several files at once can meet it.
+  holding anything `initdb` did not make, but a scratch database whose process still runs. It reads the cluster's catalogue, then asks
+  whether each scratch database's process is alive. Where it finds something foreign it does both once more, and the second time alone
+  decides (`foreignIn`): in a run of several files at once, a suite may have dropped its database and ended between the two.
 - **A port nothing answers.** The lessons' doubles listen on port 0 and hold their port while a lesson asks them. A port that nothing
   answers is one held by a connection its closed listener accepted (`tools/watch/testing/closedPort.ts`): Linux gives it to no socket
   that asks for any port, but macOS lets a bind with `SO_REUSEADDR` take it, so a process that binds it while the lesson runs answers in

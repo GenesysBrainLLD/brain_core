@@ -14,7 +14,8 @@ export const SEEN_FILE = 'GENESYSBRAIN_RELEASE_SEEN';
 /**
  * The variable that says how long a suite's process stays once it has ended, in milliseconds. The suites know whose a scratch database is by
  * its process (createScratchDatabase): one that read which there are before another dropped its own looks for that one's process a moment
- * after, and refuses the cluster where it is gone. What a suite starts makes none, and ends as it does by itself.
+ * after, and finds it gone. This tree's then read the cluster once more; 1.0.0's refuse it, and a release that is out cannot change. What a
+ * suite starts makes none, and ends as it does by itself.
  */
 export const STAYS = 'GENESYSBRAIN_RELEASE_STAYS';
 
