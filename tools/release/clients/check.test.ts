@@ -24,8 +24,8 @@ const suite = (...lessons: readonly string[]): string => ['import assert from \'
 
 /** How long a suite's process is to stay here, where none has a database: as good as nothing. */
 const STAYS_MS = 3;
-/** The file of its way's temporary folder where a suite writes the number of what it starts, which says itself nowhere. */
-const CHILD = 'child';
+/** The files of its way's temporary folder that hold the numbers of what a suite starts, which says itself nowhere: one in its group, and two on terminals of their own. */
+const CHILDREN = ['in-its-group', 'of-its-environment', 'of-its-home'] as const;
 const lives = (pid: number): boolean => { try { return process.kill(pid, 0); } catch { return false; } };
 
 /** The older release. */
@@ -104,7 +104,7 @@ async function ran(older: Readonly<Record<string, string>>, newer: Readonly<Reco
         const seen = (): readonly Seen[] => ways.flatMap((way) => seenIn(join(way, 'seen')));
         const cluster: Cluster = (step, files) => {
             for (const { pid } of seen()) processes.add(pid);
-            for (const file of ways.map((way) => join(way, 'tmp', CHILD))) if (existsSync(file)) processes.add(Number(readFileSync(file, 'utf8')));
+            for (const file of ways.flatMap((way) => CHILDREN.map((child) => join(way, 'tmp', child)))) if (existsSync(file)) processes.add(Number(readFileSync(file, 'utf8')));
             asked.push([step, files.length]);
             if (signalled && step === 'free') {
                 setImmediate(() => told.abort());
@@ -226,9 +226,21 @@ test('the release that began the major is asked beside the last one, each with w
 });
 
 test('a run told to stop, or one of whose ways is killed, ends all it started at once, and says nothing of the two', async () => {
-    // It ends as it is ended, and never by itself; and it starts what no witness is in.
-    const waits = { 'tools/clients/waits.test.ts': suite('import { spawn } from \'node:child_process\';', 'import { writeFileSync } from \'node:fs\';', 'import { tmpdir } from \'node:os\';',
-        `test('waits', async (t) => { writeFileSync(tmpdir() + '/${CHILD}', String(spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)']).pid)); await on(t); await new Promise(() => { setInterval(() => {}, 1_000); }); });`) };
+    // It ends as it is ended, and never by itself. No witness is in what it starts: one in its group, with an environment of its own; and two on
+    // terminals of their own, as the CLI's lessons start gb, deaf to the end of theirs: one in its environment, one in another, its home there.
+    const waits = {
+        'tools/clients/deaf.ts': 'import { renameSync, writeFileSync } from \'node:fs\'; process.on(\'SIGHUP\', () => {}); setInterval(() => {}, 1_000); const to = String(process.argv[2]); writeFileSync(`${to}~`, String(process.pid)); renameSync(`${to}~`, to);',
+        'tools/clients/waits.test.ts': suite('import { spawn } from \'node:child_process\';', 'import { existsSync, writeFileSync } from \'node:fs\';', 'import { tmpdir } from \'node:os\';', 'import { join } from \'node:path\';', `test('waits', async (t) => {
+            const [group, environment, home] = ${JSON.stringify(CHILDREN)}.map((child) => join(tmpdir(), child));
+            writeFileSync(group, String(spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)'], { env: {} }).pid));
+            for (const [file, env] of [[environment, process.env], [home, { HOME: tmpdir(), PATH: process.env.PATH }]]) {
+                const deaf = [process.execPath, join(import.meta.dirname, 'deaf.ts'), file];
+                spawn('script', process.platform === 'darwin' ? ['-q', '/dev/null', ...deaf] : ['-q', '-e', '-c', deaf.join(' '), '/dev/null'], { env, stdio: 'ignore' });
+            }
+            const waited = (until) => new Promise((resolve) => { const each = setInterval(() => { if (until()) { clearInterval(each); resolve(); } }, 10); });
+            await waited(() => existsSync(environment) && existsSync(home)); await on(t); await waited(() => false);
+        });`),
+    };
     const until = (seen: readonly Seen[]): boolean => ['00', '01'].every((way) => seen.some(({ program, opened }) => opened !== undefined && program.endsWith(`/${way}/tree/tools/clients/waits.test.ts`)));
     for (const [around, said] of [
         [{ until }, /^release-clients: stopped before its end: nothing is said of the two$/m],
@@ -237,8 +249,9 @@ test('a run told to stop, or one of whose ways is killed, ends all it started at
         const found = await ran(waits, {}, around);
         assert.match(found.said, said);
         assert.deepEqual([found.exit, found.asked], [1, [['free', 0], ['left', 2]]], found.said);
-        assert.ok(found.processes.length > 6);
-        assert.deepEqual(found.processes.filter(lives), []);
+        const left = found.processes.filter(lives);
+        for (const pid of left) process.kill(pid, 'SIGKILL');
+        assert.deepEqual([found.processes.length > 10, left], [true, []]);
     }
     assert.equal((await ran({}, {}, { signalled: true })).said, 'release-clients: stopped before its end: nothing is said of the two');
 });
@@ -277,8 +290,10 @@ test('what a run leaves whose keeper is gone is taken away: a way has the time t
     const root = realpathSync(mkdtempSync('/tmp/gb-small-'));
     const [folder, ended] = [join(root, 'run'), join(root, 'ended')];
     const all: ChildProcess[] = [];
+    // Each in another run's environment, by which none of them is this one's.
+    const env = { ...process.env, HOME: join(root, 'another', 'tmp'), TMPDIR: join(root, 'another', 'tmp') };
     const started = async (...given: readonly string[]) => {
-        const one = spawn(process.execPath, given, { stdio: 'ignore' });
+        const one = spawn(process.execPath, given, { stdio: 'ignore', env });
         all.push(one);
         const exit = once(one, 'exit');
         await once(one, 'spawn');
@@ -339,4 +354,5 @@ test('a tree whose packages are not installed is refused, and so is a green run 
     assert.deepEqual([bare.said, bare.exit], ['release-clients: this tree\'s packages are not installed: npm ci', 1]);
     const found = await ran({}, {}, { left: 'the cluster still holds database a' });
     assert.deepEqual([problems(found), found.exit, found.said.split('\n').slice(-2)], [[], 1, ['release-clients: 0 problem(s)', 'release-clients: left behind: the cluster still holds database a']]);
+    assert.doesNotMatch(found.said, /not run/, 'every suite of that release puts a client before a server');
 });

@@ -127,6 +127,7 @@ test('a suite puts a client before the server where it reaches one and starts a 
         'tools/clients/through.test.ts': `${client} import '../../services/core/src/answers.ts';`, 'services/core/src/answers.ts': 'import \'./server.ts\';',
         'tools/clients/noServer.test.ts': client, 'tools/clients/ownProcess.test.ts': `${client} export const CORE = '../../services/core/src/server.ts';`,
         'tools/clients/noClient.test.ts': world, 'tools/clients/byHand.test.ts': `import '../../packages/words/src/index.ts'; ${world}`,
+        'tools/clients/neither.test.ts': 'import \'../../packages/words/src/index.ts\';',
         'tools/clients/types.test.ts': `import type { ask } from '../../apps/cli/src/main.ts'; export type { run } from '../../apps/cli/src/main.ts'; export type Sdk = typeof import('../../packages/sdk/src/index.ts'); ${world}`,
         'tools/clients/crossing.ts': `${client} ${world}`,
     }, (dir) => {

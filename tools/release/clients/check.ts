@@ -7,10 +7,11 @@
 //   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty
 //
 // IT TAKES AWAY WHAT ITS RUN MADE, AND NOTHING ELSE: its files, in one folder, the ways' temporary ones too; its processes and its databases,
-// by the numbers of those that said themselves there (witness.ts); the roles its suites make, by their names (testing/cluster.ts). What is
-// there still, or came to the cluster from elsewhere, it says, and leaves to whoever runs it. The command's own process starts the keeper
-// (keeper.ts), and holds its stdin: told to stop, or gone, its keeper ends the ways and takes away what they left; the keeper gone instead,
-// the command does. Both killed at once, the ways end by themselves, and the folder and the databases are left to whoever killed them.
+// by the numbers of those that said themselves there (witness.ts), and what else has its home or its temporary files there; the roles its
+// suites make, by their names (testing/cluster.ts). What is there still, or came to the cluster from elsewhere, it says, and leaves to whoever
+// runs it. The command's own process starts the keeper (keeper.ts), and holds its stdin: told to stop, or gone, its keeper ends the ways and
+// takes away what they left; the keeper gone instead, the command does. Both killed at once, the ways end by themselves, and the folder and
+// the databases are left to whoever killed them.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -141,6 +142,14 @@ function processes(): ReadonlyArray<{ readonly pid: number; readonly group: numb
     return [...stdout.matchAll(/^ *(\d+) +(\d+) +(.*)$/gm)].map(([, pid, group, command = '']) => ({ pid: Number(pid), group: Number(group), command }));
 }
 
+/** The processes whose home or temporary files are under `folder`, by the environment each was started with, as /proc holds it, or ps where there is none. */
+function living(folder: string): ReadonlySet<number> {
+    const environment = (pid: string): string => { try { return readFileSync(`/proc/${pid}/environ`, 'utf8'); } catch { return ''; } };
+    const all = existsSync('/proc') ? readdirSync('/proc').map((pid) => `${pid} ${environment(pid)}`)
+        : spawnSync('ps', ['-AEww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n');
+    return new Set(all.filter((line) => ['HOME', 'TMPDIR'].some((name) => line.includes(`${name}=${folder}/`))).map((line) => Number.parseInt(line, 10)));
+}
+
 /** What a run left taken away: its processes ended, its databases dropped, its folder removed; what is there still, a line each. */
 export async function swept(folder: string, asked: Cluster, endingMs = ENDING_MS): Promise<readonly string[]> {
     /** The processes `look` finds, by their numbers, once it finds none or they had the time to end. */
@@ -155,13 +164,15 @@ export async function swept(folder: string, asked: Cluster, endingMs = ENDING_MS
     // A way ends all it started before it ends. What is there after is one's that was killed.
     await still(() => processes().filter(({ command }) => command.includes(`way.ts ${folder}/`)));
     const files = existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name, 'seen')).filter((file) => existsSync(file)) : [];
-    // Its processes are those that said themselves, and what is in a group one of them leads, as node --test does what the suites start: one
-    // that has a file of the folder open is somebody else's. So is one that runs another program under a number of theirs, given again; it
-    // is asked before any is ended, for one that has ended names no program.
+    // Its processes are those that said themselves; what is in a group one of them leads, as node --test does what the suites start; and what
+    // has its home or its temporary files in the folder, as the CLI that a suite puts on a terminal of its own, and so in no such group. One
+    // that has a file of the folder open is somebody else's. So is one that runs another program under a number of theirs, given again; it is
+    // asked before any is ended, for one that has ended names no program.
     const its = new Map(files.flatMap(seenIn).map(({ pid, program }) => [pid, basename(program)]));
     for (const { pid, command } of processes()) if (!command.includes(its.get(pid) ?? '')) its.delete(pid);
     const all = await still(() => {
-        const there = processes().filter(({ pid, group }) => its.has(pid) || its.has(group));
+        const here = living(folder);
+        const there = processes().filter(({ pid, group }) => its.has(pid) || its.has(group) || here.has(pid));
         for (const { pid } of there) try { process.kill(pid, 'SIGKILL'); } catch { /* it has ended */ }
         return there;
     });
