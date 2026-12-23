@@ -157,5 +157,5 @@ deleted, erased or taken away after it is back, unless its operator asks it agai
   which a profile names anew.
 
 A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading). Put back to it,
-it has lost and has again the same things, and the same request sent twice meets the same; but no cursor is refused there, and one read
-after the copy is told nothing of what is written next until the feed passes it: read the changes again with no cursor.
+it has lost and has again the same things, its ticket key made anew as a server's is, and a client meets the first four of the five: its
+cursor is refused there too, once.

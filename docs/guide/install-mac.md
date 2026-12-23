@@ -307,17 +307,23 @@ cost more.
 
 Stop the product (Ctrl-C). Before the clone changes release, keep a copy to go back to, made with the product and the server stopped, in a
 folder named after the release it belongs to, by its tag: the folder `$GB/up` and the server's data, neither of any use without the other,
-copied, and the Node and the Postgres they run on, moved there, so that the new release's go into folders of their own. On a server of
-yours the fifth line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in
-the place of this section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same release, move it
-aside first: `mkdir` refuses a folder that is there, and the block stops at it, the clone still at its release. A fetch that fails, or a
-tag it does not find, stops it before `$B` is made.
+copied, and the Node and the Postgres they run on, moved there, so that the new release's go into folders of their own.
+
+The block stops the server, and goes on only once none runs on that data (`pg_ctl status` ends 3), one that had already stopped being as
+good. Where the server does not stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and run the block again. A
+fetch that fails, or a tag it does not find, stops the block before `$B` is made. Where `$B` is there already, as after a refused upgrade
+from the same release, move it aside first: `mkdir` refuses a folder that is there, and the block stops at it, the clone still at its
+release.
+
+On a server of yours leave out the lines of this section that name `pg_ctl`: that server's own means copy its database. The block's line
+that begins with `mkdir` is then `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`.
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-pg_ctl -D "$GB/postgres-data" stop
 B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
-cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" &&
+pg_ctl -D "$GB/postgres-data" stop
+pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
+  cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" &&
   mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
   git checkout "$NEW"
 ```
@@ -370,7 +376,21 @@ documents stay in the old one's database.
 
 **Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
 place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
-release it names, `git checkout` of what follows `before-`, its packages and its runtimes brought to their locks by the lines above.
+release it names, `git checkout` of what follows `before-`, its packages and its runtimes brought to their locks by the lines above. Then,
+before the start, the core's ticket key is made anew, as on a server: the start keeps the one it finds in the folder.
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+(umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > "$GB/up/material/core/ticket-key")
+```
+
+- What was written after the copy is lost. What was deleted, erased or revoked after it is back: ask each again, from your own record of
+  them.
+- Whoever follows the feed is refused once, `invalid_cursor`, and reads its changes again from the start. Under the old key, a follower that
+  had read past the copy would be told nothing of what is written next, until the feed passed the point it had read to.
+- The new key refuses once the sign-ins under way and the edge's tickets in flight too, which are asked again; and what an MCP host writes
+  from then on carries another label, the rows written before keeping theirs ([the server's guide](../../deploy/README.md), section 4, "The
+  ticket key").
 
 ## 12. Removing it
 
