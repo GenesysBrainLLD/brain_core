@@ -144,6 +144,27 @@ export function selectProfile(places: Places, named: string | null, manifest: Ma
     return { name, profile };
 }
 
+/** The account and the project `gb account` acts on under a profile, as `gb account use` keeps them in the CLI's state. */
+export type AccountInUse = { readonly format: 'gb-account/1'; readonly account: string; readonly project?: string };
+
+const accountPath = (places: Places, profile: string) => join(places.state, `account-${profile}.json`);
+const ACCOUNT_PLACE = inState('account-<profile>.json');
+
+/** What `gb account use` keeps, or null; a file of another form is refused, with the command that writes it again. */
+export function readAccountInUse(places: Places, profile: string): AccountInUse | null {
+    const text = readTextIfThere(accountPath(places, profile), unreadable(ACCOUNT_PLACE));
+    if (text === null) return null;
+    try {
+        const read = JSON.parse(text) as Partial<AccountInUse> | null;
+        if (read?.format === 'gb-account/1' && typeof read.account === 'string' && (read.project === undefined || typeof read.project === 'string')) return read as AccountInUse;
+    } catch {
+        // No JSON: refused below, as any other form.
+    }
+    throw refusedHere('config_invalid', 'fix_request', 'What gb account use keeps does not read', `${ACCOUNT_PLACE}: gb account use writes it again`);
+}
+
+export const writeAccountInUse = (places: Places, profile: string, inUse: AccountInUse): void => { writeStateFile(accountPath(places, profile), inUse, unwritable(ACCOUNT_PLACE)); };
+
 const MANIFEST_MEMBERS = new Set(['format', 'profile', 'endpoint', 'project', 'app', 'spaces']);
 
 /** The manifest, as a refusal names it: by its place, never by the working folder's path, which a person's name may stand in. */
@@ -280,7 +301,7 @@ function appendLine(path: string, value: unknown, refused: FileRefused, after = 
  * lock stands alone once its own file is removed as a leftover (removeLeftovers), and is broken. Null where a live run holds it: the
  * write waits for none. Two runs breaking one dead lock at once may both hold it, one write lost at worst; a failure refused by `refused`.
  */
-function lockOf(lock: string, refused: FileRefused): string | null {
+export function lockOf(lock: string, refused: FileRefused): string | null {
     written(refused, () => mkdirSync(dirname(lock), { recursive: true, mode: 0o700 }));
     removeLeftovers(lock);
     const own = `${lock}.${process.pid}.${randomBytes(6).toString('hex')}.next`;
@@ -309,7 +330,7 @@ function lockOf(lock: string, refused: FileRefused): string | null {
 }
 
 /** A lock given back: its name, where it is still this save's own, then the save's file. */
-function unlockOf(lock: string, own: string): void {
+export function unlockOf(lock: string, own: string): void {
     let mine = false;
     try {
         mine = lstatSync(lock).ino === lstatSync(own).ino;

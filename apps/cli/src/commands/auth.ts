@@ -10,12 +10,13 @@
 // is refused too where the environment names another credential, a file never written over.
 
 import { spawn } from 'node:child_process';
-import { exportClientKey, generateClientKey, newNonceSalt, nonceCommitment, refusedHere, type Credential, type KeyHeld } from '../../../../packages/sdk/src/index.ts';
+import { GenesysBrainError, exportClientKey, generateClientKey, newNonceSalt, nonceCommitment, refusedHere, type Credential, type KeyHeld } from '../../../../packages/sdk/src/index.ts';
 import { usage } from '../args.ts';
-import { signInThroughProvider } from '../auth/authClient.ts';
+import { accountTokensAccount, readAccountTokens, storeAccountTokens } from '../auth/accountToken.ts';
+import { revokeThroughProvider, signInThroughProvider } from '../auth/authClient.ts';
 import { childEnvironment } from '../children.ts';
 import {
-    CredentialNotStored, clientOf, commandLine, credentialOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context, type Handler,
+    CredentialNotStored, clientOf, clockOf, commandLine, credentialOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context, type Handler,
     type Io,
 } from '../context.ts';
 import { EXIT, failureSaid, printDiagnostic, printResult, printStepOf, projectionOf, whole } from '../output.ts';
@@ -82,22 +83,36 @@ export function opener(io: Io, noBrowser: boolean): (url: string) => void {
     };
 }
 
+/** The installation's account service's address, as the core describes it, or null for an installation with none: its sign-in then asks what it always did. */
+async function accountAddress(ctx: Context): Promise<string | null> {
+    try {
+        return await clientOf(ctx, null).account.address();
+    } catch (error) {
+        if (error instanceof GenesysBrainError && error.code === 'account_service_none') return null;
+        throw error;
+    }
+}
+
 /**
  * A new session through the provider and the exchange: `use` data for `gb auth login`, admin for `gb --admin`, bound to `key`; and the
- * person who signed in, as the ID token the core exchanged names them (context.ts, personOf).
+ * person who signed in, as the ID token the core exchanged names them (context.ts, personOf). With `account`, the account service's tokens
+ * of the same sign-in, where the installation has one.
  */
-export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', closeCompromise: boolean, answered?: (status: number, headers: Headers) => void) {
+export async function signIn(ctx: Context, key: KeyHeld, use: 'data' | 'admin', closeCompromise: boolean, answered?: (status: number, headers: Headers) => void,
+    account?: { readonly renewed: boolean }) {
+    const resource = account === undefined ? null : await accountAddress(ctx);
     const nonceSalt = newNonceSalt();
     const nonce = await nonceCommitment(key.thumbprint, nonceSalt);
-    const { idToken, issuer, subject } = await signInThroughProvider({
+    const { idToken, issuer, subject, account: tokens } = await signInThroughProvider({
         issuer: ctx.profile.issuer, clientId: ctx.profile.clientId, nonce, open: opener(ctx.io, ctx.globals.has('no-browser')), signal: ctx.io.signal,
+        ...(resource === null ? {} : { account: { resource, renewed: account!.renewed, now: clockOf(ctx.io.env) } }),
     });
     const created = await clientOf(ctx, null).createSession(
         { providerToken: idToken, clientKey: key, nonceSalt, use, ...(closeCompromise ? { closeCompromise: true } : {}) },
         { signal: ctx.io.signal, ...(answered === undefined ? {} : { answered }) },
     );
     if (created.use !== use) throw refusedHere('restart_login', 'restart_login', 'The exchange minted a session of another use', `asked ${use}, minted ${created.use}`);
-    return { created, person: personOf(issuer, subject) };
+    return { created, person: personOf(issuer, subject), tokens };
 }
 
 /**
@@ -128,7 +143,9 @@ export async function closeAdminSession(ctx: Context): Promise<void> {
 /**
  * `gb auth login [--no-browser] [--close-compromise] [--keychain | --out <path>]`. Its destination reserved before the exchange; a store
  * failing once the session is minted said as the CLI knows it -- refused, or not confirmed, the keychain or a moved --out file perhaps
- * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made.
+ * holding it --, its recovery a sign-in into a new file; ending the session would be one request more on that path, not made. The account
+ * service's tokens go to a keychain's item of their own; into --out's file the access token alone, since the CLI writes over no file it
+ * was handed and a refresh token is taken once: automation gives a management key.
  */
 export const login: Handler = {
     flags: { out: { kind: 'value' }, keychain: { kind: 'switch' } },
@@ -136,12 +153,14 @@ export const login: Handler = {
         const destination = reserveDestination(ctx, run.parsed);
         try {
             const key = await generateClientKey({ extractable: true });
-            const { created, person } = await signIn(ctx, key, 'data', run.parsed.flags.get('close-compromise') === true, run.options.answered);
+            const toFile = typeof run.parsed.flags.get('out') === 'string';
+            const { created, person, tokens } = await signIn(ctx, key, 'data', run.parsed.flags.get('close-compromise') === true, run.options.answered, { renewed: !toFile });
             const account = sessionAccount(ctx.profileName);
             let stored: Stored;
             try {
                 stored = await destination.store(account, {
                     format: 'gb-credential/1', kind: 'session', bearer: created.bearer.reveal(), clientKey: await exportClientKey(key), use: 'data', person, expiresAt: created.expiresAt,
+                    ...(toFile && tokens !== null ? { accountToken: tokens.access } : {}),
                 });
             } catch (error) {
                 // The session's expiry the answer's only where it is a date-time; its use the one the sign-in asked for and held. The recovery
@@ -150,6 +169,13 @@ export const login: Handler = {
                 throw new CredentialNotStored({ credential: { kind: 'session', use: created.use, expiresAt: instantOf(created.expiresAt) }, replaced: null, ...recovery },
                     destination.where(account), error, said);
             }
+            if (tokens !== null && !toFile) {
+                try {
+                    await storeAccountTokens(ctx.keychain!, ctx.profileName, tokens);
+                } catch (error) {
+                    printDiagnostic(ctx.io.streams)`gb: signed in to the core; the keychain did not confirm the account service's tokens, and gb account needs a sign-in again: ${failureSaid(error)}`;
+                }
+            }
             printResult(ctx.io.streams, ctx.format, projectionOf(outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored));
             return EXIT.ok;
         } finally {
@@ -157,6 +183,18 @@ export const login: Handler = {
         }
     },
 };
+
+/** The account service's tokens this profile keeps, given up at the provider and removed: what fails is said, and the logout goes on. */
+async function dropAccountTokens(ctx: Context): Promise<void> {
+    try {
+        const kept = await readAccountTokens(ctx.keychain, ctx.profileName);
+        if (kept === null) return;
+        if (await ctx.keychain!.remove(accountTokensAccount(ctx.profileName)) === false) printDiagnostic(ctx.io.streams)`gb: the keychain's tool did not remove the account service's tokens`;
+        if (kept.refresh !== null) await revokeThroughProvider({ issuer: ctx.profile.issuer, clientId: ctx.profile.clientId, refresh: kept.refresh });
+    } catch (error) {
+        printDiagnostic(ctx.io.streams)`gb: the account service's tokens were not all given up; what is left ends at its expiry: ${failureSaid(error)}`;
+    }
+}
 
 /**
  * `gb auth logout`: the data plane's session this profile keeps in the keychain ended at the core, called with that session, its item then
@@ -182,6 +220,8 @@ export const logout: Handler = {
         }
         // Before the request a keychain that refuses refuses the command, nothing changed; after the core's answer the session is ended.
         const { account, stored, credential } = await keptSession(ctx, 'auth logout');
+        // Before the core's answer, so that a session the core ended already leaves no account token behind.
+        await dropAccountTokens(ctx);
         await run.client.deleteCurrentSession({}, { ...run.options, credential });
         // A session a sign-in stored since, the logout's request among it, is kept. ITS LIMIT: a keychain's tool removes an item by its
         // account alone, holding it to no value (measured), so that a store between this read and the removal is the race left.

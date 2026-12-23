@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
-import { ACCOUNT_OPERATIONS, CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, REDACTED, Secret, accountAddressProblem, type ClientOptions } from '../../packages/sdk/src/index.ts';
+import { ACCOUNT_OPERATIONS, CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, REDACTED, Secret, accountAddressProblem, verifyAccountWebhook, type ClientOptions } from '../../packages/sdk/src/index.ts';
 import { REPO } from './generate.ts';
 
 type Answered = { readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly text: string } | { readonly failed: true };
@@ -25,6 +25,7 @@ type Case = {
 };
 const VECTORS = JSON.parse(readFileSync(join(REPO, 'packages', 'sdk', 'account-vectors.json'), 'utf8')) as {
     readonly addresses: { readonly held: readonly string[]; readonly refused: readonly unknown[] }; readonly cases: readonly Case[];
+    readonly webhooks: readonly { readonly what: string; readonly secret: string; readonly header: string | null; readonly body: string; readonly now: number; readonly toleranceSeconds: number | null; readonly verified: boolean }[];
 };
 const CORE = 'https://api.example.test';
 const SERVICE = 'https://accounts.example.test';
@@ -172,4 +173,17 @@ test('@lesson a call its caller aborts ends with the caller\'s own reason, never
         }) as typeof fetch,
     });
     await assert.rejects(client.account.accounts.list({}, { signal: stop.signal }), /TEST stopped/);
+});
+
+test('@lesson a message the service posted is known by its signature in every case of the file, its body as text or as bytes, its secret as text or a Secret; and a clock or a tolerance that is no number proves nothing', () => {
+    assert.ok(VECTORS.webhooks.some((w) => w.verified) && VECTORS.webhooks.some((w) => !w.verified), 'the control: the file holds both');
+    for (const { what, secret, header, body, now, toleranceSeconds, verified } of VECTORS.webhooks) {
+        const options = { now, ...(toleranceSeconds === null ? {} : { toleranceSeconds }) };
+        assert.equal(verifyAccountWebhook(secret, header, body, options), verified, what);
+        assert.equal(verifyAccountWebhook(new Secret(secret), header, Buffer.from(body), options), verified, what);
+    }
+    const { secret, header, body, now } = VECTORS.webhooks[0]!;
+    assert.equal(verifyAccountWebhook(secret, header, body, { now: Number.NaN }), false);
+    assert.equal(verifyAccountWebhook(secret, header, body, { now, toleranceSeconds: Number.NaN }), false);
+    assert.equal(verifyAccountWebhook(secret, header, body), false, 'the machine\'s own clock, years past');
 });

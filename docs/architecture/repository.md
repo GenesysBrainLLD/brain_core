@@ -179,18 +179,21 @@ JavaScript alone, so no rule of it reads the Python code's imports.
 ## The CLI: `apps/cli/`
 
 `apps/cli/bin/gb` is a shell script that runs `apps/cli/src/gb.ts`, the process, on the repository's Node (`tools/node`). Every command
-of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
+of `gb` but its own is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
 `apps/cli/src/mcp/server.ts`. What each command does for its user is [the guide's](../guide/cli.md).
 
-Five commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin` and `gb shell`. They are declared in
+Eight commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin`, `gb shell`, `gb account`, `gb account status`
+and `gb account use`. They are declared in
 `packages/surface/src/declaration.ts` (`cli.localCommands`), each with the line it reads (`usage`) and what its user does next
 (`nextStep`). Gate 16 (`checkCli`, `tools/surface/views.ts`) holds them to the closed set `LOCAL_COMMANDS` (`tools/surface/roles.ts`).
 It refuses a local command that is also an operation's command, and one with no `usage` or no `nextStep`. It refuses `calls`, `use` or
 `store` on any of them but `gb --admin`, which opens the administrator's session (`createSession`, use `admin`) and keeps it in memory
 alone (`ADMIN_LOCAL`). It refuses, too, a command of the CLI's view that maps to no declared operation. So a new command is a new
-operation of the surface, and a sixth local command changes `LOCAL_COMMANDS` as well.
+operation of the surface, and another local command changes `LOCAL_COMMANDS` as well. `gb account <group> <name>` is one command there:
+the operations below it are the account service's, made from the SDK's `ACCOUNT_OPERATIONS` (`apps/cli/src/commands/account.ts`), which
+the surface does not declare.
 
 The app has one door to the identity provider, `apps/cli/src/auth/authClient.ts`: the one module that imports `oidc-client-ts`, and it
 imports none of the server's identity libraries ([Identity and sessions](#identity-and-sessions)).

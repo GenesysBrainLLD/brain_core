@@ -3621,11 +3621,11 @@ class Account(unittest.TestCase):
 
     def client(self, accounts, answers, **options):
         """A client whose core names `accounts`, and whose account service gives `answers` in their order: with what each was sent."""
-        world = types.SimpleNamespace(sent=[], bearers=[], core=[], waits=[], left=list(answers))
+        world = types.SimpleNamespace(sent=[], bearers=[], core_requests=[], waits=[], left=list(answers))
 
         def transport(request):
             if request.url.startswith(self.CORE + "/"):
-                world.core.append(request.headers)
+                world.core_requests.append(request.headers)
                 return TransportAnswer(200, {}, json.dumps({} if accounts is None else {"x-gb-accounts": {"url": accounts}}).encode())
             self.assertEqual((request.headers["accept"], request.headers.get("content-type")), ("application/json", None if request.body is None else "application/json"))
             world.sent.append({"method": request.method, "url": request.url, "body": None if request.body is None else json.loads(request.body)})
@@ -3680,8 +3680,8 @@ class Account(unittest.TestCase):
                     self.assertEqual(answer, case["result"])
                 self.assertEqual(world.sent, case["requests"])
                 self.assertEqual(set(world.bearers), {f"Bearer {case['token']}"} if case["requests"] else set())
-                self.assertEqual(len(world.core), 1 if case["asksTheCore"] else 0)
-                self.assertFalse([headers for headers in world.core if "authorization" in {name.lower() for name in headers}], "the account token never goes to the core")
+                self.assertEqual(len(world.core_requests), 1 if case["asksTheCore"] else 0)
+                self.assertFalse([headers for headers in world.core_requests if "authorization" in {name.lower() for name in headers}], "the account token never goes to the core")
                 self.assertEqual(len(world.waits), len(case["waits"]))
                 for waited, wanted in zip(world.waits, case["waits"]):
                     self.assertTrue(waited > 0 if wanted is None else waited == wanted, waited)
@@ -3695,6 +3695,18 @@ class Account(unittest.TestCase):
         for address in addresses["refused"]:
             self.assertIsInstance(genesysbrain.account_address_problem(address), str, address)
 
+    def test_the_messages_the_service_posts(self):
+        """@lesson -- red with a message one SDK takes as the service's own, and the other does not."""
+        webhooks = json.loads(pathlib.Path(HERE, "..", "..", "sdk", "account-vectors.json").read_text("utf-8"))["webhooks"]
+        self.assertEqual({case["verified"] for case in webhooks}, {True, False}, "the control: the file holds both")
+        for case in webhooks:
+            options = {"now": case["now"], **({} if case["toleranceSeconds"] is None else {"tolerance_seconds": case["toleranceSeconds"]})}
+            for secret, body in ((case["secret"], case["body"]), (Secret(case["secret"]), case["body"].encode())):
+                self.assertIs(genesysbrain.verify_account_webhook(secret, case["header"], body, **options), case["verified"], case["what"])
+        signed = webhooks[0]
+        for options in ({"now": float("nan")}, {"now": signed["now"], "tolerance_seconds": float("nan")}, {}):
+            self.assertIs(genesysbrain.verify_account_webhook(signed["secret"], signed["header"], signed["body"], **options), False)
+
     def test_a_token_a_function_gives_and_the_address_read_once(self):
         """@lesson -- red with a token's function asked once for a call that is sent again, or the address read for each call."""
         page = {"status": 200, "headers": {}, "text": '{"items":[],"next":null}'}
@@ -3703,7 +3715,7 @@ class Account(unittest.TestCase):
         for _ in range(2):
             world.client.account.projects.list(account="acc_" + "a" * 20)
         self.assertEqual(world.bearers, ["Bearer TEST-token-1", "Bearer TEST-token-2", "Bearer TEST-token-3"])
-        self.assertEqual(len(world.core), 1)
+        self.assertEqual(len(world.core_requests), 1)
 
     def test_a_credential_given_is_sent_and_never_shown(self):
         """@lesson -- red with a provider's credential the service quotes back in a refusal shown in its detail."""

@@ -52,6 +52,8 @@ export type StoredCredential = {
      * document's plan is bound to, so that the same person signed in again resumes it.
      */
     readonly person?: string;
+    /** The account service's access token of the same sign-in, in a file alone: the keychain keeps it in an item of its own (auth/accountToken.ts). */
+    readonly accountToken?: string;
     readonly expiresAt?: string | null;
 };
 
@@ -298,7 +300,7 @@ export function credentialFileText(credential: StoredCredential): string {
     if (credential.kind === 'apiKey') lines.push(`GB_API_KEY=${credential.bearer}`);
     else lines.push(`GB_SESSION=${credential.bearer}`);
     lines.push(`GB_CLIENT_KEY=${credential.clientKey}`);
-    for (const [name, value] of [['GB_KEY_ID', credential.keyId], ['GB_PROJECT', credential.projectId], ['GB_APP', credential.appId], ['GB_PERSON', credential.person]] as const) {
+    for (const [name, value] of [['GB_KEY_ID', credential.keyId], ['GB_PROJECT', credential.projectId], ['GB_APP', credential.appId], ['GB_PERSON', credential.person], ['GB_ACCOUNT_TOKEN', credential.accountToken]] as const) {
         if (typeof value === 'string') lines.push(`${name}=${value}`);
     }
     return `${lines.join('\n')}\n`;

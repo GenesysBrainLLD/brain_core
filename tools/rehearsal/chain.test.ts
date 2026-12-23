@@ -60,6 +60,7 @@ test('the surface not served, empty, of another version or with one thing of it 
     for (const info of [{ title: 'TEST' }, { ...EMITTED.info, version: '' }]) assert.deepEqual(await broken(SESSION, { getSurface: given({ ...EMITTED, info }) }), { [SERVES]: ['a version named'], [SAME]: ['the same document'] });
     assert.deepEqual(await broken(SESSION, { getSurface: given({ ...EMITTED, info: { ...EMITTED.info, version: '2026-11-02' } }) }), { [SAME]: ['the same document'] });
     assert.deepEqual(await broken(SESSION, { getSurface: given({ ...EMITTED, paths: { '/v1/spaces': { get: { operationId: 'listSpaces', deprecated: true } } } }) }), { [SAME]: ['the same document'] });
+    assert.deepEqual(await broken(SESSION, { getSurface: given({ ...EMITTED, 'x-gb-accounts': { url: 'https://accounts.example.test' } }) }), {}, "an account service's address is the installation's own to say");
     assert.deepEqual(await broken(SESSION, { getSurface: given({}) }, { surface: {} }), { [SERVES]: ['a version named', 'operations for callers'], [SAME]: ['the same document'] },
         'two empty documents are the same, and prove nothing');
 });

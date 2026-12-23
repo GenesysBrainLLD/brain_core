@@ -291,7 +291,7 @@ anchor's and the client's writers keep the file's keys and signatures while the 
 keys and signs every case anew: write them again without it unless new keys and signatures are meant. The SDK vectors' writer reads
 the generated table (`PROBLEMS`, `SCHEMAS`), so a change of the table can change its output.
 `tools/clients/sdkVectors.test.ts` and `packages/anchor/python/sdk_test.py` both read every case, so a change on one side alone is red on
-that side; `packages/sdk/account-vectors.json`, written by hand, holds the account service's calls the same way, read by
+that side; `packages/sdk/account-vectors.json`, written by hand, holds the account service's calls and signed messages the same way, read by
 `tools/clients/accountClient.test.ts` and `sdk_test.py`. The client's vectors run through `packages/client/src/vectors.test.ts` and its Python twin,
 `packages/anchor/python/client_vectors_test.py`. What each format is, is in [the formats](formats.md).
 

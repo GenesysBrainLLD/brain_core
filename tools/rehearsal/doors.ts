@@ -120,7 +120,8 @@ export function commandNamed(argv: readonly string[]): string | null {
     if (line.globals.has('version') || line.globals.has('help')) return null;
     if (line.words.length === 0) return line.globals.has('admin') ? 'gb --admin' : null;
     return commandOf(line.words, line.rest)?.view.command
-        ?? LOCAL_COMMANDS.find((c) => c.command.split(' ').slice(1).every((word, i) => line.words[i] === word))?.command ?? null;
+        // The longest of the CLI's own whose words begin the line: `gb account use` before `gb account`.
+        ?? LOCAL_COMMANDS.map((c) => c.command).filter((command) => command.split(' ').slice(1).every((word, i) => line.words[i] === word)).sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
 const CLI_OPERATION: ReadonlyMap<string, string> = new Map(CLI_COMMANDS.map((c) => [c.command, c.operationId]));
@@ -193,7 +194,8 @@ export class CliDoor {
     /** Whether the installation answered the line `argv`, of `command`: what it declares it prints, or a refusal its operation declares; a local one, run whole. */
     #answered(command: string, argv: readonly string[], status: number, json: unknown): boolean {
         const operation = CLI_OPERATION.get(command);
-        if (operation === undefined) return status === 0;
+        // An installation with no account service refuses the whole of `gb account` before any request, and that is its run there.
+        if (operation === undefined) return status === 0 || command === 'gb account' && asJson(json).code === 'account_service_none';
         const printed = argv.includes('--document') ? isDocumentOf(json) : isOutputOf(command, json);
         return status === 0 && printed || isRefusalOf(asJson(json), [operation]);
     }

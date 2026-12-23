@@ -1308,5 +1308,205 @@
    "asksTheCore": false,
    "waits": []
   }
+ ],
+ "webhooks": [
+  {
+   "what": "signed with the secret",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": true
+  },
+  {
+   "what": "a rotation: one of its two is the secret's",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=69df34a5d778aa5cfeb2d7c62be416d8a9af6833f9f28dec88471573cce4978e,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": true
+  },
+  {
+   "what": "a rotation, held by the secret before",
+   "secret": "whsec_TEST-secret-before",
+   "header": "t=1700000000,v1=69df34a5d778aa5cfeb2d7c62be416d8a9af6833f9f28dec88471573cce4978e,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": true
+  },
+  {
+   "what": "the hex in capitals, spaces about the parts, a part of another name",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t = 1700000000 , v0=00 , v1 = EB9FF72C51F7186D34A22379268152DB507A34BE9E57962268F240FE07F2E646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": true
+  },
+  {
+   "what": "at the tolerance's end",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000300000,
+   "toleranceSeconds": null,
+   "verified": true
+  },
+  {
+   "what": "past the tolerance",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000301000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "signed in the future, past the tolerance",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1699999699000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a tolerance of its own",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000301000,
+   "toleranceSeconds": 600,
+   "verified": true
+  },
+  {
+   "what": "another secret",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=69df34a5d778aa5cfeb2d7c62be416d8a9af6833f9f28dec88471573cce4978e",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "another body",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}} ",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "another time beside the signature",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000001,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "an empty secret, though the signature is its own",
+   "secret": "",
+   "header": "t=1700000000,v1=42dee7730821ab8e81e241d54aa2718ed110c9be411e2c4ddae9ff0d2042ba81",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "no header",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": null,
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "an empty header",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "no signature",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "no time",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a time that is no number",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=-1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a time of 13 digits",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000000,v1=3dc6b41809d038b2f4170ebd046a228bf42e7ff5e5d0db7bd9c0e3f76374c0a8",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a signature cut short",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e6",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a signature with more after it",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e64600",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a signature that is no hex",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v1=gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  },
+  {
+   "what": "a signature of another version",
+   "secret": "whsec_TEST-endpoint-secret",
+   "header": "t=1700000000,v2=eb9ff72c51f7186d34a22379268152db507a34be9e57962268f240fe07f2e646",
+   "body": "{\"id\":\"evt_TEST\",\"type\":\"key.created\",\"data\":{\"note\":\"caf\u00e9 \u20ac\"}}",
+   "now": 1700000000000,
+   "toleranceSeconds": null,
+   "verified": false
+  }
  ]
 }

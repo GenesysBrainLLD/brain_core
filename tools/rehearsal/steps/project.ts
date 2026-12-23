@@ -181,6 +181,13 @@ export const PROJECT: readonly Step[] = [
             mkdirSync(r.file('local'), { mode: 0o700 });
             const manifest = r.ok(await r.cli.gb(['init', '--project', r.project, '--app', r.need('app_writer'), '--space', r.need('alpha')], { cwd: r.file('local') }), 'the working folder');
             checks.push(check('the working folder names the installation, the project, the app and the Space', { 'its installation': manifest.endpoint === s.core, 'its project': manifest.project === r.project, 'its app': manifest.app === r.need('app_writer'), 'its Space': sameSet(texts(manifest.spaces), [r.need('alpha')]) }, manifest));
+            const kept = `acc_${'a'.repeat(20)}`;
+            const using = r.ok(await r.as(r.owner, ['account', 'use', kept]), 'the account kept');
+            const service = r.ok(await r.as(r.owner, ['account', 'status']), 'the account service');
+            const accounts = asJson((await r.as(r.owner, ['account', 'accounts', 'list'])).json);
+            checks.push(check('the CLI says the account service of the installation, or that it has none, and keeps the account it is given', {
+                'its answer, or its refusal where there is none': service.service === null ? accounts.code === 'account_service_none' : Array.isArray(accounts.items), 'the account it keeps': using.account === kept && service.account === kept,
+            }, { service: service.service, code: accounts.code ?? null }));
             await r.keyCredential('writer');
             const { operations } = KEYS.writer as (typeof KEYS)[string];
             const spaceIds = [r.need('alpha'), r.need('beta')];

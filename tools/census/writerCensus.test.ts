@@ -233,6 +233,7 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
 
 /** Why a place is left out of the census, by its kind. */
 const WHY = {
+    account: 'the Python records of the account service\'s document, generated (tools/clients/account.ts): core is a member of its Project, and they reach no database',
     gate: 'gate 13 and its server: its checks, its oracle and their cases, and its run as the service\'s role, on a scratch database of their own (tools/db/check.ts); the server\'s start and image, whose psql reads its version and settings and writes no row; the run of the gates, which names psql in its prose',
     emission: 'the DDL, an emission: its functions are read in the reviewed files it copies (tools/ddl/emit.ts)',
     index: 'the index\'s own SQLite store, which holds no table of the schema (tools/indexer/db.ts)',
@@ -252,6 +253,7 @@ const UNREAD_SQL = 'SQL the census does not read';
  * naming a write the reader cannot resolve, an SQL file elsewhere or a folder of them, a file of no reading naming what it is declared to name.
  */
 const LEFT_OUT: ReadonlyArray<readonly [string, keyof typeof WHY, ...Named[]]> = [
+    ['packages/anchor/python/genesysbrain/account_generated.py', 'account', SCHEMA],
     ['services/core/db/ddl.sql', 'emission'],
     ['tools/db-up', 'gate', CLIENT],
     ['tools/db/actions.sql', 'gate'],
@@ -900,8 +902,8 @@ test('@lesson a suite and a fixture are left out by gate 2\'s rule, never by nam
     assert.deepEqual(plantedCensus({ 'tools/clients/testing/stray.sh': '#!/bin/sh\npsql -X -c "SELECT 1"\n' }).named, ['tools/clients/testing/stray.sh: a client of a database']);
 });
 
-test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command and the restore\'s data step: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
-    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['bench', 'emission', 'gate', 'index', 'restore']);
+test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command, the restore\'s data step and the account document\'s Python records: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
+    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['account', 'bench', 'emission', 'gate', 'index', 'restore']);
     const [listed] = LEFT_OUT.find(([file]) => file === 'tools/db/service-role.ts')!;
     const gone = plantedCensus({}, [listed]);
     assert.deepEqual(leftOutFaults(gone.files, gone), [`${listed}: gone`]);

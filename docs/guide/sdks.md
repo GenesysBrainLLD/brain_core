@@ -273,6 +273,13 @@ What differs from an operation of the core's:
 - **Sending again**: a read is sent again after no answer, a `429` or a `503`; a write after a `429` alone, since any other may have been done.
 - **A refusal** is a `GenesysBrainError` with the service's own code; its `action` and `nextStep` are read from its status.
 
+An account service may post its events to an address of the program's, each signed with the secret it gave for that address.
+`verifyAccountWebhook(secret, header, body)` (`verify_account_webhook`) answers whether a message is the service's own: the request's
+`gb-signature` header, and its body exactly as it arrived, checked before it is parsed. It calls nothing. The header is
+`t=<unix seconds>,v1=<hex>`, an HMAC-SHA256 under the secret over the time, a dot and the body; while the secret is rotated it carries a
+`v1` of each, and one that matches is enough. A time further than 300 seconds from the machine's clock is refused
+(`toleranceSeconds`, `tolerance_seconds`), so that an old message sent again proves nothing.
+
 ## A reply in clear
 
 A search, a chat's turn, a conversation's history, an administrator's list of identities and a computation can be asked in

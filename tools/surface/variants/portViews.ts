@@ -364,7 +364,7 @@ onEmission('views_document_operation_without_its_plane', 'views.ts:40', 'i: an o
 
 onDeclaration('views_local_commands_without_their_names', 'views.ts:76, views.ts:86', 'j: the local commands, their names absent, printed None',
     (d) => { obj(d.cli, 'cli').localCommands = [{ calls: 'createSession' }]; },
-    [onDecl("cli.localCommands: local commands [None], not the closed set ['gb --admin', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']"),
+    [onDecl("cli.localCommands: local commands [None], not the closed set ['gb --admin', 'gb account', 'gb account status', 'gb account use', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']"),
         onDecl('cli.localCommands: local command None calls the surface or stores a secret: only gb --admin does')],
     'one local command, which calls the surface and has no name: printed None, never undefined');
 

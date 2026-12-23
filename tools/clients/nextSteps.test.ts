@@ -146,7 +146,7 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
     const at = await home(t, true);
     const listed = (await gb(at, ['--help'])).json?.localCommands as Array<Record<string, unknown>>;
     const text = lineOf((await gb(at, ['--format', 'text', '--help'])).out, 'localCommands');
-    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
+    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb account', 'gb account status', 'gb account use', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
     for (const local of LOCAL_COMMANDS) {
         const own = SURFACE.cli.localCommands.find((c) => c.command === local.command)!;
         assert.ok(own.usage.startsWith(local.command) && own.nextStep.length > 0 && !own.description.includes(own.nextStep), `${local.command}: its line and its step, once`);
@@ -939,6 +939,17 @@ async function endingProvider(t: TestContext, ending: Ending, word: string): Pro
     return origin;
 }
 
+/** A core on 127.0.0.1 that answers its description alone, which a sign-in reads first: an installation of no account service. */
+async function describingCore(t: TestContext): Promise<string> {
+    const server = createServer((_request, response) => {
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ openapi: '3.1.0' }));
+    });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    t.after(() => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }));
+    return `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+}
+
 /** An origin on 127.0.0.1 where nothing listens: a port the system gave, closed again. */
 async function closedOrigin(): Promise<string> {
     const server = createServer();
@@ -975,11 +986,12 @@ test('@lesson a sign-in that does not finish is refused by its cause, restart_lo
             ['a person who interrupts it', { waiting: () => interrupt.abort() }, 'the sign-in was interrupted'],
         ];
         const step = CLIENT_PROBLEMS.restart_login!.nextStep;
+        const core = await describingCore(t);
         // The signal of the run a person interrupts: one a run, the runs one after the other.
         let interrupt = new AbortController();
         for (const [what, ending, detail] of cases) {
             const issuer = ending === null ? await closedOrigin() : await endingProvider(t, ending, name);
-            const profile = ['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', issuer, '--client-id', 'TEST', '--anchor', at.anchor, '--force'];
+            const profile = ['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', issuer, '--client-id', 'TEST', '--anchor', at.anchor, '--connect', core, '--force'];
             assert.equal((await gb(at, profile)).status, 0, `${name}: ${what}: the profile naming the provider`);
             // Each format's run with a destination of its own, reserved before the sign-in and released once it is refused.
             const runs: Run[] = [];

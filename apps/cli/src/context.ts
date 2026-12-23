@@ -8,7 +8,7 @@ import { lstatSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import {
     CLI_COMMANDS, GenesysBrain, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, SCHEMAS, Secret, importClientKeyPkcs8, knowSecret, refusedHere, type CliCommandView, type CliOutput,
-    type ClientOperation, type Credential, type OperationId, type RefusalCode,
+    type AccountToken, type ClientOperation, type Credential, type OperationId, type RefusalCode,
 } from '../../../packages/sdk/src/index.ts';
 import { IDEMPOTENCY_KEY, MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
@@ -159,11 +159,11 @@ const clearByDefault = (ctx: Pick<Context, 'format' | 'io' | 'shell'>): boolean 
  * The SDK's client on the profile: its endpoint, its connection, the CLI's clock; and, for a command that seals, the anchor and its state,
  * the files themselves, or read once for the client of one tool call (`call`).
  */
-export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean } = {}): GenesysBrain {
+export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly accountToken?: AccountToken | null } = {}): GenesysBrain {
     const stores = options.call === true ? callStores(ctx.places, ctx.profileName) : { anchorState: anchorStateFile(ctx.places, ctx.profileName), certificates: certificatesFile(ctx.places, ctx.profileName) };
     return new GenesysBrain({
         endpoint: ctx.profile.endpoint, credential, now: clockOf(ctx.io.env), retries: ctx.globals.has('no-retry') ? 0 : 3,
-        ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }),
+        ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }), accountToken: options.accountToken ?? null,
         ...(options.seals === true ? { environment: ctx.profile.environment, anchor: readAnchor(ctx.profile.anchor, PROFILE_ANCHOR), ...stores } : {}),
     });
 }
