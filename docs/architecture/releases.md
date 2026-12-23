@@ -228,22 +228,23 @@ The CI builds no image and starts no cluster. So before a release, someone insta
 one, back, and forward again, by [the server's guide](../../deploy/README.md) alone. What only a server shows -- an image that does not
 start, a step the guide leaves out, a row the older release cannot read -- is met there, or by whoever upgrades first.
 
-**When a release owes it**: when something changed, since the release before, that a server runs, that its images are built of, or that a
-command of the server's guide runs. This lists it, on the commit the release is made of, its tag there already or not:
+**When a release owes it**: when something changed, since the release before, that a server runs, that its images are built of, or that the
+server's guide has run, the guide itself among it. This lists it, on the commit the release is made of, its tag there already or not:
 
 ```sh
 LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' HEAD^)
 git diff --stat -I '"version": ' "$LAST" HEAD -- deploy services packages package.json package-lock.json .dockerignore tools/node tools/script.ts \
   tools/db tools/copies tools/watch tools/gold/weights.ts tools/idp tools/custody tools/operator tools/bar-subject tools/model-calls tools/models \
-  tools/rehearsal tools/rehearse tools/deploy/left.ts tools/rehearsal-left ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
+  tools/rehearsal tools/rehearse tools/deploy/left.ts tools/rehearsal-left ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*_test.py' \
+  ':!*/testing/*'
 git diff --stat "$LAST" HEAD -- services/masker/src/custody/testing/provision.ts packages/anchor/src/testing/testAnchor.ts
 ```
 
 Where it lists anything the whole check is done, not the part that seems touched; where it says nothing the release does not owe it. It leaves
-out what no server runs: the CLI and the two SDKs (`apps`, `packages/sdk`, `packages/anchor/python`), of which an image may hold a copy and
-starts nothing; the lessons, and what they alone import, but for the two files of its last line, which make a trial's TEST material; and the
-release's own number, a line `"version":` of `package.json`, of its lock and of the documents. A lesson holds the list to what the images
-copy and to the files the guide names (`tools/deploy/images.test.ts`).
+out what no server runs: the CLI and the two SDKs (`apps`, `packages/sdk`, `packages/anchor/python`), which the rehearsal calls from outside,
+and of which an image may hold a copy and starts nothing; the lessons, and what they alone import, but for the two files of its last line,
+which make a trial's TEST material; and the release's own number, a line `"version":` of `package.json`, of its lock and of the documents. A
+lesson holds the list to what the images copy and to the files the guide names (`tools/deploy/images.test.ts`).
 
 **What it needs.** The first time it is some hours' work, none of it in the repository; kept, it serves every release after.
 
@@ -296,8 +297,9 @@ would change rows besides. A table it changes has another digest, and must have 
 **What it does not see**: an erasure stopped between two of its steps, and a document half sent. What no reading shows is seen by the query
 alone, and only while the two releases have one schema: the tables `UNSEEN` names, in `tools/release/installation/tables.ts`, and, of any
 other, the rows and the members that no answer holds, such as the audit's line of a member added. What a later writing moves in an answer
-that ranks or counts what is there is not compared (`moved`, in `tools/release/installation/readings.ts`). And the program writes the forms
-that a customer's installation holds most, not each one there is: `tools/release/installation/write.ts` says which.
+that ranks or counts what is there is not compared (`moved`, in `tools/release/installation/readings.ts`), nor, after a `take`, what is left
+of an answer that held something taken away: both are held only to be answered, or refused, as they must be. And the program writes the
+forms that a customer's installation holds most, not each one there is: `tools/release/installation/write.ts` says which.
 
 **How long it takes**, once what it needs is there: an afternoon, most of it waits, all within 23 hours of `write`, past which its states are
 read no more. On one host, of one NVIDIA L4 and eight processors: the six images eleven minutes the first
