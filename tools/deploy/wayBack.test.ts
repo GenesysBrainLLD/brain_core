@@ -7,12 +7,13 @@
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import { SCRATCH_PREFIX, maintenanceUrl } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
+import { LESSON, heldWaitsReach } from '../../services/core/src/repositories/testing/waits.ts';
 import { guideBlock } from './testing/guide.ts';
 import { REPO } from './testing/manifests.ts';
 
@@ -39,9 +40,10 @@ before(() => {
 *) while [ "$1" != -- ]; do shift; done; shift; case "$1" in psql) shift; exec "$LESSON_PSQL" "$@" ;; *) exec "$@" ;; esac ;;
 esac
 `);
+    // Told to stop at an error, as the page tells the real one: a database there already ends it before it touches it.
     program('pg_restore', `cat > /dev/null
 echo restore >> "$LESSON_DIR/asked"
-"$LESSON_PSQL" -U postgres -Xqc 'CREATE DATABASE "${PRODUCT}"' -c "COMMENT ON DATABASE \\"${PRODUCT}\\" IS 'the copy'" || exit 1
+"$LESSON_PSQL" -U postgres -v ON_ERROR_STOP=1 -Xqc 'CREATE DATABASE "${PRODUCT}"' -c "COMMENT ON DATABASE \\"${PRODUCT}\\" IS 'the copy'" || exit 1
 [ ! -e "$LESSON_DIR/cut" ] || { echo 'pg_restore: error: could not read from input file: end of file' >&2; exit 1; }
 `);
     // Each moment another, as a database set aside is named after, of the digits a scratch database's name has.
@@ -60,14 +62,24 @@ const cleared = async (): Promise<void> => { for (const { name } of await databa
 const made = async (name: string, holds: string): Promise<void> => { await admin.unsafe(`CREATE DATABASE "${name}"`); await admin.unsafe(`COMMENT ON DATABASE "${name}" IS '${holds}'`); };
 
 type Ran = { readonly status: number | null; readonly last: string; readonly err: string };
-/** Lines of a shell's as its reader types them, the way back's number and the copy given, or not. */
-function typed(lines: string, way: string | null = WAY): Ran {
+/** The environment of a shell whose reader was given the copy, and the way back's number or none. */
+function shell(way: string | null): NodeJS.ProcessEnv {
     const at = new URL(maintenanceUrl());
-    const env = { ...process.env, PATH: `${dir}:${process.env['PATH'] ?? ''}`, LESSON_DIR: dir, LESSON_PSQL: process.env['GENESYSBRAIN_PSQL'] ?? 'psql', PGHOST: at.hostname, PGPORT: at.port, PGPASSWORD: decodeURIComponent(at.password),
-        PGDATABASE: 'postgres', COPY: join(dir, 'copy'), ...(way === null ? {} : { WAY: way }) };
-    const run = spawnSync('sh', ['-c', lines], { encoding: 'utf8', env });
+    return { ...process.env, PATH: `${dir}:${process.env['PATH'] ?? ''}`, LESSON_DIR: dir, LESSON_PSQL: process.env['GENESYSBRAIN_PSQL'] ?? 'psql', PGHOST: at.hostname, PGPORT: at.port, PGPASSWORD: decodeURIComponent(at.password),
+        PGDATABASE: 'postgres', PGAPPNAME: LESSON, COPY: join(dir, 'copy'), ...(way === null ? {} : { WAY: way }) };
+}
+/** Lines of a shell's as its reader types them, run to their end; and those of one that goes on while another is typed. */
+function typed(lines: string, way: string | null = WAY): Ran {
+    const run = spawnSync('sh', ['-c', lines], { encoding: 'utf8', env: shell(way) });
     return { status: run.status, last: run.stdout.trim().split('\n').at(-1) ?? '', err: run.stderr };
 }
+const typing = (lines: string): Promise<Ran> => new Promise((resolve) => {
+    const child = spawn('sh', ['-c', lines], { env: shell(WAY), stdio: ['ignore', 'pipe', 'pipe'] });
+    let [out, err] = ['', ''];
+    child.stdout.setEncoding('utf8').on('data', (text: string) => { out += text; });
+    child.stderr.setEncoding('utf8').on('data', (text: string) => { err += text; });
+    child.on('close', (status) => resolve({ status, last: out.trim().split('\n').at(-1) ?? '', err }));
+});
 /** Where a block's statements begin, past the line that opens them, and how many lines they are; and its command that sends them, its connection lost after the first `n`: they end there. */
 const sqlFrom = (block: string): number => block.split('\n').findIndex((line) => line.endsWith("<<'EOF' &&")) + 1;
 const sqlLines = (block: string): number => block.split('\n').indexOf('EOF') - sqlFrom(block);
@@ -161,7 +173,32 @@ test('@lesson a connection lost at any line of either block\'s statements: those
             assert.equal((await standing()).inUse, 'the upgrade', `given up, from ${stands}`);
         }
     }
-    assert.equal(seen.size, 6, 'the control: the states the statements leave, one after another');
+    assert.equal(seen.size, 8, 'the control: the two states they start from, and the six they leave one after another');
+});
+
+// @lesson -- red with a block that does not wait for another run's statements: each reads which names stand and then changes them, so that
+// one whose connection was lost, at work still, gives another name to the database the next one has just put back.
+test('@lesson of two runs at once, of one block or of both, the second waits for the statements of the first: each finds the names the other left', { timeout: 60_000 }, async (t) => {
+    const holder = postgres(maintenanceUrl(), { max: 1, onnotice: () => {} });
+    t.after(() => holder.end({ timeout: 1 }));
+    for (const [first, second, inUse] of [[GIVEN, GIVEN, ['the upgrade']], [BACK, GIVEN, ['the upgrade', 'the copy']]] as const) {
+        await upgraded();
+        assert.equal(typed(BACK).status, 0);
+        const stood = await databases();
+        // The lesson holds the lock the two take: neither has read a name yet, nor changed one, once both are seen to wait for it.
+        await holder`SELECT pg_advisory_lock(hashtext(${PRODUCT}))`;
+        const runs = [typing(first), typing(second)];
+        await heldWaitsReach(t, admin, 'postgres', 2, 'the two runs', Promise.race(runs));
+        assert.deepEqual(await databases(), stood);
+        await holder`SELECT pg_advisory_unlock(hashtext(${PRODUCT}))`;
+        const ended = await Promise.all(runs);
+        // Whichever was the first, none of the two leaves the upgrade's database under a name nobody was told, and one more run is all it takes.
+        const names = (await databases()).filter(({ holds }) => holds === 'the upgrade').map(({ name }) => name);
+        assert.ok(names.length === 1 && [PRODUCT, UPGRADED].includes(names[0]!), JSON.stringify([ended, await databases()]));
+        assert.ok((inUse as readonly string[]).includes(String((await standing()).inUse)), JSON.stringify([ended, await databases()]));
+        assert.equal(typed(GIVEN).status, 0);
+        assert.equal((await standing()).inUse, 'the upgrade');
+    }
 });
 
 test('neither block touches a database where the core does not stop, where the ticket key is not made, where another way back left one, or with no number given', async () => {
@@ -194,7 +231,13 @@ test('neither block touches a database where the core does not stop, where the t
     for (const block of [BACK, GIVEN]) assert.deepEqual([typed(block, '7654321').status, (await databases()).map(({ name }) => name)], [3, [UPGRADED]]);
 });
 
-test('the page drops no database but by a name of one set aside, and says so of each', () => {
+test('the page drops no database but by a name of one set aside; and what opens port 443 takes away the rule and the chain that what closes it puts, by the same words, whatever the host\'s interfaces', () => {
     const drops = readFileSync(join(REPO, 'deploy/README.md'), 'utf8').split('\n').filter((line) => /DROP\s+DATABASE|dropdb/i.test(line));
     assert.deepEqual(drops, ["kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'DROP DATABASE genesysbrain_<the rest of its name>'"]);
+    const [closes, opens] = [guideBlock('iptables-restore'), guideBlock('iptables -t raw -D PREROUTING -m')];
+    const rule = (block: string, op: string): string | undefined => new RegExp(`iptables -t raw ${op} PREROUTING (.*?-j \\S+?)(?: 2> /dev/null.*|;.*)?$`, 'm').exec(block)?.[1];
+    assert.deepEqual([rule(closes, '-C'), rule(closes, '-I')], [rule(opens, '-D'), rule(opens, '-D')]);
+    assert.match(String(rule(opens, '-D')), / -j genesysbrain-back$/);
+    assert.deepEqual([...new Set(`${closes}${opens}`.match(/genesysbrain-\w+/g))], ['genesysbrain-back']);
+    assert.ok(!/ -i |route/.test(`${closes}${opens}`), 'no interface is named, and no route read');
 });
