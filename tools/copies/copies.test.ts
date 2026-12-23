@@ -1352,12 +1352,16 @@ test('@lesson the folder\'s copy\'s version, its database image\'s tag: the root
 });
 
 // @lesson -- red with the images' tag taken off the commit alone (deploy/README.md, section 3), so that an installation of a release names no
-// release; with a tag the folder's copy or a restore's `git checkout` does not take; or with a restore's images under the name git gives that
-// day (section 10), another than the folder's once the commit has a tag of its own, so that its pods find no image.
-test('@lesson the tag the guide builds the images under -- the release\'s own at its tag, git\'s name for a commit past it, the commit\'s twelve digits in a clone with no tag -- names the folder\'s copy; git checks the source out by the version read back from that name, and a restore builds under that version, whatever tags came since', async () => {
+// release; with one of whoever installs in the release's place, which a restore's clone does not hold; with a tag the folder's copy or a
+// restore's `git checkout` does not take; or with a restore's images under the name git gives that day (section 10), another than the folder's
+// once the commit has a tag of its own, so that its pods find no image.
+test('@lesson the tag the guide builds the images under -- the release\'s own at its tag, git\'s name for a commit past it, the commit\'s twelve digits in a clone with no release\'s tag, whatever tags of their own whoever installs put there -- names the folder\'s copy; git checks the source out by the version read back from that name in a clone of the releases\' tags alone, and a restore builds under that version, whatever tags came since', async () => {
     const root = scratch();
     const { recipient } = keys();
     const [line = ''] = /^TAG=.*$/mu.exec(guideBlock('TAG=$(')) ?? [];
+    // The guide for a Mac names what it keeps before an upgrade by the same words.
+    const [, onAMac = ''] = /^B="\$GB\/before-\$\(git -C "\$GB\/genesysbrain" (describe .*)\)"; NEW=/mu.exec(readFileSync(join(import.meta.dirname, '../../docs/guide/install-mac.md'), 'utf8')) ?? [];
+    assert.equal(`TAG=$(git ${onAMac})`, line);
     const git = (at: string, ...args: string[]): string => {
         const run = spawnSync('git', ['-C', at, '-c', 'user.name=TEST', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
         assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
@@ -1377,13 +1381,22 @@ test('@lesson the tag the guide builds the images under -- the release\'s own at
             git(source, 'commit', '-q', '-m', text);
             return git(source, 'rev-parse', 'HEAD');
         };
+        // Tags of whoever installs beside the releases', annotated: git names a commit by one of these first.
+        const own = (at: string, name: string) => git(at, 'tag', '-a', name, '-m', 'TEST');
         const released = commit('TEST the release');
         git(source, 'tag', 'v1.0.1');
+        own(source, 'site-build');
         const built: Array<readonly [string, string, string]> = [[source, tagIn(source), released]];
         const past = commit('TEST a commit past it');
+        own(source, 'v3-test');
         const tagless = join(root, 'tagless');
         git(root, 'clone', '-q', '--no-tags', source, tagless);
+        own(tagless, 'site-build');
         built.push([source, tagIn(source), past], [tagless, tagIn(tagless), past]);
+        // A restore's clone: the releases' tags, and none of theirs.
+        const fresh = join(root, 'fresh');
+        git(root, 'clone', '-q', '--no-tags', source, fresh);
+        git(fresh, 'fetch', '-q', '--no-tags', 'origin', 'tag', 'v1.0.1');
         assert.deepEqual(built.map(([, tag]) => tag), ['v1.0.1', `v1.0.1-1-g${past.slice(0, 12)}`, past.slice(0, 12)]);
         // The commit past the release tagged once the images were built: git names it otherwise from then on.
         git(source, 'tag', 'v1.0.2');
@@ -1394,9 +1407,11 @@ test('@lesson the tag the guide builds the images under -- the release\'s own at
             assert.equal(name, `folder/20261218T110000.000Z-${tag}`);
             const [copy] = folderCopiesOf([`${name}/data`, `${name}/done`].map((held) => ({ name: held, size: 1 }) as unknown as Held));
             assert.equal(copy?.version, tag);
-            git(at, 'checkout', '-q', String(copy?.version));
-            assert.equal(git(at, 'rev-parse', 'HEAD'), head, tag);
-            assert.equal(tagIn(at, restoring.replace('<version>', String(copy?.version))), tag);
+            for (const clone of [at, fresh]) {
+                git(clone, 'checkout', '-q', String(copy?.version));
+                assert.equal(git(clone, 'rev-parse', 'HEAD'), head, tag);
+                assert.equal(tagIn(clone, restoring.replace('<version>', String(copy?.version))), tag);
+            }
         }
     } finally {
         rmSync(root, { recursive: true, force: true });

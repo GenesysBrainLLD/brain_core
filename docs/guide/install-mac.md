@@ -316,7 +316,7 @@ tag it does not find, stops it before `$B` is made.
 ```sh
 . "$HOME/genesysbrain/env.sh"
 pg_ctl -D "$GB/postgres-data" stop
-B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12)"; NEW=<the new release's tag>
+B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
 cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" &&
   mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
   git checkout "$NEW"

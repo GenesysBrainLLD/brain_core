@@ -367,15 +367,16 @@ systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.servic
 ## 3. The images
 
 From the root of the source, at the release to install, on the build host. The images' tag, the same for the six, is the name git gives
-what is checked out: a release's own tag, `v1.0.1`; between two, the last release's, the commits since and the commit's first twelve
-digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no tag. Git reads each back as the commit it names, so that a
-restore checks out the source by it (section 10). Build from a clone that holds no tag of your own: one on the commit to install would
-name the images in the release's place, and a restore's clone, which lacks it, would find no commit by that name. The database's image
-holds the tag as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy to (sections 9
-and 11):
+what is checked out, by the releases' tags alone: a release's own, `v1.0.1`; between two, the last release's, the commits since and the
+commit's first twelve digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
+the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
+commit, but for one written as a release's is, `v` and three numbers with a point between them, whatever follows: keep such a one out of
+the clone you build from. It would name the images in the release's place, and a restore's clone, which lacks it, would find no commit by
+that name. The database's image holds the tag as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds
+the folder's copy to (sections 9 and 11):
 
 ```sh
-TAG=$(git describe --tags --always --abbrev=12)
+TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')
 for n in core masker ner judge pooler; do buildah build --layers -f deploy/images/$n/Dockerfile -t genesysbrain/$n:$TAG .; done
 buildah build --layers -f tools/db/postgres.Dockerfile --build-arg GENESYSBRAIN_VERSION=$TAG -t genesysbrain/database:$TAG .
 ```
@@ -1368,8 +1369,8 @@ The steps, in turn:
    series and the whole copy the data comes from, and when that copy finished (`copies_plan_whole`). The source is then taken at that
    version, `git checkout <version>`, and every step below runs from it.
 2. **A host**: sections 1 to 3 -- the system, NVIDIA's driver and container runtime, the cluster, and the six images built at the
-   version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a tag set
-   since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
+   version and under its name, `TAG=<version>` in place of section 3's `TAG=$(...)`: the folder names its images by it, and a release's tag
+   set since, on that commit or before it, has git give the commit another name. On an empty host each of these is a step of its own (below);
    beside a running installation they are there, the images built from the source at the version, their layers kept from before.
 3. **The folder**, as its newest whole copy before the point held it, into a new folder of the operator's, named by a path with no
    symbolic link on the way, empty or not there, its parent the restoring user's to write:
