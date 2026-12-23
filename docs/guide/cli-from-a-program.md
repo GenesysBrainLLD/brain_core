@@ -86,7 +86,8 @@ output it reads to no secret's form.
   model does not know` where its `from` is `knowledge` or `unknown`, under `answer, from <from>` where a later release says another, or
   under `no answer (<cause>, <action>)` where none came; then its handles, the rows it rests on, whether its reads make it complete, the
   partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of; then, as it came, each
-  member of the answer this CLI does not know, or whose shape it does not know, as a later release may give one; then the rest.
+  member of the answer this CLI does not know, or whose shape it does not know, as a later release may give one; then the rest. A `noAnswer`
+  or a `from` of such a shape puts the text under `no answer` alone, or under `answer, from a source this CLI does not know`.
 - `complete` is never the model's word. It is true where every read the answer rests on read its set whole -- a list whose reply says
   `complete` from its first page, a graph whose reply says so, an identity's summary that cuts no list, a computation whose reply shows its
   rows whole --, and false for an answer that rests on no read, a direct answer, which rests on the first search, and an answer not from
@@ -131,8 +132,8 @@ output it reads to no secret's form.
 - The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error }`, the call refused by the tool by the name
   of what it cannot read, with exit 0: the call was answered. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
   records, passages or candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their
-  names: one a later release puts beside `data` under a name `data` holds is in JSON alone; in text its members a line each. A page's
-  `next_cursor` goes back as the call's `cursor`.
+  names: one a later release puts beside `data` under a name `data` holds is not on that line, but in JSON and in text; in text its members
+  a line each. A page's `next_cursor` goes back as the call's `cursor`.
 - `gb tools private` takes one plan, `{ "steps": [...] }`, its steps the agent's computation, an earlier step's result named
   `{"step": n}`; its reply a step each, a handle with its kind and size where the step depends on a value, a value or rows in clear where
   it is public; no handle names a result of another call. Asked in clear, each handle's value or why it stays a handle stands beside it.
@@ -277,10 +278,10 @@ commands whose answer carries a secret -- `gb auth login`, `gb keys create`, `gb
 keychain, or in a new file at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print
 the projection their output declares: the members it names, none of them the secret, and `stored`, where it went. A member a later release
 adds to that answer may be a secret: it is left out, at any depth, and the standard error says how many were, never a name nor a value, and
-to bring the CLI to the installation's release. Those four commands alone leave out what they do not know: any other may print what a later
-release adds to its answer, a secret too, which it has no way to tell from the rest. A store that fails says its cause by a code of its
-own: a write the system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process
-took (`out_replaced`), an ACL (`out_unverified`). A program is given no secret to keep by an answer of this CLI's own release.
+to bring the CLI to the installation's release. No other command keeps a secret back so: it may print what a later release adds to its
+answer, a secret too, which it has no way to tell from the rest. A store that fails says its cause by a code of its own: a write the
+system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process took
+(`out_replaced`), an ACL (`out_unverified`). A program is given no secret to keep by an answer of this CLI's own release.
 
 `gb auth edge-token` is a person's, for a `curl` of their own to the edge: the core encrypts its answer for a reply key the CLI makes for
 the request and holds in memory alone, and the CLI opens it. Its file is one line, `Authorization: Bearer gbe_...`, for `curl -H @<path>`,

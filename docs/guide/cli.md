@@ -129,8 +129,8 @@ that names nothing, `usage`.
 A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. The CLI
 goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to the
 release that wrote it, or take that member out of the file. It says so once each time it reads the manifest: a command run alone as it
-runs, a shell (`gb shell`) and a local MCP server (`gb mcp serve`) as they start. A project or a Space of another form is refused,
-`manifest_invalid`, and an `endpoint` that is not the profile's, `manifest_endpoint_foreign`.
+runs; a shell, `gb shell` or `gb --admin` with no command, and a local MCP server, `gb mcp serve`, as they start. A project or a Space of
+another form is refused, `manifest_invalid`, and an `endpoint` that is not the profile's, `manifest_endpoint_foreign`.
 
 ## What it prints
 

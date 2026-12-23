@@ -370,10 +370,10 @@ From the root of the source, at the release to install, on the build host. The i
 what is checked out, by the releases' tags alone: a release's own, `v1.0.1`; between two, the last release's, the commits since and the
 commit's first twelve digits, `v1.0.1-3-g0123456789ab`; those digits alone in a clone that holds no release's tag. Git reads each back as
 the commit it names, so that a restore checks out the source by it (section 10). A tag of your own takes no part in it, on whatever
-commit, but for one written as a release's is, `v` and three numbers with a point between them, whatever follows: keep such a one out of
-the clone you build from. It would name the images in the release's place, and a restore's clone, which lacks it, would find no commit by
-that name. The database's image holds the tag as its version (`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds
-the folder's copy to (sections 9 and 11):
+commit, but for one the pattern takes for a release's: a `v`, then three parts with a point between them, each begun by a digit, whatever
+follows it, such as `v2-ours.1.0`. Keep such a one out of the clone you build from: it would name the images in the release's place, and a
+restore's clone, which lacks it, would find no commit by that name. The database's image holds the tag as its version
+(`GENESYSBRAIN_VERSION`), which its copies' sidecar says and the watch holds the folder's copy to (sections 9 and 11):
 
 ```sh
 TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')
@@ -828,7 +828,7 @@ nothing of them changed (`schema_refused`).
   value, tag, key or wrap either. A value of another kind is left out, and a code outside its set is written `unlisted`, each counted
   under the line's `refused`.
 - **Who called.** An answer's line at the core, `http_answered`, says in `caller` whose request it answers, so that whoever runs the
-  installation sees who still calls from an older release before it goes to one whose answers grow
+  installation sees with which client each key calls before it goes to a release whose answers grow
   ([the SDKs' guide](../docs/guide/sdks.md#what-a-later-release-may-answer)): `client`, one of `genesysbrain-typescript`,
   `genesysbrain-python` and `gb`, and `release`, its numbers, `major`, `minor` and `patch`, with `dev` for a source between two releases,
   where the request's `User-Agent` is exactly one of these clients' own; and `key`, the id of the API key it called with. A line with a
@@ -916,9 +916,9 @@ nothing of them changed (`schema_refused`).
   character of 17.0 otherwise, ends at its start, before it writes any line, with `UnicodeRuntimeRefused` on its standard error
   (`packages/gbtag/src/unicode.ts`). The images pin Node 24.24.0, which passes it; a process run on another Node may not.
 
-Which keys still call from an older release: each key by the client and the release its requests said, and how many, in the log file each of
-the core's pods writes now, all that `kubectl logs` reads -- the kubelet begins another at 10 MiB unless told otherwise --; where an agent
-keeps the lines, the same filter reads them there:
+Which keys may still call from an older release: each key by the client and the release its requests said, or alone where they named none,
+and how many, in the log file each of the core's pods writes now, all that `kubectl logs` reads -- the kubelet begins another at 10 MiB
+unless told otherwise --; where an agent keeps the lines, the same filter reads them there:
 
 ```sh
 kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 |

@@ -56,7 +56,7 @@ export function toolHandler(operation: ClientOperation): Handler<Record<string, 
             const items = list === undefined ? [] : data[list] as readonly unknown[];
             for (const item of items) printResult(ctx.io.streams, 'json', item);
             const rest = Object.fromEntries(Object.entries(data).filter(([name]) => name !== list));
-            // A member beside `data` under a name `data` holds is left to JSON, which prints both: the cursor a program asks the next page by is the data's.
+            // A member beside `data` under a name `data` holds is left to JSON and text, which print both: the cursor a program asks the next page by is the data's.
             const others = Object.fromEntries(Object.entries(beside).filter(([name]) => !Object.hasOwn(data, name)));
             printResult(ctx.io.streams, 'json', { ...rest, ...others });
             return EXIT.ok;

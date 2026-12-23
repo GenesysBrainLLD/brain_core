@@ -17,7 +17,7 @@ import { originProblem } from '../../../packages/client/src/index.ts';
 import { ENVS, compileAnchor, type AnchorSpec, type AnchorStateSnapshot, type Env } from '../../../packages/client/src/anchor.ts';
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace, sortedJson, type Json } from '../../../packages/surface/src/jsonSchema.ts';
-import { printDiagnostic, whole, type Streams } from './output.ts';
+import { printDiagnostic, type Streams } from './output.ts';
 import { keychainFileProblem, removeLeftovers, writeStateFile } from './store.ts';
 import { codeOf, inState, readText, readTextIfThere, unreadable, unwritable, written, type FileRefused } from './text.ts';
 

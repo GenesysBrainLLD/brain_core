@@ -151,7 +151,7 @@ test('@lesson a profile the configuration does not hold, a profile\'s name gb pr
 // @lesson -- red with a member the CLI does not know refused (apps/cli/src/profile.ts, readManifest), so that a manifest a later release's
 // `gb init` writes stops every command of this one in that folder; said as written, whatever its script; or its step a `gb init --force`, which
 // writes the manifest without the Spaces and the app it held.
-test('@lesson a manifest holding members the CLI does not know, written in four scripts, is taken: each command goes on by the others and says each of those by its place, never as written, and what to do; on the stderr alone, under gb mcp serve too, which serves', (t) => {
+test('@lesson a manifest holding members the CLI does not know, written in four scripts, is taken: the CLI goes on by the others and, as it reads it, says each of those by its place, never as written, and what to do; on the stderr alone, under gb mcp serve too, which serves', (t) => {
     const at = home(t, true);
     const manifest = join(at.work, 'genesysbrain.json');
     const step = (which: string): string => `gb: next step: bring the CLI to the release that wrote it, or take ${which} out of the file.`;

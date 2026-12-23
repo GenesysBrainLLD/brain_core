@@ -1,10 +1,11 @@
 // A schema opened: what a reader of a later release's answers holds one to. A 1.x release may add to an answer: a member, a value of a
-// list, a form of a union, a text, a list or a number past the bound it had. Read against the schema its own release declares, each of
-// those refuses the answer whole, its write done. Opened, a schema asks what no 1.x release may take away: each value's type, each
-// member required, each text's form -- an id's, a day's, a tag's --, and of a union what every form of it asks; whatever else an answer
-// holds is taken as it came. The clients' generator opens the schemas both SDKs read an answer by (tools/clients/generate.ts), the
-// emitter those of the MCP's tools (emission.ts), the CLI the one it prints a credential's answer by (apps/cli/src/output.ts). A request,
-// and whatever is sealed or signed, is held to its schema closed: a typing error there is said.
+// list, a form of a union, a text, a list or a number past the bound it had. Read against the schema its own release declares, most of
+// those refuse the answer whole, its write done: it takes one only where it leaves an object open. Opened, a schema asks what no 1.x
+// release may take away: each value's type, each member required, each text's form -- an id's, a day's, a tag's --, and of a union what
+// every form of it asks; whatever else an answer holds is taken as it came. The clients' generator opens the schemas both SDKs read an
+// answer by (tools/clients/generate.ts), the emitter those of the MCP's tools (emission.ts), the CLI the ones it prints a credential's
+// answer by (apps/cli/src/output.ts) and reads an answer's members by for its text (commands/search.ts). A request, and whatever is sealed
+// or signed, is held to its schema closed: a typing error there is said.
 
 import { deref, isObject, jeq, jsonType, type Json, type JsonObject, type Resolver } from './jsonSchema.ts';
 

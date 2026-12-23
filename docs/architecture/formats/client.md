@@ -416,7 +416,7 @@ before the reply is opened). Once the reply beside it is opened, the client chec
    gbcrep/1's: `response_invalid`;
 9. the masked result, which holds nothing only a rendering gives: where a reader reads a rendering -- at its top, in its `answer`, in
    its `data`, in an item of the list its `data` is or of a list its `data` holds: a search's or a turn's rows; a tool's rows, records, passages,
-   steps; a list's identities -- no member `values`, `briefValues`, `nowValues`, `besideValues` or `releasedPart`, whatever it holds, and at any depth none holding, anywhere inside it, an object with
+   steps; a list's identities; a history's messages, and the `answer` of each -- no member `values`, `briefValues`, `nowValues`, `besideValues` or `releasedPart`, whatever it holds, and at any depth none holding, anywhere inside it, an object with
    a member `tag`, a tag beside its value or its reason; at a list's top no member `unsure` or `unsureOf`, whatever it holds; and each
    identity of a list holding its own `tag`, `[<type>_<identity>]`, its `type` and its `identity` each a text, whatever its `forms` and
    whether a frame is beside it: `reply_malformed`. A member of either name deeper that holds none -- the
@@ -585,8 +585,8 @@ The masker signs what a released answer says; the core writes what stands beside
 writes there past those four, a client reads the name. One an answer has and a released one has not (`SearchAnswer` and
 `ReleasedSearchAnswer`, `packages/surface`) is the rendering's alone: `noAnswer` for one, or `unitsStatedTwice` where the section picks no
 unit. What the core writes under it is no word of the answer's, and is left out -- where it does not refuse the reply: `values` and
-`releasedPart` by the ninth check, and a `text` that is one, or a `part` that holds `tags`, by the eleventh, a place the frame does not
-hold. A name no answer of today has is a later release's, and its member is handed on as it came.
+`releasedPart` by the ninth check, and in a search or a turn a `text` that is one, or a `part` that holds `tags`, by the eleventh, a place
+the frame does not hold. A name no answer of today has is a later release's, and its member is handed on as it came.
 
 ### A release's part
 

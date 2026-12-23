@@ -281,7 +281,8 @@ SDK of 1.0.1 or later takes them all, and hands the program the answer as it cam
 - **An SDK of 1.0.0 may stop at an addition**: it takes a member more where the schema leaves its object open, and elsewhere, in most
   places, it refuses the whole answer, `response_invalid`, a write's among them, once the write is done. No 1.0.x release sends one. Before
   an installation goes to a release that does, 1.1.0 or later, bring each program's SDK, each person's CLI and each host's MCP server to
-  1.0.1 or later; the core's lines say which keys still call from an older one.
+  1.0.1 or later: the core's lines say, for each key, the client and the release its requests named, or that they named none, as a client of
+  1.0.0 names none ([the installation's guide](../../deploy/README.md), section 7).
 
 ## A reply in clear
 

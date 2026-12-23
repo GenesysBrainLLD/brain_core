@@ -702,10 +702,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   member only that form requires is handed on too.
 - **A client generated from the served document by a strict generator** stops at an addition to what the document closes, unless its
   generator is told to ignore what it does not know: the document says exactly what its own release answers.
-- **The core's lines say which keys call from an older release, never which persons do**: a line names the client and the release a request
-  says, and the key it called with, never a session or whose it is; under a session, no client beside an id that leads to its person, such
-  as the job of a write. A client of 1.0.0, or of another making, says nothing of itself, and neither does one whose header something on
-  the way took off ([the installation's guide](../../deploy/README.md), section 7).
+- **The core's lines say with which client and release a key calls, where its requests name them, and never who a person is**: a line names
+  the client and the release a request says, and the key it called with, never a session or whose it is; under a session, no client beside
+  an id that leads to its person, such as the job of a write. A client of 1.0.0, or of another making, says nothing of itself, and neither
+  does one whose header something on the way took off ([the installation's guide](../../deploy/README.md), section 7).
 
 ## Bounds
 
