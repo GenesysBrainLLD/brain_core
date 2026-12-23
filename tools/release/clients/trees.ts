@@ -32,7 +32,7 @@ function packagesOf(tree: string): string {
 export function takenOlder(folder: string, repo: string, release: Release): Older {
     if (!existsSync(join(repo, 'node_modules'))) throw new NotRunnable('this tree\'s packages are not installed: npm ci');
     mkdirSync(folder);
-    takenOutInto(folder, repo, release, ['.']);
+    takenOutInto(folder, repo, release, []);
     return { release, folder, sides: sidesOf(folder), suites: suitesOf(folder), samePackages: packagesOf(folder) === packagesOf(repo) };
 }
 

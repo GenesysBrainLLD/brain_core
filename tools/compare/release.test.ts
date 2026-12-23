@@ -177,14 +177,17 @@ test("a release's packages are taken from its commit, not from the tree", () => 
     });
 });
 
-test("a release is taken out whole, its links links and what an archive would leave out among it, and the clone stays as it was", () => {
+test("a release is taken out whole, each byte as it was committed whatever the clone says of its files, and the clone stays as it was", () => {
     repository(({ dir, git, commit }) => {
-        writeFileSync(join(dir, '.gitattributes'), '*.md export-ignore\npackages/number.txt export-ignore\n');
+        writeFileSync(join(dir, '.gitattributes'), '*.md export-ignore\npackages/number.txt export-ignore\n*.sh ident\n');
         symlinkSync('number.txt', join(dir, 'packages', 'link.txt'));
-        writeFileSync(join(dir, 'packages', 'é name, two.sh'), '', { mode: 0o755 });
+        const files = { 'é name, two.sh': '# $Id$\none\n\ntwo\n', 'bytes.bin': Buffer.from([0, 10, 13, 10, 255, 10]), 'empty.txt': '' };
+        for (const [name, holds] of Object.entries(files)) writeFileSync(join(dir, 'packages', name), holds, { mode: name.endsWith('.sh') ? 0o755 : 0o644 });
         commit('1.0.0', '1.0.0');
         const release = { tag: 'v1.0.0', commit: git('rev-parse', 'HEAD'), version: version('1.0.0') };
-        git('rm', '-q', '-r', 'packages/link.txt', '.gitattributes');
+        git('rm', '-q', '-r', 'packages/link.txt');
+        writeFileSync(join(dir, '.gitattributes'), '* text eol=crlf\n');
+        git('config', 'core.autocrlf', 'true');
         commit('1.0.1-dev', 'Unreleased', '1.0.0');
         writeFileSync(join(dir, 'staged.txt'), '');
         git('add', 'staged.txt');
@@ -192,9 +195,11 @@ test("a release is taken out whole, its links links and what an archive would le
         assert.equal(existsSync(join(dir, 'packages')), false, 'the clone holds a part of its files');
         const folder = join(dir, '..', 'taken');
         mkdirSync(folder);
-        takenOutInto(folder, dir, release, ['.']);
+        takenOutInto(folder, dir, release, []);
         assert.deepEqual(readdirSync(folder).sort(), ['.gitattributes', 'CHANGELOG.md', 'package.json', 'packages']);
-        assert.deepEqual([readlinkSync(join(folder, 'packages', 'link.txt')), readFileSync(join(folder, 'packages', 'link.txt'), 'utf8'), statSync(join(folder, 'packages', 'é name, two.sh')).mode & 0o111], ['number.txt', '1.0.0', 0o111]);
+        assert.deepEqual(readdirSync(join(folder, 'packages')).sort(), ['bytes.bin', 'empty.txt', 'link.txt', 'number.txt', 'é name, two.sh']);
+        for (const [name, holds] of Object.entries(files)) assert.deepEqual(readFileSync(join(folder, 'packages', name)), Buffer.from(holds), name);
+        assert.deepEqual([readlinkSync(join(folder, 'packages', 'link.txt')), readFileSync(join(folder, 'packages', 'link.txt'), 'utf8'), statSync(join(folder, 'packages', 'é name, two.sh')).mode & 0o111, statSync(join(folder, 'packages', 'empty.txt')).mode & 0o111], ['number.txt', '1.0.0', 0o111, 0]);
         assert.equal(git('status', '--porcelain'), 'A  staged.txt');
     });
 });
@@ -205,7 +210,10 @@ test('the tree a command reads is told by its number and its commit, and by what
         const at = `1.0.1-dev, at ${git('rev-parse', 'HEAD').slice(0, 12)}`;
         assert.equal(treeRead(dir), at);
         writeFileSync(join(dir, 'more.txt'), '');
-        assert.equal(treeRead(dir), `${at} with changes that are in no commit: what is released is a commit`);
+        const changed = `${at} with changes that are in no commit: what is released is a commit`;
+        assert.equal(treeRead(dir), changed);
+        git('config', 'status.showUntrackedFiles', 'no');
+        assert.equal(treeRead(dir), changed, 'whatever the settings of whoever runs it leave unsaid');
     });
 });
 

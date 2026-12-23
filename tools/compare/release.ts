@@ -8,9 +8,9 @@
 // release than the last passes what the last one's readers refuse.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 /** What stops the gate before it compares anything, in the words of what to do. */
 export class NotComparable extends Error {
@@ -64,7 +64,7 @@ export function namedVersion(repo: string): Version {
 
 /** Which tree a release's command reads: its number and its commit, and that files differ from it where they do, for a release is made of a commit alone. */
 export function treeRead(repo: string): string {
-    const changed = git(repo, 'status', '--porcelain') !== '';
+    const changed = git(repo, 'status', '--porcelain', '--untracked-files=normal') !== '';
     return `${writtenOf(namedVersion(repo))}, at ${git(repo, 'rev-parse', '--short=12', 'HEAD')}${changed ? ' with changes that are in no commit: what is released is a commit' : ''}`;
 }
 
@@ -98,15 +98,29 @@ export function firstRelease(repo: string, named: Version): Release | null {
 }
 
 /**
- * The files of a release under these paths, taken out of git into a folder, each as it was committed: an archive would leave out what
- * .gitattributes tells it to. The index they pass through has the one name in a folder that no commit holds.
+ * The files of a release under these paths, all of them where none is named, taken out of git into a folder, each byte as it was
+ * committed: a checkout and an archive follow the attributes and the settings of the clone, which may leave one out or end its lines
+ * otherwise.
  */
 export function takenOutInto(folder: string, repo: string, { commit }: Release, paths: readonly string[]): void {
-    const index = join(folder, '.git');
-    const on = (given: readonly string[], input = ''): string => execFileSync('git', ['-C', repo, ...given], { encoding: 'utf8', input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, GIT_INDEX_FILE: index } });
-    on(['read-tree', commit]);
-    on(['checkout-index', '-z', '--stdin', `--prefix=${folder}/`], on(['ls-files', '-z', '--full-name', '--', ...paths]));
-    rmSync(index);
+    const asked = (given: readonly string[], input = ''): Buffer => execFileSync('git', ['-C', repo, ...given], { input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'] });
+    const files = asked(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...paths]).toString().split('\0').filter(Boolean).map((line) => {
+        const [is = '', path = ''] = line.split('\t');
+        const [mode = '', , object = ''] = is.split(' ');
+        return { mode, object, path };
+    });
+    // Of each, in their order: its name, its type and its size on a line, what it holds, and a line end.
+    const held = asked(['cat-file', '--batch'], files.map(({ object }) => `${object}\n`).join(''));
+    let at = 0;
+    for (const { mode, path } of files) {
+        const from = held.indexOf('\n', at) + 1;
+        const to = from + Number(held.subarray(at, from).toString().split(' ')[2]);
+        const file = join(folder, path);
+        mkdirSync(dirname(file), { recursive: true });
+        if (mode === '120000') symlinkSync(held.subarray(from, to).toString(), file);
+        else writeFileSync(file, held.subarray(from, to), { mode: mode === '100755' ? 0o755 : 0o644 });
+        at = to + 1;
+    }
 }
 
 /** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */
