@@ -11,6 +11,7 @@ import type { Issuer, Person } from '../../rehearsal/issuer.ts';
 import { hostAuthorized, hostRenewed } from '../../rehearsal/signIns.ts';
 import { Clients, taken, type Called, type Held } from './clients.ts';
 import type { Kept } from './kept.ts';
+import { inItsTurn } from './readings.ts';
 
 /** What carries the program beside its clients: plain HTTPS requests, as an MCP host makes them; the people's issuer; the time; and the operator's reader of the audits, where one is given. */
 export type Carried = Pick<Installed, 'https' | 'issuer' | 'clock'> & { readonly audits: ((projectId: string) => Promise<string>) | null };
@@ -49,8 +50,10 @@ export class Askers {
         const { sdk } = this.clients;
         const clientKey = await sdk.generateClientKey({ extractable: true });
         const nonceSalt = sdk.newNonceSalt();
-        const providerToken = await this.issuer.idToken(person, await sdk.nonceCommitment(clientKey.thumbprint, nonceSalt));
-        const created = taken(await this.clients.call(null, 'createSession', { providerToken, clientKey, nonceSalt, use, ...(closing ? { closeCompromise: true } : {}) }), `${person.label} signing in`);
+        // Asked again while it is refused for the moment alone, as while the front has not yet found the core's new pods: each time on a token of its own.
+        const created = taken(await inItsTurn(this, async () => this.clients.call(null, 'createSession', {
+            providerToken: await this.issuer.idToken(person, await sdk.nonceCommitment(clientKey.thumbprint, nonceSalt)), clientKey, nonceSalt, use, ...(closing ? { closeCompromise: true } : {}),
+        })), `${person.label} signing in`);
         return { kind: 'session', bearer: (created.bearer as { reveal(): string }).reveal(), clientKey: await sdk.exportClientKey(clientKey), use, until: Date.parse(String(created.expiresAt)) };
     }
 

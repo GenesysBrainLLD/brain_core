@@ -41,6 +41,9 @@ const settled = (operation: string, answer: unknown): unknown =>
 export const refusalOf = ({ code, status, action, retryable, issues }: Json): Json =>
     ({ refused: { code, status, action, retryable, ...(Array.isArray(issues) ? { issues: listOf(issues).map((issue) => issue.code) } : {}) } });
 
+/** Whether what is kept of a call is its refusal: `refused` its one member, an object, where an answer of its own may hold a list by that name. */
+const isRefusal = (answer: unknown): boolean => { const { refused, ...others } = asJson(answer); return refused !== null && typeof refused === 'object' && !Array.isArray(refused) && Object.keys(others).length === 0; };
+
 const keyOf = (askers: Askers, name: string): Held => askers.kept.key(name);
 
 /** One call of a reading's, by whoever asks it. */
@@ -113,6 +116,8 @@ export async function answerOf(askers: Askers, made: Made, asked: Asked): Promis
  * writes one more.
  */
 export function differing({ operation }: Asked, was: unknown, is: unknown): readonly Difference[] {
+    // Answered then and refused now, or the other way: one difference, the whole of it, and not one for each member of the answer.
+    if (isRefusal(was) !== isRefusal(is)) return [{ place: '', was, is }];
     if (operation !== 'audits') return differences(settled(operation, was), settled(operation, is));
     const before = new Set(listOf(asJson(was).data).map((line) => line.id));
     return differences(was, { data: listOf(asJson(is).data).filter((line) => before.has(line.id)) });

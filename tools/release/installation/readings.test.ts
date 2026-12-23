@@ -61,5 +61,8 @@ test('the audit is held to the lines it had before, each reading in clear writin
     assert.deepEqual(said('audits', { data: [{ id: 1, a: 'y' }, { id: 3 }] }), ['data[0].a: was "x", is "y"', 'data[1]: was {"id":2}, is nothing']);
     assert.equal(said('listApps', { data: [{ id: 1, a: 'x' }, { id: 2 }, { id: 3 }] }).length, 1);
     assert.deepEqual(said('listIdentities', { generation: 8, data: [] }, { generation: 7, data: [] }), []);
+    // Answered then and refused now is one difference, and not one a member; a list an answer holds by that name is no refusal.
+    assert.deepEqual(said('getErasure', { refused: { code: 'erasure_not_found' } }, { state: 'erased', attempts: 1 }), ['the answer: was {"state":"erased","attempts":1}, is {"refused":{"code":"erasure_not_found"}}']);
+    assert.deepEqual(said('linkIdentities', { refused: [], moved: 2 }, { refused: [{ a: 1 }], moved: 1 }), ['refused[0]: was {"a":1}, is nothing', 'moved: was 1, is 2']);
     assert.deepEqual(said('toolPrivate', { data: { steps: [{ result: 'b', of: 1 }] } }, { data: { steps: [{ result: 'a', of: 2 }] } }), ['data.steps[0].of: was 2, is 1']);
 });
