@@ -7,6 +7,7 @@
 import diagnostics from 'node:diagnostics_channel';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { programRun } from '../../script.ts';
 
 /** The variable that names the file. Not of the product's prefix, which the lessons take out of what they start. */
 export const SEEN_FILE = 'GENESYSBRAIN_RELEASE_SEEN';
@@ -48,9 +49,10 @@ function callers(): readonly string[] {
 }
 
 if (to !== undefined && to !== '') {
-    const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program: process.argv[1] ?? '', ...seen })}\n`);
+    const program = programRun();
+    const say = (seen: Omit<Seen, 'pid' | 'program'>): void => appendFileSync(to, `${JSON.stringify({ pid: process.pid, program, ...seen })}\n`);
     say({});
-    if (/\.test\.ts$/.test(process.argv[1] ?? '')) process.on('exit', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env[STAYS] ?? 0)); });
+    if (/\.test\.ts$/.test(program)) process.on('exit', () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env[STAYS] ?? 0)); });
     diagnostics.subscribe('tracing:net.server.listen:asyncStart', () => {
         const opened = callers().flatMap((name) => (name.startsWith('file:') ? [fileURLToPath(name)] : [])).filter((file) => file !== import.meta.filename && !file.includes('/node_modules/'));
         // Asked here and not imported above: a program that is no suite never loads the test runner.
