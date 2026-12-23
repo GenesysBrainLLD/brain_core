@@ -48,7 +48,7 @@ function membersCarried() {
     return carried;
 }
 
-/** The members that say nothing but beside another, read only where it is: the units in all beside those given, the values beside the text they stand in. */
+/** The members read in another's line, printed as they came where that other did: the units in all with the units given, the values with the text they stand in. */
 const BESIDE: Readonly<Record<string, string>> = Object.freeze({ unitsStatedTwiceTotal: 'unitsStatedTwice', values: 'text' });
 
 /**
@@ -57,8 +57,9 @@ const BESIDE: Readonly<Record<string, string>> = Object.freeze({ unitsStatedTwic
  */
 function readable(answer: Readonly<Record<string, unknown>>, name: string): boolean {
     const { members, resolve } = membersCarried();
-    return Object.hasOwn(answer, name) && Object.hasOwn(members, name) && validate(answer[name] as Json, members[name], resolve).length === 0
-        && (BESIDE[name] === undefined || readable(answer, BESIDE[name]));
+    const other = BESIDE[name];
+    return Object.hasOwn(members, name) && validate(answer[name] as Json, members[name], resolve).length === 0
+        && (other === undefined || answer[other] === undefined || readable(answer, other));
 }
 
 /** A list's items one after another, `none` for an empty one. */

@@ -4,7 +4,8 @@
 // the opened one --; and what no release may answer refused by both, but within a union, whose opened form asks what every form of it does.
 // The Python SDK reads by the same table (packages/anchor/python/genesysbrain/generated.py, READ_SCHEMAS), its validator held to this one's
 // by the common vectors. Then the same growths past the schema: through the whole TypeScript client, which hands each back as it came, and
-// through each of the CLI's printers that reads inside an answer, in each format, the four that print a credential's among them.
+// through each of the CLI's printers that reads inside an answer, in each format, the four that print a credential's among them; what a tool's
+// last line keeps of two members of one name; and each member of an answer in shapes that are not its own, through the text a person reads.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
