@@ -1,0 +1,250 @@
+// The command on repositories made here, as small as a product with two releases can be: a CLI over an SDK, two services that listen, and
+// the older release's lessons, a suite for each thing the two may say of one another. The ways run as they run for a release, in processes
+// of their own; the cluster alone is not asked, for no lesson here has a database, and its program is the whole command's to run.
+
+import assert from 'node:assert/strict';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as after } from 'node:timers/promises';
+import { released, swept, type Cluster } from './check.ts';
+import type { Seen } from './witness.ts';
+
+const server = (answer: string): string => `import { once } from 'node:events'; import { createServer } from 'node:http';
+export const start = async () => { const server = createServer((request, response) => { ${answer} }).listen(0, '127.0.0.1'); await once(server, 'listening'); return server; };`;
+/** A package npm installs, by which a service may listen. */
+const LIBRARY = 'export const listen = (server) => server.listen(0, \'127.0.0.1\');';
+const world = `import { start as core } from '../../services/core/src/server.ts'; import { start as masker } from '../../services/masker/src/server.ts';
+export const on = async (t: any) => { const servers = await Promise.all([core(), masker()]); t.after(() => { for (const server of servers) server.close(); }); return 'http://127.0.0.1:' + (servers[0].address() as any).port; };`;
+const suite = (...lessons: readonly string[]): string => ['import assert from \'node:assert/strict\';', 'import { test } from \'node:test\';', 'import { RELEASE, ask } from \'../../apps/cli/src/main.ts\';', 'import { on } from \'./world.ts\';', ...lessons].join('\n');
+
+/** The older release. */
+const OLDER: Readonly<Record<string, string>> = {
+    '.gitignore': 'node_modules\n',
+    'package.json': '{ "name": "a-product", "version": "1.0.0", "type": "module" }',
+    'package-lock.json': '{ "name": "a-product", "version": "1.0.0", "lockfileVersion": 3, "packages": { "": { "name": "a-product", "version": "1.0.0" } } }',
+    'CHANGELOG.md': '# Changelog\n\n## [1.0.0]\n\n- One thing.\n',
+    'tools/release/clients/accepted.json': '[]',
+    'apps/cli/src/main.ts': 'export { ask } from \'../../../packages/sdk/src/index.ts\'; export const RELEASE = \'1.0.0\';',
+    // A client that refuses a member it does not know, and any answer but 200.
+    'packages/sdk/src/index.ts': 'export const ask = async (url: string) => { const answer = await fetch(url); const body = await answer.json(); if (!answer.ok || Object.keys(body).join() !== \'state\') throw new Error(\'response_invalid\'); return body.state; };',
+    'packages/python/pyproject.toml': '[project]\n',
+    'services/core/src/server.ts': server('response.statusCode = request.url === \'/job\' ? 200 : 404; response.end(JSON.stringify({ state: \'done\' }));'),
+    'services/masker/src/server.ts': server('response.end();').replace('import {', 'import * as library from \'a-library\'; import {').replace(/createServer\((.*)\)\.listen\(0, '127\.0\.0\.1'\)/, 'library.listen(createServer($1))'),
+    'tools/clients/world.ts': world,
+    'tools/clients/job.test.ts': suite('test(\'a job\', async (t) => { const url = await on(t); await t.test(\'is read whole\', async () => { assert.equal(await ask(url + \'/job\'), \'done\'); }); });'),
+    'tools/clients/version.test.ts': suite('test(\'the client says its release\', async (t) => { await on(t); assert.deepEqual({ name: \'cli\', of: [RELEASE] }, { name: \'cli\', of: [\'1.0.0\'] }); });',
+        'test(\'its line\', async (t) => { await on(t); assert.equal(`cli ${RELEASE}`, \'cli 1.0.0\'); });', 'test(\'its form\', async (t) => { await on(t); assert.match(`cli ${RELEASE}`, /^cli 1\\.0\\.0$/); });', 'test(\'a word\', () => {});'),
+};
+/** What the newer one has of its own where a lesson does not say more: its number. */
+const NEWER: Readonly<Record<string, string>> = {
+    'package.json': OLDER['package.json']!.replace('1.0.0', '1.0.1-dev'), 'package-lock.json': OLDER['package-lock.json']!.replaceAll('1.0.0', '1.0.1-dev'),
+    'CHANGELOG.md': '# Changelog\n\n## [Unreleased]\n\n- A job says one thing more.\n\n## [1.0.0]\n\n- One thing.\n', 'apps/cli/src/main.ts': OLDER['apps/cli/src/main.ts']!.replace('1.0.0', '1.0.1-dev'),
+};
+
+type Ran = { readonly exit: number; readonly said: string; readonly asked: readonly (readonly [string, number])[]; readonly processes: readonly number[] };
+
+type Around = {
+    /** When it is told to stop, by what it has seen; or, instead of told, which of its processes is killed. */
+    readonly until?: (seen: readonly Seen[]) => boolean;
+    readonly killed?: (seen: Seen) => boolean;
+    /** What the cluster refuses, before the run and after. */
+    readonly free?: string;
+    /** Whether a terminal's signal comes as the cluster is asked, and ends the program that asks it. */
+    readonly signalled?: boolean;
+    readonly left?: string;
+    /** A release between the two, 1.0.1. */
+    readonly between?: Readonly<Record<string, string>>;
+    /** Whether the tree's packages are installed. */
+    readonly installed?: boolean;
+};
+
+/** The command's run on two releases, `older` and `newer` what each has beside the above. */
+async function ran(older: Readonly<Record<string, string>>, newer: Readonly<Record<string, string>>, { until, killed, free, signalled = false, left, between, installed = true }: Around = {}): Promise<Ran> {
+    // The ways' runs are none of this one's: one that finds itself in a test's process runs no file.
+    delete process.env.NODE_TEST_CONTEXT;
+    const root = realpathSync(mkdtempSync('/tmp/gb-small-'));
+    const [repo, folder] = [join(root, 'repo'), join(root, 'run')];
+    const git = (...given: string[]) => execFileSync('git', ['-C', repo, '-c', 'user.name=A Person', '-c', 'user.email=person@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...given], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'pipe'] });
+    const write = (files: Readonly<Record<string, string>>): void => {
+        for (const [path, text] of Object.entries(files)) {
+            mkdirSync(join(repo, dirname(path)), { recursive: true });
+            if (text === '') rmSync(join(repo, path)); else writeFileSync(join(repo, path), text);
+        }
+        git('add', '-A');
+        git('commit', '-q', '-m', 'make it');
+    };
+    try {
+        for (const made of [repo, folder]) mkdirSync(made);
+        if (installed) {
+            mkdirSync(join(repo, 'node_modules', 'a-library'), { recursive: true });
+            for (const [name, text] of [['package.json', '{ "name": "a-library", "type": "module", "exports": "./index.js" }'], ['index.js', LIBRARY]] as const) writeFileSync(join(repo, 'node_modules', 'a-library', name), text);
+        }
+        git('init', '-q', '-b', 'main');
+        write({ ...OLDER, ...older });
+        git('tag', 'v1.0.0');
+        if (between !== undefined) {
+            write(between);
+            git('tag', 'v1.0.1');
+        }
+        write({ ...NEWER, ...newer });
+        const [lines, asked, told, processes] = [[] as string[], [] as (readonly [string, number])[], new AbortController(), new Set<number>()];
+        const seen = (): readonly Seen[] => ['00', '01'].map((way) => join(folder, way, 'seen')).filter((file) => existsSync(file)).flatMap((file) => readFileSync(file, 'utf8').split('\n').slice(0, -1).map((line) => JSON.parse(line) as Seen));
+        const cluster: Cluster = (step, files) => {
+            for (const { pid } of seen()) processes.add(pid);
+            asked.push([step, files.length]);
+            if (signalled && step === 'free') {
+                setImmediate(() => told.abort());
+                throw new Error('the program that asks it was ended');
+            }
+            return { free, left }[step] ?? null;
+        };
+        const run = released(repo, folder, { told: told.signal, say: (line) => { lines.push(line); }, asked: cluster });
+        let ended = false;
+        void run.then(() => { ended = true; });
+        while (until !== undefined && !ended && !until(seen())) await after(20);
+        if (killed !== undefined) for (const { pid } of seen().filter(killed).slice(0, 1)) process.kill(pid, 'SIGKILL');
+        else if (until !== undefined) told.abort();
+        const exit = await run;
+        assert.equal(existsSync(folder), false, 'the run\'s folder is gone');
+        return { exit, said: lines.join('\n'), asked, processes: [...processes] };
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+}
+
+const [FORTH, BACK] = ['the clients of v1.0.0 on this tree\'s server', 'this tree\'s clients on the server of v1.0.0'];
+const problems = ({ said }: Ran): readonly string[] => said.split('\n').filter((line) => /^[A-Z]/.test(line)).map((line) => line.replace(/\s+/g, ' '));
+
+test('two releases that say the same are passed, the number each its own', async () => {
+    const found = await ran({}, {});
+    assert.deepEqual([problems(found), found.exit], [[], 0], found.said);
+    assert.match(found.said, new RegExp(`${FORTH}: 6 lessons ran in 2 suites, 6 passed, 0 did not\\n  5 passed on its servers, by the module that started each: services/core/src/server\\.ts 5, services/masker/src/server\\.ts 5\\n  1 passed with no such server seen, and count for nothing: tools/clients/version\\.test\\.ts 1`));
+    assert.match(found.said, new RegExp(`${BACK}: 6 lessons ran in 2 suites, 3 passed, 3 did not[\\s\\S]*  3 did not pass for the release's number alone[^\\n]*(\\n {6}tools/clients/version\\.test\\.ts: (the client says its release|its line|its form)){3}\\n`));
+    assert.deepEqual(found.asked, [['free', 0], ['left', 2]]);
+});
+
+test('each thing the two do not take of one another is refused by its lesson, both ways', async () => {
+    const [core, sdk] = [OLDER['services/core/src/server.ts']!, OLDER['packages/sdk/src/index.ts']!];
+    const found = await ran({
+        'services/core/src/plain.ts': core, 'services/core/src/moved.ts': 'export const MOVED = 1;',
+        'tools/clients/double.test.ts': suite('import { start } from \'../../services/core/src/plain.ts\'; import { start as masker } from \'../../services/masker/src/server.ts\';',
+            'test(\'a job of a plain server\', async (t) => { const [one, other]: any[] = [await start(), await masker()]; t.after(() => { one.close(); other.close(); }); assert.equal(await ask(one.url ?? `http://127.0.0.1:${one.address().port}/job`), \'done\'); });'),
+        'tools/clients/moved.test.ts': suite('import { MOVED } from \'../../services/core/src/moved.ts\';', 'test(\'what moved\', async (t) => { await on(t); assert.equal(MOVED, 1); });'),
+        'tools/clients/said.test.ts': suite('import { SAID } from \'../../apps/cli/src/main.ts\';', 'test(\'what the client says beside its release\', async (t) => { await on(t); assert.deepEqual([SAID, RELEASE], [1, \'1.0.0\']); });',
+            'test(\'what no two values say\', async (t) => { await on(t); if (SAID !== 1) throw new assert.AssertionError({ message: RELEASE, actual: SAID, expected: SAID, operator: \'strictEqual\' }); });'),
+        'apps/cli/src/main.ts': `${OLDER['apps/cli/src/main.ts']} export const SAID = 1;`,
+    }, {
+        // One member more in a job; a client that asks for what the older server has not, and says another thing beside its number; a server that starts none; a module moved.
+        'apps/cli/src/main.ts': `${NEWER['apps/cli/src/main.ts']} export const SAID = 2;`,
+        'services/core/src/server.ts': core.replace('{ state: \'done\' }', '{ state: \'done\', more: 1 }'),
+        'packages/sdk/src/index.ts': sdk.replace('fetch(url)', 'fetch(url.replace(\'/job\', \'/jobs\'))').replace('Object.keys(body).join() !== \'state\'', 'body.state === undefined'),
+        'services/core/src/plain.ts': 'export const start = async () => ({ url: \'data:application/json,{"state":"done"}\', close: () => {} });', 'services/core/src/moved.ts': '',
+    });
+    assert.deepEqual([[...problems(found)].sort(), found.exit], [[
+        `EMPTY ${FORTH}: tools/clients/double.test.ts: a job of a plain server`, `NOT RUN ${FORTH}: tools/clients/moved.test.ts, 1 lesson not run`, `REFUSED ${FORTH}: tools/clients/job.test.ts: a job > is read whole`,
+        `REFUSED ${BACK}: tools/clients/double.test.ts: a job of a plain server`, `REFUSED ${BACK}: tools/clients/job.test.ts: a job > is read whole`, `REFUSED ${BACK}: tools/clients/said.test.ts: what no two values say`,
+        `REFUSED ${BACK}: tools/clients/said.test.ts: what the client says beside its release`,
+    ], 1], found.said);
+    assert.match(found.said, /NOT RUN [^\n]*\n {4}says {5}[^\n]*(\n[^\n]*){0,12}Cannot find module/);
+    assert.match(found.said, /release-clients: 7 problem\(s\)$/);
+});
+
+test('the services a lesson is to start are the older release\'s: one that the newer has more is asked of none, one whose server is a double\'s there starts nothing', async () => {
+    const more = await ran({}, { 'services/more/src/server.ts': OLDER['services/masker/src/server.ts']! });
+    assert.deepEqual([problems(more), more.exit], [[], 0], more.said);
+    const [masker, double] = ['services/masker/src/server.ts', 'services/masker/src/testing/double.ts'];
+    const found = await ran({}, { [double]: OLDER[masker]!, [masker]: 'export { start } from \'./testing/double.ts\';' });
+    assert.deepEqual([[...problems(found)].sort(), found.exit], [[`BROKEN ${FORTH}: no lesson passed on services/core and services/masker`,
+        ...['job.test.ts: a job', 'job.test.ts: a job > is read whole', 'version.test.ts: its form', 'version.test.ts: its line', 'version.test.ts: the client says its release'].map((lesson) => `EMPTY ${FORTH}: tools/clients/${lesson}`)], 1], found.said);
+});
+
+test('what was changed on purpose is taken by the tree\'s own list, and the older release\'s packages are its lock\'s', async () => {
+    const lock = (name: string, version: string): Readonly<Record<string, string>> => ({
+        'package.json': `{ "name": "a-product", "version": "${version}", "type": "module", "dependencies": { "${name}": "file:tools/${name}" } }`,
+        'package-lock.json': JSON.stringify({ name: 'a-product', version, lockfileVersion: 3, packages: { '': { name: 'a-product', version, dependencies: { [name]: `file:tools/${name}` } }, [`node_modules/${name}`]: { resolved: `tools/${name}`, link: true }, [`tools/${name}`]: { version: '1.0.0' } } }),
+        [`tools/${name}/package.json`]: `{ "name": "${name}", "version": "1.0.0" }`, 'services/masker/src/server.ts': server('response.end();'),
+    });
+    const lesson = `${FORTH}: tools/clients/job.test.ts: a job > is read whole`;
+    const found = await ran({ ...lock('older', '1.0.0'), 'tools/clients/packages.test.ts': suite('import { readdirSync } from \'node:fs\';', 'test(\'its packages\', async (t) => { await on(t); assert.ok(readdirSync(import.meta.dirname + \'/../../node_modules\').includes(\'older\')); });') }, {
+        ...lock('newer', '1.0.1-dev'), 'services/core/src/server.ts': OLDER['services/core/src/server.ts']!.replace('{ state: \'done\' }', '{ state: \'done\', more: 1 }'),
+        'tools/release/clients/accepted.json': JSON.stringify([{ lesson, says: 'response_invalid', changelog: 'A job says one thing more.' }]),
+    });
+    assert.deepEqual([problems(found), found.exit], [[], 0], found.said);
+    assert.match(found.said, /on the packages of its own lock, which npm installs/);
+    assert.match(found.said, /1 did not pass as CHANGELOG\.md says/);
+    // A lock that names another package than its package.json: npm installs nothing, and says so.
+    const none = await ran({ ...lock('older', '1.0.0'), 'package.json': lock('other', '1.0.0')['package.json']! }, {});
+    assert.equal(none.exit, 1);
+    assert.match(none.said, new RegExp(`release-clients: (${FORTH}|${BACK}): its run ended with no account\\n[\\s\\S]*npm error`));
+});
+
+test('the release that began the major is asked beside the last one, each with what the changelog tells since', async () => {
+    const [last, first] = ['v1.0.1', 'v1.0.0'].map((tag) => [`the clients of ${tag} on this tree's server`, `this tree's clients on the server of ${tag}`]) as [string[], string[]];
+    const release = (number: string, changelog: string): Readonly<Record<string, string>> => ({ ...Object.fromEntries(['package.json', 'package-lock.json', 'apps/cli/src/main.ts', 'tools/clients/version.test.ts'].map((path) => [path, OLDER[path]!.replaceAll(/1(\\?)\.0(\\?)\.0/g, number.replaceAll('.', '$1.'))])), 'CHANGELOG.md': `# Changelog\n\n${changelog}## [1.0.0]\n\n- One thing.\n` });
+    const more = { 'services/core/src/server.ts': OLDER['services/core/src/server.ts']!.replace('{ state: \'done\' }', '{ state: \'done\', more: 1 }'), 'packages/sdk/src/index.ts': OLDER['packages/sdk/src/index.ts']!.replace('Object.keys(body).join() !== \'state\'', 'body.state === undefined') };
+    const accepted = [{ lesson: `${first[0]}: tools/clients/job.test.ts: a job > is read whole`, says: 'response_invalid', changelog: 'A job says one thing more.' }];
+    const found = await ran({}, { ...release('1.0.2-dev', '## [Unreleased]\n\n## [1.0.1]\n\n- A job says one thing more.\n\n'), 'tools/release/clients/accepted.json': JSON.stringify(accepted) }, { between: { ...release('1.0.1', '## [1.0.1]\n\n- A job says one thing more.\n\n'), ...more } });
+    assert.deepEqual([problems(found), found.exit], [[], 0], found.said);
+    assert.deepEqual(found.said.split('\n').filter((line) => / lessons ran in /.test(line)).map((line) => line.replace(/: \d.*/, '')), [...last, ...first]);
+});
+
+test('a run told to stop, or one of whose ways is killed, ends all it started at once, and says nothing of the two', async () => {
+    const waitsMs = 30_000;
+    const waits = { 'tools/clients/waits.test.ts': suite(`test('waits', async (t) => { await on(t); await new Promise((resolve) => { setTimeout(resolve, ${waitsMs}); }); });`) };
+    const until = (seen: readonly Seen[]): boolean => ['00', '01'].every((way) => seen.some(({ program, opened }) => opened !== undefined && program.endsWith(`/${way}/tree/tools/clients/waits.test.ts`)));
+    for (const [around, said] of [
+        [{ until }, /^release-clients: stopped before its end: nothing is said of the two$/m],
+        [{ until, killed: ({ program }: Seen) => program.endsWith('/way.ts') }, new RegExp(`^release-clients: ${FORTH}: its run ended with no account$`, 'm')],
+    ] as const) {
+        const began = performance.now();
+        const found = await ran(waits, {}, around);
+        assert.ok(performance.now() - began < waitsMs, 'before what it runs would end');
+        assert.match(found.said, said);
+        assert.deepEqual([found.exit, found.asked], [1, [['free', 0], ['left', 2]]], found.said);
+        assert.ok(found.processes.length > 4);
+        assert.deepEqual(found.processes.filter((pid) => { try { return process.kill(pid, 0); } catch { return false; } }), []);
+    }
+    assert.equal((await ran({}, {}, { signalled: true })).said, 'release-clients: stopped before its end: nothing is said of the two');
+});
+
+test('what a run leaves whose keeper is gone is taken away: a way has the time to end by itself, the rest is ended, and what stays is said', async (t) => {
+    const root = realpathSync(mkdtempSync('/tmp/gb-small-'));
+    const [folder, ended] = [join(root, 'run'), join(root, 'ended')];
+    const all: ChildProcess[] = [];
+    const started = async (...given: readonly string[]) => {
+        const one = spawn(process.execPath, given, { stdio: 'ignore' });
+        all.push(one);
+        const exit = once(one, 'exit');
+        await once(one, 'spawn');
+        return { one, exit };
+    };
+    try {
+        mkdirSync(folder);
+        writeFileSync(join(root, 'way.ts'), 'import { writeFileSync } from \'node:fs\'; setTimeout(() => writeFileSync(String(process.argv[3]), \'\'), 700);');
+        writeFileSync(join(root, 'stays.ts'), 'setInterval(() => {}, 1_000);');
+        const [way, stays] = [await started(join(root, 'way.ts'), join(folder, '00', 'order'), ended), await started(join(root, 'stays.ts'), join(folder, 'one'))];
+        assert.deepEqual(await swept(folder, () => null), []);
+        assert.deepEqual([existsSync(ended), existsSync(folder), await way.exit, await stays.exit], [true, false, [0, null], [null, 'SIGKILL']]);
+        const { one } = await started(join(root, 'stays.ts'), join(folder, 'one'));
+        t.mock.method(process, 'kill', () => true);
+        assert.deepEqual(await swept(folder, () => null, 300), [`its processes ${one.pid} have not ended`]);
+    } finally {
+        for (const one of all) one.kill('SIGKILL');
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('a cluster that is not free stops it before anything is taken out', async () => {
+    const found = await ran({}, {}, { free: 'the cluster holds database another' });
+    assert.deepEqual([found.said, found.exit, found.asked], ['release-clients: the cluster holds database another', 1, [['free', 0]]]);
+});
+
+test('a tree whose packages are not installed is refused, and so is a green run that leaves something behind it', async () => {
+    const bare = await ran({}, {}, { installed: false });
+    assert.deepEqual([bare.said, bare.exit], ['release-clients: this tree\'s packages are not installed: npm ci', 1]);
+    const found = await ran({}, {}, { left: 'the cluster still holds database a' });
+    assert.deepEqual([problems(found), found.exit, found.said.split('\n').slice(-2)], [[], 1, ['release-clients: 0 problem(s)', 'release-clients: left behind: the cluster still holds database a']]);
+});

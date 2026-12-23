@@ -1,0 +1,212 @@
+// The clients of one release on the server of another, by the older one's own lessons: the last release's on this tree's server and this
+// tree's on the last one's, and the same with the release that began the major, where that is another. It is run before a release and not at
+// each push, for its minutes (docs/architecture/releases.md, which says what each line asks). The older release is taken out of git;
+// whose its folders are, and which of its suites put a client before the server, is read from its imports (sides.ts); each way is a tree
+// made of the two (trees.ts), whose lessons run at once with the others' (way.ts), and what they say is judged by verdict.ts.
+//
+//   tools/release-clients       on the cluster DATABASE_URL names, which it wants empty and hands back so
+//
+// NOTHING IS LEFT BEHIND: every file is in one folder, the ways' temporary ones too, and every database carries the number of a process that
+// said itself there (witness.ts). The command's own process starts the keeper (keeper.ts), and holds its stdin: told to stop, or gone, its
+// keeper ends the ways and takes away what they left; the keeper gone instead, the command does.
+
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as after } from 'node:timers/promises';
+import { NotComparable, firstRelease, lastRelease, namedVersion, sectionsAfter, sectionsOf, writtenOf, type Release } from '../../compare/release.ts';
+import { invokedAsScript } from '../../script.ts';
+import { positive, type Report } from '../../tests/run.ts';
+import { LESSONS_FILE, NUMBERS, type Told } from './reporter.ts';
+import { NotRunnable, listeners } from './sides.ts';
+import { mixed, takenOlder, type Older } from './trees.ts';
+import { ACCEPTED_FILE, acceptedIn, verdictOf, type Pair, type Verdict, type Way } from './verdict.ts';
+import type { Order } from './way.ts';
+import { SEEN_FILE, type Seen } from './witness.ts';
+
+/** The repository this module is in. */
+const REPO = join(import.meta.dirname, '..', '..', '..');
+
+const COMMAND = 'release-clients';
+/** Where the run's folder is made, whatever TMPDIR names: a Unix socket's path holds some 100 bytes, of which macOS's own takes 57. */
+const TEMPORARY = '/tmp';
+/** How long the processes of a run cut short are waited for: run.ts gives what it ends ten seconds of them. */
+const ENDING_MS = 30_000;
+const TICK_MS = 100;
+/** The lines of what a way said that are printed where it left no account. */
+const TAIL = 12;
+
+const linesOf = <Line>(file: string): readonly Line[] => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Line) : []);
+
+/** The releases a tree's clients and server are held to: the last, and the one that began the major, once where they are one. */
+function releasesOf(repo: string, last: Release): readonly Release[] {
+    const first = firstRelease(repo, namedVersion(repo));
+    return first === null || first.tag === last.tag ? [last] : [last, first];
+}
+
+/** What is asked of the cluster before a run and after: what it refuses, null where nothing. */
+export type Cluster = (step: 'free' | 'left', files: readonly string[]) => string | null;
+
+/** The program that asks it (testing/cluster.ts), run to its end. */
+const cluster: Cluster = (step, files) => {
+    const { status, stdout, stderr, error } = spawnSync(process.execPath, [join(import.meta.dirname, 'testing', 'cluster.ts'), step, ...files], { encoding: 'utf8' });
+    return status === 0 ? null : (error?.message ?? `${stdout}${stderr}`).trim();
+};
+
+/** Two releases' ways, as they are run: whose clients on whose server, and the side of the older one's tree that is the newer's. */
+const WAYS = [
+    { side: 'server', name: (tag: string) => `the clients of ${tag} on this tree's server` },
+    { side: 'clients', name: (tag: string) => `this tree's clients on the server of ${tag}` },
+] as const;
+
+/** What a run is given: when it is to end, who hears its lines, and who asks the cluster. */
+export type Given = { readonly told: AbortSignal; readonly say: (line: string) => void; readonly asked: Cluster };
+
+/** A way that runs: told to end; ended, with why where it left no account; and what it said, where it left one. */
+type Running = { readonly end: () => void; readonly ended: Promise<string | null>; readonly said: () => Way };
+
+function started(folder: string, repo: string, older: Older, { side, name }: (typeof WAYS)[number], atOnce: number): Running {
+    const tree = `${folder}/tree`;
+    const file = (what: string): string => join(folder, what);
+    mkdirSync(file('tmp'), { recursive: true });
+    mixed(tree, older, side, repo);
+    const order: Order = { tree, install: !older.samePackages, suites: older.suites, atOnce, report: file('report') };
+    writeFileSync(file('order'), JSON.stringify(order));
+    const env = {
+        ...process.env, TZ: 'UTC', TMPDIR: file('tmp'), [SEEN_FILE]: file('seen'), [LESSONS_FILE]: file('lessons'),
+        [NUMBERS]: `${writtenOf(namedVersion(repo))} ${writtenOf(older.release.version)}`,
+    };
+    const way = spawn(process.execPath, [join(import.meta.dirname, 'way.ts'), file('order')], { env, stdio: ['pipe', openSync(file('out'), 'w'), openSync(file('err'), 'w')] });
+    way.stdin?.on('error', () => {});
+    const without = (): string => `${name(older.release.tag)}: its run ended with no account\n${['out', 'err'].flatMap((what) => readFileSync(file(what), 'utf8').trimEnd().split('\n').slice(-TAIL)).join('\n')}`;
+    return {
+        end: () => { way.stdin?.end(); },
+        ended: new Promise<void>((resolve) => { way.once('error', () => resolve()).once('exit', () => resolve()); }).then(() => (existsSync(file('report')) ? null : without())),
+        said: () => ({
+            name: name(older.release.tag), tree, server: side === 'server' ? repo : tree, services: [...listeners(older.folder).keys()].sort(),
+            told: linesOf<Told>(file('lessons')), seen: linesOf<Seen>(file('seen')), report: JSON.parse(readFileSync(file('report'), 'utf8')) as Report,
+        }),
+    };
+}
+
+/** The ways run in `folder`, and what they say; `told`, that they are to end. */
+async function run(repo: string, folder: string, { told, say, asked }: Given): Promise<Verdict> {
+    const named = namedVersion(repo);
+    const sections = sectionsOf(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8'));
+    const accepted = acceptedIn(readFileSync(join(repo, ACCEPTED_FILE), 'utf8'));
+    const releases = releasesOf(repo, lastRelease(repo, named, sections));
+    const refused = asked('free', []);
+    if (refused !== null) throw new NotRunnable(refused);
+    const olders = releases.map((release) => takenOlder(join(folder, release.tag), repo, release));
+    const all = positive('GENESYSBRAIN_TEST_CONCURRENCY', process.env.GENESYSBRAIN_TEST_CONCURRENCY, true) ?? availableParallelism() - 1;
+    const atOnce = Math.max(1, Math.floor(all / (olders.length * WAYS.length)));
+    for (const { release, suites, sides, samePackages } of olders) {
+        say(`${release.tag} and this tree, each one's clients on the other's server: ${suites.length} suites of ${release.tag} each way, ${atOnce} at once${samePackages ? '' : `, on the packages of its own lock, which npm installs`}`);
+        say(`  the clients ${sides.clients.join(', ')}; the server ${sides.server.join(', ')}; each side's own ${sides.shared.join(', ') || 'none'}`);
+    }
+    told.throwIfAborted();
+    const [forth, back] = WAYS;
+    const running = olders.map((older, i) => {
+        const on = (way: (typeof WAYS)[number], n: number): Running => started(join(folder, `${i}${n}`), repo, older, way, atOnce);
+        return { sections: sectionsAfter(sections, older.release), ways: [on(forth, 0), on(back, 1)] as const };
+    });
+    const each = running.flatMap(({ ways }) => ways);
+    const end = (): void => { for (const way of each) way.end(); };
+    told.addEventListener('abort', end, { once: true });
+    if (told.aborted) end();
+    // One that ends with no account ends the others: nothing can be said of the two.
+    const cut: string[] = [];
+    await Promise.all(each.map(async ({ ended }) => {
+        const why = await ended;
+        if (why === null) return;
+        cut.push(why);
+        end();
+    }));
+    told.throwIfAborted();
+    if (cut[0] !== undefined) throw new NotRunnable(cut[0]);
+    return verdictOf(running.map(({ sections: after, ways: [one, other] }): Pair => ({ ways: [one.said(), other.said()], sections: after })), accepted);
+}
+
+/** The processes of a run, by their numbers: those whose command names a file of its folder. */
+function processesOf(folder: string): { readonly ways: readonly number[]; readonly all: readonly number[] } {
+    const { stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    const of = (words: string): readonly number[] => stdout.split('\n').filter((line) => line.includes(words)).map((line) => Number.parseInt(line, 10));
+    return { ways: of(`way.ts ${folder}/`), all: of(`${folder}/`) };
+}
+
+/** What a run left taken away: its processes ended, its databases dropped, its folder removed; what is there still, a line each. */
+export async function swept(folder: string, asked: Cluster, endingMs = ENDING_MS): Promise<readonly string[]> {
+    /** Those of its processes that are there once they had the time to end. */
+    const still = async (which: 'ways' | 'all'): Promise<readonly number[]> => {
+        const until = performance.now() + endingMs;
+        for (;;) {
+            const { [which]: there } = processesOf(folder);
+            if (there.length === 0 || performance.now() >= until) return there;
+            await after(TICK_MS);
+        }
+    };
+    // A way ends all it started before it ends. What is there after is one's that was killed: node --test leads the group of its own.
+    await still('ways');
+    for (const to of processesOf(folder).all.flatMap((pid) => [-pid, pid])) {
+        try { process.kill(to, 'SIGKILL'); } catch { /* it leads no group, or has ended */ }
+    }
+    const all = await still('all');
+    const files = existsSync(folder) ? readdirSync(folder).map((name) => join(folder, name, 'seen')).filter((file) => existsSync(file)) : [];
+    const refused = files.length === 0 ? null : asked('left', files);
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    return [...(all.length > 0 ? [`its processes ${all.join(', ')} have not ended`] : []), ...(refused === null ? [] : [refused])];
+}
+
+/** The ways run in a folder and judged, each line said, and what they left taken away, however they ended; the exit code. */
+export async function released(repo: string, folder: string, given: Given): Promise<number> {
+    const { told, say, asked } = given;
+    let exit = 1;
+    try {
+        const { said, problems } = await run(repo, folder, given);
+        for (const line of [...said, ...problems, `${COMMAND}: ${problems.length} problem(s)`]) say(line);
+        exit = problems.length === 0 ? 0 : 1;
+    } catch (error) {
+        // A terminal's signal ends the programs started here too, and their failure comes before this process hears of it.
+        await after(TICK_MS);
+        if (told.aborted) say(`${COMMAND}: stopped before its end: nothing is said of the two`);
+        else say(`${COMMAND}: ${error instanceof NotRunnable || error instanceof NotComparable ? error.message : (error as Error).stack ?? String(error)}`);
+    }
+    const left = await swept(folder, asked);
+    for (const line of left) say(`${COMMAND}: left behind: ${line}`);
+    return left.length > 0 ? 1 : exit;
+}
+
+/** The keeper's run (keeper.ts), told to stop by a signal, by the end of its stdin or by its reader's going; its exit code. */
+export async function keep(folder: string): Promise<number> {
+    const told = new AbortController();
+    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(signal, () => told.abort());
+    process.stdin.on('end', () => told.abort()).on('error', () => told.abort()).resume();
+    process.stdout.on('error', () => told.abort());
+    const exit = await released(REPO, folder, { told: told.signal, say: (line) => { process.stdout.write(`${line}\n`); }, asked: cluster });
+    process.stdin.destroy();
+    return exit;
+}
+
+/** The command's own process: the keeper started, told when to stop, and, ended by a signal, what it left taken away here; its exit. */
+async function command(): Promise<number> {
+    const began = performance.now();
+    let end = (): void => {};
+    for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.on(signal, () => end());
+    process.stdout.on('error', () => {});
+    const folder = realpathSync(mkdtempSync(join(TEMPORARY, 'gb-ways-')));
+    const keeper = spawn(process.execPath, [join(import.meta.dirname, 'keeper.ts'), folder], { stdio: ['pipe', 'inherit', 'inherit'] });
+    keeper.stdin.on('error', () => {});
+    end = () => { keeper.stdin.end(); };
+    const code = await new Promise<number | null>((resolve) => { keeper.once('error', () => resolve(null)).once('exit', (exit) => resolve(exit)); });
+    keeper.stdin.destroy();
+    if (code === null) {
+        const left = await swept(folder, cluster);
+        process.stdout.write([`${COMMAND}: its keeper was killed: nothing is said of the two`, ...left.map((line) => `${COMMAND}: left behind: ${line}`), ''].join('\n'));
+    }
+    const seconds = Math.round((performance.now() - began) / 1000);
+    process.stdout.write(`${COMMAND}: ${Math.floor(seconds / 60)} min ${seconds % 60} s\n`);
+    return code ?? 1;
+}
+
+if (invokedAsScript(import.meta.filename)) process.exitCode = await command();

@@ -1,0 +1,47 @@
+[
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": "gb describe prints the served document",
+        "changelog": "Every operation the core and the edge serve is marked `stable` in their documents (`x-gb-stability`)"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts: a manifest whose endpoint is not the profile's is refused before any request; the profile's own is taken",
+        "says": "- 'manifest_invalid'",
+        "changelog": "A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcpStart.test.ts: @lesson a profile the configuration does not hold, a profile's name gb profile add refuses, a manifest's member the CLI does not know and a duration of no form, each written in four scripts, are named by what names them or by their place, never as written",
+        "says": "a manifest's member",
+        "changelog": "A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts: the declared schema in the CLI: a job's state by --fields state as its schema holds it; an answer that does not hold its schema refused, response_invalid",
+        "says": "a state of none: ",
+        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/sdk.test.ts: an answer that does not hold its declared schema is refused, response_invalid: a job's outcome with issues, a member more, a state of none",
+        "says": "issues for paths: null",
+        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/printed.test.ts: a refusal keeps and prints no list a peer wrote past the declared bounds -- a member the declaration does not name is dropped, positions past their most are no problem --, its detail cut; the longest list the core answers, 50 positions, printed whole",
+        "says": "+ 'not_a_member'",
+        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": "-           additionalProperties: false",
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > @lesson tools/call genesysbrain_search with want answer and reason: the reply's members handed back, the answer member among them as the core wrote it, beside the rows, in its structured content and its text, held by the tool's output schema; an answer beyond the memory false as stated, on no row, and no answer with its cause and next step, each in its text too",
+        "says": "the output schema declares the member",
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": "-           additionalProperties: false",
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    }
+]
