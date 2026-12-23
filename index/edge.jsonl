@@ -9807,11 +9807,16 @@
 {"from_module":"tools/release/clients/check.ts","to_module":"tools/release/clients/witness.ts","kind":"import"}
 {"from_module":"tools/release/clients/check.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/release/clients/check.ts","to_module":"tools/tests/run.ts","kind":"import"}
+{"from_module":"tools/release/clients/differences.test.ts","to_module":"tools/release/clients/differences.ts","kind":"import"}
 {"from_module":"tools/release/clients/keeper.ts","to_module":"tools/release/clients/check.ts","kind":"import"}
+{"from_module":"tools/release/clients/reporter.ts","to_module":"tools/release/clients/differences.ts","kind":"import"}
 {"from_module":"tools/release/clients/reporter.ts","to_module":"tools/tests/reporter.ts","kind":"import"}
 {"from_module":"tools/release/clients/sides.test.ts","to_module":"tools/release/clients/sides.ts","kind":"import"}
 {"from_module":"tools/release/clients/testing/cluster.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"tools/release/clients/testing/cluster.ts","to_module":"tools/release/clients/witness.ts","kind":"import-type"}
+{"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/compare/release.ts","kind":"import-type"}
+{"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/sides.ts","kind":"import-type"}
+{"from_module":"tools/release/clients/trees.test.ts","to_module":"tools/release/clients/trees.ts","kind":"import"}
 {"from_module":"tools/release/clients/trees.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/clients/trees.ts","to_module":"tools/release/clients/sides.ts","kind":"import"}
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/compare/release.ts","kind":"import"}
@@ -9820,6 +9825,7 @@
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/release/clients/witness.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.test.ts","to_module":"tools/tests/run.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.ts","to_module":"tools/compare/release.ts","kind":"import"}
+{"from_module":"tools/release/clients/verdict.ts","to_module":"tools/release/clients/differences.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.ts","to_module":"tools/release/clients/reporter.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.ts","to_module":"tools/release/clients/witness.ts","kind":"import-type"}
 {"from_module":"tools/release/clients/verdict.ts","to_module":"tools/tests/run.ts","kind":"import-type"}
