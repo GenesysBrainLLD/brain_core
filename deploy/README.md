@@ -884,14 +884,14 @@ after all, run the block that follows. Either stops again at the same place unti
   role>'`, and drop it as it was dropped then, once what was set aside is dropped too.
 - **`No space left on device`**: the copy is put back in part, and each run would leave one part more. Run the block that gives up, which
   sets it aside; drop by its name, as below, each `genesysbrain_restored_<a moment>` that the core has not run on, which holds nothing that
-  the copy does not; make room for one more, and run this block again.
+  the copy does not; make room for one more, and run this block again. Where the database itself no longer answers, make room first.
 - **`timed out waiting for the condition`**: a pod of the core still runs, and may write. What to do of it is said above, of the core's stop.
 
 **Not to go back after all.** Before that block was ever run nothing of the database has moved: what follows `ready for the newer release`,
 below, is all there is to do. From wherever it stopped, or after it, as long as `genesysbrain_upgraded_<the number>` is there or was never
 made, this comes first. It stops the core, where it runs; makes the ticket key once more, since a follower of the feed may have read the
 database put back; sets that one aside, as `genesysbrain_restored_<that moment>`; and gives its name back to the database the upgrade left.
-Where no name has changed yet, it changes none:
+Where no name has changed yet it changes none, and opens the database in use, which a cut may have left closed:
 
 ```sh
 kubectl -n genesysbrain scale deployment/core-api deployment/core-worker --replicas=0 &&
