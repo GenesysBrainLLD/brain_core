@@ -122,7 +122,8 @@ jobs:
 
       # The anchor's environment, made before the gates: the gates' part runs the Python suites the shards cannot, whatever the gates
       # did (tools/python-suites): uv at its pinned version, its archive checked against the release's sha256 (the real model's job
-      # runs this same block), the runner's Python 3.11, the lock's wheels each checked against its sha256.
+      # runs this same block), which the bills of materials' suite takes from the PATH, the runner's Python 3.11, the lock's wheels
+      # each checked against its sha256.
       - &uv-step
         name: uv 0.13.5
         if: ${{ !cancelled() }}
