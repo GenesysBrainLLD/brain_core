@@ -163,5 +163,13 @@ test('an installation the program has written in', { timeout: 120_000 }, async (
         assert.deepEqual(await w.readAgain(), [`the audit's lines that asking every reading once leaves: was ${kept.leaves! + 1}, is ${kept.leaves!}`]);
         writeFileSync(path, JSON.stringify({ ...kept, at: new Date(Date.parse(kept.at) - 23.5 * 3_600_000).toISOString() }));
         await assert.rejects(w.readAgain(), /^Error: state 3 is of .*, more than 23 hours ago: /);
+        writeFileSync(path, JSON.stringify(kept, null, 1));
+    });
+
+    await t.test('a name written again under another tag than the one it has stops what is written later', async () => {
+        const path = join(w.kept.folder, 'state-3.json');
+        const text = readFileSync(path, 'utf8');
+        writeFileSync(path, text.replace(/("tag of the harbour master": "\[PERSON_)[0-9a-f]{16}/, `$1${'0'.repeat(16)}`));
+        await assert.rejects(later('add', w.askers, w.kept, w.mcpClient, w.say), /^Error: the document added 4 names Ida Rowntree by another tag than the texts before it: \[PERSON_0{16}\] is not in "Work order 4 /);
     });
 });
