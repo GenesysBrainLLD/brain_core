@@ -65,6 +65,9 @@ each, so that whoever reads several finds the same thing in the same place:
 - `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
+They end with until when 1.x is supported, which is December 2031 at the least by [the support
+policy](https://genesysbrain.com/support.html), and with a software bill of materials (CycloneDX) for each package.
+
 ## What a change brings with it
 
 | A change of | Comes with |

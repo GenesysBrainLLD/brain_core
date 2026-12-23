@@ -56,9 +56,9 @@ upgrade lengthens it.
 
 ## Fixes and vulnerabilities
 
-Every fix comes in the latest release alone. To learn of one, watch the repository on GitHub: *Watch*, *Custom*, *Releases*. The product
-sends us nothing, and does not tell you of a release by itself. What 1.x gets once there is a 2.0 will be said here before 2.0.
+Every fix comes in the latest release of 1.x, and 1.x gets security fixes until December 2031 at the least, also once there is a 2.0
+([SECURITY.md](../../SECURITY.md#what-is-fixed); [our support policy](https://genesysbrain.com/support.html)). To learn of one, watch the
+repository on GitHub: *Watch*, *Custom*, *Releases*. The product sends us nothing, and does not tell you of a release by itself.
 
-To report a vulnerability, use the private report of the repository's *Security and quality* tab, never a public issue
-([SECURITY.md](../../SECURITY.md)). A fix may, rarely, have to break a promise of this page: it goes out at once, as a 1.x, and its notes
-open with what to do.
+To report a vulnerability, write to us privately, never in a public issue: [SECURITY.md](../../SECURITY.md) says how, and what we answer and
+when. A fix may, rarely, have to break a promise of this page: it goes out at once, as a minor, and its notes open with what to do.

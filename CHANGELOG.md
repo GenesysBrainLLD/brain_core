@@ -37,6 +37,10 @@ start](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/inst
 does not start again. [Limits](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/limits.md) says what the product does
 not do, or does only in part.
 
+Version 1.x gets security fixes until December 2031 at the least, as [our support policy](https://genesysbrain.com/support.html) says. The
+software bills of materials of this release (CycloneDX) are in [its notes on
+GitHub](https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0).
+
 ### Added
 
 - The server: the core, and the masker with its two local models, on Postgres with pgvector and pg_textsearch, with OpenID Connect for
