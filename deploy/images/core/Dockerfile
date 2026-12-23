@@ -8,11 +8,13 @@ WORKDIR /opt/genesysbrain
 
 # The core's dependencies alone, as the repository's lock resolves them, the CI's own install, each held to the integrity the lock records,
 # with no install script run and none of the development's.
-COPY package.json package-lock.json ./
+COPY --chmod=0755 package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --ignore-scripts && npm cache clean --force
 COPY --chmod=0755 deploy/images/own.sh /usr/local/bin/gb-own
 
-COPY packages packages
-COPY services/core services/core
+# Each file it runs on is given its mode here, readable by the user it runs as: a copy keeps the mode the file has in the source, which a
+# checkout under a stricter umask than 022 leaves to its owner alone.
+COPY --chmod=0755 packages packages
+COPY --chmod=0755 services/core services/core
 
 USER 10001:10001

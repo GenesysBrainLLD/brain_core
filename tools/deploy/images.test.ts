@@ -1,7 +1,8 @@
 // The repository's lock, package-lock.json: package.json's dependencies, development's and overrides as npm resolves them, each package at
 // one version held to its sha512 and fetched from the registry at that version, the tree's own install; and every install the lock's -- each
 // job of the workflow's `npm ci`, the core's image's `npm ci --omit=dev` of the same lock --, so that every run and every image holds the
-// same dependencies, and a dependency moved in package.json without its lock is red here.
+// same dependencies, and a dependency moved in package.json without its lock is red here. And what the images copy of the source, given its
+// mode as it is copied, so that an image runs whatever the umask its source was checked out under.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ function installFindings(workflow: string, dockerfile: string): string[] {
     const runs = [...workflow.matchAll(/^\s*run: (npm .*)$/gm)].map((m) => m[1]!);
     if (runs.length === 0) findings.push('the workflow installs no dependency');
     for (const run of runs) if (!/^npm ci( |$)/.test(run)) findings.push(`the workflow's ${JSON.stringify(run)} is no npm ci of the lock`);
-    if (!/^COPY package\.json package-lock\.json \.\/$/m.test(dockerfile) || !/^RUN npm ci --omit=dev /m.test(dockerfile)) {
+    if (!/^COPY --chmod=0755 package\.json package-lock\.json \.\/$/m.test(dockerfile) || !/^RUN npm ci --omit=dev /m.test(dockerfile)) {
         findings.push('the core\'s image installs other than the repository\'s lock, its development\'s left out');
     }
     return findings;
@@ -58,6 +59,25 @@ test('every install is the lock\'s: each job\'s npm ci, and the core\'s image\'s
     // The negative controls, in the same run: an npm install in a job, an image installing a lock of its own.
     assert.deepEqual(installFindings(workflow.replace('run: npm ci --no-audit --no-fund', 'run: npm install --no-audit --no-fund'), dockerfile),
         ['the workflow\'s "npm install --no-audit --no-fund" is no npm ci of the lock']);
-    assert.deepEqual(installFindings(workflow, dockerfile.replace('COPY package.json package-lock.json ./', 'COPY package.json deploy/images/core/package-lock.json ./')),
+    assert.deepEqual(installFindings(workflow, dockerfile.replace('COPY --chmod=0755 package.json package-lock.json ./', 'COPY --chmod=0755 package.json deploy/images/core/package-lock.json ./')),
         ['the core\'s image installs other than the repository\'s lock, its development\'s left out']);
+});
+
+/** Where the images put what their build alone reads, as root: the locks, Debian's sources, a script it runs. Every other file of the source is the image's user's to read. */
+const READ_BY_THE_BUILD = ['lock/', '/tmp/', '/etc/apt/sources.list.d/debian.sources'];
+
+/** What the stage an image runs on copies of the source with no mode given: it keeps the source's own, which a stricter umask leaves to its owner alone. */
+function modeFindings(dockerfile: string): string[] {
+    const lines = dockerfile.split('\n');
+    const stage = lines.slice(lines.findLastIndex((line) => line.startsWith('FROM ')));
+    return stage.filter((line) => line.startsWith('COPY ') && !line.includes('--from=') && !line.includes('--chmod=0755 ') && !READ_BY_THE_BUILD.includes(line.split(' ').at(-1)!));
+}
+
+// @lesson -- red with a file copied under the mode it has in the source: one shell makes an installation's secrets under umask 077 and then
+// moves the source to the next release, whose core ends at its start, unable to read its own package.json, once the one before is stopped.
+test('every file of the source an image runs on is given its mode as it is copied, whatever the umask the source was checked out under', () => {
+    const images = [...['core', 'masker', 'ner', 'judge', 'pooler'].map((name) => `deploy/images/${name}/Dockerfile`), 'tools/db/postgres.Dockerfile'];
+    for (const path of images) assert.deepEqual(modeFindings(readFileSync(join(REPO, path), 'utf8')), [], path);
+    const core = readFileSync(join(REPO, 'deploy/images/core/Dockerfile'), 'utf8');
+    assert.deepEqual(modeFindings(core.replace('COPY --chmod=0755 packages packages', 'COPY packages packages')), ['COPY packages packages'], 'the control');
 });
