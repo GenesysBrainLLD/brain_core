@@ -250,12 +250,12 @@ documents of `packages/surface/emitted/` hold. Where the list holds anything els
 - **The MCP host's client document**, at an https address the core takes, which refuses one that is private or reserved
   (`cimd_address_refused`). Where there is none, its name is given an address that nobody uses and no rule reserves, such as 192.0.1.1,
   which the host turns to the pod that serves it: `iptables -t nat -I PREROUTING -d 192.0.1.1 -p tcp --dport 443 -j DNAT --to-destination
-  <the pod's address>:443`.
+  <the pod's address>:443`, made again whenever that pod is.
 - **A stand-in for the model provider**, an https server that answers `/v1/chat/completions` and `/v1/embeddings` in the forms the product
-  asks for: the check calls no real one, and `tools/product/testing/modelAnswers.ts` holds such answers. Texts that differ only in the
-  digits of their tags must have one vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own
-  for each one search answers otherwise twice. And told to, it waits some 20 s before each answer about a document, so that one is still
-  under way when the core is stopped.
+  asks for: the check calls no real one. `tools/product/testing/modelAnswers.ts` holds such answers for the documents and the searches, and
+  `tools/release/installation/testing/world.ts` for the chat (`answering`). Texts that differ only in the digits of their tags must have one
+  vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own for each one search answers otherwise
+  twice. And told to, it waits some 20 s before each answer about a document, so that one is still under way when the core is stopped.
 - **Three places of the source**: the guide's own, `$SOURCE`, which section 6 moves from one release to the other; and a clone of each of
   the two releases with its packages (`npm ci`), whose clients are called. Until the new release has its tag, its commit stands for it.
 
@@ -281,8 +281,8 @@ of the page or of an image, corrected before the release. The guide is the last 
 | 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy, the follower's cursor refused once; nothing `still holds` what was taken away |
 
 A release with a step of the schema has one turn more in the third: its core's API applied without its worker, `kubectl apply -k
-<installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again, since the step runs only there. A table it changes has
-another digest, and must have the rows the step says.
+<installation> -l 'app.kubernetes.io/name notin (core-worker)'`, and the query again: the step runs as the core's pods start, and the worker
+would change rows besides. A table it changes has another digest, and must have the rows the step says.
 
 **What it does not see**: an erasure stopped between two of its steps, a document half sent, and what no reading shows (`UNSEEN` in
 `tools/release/installation/tables.ts`) but by the query's counts.

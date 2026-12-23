@@ -275,7 +275,7 @@ a clone of the repository at the release to install, checked out by its tag, `v1
 the example of section 4 looks for it by that name, beside the installation's own folder:
 
 ```sh
-SOURCE=<the source's root, its last folder genesysbrain>
+SOURCE=<the source's root, its absolute path, its last folder genesysbrain>
 git clone https://github.com/GenesysBrainLLD/brain_core.git "$SOURCE" && git -C "$SOURCE" checkout <the release's tag>
 # NVIDIA's container toolkit, at the version this guide was tried with, held.
 apt-get install -y --no-install-recommends nvidia-container-toolkit=1.20.3-1 nvidia-container-toolkit-base=1.20.3-1 \
@@ -736,7 +736,9 @@ pods` shows the pod that is not ready, and its state:
   another shell, `kubectl -n genesysbrain delete pod masker-0`, or `database-0`.
 - **`Init:Error`, `Init:CrashLoopBackOff` or `CrashLoopBackOff`**: a container of its starts and ends, and says why on its last line alone,
   such as `schema_refused`: `kubectl -n genesysbrain logs <the pod> -c <the container>`, which is `schema`, `api` or `worker` in the core's
-  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's.
+  pods, `ner`, `judge` or `masker` in the masker's, `postgres` in the database's, `own` in any of them.
+- **Any other state**, or a container you cannot name: `kubectl -n genesysbrain describe pod <the pod>`, whose events, at its end, say what it
+  waits for.
 
 Where the Postgres before was older than 17.12, as in an installation made before 1.0.0, rebuild the database's GIN indexes now, with the
 core still stopped: those releases could lose a row from such an index, or lead it to another row, as they cleaned it, which nothing shows,
@@ -821,13 +823,23 @@ takes no connection. Each command in SQL below is given to `kubectl -n genesysbr
 - **The rename is refused**, as where a connection has outlived its 10 s, or `kubectl` is cut off before it. The database is whole, and closed
   to everyone: run the block again; or, not to go back after all, open it:
   `kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -c 'ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true'`.
-- **`pg_restore` stops at an error**, or is cut short. What it made is no database to start on: `DROP DATABASE IF EXISTS genesysbrain`, and
-  run the block again from its line on. Where the error is `role "<a role>" does not exist`, the copy gives rights to a role dropped since,
-  as `rehearsal_audits` is once a rehearsal is over (section 8): `CREATE ROLE <a role>` before that line, and drop it afterwards as it was
-  dropped then.
-- **Not to go back after all**, once the rename is done: `DROP DATABASE IF EXISTS genesysbrain`, then `ALTER DATABASE genesysbrain_upgraded
-  RENAME TO genesysbrain`, then `ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true`; put the newer release's tags back, and run this
-  section's commands again. Nothing is lost.
+- **`pg_restore` stops at an error**, or is cut short. What it made is no database to start on: drop it by the block below, and run the first
+  block again from the line of `pg_restore` on. Where the error is `role "<a role>" does not exist`, the copy gives rights to a role dropped
+  since, as `rehearsal_audits` is once a rehearsal is over (section 8): `CREATE ROLE <a role>` before that line, and drop it afterwards as it
+  was dropped then.
+- **Not to go back after all**, once the rename is done: drop what `pg_restore` made, by the block below; then `ALTER DATABASE
+  genesysbrain_upgraded RENAME TO genesysbrain`, and `ALTER DATABASE genesysbrain ALLOW_CONNECTIONS true`; put the source, the images' tags
+  and any setting back to the newer release's, and run this section's commands again. Nothing is lost.
+
+This drops `genesysbrain` only where `genesysbrain_upgraded` is there beside it, and does nothing where it is not: `genesysbrain` is then the
+only database you have.
+
+```sh
+kubectl -n genesysbrain exec -i database-0 -c postgres -- psql -U postgres -v ON_ERROR_STOP=1 <<'EOF'
+SELECT 'DROP DATABASE genesysbrain' WHERE EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain')
+  AND EXISTS (SELECT FROM pg_database WHERE datname = 'genesysbrain_upgraded') \gexec
+EOF
+```
 
 What was written after the copy is lost. What was deleted, erased or taken away after it is back, a revoked key too: ask each again, from
 your own record of them, as after a restore (section 10, "What a restore gives back, and what it loses"). The new ticket key is for the

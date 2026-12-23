@@ -53,11 +53,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under `umask
-  077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core ended at
-  its start with `permission denied`.
-- The watch's sidecars end when their pod is told to, where each held its pod to the end of its grace: with the watch on and no copies, the
-  database is back half a minute sooner whenever its pod starts again.
+- On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under
+  `umask 077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core
+  ended at its start with `permission denied`.
+- The watch's sidecar beside the database ends when its pod is told to, where it held it to the end of its grace: with the watch on and no
+  copies, the database is back half a minute sooner whenever its pod starts again. The one beside the masker does too, whose pod still takes
+  its whole grace, 120 s, for one of its own runtimes.
 - The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
   masker trust, where each such run ended at its first call. And it runs on Linux: the CLI is given the session's bus, without which it
   found no keychain there.
