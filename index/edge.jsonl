@@ -2800,6 +2800,7 @@
 {"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/accounts/client.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/repositories/administration.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/repositories/ingestJobs.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/accountPort.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/accountSweep.test.ts","to_module":"services/core/src/repositories/accountSweep.ts","kind":"import"}

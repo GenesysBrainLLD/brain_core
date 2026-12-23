@@ -5,9 +5,10 @@
 // is kept after what it covers, and every write here is the same made twice, so that a page applied and not kept is applied again.
 // 'inactive' is the operator's own word on a project, which no account service moves.
 
-import { sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import type { AccountProject, ProjectCounts } from '../accounts/client.ts';
+import { clusters, documents, passages } from '../schema/index.ts';
 import { instant } from './administration.ts';
 import { INGEST_JOBS_CHANNEL } from './ingestJobs.ts';
 
@@ -105,16 +106,19 @@ SELECT EXISTS (SELECT 1 FROM held) AS held, (SELECT pg_catalog.count(*) FROM mov
  * Spaces, those Spaces' documents, and the bytes in UTF-8 of the masked text a reader sees of them, their passages'.
  */
 export async function readProjectCounts(db: Executor, after: string, limit: number): Promise<ProjectCounts[]> {
+    // The stores through their symbols, so that the index counts these reads (document-stores-read-by-their-reads-and-written-by-the-erasure):
+    // of a document its Space, of a passage its length, never a text.
+    const inLiveSpace = and(eq(clusters.projectId, documents.projectId), eq(clusters.clusterId, documents.clusterId), isNull(clusters.deletedAt));
+    const documentsHeld = db.select({ n: sql`pg_catalog.count(*)` }).from(documents).innerJoin(clusters, inLiveSpace).where(eq(documents.projectId, sql`p.project_id`));
+    const bytesHeld = db.select({ n: sql`COALESCE(pg_catalog.sum(pg_catalog.octet_length(${passages.text})), 0)` }).from(passages)
+        .innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId)))
+        .innerJoin(clusters, inLiveSpace).where(eq(passages.projectId, sql`p.project_id`));
     return [...await db.execute<ProjectCounts>(sql`WITH page AS (
     SELECT p.project_id, p.incarnation_id FROM core.projects p WHERE p.deleted_at IS NULL AND p.project_id > ${after} ORDER BY p.project_id LIMIT ${limit}
 )
 SELECT p.project_id AS project, p.incarnation_id AS incarnation,
     (SELECT pg_catalog.count(*) FROM core.clusters c WHERE c.project_id = p.project_id AND c.deleted_at IS NULL)::pg_catalog.int4 AS spaces,
-    (SELECT pg_catalog.count(*) FROM core.documents d JOIN core.clusters c ON c.project_id = d.project_id AND c.cluster_id = d.cluster_id
-        WHERE d.project_id = p.project_id AND c.deleted_at IS NULL)::pg_catalog.int4 AS documents,
-    (SELECT COALESCE(pg_catalog.sum(pg_catalog.octet_length(t.text)), 0) FROM core.passages t JOIN core.documents d ON d.project_id = t.project_id AND d.document_id = t.document_id
-        JOIN core.clusters c ON c.project_id = d.project_id AND c.cluster_id = d.cluster_id
-        WHERE t.project_id = p.project_id AND c.deleted_at IS NULL)::pg_catalog.float8 AS bytes
+    ${documentsHeld}::pg_catalog.int4 AS documents, ${bytesHeld}::pg_catalog.float8 AS bytes
 FROM page p ORDER BY p.project_id`)];
 }
 

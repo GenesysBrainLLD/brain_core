@@ -53,6 +53,8 @@
 {"table":"cluster_members","module":"services/core/src/repositories/spaceWriteFacts.test.ts","mode":"read","file":"services/core/src/repositories/spaceWriteFacts.test.ts","line":122}
 {"table":"cluster_members","module":"services/core/src/repositories/spaceWriteFacts.ts","mode":"read","file":"services/core/src/repositories/spaceWriteFacts.ts","line":75}
 {"table":"cluster_members","module":"services/core/src/schema/identity-access.ts","mode":"define","file":"services/core/src/schema/identity-access.ts","line":478}
+{"table":"clusters","module":"services/core/src/repositories/accountPort.ts","mode":"read","file":"services/core/src/repositories/accountPort.ts","line":112}
+{"table":"clusters","module":"services/core/src/repositories/accountPort.ts","mode":"read","file":"services/core/src/repositories/accountPort.ts","line":115}
 {"table":"clusters","module":"services/core/src/repositories/administration.ts","mode":"read","file":"services/core/src/repositories/administration.ts","line":67}
 {"table":"clusters","module":"services/core/src/repositories/copiedMaterial.ts","mode":"read","file":"services/core/src/repositories/copiedMaterial.ts","line":90}
 {"table":"clusters","module":"services/core/src/repositories/copiedMaterial.ts","mode":"read","file":"services/core/src/repositories/copiedMaterial.ts","line":97}
@@ -90,6 +92,8 @@
 {"table":"document_changes","module":"tools/db/service-role.ts","mode":"write","file":"tools/db/service-role.ts","line":2622}
 {"table":"document_fences","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":532}
 {"table":"document_receipts","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":614}
+{"table":"documents","module":"services/core/src/repositories/accountPort.ts","mode":"read","file":"services/core/src/repositories/accountPort.ts","line":112}
+{"table":"documents","module":"services/core/src/repositories/accountPort.ts","mode":"read","file":"services/core/src/repositories/accountPort.ts","line":114}
 {"table":"documents","module":"services/core/src/repositories/chatDeletions.ts","mode":"read","file":"services/core/src/repositories/chatDeletions.ts","line":244}
 {"table":"documents","module":"services/core/src/repositories/chatDeletions.ts","mode":"read","file":"services/core/src/repositories/chatDeletions.ts","line":71}
 {"table":"documents","module":"services/core/src/repositories/conversationTurns.ts","mode":"read","file":"services/core/src/repositories/conversationTurns.ts","line":78}
@@ -361,6 +365,7 @@
 {"table":"passage_lexicon","module":"services/core/src/repositories/documentStages.ts","mode":"write","file":"services/core/src/repositories/documentStages.ts","line":953}
 {"table":"passage_lexicon","module":"services/core/src/repositories/storeErasure.ts","mode":"write","file":"services/core/src/repositories/storeErasure.ts","line":2369}
 {"table":"passage_lexicon","module":"services/core/src/schema/core-hierarchy.ts","mode":"define","file":"services/core/src/schema/core-hierarchy.ts","line":760}
+{"table":"passages","module":"services/core/src/repositories/accountPort.ts","mode":"read","file":"services/core/src/repositories/accountPort.ts","line":113}
 {"table":"passages","module":"services/core/src/repositories/copiedMaterial.ts","mode":"read","file":"services/core/src/repositories/copiedMaterial.ts","line":87}
 {"table":"passages","module":"services/core/src/repositories/documentStages.ts","mode":"read","file":"services/core/src/repositories/documentStages.ts","line":1258}
 {"table":"passages","module":"services/core/src/repositories/documentStages.ts","mode":"read","file":"services/core/src/repositories/documentStages.ts","line":1296}

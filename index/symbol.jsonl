@@ -512,8 +512,8 @@
 {"name":"Account","kind":"type","module":"tools/tests/table.ts","file":"tools/tests/table.ts","line":245,"exported":true}
 {"name":"AccountClosed","kind":"type","module":"services/core/src/repositories/personErasureRecord.ts","file":"services/core/src/repositories/personErasureRecord.ts","line":38,"exported":true}
 {"name":"AccountParts","kind":"type","module":"services/core/src/repositories/accountErasure.ts","file":"services/core/src/repositories/accountErasure.ts","line":46,"exported":true}
-{"name":"AccountPortClaim","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":15,"exported":true}
-{"name":"AccountPortNext","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":47,"exported":true}
+{"name":"AccountPortClaim","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":16,"exported":true}
+{"name":"AccountPortNext","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":48,"exported":true}
 {"name":"AccountProject","kind":"type","module":"services/core/src/accounts/client.ts","file":"services/core/src/accounts/client.ts","line":43,"exported":true}
 {"name":"AccountRunner","kind":"type","module":"services/core/src/worker/accountRunner.ts","file":"services/core/src/worker/accountRunner.ts","line":63,"exported":true}
 {"name":"AccountRunnerOptions","kind":"type","module":"services/core/src/worker/accountRunner.ts","file":"services/core/src/worker/accountRunner.ts","line":51,"exported":true}
@@ -3698,7 +3698,7 @@
 {"name":"GONE","kind":"const","module":"services/core/src/repositories/upkeep.test.ts","file":"services/core/src/repositories/upkeep.test.ts","line":42,"exported":false}
 {"name":"GONE","kind":"const","module":"tools/db/check.test.ts","file":"tools/db/check.test.ts","line":526,"exported":false}
 {"name":"GONE","kind":"const","module":"tools/rehearsal/testing/faults/shared.ts","file":"tools/rehearsal/testing/faults/shared.ts","line":26,"exported":true}
-{"name":"GONE_AGAIN_MS","kind":"const","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":122,"exported":true}
+{"name":"GONE_AGAIN_MS","kind":"const","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":126,"exported":true}
 {"name":"GONE_APP","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":295,"exported":false}
 {"name":"GONE_ID","kind":"const","module":"services/core/src/repositories/erasureLine.test.ts","file":"services/core/src/repositories/erasureLine.test.ts","line":126,"exported":false}
 {"name":"GONE_KEY","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":296,"exported":false}
@@ -7852,7 +7852,7 @@
 {"name":"ProjectFacts","kind":"type","module":"packages/kernel-authorization/src/spaceRead.test.ts","file":"packages/kernel-authorization/src/spaceRead.test.ts","line":17,"exported":false}
 {"name":"ProjectFacts","kind":"type","module":"packages/kernel-authorization/src/spaceReadRequest.test.ts","file":"packages/kernel-authorization/src/spaceReadRequest.test.ts","line":24,"exported":false}
 {"name":"ProjectFacts","kind":"type","module":"services/core/src/repositories/administration.ts","file":"services/core/src/repositories/administration.ts","line":40,"exported":true}
-{"name":"ProjectGone","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":125,"exported":true}
+{"name":"ProjectGone","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":129,"exported":true}
 {"name":"ProjectNow","kind":"type","module":"services/core/src/repositories/ingestJobs.ts","file":"services/core/src/repositories/ingestJobs.ts","line":78,"exported":true}
 {"name":"ProjectPage","kind":"const","module":"packages/surface/src/schemas/projects.ts","file":"packages/surface/src/schemas/projects.ts","line":73,"exported":true}
 {"name":"ProjectPage","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":30979,"exported":true}
@@ -10409,7 +10409,7 @@
 {"name":"Standing","kind":"type","module":"tools/final-proof/count.ts","file":"tools/final-proof/count.ts","line":20,"exported":true}
 {"name":"Standing","kind":"type","module":"tools/rehearsal/steps/standing.ts","file":"tools/rehearsal/steps/standing.ts","line":17,"exported":true}
 {"name":"Standing","kind":"type","module":"tools/rehearsal/testing/records.ts","file":"tools/rehearsal/testing/records.ts","line":52,"exported":false}
-{"name":"StandingsWritten","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":67,"exported":true}
+{"name":"StandingsWritten","kind":"type","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":68,"exported":true}
 {"name":"Start","kind":"type","module":"tools/copies/unprotected.ts","file":"tools/copies/unprotected.ts","line":195,"exported":true}
 {"name":"Start","kind":"type","module":"tools/sealed/testing/coreProcess.ts","file":"tools/sealed/testing/coreProcess.ts","line":23,"exported":false}
 {"name":"StartOptions","kind":"type","module":"services/core/src/http/server.ts","file":"services/core/src/http/server.ts","line":1178,"exported":true}
@@ -13737,7 +13737,7 @@
 {"name":"citingOf","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":1009,"exported":false}
 {"name":"claim","kind":"function","module":"packages/seal/src/units.ts","file":"packages/seal/src/units.ts","line":51,"exported":false}
 {"name":"claim","kind":"function","module":"services/core/src/repositories/identitySteps.test.ts","file":"services/core/src/repositories/identitySteps.test.ts","line":46,"exported":false}
-{"name":"claimAccountPort","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":28,"exported":true}
+{"name":"claimAccountPort","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":29,"exported":true}
 {"name":"claimIdentities","kind":"function","module":"services/core/src/repositories/registryWrite.ts","file":"services/core/src/repositories/registryWrite.ts","line":88,"exported":true}
 {"name":"claimIdentityStep","kind":"function","module":"services/core/src/repositories/identitySteps.ts","file":"services/core/src/repositories/identitySteps.ts","line":85,"exported":true}
 {"name":"claimIngestJobsCounting","kind":"function","module":"services/core/src/repositories/ingestJobs.ts","file":"services/core/src/repositories/ingestJobs.ts","line":219,"exported":true}
@@ -17716,7 +17716,7 @@
 {"name":"kebab","kind":"function","module":"apps/cli/src/args.ts","file":"apps/cli/src/args.ts","line":20,"exported":true}
 {"name":"keep","kind":"function","module":"tools/copies/main.ts","file":"tools/copies/main.ts","line":135,"exported":true}
 {"name":"keep","kind":"function","module":"tools/product/up.ts","file":"tools/product/up.ts","line":487,"exported":true}
-{"name":"keepAccountCursor","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":40,"exported":true}
+{"name":"keepAccountCursor","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":41,"exported":true}
 {"name":"keepOperation","kind":"function","module":"services/masker/src/calls/erasure.test.ts","file":"services/masker/src/calls/erasure.test.ts","line":90,"exported":false}
 {"name":"keepPart","kind":"function","module":"services/masker/src/calls/releaseCall.ts","file":"services/masker/src/calls/releaseCall.ts","line":155,"exported":false}
 {"name":"keepProgress","kind":"function","module":"services/core/src/repositories/personErasureRecord.ts","file":"services/core/src/repositories/personErasureRecord.ts","line":143,"exported":true}
@@ -19208,7 +19208,7 @@
 {"name":"newestGeneration","kind":"function","module":"services/core/src/repositories/sealedIngestFacts.ts","file":"services/core/src/repositories/sealedIngestFacts.ts","line":178,"exported":false}
 {"name":"newestOf","kind":"function","module":"services/core/src/repositories/identityGenerations.ts","file":"services/core/src/repositories/identityGenerations.ts","line":141,"exported":false}
 {"name":"next","kind":"const","module":"services/core/src/repositories/testing/sessionEndedChild.ts","file":"services/core/src/repositories/testing/sessionEndedChild.ts","line":128,"exported":false}
-{"name":"nextAccountPortDue","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":60,"exported":true}
+{"name":"nextAccountPortDue","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":61,"exported":true}
 {"name":"nextDay","kind":"function","module":"services/core/src/search/holdsCases.test.ts","file":"services/core/src/search/holdsCases.test.ts","line":1173,"exported":false}
 {"name":"nextDeletionDue","kind":"function","module":"services/core/src/repositories/deletions.ts","file":"services/core/src/repositories/deletions.ts","line":766,"exported":true}
 {"name":"nextHeld","kind":"function","module":"services/core/src/http/server.test.ts","file":"services/core/src/http/server.test.ts","line":46,"exported":false}
@@ -21111,9 +21111,9 @@
 {"name":"readPresentedCode","kind":"function","module":"services/core/src/repositories/authorizationServer.ts","file":"services/core/src/repositories/authorizationServer.ts","line":188,"exported":true}
 {"name":"readPresentedRefresh","kind":"function","module":"services/core/src/repositories/authorizationServer.ts","file":"services/core/src/repositories/authorizationServer.ts","line":209,"exported":true}
 {"name":"readProject","kind":"function","module":"tools/identity-bench/corpus.ts","file":"tools/identity-bench/corpus.ts","line":81,"exported":true}
-{"name":"readProjectCounts","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":107,"exported":true}
+{"name":"readProjectCounts","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":108,"exported":true}
 {"name":"readProjectCreation","kind":"function","module":"services/core/src/repositories/creations.ts","file":"services/core/src/repositories/creations.ts","line":169,"exported":true}
-{"name":"readProjectsGone","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":132,"exported":true}
+{"name":"readProjectsGone","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":136,"exported":true}
 {"name":"readProposal","kind":"function","module":"services/masker/src/judge/adapter.ts","file":"services/masker/src/judge/adapter.ts","line":110,"exported":false}
 {"name":"readPublicOrigins","kind":"function","module":"services/core/src/process/settings.ts","file":"services/core/src/process/settings.ts","line":179,"exported":false}
 {"name":"readQuestionMask","kind":"function","module":"services/masker/src/server/readers.ts","file":"services/masker/src/server/readers.ts","line":823,"exported":true}
@@ -21684,7 +21684,7 @@
 {"name":"release","kind":"const","module":"services/core/src/http/server.test.ts","file":"services/core/src/http/server.test.ts","line":38,"exported":false}
 {"name":"release","kind":"function","module":"services/core/src/repositories/releaseAudits.test.ts","file":"services/core/src/repositories/releaseAudits.test.ts","line":29,"exported":false}
 {"name":"release","kind":"function","module":"services/masker/src/calls/releaseCall.ts","file":"services/masker/src/calls/releaseCall.ts","line":197,"exported":true}
-{"name":"releaseAccountPort","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":50,"exported":true}
+{"name":"releaseAccountPort","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":51,"exported":true}
 {"name":"releaseAdmit","kind":"function","module":"services/masker/src/calls/releaseCall.ts","file":"services/masker/src/calls/releaseCall.ts","line":51,"exported":true}
 {"name":"releaseAnswer","kind":"function","module":"tools/product/testing/modelAnswers.ts","file":"tools/product/testing/modelAnswers.ts","line":64,"exported":false}
 {"name":"releaseAnswers","kind":"function","module":"tools/sealed/clearMark.test.ts","file":"tools/sealed/clearMark.test.ts","line":82,"exported":false}
@@ -25378,7 +25378,7 @@
 {"name":"writeSlice","kind":"function","module":"services/core/src/repositories/identitySteps.ts","file":"services/core/src/repositories/identitySteps.ts","line":267,"exported":true}
 {"name":"writeSpace","kind":"function","module":"services/core/src/repositories/creations.ts","file":"services/core/src/repositories/creations.ts","line":97,"exported":true}
 {"name":"writeSpecs","kind":"function","module":"services/core/src/repositories/storeReadTraversal.test.ts","file":"services/core/src/repositories/storeReadTraversal.test.ts","line":209,"exported":false}
-{"name":"writeStandings","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":75,"exported":true}
+{"name":"writeStandings","kind":"function","module":"services/core/src/repositories/accountPort.ts","file":"services/core/src/repositories/accountPort.ts","line":76,"exported":true}
 {"name":"writeStateFile","kind":"function","module":"apps/cli/src/store.ts","file":"apps/cli/src/store.ts","line":760,"exported":true}
 {"name":"writeStatement","kind":"function","module":"services/core/src/search/history.test.ts","file":"services/core/src/search/history.test.ts","line":59,"exported":false}
 {"name":"writeStatement","kind":"function","module":"services/masker/src/testing/corpus/kinds.ts","file":"services/masker/src/testing/corpus/kinds.ts","line":362,"exported":false}

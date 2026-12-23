@@ -482,7 +482,7 @@
 {"path":"services/core/src/process/workerMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
 {"path":"services/core/src/repositories/accountErasure.ts","service":"core","layer":"data","owner":"core/data","loc":105,"is_test":false}
 {"path":"services/core/src/repositories/accountPort.test.ts","service":"core","layer":"data","owner":"core/data","loc":174,"is_test":true}
-{"path":"services/core/src/repositories/accountPort.ts","service":"core","layer":"data","owner":"core/data","loc":137,"is_test":false}
+{"path":"services/core/src/repositories/accountPort.ts","service":"core","layer":"data","owner":"core/data","loc":141,"is_test":false}
 {"path":"services/core/src/repositories/accountSweep.test.ts","service":"core","layer":"data","owner":"core/data","loc":473,"is_test":true}
 {"path":"services/core/src/repositories/accountSweep.ts","service":"core","layer":"data","owner":"core/data","loc":62,"is_test":false}
 {"path":"services/core/src/repositories/administration.test.ts","service":"core","layer":"data","owner":"core/data","loc":262,"is_test":true}
@@ -1441,7 +1441,7 @@
 {"path":"tools/indexer/testing/usageSandboxAugmentationWritten.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":71,"is_test":true}
 {"path":"tools/indexer/testing/usageSandboxCase.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":39,"is_test":true}
 {"path":"tools/indexer/testing/usageSandboxRefusals.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":73,"is_test":true}
-{"path":"tools/indexer/usage.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":662,"is_test":false}
+{"path":"tools/indexer/usage.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":668,"is_test":false}
 {"path":"tools/indexer/usageMaskedDoor.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":96,"is_test":true}
 {"path":"tools/indexer/usageMaskedReachBetween.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":68,"is_test":true}
 {"path":"tools/indexer/usageMaskedReachReexport.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":43,"is_test":true}
