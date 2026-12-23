@@ -66,6 +66,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
   were not there. A document 1.0.0's CLI left half sent is resumed as before.
 - `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
+- On a Mac, `gb` no longer ends now and then with `internal`, `write failed: ENOTCONN`, as it reads or writes the keychain: the system's tool
+  had answered already, and `gb` takes its answer.
 - The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds, for a host that holds an answer
   to them. They still list every value and form this release answers.
 - The product says one release everywhere: `info.version` of the served documents, `gb --version`, both MCP servers, both SDKs (`RELEASE`)

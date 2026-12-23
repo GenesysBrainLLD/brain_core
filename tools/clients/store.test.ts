@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
+import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -38,6 +39,20 @@ test('a tool that ends before it reads its stdin: the broken pipe is its answer,
     // The control: a tool that reads its stdin gets it whole.
     const read = await runTool('/bin/sh', ['-c', 'wc -c'], 'TEST'.repeat(1024));
     assert.equal(read.stdout.trim(), String(4 * 1024));
+});
+
+// @lesson -- red with ENOTCONN taken for a failure of the CLI's own (apps/cli/src/store.ts, runTool): macOS answers so, at times, a write to a
+// program that is just ending, and EPIPE the rest of the times, and `gb` then ended with `internal`. Which of the two comes is the moment's:
+// the pipe's error is given here, beside the tool's own end.
+test('@lesson the pipe of a tool that is gone breaks by either of its two names, and the tool\'s status is its answer; any other error of the pipe is refused', async (t) => {
+    const { end } = Socket.prototype;
+    t.mock.method(Socket.prototype, 'end', function (this: Socket, ...given: readonly unknown[]) {
+        const code = /^TEST-(E[A-Z]+)$/.exec(String(given[0]))?.[1];
+        if (code !== undefined) queueMicrotask(() => this.emit('error', Object.assign(new Error(`write ${code}`), { code })));
+        return Reflect.apply(end, this, given) as Socket;
+    });
+    const run = (code: string) => runTool('/bin/sh', ['-c', 'exit 3'], `TEST-${code}`).then(({ status }) => status, (error: NodeJS.ErrnoException) => `refused: ${error.code}`);
+    assert.deepEqual([await run('EPIPE'), await run('ENOTCONN'), await run('EIO')], [3, 3, 'refused: EIO']);
 });
 
 test('a tool is handed no credential of the CLI\'s environment, and the rest as it is', async (t) => {
