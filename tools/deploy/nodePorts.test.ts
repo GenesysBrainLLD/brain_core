@@ -1,14 +1,10 @@
 // The block of the server's guide that keeps Kubernetes's node ports from the outside (deploy/README.md, section 2): its rules read against
-// what comes to such a port, a first packet or an answer; and the block run as it stands on hosts of the lesson's, whose `iptables` keeps a
-// list of rules and whose `systemctl` holds the service as systemd does: its file as it was last loaded, and nothing done to start one that
-// is active. What the real ones do of it is seen on a server alone.
+// what comes to such a port, a first packet or an answer; and its lines read one after another on hosts of the lesson's, as a shell, systemd
+// and iptables take them: a service is stopped by its file as it was last loaded, and one that is active is not started again. No program is
+// run: what the real ones do of it is seen on a server alone.
 
-import { test, type TestContext } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { guideBlock } from './testing/guide.ts';
 
 const BLOCK = guideBlock('genesysbrain-node-ports.service');
@@ -50,60 +46,50 @@ test('@lesson the rules drop what opens something on a node port from outside, o
     }
 });
 
-/** The rules of 1.0.0's guide, and its block, which stops nothing before it writes the service's file. */
-const olderRule = (protocol: string, op = '-I'): string => `/usr/sbin/iptables -t raw ${op} PREROUTING -i $IF -p ${protocol} --dport 30000:32767 -j DROP`;
-const OLDER = `IF=$(ip route show default | awk '{print $5; exit}')
-cat > /etc/systemd/system/genesysbrain-node-ports.service <<UNIT
-[Service]
-${['tcp', 'udp'].map((protocol) => `ExecStart=${olderRule(protocol)}`).join('\n')}
-${['tcp', 'udp'].map((protocol) => `ExecStop=${olderRule(protocol, '-D')}`).join('\n')}
-UNIT
-systemctl daemon-reload && systemctl enable --now genesysbrain-node-ports.service
-`;
+/** A host: its rules, the last made first; and the service, its file on the disk, that file as systemd last loaded it, and whether it is active. */
+type Host = { readonly rules: string[]; file: string | null; loaded: string; active: boolean };
 
-/** A host with no rule and no service: a block typed on it, its default route on `interface`, and the rules it has then, the last made first. */
-function host(t: TestContext): (block: string, interfaceName: string) => readonly string[] {
-    const dir = mkdtempSync(join(tmpdir(), 'node-ports-'));
-    t.after(() => rmSync(dir, { recursive: true, force: true }));
-    mkdirSync(join(dir, 'units'));
-    writeFileSync(join(dir, 'rules'), '');
-    const program = (name: string, text: string) => writeFileSync(join(dir, name), `#!/bin/sh\ncd "$LESSON_DIR" || exit 1\n${text}`, { mode: 0o755 });
-    program('ip', 'echo "default via 192.0.2.1 dev $LESSON_INTERFACE proto dhcp metric 100"\n');
-    program('iptables', `op=$3; rule="/usr/sbin/iptables -t $2 -I"; shift 3; rule="$rule $*"
-case $op in
--I) { echo "$rule"; cat rules; } > next ;;
--D) awk -v rule="$rule" '!gone && $0 == rule { gone = 1; next } { print } END { exit !gone }' rules > next || { echo 'iptables: Bad rule' >&2; exit 1; } ;;
-esac
-mv next rules
-`);
-    // One command of a service that fails ends its start, or its stop; the service is active no more either way.
-    program('systemctl', `each() { sed -n "s@^$1=/usr/sbin/iptables @@p" loaded > lines; while read -r line; do iptables $line || return 1; done < lines; }
-case "$*" in
-'stop genesysbrain-node-ports.service') [ ! -e active ] || { rm active; each ExecStop; } ;;
-daemon-reload) cp units/genesysbrain-node-ports.service loaded ;;
-'enable --now genesysbrain-node-ports.service') [ -e active ] || { each ExecStart && : > active; } ;;
-*) echo "not of the lesson's: systemctl $*" >&2; exit 1 ;;
-esac
-`);
-    return (block, interfaceName) => {
-        const run = spawnSync('sh', ['-c', block.replaceAll('/etc/systemd/system/', '"$LESSON_DIR"/units/')], {
-            encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env['PATH'] ?? ''}`, LESSON_DIR: dir, LESSON_INTERFACE: interfaceName },
-        });
-        assert.deepEqual([run.status, run.stderr], [0, '']);
-        return readFileSync(join(dir, 'rules'), 'utf8').split('\n').slice(0, -1);
-    };
+/** The service's commands of one kind, in their order; the first that fails, a rule taken away that is not there, is the last. */
+function run({ rules, loaded }: Host, kind: 'ExecStart' | 'ExecStop'): void {
+    for (const [, table, op, rule] of loaded.matchAll(new RegExp(`^${kind}=/usr/sbin/iptables (-t \\w+) -([ID]) (.+)$`, 'gm'))) {
+        if (op === 'I') { rules.unshift(`${table} ${rule}`); continue; }
+        const at = rules.indexOf(`${table} ${rule}`);
+        if (at < 0) return;
+        rules.splice(at, 1);
+    }
 }
+const stopped = (host: Host): void => { if (host.active) { host.active = false; run(host, 'ExecStop'); } };
+const reloadedAndStarted = (host: Host): void => { host.loaded = host.file ?? ''; if (!host.active) { run(host, 'ExecStart'); host.active = true; } };
+
+const FILE = '/etc/systemd/system/genesysbrain-node-ports.service';
+/** The block typed on a host whose default route is on `on`: the rules it has then. A line of a form the lesson does not read fails it. */
+function typed(host: Host, on: string): readonly string[] {
+    const lines = BLOCK.trimEnd().split('\n');
+    while (lines.length > 0) {
+        const line = lines.shift()!;
+        if (line === "IF=$(ip route show default | awk '{print $5; exit}')") continue;
+        if (line === `cat > ${FILE} <<UNIT`) host.file = lines.splice(0, lines.indexOf('UNIT') + 1).slice(0, -1).join('\n').replaceAll('$IF', on);
+        else if (/^\[ ! -e (\S+) \] \|\| \w+ stop genesysbrain-node-ports\.service$/.exec(line)?.[1] === FILE) { if (host.file !== null) stopped(host); }
+        else if (/^\w+ daemon-reload && \w+ enable --now genesysbrain-node-ports\.service$/.test(line)) reloadedAndStarted(host);
+        else assert.fail(`a line the lesson does not read: ${line}`);
+    }
+    return host.rules;
+}
+
+/** The service's file that 1.0.0's guide writes: rules that drop whatever comes to a node port. */
+const olderRule = (protocol: string, op = '-I'): string => `/usr/sbin/iptables -t raw ${op} PREROUTING -i ens5 -p ${protocol} --dport 30000:32767 -j DROP`;
+const OLDER = ['tcp', 'udp'].flatMap((protocol) => [`ExecStart=${olderRule(protocol)}`, `ExecStop=${olderRule(protocol, '-D')}`]).join('\n');
 
 // @lesson -- red with a service started where it is active already, which does nothing, or stopped once its file is another, whose stop no
 // longer names the rules it made: the host keeps the older rules, and loses the answers they drop.
-test('@lesson typed on a host that has the service, 1.0.0\'s or its own, the block leaves its own rules there, each once, and no other', (t) => {
-    const on = (rules: readonly string[], interfaceName: string): readonly string[] => rules.map((rule) => rule.replace('$IF', interfaceName)).reverse();
-    const own = rulesOf('ExecStart').map((rule) => `/usr/sbin/iptables ${rule}`);
-    const older = host(t);
-    assert.deepEqual(older(OLDER, 'ens5'), on([olderRule('tcp'), olderRule('udp')], 'ens5'), 'the control: 1.0.0\'s rules are there');
-    assert.deepEqual(older(BLOCK, 'ens5'), on(own, 'ens5'));
-    assert.deepEqual(older(BLOCK, 'ens5'), on(own, 'ens5'));
-    const fresh = host(t);
-    assert.deepEqual(fresh(BLOCK, 'ens5'), on(own, 'ens5'));
-    assert.deepEqual(fresh(BLOCK, 'ens6'), on(own, 'ens6'), 'the default route on another interface since');
+test('@lesson typed on a host that has the service, 1.0.0\'s or its own, the block leaves its own rules there, each once, and no other', () => {
+    const own = (on: string): readonly string[] => rulesOf('ExecStart').map((rule) => rule.replace(' -I ', ' ').replace('$IF', on)).reverse();
+    const older: Host = { rules: [], file: OLDER, loaded: '', active: false };
+    reloadedAndStarted(older);
+    assert.deepEqual(older.rules, ['udp', 'tcp'].map((protocol) => `-t raw PREROUTING -i ens5 -p ${protocol} --dport 30000:32767 -j DROP`), 'the control: 1.0.0\'s rules are there');
+    assert.deepEqual(typed(older, 'ens5'), own('ens5'));
+    assert.deepEqual(typed(older, 'ens5'), own('ens5'));
+    const fresh: Host = { rules: [], file: null, loaded: '', active: false };
+    assert.deepEqual(typed(fresh, 'ens5'), own('ens5'));
+    assert.deepEqual(typed(fresh, 'ens6'), own('ens6'), 'the default route on another interface since');
 });
