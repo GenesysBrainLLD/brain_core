@@ -917,6 +917,7 @@
 {"test_file":"services/core/src/process/ends.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/ends.test.ts","module":"packages/model-client/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/ends.test.ts","module":"packages/model-client/src/testing/openaiDouble.ts","kind":"lesson"}
+{"test_file":"services/core/src/process/ends.test.ts","module":"services/core/src/accounts/testing/service.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/ends.test.ts","module":"services/core/src/http/admissionTicket.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/ends.test.ts","module":"services/core/src/http/server.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/ends.test.ts","module":"services/core/src/http/testing/admissionTicket.ts","kind":"lesson"}
@@ -2311,6 +2312,13 @@
 {"test_file":"services/core/src/worker/accountErasure.test.ts","module":"services/core/src/session/subjectSessions.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/accountErasure.test.ts","module":"services/core/src/worker/erasureRunner.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/accountErasure.test.ts","module":"services/core/src/worker/ingestWorker.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"packages/db/src/index.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/accounts/client.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/accounts/testing/service.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/log/coreLogger.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"spec"}
+{"test_file":"services/core/src/worker/accountRunner.test.ts","module":"services/core/src/worker/accountRunner.ts","kind":"spec"}
 {"test_file":"services/core/src/worker/endUserDeletion.test.ts","module":"packages/db/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/endUserDeletion.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/endUserDeletion.test.ts","module":"services/core/src/http/server.ts","kind":"lesson"}

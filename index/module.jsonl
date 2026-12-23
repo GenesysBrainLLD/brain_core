@@ -431,7 +431,7 @@
 {"path":"services/core/src/log/coreLogger.ts","service":"core","layer":"service","owner":"core/service","loc":34,"is_test":false}
 {"path":"services/core/src/log/embedderLines.ts","service":"core","layer":"service","owner":"core/service","loc":21,"is_test":false}
 {"path":"services/core/src/log/events.test.ts","service":"core","layer":"service","owner":"core/service","loc":215,"is_test":true}
-{"path":"services/core/src/log/events.ts","service":"core","layer":"service","owner":"core/service","loc":321,"is_test":false}
+{"path":"services/core/src/log/events.ts","service":"core","layer":"service","owner":"core/service","loc":325,"is_test":false}
 {"path":"services/core/src/log/fields.ts","service":"core","layer":"service","owner":"core/service","loc":83,"is_test":false}
 {"path":"services/core/src/masker/channel.test.ts","service":"core","layer":"service","owner":"core/service","loc":626,"is_test":true}
 {"path":"services/core/src/masker/channel.ts","service":"core","layer":"service","owner":"core/service","loc":221,"is_test":false}
@@ -466,7 +466,7 @@
 {"path":"services/core/src/operator/barSubject.ts","service":"core","layer":"service","owner":"core/service","loc":64,"is_test":false}
 {"path":"services/core/src/process/api.ts","service":"core","layer":"service","owner":"core/service","loc":160,"is_test":false}
 {"path":"services/core/src/process/apiMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
-{"path":"services/core/src/process/ends.test.ts","service":"core","layer":"service","owner":"core/service","loc":768,"is_test":true}
+{"path":"services/core/src/process/ends.test.ts","service":"core","layer":"service","owner":"core/service","loc":783,"is_test":true}
 {"path":"services/core/src/process/names.ts","service":"core","layer":"service","owner":"core/service","loc":112,"is_test":false}
 {"path":"services/core/src/process/own.ts","service":"core","layer":"service","owner":"core/service","loc":92,"is_test":false}
 {"path":"services/core/src/process/schema.test.ts","service":"core","layer":"service","owner":"core/service","loc":449,"is_test":true}
@@ -476,7 +476,7 @@
 {"path":"services/core/src/process/settings.test.ts","service":"core","layer":"service","owner":"core/service","loc":457,"is_test":true}
 {"path":"services/core/src/process/settings.ts","service":"core","layer":"service","owner":"core/service","loc":296,"is_test":false}
 {"path":"services/core/src/process/testing/environment.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":false}
-{"path":"services/core/src/process/worker.ts","service":"core","layer":"service","owner":"core/service","loc":69,"is_test":false}
+{"path":"services/core/src/process/worker.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":false}
 {"path":"services/core/src/process/workerMain.ts","service":"core","layer":"service","owner":"core/service","loc":7,"is_test":false}
 {"path":"services/core/src/repositories/accountErasure.ts","service":"core","layer":"data","owner":"core/data","loc":105,"is_test":false}
 {"path":"services/core/src/repositories/accountPort.test.ts","service":"core","layer":"data","owner":"core/data","loc":174,"is_test":true}
@@ -766,6 +766,8 @@
 {"path":"services/core/src/testing/cost.ts","service":"core","layer":"service","owner":"core/service","loc":23,"is_test":false}
 {"path":"services/core/src/testing/sqlText.test.ts","service":"core","layer":"service","owner":"core/service","loc":102,"is_test":true}
 {"path":"services/core/src/worker/accountErasure.test.ts","service":"core","layer":"service","owner":"core/service","loc":808,"is_test":true}
+{"path":"services/core/src/worker/accountRunner.test.ts","service":"core","layer":"service","owner":"core/service","loc":215,"is_test":true}
+{"path":"services/core/src/worker/accountRunner.ts","service":"core","layer":"service","owner":"core/service","loc":200,"is_test":false}
 {"path":"services/core/src/worker/deletionRunner.ts","service":"core","layer":"service","owner":"core/service","loc":195,"is_test":false}
 {"path":"services/core/src/worker/endUserDeletion.test.ts","service":"core","layer":"service","owner":"core/service","loc":340,"is_test":true}
 {"path":"services/core/src/worker/erasureRunner.test.ts","service":"core","layer":"service","owner":"core/service","loc":1341,"is_test":true}
@@ -774,8 +776,8 @@
 {"path":"services/core/src/worker/identityRunner.ts","service":"core","layer":"service","owner":"core/service","loc":332,"is_test":false}
 {"path":"services/core/src/worker/ingestWorker.test.ts","service":"core","layer":"service","owner":"core/service","loc":4100,"is_test":true}
 {"path":"services/core/src/worker/ingestWorker.ts","service":"core","layer":"service","owner":"core/service","loc":835,"is_test":false}
-{"path":"services/core/src/worker/schedule.test.ts","service":"core","layer":"service","owner":"core/service","loc":206,"is_test":true}
-{"path":"services/core/src/worker/schedule.ts","service":"core","layer":"service","owner":"core/service","loc":114,"is_test":false}
+{"path":"services/core/src/worker/schedule.test.ts","service":"core","layer":"service","owner":"core/service","loc":221,"is_test":true}
+{"path":"services/core/src/worker/schedule.ts","service":"core","layer":"service","owner":"core/service","loc":116,"is_test":false}
 {"path":"services/core/src/worker/sealedJob.test.ts","service":"core","layer":"service","owner":"core/service","loc":394,"is_test":true}
 {"path":"services/core/src/worker/upkeepRunner.ts","service":"core","layer":"service","owner":"core/service","loc":132,"is_test":false}
 {"path":"services/masker/src/calls/completion.test.ts","service":"masker","layer":"service","owner":"masker/service","loc":1931,"is_test":true}

@@ -22,6 +22,7 @@ import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { MODEL_SETTINGS } from '../../../../packages/model-client/src/index.ts';
 import { openaiDouble } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
+import { accountServiceDouble } from '../accounts/testing/service.ts';
 import { ticketKeyOf } from '../http/admissionTicket.ts';
 import { REQUEST_DEADLINE_MS } from '../http/server.ts';
 import { testTicket } from '../http/testing/admissionTicket.ts';
@@ -691,6 +692,20 @@ test('the worker listens for the deletions and for their upkeep: a Space\'s mark
         ON CONFLICT (kind, target) DO UPDATE SET asked = core.upkeep_asks.asked + 1, available_at = now()`;
     await s.sql`SELECT pg_catalog.pg_notify('core_upkeep', '')`;
     await until(t, async () => (await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind = 'table' AND target = 'audit_logs' AND asked > served`).length === 0);
+});
+
+test('the worker with the account port on asks its changes and tells its counts as it starts, by its key; with it off, it keeps nothing of the port', WAITS, async (t) => {
+    const double = await accountServiceDouble((asked) => (asked.method === 'GET' ? { status: 200, body: { cursor: 'c-1', more: false, projects: [], people: [] } } : { status: 204 }));
+    t.after(() => double.close());
+    const kept = async () => [...await s.sql<Array<{ cursor: string }>>`SELECT cursor FROM core.account_port WHERE counted_at IS NOT NULL`];
+    const off = await startWorker({ ...readWorkerSettings(valid.environment), database: { url: scratchUrl('ends-accounts-off'), max: 3 } }, logger().logger);
+    await off.close({ drainMs: 50 });
+    assert.deepEqual([...await s.sql`SELECT 1 FROM core.account_port`], []);
+    const environment = { ...valid.environment, [CORE_SETTINGS.accountsUrl]: double.service.baseUrl, [CORE_SETTINGS.accountsKeyFile]: valid.file('accounts-key', `${double.service.key}\n`) };
+    const up = await startWorker({ ...readWorkerSettings(environment), database: { url: scratchUrl('ends-accounts'), max: 3 } }, logger().logger);
+    t.after(() => up.close({ drainMs: 50 }));
+    await until(t, async () => (await kept()).length === 1);
+    assert.deepEqual([await kept(), double.asked.map(({ method, authorization }) => [method, authorization])], [[{ cursor: 'c-1' }], [['GET', `Bearer ${double.service.key}`], ['POST', `Bearer ${double.service.key}`]]]);
 });
 
 // @lesson -- red with the runners' ends awaited one after another (worker.ts, startWorker's close): the runners end at once, so that an
