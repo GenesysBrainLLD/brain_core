@@ -84,7 +84,7 @@ export class Writer {
         return { ...(await this.written(name, by, await this.must(by, 'ingestMemory', asked, name), options)), asked };
     }
 
-    /** Every document of the Spaces at its last stage, and no step of the identities owed: what the worker does after an answer is done. */
+    /** Every document of the Spaces at its last stage, and the identities' classes published no more between two looks: what the worker does after an answer is done. */
     async rested(): Promise<void> {
         for (const [space, by] of [['alpha', 'key writer'], ['beta', 'owner']] as const) {
             await this.until(`every document of ${space} at its last stage`, async () => {
@@ -96,6 +96,20 @@ export class Writer {
                 }
             }, STAGES_MS);
         }
+        let known: unknown;
+        await this.until('the identities at rest', async () => {
+            const { generation } = await this.must('owner', 'listIdentities', { limit: 1 }, 'the generation of the identities');
+            const still = generation === known;
+            known = generation;
+            return still ? true : null;
+        }, STAGES_MS);
+    }
+
+    /** A page of a document as it is stored, masked. */
+    async page(name: string, page = 1): Promise<string> {
+        const [space] = String(this.made.ids[`where ${name}`]).split(' ');
+        const read = await this.must('owner', 'toolRead', { spaces: [this.id(space!)], doc: this.id(`document ${name}`), page }, name);
+        return listOf(asJson(read.data).passages).map((passage) => String(passage.text)).join('\n');
     }
 }
 
@@ -148,6 +162,10 @@ async function endUserWithMemory(w: Writer): Promise<string> {
     return endUser;
 }
 
+/** A turn of a conversation of alpha's, by its author, its answer waited for. */
+const said = (w: Writer, by: By, conversationId: string, text: string, more: Json = {}): Promise<Json> =>
+    w.must(by, 'sendMessage', { spaceId: w.id('alpha'), conversationId, text, want: 'answer', message: newMemoryId(), idempotencyKey: randomUUID(), ...more }, `a turn: ${text}`);
+
 const ALL = ['ingest', 'search', 'chat', 'history'];
 
 /** What fills an installation, in its order: each step a line of the program's. */
@@ -164,6 +182,11 @@ export const WRITE: readonly Step[] = [
         w.made.ids.gone = String((await w.again('the creation of the Space deleted', 'createSpace', { name: 'gone' })).spaceId);
         for (const label of ['member', 'leaver'] as const) await w.admin('addMember', { spaceId: w.id('alpha'), subject: w.made.people[label] }, `${label}, a member of alpha`);
         await w.admin('addAdministrator', { subject: w.made.people.deputy }, 'the deputy, an administrator');
+        // Taken away again: the member is no longer of beta, and administers no more.
+        const member = { subject: w.made.people.member };
+        for (const [operation, input] of [['addMember', { spaceId: w.id('beta'), ...member }], ['removeMember', { spaceId: w.id('beta'), ...member }], ['addAdministrator', member], ['removeAdministrator', member]] as const) {
+            await w.admin(operation, input, `the member: ${operation}`);
+        }
         // One who fears a theft ends every session of hers as she signs in again.
         await w.askers.signIn(await w.askers.person('member', String(w.made.people['member name']), w.made.people.member), 'data');
         await w.askers.signIn(await w.askers.person('member', String(w.made.people['member name']), w.made.people.member), 'data', true);
@@ -181,11 +204,15 @@ export const WRITE: readonly Step[] = [
         await key(w, 'rotated', { appId: w.id('app reader'), spaces: [alpha], operations: ['search'], replaces: w.id('key before the rotation'), overlapSeconds: 0 });
         await key(w, 'revoked', { appId: w.id('app reader'), spaces: [alpha], operations: ['search'] });
         await w.admin('revokeKey', { keyId: w.id('key revoked') }, 'a key revoked');
+        w.made.ids['app removed'] = String((await w.admin('createApp', { name: 'removed', kind: 'agent' }, 'an app')).appId);
+        await key(w, 'of the app removed', { appId: w.id('app removed'), spaces: [alpha], operations: ['search'] });
+        await w.admin('deleteApp', { appId: w.id('app removed') }, 'that app removed');
         w.made.ids.type = String((await w.admin('declareType', { ...material.INSPECTION }, 'the type of the agents')).typeId);
         w.made.ids['closing grant'] = String((await w.admin('createClosingGrant', { writers: [w.id('app writer'), w.id('app closer')], typeId: w.id('type') }, 'a closing grant')).grantId);
         await w.admin('putPolicy', { families: { CARD: 'forbidden' }, release: { PERSON: 'on_request' } }, 'the policy');
     }],
-    ['a note while names are left in clear, the masking profile, and a Space that will be deleted', async (w) => {
+    ['a value of each kind while all are masked; a note while names are left in clear, the masking profile, and a Space that will be deleted', async (w) => {
+        await w.writes('the contact sheet', 'owner', { content: material.VALUES });
         await w.admin('updateProject', { masking: { off: ['person'] } }, "the masking profile, people's names left in clear");
         await w.writes('the open note', 'owner', { content: material.IN_CLEAR });
         await w.admin('updateProject', { masking: { off: ['phone'] } }, 'the masking profile, telephone numbers left in clear');
@@ -214,16 +241,19 @@ export const WRITE: readonly Step[] = [
         const said = await w.writes('the note of an agent', 'key writer', { content: material.SAID, source: 'said', speaker: 'agent' });
         w.made.asked['a memory'] = { by: 'key writer', operation: 'ingestMemory', input: { projectId: w.id('project'), content: material.SAID, source: 'said', speaker: 'agent', ...said.asked } };
         await w.writes("the leaver's own note", 'leaver', { content: material.BY_THE_LEAVER, source: 'said' });
-        const typed = (record: Json): Json => ({ type: { id: w.id('type'), version: 1 }, records: [record], source: 'said' });
+        const typed = (record: Json, version = 1): Json => ({ type: { id: w.id('type'), version }, records: [record], source: 'said' });
         await w.writes('the first inspection', 'key writer', typed(material.INSPECTED.first));
         const second = await w.writes('the second inspection', 'key writer', typed(material.INSPECTED.second));
         await w.writes('the handoff of the second inspection', 'key closer', { ...typed(material.INSPECTED.handedOver), replaces: { document: second.documentId, version: second.version, because: 'changed' } });
+        // The type's next version, a record under it, and the first one closed.
+        await w.admin('declareType', { ...material.INSPECTION, name: undefined, typeId: w.id('type'), fields: [...material.INSPECTION.fields, material.NOTE] }, "the type's second version");
+        await w.writes('the inspection under the second version', 'key writer', typed(material.INSPECTED.noted, 2));
+        await w.admin('closeType', { typeId: w.id('type'), version: 1, state: 'closed' }, "the type's first version closed");
         for (const name of ['endUser', 'the end user deleted']) w.made.ids[name] = await endUserWithMemory(w);
     }],
-    ['a chat, a fact kept and one forgotten', async (w) => {
+    ['a chat, a fact kept and one forgotten, a turn deleted', async (w) => {
         const alpha = w.id('alpha');
-        const turn = async (by: By, conversationId: string, text: string, more: Json = {}): Promise<Json> =>
-            w.must(by, 'sendMessage', { spaceId: alpha, conversationId, text, want: 'answer', message: newMemoryId(), idempotencyKey: randomUUID(), ...more }, `a turn: ${text}`);
+        const turn = (by: By, conversationId: string, text: string, more: Json = {}): Promise<Json> => said(w, by, conversationId, text, more);
         w.made.ids['conversation of the owner'] = String((await w.must('owner', 'createConversation', { spaceId: alpha }, 'a conversation')).conversationId);
         const conversationId = w.id('conversation of the owner');
         await turn('owner', conversationId, material.CHAT.asks);
@@ -234,6 +264,8 @@ export const WRITE: readonly Step[] = [
         const proposed = listOf(asJson(asked.memory).forget).filter((fact) => String(fact.text).includes(material.CHAT.forgotten)).map((fact) => String(fact.id));
         if (proposed.length === 0) throw new Error(`the chat proposed nothing forgotten, asked to forget a fact: ${JSON.stringify(asked.memory)}`);
         await w.must('owner', 'forgetFacts', { spaceId: alpha, conversationId, messageId: String(asked.message), ids: proposed }, 'a fact forgotten');
+        const deleted = await turn('owner', conversationId, material.CHAT.deleted);
+        await w.must('owner', 'deleteMessage', { spaceId: alpha, conversationId, messageId: String(deleted.message) }, 'a turn deleted');
         w.made.ids['conversation of the end user'] = String((await w.must('key writer', 'createConversation', { spaceId: alpha, endUser: w.id('endUser') }, "the end user's conversation")).conversationId);
         await turn('key writer', w.id('conversation of the end user'), material.QUESTIONS.endUser, { endUser: w.id('endUser') });
     }],
@@ -244,7 +276,7 @@ export const WRITE: readonly Step[] = [
             return ['Ida Rowntree', 'Owen Strand', 'Tarnwick Marine', 'Clara Feldmann', 'Matthias Oberlin', 'Lucía Bermejo', 'Tomás Arrieta'].every((name) => found.has(name)) ? found : null;
         }, STAGES_MS);
         const of = (name: string) => known.get(name)!;
-        Object.assign(w.made.ids, { 'identity of the deputy': of('Owen Strand').identity, 'tag of the harbour master': of('Ida Rowntree').tag, 'tag of the harbour company': of('Tarnwick Marine').tag });
+        Object.assign(w.made.ids, { 'identity of the deputy': of('Owen Strand').identity, 'identity of the one linked': of('Matthias Oberlin').identity, 'tag of the harbour master': of('Ida Rowntree').tag, 'tag of the harbour company': of('Tarnwick Marine').tag });
         const amount = /\[AMOUNT_[0-9a-f]{16}(?:_\d+)?\]/.exec(JSON.stringify(await w.must('owner', 'toolRead', { spaces: [w.id('alpha')], doc: w.id('document the English document'), page: 1 }, 'the English document')))?.[0];
         if (amount !== undefined) w.made.ids['tag of an amount'] = amount;
         await w.again('two identities linked', 'linkIdentities', { identity: of('Matthias Oberlin').identity, other: of('Tomás Arrieta').identity });
@@ -281,21 +313,38 @@ export const WRITE: readonly Step[] = [
         await w.askers.clock.sleep(Math.max(0, gone - w.askers.clock.now()));
         await w.rested();
     }],
+    ['a private conversation after them all, its answers standing on what is left, one of a name shown to a model', async (w) => {
+        const conversationId = String((await w.must('owner', 'createConversation', { spaceId: w.id('alpha'), private: true }, 'a private conversation')).conversationId);
+        w.made.ids['conversation kept private'] = conversationId;
+        for (const [text, more] of [[material.CHAT.asks, {}], [material.CHAT.shows, { clear: ['Owen Strand'], consent: { mode: 'clear' } }], [material.CHAT.keepsPrivate, {}]] as const) await said(w, 'owner', conversationId, text, more);
+        await w.rested();
+    }],
 ];
 
-/** What is written later on, beside the rest: a document, a turn of the chat that asks of it. `n` tells one such writing from another. */
+/**
+ * What is written later on, beside the rest: a document, a turn of the chat that asks of it. `n` tells one such writing from another. A person
+ * and a value of the texts before it are named in it again, and must be given the tags they have there: whatever makes a name's stored form
+ * otherwise, with no bridge from the one before, gives her a second identity.
+ */
 export async function add(w: Writer, n: number): Promise<void> {
-    await w.writes(`the document added ${n}`, 'key writer', { content: material.ADDED.document(n), source: 'document', provenance: { docType: 'pdf', sourceDoc: newDocument(), pageNumber: '1' } });
+    const name = `the document added ${n}`;
+    await w.writes(name, 'key writer', { content: material.ADDED.document(n), source: 'document', provenance: { docType: 'pdf', sourceDoc: newDocument(), pageNumber: '1' } });
     await w.must('owner', 'sendMessage', { spaceId: w.id('alpha'), conversationId: w.id('conversation of the owner'), text: material.ADDED.turn(n), want: 'answer', message: newMemoryId(), idempotencyKey: randomUUID() }, 'a turn added');
     await w.rested();
+    const [page, mail] = [await w.page(name), /\[EMAIL_[0-9a-f]{16}\]/.exec(await w.page('the contact sheet'))?.[0]];
+    for (const [what, tag] of [['Ida Rowntree', w.id('tag of the harbour master')], ['the mail of the quay', mail]] as const) {
+        if (tag === undefined || !page.includes(tag)) throw new Error(`${name} names ${what} by another tag than the texts before it: ${String(tag)} is not in ${JSON.stringify(page)}`);
+    }
 }
 
-/** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back. */
-export async function take(w: Writer): Promise<void> {
+/** What is taken away later on: a document deleted, a person erased, a key revoked -- the three a copy of before brings back; what no reading may hold any more. */
+export async function take(w: Writer): Promise<readonly string[]> {
     await w.admin('deleteDocument', { spaceId: w.id('beta'), documentId: w.id('document the Spanish document') }, 'the Spanish document deleted');
-    await erasedByName(w, 'Clara Feldmann');
+    const tag = (await identities(w)).get(material.TAKEN)?.tag;
+    await erasedByName(w, material.TAKEN);
     await w.admin('revokeKey', { keyId: w.id('key rotated') }, 'the rotated key revoked');
     await w.rested();
+    return [material.TAKEN, String(tag)];
 }
 
 /**
@@ -308,7 +357,10 @@ export async function readyToAsk(w: Writer): Promise<void> {
     await w.rested();
 }
 
-/** The two asked for and left under way, as just before a stop: what is owed of the document kept, for the next command to wait for. */
+/**
+ * The two asked for and left under way, as just before a stop. The document's end is waited for by the next command; the deletion's no
+ * operation shows, and an operator reads it by the query of the tables (tables.ts), which counts what is under way.
+ */
 export async function ask(w: Writer): Promise<void> {
     await w.must('key writer', 'deleteEndUser', { endUserId: w.id('the end user to delete') }, 'an end user deleted');
     const accepted = await w.must('owner', 'ingestMemory', { spaceId: w.id('apart'), content: material.UNDER_WAY, publishToSpace: true, memoryId: newMemoryId(), idempotencyKey: randomUUID() }, 'a document left under way');

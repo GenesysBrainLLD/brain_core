@@ -1,6 +1,7 @@
 // Every reading the program makes of what it wrote: each an operation of the core's by its name, a line of the CLI's or a tool of the
 // hosted MCP's, by someone, on some input, kept with what it answered, so that it can be asked again as it was by any release's clients.
-// An answer is kept whole, its pages read to the last, but for the members no two readings of one thing agree on, each named here with why.
+// An answer is kept whole, its pages read to the last -- the CLI's and the MCP host's alone their first --, but for the members no two readings
+// of one thing agree on, each named here with why.
 
 import { REPO, asJson, listOf, texts, type Json } from '../../rehearsal/contracts.ts';
 import { PAGES_MOST } from '../../rehearsal/rehearsal.ts';
@@ -10,8 +11,9 @@ import type { Made } from './kept.ts';
 import { INSPECTION, QUESTIONS } from './material.ts';
 import type { Askers, Label } from './people.ts';
 
-/** Who asks: a person, `administrator` for her session of that use; an app's key by its name, alone, in the CLI's hands or for its end user; the MCP host; or no one. */
-export type By = Label | 'owner administrator' | `key ${string}` | `gb ${string}` | `end user of ${string}` | 'host' | 'the operator' | 'no one';
+/** Who asks: a person, `administrator` for her session of that use; the session an earlier command kept; an app's key by its name, alone, in the CLI's hands or for its end user; the MCP host; or no one. */
+export type By = Label | 'owner administrator' | typeof KEPT_SESSION | `key ${string}` | `gb ${string}` | `end user of ${string}` | 'host' | 'the operator' | 'no one';
+export const KEPT_SESSION = 'the session kept';
 export type Asked = { readonly name: string; readonly by: By; readonly operation: string; readonly input: Json; /** Asked again under the key it was first asked with, it writes nothing more. */ readonly again?: true };
 export type Reading = Asked & { readonly answer: unknown };
 
@@ -42,7 +44,7 @@ export const refusalOf = ({ code, status, action, retryable, issues }: Json): Js
     ({ refused: { code, status, action, retryable, ...(Array.isArray(issues) ? { issues: listOf(issues).map((issue) => issue.code) } : {}) } });
 
 /** Whether what is kept of a call is its refusal: `refused` its one member, an object, where an answer of its own may hold a list by that name. */
-const isRefusal = (answer: unknown): boolean => { const { refused, ...others } = asJson(answer); return refused !== null && typeof refused === 'object' && !Array.isArray(refused) && Object.keys(others).length === 0; };
+export const isRefusal = (answer: unknown): boolean => { const { refused, ...others } = asJson(answer); return refused !== null && typeof refused === 'object' && !Array.isArray(refused) && Object.keys(others).length === 0; };
 
 const keyOf = (askers: Askers, name: string): Held => askers.kept.key(name);
 
@@ -60,6 +62,7 @@ async function called(askers: Askers, made: Made, { by, operation, input }: Aske
     if (by.startsWith('key ')) return clients.call(keyOf(askers, by.slice(4)), operation, input);
     if (by.startsWith('end user of ')) return clients.call(keyOf(askers, by.slice(12)), operation, { endUser: made.ids.endUser, ...input });
     if (by === 'no one') return clients.call(null, operation, input);
+    if (by === KEPT_SESSION) return clients.call(askers.kept.session, operation, input);
     const [label, use = 'data'] = by.split(' ') as [string, string?];
     const person = await askers.person(label, String(made.people[`${label} name`]), made.people[label]);
     return clients.call(await askers.session(person, use === 'administrator' ? 'admin' : 'data'), operation, input);
@@ -71,11 +74,11 @@ function next(reply: Json): unknown {
     return reply.nextCursor ?? asJson(reply.data).next_cursor ?? null;
 }
 
-/** Several pages as one answer: a list's items one after another; a feed's documents, each at the last state told; a tool's pages as they came. */
+/** Several pages as one answer: a list's items and a feed's one after another, one told twice kept twice; a tool's pages as they came. */
 function joined(pages: readonly Json[]): unknown {
     const [first = {}] = pages;
     const last = pages.at(-1) ?? {};
-    if (Array.isArray(first.items)) return { ...last, items: [...new Map(pages.flatMap((page) => listOf(page.items)).map((item) => [String(item.documentId), item])).values()] };
+    if (Array.isArray(first.items)) return { ...last, items: pages.flatMap((page) => texts(page.items)) };
     if (Array.isArray(first.data)) {
         const { nextCursor: _next, ...rest } = last;
         return { ...rest, data: pages.flatMap((page) => texts(page.data)) };
@@ -103,7 +106,10 @@ export async function answerOf(askers: Askers, made: Made, asked: Asked): Promis
         const { value, refused } = await inItsTurn(askers, () => called(askers, made, cursor === null ? asked : { ...asked, input: { ...asked.input, cursor } }));
         if (refused !== null) return refusalOf(refused);
         const page = asJson(value);
-        pages.push(page);
+        // A tool refuses by its reply's words, which no release promises: kept as a refusal, the words aside.
+        if (asJson(page.data).error !== undefined) return { refused: { code: 'tool_error' } };
+        // Each page without what no two readings agree on, a tool's day among them, which every page of one says.
+        pages.push(asked.operation === 'readChanges' ? page : asJson(settled(asked.operation, page)));
         cursor = asked.by.startsWith('gb ') || asked.by === 'host' ? null : next(page);
         if (cursor === null) return settled(asked.operation, joined(pages));
     }
@@ -122,6 +128,21 @@ export function differing({ operation }: Asked, was: unknown, is: unknown): read
     const before = new Set(listOf(asJson(was).data).map((line) => line.id));
     return differences(was, { data: listOf(asJson(is).data).filter((line) => before.has(line.id)) });
 }
+
+/** The operations whose answers rank or count what is there, which one document more moves: what they say of a text stands in the others' too. */
+const RANKED: ReadonlySet<string> = new Set(['search', 'genesysbrain_search', 'toolRecords', 'toolRecordSearch', 'toolEntity']);
+/** The counts beside what a list holds. */
+const COUNTS: Readonly<Record<string, readonly string[]>> = { listIdentities: ['documents', 'passages', 'writings', 'forms', 'pairs'].map((name) => `data.*.${name}`) };
+
+/** What moved of what an answer held, where a little was written beside it: neither what was added, nor a count, nor the answers that rank. */
+export function moved(asked: Asked, was: unknown, is: unknown): readonly Difference[] {
+    if (RANKED.has(asked.operation) || asked.by === KEPT_SESSION) return [];
+    const uncounted = (answer: unknown): unknown => (COUNTS[asked.operation] ?? []).reduce((held, path) => without(held, path.split('.')), answer);
+    return differing(asked, uncounted(was), uncounted(is)).filter((difference) => difference.was !== undefined);
+}
+
+/** The code a reading is refused with, null where it is answered. */
+export const refusedAs = (answer: unknown): string | null => (isRefusal(answer) ? String(asJson(asJson(answer).refused).code) : null);
 
 const CLEAR = { consent: { mode: 'clear' } } as const;
 
@@ -154,23 +175,29 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     ask('its catalog of types', 'owner', 'listTypes');
     for (const [app, appId] of named('app ')) ask(`the app ${app}`, 'owner', 'getApp', { appId });
     for (const [key, keyId] of named('key ')) ask(`the key ${key}`, 'owner', 'getKey', { keyId });
-    for (const key of ['writer', 'rotated', 'revoked', 'before the rotation']) readings.push({ name: `what the key ${key} says of itself`, by: `key ${key}`, operation: 'getCurrentCredential', input: {} });
+    // An administrator beside the owner reads as the owner does; one who is no administrator any more, and is of alpha alone, does not.
+    ask('its keys, to the deputy', 'deputy', 'listKeys');
+    ask('its keys, to one who administers no more', 'member', 'listKeys');
+    ask('a search of beta, by one who is no longer of it', 'member', 'search', { spaces: [beta], question: QUESTIONS.spanish });
+    readings.push({ name: 'what a session of before says of itself', by: KEPT_SESSION, operation: 'getCurrentCredential', input: {} });
+    for (const key of ['writer', 'rotated', 'revoked', 'before the rotation', 'of the app removed']) readings.push({ name: `what the key ${key} says of itself`, by: `key ${key}`, operation: 'getCurrentCredential', input: {} });
 
     // The documents, the memories and the feed.
     ask('the feed of alpha, from the start', 'key writer', 'readChanges', { spaces: [alpha] });
     ask('the feed of beta, from the start', 'owner', 'readChanges', { spaces: [beta] });
+    ask('the feed of alpha, of the declared type alone', 'key writer', 'readChanges', { spaces: [alpha], typeIds: [id('type')] });
     if (ids[FOLLOWER] !== undefined) ask('the feed of alpha, from where its follower stopped', 'key writer', 'readChanges', { spaces: [alpha], cursor: id(FOLLOWER) });
     for (const [name, doc] of named('document ')) {
         const [space, pages] = String(ids[`where ${name}`] ?? 'alpha 1').split(' ') as [string, string];
         for (let page = 1; page <= Number(pages); page += 1) ask(`${name}, page ${page}`, 'owner', 'toolRead', { spaces: [id(space)], doc, page });
-        ask(`${name}, in clear`, 'owner', 'toolRead', { spaces: [id(space)], doc, page: Number(pages), ...CLEAR });
     }
     for (const [name, jobId] of named('job ')) ask(`the job of ${name}`, 'key writer', 'getJob', { jobId });
     for (const [name, question] of Object.entries(QUESTIONS)) {
         if (name === 'endUser') ask('a search for the end user', 'end user of writer', 'search', { spaces: [alpha], question });
         else ask(`a search: ${name}`, 'key writer', 'search', { spaces: [alpha, beta], question });
     }
-    ask('a search in clear', 'owner', 'search', { spaces: [alpha, beta], question: QUESTIONS.english, ...CLEAR });
+    // In clear, each row's names and values beside its tags: among them those of every text above, which no tool that reads a page renders.
+    for (const [name, question] of Object.entries(QUESTIONS)) if (name !== 'endUser') ask(`a search in clear: ${name}`, 'owner', 'search', { spaces: [alpha, beta], question, ...CLEAR });
     ask('a search by a key that may not read in clear', 'key reader', 'search', { spaces: [alpha], question: QUESTIONS.english, ...CLEAR });
     ask("a search by the member", 'member', 'search', { spaces: [alpha], question: QUESTIONS.said });
     readings.push({ name: 'a search by the CLI', by: 'gb writer', operation: 'search', input: { flags: ['--file', '-', '--spaces', alpha, '--project', projectId], stdin: QUESTIONS.english } });
@@ -192,9 +219,10 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     }
 
     // The identities, what people asked of them, and the erasures.
-    ask('its identities', 'owner', 'listIdentities', { pairs: 5 });
-    ask('its identities, in clear', 'owner', 'listIdentities', { ...CLEAR });
+    ask('its identities', 'owner', 'listIdentities');
+    ask('its identities, in clear, each with those the judge is unsure of', 'owner', 'listIdentities', { pairs: 5, ...CLEAR });
     ask('what an erasure would take', 'owner', 'proposeErasure', { identity: id('identity of the deputy') });
+    ask('what the erasure of one linked with another would take', 'owner', 'proposeErasure', { identity: id('identity of the one linked') });
     ask('its open requests', 'owner', 'listPersonRequests');
     for (const [name, requestId] of named('request ')) ask(`the request ${name}`, 'member', 'getPersonRequest', { requestId });
     for (const [name, erasureId] of named('erasure ')) {
@@ -208,6 +236,7 @@ export function readingsOf(made: Made, audited: boolean): readonly Asked[] {
     // What the MCP host reads on its sign-in, and what is asked again under the key it was asked with.
     readings.push({ name: 'the Spaces the MCP host reads', by: 'host', operation: 'genesysbrain_spaces', input: { projectId } });
     readings.push({ name: 'a search by the MCP host', by: 'host', operation: 'genesysbrain_search', input: { projectId, spaces: [alpha], question: QUESTIONS.english } });
+    readings.push({ name: 'a search in clear by the MCP host', by: 'host', operation: 'genesysbrain_search', input: { projectId, spaces: [alpha], question: QUESTIONS.english, ...CLEAR } });
     readings.push({ name: 'the sign-in of the MCP host, renewed', by: 'host', operation: 'oauthToken', input: {} });
     readings.push({ name: "the masker's certificates", by: 'no one', operation: 'getMaskerCertificates', input: {} });
     for (const [name, asked] of Object.entries(made.asked)) readings.push({ name: `${name}, asked again`, by: asked.by as By, operation: String(asked.operation), input: asJson(asked.input), again: true });

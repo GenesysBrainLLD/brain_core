@@ -7,7 +7,7 @@ import type { Json } from '../../rehearsal/contracts.ts';
 import type { Called } from './clients.ts';
 import type { Askers } from './people.ts';
 import { lineOf } from './differences.ts';
-import { answerOf, differing, type Asked } from './readings.ts';
+import { answerOf, differing, moved, type Asked } from './readings.ts';
 
 const MADE = { ids: {}, people: {}, asked: {}, underWay: [] };
 
@@ -37,9 +37,15 @@ test('a tool\'s pages are read by the cursor each gives, and kept as they came; 
     assert.deepEqual(await answerOf(answering([taken({ data: { rows: ['a'], complete: true } })]).askers, MADE, of('toolEntity')), { data: { rows: ['a'], complete: true } });
 });
 
-test('a feed is read to its head, each document at the last state told; its cursor and its pause, no two readings\' alike, are left out', async () => {
-    const { askers } = answering([taken({ items: [{ documentId: 'a', stage: 1 }, { documentId: 'b', stage: 3 }], cursor: '1', nextPollMs: 0 }), taken({ items: [{ documentId: 'a', stage: 3 }], cursor: '2', nextPollMs: 1500 })]);
-    assert.deepEqual(await answerOf(askers, MADE, of('readChanges')), { items: [{ documentId: 'a', stage: 3 }, { documentId: 'b', stage: 3 }] });
+test('a feed is read to its head, a document told twice kept twice; its cursor and its pause, no two readings\' alike, are left out', async () => {
+    const { askers } = answering([taken({ items: [{ documentId: 'a', stage: 3 }, { documentId: 'b', stage: 3 }], cursor: '1', nextPollMs: 0 }), taken({ items: [{ documentId: 'a', stage: 3 }], cursor: '2', nextPollMs: 1500 })]);
+    assert.deepEqual(await answerOf(askers, MADE, of('readChanges')), { items: [{ documentId: 'a', stage: 3 }, { documentId: 'b', stage: 3 }, { documentId: 'a', stage: 3 }] });
+});
+
+test('each page of a tool\'s answer is kept without the day it is read on; a tool\'s error is a refusal, its words left out', async () => {
+    const paged = answering([taken({ data: { day: '2026-12-23', rows: [1], next_cursor: 'c' } }), taken({ data: { day: '2026-12-24', rows: [2] } })]);
+    assert.deepEqual(await answerOf(paged.askers, MADE, of('toolRecords')), [{ data: { rows: [1] } }, { data: { rows: [2] } }]);
+    assert.deepEqual(await answerOf(answering([taken({ data: { error: 'some words' } })]).askers, MADE, of('toolRead')), { refused: { code: 'tool_error' } });
 });
 
 test('a call refused for the moment alone is asked again after a wait; another refusal is kept by its code, its status, what to do of it and its issues, never by its words', async () => {
@@ -65,4 +71,13 @@ test('the audit is held to the lines it had before, each reading in clear writin
     assert.deepEqual(said('getErasure', { refused: { code: 'erasure_not_found' } }, { state: 'erased', attempts: 1 }), ['the answer: was {"state":"erased","attempts":1}, is {"refused":{"code":"erasure_not_found"}}']);
     assert.deepEqual(said('linkIdentities', { refused: [], moved: 2 }, { refused: [{ a: 1 }], moved: 1 }), ['refused[0]: was {"a":1}, is nothing', 'moved: was 1, is 2']);
     assert.deepEqual(said('toolPrivate', { data: { steps: [{ result: 'b', of: 1 }] } }, { data: { steps: [{ result: 'a', of: 2 }] } }), ['data.steps[0].of: was 2, is 1']);
+});
+
+test('beside a little written, what an answer held must stand: neither what was added, nor a count, nor an answer that ranks is told', () => {
+    const said = (operation: string, was: unknown, is: unknown) => moved(of(operation), was, is).map(lineOf);
+    const row = (identity: string, documents: number, members: readonly string[]) => ({ identity, documents, members });
+    assert.deepEqual(said('listIdentities', { data: [row('a', 1, ['a']), row('c', 1, ['c'])] }, { data: [row('a', 2, ['a']), row('b', 1, ['b']), row('c', 1, ['c'])] }), []);
+    assert.deepEqual(said('listIdentities', { data: [row('a', 1, ['a', 'c'])] }, { data: [row('a', 1, ['a'])] }), ['data[0].members[1]: was "c", is nothing']);
+    assert.deepEqual(said('toolRead', { data: { text: 'x' } }, { data: { text: 'y' } }), ['data.text: was "x", is "y"']);
+    assert.deepEqual(said('search', { data: [1] }, { data: [2] }), []);
 });

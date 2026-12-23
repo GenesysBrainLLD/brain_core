@@ -22,10 +22,14 @@ const USAGE = `usage: ./tools/installation <command>
   read [--state <n>] [--restored] asks every reading of the newest state again, or of the n-th, and says each difference; --restored for
                                  an installation put back from a copy, read as the state of the copy's day: a follower's cursor of before
                                  it is refused, and that state is the newest again once nothing differs
-  add                            reads, then writes a little beside the rest, and keeps what it reads as then
-  take                           reads, then deletes a document, erases a person and revokes a key, and keeps what it reads as then
-  ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for them
-  tables                         writes the query that says each table of the database left empty, for the operator's psql`;
+  add                            reads, then writes a little beside the rest, keeps what it reads as then, and says what moved of what was
+                                 there: nothing should
+  take                           reads, then deletes a document, erases a person and revokes a key, keeps what it reads as then, and says
+                                 what still holds her: nothing should
+  ask                            reads, then asks for a document and a deletion and leaves them under way: the next command waits for the
+                                 document; the deletion's end is in what the query of \`tables\` answers
+  tables                         writes a query for the operator's psql: each table's rows and their digest, one left empty that should hold
+                                 a row, and how much is under way`;
 
 const COMMANDS = ['write', 'read', 'add', 'take', 'ask', 'tables'] as const;
 type Command = typeof COMMANDS[number];
@@ -79,7 +83,7 @@ export async function run(argv: readonly string[], env: NodeJS.ProcessEnv, say: 
             return 0;
         }
         if (line.command === 'read') return (await read(askers, kept, line, mcpClient, say)) === 0 ? 0 : 1;
-        return (await later(line.command, askers, kept, mcpClient, say)) === null ? 1 : 0;
+        return (await later(line.command, askers, kept, mcpClient, say))?.wrong === 0 ? 0 : 1;
     } catch (error) {
         say(`stopped: ${(error as Error).message}`);
         return 1;

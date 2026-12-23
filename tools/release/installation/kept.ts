@@ -1,7 +1,7 @@
 // What the program keeps of an installation it wrote in, in a folder of its user's alone (0700, each file 0600): a state after each
 // command that wrote -- what it made and what every reading answered then, numbered, none written over, so that an installation put back to
 // an earlier day is read against that day's --; and what a client keeps by itself whatever becomes of the server: the keys, the people's
-// sign-ins, the MCP host's grant and the CLI's home. The secrets are in these files and in no state.
+// sign-ins, a session, the MCP host's grant and the CLI's home. The secrets are in these files and in no state.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,8 +12,8 @@ import type { Reading } from './readings.ts';
 /** What the program made: ids by their names, and what is still under way, asked and not waited for. */
 export type Made = { readonly ids: Record<string, string>; readonly people: Record<string, string>; readonly asked: Record<string, Json>; underWay: Json[] };
 
-/** An installation as one command left it: which command, on which place, what it had made by then and each reading's answer. */
-export type State = { readonly command: string; readonly core: string; readonly at: string; readonly made: Made; readonly readings: readonly Reading[] };
+/** An installation as one command left it: which command, on which place, what it had made by then, each reading's answer, and the audit's lines that asking them all once leaves, where the audits are read. */
+export type State = { readonly command: string; readonly core: string; readonly at: string; readonly made: Made; readonly readings: readonly Reading[]; readonly leaves?: number };
 
 const STATE = /^state-(\d+)\.json$/;
 
@@ -51,12 +51,22 @@ export class Kept {
         return n;
     }
 
+    /** What a state's command left under way after its readings, written with it. */
+    owes(n: number, underWay: Json[]): void {
+        const state = this.state(n);
+        this.#write(`state-${n}.json`, `${JSON.stringify({ ...state, made: { ...state.made, underWay } }, null, 1)}\n`);
+    }
+
     /** An API key as the CLI's credentials file holds one, which its commands read too. */
     keepKey(name: string, { bearer, clientKey }: Held): void { this.#write(join('keys', `${name}.key`), `GB_API_KEY=${bearer}\nGB_CLIENT_KEY=${clientKey}\n`); }
     key(name: string): Held {
         const held = Object.fromEntries([...readFileSync(this.keyFile(name), 'utf8').matchAll(/^([A-Z_]+)=(\S*)$/gm)].map(([, member, value]) => [member, value]));
         return { kind: 'apiKey', bearer: String(held.GB_API_KEY), clientKey: String(held.GB_CLIENT_KEY) };
     }
+
+    /** A session as a program keeps one between its runs, and when its hour ends. */
+    keepSession(session: Held & { readonly until: number }): void { this.#write('session.json', JSON.stringify(session)); }
+    get session(): Held & { readonly until: number } { return JSON.parse(readFileSync(join(this.folder, 'session.json'), 'utf8')) as Held & { readonly until: number }; }
 
     keepGrant(grant: unknown): void { this.#write('host.json', JSON.stringify(grant)); }
     grant<T>(): T { return JSON.parse(readFileSync(join(this.folder, 'host.json'), 'utf8')) as T; }

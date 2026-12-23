@@ -55,11 +55,20 @@ export const REPLACED = Object.freeze({
     after: 'Tide table of the south gate, corrected by Owen Strand: high water at 06:55 on 5 March 2026.',
 });
 
+/** The values a customer's texts hold beside names, one of each kind, invented: written while every kind is masked. */
+export const VALUES = 'Contact sheet of the quay: telephone +44 20 7946 0111, mail quay@tarnwick.example, account GB82 WEST 1234 5698 7654 32, card 4111 1111 1111 1111, '
+    + 'the address 14 Quay Street, Calder Bay CB1 2QT; its keeper was born on 7 June 1984.';
+/** Those of them that a model finds, by what it reads each as: told to the lessons' detector, as the names are. */
+export const VALUES_READ = Object.freeze({ phone: '+44 20 7946 0111', street: '14 Quay Street', dob: '7 June 1984' });
+
 /** A document deleted, and one of the Space that is deleted, which alone names its person beside a note of another Space that writes her name. */
 export const DELETED = 'Draft notice of the crane inspection of 12 March 2026, drawn up by Hugo Lindgren of Corvane Dredging.';
 export const IN_THE_SPACE_DELETED = 'Minutes of the closed committee: Nadia Verhulst proposed to sell the old tug for £88,000.';
 /** Written before it, while the masking profile leaves people's names in clear: once that Space is gone, the one text that still knows hers. */
 export const IN_CLEAR = 'Open note: Nadia Verhulst sends the papers of the old tug on 14 March 2026.';
+
+/** The person erased later on, of the German document. */
+export const TAKEN = 'Clara Feldmann';
 
 /** The person erased by her names, alone in a note of its own; and what the person whose account is erased wrote. */
 export const ERASED = Object.freeze({ name: 'Greta Soames', note: 'Visitors of 13 March 2026: Greta Soames of Penhallow Shipping saw the north quay with Owen Strand.' });
@@ -85,9 +94,12 @@ export const INSPECTED = Object.freeze({
     first: { berth: 'berth one', result: 'sound', day: '2026-03-03', inspector: 'Owen Strand' },
     second: { berth: 'berth two', result: 'to_repair', day: '2026-03-03', inspector: 'Owen Strand' },
     handedOver: { berth: 'berth two', result: 'sound', day: '2026-03-17', inspector: 'Ida Rowntree' },
+    /** Under the type's second version, which adds the field `note`. */
+    noted: { berth: 'berth three', result: 'sound', day: '2026-03-18', inspector: 'Owen Strand', note: 'repainted' },
 });
+export const NOTE = Object.freeze({ name: 'note', type: 'string', description: 'What else was seen.', required: false, default: 'none' });
 
-/** The chat: a question the English document answers, a fact it is asked to keep, and one it is asked to keep and then to forget. */
+/** The chat: a question the English document answers, a fact it is asked to keep, and one it is asked to keep and then to forget; a name shown to a model, a turn deleted, and a fact of a private conversation. */
 export const CHAT = Object.freeze({
     asks: 'Who signed the mooring contract with Penhallow Shipping?',
     keeps: 'Remember that the harbour office closes at noon on 24 March 2026.',
@@ -95,6 +107,9 @@ export const CHAT = Object.freeze({
     forget: 'Forget that the lighthouse tour starts at 15:30 on 25 March 2026.',
     /** The words that tell the fact to forget from the other, of which no name is made. */
     forgotten: 'tour starts at',
+    shows: 'What does Owen Strand keep for the harbour?',
+    deleted: 'Which berth is the cheapest of the north quay?',
+    keepsPrivate: 'Remember that my own list of spare parts is kept in the second drawer.',
 });
 
 /** What is searched, each a question one of the texts answers: with no amount and no day in it, whose tag a question's masking draws anew each time. */
@@ -102,11 +117,12 @@ export const QUESTIONS = Object.freeze({
     english: 'Who renewed the mooring contract with Penhallow Shipping?', german: 'Who is responsible for questions about the dry dock?', spanish: 'Who presented the plan of the new tugboat?',
     table: 'Which vessel lies at the second berth?', said: 'When does the pilot boat go back in the water?', replaced: 'When is high water at the south gate?', endUser: 'Which ferry does she prefer?',
     partial: 'What did Strand count on the north quay?', deleted: 'When was the crane inspected?', added: 'Who paints the breakwater light?',
+    mail: 'Where does quay@tarnwick.example stand?', account: 'Whose account is GB82 WEST 1234 5698 7654 32?',
 });
 
-/** What is written beside the rest later on, once by each release's clients; and what is asked just before a stop, which names no one. */
+/** What is written beside the rest later on, once by each release's clients, a person and a value of the texts before it named again; and what is asked just before a stop, which names no one. */
 export const ADDED = Object.freeze({
-    document: (n: number) => `Work order ${n} of the breakwater light: Elias Kern paints it on ${n + 1} April 2026 for £${n}40.`,
+    document: (n: number) => `Work order ${n} of the breakwater light: Elias Kern paints it on ${n + 1} April 2026 for £${n}40. Ida Rowntree has the bill sent to quay@tarnwick.example.`,
     turn: (n: number) => `Which work order did Elias Kern get for the breakwater light, the one numbered ${n}?`,
 });
 export const UNDER_WAY = 'The last thing asked for: all was found in order, and nothing is left to do.';

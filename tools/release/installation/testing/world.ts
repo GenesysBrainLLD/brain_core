@@ -4,6 +4,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import assert from 'node:assert/strict';
 import type { TestContext } from 'node:test';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
 import { chatWritten, directWritten } from '../../../../packages/masker-wire/src/testing/steps.ts';
@@ -17,15 +18,16 @@ import { ERASURE_PAUSE_MS, createErasureRunner } from '../../../../services/core
 import { createUpkeepRunner } from '../../../../services/core/src/worker/upkeepRunner.ts';
 import { releaseDouble } from '../../../../services/masker/src/model/testing/releaseDouble.ts';
 import { APP_REDIRECT_URI } from '../../../idp/keycloak.ts';
-import { clientsWorld, type ClientsWorld } from '../../../clients/testing/world.ts';
+import { REPO, clientsWorld, type ClientsWorld } from '../../../clients/testing/world.ts';
 import { EDGE_ORIGIN, sendTo } from '../../../edge/testing/world.ts';
 import type { Installed, Requested } from '../../../rehearsal/doors.ts';
 import type { Issuer, Person } from '../../../rehearsal/issuer.ts';
 import { NEVER_FIRED } from '../../../sealed/testing/worker.ts';
 import { Clients, type Place } from '../clients.ts';
-import { Kept } from '../kept.ts';
-import { NAMES } from '../material.ts';
+import { Kept, type State } from '../kept.ts';
+import { NAMES, VALUES_READ } from '../material.ts';
 import { Askers, type Carried } from '../people.ts';
+import { read, write } from '../program.ts';
 
 export type InstallationWorld = { readonly world: ClientsWorld; readonly askers: Askers; readonly kept: Kept; readonly mcpClient: string; readonly said: string[]; readonly say: (line: string) => void };
 
@@ -74,7 +76,7 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
     const world = await clientsWorld(t, {
         edge: true, release: releaseDouble(({ prompt }) => { const row = bestRow(prompt); return { answer: directWritten(row === null ? 'It is not in the memory.' : `From the memory: ${row.text}`, row === null ? [] : [row.n], row === null ? 'unknown' : 'memory'), json: true }; }),
         double: { names: [...NAMES.people.map((surface) => ({ surface, category: 'person' as const })), ...NAMES.organizations.map((surface) => ({ surface, category: 'organization' as const })),
-            ...NAMES.places.map((surface) => ({ surface, category: 'city' as const }))] },
+            ...NAMES.places.map((surface) => ({ surface, category: 'city' as const })), ...(['phone', 'street', 'dob'] as const).map((category) => ({ surface: VALUES_READ[category], category }))] },
     });
     world.model.script = answering;
     const { h } = world;
@@ -128,4 +130,22 @@ export async function installationWorld(t: TestContext, clone: string): Promise<
     const askers = new Askers(clients, kept, carried, { core: ORIGIN, edge: EDGE_ORIGIN, mcpClient: host.clientId });
     const said: string[] = [];
     return { world, askers, kept, mcpClient: host.clientId, said, say: (line) => { said.push(line); } };
+}
+
+/** The world with the program's writing in it, on this tree's clients; and what a reading of it says, a line a difference. */
+export async function writtenWorld(t: TestContext): Promise<InstallationWorld & { readonly state: State; readAgain(options?: Parameters<typeof read>[2]): Promise<readonly string[]> }> {
+    const w = await installationWorld(t, REPO);
+    const n = await write(w.askers, w.kept, 'https://core.example.test', w.mcpClient, w.say);
+    assert.equal(n, 1);
+    return {
+        ...w, state: w.kept.state(1),
+        // The lines of a reading, the last of them, its count, left out: a difference each, but for what it did on the way.
+        async readAgain(options = {}) {
+            const from = w.said.length;
+            const differing = await read(w.askers, w.kept, options, w.mcpClient, w.say);
+            const lines = w.said.slice(from, -1);
+            assert.equal(lines.filter((line) => !/^(?:ended|signed in again|kept as state|not at rest yet|not asked)/.test(line)).length > 0, differing > 0, w.said.at(-1));
+            return lines;
+        },
+    };
 }

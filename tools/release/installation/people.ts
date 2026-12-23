@@ -1,6 +1,7 @@
 // Who asks: the people of the program at the installation's issuer, each signed in as a program signs a person in, her ID token committed to
 // the session's client key; the keys it made, from their files; the end user of an app, on that app's key; and the MCP host, on the grant
-// a person gave it. A session is made when it is first needed and lives as long as the run: a person signs in again at the next.
+// a person gave it. A session is made when it is first needed and lives as long as the run: a person signs in again at the next. One is kept
+// beside them from one command to the next, as a program that stays signed in keeps its own.
 
 import { APP_REDIRECT_URI } from '../../idp/keycloak.ts';
 import { asJson, type Json } from '../../rehearsal/contracts.ts';
@@ -66,6 +67,10 @@ export class Askers {
         this.#sessions.set(name, made);
         return made;
     }
+
+    /** A new session of a person's kept for the next commands, and whether the one kept is still within its hour, with a call's time to spare. */
+    async keepSession(person: Person): Promise<void> { this.kept.keepSession(await this.signIn(person, 'data')); }
+    get sessionHolds(): boolean { return this.kept.session.until - this.clock.now() > RENEWED_BEFORE_MS; }
 
     /** What the grant functions of the rehearsal take of an installation: its requests, its issuer and its clock. */
     get #installed(): Installed { return this.#carried as unknown as Installed; }

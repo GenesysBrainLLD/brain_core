@@ -81,7 +81,7 @@ test('the program ends 2 on a line it does not take, its usage said, and on sett
     assert.equal(said.includes(`${SETTINGS.core} is not set`) && said.includes(`${OWN_SETTINGS.kept} is not set`), true);
     said.length = 0;
     assert.equal(await run(['tables'], {}, say), 0);
-    assert.match(said.join('\n'), /FROM core\.projects t/);
+    assert.match(said.join('\n'), /FROM pg_temp\.held\(\) t/);
 });
 
 // @lesson -- red with the SDK or the CLI taken from this tree: a check of an upgrade would then ask the new clients alone, whatever it was told.
