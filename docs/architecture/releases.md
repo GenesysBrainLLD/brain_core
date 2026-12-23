@@ -323,7 +323,7 @@ them goes out, by the name taken down here, whatever comes into `main` after it.
 a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
 
 ```sh
-awk '/^## \[/ { on = index($0, "## [1.0.1]") == 1; next } on' CHANGELOG.md |
+git show <the full name of the commit that passed>:CHANGELOG.md | awk '/^## \[/ { on = index($0, "## [1.0.1]") == 1; next } on' |
   perl -0pe 's/^ *`{3}.*?^ *`{3}\n(*SKIP)(*FAIL)|(?<=[^\n])\n(?!\n|\z|#+ | *(`{3}|\||([-*]|\d+\.) ))\s*/ /gms' > <the notes>
 ```
 
@@ -363,6 +363,7 @@ clone:
 TAG=v1.0.1; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; BILLS=<a new folder>
 git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
   [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && ./tools/release-bills "$BILLS" &&
+  [ "$(grep -oF "$(ls "$BILLS")" "$NOTES" | sort -u)" = "$(ls "$BILLS" | sort)" ] &&
   git status --short && [ -z "$(git status --short)" ] &&
   { git ls-remote --exit-code https://github.com/GenesysBrainLLD/brain_core "refs/tags/$TAG"; [ $? -eq 2 ]; } &&
   ls "$BILLS" && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
@@ -370,25 +371,26 @@ git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git sw
     "$BILLS"/*.cdx.json
 ```
 
-It asks before it publishes: answer `yes` where the commit is the one that passed, and the files are the five that the notes name. Each
-command runs only where the one before ended well, so where the block ends without asking nothing is out: the commit is not in `main`, or
-its tree does not name this release; a bill failed, or the folder holds another try's; the clone holds a change, which it lists; the tag is
-there already, and GitHub would give the release that tag's commit, whatever `--target` names; or GitHub did not answer, which does not say
-that there is no tag. Put that right, and run it again with another new folder.
+It asks before it publishes: answer `yes` where the commit is the one that passed. Each command runs only where the one before ended well,
+so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name this release; a bill failed,
+or the folder holds another try's; the notes are not there, or do not name the five files made, as another release's do not; the clone
+holds a change, which it lists; the tag is there already, and GitHub would give the release that tag's commit, whatever `--target` names; or
+GitHub did not answer, which does not say that there is no tag. Put that right, and run it again with another new folder.
 
 `gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
 the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.1^{commit}'` answers the commit, and the release's page says
 `Immutable` and holds the five files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
 [SECURITY.md](../../SECURITY.md) promises.
 
-Where `gh` fails or is cut short, look for the tag first: where it is there, the release is out. Where it is not, a draft may be left, since
-`gh` tries to delete its own and may fail at that too ([its
-code](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)). The first line lists the drafts, which only who may write to
-the repository sees, by number, tag and time; the second deletes one, by its number: that of `v1.0.1`, and no other. Then the block is run
-again.
+Where `gh` fails or is cut short, look for the tag first, by the first line below: where it prints one, the release is out. Where it prints
+nothing, a draft may be left, since `gh` tries to delete its own and may fail at that too ([its
+code](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)). The second line lists the drafts, which only who may write
+to the repository sees, by number and tag; the third deletes one, by its number: each that names `v1.0.1`, and no other. Then the block is
+run again.
 
 ```sh
-gh api repos/GenesysBrainLLD/brain_core/releases --jq '.[] | select(.draft) | "\(.id) \(.tag_name) \(.created_at)"'
+git ls-remote https://github.com/GenesysBrainLLD/brain_core refs/tags/v1.0.1
+gh api --paginate repos/GenesysBrainLLD/brain_core/releases --jq '.[] | select(.draft) | "\(.id) \(.tag_name)"'
 gh api --method DELETE repos/GenesysBrainLLD/brain_core/releases/<the number of that draft>
 ```
 
