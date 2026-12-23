@@ -221,3 +221,64 @@ Node, Postgres, the images' bases and the packages of the locks are raised every
 within a week where a vulnerability in one of them can be used against an installation set up as the guides say. The models and their
 runtimes are raised only when they have to be: another one changes what is masked, or has every project's identities judged again. Postgres
 stays 17 for the whole of 1.x, since another major asks every installation to carry its data over.
+
+## The check of an upgrade on a server
+
+The CI builds no image and starts no cluster. So before a release, someone installs the last one on a server, fills it, takes it to the new
+one, back, and forward again, by [the server's guide](../../deploy/README.md) alone. What only a server shows -- an image that does not
+start, a step the guide leaves out, a row the older release cannot read -- is met there, or by whoever upgrades first.
+
+**When a release owes it**: when something a server runs, or is brought up by, changed since the last tag. This lists it:
+
+```sh
+LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
+git diff --stat "$LAST" HEAD -- deploy services packages tools/db tools/copies tools/watch tools/idp package-lock.json \
+  ':!packages/sdk' ':!packages/anchor/python' ':!*.test.ts' ':!*/testing/*'
+```
+
+A release of the SDKs, of the CLI, of the Mac's guide or of the pages alone does not owe it; nor does the release's own number, which the
+documents of `packages/surface/emitted/` hold. Where the list holds anything else the whole of it is done, not the part that seems touched.
+
+**What it needs**, none of it in the repository:
+
+- **A host** as sections 1 and 2 of the guide ask, nobody else's, with root on it and 100 GB free. Its port 443 need not be open to anyone:
+  the clients run on the host itself, whose `/etc/hosts` gives it the installation's names, under `.test`.
+- **An authority of the trial's own; Keycloak**, in the cluster, its realm made by `tools/idp/apply.ts` and [the rehearsal's
+  client](../../deploy/README.md#8-the-rehearsal) in it; and the MCP host's client document, at an https address that the core reaches.
+- **A stand-in for the model provider**, an https server that answers `/v1/chat/completions` and `/v1/embeddings` in the forms the product
+  asks for: the check calls no real one. Texts that differ only in the digits of their tags must have one vector. A question's masking draws
+  the tag of an amount anew each time: with a vector of its own for each, one search answers otherwise twice, and nothing can be compared.
+- **The reader of the audits** of section 8, `deploy/example/rehearsal/audits.sh` and its role, without which the program reads no audit. The
+  role goes with the rehearsal's counter: it is made again for the turns after that one.
+- **Two clones**, the last release's and the tree's, each with its packages (`npm ci`).
+
+**The program.** `./tools/installation` fills an installation by its public doors, keeps what every reading of it answers, and asks them all
+again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and keeps what it wrote
+in a folder of its own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's
+and the report's. A difference is a line, with its operation and its place, and an exit status of 1. Alone, it lists its commands.
+
+**In order.** The guide's commands are typed as they stand, each timed and logged: one that has to be typed otherwise, or added, is a fault
+of the page or of an image, corrected before the release. The guide is the last release's for the first turn, the tree's for all the others.
+
+| Turn | What is done | What must hold |
+| --- | --- | --- |
+| 1. The last release | `git show $LAST:deploy/README.md`: sections 1 to 5, 9 with copies to a folder, 11 | Every pod ready; the watch's `main.ts once`, each check within its bound |
+| 2. Filled | `write` by the last release's clients, then `read` by both; the query `./tools/installation tables` writes, run by `psql` in the database | No difference; no table `EMPTY` |
+| 3. The upgrade | The tree's section 6. `ask` by the last release's clients and, on the same line, the stop of the core: a document and a deletion are under way at it. The query of the tables before the first apply and after it | The query's two answers alike, line for line; every pod on the new images |
+| 4. Read | `read` and `add` by both releases' clients; `main.ts once`; the folder copied (section 9); `restore plan --to` an instant before the upgrade, and `latest` (section 10) | `ended, once`, and no difference; each check within its bound; each plan names the version of its day |
+| 5. The rehearsal | Section 8, on the stand-in | Every step passed, and nothing left |
+| 6. Back, the data as it stays | Section 6, "Going back"; `read` by both releases' clients; the upgrade again | No difference, what was written after the upgrade read too: only then may `Way back:` name this release |
+| 7. Back, from the copy | `take`, then "Going back" by the block that puts the database back, from the copy of turn 3; `read --state <n> --restored`, the number `ask` gave its state; `take`; the upgrade again | No difference from the day of the copy; the follower's cursor refused once |
+
+The front finds the core's new pods some seconds after the last command of section 6 ends, and answers 503 meanwhile.
+
+**How long it takes**: an afternoon, most of it waits, half an hour of attention. On one host, of one NVIDIA L4 and eight processors: the
+six images eleven minutes the first time and one afterwards, and seven to load them; the first start two; `write` ten, seven of them the
+wait of an account's erasure; each upgrade or way back four to six; the rehearsal thirteen, and four each to put its counter on and to take
+it off.
+
+**A red** is never run again in the hope that it passes. A difference is what the release changed: either the changelog tells it, and
+whoever reviews it reads the line, or it is a fault, and the release waits. A table whose digest moved while the core was stopped means that
+something else writes. A command of the guide that fails is a fault of the page or of what it starts: it is corrected in the tree, and the
+turn is made again from its start. Where turn 6 alone is red the release may still go, its notes saying `Way back: a copy alone`. At the end
+the installation goes with its secrets; the cluster, the image builder and the images' layers may stay for the next check.
