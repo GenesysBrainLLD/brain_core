@@ -6,9 +6,11 @@ FROM docker.io/library/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043
 ENV TZ=UTC NODE_ENV=production
 WORKDIR /opt/genesysbrain
 
-COPY package.json ./
-COPY packages packages
-COPY services/masker/src services/masker/src
+# Each file it runs on is given its mode here, readable by the user it runs as: a copy keeps the mode the file has in the source, which a
+# checkout under a stricter umask than 022 leaves to its owner alone.
+COPY --chmod=0755 package.json ./
+COPY --chmod=0755 packages packages
+COPY --chmod=0755 services/masker/src services/masker/src
 COPY --chmod=0755 deploy/images/own.sh /usr/local/bin/gb-own
 
 USER 10002:10002

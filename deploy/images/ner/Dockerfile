@@ -19,8 +19,10 @@ COPY services/masker/ner-runtime/cuda13/pyproject.toml services/masker/ner-runti
 RUN uv sync --frozen --no-cache --project lock --python /usr/local/bin/python3.11
 
 COPY --from=weights /weights weights
-COPY services/masker/ner-runtime/server.py services/masker/ner-runtime/start.sh services/masker/ner-runtime/model.json runtime/
-COPY deploy/images/runtime-health.py /opt/genesysbrain/runtime-health.py
+# Each file it runs on is given its mode here, readable by the user it runs as: a copy keeps the mode the file has in the source, which a
+# checkout under a stricter umask than 022 leaves to its owner alone.
+COPY --chmod=0755 services/masker/ner-runtime/server.py services/masker/ner-runtime/start.sh services/masker/ner-runtime/model.json runtime/
+COPY --chmod=0755 deploy/images/runtime-health.py /opt/genesysbrain/runtime-health.py
 
 # Offline, as ./tools/up starts it: no library looks anything up, and nothing reports home.
 ENV GB_NER_PYTHON=/opt/ner/env/bin/python GB_NER_DEVICE=cuda HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 \

@@ -18,6 +18,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   guide](docs/guide/sdks.md) do.
 - **A client you generated from `/v1/openapi.json`** with a generator that refuses what the document does not name: tell the generator to
   ignore it.
+- **On a server, type the guide's block of the node ports again, on each host**, as root: the last of
+  [section 2](deploy/README.md#2-a-single-host). The rules that 1.0.0's guide made there drop some of the answers your pods wait for (below,
+  under Fixed): the block takes them away and leaves the new ones, and the core may go on running.
 - **The images are tagged by release.** `TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')` gives `v1.0.1` at
   the release's tag, where `git rev-parse` gave the commit's digits. Build under it and set it in your kustomization, as at any upgrade. A
   tag of your own takes no part in it, unless the pattern takes it for a release's -- a `v`, then three parts with a point between them,
@@ -43,7 +46,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   command that lists each key by the client and the release its requests named, or alone where they named none, as those of a client of
   1.0.0 do.
 - On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
-  stops at the first command that fails, and says how to go back.
+  stops at the first command that fails, says what to do then, and how to go back.
 - On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data. [Going
   back](docs/guide/install-mac.md#going-back) is now a block of commands too: it keeps what the newer release left until you remove it, and
   the page says how to go on, or to give up, wherever it stops. The core's ticket key is then made anew, as on a server: whoever follows the
@@ -56,6 +59,20 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- On a server, the rules that keep Kubernetes's node ports from the outside let in what answers a pod. The host sends a pod's connections and
+  DNS questions out from ports it takes at random, one in 23 of them a node port, and what came back to one was dropped: one connection in 23
+  that a pod opened to the outside, a call to the model provider among them, waited until its time ran out, and one DNS question in 23 had no
+  answer.
+- On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under
+  `umask 077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core
+  ended at its start with `permission denied`.
+- The watch's sidecar beside the database ends when its pod is told to: it went on until the pod's grace was over. With the watch on and no
+  copies, the database is back up to half a minute sooner whenever its pod starts again; with the copies on, their own sidecar still holds
+  that pod for the whole of its grace, 30 s. The sidecar beside the masker ends too, but that pod still takes its whole grace, 120 s, for one
+  of its own runtimes.
+- The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
+  masker trust, where each such run ended at its first call. And it runs on Linux: the CLI is given the session's bus, without which it
+  found no keychain there.
 - Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it
   came, where in most places they refused the whole answer. They still refuse an answer that lacks a member it must have, or holds one of
   another type or an id of another form.
@@ -67,7 +84,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder: the CLI says the member by
   its place, and what to do of it, and goes on by the others.
 - `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
-  were not there. A document 1.0.0's CLI left half sent is resumed as before.
+  were not there. A document 1.0.0's CLI left half sent is resumed all the same.
 - `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
 - On a Mac, `gb` no longer ends now and then with `internal`, `write failed: ENOTCONN`, as it reads or writes the keychain: the system's
   tool had answered already, and `gb` takes its answer.

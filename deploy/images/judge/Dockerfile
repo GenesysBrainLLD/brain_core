@@ -19,8 +19,10 @@ COPY services/masker/judge-runtime/pyproject.toml services/masker/judge-runtime/
 RUN uv sync --frozen --no-cache --extra cuda13 --project lock --python /usr/local/bin/python3.11
 
 COPY --from=weights /weights weights
-COPY services/masker/judge-runtime/server.py services/masker/judge-runtime/start.sh services/masker/judge-runtime/model.json runtime/
-COPY deploy/images/runtime-health.py /opt/genesysbrain/runtime-health.py
+# Each file it runs on is given its mode here, readable by the user it runs as: a copy keeps the mode the file has in the source, which a
+# checkout under a stricter umask than 022 leaves to its owner alone.
+COPY --chmod=0755 services/masker/judge-runtime/server.py services/masker/judge-runtime/start.sh services/masker/judge-runtime/model.json runtime/
+COPY --chmod=0755 deploy/images/runtime-health.py /opt/genesysbrain/runtime-health.py
 
 # Offline, as ./tools/up starts it; the driver's cache of the kernels mlx compiles at its first pass, on the volume the pod gives it.
 ENV GB_JUDGE_PYTHON=/opt/judge/env/bin/python HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 HF_HOME=/tmp/hf \
