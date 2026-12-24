@@ -5,7 +5,7 @@
 // near it and past it, each time with the command that certifies the same keys again. No line of these holds a key, or a secret.
 
 import { spawnSync } from 'node:child_process';
-import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, existsSync, linkSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { USES, compileAnchor, parseCertificate, type AnchorSpec } from '../../packages/anchor/src/index.ts';
 import { parseSecrets, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
@@ -54,6 +54,21 @@ function stillThere(marked: string): readonly number[] {
     return stdout.split('\n').filter((line) => OURS.test(line)).map((line) => Number.parseInt(line, 10)).filter((pid) => pids.has(pid));
 }
 
+/** The second name a run gives a mark as it takes it away, which one run alone can. */
+const takingOf = (mark: string) => `${mark}.taking`;
+
+/** Takes away the mark a run that is gone left, as it was read: one run alone does, and never the mark another has made in its place since. */
+function takeAway(mark: string, marked: string): void {
+    const taking = takingOf(mark);
+    try {
+        linkSync(mark, taking);
+        if (readFileSync(taking, 'utf8') === marked) rmSync(mark);
+        rmSync(taking);
+    } catch {
+        // another run is taking it, or has: the folder is asked for again
+    }
+}
+
 /**
  * The folder, made for its owner alone, held by one run at a time: its mark names `run` -- the command's own process, which a person ends it
  * by --, then this process, a start's keeper or that command itself, then each process it started. What a renewal cut short was writing is
@@ -80,10 +95,11 @@ export function held(path: string, run: number): { readonly folder: string; read
             takenAway(Object.values(CERTIFIED).map((file) => renewingOf(folder, file)));
             return {
                 folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
-                free: () => takenAway([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]),
+                free: () => takenAway([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), takingOf(mark), mark]),
             };
-        } catch {
-            // there already, or not to be made: read below
+        } catch (error) {
+            // There already: read below.
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
         }
         let marked = '';
         try {
@@ -93,10 +109,10 @@ export function held(path: string, run: number): { readonly folder: string; read
         }
         const there = stillThere(marked);
         const [holder, keeper] = marked.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s`);
+        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again`);
         if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
         if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
-        rmSync(mark, { force: true });
+        takeAway(mark, marked);
     }
     throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
 }

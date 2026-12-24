@@ -170,7 +170,7 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
         const files = folders.files.map((file) => file.replace('material/', '')).filter((file) => !/^(database|provider\/|recovery\/|localhost\/(ca|provider))|test-backup|identity-client-secret|models-key/.test(file));
         assert.equal(files.length, 12);
         const cases: ReadonlyArray<readonly [string, (folder: string) => void, (folder: string) => string]> = [
-            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), () => `the folder is another run's, process ${start.pid}'s`],
+            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), () => `the folder is another run's, process ${start.pid}'s: stop it, with Ctrl-C in its terminal, and run this again`],
             ['others may write in it', (folder) => chmodSync(folder, 0o770), (folder) => `others may write in the folder, where its keys are: chmod 700 '${folder}'`],
             ['no material, and a database named', (folder) => rmSync(materialIn(folder), { recursive: true }), notWhole('masker/test-secrets.json', 'is not there')],
             ...files.map((file) => [`no ${file}`, (folder: string) => rmSync(materialIn(folder, file)), notWhole(file, 'is not there')] as const),

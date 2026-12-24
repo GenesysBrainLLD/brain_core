@@ -1,18 +1,18 @@
-// What the two commands that take a folder of ./tools/up's share (folder.ts), on folders as a start leaves them (testing/startedFolder.ts): whose
-// keys are made, and which folder is refused for one it lacks; and what a start says of the certificates' term, asked at an instant the
-// lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
+// What the two commands that take a folder of ./tools/up's share (folder.ts), on folders as a start leaves them (testing/startedFolder.ts): the
+// folder held by one run alone; whose keys are made, and which folder is refused for one it lacks; and what a start says of the certificates'
+// term, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
 //
-// @lesson -- red where new keys are made beside a database, or a folder without one of its own is taken for
+// @lesson -- red where two runs hold one folder; where new keys are made beside a database, or a folder without one of its own is taken for
 // whole; or where a start says nothing, or no command, of an end that is near or past.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
-import { startedFolders, type StartedFolders } from './testing/startedFolder.ts';
+import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
+import { filesOf, startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const DAY_S = 86_400;
@@ -22,6 +22,40 @@ const NOW = Math.floor(Date.now() / 1000);
 let folders: StartedFolders;
 before(() => { folders = startedFolders(); });
 after(() => folders?.close());
+
+test('@lesson a folder is held by one run alone: the mark a run that is gone left is taken away by one of those that read it, and never the mark another has made since; one that is being taken is left to who takes it', (t) => {
+    const folder = folders.startedAt(NOW);
+    const mark = join(folder, 'running');
+    const gone = `${process.pid + 1_000_000}\n1\n`;
+    const said = (error: unknown) => (error instanceof UpRefused ? error.message : String(error));
+    // The system's list of processes, asked after the mark is read: the lesson's own, which another run changes the mark within.
+    const bin = join(folders.root, 'bin');
+    mkdirSync(bin);
+    const listing = (then: string) => writeFileSync(join(bin, 'ps'), `#!/bin/sh\n${then}\necho '4194301 node tools/product/up.ts'\n`, { mode: 0o755 });
+    const path = process.env.PATH;
+    t.after(() => { process.env.PATH = path; });
+    process.env.PATH = `${bin}${delimiter}${path}`;
+    writeFileSync(mark, gone);
+    listing(`printf '4194301\\n4194302\\n' > '${mark}.made' && mv '${mark}.made' '${mark}'`);
+    assert.throws(() => held(folder, process.pid), (error) => said(error) === 'the folder is another run\'s, process 4194301\'s: stop it, with Ctrl-C in its terminal, and run this again');
+    assert.deepEqual([readFileSync(mark, 'utf8'), filesOf(folder).filter((file) => file.startsWith('running'))], ['4194301\n4194302\n', ['running']], 'the other\'s mark, as it made it');
+
+    listing('');
+    writeFileSync(mark, gone);
+    linkSync(mark, `${mark}.taking`);
+    assert.throws(() => held(folder, process.pid), (error) => said(error) === `the folder's mark cannot be made or read: remove '${mark}'`);
+    assert.equal(readFileSync(mark, 'utf8'), gone, 'left to the one that takes it');
+    rmSync(mark);
+    held(folder, process.pid).free();
+    assert.deepEqual(filesOf(folder), folders.files, 'one cut short as it took it: taken away once the folder is held');
+
+    // What a renewal cut short was writing goes once the folder is held, by a start as by a renewal.
+    for (const file of Object.values(CERTIFIED)) writeFileSync(`${materialIn(folder, file)}.renewing`, 'TEST');
+    const { free } = held(folder, 4194301);
+    assert.deepEqual([filesOf(folder), readFileSync(mark, 'utf8')], [[...folders.files, 'running'].sort(), `4194301\n${process.pid}\n`]);
+    free();
+    assert.ok(!existsSync(mark));
+});
 
 test('@lesson keys are made for a folder that has none and names no database, and for no other; a folder that lacks one is refused by its name, those of a double where the double stands', () => {
     const empty = join(folders.root, 'empty');

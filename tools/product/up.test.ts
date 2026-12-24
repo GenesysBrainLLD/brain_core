@@ -509,7 +509,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     // A second run on the folder is refused while the first holds it, whatever number the system gave each process, and takes nothing of it away.
     appendFileSync(join(folder, 'running'), `${process.pid}\n`);
     const beside = turnedOn(t, environment);
-    const another = `the folder is another run's, process ${up.pid}'s\n`;
+    const another = `the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again\n`;
     assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${another}`]);
     // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, nothing changed.
     const [, renewal] = await up.until(/^up: the masker's certificates hold until \d{4}-\d\d-\d\d at [\d:]{8} UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m) as unknown as [string, string];
