@@ -304,13 +304,14 @@ export const CHECKS: Check[] = [
     {
         id: 'memories-read-through-the-store-reads',
         statement: 'Outside the suites, core.memories is read through its table symbol by eight modules only: '
-            + 'services/core/src/repositories/storeReads.ts, in twenty-one reads, each under the read rule but two, that decide every row they return '
+            + 'services/core/src/repositories/storeReads.ts, in twenty-two reads, each under the read rule but two, that decide every row they return '
             + "again with the kernel and whose counts storeReadRuleTools.test.ts holds to it: what the search's tools read of records -- "
             + 'the records of a type and their counts, the roles their participants write, the records a read forms units of, each statement '
             + 'of a unit the reader may read and the counts beside a page of a type\'s units, the records that name an '
             + "identity by document, the records of each step of a graph's traversal and of the forms written as one with its start, and "
             + 'those that name its start, counted where it keeps none, in its one statement, and the nearest records, in three reads of one statement, each Space\'s branch joining its partition of core.record_vectors to its records --, '
             + 'the units of what holds, their records and each unit\'s statements, and where each record a search\'s rows or the nearest records name stands, '
+            + 'and the records of a list a model reads, whose fields it holds to their units\' fronts (marksOf), '
             + 'the records a turn\'s rows showed beside them, read again by their addresses (besideShownAgain), and the record that closed each link '
             + 'of what displaced one, read again by its key (recordShownAgain), these two under no rule, their facts decided by the kernel alone, '
             + 'and what an agent reads of them -- the records of each type of the catalog counted, for its first context, and the statements '
@@ -354,7 +355,7 @@ export const CHECKS: Check[] = [
             + 'services/core/src/repositories/coreMemoriesInSqlText.test.ts holds that half, within the limits it lists above its first test',
         sql: `SELECT (COUNT(*) = 0
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
-                             AND module = 'services/core/src/repositories/storeReads.ts') = 21
+                             AND module = 'services/core/src/repositories/storeReads.ts') = 22
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
                              AND module = 'services/core/src/repositories/storeErasure.ts') = 12
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'

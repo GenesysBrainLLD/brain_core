@@ -59,6 +59,10 @@ test('every read and every count of the tools holds to decideMemoryRead, row by 
             // Each record's standing in its unit, read with its page: the same rows, each marked.
             const marked = await answered(`standings: ${at}`, () => allPages((after) => readCountedRecords(s.db, { ...read, ...filter, standingsAt: today, take: all(after) })));
             assert.deepEqual([marked.map(recordKey), marked.every((row) => typeof row.standing?.[0] === 'string')], [counted.map(recordKey), true], `standings: ${at}`);
+            // Read for the model, the same rows with the same standings, and of what no longer holds each value of a record the kernel allows.
+            const told = await answered(`what no longer holds: ${at}`, () => allPages((after) => readCountedRecords(s.db, { ...read, ...filter, standingsAt: today, moved: true, take: all(after) })));
+            assert.deepEqual(told.map((row) => [recordKey(row), row.standing]), marked.map((row) => [recordKey(row), row.standing]), `what no longer holds: ${at}`);
+            assert.ok(told.every((row) => row.moved.every((m) => m.now.every((n) => records.has(recordKey({ ...n, memoryId: n.record }))))), `what holds now: ${at}`);
             // A traversal from one participant, the other its form: each record reached once through the first, with its two participants in
             // their order, every one through the form too, each kept; the second step reaches the other participant and reads no record again.
             const traversal = { ...read, start: first, depth: 2, forms: [second], at: year, today, participants: PARTICIPANTS.length };
