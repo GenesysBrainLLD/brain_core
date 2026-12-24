@@ -2,7 +2,7 @@
 // held once and failing by its exit; the restore's fetch, its three exits; the folder's copy from its tar, its outcome kept for the
 // sidecar; what the place holds; the days kept; a whole copy where the server does not answer; and the sidecar: its status (CopiesStatus)
 // served whole, each failure by its code, the running version, the folder's copy and the prune as their kept outcomes say, the log not yet
-// in the place measured (unprotected.ts), and the turn's reading of the place, its orphans said.
+// in the place measured (unprotected.ts), the turn's reading of the place, its orphans said, and its end once told to.
 //
 // @lesson -- red where Postgres would take a log file for archived that is not, where a fetch's three exits are confused, where a refusal
 // says a value, where a command given more than it takes does anything, where the status leaves out a part, says an error's words or an
@@ -615,6 +615,51 @@ test('@lesson the sidecar\'s own turn archives the timeline\'s history PGDATA ho
         child.kill();
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+// The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
+// The database's image names SIGINT, as Postgres's own does, and SIGTERM is what any other is told by.
+test('@lesson the sidecar ends by itself once told to, by either signal, and what it started with it: in the middle of a whole copy, none listed; between two turns, the one its next start took done', { timeout: 120_000 }, async (t) => {
+    const { root, env } = world();
+    const [bin, starts, pids] = ['bin', 'starts', 'pids'].map((name) => join(root, name)) as [string, string, string];
+    mkdirSync(bin);
+    // Each program writes its process down; psql answers the series alone, and waits at the measure's sample.
+    const double = (role: string) => `exec "${process.execPath}" "${join(import.meta.dirname, 'testing', 'serverDouble.ts')}" ${role} "$@"`;
+    writeFileSync(join(bin, 'psql'), `#!/bin/sh\necho $$ >> "${pids}"\ncase "$*" in *pg_control_system*) ${double('psql')};; esac\nexec sleep 60\n`, { mode: 0o700 });
+    writeFileSync(join(bin, 'pg_basebackup'), `#!/bin/sh\necho $$ >> "${pids}"\n${double('pg_basebackup')}\n`, { mode: 0o700 });
+    writeFileSync(join(root, 'archive'), Buffer.concat([Buffer.from(`START WAL LOCATION: 0/2A000028 (file ${LOG})\n`), Buffer.alloc(1 << 20, 5)]));
+    const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
+    const goingOn = (): number[] => read(pids).split('\n').filter(Boolean).map(Number).filter((pid) => { try { return process.kill(pid, 0); } catch { return false; } });
+    t.after(() => { for (const pid of goingOn()) process.kill(pid, 'SIGKILL'); });
+    const reached = async (what: string, is: () => boolean) => {
+        for (const until = Date.now() + 20_000; !is(); await new Promise((resolve) => { setTimeout(resolve, 20); })) assert.ok(Date.now() < until, what);
+    };
+    const sidecar = async (backupExit: string) => {
+        const child = spawn(process.execPath, [MAIN, 'run'], { env: { ...env, PATH: `${bin}:${env['PATH'] ?? ''}`, GENESYSBRAIN_COPIES_STATUS_PORT: String(await freePort()),
+            [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupStarts]: starts, [DOUBLE.backupExit]: backupExit },
+        stdio: ['ignore', 'pipe', 'pipe'] });
+        t.after(() => { child.kill('SIGKILL'); });
+        return child;
+    };
+    const told = async (child: ChildProcessByStdio<null, Readable, Readable>, signal: NodeJS.Signals, when: string) => {
+        const ended = new Promise((resolve) => { child.on('exit', (code, by) => { resolve({ code, by }); }); });
+        child.kill(signal);
+        assert.deepEqual(await within(ended, 5_000, 'going on 5 s after it was told to end'), { code: 0, by: null }, `${when}, ${signal}`);
+        await reached(`${when}, ${signal}: what it started ended with it`, () => goingOn().length === 0);
+    };
+    const wholes = () => lines(run(['status'], env).out).filter((l) => l['event'] === 'copies_whole_held').map((l) => l['done']);
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+        const copying = await sidecar('stopped');
+        await reached('its pg_basebackup in the middle of a copy, a psql at the measure\'s sample', () => read(starts) === 'started\nwaiting\n' && goingOn().length === 2);
+        await told(copying, signal, 'in the middle of a whole copy');
+        assert.deepEqual(wholes(), [], 'no copy listed, done or not');
+        const next = await sidecar('0');
+        await saidUntil(next, ['copies_whole_done', 'copies_pruned']);
+        await told(next, signal, 'between two turns');
+        assert.deepEqual(wholes(), [true]);
+        for (const made of ['place', 'starts', 'pids']) rmSync(join(root, made), { recursive: true, force: true });
+    }
+    rmSync(root, { recursive: true, force: true });
 });
 
 test('@lesson each command of no argument, given one: the usage and exit 2, nothing done', () => {
@@ -1520,7 +1565,9 @@ test('@lesson a psql that never answers, read within a bound: stopped past it, t
             const error = await within(reading.then(() => null, (refused: unknown) => refused), 3 * SAMPLE_MS, new Error('TEST no bound'));
             return { error, ms: Date.now() - started };
         };
+        const kept = process.listenerCount('exit');
         const [short, measure, series] = await Promise.all([timed(asked('SELECT 1', env, 'TEST a reading', 300)), timed(serverLog(env)), timed(serverSeries(env))]);
+        assert.equal(process.listenerCount('exit'), kept, 'nothing kept of a program that has ended');
         assert.ok(series.error instanceof SourceFailed && series.error.message === 'the server\'s series was not read: psql ended SIGKILL', String(series.error));
         assert.ok(series.ms >= SERIES_MOST_MS - 10 && series.ms < SERIES_MOST_MS + SAMPLE_MS, `${series.ms} ms`);
         assert.ok(short.error instanceof SourceFailed && short.error.message === 'TEST a reading was not read: psql ended SIGKILL', String(short.error));

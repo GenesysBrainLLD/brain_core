@@ -4,7 +4,7 @@
 // value of the data or a secret; the sidecar's status says a failure by its kind alone (COPY_FAILURES), its line by its words.
 //   main.ts archive <path> <file>            archive_command, run in the data folder         exit 0 held, 1 not
 //   main.ts fetch <series> <file> <path>     restore_command                                  exit 0 fetched, 1 none, 200 failed
-//   main.ts run                              the sidecar: a whole copy a day, the days kept, the measure, its status on its port
+//   main.ts run                              the sidecar: a whole copy a day, the days kept, the measure, its status on its port; exit 0 told to end
 //   main.ts whole | prune | status           one whole copy now; the days kept now; what the place holds
 //   main.ts folder                           the installation's folder from the tar on its standard input, its outcome kept
 //   main.ts restore ...                      the restore (restore.ts)
@@ -407,6 +407,14 @@ async function sampled(measure: Unprotected, env: NodeJS.ProcessEnv): Promise<ne
     }
 }
 
+/**
+ * A sidecar serves until it is told to end, then ends at once, whatever it is at. As the first process of its container the kernel gives it
+ * no signal it does not ask for: asking for none, it would keep the pod it stands in, the masker's or the database's, for the whole of its
+ * grace each time the pod ends. It is told by the signal its image names: the database's, Postgres's own, names SIGINT; one that names
+ * none, SIGTERM.
+ */
+export const servesUntilTold = (): Promise<number> => new Promise(() => { for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { process.exit(0); }); });
+
 async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<number> {
     const [command, ...rest] = args;
     if (command === 'archive' && rest.length === 2) {
@@ -477,6 +485,9 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
         return 0;
     }
     if (command === 'run' && rest.length === 0) {
+        // Told in the middle of a copy or a pruning, it leaves what a run that is killed leaves: a copy with no record, which nothing takes
+        // for done and the next start's first turn takes anew; and the rest of a pruning to the next whole copy's.
+        void servesUntilTold();
         // The status's port, of TCP's range: deploy/copies gives 9187.
         const port = Number(env['GENESYSBRAIN_COPIES_STATUS_PORT']);
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw new SettingRefused('GENESYSBRAIN_COPIES_STATUS_PORT', 'malformed');
