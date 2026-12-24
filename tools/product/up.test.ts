@@ -675,8 +675,8 @@ test('what the command refuses, in the folder the walk left: no folder; its sett
 
     // Its material gone, or a file of it: refused by the file and what to do, no key made in its place, and nothing started.
     const [material, away] = [join(folder, 'material'), join(root, 'away')];
-    const lacks = (file: string) => `up: the folder's material is not as ./tools/up made it: ${join(material, file)} is not there. Its keys alone open what the folder's database holds, so none are made anew: put ${material} back from a copy `
-        + 'of the folder, whatever its day, since they never change; a new installation takes another folder\n';
+    const lacks = (file: string) => `up: the folder's material is not as ./tools/up made it: ${join(material, file)} is not there. Its keys alone open what the folder's database holds, so none are made anew: put ${material} back from the `
+        + 'latest copy of the folder and, where you have gone back to an earlier release since that copy, make its core/ticket-key anew, as docs/guide/install-mac.md says; a new installation takes another folder\n';
     renameSync(material, away);
     const emptied = turnedOn(t, environment);
     assert.deepEqual([(await emptied.ended).code, emptied.text(), existsSync(material), kept()], [1, lacks('masker/test-secrets.json'), false, KEPT]);

@@ -15,7 +15,7 @@ function renew(path: string): void {
     try {
         const until = renewMaterial(folder, Math.floor(Date.now() / 1000));
         for (const line of [
-            `the masker's certificates now hold until ${said(until)}: its keys are the same, and nothing else of the folder has changed`,
+            `the masker's certificates now hold until ${said(until)}: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
             `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; a program that has read the one `
                 + 'before is to be started again, and a copy of the one before replaced with this file',
             `start the product as you do, on the settings' file you start it on: ${commandOn('up', folder)} --settings <its settings' file>`,
