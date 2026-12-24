@@ -82,7 +82,10 @@ function nameOf(file: string, urlFile: string): string {
     const [name, by] = kept !== '' ? [kept, file]
         : existsSync(urlFile) ? [namedBy(lineOf(urlFile)), urlFile]
         : [process.env[DATABASE_NAME_VARIABLE] || `genesysbrain_up_${randomBytes(8).toString('hex')}`, DATABASE_NAME_VARIABLE];
-    if (!DATABASE_NAME.test(name)) throw new DatabaseRefused(`the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}`);
+    if (!DATABASE_NAME.test(name)) {
+        throw new DatabaseRefused(`the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}${by === DATABASE_NAME_VARIABLE ? ''
+            : `: write the name of this folder's own in ${inShell(file)}, and run this again`}`);
+    }
     return name;
 }
 
@@ -109,7 +112,8 @@ const said = (error: unknown): string => (error instanceof Error ? error.message
  */
 export async function ensureDatabase(folder: string, urlFile: string): Promise<EnsuredDatabase> {
     const file = join(folder, 'database');
-    const had = existsSync(urlFile);
+    // An address that names no database, as a run cut short may leave one, tells of none the folder came up on.
+    const had = namedBy(lineOf(urlFile)) !== '';
     // What opens what a database holds wrapped: asked of a folder that has come up on none.
     const kids = had ? [] : certifiedIn(folder).secrets.wrapKeys.keys.map(({ kid }) => kid);
     const name = nameOf(file, urlFile);
@@ -125,7 +129,7 @@ export async function ensureDatabase(folder: string, urlFile: string): Promise<E
         const [found] = await maintenance.rows<{ readonly n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_database WHERE datname = $1', [name]);
         if (!had && found?.n === 1 && await isAnothers(on(name).toString(), kids)) {
             throw new DatabaseRefused(`the database ${name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. ${lineOf(file) === name
-                ? `Where this folder came up on it before, put its material back from its latest copy; where it never did, remove ${inShell(file)}, which names it, and run this again: one is made`
+                ? `Where this folder came up on it before, put its material back from its latest copy. Where it never did, ${inShell(file)} names the wrong one: write in it the name of this folder's own or, where it never had one, remove it, and one is made; then run this again`
                 : `Its own folder starts it. For this one, give ${DATABASE_NAME_VARIABLE} the name of an empty one, or none, and one is made`}`);
         }
         // Kept before the database is made, so that a run cut short is found by the next.

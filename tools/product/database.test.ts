@@ -103,8 +103,11 @@ test('a folder that has come up on no database takes one that is empty, or that 
     assert.deepEqual(await wrapped(), []);
     assert.equal(await ensured(folderWith({})), 'found');
     await wrappedBy(ANOTHERS);
-    await refused(folderWith({}), `the database ${scratch.name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. `
-        + `Its own folder starts it. For this one, give ${DATABASE_NAME_VARIABLE} the name of an empty one, or none, and one is made`);
+    // One whose first run left the file that names its database empty is told the same: that file does not name this one.
+    for (const folder of [folderWith({}), folderWith({ database: '\n' })]) {
+        await refused(folder, `the database ${scratch.name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. `
+            + `Its own folder starts it. For this one, give ${DATABASE_NAME_VARIABLE} the name of an empty one, or none, and one is made`);
+    }
 });
 
 test('after a first run cut short: its database not made yet, or its schema made, it goes on; the name of one that holds another\'s kept, it is refused, by what to do of that name, until it does it', WAITS, async (t) => {
@@ -112,14 +115,21 @@ test('after a first run cut short: its database not made yet, or its schema made
     assert.equal(await ensured(folderWith({ database: `${elsewhere}\n` })), 'made');
     assert.equal(await ensured(folderWith({ database: `${elsewhere}\n` })), 'found');
     await wrappedBy(ANOTHERS);
-    const folder = folderWith({ database: `${scratch.name}\n` });
-    const file = join(folder, 'database');
-    for (const time of ['', 'again']) {
-        await refused(folder, `the database ${scratch.name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. Where this folder came up on it before, `
-            + `put its material back from its latest copy; where it never did, remove '${file}', which names it, and run this again: one is made`, time === '' ? {} : { [DATABASE_NAME_VARIABLE]: elsewhere });
+    // Its address not written yet, or cut short as it was, so that it names no database.
+    for (const address of [{}, { 'database-url': '' }, { 'database-url': 'postgresql://svc_core:TEST@127.0.0.1:1/\n' }]) {
+        const folder = folderWith({ database: `${scratch.name}\n`, ...address });
+        const file = join(folder, 'database');
+        for (const time of ['', 'again']) {
+            await refused(folder, `the database ${scratch.name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. Where this folder came up on it before, `
+                + `put its material back from its latest copy. Where it never did, '${file}' names the wrong one: write in it the name of this folder's own or, where it never had one, remove it, and one is made; `
+                + 'then run this again', time === '' ? {} : { [DATABASE_NAME_VARIABLE]: elsewhere });
+        }
+        writeFileSync(file, `${elsewhere}\n`);
+        assert.equal(await ensured(folder), 'found', 'its own written there');
     }
-    rmSync(file);
-    assert.equal(await ensured(folder, { [DATABASE_NAME_VARIABLE]: elsewhere }), 'found');
+    const never = folderWith({ database: `${scratch.name}\n` });
+    rmSync(join(never, 'database'));
+    assert.equal(await ensured(never, { [DATABASE_NAME_VARIABLE]: elsewhere }), 'found', 'the wrong one removed');
 });
 
 test('a folder that has come up finds the database it came up on: by its address where the file that names it is lost or empty, whatever the environment names; and by its keys where the address is, or both are and the environment names it, those of others beside them or not', WAITS, async (t) => {
@@ -142,18 +152,22 @@ test('a folder that has come up finds the database it came up on: by its address
             assert.equal(await ensured(folder), 'found', lost.join(' and '));
             assert.deepEqual(saysOf(folder), said);
         }
+        writeFileSync(join(folder, 'database-url'), '');
+        assert.equal(await ensured(folder), 'found', 'its address emptied');
+        assert.deepEqual(saysOf(folder), said);
     }
 });
 
-test('refused by the name it is given, by what gives it, no secret said: the folder\'s file, an address that names no database or is none, and the environment, whose name the folder does not keep', WAITS, async () => {
+test('refused by the name it is given, by what gives it, no secret said, and where to write the right one: the folder\'s file, an address that names no database or is none; and the environment, whose name the folder does not keep', WAITS, async () => {
     const is = (by: string, name: string) => `the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}`;
+    const inFile = (folder: string) => `: write the name of this folder's own in '${join(folder, 'database')}', and run this again`;
     for (const name of ['No-Name', '1st', 'x'.repeat(64)]) {
         const folder = folderWith({ database: `${name}\n` });
-        await refused(folder, is(join(folder, 'database'), name));
+        await refused(folder, is(join(folder, 'database'), name) + inFile(folder));
     }
     for (const [address, name] of [['postgresql://svc_core:TEST the password@127.0.0.1:1/', ''], ['postgresql://svc_core:TEST the password', ''], ['', ''], ['postgresql://svc_core:TEST@127.0.0.1:1/No-Name', 'No-Name']] as const) {
         const folder = folderWith({ 'database-url': `${address}\n` });
-        await refused(folder, is(join(folder, 'database-url'), name));
+        await refused(folder, is(join(folder, 'database-url'), name) + inFile(folder));
     }
     await refused(folderWith({}), is(DATABASE_NAME_VARIABLE, 'No-Name'), { [DATABASE_NAME_VARIABLE]: 'No-Name' });
 });
@@ -168,14 +182,24 @@ test('its disk full, or itself killed, at any file it writes, a run leaves of ea
     };
     const whole = at(folderWith({}), { at: 0, how: 'full' });
     assert.deepEqual([whole.ended, whole.stderr, whole.changes], [0, '', ['write database.making', 'move database', 'write database-url.making', 'move database-url']]);
-    for (const [index, change] of whole.changes.entries()) {
-        for (const [how, ended, said] of [['full', 1, 'the disk is full, and nothing can be written in the folder: make room, then run this again\n'], ['killed', 'SIGKILL', '']] as const) {
-            const folder = folderWith({});
-            const cut = at(folder, { at: index + 1, how });
-            assert.deepEqual([cut.ended, cut.stderr], [ended, said], `${how}, ${change}`);
-            const files = Object.fromEntries(Object.entries(saysOf(folder)).filter(([file]) => how === 'full' || !file.endsWith('.making')));
-            assert.deepEqual(files, index < 2 ? {} : { database: [`${scratch.name}\n`, 0o600] }, `${how}, ${change}`);
-            assert.equal(await ensured(folder), 'found', `${how}, ${change}: the next run`);
+    /** One that has come up, and lost its database's name: what it still has is what names it. */
+    const cameUp = async () => {
+        const folder = folderWith({});
+        await ensured(folder);
+        writeFileSync(join(folder, 'database'), '');
+        return folder;
+    };
+    for (const [made, one] of [['a first run', async () => folderWith({})], ['one that has come up', cameUp]] as const) {
+        for (const [index, change] of whole.changes.entries()) {
+            for (const [how, ended, said] of [['full', 1, 'the disk is full, and nothing can be written in the folder: make room, then run this again\n'], ['killed', 'SIGKILL', '']] as const) {
+                const folder = await one();
+                const there = saysOf(folder);
+                const cut = at(folder, { at: index + 1, how });
+                assert.deepEqual([cut.ended, cut.stderr], [ended, said], `${made}, ${how}, ${change}`);
+                const files = Object.fromEntries(Object.entries(saysOf(folder)).filter(([file]) => how === 'full' || !file.endsWith('.making')));
+                assert.deepEqual(files, index < 2 ? there : { ...there, database: [`${scratch.name}\n`, 0o600] }, `${made}, ${how}, ${change}`);
+                assert.equal(await ensured(folder), 'found', `${made}, ${how}, ${change}: the next run`);
+            }
         }
     }
 });
