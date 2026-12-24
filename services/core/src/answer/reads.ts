@@ -168,17 +168,16 @@ const LINE_NUMBER = /^(\d+): /;
 const recordShown = (id: unknown): ShownRow[] => (Array.isArray(id) && typeof id[0] === 'string' && typeof id[1] === 'string'
     ? [{ kind: 'record', clusterId: id[0], memoryId: id[1] }] : []);
 
-/** What holds now in the place of what a record's mark says of it no longer does (search/rows.ts, noLongerHolds). */
-const holdingNow = (r: Readonly<Record<string, unknown>>): Array<Record<string, unknown>> => (Array.isArray(r.no_longer_holds) ? r.no_longer_holds : [])
-    .flatMap((m: unknown) => (isObject(m) && Array.isArray(m.now) ? m.now.filter(isObject) : []));
+/** What a record's mark says of what of it no longer holds (search/rows.ts, noLongerHolds): what holds now, or the other statements that say so. */
+const saidOf = (r: Readonly<Record<string, unknown>>, member: 'now' | 'proved_by'): Array<Record<string, unknown>> => (Array.isArray(r.no_longer_holds) ? r.no_longer_holds : [])
+    .flatMap((m: unknown) => (isObject(m) && Array.isArray(m[member]) ? m[member].filter(isObject) : []));
 
 /**
  * What a record's marks name (search/tools.ts, RecordMark): the document of each statement standing beside it, of the one that closed it and
- * of what holds now in the place of what of it no longer does, and the record of each where the reply gives it with its Space -- what its
- * showing rests on.
+ * of each that says what of it no longer holds, and the record of each where the reply gives it with its Space -- what its showing rests on.
  */
 function marksOf(r: Readonly<Record<string, unknown>>): Pick<Shown, 'support' | 'documents'> {
-    const named = [...SEARCH_BESIDE.flatMap((why) => (Array.isArray(r[why]) ? r[why] as unknown[] : [])), r.closed_by, ...holdingNow(r)].filter(isObject);
+    const named = [...SEARCH_BESIDE.flatMap((why) => (Array.isArray(r[why]) ? r[why] as unknown[] : [])), r.closed_by, ...saidOf(r, 'now'), ...saidOf(r, 'proved_by')].filter(isObject);
     return { support: named.flatMap((b) => recordShown(b.record)), documents: named.flatMap((b): ReadDocument[] => (typeof b.document === 'string' ? [[b.document, null]] : [])) };
 }
 
@@ -204,7 +203,7 @@ export function shownWith(reply: unknown, parts?: RowParts): Shown[] {
     const alone = (row: ShownRow) => shown.push({ row, support: [], documents: [] });
     const record = (id: unknown, marked?: unknown) => {
         for (const row of recordShown(id)) shown.push({ row, ...(isObject(marked) ? marksOf(marked) : { support: [], documents: [] }) });
-        if (isObject(marked)) for (const now of holdingNow(marked)) for (const row of recordShown(now.record)) alone(row);
+        if (isObject(marked)) for (const now of saidOf(marked, 'now')) for (const row of recordShown(now.record)) alone(row);
     };
     const line = (documentId: string, tableNo: unknown, lineNo: unknown) => {
         if (Number.isSafeInteger(tableNo) && (tableNo as number) >= 1 && Number.isSafeInteger(lineNo)) alone({ kind: 'line', documentId, tableNo: tableNo as number, lineNo: lineNo as number });

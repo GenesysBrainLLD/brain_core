@@ -142,24 +142,24 @@ test('@lesson a found row an answer rests on stands where the second read still 
         stillReads(read([`${S} ${CLOSING}`]), shown)(resting)], [true, false, false], 'all read; the closing record gone; the record beside it gone');
 });
 
-// @lesson -- red with what holds now in the place of what of a found row no longer does left out of what its showing rests on (tools.ts,
-// supportOfFound, besideDocuments), or of the passages its completion reads as its source (showFound): an answer kept resting on a row whose line
-// gave a value of a record gone, or of its document at another version.
-test('@lesson a found row an answer rests on stands where the second read still reads each record that states what holds now in its place, its document at the version read; the passage that states it is a source, and a client is still handed the row', () => {
-    const [ROW, LATER] = ['e', 'f'].map((d) => `doc_${d.repeat(32)}`);
-    const [S, HOLDS] = ['space', 'c'.repeat(32)];
+// @lesson -- red with what holds now in the place of what of a found row no longer does, or what says that a value of it ended, left out of what its
+// showing rests on (tools.ts, supportOfFound, besideDocuments), or the first of the passages its completion reads as its source (showFound): an answer
+// kept resting on a row whose line gave a value, or an end, of a record gone, or of its document at another version.
+test('@lesson a found row an answer rests on stands where the second read still reads each record that states what holds now in its place, or that a value of it ended, its document at the version read; the passage that states a value is a source, and a client is still handed the row', () => {
+    const [ROW, LATER, ENDING] = ['e', 'f', 'a'].map((d) => `doc_${d.repeat(32)}`);
+    const [S, HOLDS, ENDS] = ['space', 'c'.repeat(32), 'b'.repeat(32)];
     const row = { documentId: ROW, ordinal: 1, version: 1, alsoSaid: [], displaced: null, beside: [],
-        moved: [{ field: 'office', value: 'room 4', now: [{ value: 'room 9', by: LATER, version: 2, clusterId: S, record: HOLDS, ordinal: 3 }] },
-            { field: 'floor', value: '1', now: [], ended: '2040-03-05' }] } as unknown as Parameters<typeof showFound>[0][number];
+        moved: [{ field: 'office', value: 'room 4', now: [{ value: 'room 9', by: LATER, version: 2, clusterId: S, record: HOLDS, ordinal: 3 }], rests: [] },
+            { field: 'floor', value: '1', now: [], ended: '2040-03-05', rests: [{ by: ENDING, version: 1, clusterId: S, record: ENDS, ordinal: 1 }] }] } as unknown as Parameters<typeof showFound>[0][number];
     const shown = new ShownRows();
     showFound([row], shown);
     assert.deepEqual(shown.rows, [{ kind: 'passage', documentId: ROW, ordinal: 1 }, { kind: 'passage', documentId: LATER, ordinal: 3 }], 'both sources');
     const read = (supports: readonly string[], version: number) => ({ passages: new Map([[`${ROW} 1`, {}]]), lines: new Map(), records: new Map(),
-        documents: new Map([[LATER, version]]), supports: new Set(supports) }) as unknown as Parameters<typeof stillReads>[0];
+        documents: new Map([[LATER, version], [ENDING, 1]]), supports: new Set(supports.map((record) => `${S} ${record}`)) }) as unknown as Parameters<typeof stillReads>[0];
     const resting = { documentId: ROW, ordinal: 1 };
-    assert.deepEqual([stillReads(read([`${S} ${HOLDS}`], 2), shown)(resting), stillReads(read([], 2), shown)(resting), stillReads(read([`${S} ${HOLDS}`], 3), shown)(resting)],
-        [true, false, false], 'all read; the record gone; its document at another version');
-    assert.deepEqual([recordsAgain([row], [], shown), documentsAgain([row], [], shown)], [[[S, HOLDS]], [[LATER, 2]]], 'the second read names them');
+    assert.deepEqual([read([HOLDS, ENDS], 2), read([ENDS], 2), read([HOLDS], 2), read([HOLDS, ENDS], 3)].map((again) => stillReads(again, shown)(resting)),
+        [true, false, false, false], 'all read; the record of what holds gone; that of the end; the first\'s document at another version');
+    assert.deepEqual([recordsAgain([row], [], shown), documentsAgain([row], [], shown)], [[[S, HOLDS], [S, ENDS]], [[LATER, 2], [ENDING, 1]]], 'the second read names them');
     assert.equal(stillRead([row], read([], 2) as never).length, 1, 'the row, which told its client nothing of it');
 });
 

@@ -222,7 +222,8 @@ test('@lesson each value an answer writes stands in the reads that showed it: on
 // @lesson -- red with the values the first search's rows say hold now left out of what it showed (reads.ts, ReadLedger): an amount its model read off a
 // line under a row, and wrote, rests on no read, and an answer listing a whole read's row alone is said complete.
 test('@lesson a value an answer writes off what a first search\'s row says holds now stands in that search: the answer is partial, the search named', () => {
-    const moved = { field: 'fee', value: FEE(9), now: [{ value: FEE(8), by: DOC, day: '2026-11-05', writer: 'person' }], notCompared: false, ended: null, displacing: false, fact: null };
+    const moved = { field: 'fee', value: FEE(9), now: [{ value: FEE(8), by: DOC, day: '2026-11-05', bound: false, writer: 'person' }], since: null, notCompared: true, never: false, ended: null, lastDay: null,
+        displacing: false, fact: null };
     const read = new ReadLedger([{ ...FIRST[0]!, moved: [moved] }]);
     read.keep(1, 'read', { doc: DOC, passage: 1 }, { document: DOC, page: 1, last_page: 2, complete: true, passages: [{ passage: 1, text: 'The slipway.' }] }, pageOf(DOC, 1));
     const rows = [{ documentId: DOC, ordinal: 1 }];
@@ -523,14 +524,15 @@ test('shownBy: a search\'s passages and their briefs, records, a table\'s lines,
     assert.deepEqual(shownBy({ error: 'no', rows: [{ id: ['s', 'r'] }] }), []);
 });
 
-// @lesson -- red with what holds now, as a record's mark names it to the model, left out of what the record's showing rests on or of the rows its reply
-// shows (reads.ts, marksOf and shownWith): the record that states it no source of the next completion, and no source of the answer, which outlives it.
-test('@lesson a record whose mark says what of it no longer holds rests on each record and document that states what holds now, and each is a row its reply shows: in record_search, an identity\'s list and a graph; one whose fields ended, on none', () => {
-    const LATER = 'doc_0a1b2c3d4e5f60718293a4b5c6d7e8f9';
+// @lesson -- red with what holds now, or what says that a value ended, as a record's mark names it to the model, left out of what the record's showing
+// rests on (reads.ts, marksOf), or the first of the rows its reply shows (shownWith): the record that states it no source of the next completion, and
+// neither a source of the answer, which outlives it.
+test('@lesson a record whose mark says what of it no longer holds rests on each record and document that states what holds now, each a row its reply shows, and on each that says a value ended: in record_search, an identity\'s list and a graph', () => {
+    const [LATER, ENDING, REPLACING] = ['doc_0a1b2c3d4e5f60718293a4b5c6d7e8f9', 'doc_1b2c3d4e5f60718293a4b5c6d7e8f90a', 'doc_2c3d4e5f60718293a4b5c6d7e8f90a1b'];
     const mark = { standing: 'front', no_longer_holds: [{ field: 'office', value: 'room 4', now: [{ value: 'room 9', document: LATER, record: ['s', 'now'], day: '2026-11-05', writer: 'person' }] },
-        { field: 'floor', value: '1', ended: '2026-11-07' }] };
-    const [older, holds] = [{ kind: 'record', clusterId: 's', memoryId: 'old' }, { kind: 'record', clusterId: 's', memoryId: 'now' }];
-    const expected = [{ row: older, support: [holds], documents: [[LATER, null]] }, { row: holds, support: [], documents: [] }];
+        { field: 'floor', value: '1', ended: '2026-11-07', last_day: '2026-11-06', proved_by: [{ document: ENDING, record: ['s', 'end'] }, { document: REPLACING }] }] };
+    const [older, holds, end] = ['old', 'now', 'end'].map((memoryId) => ({ kind: 'record', clusterId: 's', memoryId }));
+    const expected = [{ row: older, support: [holds, end], documents: [[LATER, null], [ENDING, null], [REPLACING, null]] }, { row: holds, support: [], documents: [] }];
     for (const reply of [{ best: 12, records: [{ id: ['s', 'old'], ...mark }] }, { tag: PERSON, list: 'records', records: [{ id: ['s', 'old'], ...mark }] },
         { hops: [{ shown: [{ record: ['s', 'old'], ...mark }] }] }]) assert.deepEqual(shownWith(reply), expected, JSON.stringify(Object.keys(reply)));
 });

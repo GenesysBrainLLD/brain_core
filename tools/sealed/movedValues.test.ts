@@ -2,8 +2,8 @@
 // declared through the door and two typed writes of one agent, the second moving values of the first and stating no other; a member who asks. The
 // direct answer, the agent's first context and its tools' replies name each value that no longer holds, with what holds now, its document, its
 // day and its writer; a client's row says none of it. What a model was told is followed as what it was shown: the tags its answer may write, the
-// names a release shows it, what its answer rests on, and a turn kept, not shown again once the later statement is deleted, its writer erased or
-// its Space left. Invented names only.
+// names a release shows it, what its answer rests on, and a turn kept, not shown again once the later statement, or the word that a value ended, is
+// deleted, its writer erased or its Space left. Invented names only.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,11 +37,11 @@ const GATE = {
         { name: 'keeper', type: 'entity', description: 'Who keeps it.', required: false },
     ],
 };
-/** The stages of a world whose member keeps in a chat the minute G-7 opens at: a record of it of the type declared; any other page the world's. */
+/** The stages of a world where someone says the minute G-7 opens at, or that it opens no more: a record of it of the type declared; any other page the world's. */
 function factStages(sent: Attempt): Outcome | undefined {
-    const said = /gate G-7 opens at (\d+) now/iu.exec(sent.prompt);
-    const record = said === null ? null : { type: GATE.name, fields: { gate: 'G-7', opens: Number(said[1]) }, participants: [], statement: said[0], evidence: '', passage: 1,
-        event: { from: null, to: null, label: null }, attribution: [], mark: { asserts: 'changes', fields: null } };
+    const said = /gate G-7 opens (?:at (\d+) now|no more)/iu.exec(sent.prompt);
+    const record = said === null ? null : { type: GATE.name, fields: { gate: 'G-7', ...(said[1] === undefined ? {} : { opens: Number(said[1]) }) }, participants: [], statement: said[0], evidence: '', passage: 1,
+        event: { from: null, to: null, label: null }, attribution: [], mark: said[1] === undefined ? { asserts: 'ends', fields: [{ field: 'opens', wrong: null }] } : { asserts: 'changes', fields: null } };
     return record === null ? worldStageAnswer(sent) : sent.purpose === 'schema' ? { text: JSON.stringify({ use: [GATE.name], create: [] }) }
         : sent.purpose === 'extraction' ? { text: JSON.stringify({ records: [record], passages: [] }) } : worldStageAnswer(sent);
 }
@@ -52,9 +52,9 @@ const [EARLY, LATE] = [-720, 840];
 /**
  * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it opens at,
  * its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a search of it; or by
- * no one yet. It is read a day after the last of those words, or two after the first.
+ * no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after the first.
  */
-async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
+async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: FIRM, category: 'organization' }, { surface: KEEPER, category: 'person' }] }),
         ...(options.release === undefined ? {} : { release: options.release }) });
     if (options.release !== undefined) await releaseNames(world.h.scratch, PROJECT);
@@ -78,7 +78,13 @@ async function gateWorld(t: TestContext, options: { readonly by?: 'another membe
         await rows(world.h).member(PROJECT, SPACE, 'another-member');
         writer = await world.signIn('another-member');
     }
-    const later = options.by === 'no one' ? 'none' : await write(writer, [{ gate: 'G-7', opens: 430, toll: 'EUR 14.50', keeper: KEEPER }], LATE);
+    const word = async () => {
+        const said = await world.ingest(writer, 'Word is that gate G-7 opens no more.', { publishToSpace: true, zone: LATE, source: 'said', speaker: 'person' });
+        assert.equal(said.status, 202, JSON.stringify(said.body));
+        await worker.settled();
+        return (said.body as { readonly documentId: string }).documentId;
+    };
+    const later = options.by === 'no one' ? 'none' : options.ends === true ? await word() : await write(writer, [{ gate: 'G-7', opens: 430, toll: 'EUR 14.50', keeper: KEEPER }], LATE);
     const [{ day }] = await world.h.scratch.sql<Array<{ day: string }>>`SELECT pg_catalog.max(stated_day + CASE WHEN document_id = ${later} THEN 0 ELSE 1 END)::pg_catalog.text AS day
         FROM core.documents WHERE document_id IN (${older}, ${later})`;
     world.h.clock.advance(Date.parse(`${day}T12:00:00Z`) + 86_400_000 - world.h.clock.now());
@@ -97,9 +103,13 @@ type Reply = { readonly data: readonly Row[]; readonly answer: Answer };
 const literal = (text: string): string => text.replace(/[[\]{}]/gu, '\\$&');
 /** The number a direct prompt shows the row of `document` by. */
 const numberOf = (prompt: string, document: string): number => Number(new RegExp(`\\[(\\d+)\\] document ${document}, page`, 'u').exec(prompt)?.[1] ?? 0);
+/** What a line of what no longer holds of G-7 opens with. */
+const GONE = 'no longer holds, of gate {"gate":"G-7"}: ';
 /** The value a direct prompt says holds now in the place of `field` of the row of `document`. */
 const nowIn = (prompt: string, document: string, field: string): string =>
-    new RegExp(`\\] document ${document}, page[^]*?\\n    no longer holds: ${field} "[^"]*"; now "([^"]*)"`, 'u').exec(prompt)?.[1] ?? 'nothing said';
+    new RegExp(`\\] document ${document}, page[^]*?\\n    ${literal(GONE)}${field} "[^"]*"; now "([^"]*)"`, 'u').exec(prompt)?.[1] ?? 'nothing said';
+/** The day a prompt or a reply says the minute G-7 opened at ended. */
+const endOf = (text: string): string => /opens "415"; ended ([0-9-]+), its last day|"field":"opens","value":"415","ended":"([0-9-]+)"/u.exec(text)?.slice(1).find((day) => day !== undefined) ?? 'nothing said';
 /** The chat model's double: the direct answer `said` writes of its prompt, every call. */
 const answering = (world: SealedWorld, said: (prompt: string) => unknown) => {
     world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(said(attempt.prompt)) } : undefined);
@@ -134,12 +144,12 @@ test('@lesson a typed statement whose values moved since, one of them standing, 
     const { plaintext, result } = await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer' }, 'masked');
     const prompt = lastPrompt(world);
     const told = new RegExp(`\\] document ${older}, page 1, passage 1: gate 1\ngate: G-7\nbasin: ${BASIN}\nopens: 415\ntoll: (\\[AMOUNT_\\w+\\])\nkeeper: ${literal(firm)}\n`
-        + `    no longer holds: keeper "${literal(firm)}"; now "${literal(keeper)}", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
-        + `    no longer holds: opens "415"; now "430", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
-        + `    no longer holds: toll "(\\[AMOUNT_\\w+\\])"; now "(\\[AMOUNT_\\w+\\])", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`, 'u').exec(prompt);
+        + `    ${literal(GONE)}keeper "${literal(firm)}"; now "${literal(keeper)}" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
+        + `    ${literal(GONE)}opens "415"; now "430" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
+        + `    ${literal(GONE)}toll "(\\[AMOUNT_\\w+\\])"; now "(\\[AMOUNT_\\w+\\])" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}, not compared with it\n`, 'u').exec(prompt);
     assert.ok(told !== null, prompt.slice(prompt.indexOf('The rows, numbered:')));
     assert.deepEqual([told[1] === told[2], told[2] !== told[3]], [true, true], 'the toll it states, and the later write\'s own');
-    assert.equal(prompt.split('no longer holds: ').length - 1, 3, 'and of no other row, nor of what still holds: the basin');
+    assert.equal(prompt.split('    no longer holds').length - 1, 3, 'and of no other row, nor of what still holds: the basin');
     const row = (result as unknown as Reply).data.find((r) => r.documentId === older)!;
     assert.equal(row.displaced, null, 'its row in front, as its basin is');
     assert.ok(!plaintext.includes('longer') && !plaintext.includes(later), 'its client told none of it, nor of the later statement');
@@ -189,8 +199,8 @@ test('@lesson each reply of a tool to the agent says which values of a statement
     };
     const listed = callWritten('entity', { tag: firm, list: 'records' });
     const steps = await turnOf([callWritten('search', { query: QUESTION }), listed, callWritten('graph', { start: firm })]);
-    const said = (source: 'by' | 'document') => new RegExp(`"no_longer_holds":\\[\\{"field":"keeper","value":"${literal(firm)}","now":\\[\\{"value":"${literal(keeper)}",`
-        + `"${source}":"${later}","record":\\["${SPACE}","[0-9a-f]{32}"\\],"day":"${day}","writer":"agent [0-9a-f]{6}"\\}\\]\\},\\{"field":"opens","value":"415"`, 'gu');
+    const said = (source: 'by' | 'document') => new RegExp(`"no_longer_holds":\\[\\{${source === 'by' ? '"fact":\\{"type":"gate","key":\\{"gate":"G-7"\\}\\},' : ''}"field":"keeper",`
+        + `"value":"${literal(firm)}","now":\\[\\{"value":"${literal(keeper)}","since":"${day}","${source}":"${later}","record":\\["${SPACE}","[0-9a-f]{32}"\\],"day":"${day}","writer":"agent [0-9a-f]{6}"\\}\\]\\},\\{[^[]*"field":"opens","value":"415"`, 'gu');
     assert.deepEqual([[...steps.matchAll(said('by'))].length, [...steps.matchAll(said('document'))].length], [1, 2], steps);
     // The same off the identity's list alone, the one reply that names the later statement.
     await turnOf([listed]);
@@ -223,6 +233,58 @@ test('@lesson the same answer, once the later statement\'s writer is erased by t
     assert.deepEqual([after.answer.status, (after.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
     const shown = await history();
     assert.deepEqual([shown.includes(gates.keeper), shown.includes(RETIRED_NOTES.deleted)], [false, true], shown);
+});
+
+// @lesson -- red with the word that a value ended left out of an answer's sources (answer/tools.ts, foundVersions; search/tools.ts, the versions a record's
+// marks tell of; passageSearch.ts, the statement's `rests`): the day it ended, given by a direct answer off a row's line or by an agent off an
+// identity's list, shown again once that word is deleted.
+test('@lesson an answer that gave the day a value ended, off a line under a row or a record\'s mark in a list of either tool, falls with the word that ended it, no row of any: the turn asked again 410 answer_retired, its history the note', WAITS, async (t) => {
+    const { world, older, later, day, firm, member } = await gateWorld(t, { by: 'another member', ends: true });
+    const kept: Array<Awaited<ReturnType<SealedWorld['chatted']>> & { readonly thread: Parameters<SealedWorld['maskedHistory']>[1] }> = [];
+    const said = (day: string) => `G-7 opened at minute 415 to ${day}.`;
+    const turn = async () => {
+        const thread = await world.conversation(member);
+        const asked = await world.chatted(member, thread, { text: QUESTION });
+        const { answer, data } = asked.result as unknown as Reply;
+        assert.deepEqual([asked.answer.status, answer.text, data.some((row) => row.documentId === later)], [200, said(day), false], JSON.stringify(answer));
+        kept.push({ ...asked, thread });
+        return answer;
+    };
+    answering(world, (prompt) => chatWritten(said(endOf(prompt)), [numberOf(prompt, older)]));
+    assert.equal((await turn()).reasoned, false);
+    // The agent's, off the identity's list, then off the records nearest a question: its direct answer names no row.
+    for (const call of [callWritten('entity', { tag: firm, list: 'records' }), callWritten('record_search', { query: 'when G-7 opens' })]) {
+        let listed = false;
+        world.model.script = (attempt) => {
+            if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) };
+            const steps = attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:'));
+            if (!listed) { listed = true; return { text: JSON.stringify(call) }; }
+            assert.ok(steps.includes(`"proved_by":[{"document":"${later}","record":["${SPACE}",`), steps);
+            return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(said(endOf(steps)), [{ document: older, passage: 1 }]).answer, remember: [], forget: [] } }) };
+        };
+        assert.equal((await turn()).reasoned, true);
+    }
+    world.h.clock.advance(61_000);
+    assert.deepEqual(await eraseDocument(world.h.scratch.db, { projectId: PROJECT, documentId: later }), { erased: true });
+    for (const { thread, message, idempotencyKey } of kept) {
+        const again = await world.chatted(member, thread, { text: QUESTION }, { message, idempotencyKey });
+        assert.deepEqual([again.answer.status, (again.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
+        const history = JSON.stringify((await world.maskedHistory(member, thread)).page?.data ?? null);
+        assert.deepEqual([history.includes(day), history.includes(RETIRED_NOTES.deleted)], [false, true], history);
+    }
+});
+
+// @lesson -- red with what holds now left out of the records an answer in clear reads again for the write its values are rendered by (answer/tools.ts,
+// besideRecords): the keeper of now, whom the line alone names, handed to her reader as a tag of no value. And with that second read held to the
+// search's filters (storeReads.ts, readAnswerMaterial): narrowed to the older statement's writer, the answer rests on nothing.
+test('@lesson an answer in clear gives by its value a name only what holds now writes, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
+    const { world, older, member } = await gateWorld(t, { by: 'another member' });
+    const [{ app }] = await world.h.scratch.sql<Array<{ app: string }>>`SELECT owner_id AS app FROM core.documents WHERE document_id = ${older}`;
+    answering(world, (prompt) => directWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
+    for (const narrowed of [{}, { writers: [app] }]) {
+        const { answer } = (await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
+        assert.deepEqual([answer.values?.map((v) => v.value), answer.restsOn], [[KEEPER], [{ documentId: older, ordinal: 1 }]], JSON.stringify([narrowed, answer]));
+    }
 });
 
 test('the same answer, once its reader leaves the Space: neither the turn asked again nor its history', WAITS, async (t) => {
@@ -265,7 +327,7 @@ test('@lesson a name its asker marked, which only a line of what holds now write
     const turn = await world.chatted(member, await world.conversation(member), { text: QUESTION, ...marks }, { consent: 'clear' });
     assert.equal(turn.answer.status, 200, JSON.stringify([turn.answer.body, turn.answer.outcome]));
     const shown = JSON.stringify(release.calls[0] ?? null);
-    assert.deepEqual([release.calls.length, new RegExp(`document ${older}, page 1[^]*no longer holds: keeper [^;]*; now \\\\"${KEEPER}\\\\"`, 'u').test(shown)], [1, true], shown);
+    assert.deepEqual([release.calls.length, new RegExp(`document ${older}, page 1[^]*no longer holds, of gate [^:]*:[^:]*: keeper [^;]*; now \\\\"${KEEPER}\\\\"`, 'u').test(shown)], [1, true], shown);
 });
 
 // @lesson -- red with the document a line of what holds now names proposed not where its asker asks it forgotten (http/turnRoute.ts, proposedOf;
@@ -295,6 +357,6 @@ test('@lesson a fact its thread lists that states what holds now is named by its
     const asked = await world.chatted(member, thread, { text: QUESTION });
     assert.equal(asked.answer.status, 200, JSON.stringify(asked.answer.body));
     const prompt = lastPrompt(world);
-    assert.deepEqual([nowIn(prompt, older, 'opens'), prompt.includes(`now "445", document ${fact}, its day`), prompt.includes(documentId!)], ['445', true, false],
+    assert.deepEqual([nowIn(prompt, older, 'opens'), new RegExp(`now "445" since [0-9-]+, document ${fact}, its day`, 'u').test(prompt), prompt.includes(documentId!)], ['445', true, false],
         prompt.slice(prompt.indexOf('The rows, numbered:')));
 });

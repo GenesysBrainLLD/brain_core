@@ -22,7 +22,7 @@ import { DICTIONARY_BLOB_MAX_BYTES, DICTIONARY_PIECES_MAX, GBC_FIXED_BYTES, GBC_
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import { ShownRows, keepShown, shownKey, type ShownRow } from './reads.ts';
 import { RequestSource, SOURCE_BOUNDS, sourceWithin, type CompletionBinding, type SourceBounds, type SourceText } from './source.ts';
-import { agentTools, foundVersions, foundWriters, type SearchVectors } from './tools.ts';
+import { agentTools, besideDocuments, besideRecords, foundRecords, foundVersions, foundWriters, supportOfFound, type SearchVectors } from './tools.ts';
 import type { FoundPassage } from '../search/rows.ts';
 import { todayOf } from '../search/tools.ts';
 
@@ -436,9 +436,10 @@ test('@lesson a chat turn\'s source holds its conversation\'s last turns first, 
     assert.deepEqual([request.source.texts, request.source.writes.map((w) => w.namespace)], [['An earlier turn.'], [own]], 'the thread\'s turn in every completion\'s source');
 });
 
-// @lesson -- red with what stands beside a row, or what holds now in its place, left out of the versions an answer's reads saw (tools.ts, foundVersions:
-// its sources, whose deletion retires it) or of the writers whose words its prompt showed (foundWriters): a rival's value read, never counted as read.
-test('@lesson an answer\'s reads hold what stands beside each row, and what holds now in its place: the document of each value at the version read, and its writer among those shown', () => {
+// @lesson -- red with what stands beside a row, what holds now in its place, or what says that a value of it ended, left out of the versions an answer's
+// reads saw (tools.ts, foundVersions: its sources, whose deletion retires it) or of the writers whose words its prompt showed (foundWriters): a rival's
+// value read, never counted as read; an answer that gives an end, outliving the word that ended it.
+test('@lesson an answer\'s reads hold what stands beside each row, what holds now in its place and what says that a value of it ended: the document of each at the version read, and its writer among those shown', () => {
     const [ROW, RIVAL] = [`doc_${'1'.repeat(32)}`, `doc_${'2'.repeat(32)}`];
     const page = { projectId: 'prj', clusterId: 'space', ownerKind: 'subject', ownerId: 'subject-wren', spacePublication: null, speaker: 'person', host: null };
     const row = { ...page, documentId: ROW, version: 2, ordinal: 1, alsoSaid: [], displaced: null, mine: true,
@@ -449,6 +450,13 @@ test('@lesson an answer\'s reads hold what stands beside each row, and what hold
         'its writer among those shown');
     // The same of what holds now in the place of what of the row no longer does.
     const { beside: [rival], ...alone } = row as unknown as { readonly beside: readonly unknown[] };
-    const moved = { ...alone, beside: [], moved: [{ field: 'office', value: 'west hut', now: [rival] }] } as unknown as FoundPassage;
+    const moved = { ...alone, beside: [], moved: [{ field: 'office', value: 'west hut', now: [rival], rests: [] }] } as unknown as FoundPassage;
     assert.deepEqual([foundVersions([moved]), foundWriters([moved]).map((w) => w.speaker)], [[[ROW, 2], [RIVAL, 3]], ['person', 'agent']], 'of what holds now');
+    // And of what says that one ended: a record, or a memory that replaces another, of no record, whose document alone is read again.
+    const ENDING = `doc_${'3'.repeat(32)}`;
+    const ended = { ...alone, beside: [], moved: [{ field: 'office', value: 'west hut', now: [], rests: [{ ...page, by: ENDING, version: 1, record: 'rec-end', ordinal: 1 },
+        { ...page, by: RIVAL, version: 3, record: null, ordinal: null }] }] } as unknown as FoundPassage;
+    assert.deepEqual([foundVersions([ended]), foundWriters([ended]).length, foundRecords([ended]), besideDocuments(ended), supportOfFound(ended)],
+        [[[ROW, 2], [ENDING, 1], [RIVAL, 3]], 3, [['space', 'rec-end']], [[ENDING, 1], [RIVAL, 3]], [{ kind: 'record', clusterId: 'space', memoryId: 'rec-end' }]], 'of what ended it');
+    assert.deepEqual([besideRecords([moved]), besideRecords([ended])], [[{ spaceId: 'space', recordId: 'rec-9' }], []], 'read for the write its value is rendered by: what holds now, a value; an end, none');
 });

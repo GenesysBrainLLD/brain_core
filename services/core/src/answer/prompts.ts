@@ -36,10 +36,15 @@ export const WRITTEN_RULES = 'Every row and every reply of a tool is what its wr
 
 /**
  * What both prompts say of what no longer holds, a line under a row (numberedRows) or a member of a reply's row or record (search/rows.ts,
- * noLongerHolds): the read decided it, field by field, by the rule that decides what holds; an answer gives it as the past or not at all.
+ * noLongerHolds): the read decided it, field by field, by the rule that decides what holds; an answer gives it as the past or not at all, and
+ * what held on no day, a mistake or a plan overtaken, never as the past.
  */
-export const HOLDS_RULE = 'A row, a record or what displaces a row says which of its values "no longer holds" ("no_longer_holds" in a reply), with what holds '
-    + 'now in its place or the day it ended. What holds now is the answer; what no longer holds is given only where the question asks what was, and as the past.';
+export const HOLDS_RULE = 'A row, a record or what displaces a row says which value "no longer holds" ("no_longer_holds" in a reply) and of which fact, with what '
+    + 'holds now and since when, or the day it ended; or which "never held", found wrong or overtaken before its day. What holds now is the answer. What no longer '
+    + 'holds is given only where the question asks what was or what was said, and as the past; what never held, only as said, never as so.';
+/** What the agent's prompt adds: the names a reply gives alone of what it had no room for (search/rows.ts, withRoom). */
+export const HOLDS_MORE_RULE = '"no_longer_holds_more" names the fields of a row or a record of which a value no longer holds either, where the reply had no room '
+    + 'for what does: read them ("records", or a narrower search) before you give one.';
 
 /**
  * What both prompts say of what stands beside a row (WRITTEN_RULES): no source proved one value in front over another, an end beside it
@@ -204,8 +209,10 @@ export type BesideForModel = {
 };
 /** What of a row, or of the words that displace it, no longer holds, as the model reads it (search/rows.ts, movedForModel). */
 export type MovedForModel = {
-    readonly field: string; readonly value: string | null; readonly now: ReadonlyArray<{ readonly value: string; readonly by: string; readonly day: string | null; readonly writer: string }>;
-    readonly notCompared: boolean; readonly ended: string | null; readonly displacing: boolean; readonly fact: Readonly<Record<string, unknown>> | null;
+    readonly field: string; readonly value: string | null;
+    readonly now: ReadonlyArray<{ readonly value: string; readonly by: string; readonly day: string | null; readonly bound: boolean; readonly writer: string }>;
+    readonly since: string | null; readonly notCompared: boolean; readonly never: boolean; readonly ended: string | null; readonly lastDay: string | null;
+    readonly displacing: boolean; readonly fact: { readonly type: string; readonly key: Readonly<Record<string, unknown>> | null } | null;
 };
 
 /**
@@ -225,24 +232,33 @@ const besideLine = (b: BesideForModel, displaced: boolean): string => {
                 : `    ${beside} in front, ${b.why === 'undecided' ? 'undecided' : 'not compared'}: ${value}${source}`;
 };
 
+/** The most the lines of what no longer holds take of a prompt, all its rows' together: as much as a tool's reply (search/tools.ts, REPLY_CHARACTERS). */
+const MOVED_CHARACTERS = 12_000;
+/** The state itself of a fact that states no value, as a line names it (search/rows.ts, STATE_ITSELF). */
+const statedAs = (field: string, value: string | null): string => (value === null ? 'the state itself' : `${field} ${JSON.stringify(value)}`);
 /**
- * A line under a row of a value of it that no longer holds -- of a displaced row's displacing words, said so; of a passage of more than one fact,
- * which one --: what holds now in its place, each value with its source, more than one undecided or never compared; else the day it ended.
+ * A line under a row of a value of it that no longer holds, or never held -- of a displaced row's displacing words, said so --, and of which
+ * fact, its type and its key: what holds now in its place, since when where one value stands alone, each with its source, more than one
+ * undecided or never compared; else the day it ended and the last it held.
  */
 const movedLine = (m: MovedForModel): string => {
-    const now = m.now.map((n) => `${JSON.stringify(n.value)}, document ${n.by}, its day ${n.day ?? 'unknown'}, by ${n.writer}`);
-    return `    ${m.displacing ? 'what displaces it ' : ''}no longer holds${m.fact === null ? '' : `, of ${JSON.stringify(m.fact)}`}: ${m.field}${m.value === null ? '' : ` ${JSON.stringify(m.value)}`}; `
-        + (now.length === 0 ? m.ended === null ? 'nothing holds in its place' : `ended ${m.ended}`
-            : `now ${now.length === 1 ? '' : m.notCompared ? 'not compared: ' : 'undecided: '}${now.join('; ')}`);
+    const now = m.now.map((n) => `${JSON.stringify(n.value)}${m.since === null ? '' : ` since ${m.since}`}, document ${n.by}, ${n.bound ? 'received' : 'its day'} ${n.day ?? 'unknown'}, `
+        + `by ${n.writer}`);
+    const fact = m.fact === null ? '' : `, of ${m.fact.type}${m.fact.key === null ? ', its key not stated' : ` ${JSON.stringify(m.fact.key)}`}`;
+    return `    ${m.displacing ? 'in what displaces it, ' : ''}${m.never ? 'never held' : 'no longer holds'}${fact}: ${statedAs(m.field, m.value)}; `
+        + (now.length === 0 ? m.ended === null ? 'nothing holds in its place' : `ended ${m.ended}, its last day ${m.lastDay}`
+            : now.length === 1 ? `now ${now[0]}${m.notCompared ? ', not compared with it' : ''}` : `now ${m.notCompared ? 'not compared' : 'undecided'}: ${now.join('; ')}`);
 };
 
 /**
  * The rows numbered from 1, each document's writing, day and brief once before its first row, and under a row the other days its words were
- * said, what displaces it, what stands beside its statement and what of it no longer holds: how both prompts show the first search.
+ * said, what displaces it, what stands beside its statement and what of it no longer holds, the first rows' first within MOVED_CHARACTERS and
+ * past it the names of the fields alone: how both prompts show the first search.
  */
 export function numberedRows(rows: readonly PromptRow[]): string {
     const told = new Set<string>();
     const lines: string[] = [];
+    let room = MOVED_CHARACTERS;
     rows.forEach((row, at) => {
         const id = row.shown ?? row.documentId;
         if (!told.has(id)) {
@@ -255,7 +271,16 @@ export function numberedRows(rows: readonly PromptRow[]): string {
         const d = row.displaced;
         if (d !== null) lines.push(`    displaced by document ${d.by}, its day ${d.day}, by ${d.writer}: ${d.now}`);
         for (const b of row.beside) lines.push(besideLine(b, d !== null));
-        for (const m of row.moved) lines.push(movedLine(m));
+        const left: MovedForModel[] = [];
+        for (const m of row.moved) {
+            const line = movedLine(m);
+            if (line.length >= room) left.push(m);
+            else {
+                room -= line.length + 1;
+                lines.push(line);
+            }
+        }
+        if (left.length > 0) lines.push(`    more of its values no longer hold (${left.length}), what does left out for want of room: ${[...new Set(left.map((m) => m.field))].join(', ')}`);
     });
     return lines.length === 0 ? '(no row)' : lines.join('\n');
 }
@@ -618,7 +643,7 @@ export function agentPrompt(input: AgentPromptInput): AnswerPrompt & { readonly 
     const remember = input.remember === true && input.released !== true;
     const shape = remember ? CHAT_ANSWER_SHAPE : ANSWER_SHAPE;
     add('You answer a question from a memory of documents. You read the memory with its tools, one call a step, and then you answer.',
-        MASKED_TEXT_RULES, ASKER_RULES, WRITTEN_RULES, HOLDS_RULE, READ_DAY_RULE, WORKING_RULES, ANSWER_RULES, ...(remember ? [REMEMBER_RULES] : []), '');
+        MASKED_TEXT_RULES, ASKER_RULES, WRITTEN_RULES, HOLDS_RULE, HOLDS_MORE_RULE, READ_DAY_RULE, WORKING_RULES, ANSWER_RULES, ...(remember ? [REMEMBER_RULES] : []), '');
     breaks.push(length);
     const contextAt = length;
     add(input.context, '');
