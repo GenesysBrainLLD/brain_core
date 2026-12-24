@@ -802,10 +802,11 @@ read is left out, never shown standing or displaced by another link, and an answ
 
 What a model is told of a row's values that no longer hold (`movedOf` in `storeReads.ts`) is no member of the row a reply shows, nor of the
 one a thread keeps (`keptRowOf` in `services/core/src/repositories/conversationTurns.ts`), and is read for a model alone. The answer keeps
-what it was told by: each record and document that states what holds now is among what its row rested on (`supportOfFound`,
-`besideDocuments` in `answer/tools.ts`), and the document's version and the passage's write are among its sources (`foundVersions`,
-`showFound`). So its deletion retires the answer, with every later one of its thread, and an answer in clear does not stand on the row
-where its second read no longer reads that statement.
+what it was told by. Each statement that says what holds now, since when, or that a value ended or never held, is among what its row rested
+on, by its record and its document (`supportOfFound`, `besideDocuments` in `answer/tools.ts`), and that document's version is among the
+answer's sources (`foundVersions`), with the write of each passage that states what holds now (`showFound`). So the deletion of any of
+them retires the answer, with every later one of its thread, and an answer in clear does not stand on the row where its second read no
+longer reads one. That second read holds what stands beside a row to the reader's rule alone: a search's filters narrow its rows.
 
 A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
 its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
@@ -855,8 +856,9 @@ The second read reads again what each row an answer shows rests on (`stillReads`
 - A record's mark names the documents of what stands beside it and of what closed it with no version, so the second read takes each at
   the version it finds (`[document, null]`), where a search row's documents are held to the version read.
 - A record's mark names, to the model, what holds now in the place of each of its values that no longer does (`no_longer_holds`), with its
-  record and its document: the second read reads both again, the document at the version it finds, and each such record is a source of the
-  completions after it.
+  record and its document, and the other statements that say so (`proved_by`): the second read reads each again, the document at the version
+  it finds. Each record that states what holds now is a source of the completions after it, and the version of each one's document is told
+  as a search's rows' are (`movedVersions` in `search/rows.ts`).
 - A records unit row names its front's `said_by` and each list's newest records. A front formed of more records than those
   (`said_by_total`, a list's `count`) is held to the records the row names alone.
 - A `unit_history` row's `[Space, id]` is read again whole.
