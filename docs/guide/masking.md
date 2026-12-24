@@ -47,7 +47,8 @@ their partial names, and the tags, so that a page past the model's tokens is mas
 A text that holds a literal looking like a tag is escaped first, so that no writer can forge one.
 A write may carry tags copied from a masked read, of its own Space or another's: a tag written in the form a masked read writes it is a
 copy, not a literal, and the masker puts in its place the value its writer reads in clear, which the Space written in masks as its own.
-The SDKs declare a write's copied tags themselves, 64 at most, and refuse a write past them before any request.
+A write copies 64 different tags at most, its content and its records together, whichever its door.
+The SDKs declare a write's copied tags themselves, and refuse a write past them before any request.
 A tag its writer reads in clear nowhere is refused, `400 tag_not_readable` -- a card's, one of a family its levels keep masked, or one no
 source it reads holds --: write the value instead.
 A source counts only where a read naming its Space would be admitted: in a Space its writer may read -- a person by a membership or the
@@ -55,7 +56,9 @@ project's administration, a key by its cones, its write cone alone in an end use
 commit ([Deletion](deletion.md#a-space-and-a-project)); a key that may neither search nor chat reads none.
 A copied value that cannot be told apart where it stands is refused, `400 copy_not_masked` -- one glued to another copied value, or read
 inside a longer value of its kind --: write it apart, or write the value.
-The REST edge and the hosted MCP read copied tags the same way ([Agents working together](agents-together.md)).
+The REST edge and the hosted MCP read copied tags the same way ([Agents working together](agents-together.md)), and refuse a write past the
+64, `body_too_large` -- `413` at the REST edge, in the tool's result at the hosted MCP --, its `detail` the bound and what to do with the
+others: write their values, or copy them into another write.
 What a model writes from masked text -- a brief, a record, an answer -- is masked as its source was: a value it copied keeps the source's
 tag.
 [Limits](limits.md) says what the masking misses.
@@ -125,8 +128,8 @@ issuer, the key's app, and, for an MCP host, the administrators' approval of tha
 masked, and the reply says why. Every level allows it unless an administrator forbids it, but two that start closed: a key's read
 cone, and an MCP host no administrator approved.
 A key reads the rows others published in its read cone in clear only where its issuer gave that cone the clear.
-The levels are read again by the statement that reads the rows: a key revoked meanwhile is answered nothing in clear, and so is a person
-who may no longer read one of the request's Spaces.
+The levels are read again by the statement that reads the rows: a key revoked meanwhile is answered nothing in clear, and so is a person who
+is no longer a member of one of the request's Spaces and does not administer the project ([Limits](limits.md#access)).
 An answer asked in clear is rendered from what its reader still reads once its model has answered. A row out of the reader's reach by
 then gives nothing in clear: a row whose document was deleted, whose page a new version replaced while the model ran, or that the
 answer's reads saw at two versions. What of the answer depends on such a row stays a tag, `not_held`, even where a page holds the value.

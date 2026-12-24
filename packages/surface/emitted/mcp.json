@@ -1,6 +1,12 @@
 {
  "format": "gb-mcp-view/1",
- "protocolVersion": "2026-07-28",
+ "protocolVersion": [
+  "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05"
+ ],
  "servers": {
   "hosted": {
    "authorization": {
@@ -25,7 +31,7 @@
     },
     "tokenOperation": "oauthToken"
    },
-   "description": "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints.",
+   "description": "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints. It keeps nothing between two requests: no session is minted, for a host that opens with initialize neither.",
    "minting": {
     "description": "The server mints the operation's key, and a write's memory id, anew at each call, never the model, keeping nothing between its replicas: a call asked again is another write.",
     "inputs": {
@@ -40,7 +46,7 @@
   },
   "local": {
    "command": "gb mcp serve",
-   "description": "The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr.",
+   "description": "The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr. Its list holds the tools its credential may call: a key's by what the core says of it, asked once a list; every one where no key calls, or where the core does not say.",
    "manifest": {
     "projectId": "The project. Where the call names none, the working folder's manifest's (genesysbrain.json), as the CLI takes it.",
     "spaceId": "The Space. Where the call names none, the first of the working folder's manifest's Spaces (genesysbrain.json).",
@@ -66,7 +72,7 @@
     "destructiveHint": false,
     "readOnlyHint": true
    },
-   "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+   "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -3991,7 +3997,7 @@
     "destructiveHint": false,
     "readOnlyHint": true
    },
-   "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+   "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {

@@ -170,6 +170,48 @@ test('@lesson every call of a keychain -- macOS\'s security and the Secret Servi
         '/usr/bin/security find-generic-password: SIGKILL', 'secret-tool clear: SIGKILL', 'secret-tool lookup: SIGKILL', 'secret-tool store: SIGKILL'], 'each tool stopped');
 });
 
+// @lesson -- red with a read of the keychain its caller gave up left running, or rejected before its tool has ended (apps/cli/src/store.ts, runTool): the
+// process that gave it up goes, and the tool stays, for a dialog perhaps; or with a tool started for a caller gone already.
+test('@lesson a read of a keychain -- macOS\'s and the Secret Service\'s -- given up by its signal: its tool sent SIGKILL, the read rejected with the signal\'s reason once the tool has ended and not before; under a signal already aborted no tool is started; one that answered leaves the signal nothing to stop, and a write takes none', async (t) => {
+    const stopped: string[] = [];
+    let ends: Array<(status: number | null) => void> = [];
+    const spawned = t.mock.method(childProcess, 'spawn', ((command: string, args: string[]) => {
+        const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() });
+        ends.push((status) => { child.emit('exit', status); child.emit('close', status); });
+        return Object.assign(child, { kill: (signal: string) => { stopped.push(`${command} ${args[0]}: ${signal}`); return true; } });
+    }) as never);
+    syncBuiltinESMExports();
+    t.after(() => { spawned.mock.restore(); syncBuiltinESMExports(); });
+    const turns = async () => { for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => { setImmediate(resolve); }); };
+    for (const [platform, reader] of [['darwin', '/usr/bin/security find-generic-password'], ['linux', 'secret-tool lookup']] as const) {
+        const keychain = systemKeychain(platform, null)!;
+        [stopped.length, ends] = [0, []];
+        const given = new AbortController();
+        let outcome: unknown = 'waiting';
+        const read = keychain.read('TEST/key', given.signal).then(() => { outcome = 'answered'; }, (error: unknown) => { outcome = error; });
+        const reason = new Error('TEST: the list was given up');
+        given.abort(reason);
+        await turns();
+        assert.deepEqual([stopped, outcome], [[`${reader}: SIGKILL`], 'waiting'], `${platform}: told to end, and waited for`);
+        ends[0]!(null);
+        await read;
+        assert.equal(outcome, reason, `${platform}: rejected with the signal's reason, its tool ended`);
+        assert.equal(await keychain.read('TEST/key', given.signal).then(() => 'answered', (error: unknown) => error), reason);
+        assert.equal(ends.length, 1, `${platform}: no tool started for who is gone`);
+        // The controls: a tool that answered, its caller given up after; and a write, of a signal that aborts nothing.
+        const later = new AbortController();
+        const answered = keychain.read('TEST/key', later.signal);
+        ends[1]!(platform === 'darwin' ? 44 : 1);
+        assert.equal(await answered, null, `${platform}: no item`);
+        const write = (keychain.write as (account: string, value: string, signal?: AbortSignal) => Promise<void>)('TEST/key', 'TEST', later.signal);
+        later.abort(reason);
+        await turns();
+        assert.deepEqual(stopped, [`${reader}: SIGKILL`], `${platform}: nothing more to stop, the write goes on`);
+        ends[2]!(0);
+        await write;
+    }
+});
+
 /** Why a suite here makes no keychain: the files are macOS's, and `security` is. */
 const NO_KEYCHAIN = process.platform !== 'darwin' && 'the keychain files are macOS\'s';
 

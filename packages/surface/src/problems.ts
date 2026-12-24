@@ -9,9 +9,11 @@
 // channel -- is a code of its own; one that depends on what the store holds is the one `unauthorized`, which says nothing of it, its reason the
 // answer's outcome, never the wire. NOT_ON_THE_WIRE holds the codes that do not travel, each with what answers in its place, refused in a declaration.
 
+import { COPIES_MOST } from '../../masker-wire/src/copies.ts';
 import type { ExitLevel } from '../../masker-wire/src/index.ts';
 import type { ACTIONS } from './actions.ts';
 import { atPlace } from './jsonSchema.ts';
+import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
 
 export type Action = typeof ACTIONS[number];
 
@@ -118,6 +120,9 @@ export const PROBLEMS = Object.freeze({
     masker_unavailable: spec(503, 'retry', true, 'The masker is unavailable', 'Ask again after Retry-After: nothing was written.'),
     answer_unavailable: spec(503, 'ask_rows', false, 'The answer cannot be made here: the rows alone are answered',
         "Ask for the rows alone (\"want\": \"rows\") meanwhile: the answer is its operator's to bring back."),
+    model_provider_refused: spec(503, 'ask_admin', false, "The model provider refuses this installation's calls",
+        "Stop here, since the same request meets the same refusal, and tell whoever runs the installation that its model provider refuses "
+        + "its key, its address or its account: the core's log says why."),
     content_too_long: spec(413, 'fix_request', false, "The content is past the masker's bound: a document is sent a page at a time",
         'Send less in one request: a shorter question, a document a page at a time.'),
     clear_refused: spec(400, 'fix_request', false, "A marked name is refused, its issue says why: a person's, an organization's or a place's name, marked alone, "
@@ -240,8 +245,21 @@ export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answe
  */
 export const ANSWER_DOWN = 'The answer cannot be made here: its operator fixes it, and the rows alone ("want": "rows") are answered meanwhile.';
 
-/** The details of an answer's refusals the edge passes on as the core wrote them, and no other text. */
-export const ANSWER_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN]);
+/**
+ * What a person or an agent does where the model provider refused the very call that reads a question and no wait is known to end it -- a model
+ * it does not serve, a path, a question it does not take --: the detail of an `unavailable`, the code the case keeps for the whole of 1.x.
+ */
+export const QUESTION_REFUSED = 'The model provider refused to read this question, and a wait may not end it: where asking again meets this once more, '
+    + "stop, and tell whoever runs the installation, whose core's log says why.";
+
+/** The details of the core's refusals the edge passes on as the core wrote them, and no other text. */
+export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED]);
+
+/** What a writer does at the edge, whose writes hold a content and no records, with one that copies more tags than a write takes: the detail of its `body_too_large`. */
+export const COPIES_PAST_MOST = `A write's content copies ${COPIES_MOST} different tags of masked reads at the most: write the value itself in place of the others, or copy them into another write.`;
+
+/** Every detail a refusal of the edge's may hold, the core's and its own: what the hosted MCP says of one in its tool's result. */
+export const EDGE_DETAILS: readonly string[] = Object.freeze([...CORE_DETAILS, COPIES_PAST_MOST]);
 
 /** The line that adds a profile, each flag a profile needs: what gb profile add's usage begins with, and what a missing profile's next step names. */
 export const PROFILE_ADD = 'gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>';
@@ -387,9 +405,6 @@ export type McpRefusal = { readonly message: string; readonly nextStep: string }
 
 const mcp = (message: string, nextStep: string): McpRefusal => Object.freeze({ message, nextStep });
 
-/** The one revision of MCP both servers speak, stateless: the MCP view's (declaration.ts), and what every refusal of a version names. */
-export const MCP_REVISION = '2026-07-28';
-
 /**
  * The version a request named, as a -32022's data says it back (`requested`, which the revision's schema requires): one of the protocol's
  * form, YYYY-MM-DD, which can hold no name or value of the host's; "" for anything else, a request that names none of that form.
@@ -402,12 +417,18 @@ export const MCP_REFUSALS = Object.freeze({
     notObject: mcp('a message is one JSON object', 'Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.'),
     notJsonRpc: mcp('a request of JSON-RPC 2.0 says so, with its method', 'Send the request with "jsonrpc": "2.0", its method and its id.'),
     id: mcp("a request's id is a string or a finite number", 'Send the request again with an id that is a string or a finite number.'),
-    initialize: mcp(`this server speaks MCP ${MCP_REVISION} alone, which has no initialize: it needs a client of revision ${MCP_REVISION}`,
-        "Send each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server."),
+    initialize: mcp(`a request of MCP ${MCP_REVISION} takes no initialize, which opens an older revision`,
+        `Send no initialize: each request carries its _meta, and server/discover describes the server. To open an older revision, send an initialize that names ${MCP_REVISION} `
+        + 'neither in its _meta nor in its MCP-Protocol-Version.'),
+    opening: mcp('an initialize names the protocol version it asks for, params.protocolVersion',
+        `Send initialize again with params.protocolVersion, the revision the host speaks: ${MCP_OLDER_REVISIONS.join(', ')} are served, and any other is answered with the first.`),
     meta: mcp(`the request's _meta lacks its protocol version, ${MCP_REVISION} here, or its client's capabilities`,
-        `Send the request again with its _meta naming io.modelcontextprotocol/protocolVersion, ${MCP_REVISION}, and io.modelcontextprotocol/clientCapabilities.`),
-    version: mcp(`unsupported protocol version: this server speaks MCP ${MCP_REVISION} alone`, "Send the request again in a version the error's data lists as supported."),
+        `Send the request again with its _meta naming io.modelcontextprotocol/protocolVersion, ${MCP_REVISION}, and io.modelcontextprotocol/clientCapabilities; a host of an `
+        + 'older revision sends initialize first.'),
+    version: mcp(`unsupported protocol version: this server speaks MCP ${MCP_REVISIONS.join(', ')}`,
+        `Send the request again in a version the error's data lists as supported: ${MCP_REVISION} as its _meta names it, an older one opened with initialize.`),
     method: mcp('no such method', 'Call a method this server answers: server/discover, tools/list or tools/call.'),
+    olderMethod: mcp('no such method', 'Call a method this server answers: initialize, ping, tools/list or tools/call.'),
     tool: mcp('params.name names no tool of this server', 'Call a tool by a name tools/list lists.'),
 } satisfies Record<string, McpRefusal>);
 

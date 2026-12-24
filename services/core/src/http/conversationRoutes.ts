@@ -8,7 +8,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { END_USER_FORMAT, keyCallerOf, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
+import { END_USER_FORMAT, KEY_OPERATION_OF, keyCallerOf, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
 import { MINTED_CONVERSATION_ID } from '../../../../packages/seal/src/formats.ts';
 import { ConversationAsked } from '../../../../packages/surface/src/schemas/content.ts';
 import { isApiKeyBearer, proveApiKey } from '../keys/apiKeys.ts';
@@ -70,9 +70,9 @@ function foundAnswer(made: ConversationMade | null, fingerprint: string): RouteA
 
 /**
  * A conversation's first statement's refusal, in its order: the credential, a session of the data plane, the end user a key names, the
- * gate on the Space for its operation, a turn's (chat) for a creation, a history's (history) for its read.
+ * gate on the Space for what the route's call asks of a key.
  */
-export function readRefusal(read: ConversationRead, spaceId: string, operation: 'chat' | 'history'): RouteAnswer | null {
+export function readRefusal(read: ConversationRead, spaceId: string, call: 'createConversation' | 'deleteConversation' | 'deleteMessage' | 'forgetFacts' | 'readMaskedHistory'): RouteAnswer | null {
     if (read.credential === null) return unauthorized(read.reason);
     const { credential } = read;
     let caller: SpaceReadCaller;
@@ -86,7 +86,7 @@ export function readRefusal(read: ConversationRead, spaceId: string, operation: 
         caller = keyCallerOf(key, credential.owner.kind);
     }
     const candidates = { spaces: read.spaces.map(epochless), catalog: null };
-    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation }, [spaceId]);
+    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation: KEY_OPERATION_OF[call] }, [spaceId]);
     return decided.admitted ? null : decided.answer;
 }
 
@@ -187,7 +187,7 @@ export function createConversationRoute(options: ConversationRouteOptions): Hand
             const readOnce = (): Promise<ConversationRead> => conversationRead(db, projectId, caller, proofs, { made: keyDigest });
             const read = await readConversation(db, projectId, caller, proofs, { made: keyDigest }, options.limiter);
             if (answered(read)) return read;
-            const refusal = readRefusal(read, spaceId, 'chat');
+            const refusal = readRefusal(read, spaceId, 'createConversation');
             if (refusal !== null || read.credential === null) return refusal ?? internal({ failure: 'no_credential' });
             const found = foundAnswer(read.made, fingerprint);
             if (found !== null) return found;
@@ -199,7 +199,7 @@ export function createConversationRoute(options: ConversationRouteOptions): Hand
                 : { kind: 'subject', proof: sessionProof! };
             const readAgain = async (): Promise<RouteAnswer | null> => {
                 const again = await readOnce();
-                return readRefusal(again, spaceId, 'chat') ?? foundAnswer(again.credential === null ? null : again.made, fingerprint);
+                return readRefusal(again, spaceId, 'createConversation') ?? foundAnswer(again.credential === null ? null : again.made, fingerprint);
             };
             try {
                 const written = await writeConversation(db, { projectId, spaceId, conversationId, credential, keyDigest, fingerprint, ...asked });

@@ -12939,7 +12939,7 @@
      "content",
      "payload"
     ],
-    "x-gb-next-step": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+    "x-gb-next-step": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
     "x-gb-plane": "core",
     "x-gb-proof": "request",
     "x-gb-round-trips": "1 statement, 2 round trips; HEAD the same",
@@ -14207,6 +14207,7 @@
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",
+     "model_provider_refused",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -15231,6 +15232,7 @@
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",
+     "model_provider_refused",
      "idempotency_key_mismatch",
      "idempotency_key_reused",
      "memory_id_taken",
@@ -16633,7 +16635,8 @@
      "end_user_mismatch",
      "end_user_not_found",
      "data_session_required",
-     "unstorable_text"
+     "unstorable_text",
+     "model_provider_refused"
     ],
     "x-gb-idempotency": "none",
     "x-gb-mcp": "genesysbrain_record_search",

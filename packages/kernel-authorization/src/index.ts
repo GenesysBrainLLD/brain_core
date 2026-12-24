@@ -45,6 +45,7 @@ export {
 
 export {
     KEY_OPERATIONS,
+    KEY_OPERATION_OF,
     MAX_READ_SCOPE_SPACES,
     ReadFactsOfAnotherRequest,
     SPACE_READ_REFUSALS,

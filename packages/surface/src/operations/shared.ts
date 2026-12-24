@@ -65,9 +65,20 @@ export const REQUEST_PROOF_CODES = ['client_proof_missing', 'client_proof_stale'
 export const KEY_CONES_READ = "A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it "
     + 'out: for another Space or level, ask an administrator for a new key.';
 
-/** What a writer does once its write is received: the next step of a job's read and of the edge's ingest, which cite what it wrote. */
-export const WRITE_RECEIVED = 'Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a '
-    + 'page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.';
+/** What whoever wrote does with what the write wrote: the one part of the two steps below. */
+const CITED = 'Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a '
+    + 'page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found';
+
+/** What a writer does once its write is received: the next step of the edge's ingest. */
+export const WRITE_RECEIVED = `${CITED}.`;
+
+/**
+ * What whoever reads a job does next: cites what its write wrote; or, where it failed because the model provider refuses the installation's calls,
+ * which the job says by its failure's name alone, since its answer holds no step (JobOutcome), stops, and writes again once that is put right,
+ * under another key: the write's own names the failed job for a day.
+ */
+export const JOB_READ = `${CITED}; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses `
+    + 'its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.';
 
 /** What a member does where the edge's search reads no further: the next step of the edge's search. */
 export const MEMBER_READ = "A member reads her own rows and what is published in the Spaces she belongs to, narrowed by writers and source: for "

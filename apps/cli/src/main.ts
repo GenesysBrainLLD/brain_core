@@ -27,7 +27,7 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
     type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
@@ -296,7 +296,7 @@ async function runShell(ctx: Context): Promise<number> {
     for (;;) {
         if (ctx.io.signal.aborted) break;
         const next = lines.next();
-        // A read a signal overtook ends when the process lets go of its stdin (gb.ts), its outcome no one's.
+        // A read a signal overtook ends with the process (gb.ts), its outcome no one's.
         next.catch(() => undefined);
         const read = await Promise.race([next, interrupted]);
         if (read === null) return EXIT.other;
@@ -446,6 +446,10 @@ export async function main(io: Io): Promise<number> {
                 client: async (operationId) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
                     return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                },
+                key: async (signal) => {
+                    const key = await keyCredential(ctx, undefined, signal);
+                    return key === null ? null : clientOf(ctx, key, { call: true, once: true });
                 },
             });
         }

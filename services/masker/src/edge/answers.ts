@@ -33,6 +33,11 @@ export type EdgeAnswer = {
     readonly rpc?: true;
     /** The audit line the core wrote for a request released to be rendered in clear: what the line of a rendering or a delivery that fails names. */
     readonly released?: string;
+    /**
+     * A refusal of an ingest whose write may have been made all the same: its enqueue sent, and no answer of the core's to say so or to say no
+     * (work.ts). Never on the wire: a REST client asks again under its own key, and the hosted MCP's host, which holds none, is told in its step.
+     */
+    readonly unconfirmed?: true;
 };
 
 /** Whether a text is a code of the table. */
@@ -46,6 +51,9 @@ export function problem(code: ProblemCode, extras: EdgeExtras = {}, headers?: Re
 
 /** A 503 a retry may answer, with the seconds to wait. */
 export const unavailable = (refusal?: string, extras: EdgeExtras = {}): EdgeAnswer => ({ ...problem('unavailable', extras, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }), ...(refusal === undefined ? {} : { refusal }) });
+
+/** The 503 of a request whose deadline passed, with the seconds to wait. */
+export const DEADLINE_PASSED: EdgeAnswer = Object.freeze(problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }));
 
 /** The 400 of a request wrong in the issues given. */
 export const invalidRequest = (issues: readonly EdgeIssue[]): EdgeAnswer => problem('invalid_request', { issues });

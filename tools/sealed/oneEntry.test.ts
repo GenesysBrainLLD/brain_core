@@ -11,7 +11,7 @@ import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
 import { CREDENTIAL_LIMITS } from '../../services/core/src/http/credentialLimits.ts';
-import { AFTER_THE_MASKER_MS, SEALED_READ_BODY_LIMIT_BYTES, createSealedRead } from '../../services/core/src/http/sealedRead.ts';
+import { AFTER_THE_MASKER_MS, SEALED_READ_BODY_LIMIT_BYTES, createSealedRead, type SealedCall } from '../../services/core/src/http/sealedRead.ts';
 import { REQUEST_DEADLINE_MS, type RouteRequest } from '../../services/core/src/http/server.ts';
 import { CONFIGURED_ORIGINS, ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { apiKeyWorld } from '../../services/core/src/repositories/testing/apiKeyWorld.ts';
@@ -38,7 +38,7 @@ type Seal = Partial<EnvelopeRequest>;
 
 /** A route of the entry's: its operation, its path, the payload of an honest call, and the masker's calls it makes. */
 type Route = {
-    readonly operation: 'search' | 'record_search'; readonly operationId: string; readonly target: string;
+    readonly operation: 'search' | 'record_search'; readonly operationId: SealedCall; readonly target: string;
     readonly payload: (spaces: readonly string[]) => unknown; readonly called: (world: SealedWorld) => number;
 };
 const ROUTES: readonly Route[] = [

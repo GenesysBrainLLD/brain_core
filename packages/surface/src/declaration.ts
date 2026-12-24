@@ -12,7 +12,8 @@
 import type { Declaration } from './model.ts';
 import { z, components } from './zod.ts';
 import { PARAMETERS } from './parameters.ts';
-import { BOUNDARY_CODES, EDGE_CODES, MCP_REVISION, PROFILE_ADD } from './problems.ts';
+import { MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
+import { BOUNDARY_CODES, EDGE_CODES, PROFILE_ADD } from './problems.ts';
 import { RELEASE } from './release.ts';
 import * as changes from './schemas/changes.ts';
 import * as common from './schemas/common.ts';
@@ -269,8 +270,8 @@ export const SURFACE: Declaration = {
             {
                 command: 'gb mcp serve',
                 usage: 'gb mcp serve',
-                description: 'The local MCP server on stdio: its tools are in mcp.json.',
-                nextStep: 'Configure the MCP host to run it in the working folder: tools/list gives each tool and the arguments it takes.',
+                description: `The local MCP server on stdio, for a host of MCP ${MCP_REVISION} or of an older revision, from ${MCP_REVISIONS.at(-1)} on: its tools are in mcp.json.`,
+                nextStep: 'Configure the MCP host to run it in the working folder: tools/list gives each tool the credential may call, and the arguments it takes.',
             },
             {
                 command: 'gb --admin',
@@ -299,13 +300,14 @@ export const SURFACE: Declaration = {
         ],
     },
     mcp: {
-        protocolVersion: MCP_REVISION,
+        protocolVersion: MCP_REVISIONS,
         servers: {
             local: {
                 plane: 'core',
                 transport: 'stdio',
                 command: 'gb mcp serve',
-                description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr.',
+                description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr. '
+                    + 'Its list holds the tools its credential may call: a key\'s by what the core says of it, asked once a list; every one where no key calls, or where the core does not say.',
                 minting: {
                     keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
@@ -331,7 +333,8 @@ export const SURFACE: Declaration = {
                 plane: 'edge',
                 transport: 'streamable-http',
                 url: 'https://edge.{domain}/mcp',
-                description: "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints.",
+                description: "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints. "
+                    + 'It keeps nothing between two requests: no session is minted, for a host that opens with initialize neither.',
                 minting: {
                     keepsSeconds: 0,
                     description: "The server mints the operation's key, and a write's memory id, anew at each call, never the model, keeping nothing between its "

@@ -6,6 +6,54 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
+  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
+
+### Added
+
+- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
+  refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
+  `2025-03-26`, and the HTTP+SSE transport of `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
+  before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
+  whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
+
+### Fixed
+
+- Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
+  and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
+  asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,
+  and its next step is to stop and tell whoever runs the installation. `gb` exits with 4. Where it is the model that writes an answer that
+  is refused, the answer is `503 answer_unavailable`, as before. A refusal that lasts for another reason, a model or a path the provider
+  does not serve among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+- The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
+  own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+- The next step of a job's read, in `gb jobs get --help`, `gb describe` and both servers' `genesysbrain_get_job`, says what a write whose
+  job failed with `ModelCallMisconfigured` or `ModelCallStopped` asks: to stop, to tell whoever runs the installation, and once the provider
+  takes the calls again to send the write under a new idempotency key, since the same key gives the failed job back.
+- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
+  on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
+  still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
+- The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
+  nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
+- The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
+  which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
+  passed, the next step now is to wait a minute and look for it with `genesysbrain_search` before sending it again; where nothing reached
+  the queue, it says that nothing was written. A call to make again, one past its rate among them, says after how many seconds, since a
+  tool's result has no `Retry-After`, or once the Space's rekeying ends. The codes and their actions are the same
+  ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
+  refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
+  may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
+  host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
+  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
+  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+- `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
+  interrupted or given up, held the process up to ten seconds.
+
 ## [1.0.1] - 2026-12-24
 
 ### Upgrade notes

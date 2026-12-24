@@ -1,7 +1,8 @@
 // `./tools/emit-clients` -- writes the clients' tables from the surface's emissions: one generator, two languages. The SDKs, the CLI
 // and the local MCP call no operation written by hand: each reads the table this writes from the document the core serves
-// (packages/surface/emitted/openapi-served.json), the CLI's view (cli.json), the MCP's (mcp.json) and the problem table
-// (packages/surface/src/problems.ts): packages/sdk/src/generated.ts, a type for each schema and each operation's input and output, and
+// (packages/surface/emitted/openapi-served.json), the CLI's view (cli.json), the MCP's (mcp.json), the problem table
+// (packages/surface/src/problems.ts) and what each call asks of a key (packages/kernel-authorization, KEY_OPERATION_OF), written beside
+// each tool of the local MCP server's: packages/sdk/src/generated.ts, a type for each schema and each operation's input and output, and
 // packages/anchor/python/genesysbrain/generated.py, a TypedDict for each schema; deterministic, and tools/clients/generated.test.ts
 // refuses a committed table that is not this output. An operation's inputs are flattened by the names the declaration gives them -- its
 // path's, query's and effect headers', its body's or sealed payload's members, the client's key a body binds and the reply key it
@@ -11,6 +12,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { KEY_OPERATION_OF } from '../../packages/kernel-authorization/src/index.ts';
 import { CLIENT_MEMORY_ID, PAGE_MOST, PAGE_UNSAID, QUESTION_WANTS, RESERVED_MEMORY_ID, ZONE_LEAST, ZONE_MOST } from '../../packages/masker-wire/src/index.ts';
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, type ConversationMember } from '../../packages/seal/src/conversation.ts';
 import { ENVELOPE_OPERATIONS } from '../../packages/seal/src/gbenv.ts';
@@ -80,11 +82,12 @@ export class GenerationRefused extends Error {
     }
 }
 
-/** The emissions, the problem table and the clients' own codes, read. */
+/** The emissions, the problem table, the clients' own codes and what each call asks of a key, read. */
 export type GeneratorSources = {
     readonly served: JsonObject; readonly cli: JsonObject; readonly mcp: JsonObject; readonly problems: Readonly<Record<string, ProblemEntry>>;
     readonly clientProblems: Readonly<Record<string, ClientProblemEntry>>;
     readonly clientSteps: Readonly<Record<string, string>>;
+    readonly keyOperations: Readonly<Record<string, string | null>>;
 };
 
 /** The sources as `repo` holds them. */
@@ -92,7 +95,7 @@ export function readSources(repo: string = REPO): GeneratorSources {
     const read = (path: string) => JSON.parse(readFileSync(join(repo, path), 'utf8')) as JsonObject;
     const problems = Object.fromEntries(Object.entries(PROBLEMS).map(([code, spec]) => [code, { status: spec.status, action: spec.action, retryable: spec.retryable, nextStep: spec.nextStep }]));
     const clientProblems = Object.fromEntries(Object.entries(CLIENT_PROBLEMS).map(([code, spec]) => [code, { nextStep: spec.nextStep }]));
-    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS } };
+    return { served: read(SOURCES.served), cli: read(SOURCES.cli), mcp: read(SOURCES.mcp), problems, clientProblems, clientSteps: { ...CLIENT_STEPS }, keyOperations: KEY_OPERATION_OF };
 }
 
 /** A name in Python's spelling: `idempotencyKey` is `idempotency_key`. */
@@ -489,8 +492,10 @@ export function clientTable(sources: GeneratorSources): ClientTable {
         const ids = (tool.operations as readonly JsonObject[]).map((o) => String(o.operationId));
         if (!ids.every((id) => servedIds.has(id))) continue;
         if (ids.length !== 1) throw new GenerationRefused(`the local tool ${String(tool.name)} maps ${ids.length} operations, which no tool of a built unit does yet`);
+        const keyOperation = Object.hasOwn(sources.keyOperations, ids[0]!) ? sources.keyOperations[ids[0]!]! : undefined;
+        if (keyOperation === undefined) throw new GenerationRefused(`the local tool ${String(tool.name)} calls ${ids[0]!}, which no key may call: a list of a key's tools could not say whether it holds it`);
         mcpTools.push({
-            name: String(tool.name), description: String(tool.description), operationId: ids[0]!, annotations: tool.annotations ?? {},
+            name: String(tool.name), description: String(tool.description), operationId: ids[0]!, keyOperation, annotations: tool.annotations ?? {},
             inputSchema: tool.inputSchema ?? {}, outputSchema: tool.outputSchema ?? {},
         });
     }
@@ -512,7 +517,7 @@ export function clientTable(sources: GeneratorSources): ClientTable {
     if (typeof keeps !== 'number' || !Number.isSafeInteger(keeps) || keeps <= 0) throw new GenerationRefused('the local MCP server keeps no minted call for a time its view says');
     const clientSteps = Object.fromEntries(Object.keys(sources.clientSteps).sort().map((cause) => [cause, sources.clientSteps[cause]!]));
     const release = String((served.info as JsonObject).version);
-    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String(sources.mcp.protocolVersion), mcpKeepsSeconds: keeps, mcpTools };
+    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String((sources.mcp.protocolVersion as readonly Json[])[0]), mcpKeepsSeconds: keeps, mcpTools };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -648,9 +653,10 @@ export function methodHelp(operation: ClientOperation): string {
 export function typescriptOf(table: ClientTable): string {
     const ids = table.operations.map((o) => o.operationId);
     const out: string[] = [];
-    out.push('// GENERATED by ./tools/emit-clients (tools/clients/generate.ts) from packages/surface/emitted/openapi-served.json, cli.json and mcp.json and');
-    out.push('// the problem table: the operations the core serves, as an SDK of the core calls them, their schemas, the CLI\'s commands over them and the');
-    out.push('// local MCP\'s tools. Do not edit: tools/clients/generated.test.ts refuses a table that is not the generator\'s output.');
+    out.push('// GENERATED by ./tools/emit-clients (tools/clients/generate.ts) from packages/surface/emitted/openapi-served.json, cli.json and mcp.json, the');
+    out.push('// problem table and what each call asks of a key (packages/kernel-authorization, KEY_OPERATION_OF): the operations the core serves, as an SDK of');
+    out.push('// the core calls them, their schemas, the CLI\'s commands over them and the local MCP\'s tools. Do not edit: tools/clients/generated.test.ts');
+    out.push('// refuses a table that is not the generator\'s output.');
     out.push('');
     out.push("import type { KeyHeld } from '../../client/src/index.ts';");
     out.push("import type { Secret } from './secret.ts';");
@@ -695,7 +701,7 @@ export function typescriptOf(table: ClientTable): string {
     out.push('/** The CLI\'s own commands, a closed set. */');
     out.push(`export const LOCAL_COMMANDS: readonly LocalCommandView[] = ${parsedTable(table.localCommands as unknown as Json)};`);
     out.push('');
-    out.push('/** The MCP revision the local server speaks, how long it keeps a call\'s minted ids, and its tools over the operations the core serves. */');
+    out.push('/** The newest revision of MCP the local server speaks, how long it keeps a call\'s minted ids, and its tools over the operations the core serves. */');
     out.push(`export const MCP_PROTOCOL_VERSION = ${JSON.stringify(table.mcpProtocolVersion)};`);
     out.push(`export const MCP_KEEPS_SECONDS = ${table.mcpKeepsSeconds};`);
     out.push(`export const MCP_TOOLS: readonly McpToolView[] = ${parsedTable(table.mcpTools as unknown as Json)};`);
