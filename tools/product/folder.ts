@@ -157,9 +157,12 @@ const HANDED = Object.freeze([
     'channel/ca.pem', 'channel/core.pem', 'channel/core.key', 'channel/masker.pem', 'channel/masker.key', 'localhost/edge.pem', 'localhost/edge.key',
 ]);
 
-/** Those a start hands over besides where a double stands for the identity provider, and for the models. */
+/**
+ * Those a start hands over besides where a double stands for the identity provider, and for the models. Not localhost/ca.pem, which the core
+ * trusts the identity provider's double by: without it the product comes up, and its API answers.
+ */
 export const HANDED_FOR = Object.freeze({
-    identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/ca.pem', 'localhost/provider.pem', 'localhost/provider.key'],
+    identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/provider.pem', 'localhost/provider.key'],
     models: ['core/models-key'],
 });
 

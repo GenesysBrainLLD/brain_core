@@ -92,8 +92,8 @@ test('@lesson keys are made for a folder that has none and names no database, an
         writeFileSync(join(folder, name), '');
         assert.equal(isFirstRun(folder), false, name);
     }
-    // What the doubles read of the material, and what of it they have the core and the masker given (testing/doubles.ts).
-    const handed = { identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/ca.pem', 'localhost/provider.pem', 'localhost/provider.key'], models: ['core/models-key'] };
+    // What the doubles read of the material, and what of it they have the core and the masker given (testing/doubles.ts), without which none starts.
+    const handed = { identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/provider.pem', 'localhost/provider.key'], models: ['core/models-key'] };
     for (const [double, files] of Object.entries(handed) as ReadonlyArray<readonly [keyof typeof handed, readonly string[]]>) {
         for (const file of files) {
             const folder = folders.startedAt(NOW);
@@ -105,6 +105,8 @@ test('@lesson keys are made for a folder that has none and names no database, an
     const without = folders.startedAt(NOW);
     for (const file of ['recovery/test-recovery-key.json', 'masker/test-backup.jwe']) rmSync(materialIn(without, file));
     assert.doesNotThrow(() => certifiedIn(without), 'what no process of a start reads may be kept elsewhere');
+    rmSync(materialIn(without, 'localhost/ca.pem'));
+    assert.doesNotThrow(() => { certifiedIn(without); refuseMissing(without, [...HANDED_FOR.identity, ...HANDED_FOR.models]); }, 'a product that comes up is not kept from it');
 });
 
 test('@lesson until when the certificates hold is the first end of a key in service, by its last certificate, in the masker\'s file or in what the core serves', () => {
