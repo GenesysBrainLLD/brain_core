@@ -202,25 +202,26 @@ executable a command, each run from the repository's root:
 
 | Kind | Commands |
 | --- | --- |
-| Gates | the twelve `check-*` commands; `codemap drift` and `codemap verify`, for the index |
+| Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
+| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-bills`, the bills of materials |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `codemap`, the index |
-| The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation |
+| The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
 
 The gates, the runner and the CI's jobs are in [building-and-checking.md](building-and-checking.md). The code beside the commands:
 
 | Folders of `tools/` | What they hold |
 | --- | --- |
-| `additive/`, `agents/`, `boundaries/`, `bytes/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
+| `additive/`, `agents/`, `boundaries/`, `bytes/`, `compare/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
 | `tests/` | the tests' runner and its guard, the shards and the tests' times |
 | `sealed/`, `edge/`, `creation/`, `erasure/`, `identity/` | suites that run the core and the masker together, on the real tables, and their helpers |
 | `clients/`, `client/` | the generator of the clients' tables, and the CLI, the SDKs and the MCP servers against the product; both clients' envelopes read by `jose` (`tools/client/joseInterop.test.ts`) |
 | `custody/` | the masker's offline custody commands, and lessons across its keys and the core (`tools/custody/coreHoldsNoKey.test.ts`) |
 | `census/` | reads of the whole tree: the writers of a person's rows, the killers of a delegation, the readers of columns |
 | `work/` | the steps a computation takes, counted with Node's inspector, which the masker's suites may not reach |
-| `product/`, `final-proof/`, `model-calls/`, `rehearsal/` | the code of `up`, `prove`, `models` and `rehearse` |
+| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up`, `prove`, `models`, `rehearse`, and of `release-clients`, `release-bills` and `installation` |
 | `gold/`, `masking-benchmark/`, `identity-bench/`, `cldr/` | the masking's sets and measures, the models' weights, and the writer of the masker's CLDR tables |
 | `copies/`, `watch/`, `deploy/`, `idp/`, `operator/` | the deployment's side: the copies and the watch; the manifests' lessons and `rehearsal-left`; the identity provider's configuration as code; the bar's lessons |
 

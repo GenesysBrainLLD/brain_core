@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { MINTED_PROJECT_ID } from '../../../../packages/seal/src/formats.ts';
 import { createProjectRegistrar } from './registration.ts';
 
-const register = async () => ({ allowed: true as const });
-const registrar = createProjectRegistrar({ register }, new Uint8Array(32).fill(7));
+const askPlace = async () => ({ allowed: true as const });
+const registrar = createProjectRegistrar({ askPlace }, new Uint8Array(32).fill(7));
 const asked = { subject: 'TEST-creator', keyDigest: 'ab'.repeat(32) };
 
 test('the same request names the same project; another creator, operation, account or owner key, another id and another incarnation', () => {
@@ -20,7 +20,7 @@ test('the same request names the same project; another creator, operation, accou
     const others = [
         registrar.identify({ ...asked, subject: 'TEST-another' }), registrar.identify({ ...asked, keyDigest: 'cd'.repeat(32) }),
         registrar.identify({ ...asked, account: 'org_1' }), registrar.identify({ ...asked, account: 'org_2' }),
-        createProjectRegistrar({ register }, new Uint8Array(32).fill(8)).identify(asked),
+        createProjectRegistrar({ askPlace }, new Uint8Array(32).fill(8)).identify(asked),
     ];
     assert.equal(new Set([named, ...others].map((each) => each.project)).size, 6);
     assert.equal(new Set([named, ...others].map((each) => each.incarnation)).size, 6);

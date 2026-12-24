@@ -118,7 +118,7 @@ export type CoreApplicationOptions = {
     /** The key the change rows' owners are derived under (repositories/changeOwners.ts), the worker's too. */
     readonly ownerKey: Uint8Array;
     /** What asks the account service for a project's place, where the installation answers to one: null, said and never left out, and a project is created on the core's word alone. */
-    readonly accounts: Pick<AccountsClient, 'register'> | null;
+    readonly accounts: Pick<AccountsClient, 'askPlace'> | null;
     /**
      * The hosted MCP's authorization server (oauthRoutes.ts): its issuer and the one resource it grants, the identity port's sign-in at
      * the provider and its user's state; the client metadata's fetch, the limit per address and the store that mints the provisional

@@ -90,8 +90,13 @@ export function readRefusal(read: ConversationRead, spaceId: string, operation: 
     return decided.admitted ? null : decided.answer;
 }
 
-/** What a conversation's route verified of its caller before its own work: the bearer, whether a key, the end user it names, the proof's key. */
-export type ConversationCaller = { readonly bearer: string; readonly keyed: boolean; readonly endUser: string | undefined; readonly thumbprint: string };
+/**
+ * What a conversation's route verified of its caller before its own work: the bearer, whether a key, the end user it names, the proof's key;
+ * and what a key found holding is told to (RouteRequest.calledWith).
+ */
+export type ConversationCaller = {
+    readonly bearer: string; readonly keyed: boolean; readonly endUser: string | undefined; readonly thumbprint: string; readonly calledWith: RouteRequest['calledWith'];
+};
 
 /**
  * A conversation's route's caller, one copy for its creation and its masked history, before any statement: the end user a key alone names,
@@ -108,7 +113,7 @@ export function conversationCaller(options: Pick<ConversationRouteOptions, 'veri
     if ('refusal' in verified) return verified.refusal;
     const limited = options.limiter?.take(limitedAs(bearer, verified.thumbprint), limitClass);
     if (limited !== undefined && !limited.ok) return rateLimited(limited.retryAfterSeconds);
-    return { bearer, keyed, endUser: endUser as string | undefined, thumbprint: verified.thumbprint };
+    return { bearer, keyed, endUser: endUser as string | undefined, thumbprint: verified.thumbprint, calledWith: request.calledWith };
 }
 
 /** A caller's proofs: the key's, held to its proof, or the session's; none of a bearer of neither, 401 malformed_bearer. */
@@ -136,7 +141,9 @@ export async function readConversation(db: Parameters<typeof readConversationUnd
     } catch (error) {
         return error instanceof SpaceReadFactsFailure ? statementFailure(error.name, error.code) : thrown(error);
     }
-    return (read.credential?.kind === 'api_key' ? pastAppRate(limiter, read.credential.key) : null) ?? read;
+    if (read.credential?.kind !== 'api_key') return read;
+    caller.calledWith?.(read.credential.key.keyId);
+    return pastAppRate(limiter, read.credential.key) ?? read;
 }
 
 /** Whether a step's result is the route's answer, a refusal it ends on. */

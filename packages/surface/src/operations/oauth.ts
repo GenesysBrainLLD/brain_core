@@ -12,7 +12,7 @@ import { boundaryProblem, edgeProblem, json, noStore, PROBLEM } from './shared.t
 
 const anonymous = {
     'x-gb-unit': '4-bis/2',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'none',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',

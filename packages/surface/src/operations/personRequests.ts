@@ -12,7 +12,7 @@ const requests = {
     tags: ['person-requests'],
     'x-gb-plane': 'core',
     'x-gb-unit': 'end-user',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',
     'x-gb-idempotency': 'none',

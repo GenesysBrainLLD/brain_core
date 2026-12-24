@@ -34,6 +34,7 @@ import { releaseDouble } from '../../services/masker/src/model/testing/releaseDo
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
 import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
+import { RELEASE } from '../../packages/surface/src/release.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
 
 /** What a reply asked in clear says under `policy`, as the masker answers it where no family is let out: masked, why, and each family's exit. */
@@ -68,13 +69,14 @@ const lastLine = (world: EdgeWorld) => JSON.parse(world.maskerLines.filter((line
 /** The clients' writes' jobs: each write's page, held, its version's first stage beside it (the ingest by document's receipt) not among them. */
 const jobs = async (world: EdgeWorld) => Number((await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.ingest_jobs WHERE kind = 'page'`)[0]?.n);
 
-test('server/discover and tools/list: the revision\'s, deterministic, the hosted tools of the operations served alone, each the view\'s definition; each once the credential\'s read alone holds, one call', WAITS, async (t) => {
+test('server/discover and tools/list: the revision\'s, the server named with its release, deterministic, the hosted tools of the operations served alone, each the view\'s definition; each once the credential\'s read alone holds, one call', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const discover = await mcp(world, bearer, 'server/discover');
     assert.equal(discover.status, 200, discover.text);
     const result = (discover.body as { result: Record<string, unknown> }).result;
     assert.deepEqual([result.resultType, result.supportedVersions, result.capabilities], ['complete', [VERSION], { tools: {} }]);
+    assert.deepEqual(result._meta, { 'io.modelcontextprotocol/serverInfo': { name: 'genesysbrain-edge', version: RELEASE } }, 'the installation\'s release, the document\'s it serves');
     const first = await mcp(world, bearer, 'tools/list');
     const second = await mcp(world, bearer, 'tools/list');
     assert.equal(first.text, second.text, 'deterministic');

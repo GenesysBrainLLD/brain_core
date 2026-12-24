@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
 import { OPENED_TOOL_NAMES } from '../../packages/masker-wire/src/tools.ts';
-import { GenesysBrainError, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, PROBLEMS, refusedHere, type GenesysBrain } from '../../packages/sdk/src/index.ts';
+import { GenesysBrainError, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, PROBLEMS, RELEASE, refusedHere, type GenesysBrain } from '../../packages/sdk/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { MCP_REFUSALS } from '../../packages/surface/src/problems.ts';
@@ -647,7 +647,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         assert.ok(result.cacheScope === 'public' || result.cacheScope === 'private');
         const info = (result._meta as Record<string, { name: string; version: string }>)['io.modelcontextprotocol/serverInfo'];
         assert.equal(info?.name, 'genesysbrain');
-        assert.match(info?.version ?? '', /^\d+\.\d+\.\d+$/);
+        assert.equal(info?.version, RELEASE, 'the release, the server\'s own');
     });
 
     await t.test('tools/list: the table\'s tools, each the MCP view\'s local tool of a built operation, its name, description, schemas and annotations', async () => {
@@ -813,8 +813,8 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
             world.model.script = null;
         }
         const defs = (tool.outputSchema as { $defs: Record<string, { properties?: Record<string, unknown> }> }).$defs;
-        const member = defs.SearchResult?.properties?.answer as { oneOf?: unknown } | undefined;
-        assert.deepEqual(member?.oneOf, [{ $ref: '#/$defs/SearchAnswer' }, { $ref: '#/$defs/ReleasedSearchAnswer' }], 'the output schema declares the member, and the plaintext\'s released one');
+        const member = defs.SearchResult?.properties?.answer as { anyOf?: unknown } | undefined;
+        assert.deepEqual(member?.anyOf, [{ $ref: '#/$defs/SearchAnswer' }, { $ref: '#/$defs/ReleasedSearchAnswer' }, {}], 'the output schema declares the member, the plaintext\'s released one, and one of a later release');
     });
 
     // @lesson -- red with the opened tools absent from the local server's tools (packages/surface/src/operations/tools.ts): it holds that

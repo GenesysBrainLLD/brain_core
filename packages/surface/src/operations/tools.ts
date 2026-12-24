@@ -63,7 +63,7 @@ function toolOperation(name: OpenedToolName): Operation {
         },
         'x-gb-plane': 'core',
         'x-gb-unit': 'IR-4',
-        'x-gb-stability': 'preview',
+        'x-gb-stability': 'stable',
         'x-gb-credential': 'bound',
         'x-gb-sealed': true,
         'x-gb-sealed-payload': `#/components/schemas/${toolPayloadId(name)}`,

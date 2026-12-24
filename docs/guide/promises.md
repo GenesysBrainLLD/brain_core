@@ -16,16 +16,28 @@ Every operation declares its stability, `x-gb-stability`, one of four:
   one served (`packages/surface/src/served.ts`, `tools/surface/gate.ts`).
 - **`internal`**: an operation of the internal plane, the core's listener for the masker alone. It is in no public document, and is no CLI
   command and no MCP tool (`tools/surface/rules.ts`).
-- **`preview`** and **`stable`**: served, in the public documents, at every door that declares them. In this version two operations are
-  `stable`, the sign-in's exchange (`createSession`) and its logout (`deleteCurrentSession`), and every other served operation is
-  `preview`.
+- **`stable`**: served, in the public documents, at every door that declares it, and promised for the whole of 1.x. Every operation this
+  version serves is `stable`.
+- **`preview`**: served as a `stable` one is, and promised less: a minor release may change it or take it away, and its notes say so. It is
+  for a new operation alone. 1.0.0 marked so 83 of the 85 it serves, and promised the same of them all.
 
-What a served operation promises holds for `preview` and `stable` alike, and is what this page says: its path, its inputs, its answers and
-its refusals as its declaration states them, which the clients are made from and checked against. The repository's code treats the two
-levels the same: no gate, server or client reads the difference. The served document's convention says that `/v1` takes additive changes
-alone and that a withdrawal is announced with `Deprecation` and `Sunset`; no operation is withdrawn in this version, and no check in the
-code holds a later one to it. The server and the SDKs leave together in this release: an SDK refuses a form it does not know where the
-declaration closes a union ([The two SDKs](sdks.md)).
+What a `stable` operation promises is what this page says: its path, its inputs, its answers and its refusals as its declaration states
+them. The clients are made from that declaration, and hold an answer to what it requires: the type of each member, the members that are
+always there, the form of an id, a day or a tag. A later 1.x keeps every one of them, and may add: an optional input, a refusal's code, and
+from 1.1 on a member, a value or a form of an answer, a longer text or list ([Releases, compatibility and upgrades](releases.md)). A gate of
+the repository compares the documents of each change with the last release's, and refuses what would break a program of it
+(`tools/compare/`; [what it holds](../architecture/releases.md#the-gate)).
+
+Nothing promised is withdrawn before 2.0, but for what the fix of a vulnerability may, rarely, have to break. A withdrawal is told at least
+twelve months before: in the changelog, under Deprecated; in the served document, `deprecated: true`, and so in the help; and, for a whole
+operation, in its answers' `Deprecation` header and, once the day is fixed, their `Sunset`. None is withdrawn in this version.
+
+An SDK of 1.0.1 or later takes what a later 1.x release adds to an answer -- a member, a value, a form of a union -- and hands it on as it
+came; one of 1.0.0 may refuse the whole answer, `response_invalid`, once its write is done ([What a later release may
+answer](sdks.md#what-a-later-release-may-answer)). So do the CLI and the local MCP server of each, but for the four commands of the CLI that
+make or adopt a credential, which from 1.0.1 on leave out what they do not know and say how many members that is ([The
+CLI](cli.md#what-it-prints)). No 1.0.x sends such an answer, and from 1.1 on a server may: a program of 1.0.0 goes to 1.0.1 or later before
+its server goes to 1.1.
 
 ## Refusals
 
@@ -59,12 +71,12 @@ sealing again.
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
 
-The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a
-profile or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that does
-not hold its declared schema (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry the answer's status: an
-answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status alone, `unavailable`,
-retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is
-no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
+The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a profile
+or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that lacks what its
+declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry
+the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status
+alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a
+2xx, a body that is no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
 
 ## A 503 to be sent again
 
@@ -135,15 +147,20 @@ request made, the job's row among it, the key is free again, and a request under
 ## After a restore
 
 An installation on a server may be restored from its copies to an earlier point ([`deploy/README.md`](../../deploy/README.md), section
-10). What it held after that point is gone from it, and what was deleted, erased or taken away after it is back, unless its operator asks
-it again before the restored installation opens to its users ([Deletion](deletion.md)). A client meets five things:
+10), or put back, from an upgrade, to the copy made before it (section 6). What it held after that point is gone from it, and what was
+deleted, erased or taken away after it is back, unless its operator asks it again before the restored installation opens to its users
+([Deletion](deletion.md)). A client meets five things:
 - **The feed**: a cursor read before the restore is refused once, `400 invalid_request`, its issue `invalid_cursor`; the reader asks again
   with no cursor, reads its Spaces' changes from the start, and keeps the new cursor.
 - **The sign-ins under way, and the requests whose admission ticket was in flight,** are refused once, and asked again.
 - **A request sent twice**: what an operation kept of a request is what the restore kept: a job, a receipt or a write made after its
   point is gone, and the same request is then a new one. Read what holds before sending a write again.
-- **Its version** is the one its copy was made at, which a client's clone follows ([The two SDKs](sdks.md#installing-them)).
-- **Its profile**: a restore on TEST material gives the masker a new anchor, which every client takes in the place of the old; one beside
-  the installation it was copied from takes names, a port and certificates of its own, which a profile names anew.
+- **Its version** is the one its copy was made at. A program stays as it is: what came after that version is not there to call.
+- **Its profile**, where the installation is made again from its copies: one on TEST material gives the masker a new anchor, which every
+  client takes in the place of the old; one beside the installation it was copied from takes names, a port and certificates of its own,
+  which a profile names anew.
 
-A local installation on a Mac keeps no copies ([A local installation on a Mac](install-mac.md)), and meets none of this.
+A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading) and what going
+back to it, or forward again, set aside, until the user removes them. Put back to that copy, it has lost and has again the same things, its
+ticket key made anew as a server's is, and a client meets the first four of the five, but for the hosted MCP's sign-ins, of which a Mac has
+none: its cursor is refused there too, once.

@@ -100,7 +100,9 @@ export type ClientsWorld = CliHome & {
     readonly masker: StartedMasker;
     readonly anchor: TestAnchor;
     readonly material: Material;
-    /** The channel the composition is handed, its calls counted by their name. */
+    /** The channel the composition is handed: what a runner of the core's a suite starts calls the masker by. */
+    readonly channel: MaskerChannel;
+    /** That channel's calls, counted by their name. */
     readonly calls: {
         mask: number; fingerprint: number; reseal: number; mint: number; derived: number; typed: number; completion: number; question: number; turn: number; compute: number; tool: number; plan: number; render: number;
         admit: number; release: number; list: number;
@@ -389,7 +391,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
     const anchorFile = join(home, 'anchor.json');
     writeFileSync(anchorFile, JSON.stringify(options.profileAnchor ?? anchor.spec), { mode: 0o600 });
     const world: ClientsWorld = {
-        ...cli, h, masker, anchor, material, calls, model, provider, password, anchorFile, connect, edge, maskerLines, relays: toMasker === null ? null : { masker: toMasker, door, core: null }, hooks,
+        ...cli, h, masker, anchor, material, channel, calls, model, provider, password, anchorFile, connect, edge, maskerLines, relays: toMasker === null ? null : { masker: toMasker, door, core: null }, hooks,
         get down() { return state.down; },
         set down(value) { state.down = value; },
         holdMasking: (from, until) => { holds.push({ from, until }); },

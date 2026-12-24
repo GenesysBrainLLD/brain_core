@@ -1,8 +1,9 @@
 // The CLI's frame: the endpoint from the user's profile alone, a manifest naming another refused before any request; the version and
 // the descriptions a program reads before it calls (`gb describe` is the document the core serves, the emission itself); the exit
 // status of each class of outcome, the one thing a script reads off the process; and the declared schema through the CLI: a job's state
-// by `--fields state` printed as its declared schema holds it, and an answer that does not hold its schema refused, `response_invalid`,
-// none of it printed -- the one answer the suite makes, on a loopback of its own, since the real core answers none such.
+// by `--fields state` printed as its declared schema holds it, a later release's answer printed as it came, and an answer that lacks what
+// its schema requires, or holds it in another form, refused, `response_invalid`, none of it printed -- the answers the suite makes, on a
+// loopback of its own, since the real core answers none such.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,12 +12,12 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { exportClientKey, generateClientKey } from '../../packages/client/src/index.ts';
-import { CLI_COMMANDS, GenesysBrainError, PROBLEMS, type ProblemAction } from '../../packages/sdk/src/index.ts';
+import { CLI_COMMANDS, GenesysBrainError, PROBLEMS, RELEASE, type ProblemAction } from '../../packages/sdk/src/index.ts';
 import { EXIT, exitStatusOf } from '../../apps/cli/src/output.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
 import { REPO, clientsWorld, type ClientsWorld } from './testing/world.ts';
 
-test('a manifest whose endpoint is not the profile\'s is refused before any request; the profile\'s own is taken', async (t) => {
+test('a manifest whose endpoint is not the profile\'s is refused before any request; the profile\'s own is taken, and a member the CLI does not know is followed nowhere', async (t) => {
     const world = await clientsWorld(t);
     const { projectId, person } = await personMakesWorkspace(world);
     const manifest = join(world.workdir, 'genesysbrain.json');
@@ -28,10 +29,14 @@ test('a manifest whose endpoint is not the profile\'s is refused before any requ
         assert.equal(run.status, 2, run.stdout);
         assert.equal((JSON.parse(run.stdout) as { code: string }).code, 'manifest_endpoint_foreign');
     }
-    // A member the CLI does not know -- a URL it might follow -- is refused too.
-    writeFileSync(manifest, JSON.stringify({ ...JSON.parse(honest), connect: 'http://127.0.0.1:1' }));
-    assert.equal((JSON.parse((await world.gb(['projects', 'list'])).stdout) as { code: string }).code, 'manifest_invalid');
     assert.equal(world.h.answered.length, answered, 'no request left the CLI');
+    // A member the CLI does not know -- an address it might follow, as a profile's `connect` is -- is said by its place and read by nothing:
+    // the request goes where the profile says, and nothing answers at the address the member holds.
+    writeFileSync(manifest, JSON.stringify({ ...JSON.parse(honest), connect: 'http://127.0.0.1:1' }));
+    const beside = await world.gb(['projects', 'list'], person);
+    assert.ok(ok<{ data: Array<{ projectId: string }> }>(beside, 'gb projects list, a member more in its manifest').data.some((p) => p.projectId === projectId));
+    assert.match(beside.stderr, new RegExp(`^gb: genesysbrain\\.json in the working folder: its member at place ${Object.keys(JSON.parse(honest) as object).length}, from 0, is none this CLI knows`, 'mu'));
+    assert.ok(!beside.stderr.includes('connect'), `the member's name is never said: ${beside.stderr}`);
     // The control: the honest manifest, the profile's endpoint, a request made.
     writeFileSync(manifest, honest);
     const listed = ok<{ data: Array<{ projectId: string }> }>(await world.gb(['projects', 'list'], person), 'gb projects list');
@@ -44,7 +49,7 @@ test('gb --version and gb describe: the version, the document the core serves as
     const described = ok<Record<string, unknown>>(await world.gb(['describe', 'jobs', 'get']), 'gb describe jobs get, with no profile');
     assert.deepEqual(ok(await world.gb(['jobs', 'get', `job_${'0'.repeat(32)}`, '--help']), 'gb jobs get --help, with no profile'), described);
     ok(await world.gb(world.profileArgs()), 'gb profile add');
-    assert.deepEqual(ok(await world.gb(['--version']), 'gb --version'), { name: 'gb', version: '1.0.0' });
+    assert.deepEqual(ok(await world.gb(['--version']), 'gb --version'), { name: 'gb', version: RELEASE });
     const served = JSON.parse(readFileSync(join(REPO, 'packages', 'surface', 'emitted', 'openapi-served.json'), 'utf8')) as unknown;
     assert.deepEqual(ok(await world.gb(['describe']), 'gb describe'), served, 'gb describe prints the served document');
     const answered = world.h.answered.length;
@@ -72,6 +77,9 @@ test('the exit status of each class of outcome, from the problem\'s action and s
     assert.equal(status('retry', 'unavailable', 503), EXIT.retryable);
     for (const action of ['close_version', 'use_new_memory_id'] as const) assert.equal(status(action, 'x', 409), EXIT.other, action);
     assert.equal(status('none', 'internal', 500), EXIT.other);
+    // A later release's refusal, its action read as none: to be asked again where it says so, whatever its status.
+    const retried = (http: number) => exitStatusOf(new GenesysBrainError({ code: 'x', action: 'none', retryable: true, title: 'x', status: http }));
+    assert.deepEqual([retried(503), retried(404)], [EXIT.retryable, EXIT.retryable]);
     // Every code the core answers falls in one class, its class the table's action's.
     const classes = new Map<number, string[]>();
     for (const [code, spec] of Object.entries(PROBLEMS)) {
@@ -82,14 +90,14 @@ test('the exit status of each class of outcome, from the problem\'s action and s
     assert.ok(!classes.has(EXIT.ok));
 });
 
-test('the declared schema in the CLI: a job\'s state by --fields state as its schema holds it; an answer that does not hold its schema refused, response_invalid', async (t) => {
+test('the declared schema in the CLI: a job\'s state by --fields state as its schema holds it; a later release\'s answer printed as it came; an answer that lacks what its schema requires, or holds it in another form, refused, response_invalid', async (t) => {
     const world = await clientsWorld(t);
     const { agent: agentOptions } = await personMakesAgent(world);
     const accepted = ok<{ jobId: string }>(await world.gb(['memories', 'ingest', '--content', 'TEST: Ada met Charles in London.'], agentOptions), 'gb memories ingest');
     // The control: the real core's answer for fields=state, the job's id and its state and nothing else.
     const state = ok<Record<string, unknown>>(await world.gb(['jobs', 'get', accepted.jobId, '--fields', 'state'], agentOptions), 'gb jobs get --fields state');
     assert.deepEqual(Object.keys(state).sort(), ['jobId', 'state']);
-    // A loopback of the suite's answers what the core never does: each refused, nothing of it printed, one request each.
+    // A loopback of the suite's answers what this release's core never does.
     let answer: unknown = null;
     let requests = 0;
     const crafted = createServer((request, response) => {
@@ -105,22 +113,31 @@ test('the declared schema in the CLI: a job\'s state by --fields state as its sc
     ok(await world.gb(args), 'gb profile add crafted');
     const key = await generateClientKey({ extractable: true });
     const env = { GB_API_KEY: `gbk_${'T'.repeat(43)}`, GB_CLIENT_KEY: await exportClientKey(key) };
-    for (const [what, body, marker] of [
-        ['a state of none', { jobId: accepted.jobId, state: 'paused' }, 'paused'],
-        ['a member more than fields=state', { jobId: accepted.jobId, state: 'succeeded', outcome: { written: 1 }, marker: 'TEST-marker' }, 'TEST-marker'],
-        ['an outcome with issues for paths', { jobId: accepted.jobId, state: 'refused', outcome: { reason: 'invalid_request', issues: [{ path: '/content', code: 'TEST-issue' }] } }, 'TEST-issue'],
+    const get = (fields: readonly string[]) => world.gb(['--profile', 'crafted', 'jobs', 'get', accepted.jobId, ...fields], { env });
+    // What no release answers: each refused, nothing of it printed, one request each.
+    for (const [what, body] of [
+        ['no state', { jobId: accepted.jobId, marker: 'TEST-marker' }],
+        ['a state of another type', { jobId: accepted.jobId, state: 7, marker: 'TEST-marker' }],
+        ['a job\'s id of another form', { jobId: 'TEST-marker', state: 'queued' }],
     ] as const) {
         answer = body;
         const before = requests;
-        const run = await world.gb(['--profile', 'crafted', 'jobs', 'get', accepted.jobId, ...(what.startsWith('a member') ? ['--fields', 'state'] : [])], { env });
+        const run = await get([]);
         assert.equal(run.status, EXIT.other, `${what}: ${run.stdout}${run.stderr}`);
         assert.equal((JSON.parse(run.stdout) as { code: string }).code, 'response_invalid', what);
-        assert.ok(!run.stdout.includes(marker) || what === 'a state of none', `${what}: printed`);
+        assert.ok(!`${run.stdout}${run.stderr}`.includes('TEST-marker'), `${what}: printed`);
         assert.equal(requests - before, 1, `${what}: one request, no retry`);
     }
-    // The control of the loopback: an answer that holds its schema is printed.
-    answer = { jobId: accepted.jobId, state: 'queued' };
-    assert.deepEqual(ok(await world.gb(['--profile', 'crafted', 'jobs', 'get', accepted.jobId, '--fields', 'state'], { env }), 'gb jobs get, crafted and valid'), answer);
+    // What a later release may answer, and this one's: each printed as it came.
+    for (const [what, body, fields] of [
+        ['this release\'s', { jobId: accepted.jobId, state: 'queued' }, ['--fields', 'state']],
+        ['a state more', { jobId: accepted.jobId, state: 'paused' }, []],
+        ['a member more than fields=state', { jobId: accepted.jobId, state: 'succeeded', outcome: { written: 1 }, marker: 'TEST-marker' }, ['--fields', 'state']],
+        ['a member more of its outcome', { jobId: accepted.jobId, state: 'refused', outcome: { reason: 'invalid_request', issues: [{ path: '/content', code: 'TEST-issue' }] } }, []],
+    ] as const) {
+        answer = body;
+        assert.deepEqual(ok(await get(fields), `gb jobs get, ${what}`), answer);
+    }
 });
 
 test('the CLI\'s own commands under --help print their view and run nothing; gb describe describes them, gb --admin among them', async (t) => {

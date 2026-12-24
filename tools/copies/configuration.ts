@@ -535,7 +535,8 @@ class Reading {
 
 /**
  * The database image's tag a kustomization gives, its `newTag`, beside a `digest` or not; undefined where it names none. Refused where a
- * digest names the image alone: its tag is the commit it was built from, the version its copies' sidecar runs (GENESYSBRAIN_VERSION).
+ * digest names the image alone: its tag is git's name for what it was built from, a release's tag or a commit, the version its copies'
+ * sidecar runs (GENESYSBRAIN_VERSION).
  */
 function databaseTag(at: Kustomization): string | undefined {
     for (const image of [at.map['images'], at.map['imageTags']].flatMap((list) => (Array.isArray(list) ? list as YamlMap[] : []))) {
@@ -545,7 +546,7 @@ function databaseTag(at: Kustomization): string | undefined {
             throw new FolderRefused(`${at.path}: the tag of the image ${DATABASE_IMAGE} not a string, as kustomize reads none`);
         }
         if (newTag === undefined && digest !== undefined) {
-            throw new FolderRefused(`${at.path}: the image ${DATABASE_IMAGE} named by its digest alone, where its newTag must be the commit it was built from, `
+            throw new FolderRefused(`${at.path}: the image ${DATABASE_IMAGE} named by its digest alone, where its newTag must be the tag it was built under, `
                 + 'the version its copies\' sidecar runs, which the watch holds the folder\'s copy to and a restore checks out');
         }
         if (newTag !== undefined) return newTag;

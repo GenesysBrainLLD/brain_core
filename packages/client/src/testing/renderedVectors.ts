@@ -6,7 +6,8 @@
 
 import { createCipheriv, createHash, createPrivateKey, createPublicKey, diffieHellman, sign, verify } from 'node:crypto';
 import { canonicalJson } from '../../../anchor/src/canonicalJson.ts';
-import { ANSWER_MOST_DEPTH } from '../../../seal/src/formats.ts';
+import { ANSWER_MOST_DEPTH, RENDERED_MEMBERS } from '../../../seal/src/formats.ts';
+import { ReleasedSearchAnswer, SearchAnswer } from '../../../surface/src/schemas/content.ts';
 
 export type RenderKey = { readonly kty: 'EC'; readonly crv: 'P-256'; readonly x: string; readonly y: string; readonly d: string; readonly thumbprint: string };
 
@@ -508,6 +509,7 @@ function honestCases(): Array<{ name: string; operationId: string; result: unkno
                 { place: 'beside', index: 3, slots: [] },
             ],
         },
+        ...laterReleasedCases(row),
     ];
 }
 
@@ -653,6 +655,42 @@ function historyCase(): { name: string; operationId: string; result: unknown; se
                 released: { from: 'memory', complete: false, total: 0, text: `TEST: ${T.org} signed it.`, picks: { rows: [true], reads: [], units: [], handles: [] } } },
         ],
     };
+}
+
+/** The members the declaration gives an answer and not a released one: what a released answer's rendering alone gives. */
+const RENDERINGS_ALONE = Object.keys(SearchAnswer.shape).filter((name) => !Object.hasOwn(ReleasedSearchAnswer.shape, name));
+
+/**
+ * A released answer as a later release's core may write it, of a search, of a turn and of a history's message: members no answer of today has,
+ * one a list, which a client hands on as they came; and, under each name its rendering alone gives but those whose presence refuses it
+ * (RENDERED_MEMBERS), what its rendering does not say, which a client leaves out.
+ */
+function laterReleasedCases(row: (index: number, text: string, brief: unknown) => unknown): Array<{ name: string; operationId: string; result: unknown; sections: Section[] }> {
+    const unlike: Readonly<Record<string, unknown>> = {
+        stated: false, from: 'unknown', complete: false, partialReads: [{ step: 0, tool: 'search', why: 'ranked' }], restsOn: [], unitsStatedTwiceTotal: 9,
+        unitsStatedTwice: [{ unit: 'TEST Lot 7', values: [{ documentId: `doc_${'1'.repeat(32)}`, table: 1, line: 2, value: T.amount, day: '2026-01-15' },
+            { documentId: `doc_${'2'.repeat(32)}`, table: 1, line: 4, value: null, day: null }] }],
+        noAnswer: { cause: 'no_usable_step', action: 'retry' },
+    };
+    const answer = {
+        want: 'answer', confidence: 'TEST high', reasoned: false, steps: 0, marksUnused: 0, sources: [{ kind: 'TEST ledger', read: 2 }, null],
+        ...Object.fromEntries(RENDERINGS_ALONE.filter((name) => !RENDERED_MEMBERS.includes(name)).map((name) => [name, unlike[name] ?? ['TEST not the rendering\'s']])),
+        released: { tags: [T.person], restsOn: [{ documentId: `doc_${'0'.repeat(32)}`, ordinal: 1 }], partialReads: [], unitsStatedTwice: [], handles: [] },
+    };
+    const text = `TEST: ${T.person} signed.`;
+    const sections: Section[] = [
+        { place: 'text', index: 0, slots: [{ tag: T.person, value: 'Zorabel Nuvvik' }] },
+        { place: 'released', index: 0, slots: [{ tag: T.person, value: 'Zorabel Nuvvik' }],
+            released: { from: 'memory', complete: true, total: 0, text: `TEST: ${T.person} did.`, picks: { rows: [true], reads: [], units: [], handles: [] } } },
+    ];
+    const found = { data: [row(0, text, null)], partial: false, presentation: presentation(), answer };
+    const page = {
+        data: [{ position: 2, role: 'answer', writtenAt: '2026-12-10T09:32:00.000000Z', text, answer, memory: { offered: false, remembered: [] } }], nextCursor: null, presentation: presentation(),
+    };
+    return ([['a search\'s', 'search', found], ['a turn\'s', 'sendMessage', { ...TURN, ...found }], ['a history\'s', 'readHistory', page]] as const).map(([whose, operationId, result]) => ({
+        name: `${whose} answer released by a later release: members no answer of today has as they came, one a list; what stands under each name its rendering alone gives left out, a unit stated twice and why no answer came among them`,
+        operationId, result, sections,
+    }));
 }
 
 /**
@@ -844,9 +882,13 @@ function shownCases(): Array<{ name: string; text: string; values: unknown[]; sh
 const tagsOf = (text: string): string[] => [...new Set([...text.matchAll(/\[(?:[A-Z]+_[0-9a-f]{16}(?:_[1-9][0-9]*)?|CARD_\*[0-9]{4}|RESULT_[0-9a-f]{16}_[1-9][0-9]{0,5})\]/gu)]
     .map((m) => m[0]))];
 
-/** The answer a released section opens to (docs/architecture/formats/client.md, "The released answer"): its text, its candidates picked, beside its text's tags their slots. */
+/**
+ * The answer a released section opens to (docs/architecture/formats/client.md, "The released answer"): its text, its candidates picked, each
+ * member of a name the declaration gives neither an answer nor a released one, beside its text's tags their slots.
+ */
 function opened(member: Record<string, unknown>, section: Section): Record<string, unknown> {
     const released = section.released as Released;
+    const added = Object.fromEntries(Object.entries(member).filter(([name]) => ![SearchAnswer.shape, ReleasedSearchAnswer.shape].some((shape) => Object.hasOwn(shape, name))));
     const candidates = member.released as Record<string, unknown[]>;
     const picked = (list: unknown[], picks: boolean[]) => list.filter((_, at) => picks[at] === true);
     const units = picked(candidates.unitsStatedTwice as unknown[], released.picks.units);
@@ -857,7 +899,7 @@ function opened(member: Record<string, unknown>, section: Section): Record<strin
         restsOn: picked(candidates.restsOn as unknown[], released.picks.rows), handles: picked(candidates.handles as unknown[], released.picks.handles),
         from: released.from,
         ...(units.length === 0 ? {} : { unitsStatedTwice: units, ...(released.total === 0 ? {} : { unitsStatedTwiceTotal: released.total }) }),
-        marksUnused: member.marksUnused,
+        marksUnused: member.marksUnused, ...added,
         values: tagsOf(released.text).map((tag) => slots.get(tag) ?? { tag, reason: 'not_held' }),
     };
 }

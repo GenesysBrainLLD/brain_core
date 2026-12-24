@@ -64,7 +64,7 @@ export function createCredentialRoute(options: CredentialRouteOptions): Handler 
     const now = options.now ?? Date.now;
     return Object.freeze({
         bodyLimitBytes: 0,
-        async handle({ method, target, headers, bytes, signal }): Promise<RouteAnswer> {
+        async handle({ method, target, headers, bytes, signal, calledWith }): Promise<RouteAnswer> {
             const refusedEarly = refusedSessionOrKey(headers);
             if (refusedEarly !== null) return refusedEarly;
             const bearer = presentedBearer(headers) as string;
@@ -84,6 +84,7 @@ export function createCredentialRoute(options: CredentialRouteOptions): Handler 
                     return error instanceof ApiKeyStoreFailure ? statementFailure(error.name, error.code) : thrown(error);
                 }
                 if (read.key === null) return unauthorized(read.reason);
+                calledWith?.(read.key.keyId);
                 const pastApp = pastAppRate(options.limiter, read.key);
                 if (pastApp !== null) return pastApp;
                 return { status: 200, body: keyAnswer(read.key, read), outcome: { kind: 'api_key', keyId: read.key.keyId } };

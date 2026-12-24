@@ -1,0 +1,14 @@
+#!/bin/sh
+# GATE 17 — what the tree changes for whoever has the last release is what the policy of releases lets this one change.
+#
+# The four public documents against those of the last release's tag, each difference with its verdict, and that release's own two SDKs on
+# every answer the tree's documents allow. See tools/compare/gate.ts, and docs/architecture/releases.md for what each verdict asks. The
+# Python SDK is read on the anchor's environment GENESYSBRAIN_PYTHON names; with none named it refuses, red: half a reading is none.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+cd "$DIR"
+if [ -z "${GENESYSBRAIN_PYTHON:-}" ]; then
+  echo "check-compare: GENESYSBRAIN_PYTHON names no interpreter: the anchor's environment (docs/architecture/building-and-checking.md)" >&2
+  exit 2
+fi
+exec "$DIR/tools/node" "$DIR/tools/compare/check.ts" "$GENESYSBRAIN_PYTHON"

@@ -18,7 +18,7 @@ import ts from 'typescript';
 import { OPERATIONS, type Inputs, type OperationId, type Outputs } from '../../packages/sdk/src/generated.ts';
 import type { CallOptions, OperationMethods } from '../../packages/sdk/src/index.ts';
 import { TooDeep, VALIDATE_DEPTH, resolverOf, validate, type Json, type Resolver } from '../../packages/surface/src/jsonSchema.ts';
-import { GENERATED, GenerationRefused, REPO, SDK_EXCLUDED_TAGS, clientTable, forTheSdks, generated, pythonOf, readSources, readWhole, readingDepth, typescriptOf, type GeneratorSources } from './generate.ts';
+import { GENERATED, GenerationRefused, PYTHON_PROJECT, REPO, SDK_EXCLUDED_TAGS, clientTable, forTheSdks, generated, pythonOf, readSources, readWhole, readingDepth, typescriptOf, type GeneratorSources } from './generate.ts';
 
 const committed = (path: string) => readFileSync(join(REPO, path), 'utf8');
 
@@ -61,9 +61,9 @@ function editedServed(sources: GeneratorSources, edit: (served: Record<string, a
     return { ...sources, served };
 }
 
-test('the committed tables are the generator\'s output, byte for byte, in both languages', () => {
+test('the committed tables are the generator\'s output, byte for byte, in both languages, and so is the Python project\'s version', () => {
     const tables = generated();
-    assert.deepEqual([...tables.keys()].sort(), [GENERATED.python, GENERATED.typescript].sort());
+    assert.deepEqual([...tables.keys()].sort(), [GENERATED.python, GENERATED.typescript, ...Object.keys(PYTHON_PROJECT)].sort());
     for (const [path, text] of tables) assert.equal(committed(path), text, `${path} is not the generator's output: run ./tools/emit-clients`);
     // The positive control: the table holds every operation the core serves for the SDKs, by its id, and nothing else.
     const served = readSources().served as { paths: Record<string, Record<string, { operationId: string; tags?: string[] }>> };

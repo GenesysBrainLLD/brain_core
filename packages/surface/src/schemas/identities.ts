@@ -16,7 +16,10 @@ export const UNMERGED_MOST = 256;
 const HEX16 = /^[0-9a-f]{16}$/u;
 
 /** A tag of a Tier 1 or 2 type and an identity's id, [TYPE_<id>]: the grammar packages/masker-wire/src/edge.ts reads a listed identity's in. */
-const TIER12_TAG = new RegExp(`^\\[(${TIER12_TYPES.join('|')})_[0-9a-f]{16}\\]$`, 'u');
+export const TIER12_TAG = new RegExp(`^\\[(${TIER12_TYPES.join('|')})_[0-9a-f]{16}\\]$`, 'u');
+
+/** The same grammar with any type, a later release's among them: what a client holds an identity's tag to (widerForms.ts). */
+export const ANY_TAG = /^\[[A-Z]+(?:_[A-Z]+)*_[0-9a-f]{16}\]$/u;
 
 export const identityId = () => annotate(z.string().regex(HEX16), { description: "An identity of the project: the 16 lowercase hex of its tags' id." });
 const entityType = () => annotate(z.enum(TIER12_TYPES), { description: 'A type of entity, as a tag carries it.' });

@@ -13,6 +13,7 @@ import type { Declaration } from './model.ts';
 import { z, components } from './zod.ts';
 import { PARAMETERS } from './parameters.ts';
 import { BOUNDARY_CODES, EDGE_CODES, MCP_REVISION, PROFILE_ADD } from './problems.ts';
+import { RELEASE } from './release.ts';
 import * as changes from './schemas/changes.ts';
 import * as common from './schemas/common.ts';
 import * as content from './schemas/content.ts';
@@ -88,13 +89,12 @@ export const SURFACE: Declaration = {
     jsonSchemaDialect: 'https://json-schema.org/draft/2020-12/schema',
     info: {
         title: 'GenesysBrain API',
-        version: '2026-10-25',
+        version: RELEASE,
         summary: "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
         description: 'Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the '
             + 'request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound '
             + 'credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the '
-            + "routes that take content already masked and the edge's channel, off the public listener. An operation not built yet "
-            + 'is planned, and is not served.',
+            + "routes that take content already masked and the edge's channel, off the public listener.",
     },
     built: ['today', '4-bis/0', '4-bis/0b', 'H3', '4-bis/1', '4-bis/2', '4-bis/4', 'H6', 'IR-2', 'IR-3', 'IR-4', 'people', 'mcp', 'classes', 'erasure', 'end-user', 'policy',
         'deletions', 'closing', 'feed', 'types'],
@@ -106,8 +106,7 @@ export const SURFACE: Declaration = {
             server: { url: 'https://api.{domain}', description: 'The core: the sealed routes and the ones without content.', variables: { domain: { default: 'example.invalid' } } },
             description: "The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with "
                 + 'the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and '
-                + 'the ones without a credential (the exchange, the certificates, the hosted MCP\'s authorization server). '
-                + 'GET /v1/openapi.json serves its projection on the units built.',
+                + 'the ones without a credential (the exchange, the certificates, the hosted MCP\'s authorization server).',
         },
         edge: {
             document: 'openapi-edge.json',
@@ -143,7 +142,10 @@ export const SURFACE: Declaration = {
             + 'sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key '
             + '(body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated '
             + 'within the window is accepted.',
-        versioning: '/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594).',
+        versioning: '/v1 in the path. A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a '
+            + 'vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client '
+            + 'ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A '
+            + 'preview operation may change, or go, in a minor release.',
         planes: 'x-gb-plane core | edge | internal: one document a plane, with the plane\'s servers on its root and on every operation.',
         secrets: "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; "
             + 'the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or '
@@ -152,8 +154,6 @@ export const SURFACE: Declaration = {
             + 'empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or '
             + "rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and "
             + "the MCP tools' views on the plaintext.",
-        units: "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to "
-            + 'an operation built already, which the served document leaves out until that unit is built.',
         nextSteps: "x-gb-next-step on every operation: what its caller does where it gives no more, one sentence naming operations by their "
             + "operationId, which its help says at every door -- its CLI command's, gb describe, its MCP tool's description, an SDK's table. A "
             + "refusal says its cause's, its code's (packages/surface/src/problems.ts), never its operation's: every problem carries it, nextStep, "
@@ -183,7 +183,7 @@ export const SURFACE: Declaration = {
                     + "a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside "
                     + 'its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, '
                     + "its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and "
-                    + 'internal planes, built or planned, names it by a $ref at its default, beside its own codes (its x-gb-errors) '
+                    + 'internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) '
                     + "at its own statuses, whose responses hold a boundary's code of the same status as well. An edge "
                     + "operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
                 // The two headers a client reads of a refusal of the boundary's, Retry-After the one the SDKs read: their

@@ -273,7 +273,7 @@ export const tier3Namespaces = core.table("tier3_namespaces", {
     clusterId: holds('id', text("cluster_id")).notNull(), // The Space the write is in: FK to clusters ON DELETE CASCADE, a Space's erase takes its namespaces.
     memoryId: holds('id', text("memory_id")).notNull(), // The family's id its dictionary is sealed under: a memory's, the client's memory id; a thread's message's, its family's (core.conversation_messages).
     jobId: holds('id', text("job_id")), // The job that reserved it, for a family's: no FK, a job's row is swept a day past its end and the namespace lives on with its rows.
-    maskedBy: holds('closed', text("masked_by")).notNull(), // The stamp of what masked the write, its one canonical text (services/masker/src/maskedBy.ts), the root's generation in it: a remasking campaign reads it here.
+    maskedBy: holds('closed', text("masked_by")).notNull(), // The stamp of what masked the write, its one canonical text (services/masker/src/maskedBy.ts), the root's generation in it: a query that lists the texts an older masker masked reads it here.
     sources: holds('id', text("sources").array()).notNull().default(sql`'{}'::text[]`), // A derived write's: the namespaces of the writes it was masked from, each once, never its own (derived.mask's provenance, packages/masker-wire); empty for a write of no source, a client's.
     generatingCall: holds('id', text("generating_call")), // A derived write's: the call that generated its texts, by the id the masker reads (GENERATING_CALL_FORMAT); NULL with no source.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the statement that reserved it ran.

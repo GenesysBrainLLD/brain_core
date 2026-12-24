@@ -30,7 +30,7 @@ export const readChanges: Operation = {
     },
     'x-gb-plane': 'core',
     'x-gb-unit': 'feed',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'bound',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',

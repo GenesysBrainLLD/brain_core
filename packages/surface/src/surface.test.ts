@@ -89,6 +89,13 @@ test('the emissions hold no number but a safe integer, which canonical() writes 
     assert.deepEqual(numbers.filter((n) => !Number.isSafeInteger(n)), []);
 });
 
+test('every operation of the declaration names the unit that builds it, and no document the emitter writes does', () => {
+    const declaration = describe(SURFACE);
+    assert.ok((declaration.operations as JsonObject[]).every((o) => typeof o['x-gb-unit'] === 'string'));
+    const documents = emit(declaration);
+    assert.deepEqual(EMISSIONS.filter((name) => canonical(documents[name]).includes('x-gb-unit')), []);
+});
+
 // The projection's consumption of x-gb-since on before4bis1's declaration, whose exchange names the session's use, in its body
 // and in its answer, as what a unit not built adds.
 test('the served document\'s exchange body is the schema built, its closure among it and the 4-bis/1\'s use out, and so is its answer', () => {

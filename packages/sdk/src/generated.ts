@@ -6,6 +6,9 @@ import type { KeyHeld } from '../../client/src/index.ts';
 import type { Secret } from './secret.ts';
 import type { CliCommandView, ClientOperation, ClientProblemEntry, LocalCommandView, McpToolView, ProblemEntry, TableJson } from './table.ts';
 
+/** The release this SDK, the CLI and the local MCP server are of, which each request says and the server's document names as its own. */
+export const RELEASE = "1.0.2-dev";
+
 /** The operations the core serves, by their operationId. */
 export type OperationId =
     | "addAdministrator"
@@ -10668,7 +10671,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
  }
 }`);
 
-/** The schemas the operations reach, as the served document declares them: what the SDK validates every answer against. */
+/** The schemas the operations reach, as the served document declares them: what the SDK holds a request to. */
 export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  "AbandonedOutcome": {
   "additionalProperties": false,
@@ -19536,6 +19539,3037 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  }
 }`);
 
+/** The schemas the SDK reads an answer and a refusal by, by the same names: opened, so that what a later release adds is taken. */
+export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
+ "Administrator": {
+  "properties": {
+   "grantedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "grantedBy": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "role": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "subject",
+   "role",
+   "grantedBy",
+   "grantedAt"
+  ],
+  "type": "object"
+ },
+ "AdministratorPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/Administrator"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "ApiKey": {
+  "properties": {
+   "appId": {
+    "type": "string"
+   },
+   "clear": {
+    "type": "string"
+   },
+   "clientKeyThumbprint": {
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "heldBy": {
+    "type": "string"
+   },
+   "keyId": {
+    "type": "string"
+   },
+   "lineageId": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "operations": {
+    "items": {
+     "$ref": "#/components/schemas/Operation"
+    },
+    "type": "array"
+   },
+   "readClear": {
+    "type": "string"
+   },
+   "readSpaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "replaceKind": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "replaces": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "revokedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "spaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "keyId",
+   "appId",
+   "spaces",
+   "readSpaces",
+   "operations",
+   "clear",
+   "readClear",
+   "clientKeyThumbprint",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "ApiKeyCreated": {
+  "properties": {
+   "apiKey": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "appId": {
+    "type": "string"
+   },
+   "clear": {
+    "type": "string"
+   },
+   "clientKeyThumbprint": {
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "heldBy": {
+    "type": "string"
+   },
+   "keyId": {
+    "type": "string"
+   },
+   "lineageId": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "operations": {
+    "items": {
+     "$ref": "#/components/schemas/Operation"
+    },
+    "type": "array"
+   },
+   "readClear": {
+    "type": "string"
+   },
+   "readSpaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "readSpacesDropped": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   },
+   "replaceKind": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "replaces": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "revokedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "secretShown": {
+    "type": "boolean"
+   },
+   "spaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "keyId",
+   "appId",
+   "spaces",
+   "readSpaces",
+   "operations",
+   "clear",
+   "readClear",
+   "clientKeyThumbprint",
+   "createdAt",
+   "apiKey",
+   "secretShown"
+  ],
+  "type": "object"
+ },
+ "ApiKeyPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ApiKey"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "App": {
+  "properties": {
+   "appId": {
+    "type": "string"
+   },
+   "approval": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "clear": {
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "limits": {
+    "properties": {
+     "requestsPerMinute": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "mcpClientId": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "name": {
+    "type": "string"
+   },
+   "revision": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "appId",
+   "name",
+   "kind",
+   "clear",
+   "revision",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "AppPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/App"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "Certificates": {
+  "properties": {
+   "certificates": {
+    "items": {
+     "pattern": "^[A-Za-z0-9_-]{2,2731}\\\\.[A-Za-z0-9_-]{86}$",
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "rootRevocations": {
+    "items": {
+     "pattern": "^[A-Za-z0-9_-]{2,2731}\\\\.[A-Za-z0-9_-]{86}$",
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "certificates"
+  ],
+  "type": "object"
+ },
+ "Change": {
+  "properties": {
+   "change": {
+    "type": "string"
+   },
+   "changes": {
+    "type": "integer"
+   },
+   "documentId": {
+    "pattern": "^doc_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "replaces": {
+    "pattern": "^doc_[a-f0-9]{32}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "source": {
+    "type": "string"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "stage": {
+    "type": "integer"
+   },
+   "typeIds": {
+    "items": {
+     "pattern": "^typ_[a-f0-9]{24}$",
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "version": {
+    "type": "integer"
+   },
+   "writer": {
+    "type": "string"
+   },
+   "written": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "documentId",
+   "spaceId",
+   "version",
+   "stage",
+   "change",
+   "changes",
+   "writer",
+   "source",
+   "written",
+   "typeIds",
+   "replaces"
+  ],
+  "type": "object"
+ },
+ "ChangePage": {
+  "properties": {
+   "cursor": {
+    "type": "string"
+   },
+   "fromStart": {
+    "type": "boolean"
+   },
+   "items": {
+    "items": {
+     "$ref": "#/components/schemas/Change"
+    },
+    "type": "array"
+   },
+   "narrowed": {
+    "type": "boolean"
+   },
+   "nextPollMs": {
+    "type": "integer"
+   },
+   "reread": {
+    "type": "boolean"
+   },
+   "truncated": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "items",
+   "cursor",
+   "nextPollMs",
+   "truncated",
+   "narrowed",
+   "reread",
+   "fromStart"
+  ],
+  "type": "object"
+ },
+ "ChatResult": {
+  "properties": {
+   "answer": {
+    "properties": {
+     "marksUnused": {
+      "type": "integer"
+     },
+     "reasoned": {
+      "type": "boolean"
+     },
+     "steps": {
+      "type": "integer"
+     },
+     "want": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "want",
+     "reasoned",
+     "steps"
+    ],
+    "type": "object"
+   },
+   "conversationId": {
+    "pattern": "^conv_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/SearchRow"
+    },
+    "type": "array"
+   },
+   "memory": {
+    "$ref": "#/components/schemas/TurnMemory"
+   },
+   "message": {
+    "pattern": "^[0-7][a-f0-9]{31}$",
+    "type": "string"
+   },
+   "partial": {
+    "type": "boolean"
+   },
+   "presentation": {
+    "$ref": "#/components/schemas/Presentation"
+   }
+  },
+  "required": [
+   "conversationId",
+   "message",
+   "data",
+   "partial",
+   "presentation",
+   "memory"
+  ],
+  "type": "object"
+ },
+ "ClosingGrant": {
+  "properties": {
+   "grantId": {
+    "pattern": "^grt_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "grantedAt": {
+    "type": "string"
+   },
+   "grantedBy": {
+    "type": "string"
+   },
+   "spaceId": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "typeId": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "writers": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "grantId",
+   "writers",
+   "typeId",
+   "spaceId",
+   "grantedBy",
+   "grantedAt"
+  ],
+  "type": "object"
+ },
+ "ClosingGrantPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ClosingGrant"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "Conversation": {
+  "properties": {
+   "conversationId": {
+    "pattern": "^conv_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "offRecord": {
+    "type": "boolean"
+   },
+   "private": {
+    "type": "boolean"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "conversationId",
+   "spaceId",
+   "private",
+   "offRecord",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "Credential": {
+  "properties": {
+   "appId": {
+    "type": "string"
+   },
+   "bound": {
+    "type": "boolean"
+   },
+   "clear": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": "string"
+   },
+   "families": {
+    "properties": {
+     "ADDRESS": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "AMOUNT": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "CARD": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "DOB": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "DOMAIN": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "EMAIL": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "IDENTIFIER": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "LOCATION": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "ORGANIZATION": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "PERSON": {
+      "$ref": "#/components/schemas/FamilyExit"
+     },
+     "PHONE": {
+      "$ref": "#/components/schemas/FamilyExit"
+     }
+    },
+    "required": [
+     "PERSON",
+     "ORGANIZATION",
+     "LOCATION",
+     "EMAIL",
+     "PHONE",
+     "IDENTIFIER",
+     "DOMAIN",
+     "AMOUNT",
+     "ADDRESS",
+     "DOB",
+     "CARD"
+    ],
+    "type": "object"
+   },
+   "keyId": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "lineageId": {
+    "type": "string"
+   },
+   "operations": {
+    "items": {
+     "$ref": "#/components/schemas/Operation"
+    },
+    "type": "array"
+   },
+   "projectId": {
+    "type": "string"
+   },
+   "readClear": {
+    "type": "string"
+   },
+   "readSpaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "release": {
+    "$ref": "#/components/schemas/NameRelease"
+   },
+   "sessionUse": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "spaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "kind",
+   "bound",
+   "expiresAt"
+  ],
+  "type": "object"
+ },
+ "DryRunResult": {
+  "properties": {
+   "wouldAccept": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "wouldAccept"
+  ],
+  "type": "object"
+ },
+ "EdgeTokenCreated": {
+  "properties": {
+   "audience": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": "string"
+   },
+   "token": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "token",
+   "expiresAt",
+   "audience"
+  ],
+  "type": "object"
+ },
+ "EndUser": {
+  "properties": {
+   "createdAt": {
+    "type": "string"
+   },
+   "endUserId": {
+    "pattern": "^eu_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "endUserId",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "ErasureAccepted": {
+  "properties": {
+   "erasureId": {
+    "pattern": "^era_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "repeated": {
+    "type": "boolean"
+   },
+   "state": {
+    "type": "string"
+   },
+   "status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "status",
+   "erasureId",
+   "state",
+   "repeated"
+  ],
+  "type": "object"
+ },
+ "ErasureCandidate": {
+  "properties": {
+   "identity": {
+    "type": "string"
+   },
+   "passage": {
+    "properties": {
+     "documentId": {
+      "type": "string"
+     },
+     "ordinal": {
+      "type": "integer"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "documentId",
+     "ordinal",
+     "text"
+    ],
+    "type": [
+     "object",
+     "null"
+    ]
+   },
+   "relation": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "identity",
+   "type",
+   "relation",
+   "passage"
+  ],
+  "type": "object"
+ },
+ "ErasureProposal": {
+  "properties": {
+   "candidates": {
+    "items": {
+     "$ref": "#/components/schemas/ErasureCandidate"
+    },
+    "type": "array"
+   },
+   "generation": {
+    "type": "integer"
+   },
+   "identity": {
+    "type": "string"
+   },
+   "truncated": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "generation",
+   "identity",
+   "candidates",
+   "truncated"
+  ],
+  "type": "object"
+ },
+ "ErasureRecipients": {
+  "properties": {
+   "erasureId": {
+    "pattern": "^era_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "recipients": {
+    "items": {
+     "properties": {
+      "day": {
+       "pattern": "^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))$",
+       "type": "string"
+      },
+      "destination": {
+       "type": "string"
+      },
+      "releases": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "destination",
+      "day",
+      "releases"
+     ],
+     "type": "object"
+    },
+    "type": [
+     "array",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "erasureId",
+   "recipients"
+  ],
+  "type": "object"
+ },
+ "ErasureState": {
+  "properties": {
+   "attempts": {
+    "type": "integer"
+   },
+   "confirmedAt": {
+    "type": "string"
+   },
+   "erasureId": {
+    "pattern": "^era_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "finishedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "generation": {
+    "type": "integer"
+   },
+   "lastFailure": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "outcome": {
+    "type": [
+     "object",
+     "null"
+    ]
+   },
+   "state": {
+    "type": "string"
+   },
+   "steps": {
+    "items": {
+     "properties": {
+      "done": {
+       "type": "boolean"
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "done"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "erasureId",
+   "generation",
+   "state",
+   "steps",
+   "attempts",
+   "lastFailure",
+   "confirmedAt",
+   "finishedAt",
+   "outcome"
+  ],
+  "type": "object"
+ },
+ "FamilyExit": {
+  "properties": {
+   "exit": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "exit"
+  ],
+  "type": "object"
+ },
+ "Forgetting": {
+  "properties": {
+   "forgotten": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "notForgotten": {
+    "items": {
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "why": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "why"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "forgotten",
+   "notForgotten"
+  ],
+  "type": "object"
+ },
+ "HistoryResult": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/MaskedMessage"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "presentation": {
+    "$ref": "#/components/schemas/Presentation"
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor",
+   "presentation"
+  ],
+  "type": "object"
+ },
+ "IdentityClass": {
+  "properties": {
+   "members": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "root": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "root",
+   "type",
+   "members"
+  ],
+  "type": "object"
+ },
+ "IdentityClasses": {
+  "properties": {
+   "classes": {
+    "items": {
+     "$ref": "#/components/schemas/IdentityClass"
+    },
+    "type": "array"
+   },
+   "generation": {
+    "type": "integer"
+   },
+   "refused": {
+    "items": {
+     "$ref": "#/components/schemas/RefusedLink"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "generation",
+   "classes",
+   "refused"
+  ],
+  "type": "object"
+ },
+ "IdentityList": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ListedIdentity"
+    },
+    "type": "array"
+   },
+   "generation": {
+    "type": "integer"
+   },
+   "nextCursor": {
+    "pattern": "^[0-9a-f]{16}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "pairs": {
+    "type": "integer"
+   },
+   "presentation": {
+    "$ref": "#/components/schemas/Presentation"
+   }
+  },
+  "required": [
+   "generation",
+   "data",
+   "nextCursor",
+   "pairs",
+   "presentation"
+  ],
+  "type": "object"
+ },
+ "Job": {
+  "properties": {
+   "attempts": {
+    "type": "integer"
+   },
+   "documentId": {
+    "pattern": "^doc_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "enqueuedAt": {
+    "type": "string"
+   },
+   "finishedAt": {
+    "type": "string"
+   },
+   "jobId": {
+    "pattern": "^job_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "outcome": {
+    "$ref": "#/components/schemas/JobOutcome"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "jobId",
+   "state"
+  ],
+  "type": "object"
+ },
+ "JobAccepted": {
+  "properties": {
+   "documentId": {
+    "pattern": "^doc_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "jobId": {
+    "pattern": "^job_[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "repeated": {
+    "type": "boolean"
+   },
+   "replacement": {
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "status": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "status",
+   "jobId",
+   "state",
+   "repeated"
+  ],
+  "type": "object"
+ },
+ "JobOutcome": {
+  "properties": {},
+  "type": "object"
+ },
+ "KeyAdopted": {
+  "properties": {
+   "apiKey": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "appId": {
+    "type": "string"
+   },
+   "clear": {
+    "type": "string"
+   },
+   "clientKeyThumbprint": {
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "heldBy": {
+    "type": "string"
+   },
+   "keyId": {
+    "type": "string"
+   },
+   "lineageId": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   },
+   "operations": {
+    "items": {
+     "$ref": "#/components/schemas/Operation"
+    },
+    "type": "array"
+   },
+   "readClear": {
+    "type": "string"
+   },
+   "readSpaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "readSpacesDropped": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   },
+   "replaceKind": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "replaced": {
+    "properties": {
+     "keyId": {
+      "pattern": "^key_[a-f0-9]{24}$",
+      "type": "string"
+     },
+     "revokedAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "keyId",
+     "revokedAt"
+    ],
+    "type": "object"
+   },
+   "replaces": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "revokedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "secretShown": {
+    "type": "boolean"
+   },
+   "spaces": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "keyId",
+   "appId",
+   "spaces",
+   "readSpaces",
+   "operations",
+   "clear",
+   "readClear",
+   "clientKeyThumbprint",
+   "createdAt",
+   "apiKey",
+   "secretShown",
+   "replaced"
+  ],
+  "type": "object"
+ },
+ "KeyRevocationResult": {
+  "properties": {
+   "revoked": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "revoked"
+  ],
+  "type": "object"
+ },
+ "ListedIdentity": {
+  "properties": {
+   "documents": {
+    "type": "integer"
+   },
+   "forms": {
+    "type": "integer"
+   },
+   "identity": {
+    "pattern": "^[0-9a-f]{16}$",
+    "type": "string"
+   },
+   "members": {
+    "items": {
+     "pattern": "^[0-9a-f]{16}$",
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "passages": {
+    "type": "integer"
+   },
+   "root": {
+    "pattern": "^[0-9a-f]{16}$",
+    "type": "string"
+   },
+   "tag": {
+    "pattern": "^\\\\[[A-Z]+(?:_[A-Z]+)*_[0-9a-f]{16}\\\\]$",
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   },
+   "writings": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "identity",
+   "type",
+   "tag",
+   "root",
+   "members",
+   "documents",
+   "passages",
+   "writings",
+   "forms"
+  ],
+  "type": "object"
+ },
+ "MaskedMessage": {
+  "properties": {
+   "answer": {
+    "properties": {
+     "marksUnused": {
+      "type": "integer"
+     },
+     "reasoned": {
+      "type": "boolean"
+     },
+     "steps": {
+      "type": "integer"
+     },
+     "want": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "want",
+     "reasoned",
+     "steps"
+    ],
+    "type": "object"
+   },
+   "memory": {
+    "$ref": "#/components/schemas/TurnMemory"
+   },
+   "position": {
+    "type": "integer"
+   },
+   "role": {
+    "type": "string"
+   },
+   "speaker": {
+    "type": "string"
+   },
+   "text": {
+    "type": "string"
+   },
+   "writtenAt": {
+    "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{6}Z$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "position",
+   "role",
+   "writtenAt",
+   "text"
+  ],
+  "type": "object"
+ },
+ "MaskedMessagePage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/MaskedMessage"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "MaskingProfile": {
+  "properties": {
+   "off": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "off"
+  ],
+  "type": "object"
+ },
+ "Member": {
+  "properties": {
+   "addedAt": {
+    "type": "string"
+   },
+   "addedBy": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "subject",
+   "addedBy",
+   "addedAt"
+  ],
+  "type": "object"
+ },
+ "MemberPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/Member"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "NameRelease": {
+  "properties": {
+   "LOCATION": {
+    "type": "string"
+   },
+   "ORGANIZATION": {
+    "type": "string"
+   },
+   "PERSON": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "PERSON",
+   "ORGANIZATION",
+   "LOCATION"
+  ],
+  "type": "object"
+ },
+ "Operation": {
+  "type": "string"
+ },
+ "PersonRequest": {
+  "properties": {
+   "askedAt": {
+    "type": "string"
+   },
+   "closedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "identity": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "kind": {
+    "type": "string"
+   },
+   "other": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "requestId": {
+    "pattern": "^req_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "requestId",
+   "kind",
+   "identity",
+   "other",
+   "state",
+   "askedAt",
+   "closedAt"
+  ],
+  "type": "object"
+ },
+ "PersonRequestEntry": {
+  "properties": {
+   "askedAt": {
+    "type": "string"
+   },
+   "askedBy": {
+    "properties": {
+     "appId": {
+      "type": "string"
+     },
+     "id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id"
+    ],
+    "type": "object"
+   },
+   "closedAt": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "identity": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "kind": {
+    "type": "string"
+   },
+   "other": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "requestId": {
+    "pattern": "^req_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "requestId",
+   "kind",
+   "identity",
+   "other",
+   "state",
+   "askedAt",
+   "closedAt",
+   "askedBy"
+  ],
+  "type": "object"
+ },
+ "PersonRequestPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/PersonRequestEntry"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "Policy": {
+  "properties": {
+   "families": {
+    "properties": {
+     "ADDRESS": {
+      "type": "string"
+     },
+     "AMOUNT": {
+      "type": "string"
+     },
+     "CARD": {
+      "type": "string"
+     },
+     "DOB": {
+      "type": "string"
+     },
+     "DOMAIN": {
+      "type": "string"
+     },
+     "EMAIL": {
+      "type": "string"
+     },
+     "IDENTIFIER": {
+      "type": "string"
+     },
+     "LOCATION": {
+      "type": "string"
+     },
+     "ORGANIZATION": {
+      "type": "string"
+     },
+     "PERSON": {
+      "type": "string"
+     },
+     "PHONE": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "PERSON",
+     "ORGANIZATION",
+     "LOCATION",
+     "EMAIL",
+     "PHONE",
+     "IDENTIFIER",
+     "DOMAIN",
+     "AMOUNT",
+     "ADDRESS",
+     "DOB",
+     "CARD"
+    ],
+    "type": "object"
+   },
+   "projectId": {
+    "pattern": "^prj_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "release": {
+    "properties": {
+     "LOCATION": {
+      "type": "string"
+     },
+     "ORGANIZATION": {
+      "type": "string"
+     },
+     "PERSON": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "PERSON",
+     "ORGANIZATION",
+     "LOCATION"
+    ],
+    "type": "object"
+   }
+  },
+  "required": [
+   "projectId",
+   "families",
+   "release"
+  ],
+  "type": "object"
+ },
+ "Presentation": {
+  "properties": {
+   "effective": {
+    "type": "string"
+   },
+   "requested": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "requested",
+   "effective"
+  ],
+  "type": "object"
+ },
+ "Problem": {
+  "properties": {
+   "accounts": {
+    "items": {
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "name"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "action": {
+    "type": "string"
+   },
+   "code": {
+    "pattern": "^[a-z][a-z0-9_]*$",
+    "type": "string"
+   },
+   "currentEpoch": {
+    "type": "integer"
+   },
+   "detail": {
+    "type": "string"
+   },
+   "heir": {
+    "pattern": "^key_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "instance": {
+    "type": "string"
+   },
+   "issues": {
+    "items": {
+     "properties": {
+      "code": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "position": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "code"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "nextStep": {
+    "type": "string"
+   },
+   "openVersion": {
+    "pattern": "^[a-f0-9]{32}$",
+    "type": "string"
+   },
+   "readSpacePositions": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   },
+   "retryable": {
+    "type": "boolean"
+   },
+   "spacePositions": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   },
+   "state": {
+    "type": "string"
+   },
+   "status": {
+    "type": "integer"
+   },
+   "title": {
+    "type": "string"
+   },
+   "type": {
+    "type": "string"
+   },
+   "writerPositions": {
+    "items": {
+     "type": "integer"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "type",
+   "title",
+   "status",
+   "code",
+   "action",
+   "retryable"
+  ],
+  "type": "object"
+ },
+ "Project": {
+  "properties": {
+   "administrators": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "masking": {
+    "$ref": "#/components/schemas/MaskingProfile"
+   },
+   "name": {
+    "type": "string"
+   },
+   "ownerId": {
+    "type": "string"
+   },
+   "projectId": {
+    "pattern": "^prj_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "recordExtraction": {
+    "type": "boolean"
+   },
+   "role": {
+    "type": "string"
+   },
+   "status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "projectId",
+   "name",
+   "role",
+   "status",
+   "ownerId",
+   "administrators",
+   "recordExtraction",
+   "masking",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "ProjectPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/Project"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "ProjectSettings": {
+  "properties": {
+   "masking": {
+    "$ref": "#/components/schemas/MaskingProfile"
+   },
+   "projectId": {
+    "pattern": "^prj_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "recordExtraction": {
+    "type": "boolean"
+   },
+   "withheld": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "projectId",
+   "recordExtraction",
+   "masking",
+   "withheld"
+  ],
+  "type": "object"
+ },
+ "ReadableSpace": {
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "release": {
+    "$ref": "#/components/schemas/NameRelease"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "spaceId",
+   "name",
+   "release"
+  ],
+  "type": "object"
+ },
+ "ReadableSpaceList": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ReadableSpace"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "data"
+  ],
+  "type": "object"
+ },
+ "RefusedLink": {
+  "properties": {
+   "identity": {
+    "type": "string"
+   },
+   "other": {
+    "type": "string"
+   },
+   "reason": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "identity",
+   "other",
+   "version",
+   "reason"
+  ],
+  "type": "object"
+ },
+ "Removal": {
+  "properties": {
+   "removed": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "removed"
+  ],
+  "type": "object"
+ },
+ "RowWriting": {
+  "properties": {
+   "app": {
+    "pattern": "^app_[a-f0-9]{24}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "host": {
+    "pattern": "^[a-f0-9]{6}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "mine": {
+    "type": "boolean"
+   },
+   "order": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "source": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "speaker": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "version": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "written_at": {
+    "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}(T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{6}Z)?$",
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "type": "object"
+ },
+ "SearchResult": {
+  "properties": {
+   "answer": {
+    "properties": {
+     "marksUnused": {
+      "type": "integer"
+     },
+     "reasoned": {
+      "type": "boolean"
+     },
+     "steps": {
+      "type": "integer"
+     },
+     "want": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "want",
+     "reasoned",
+     "steps"
+    ],
+    "type": "object"
+   },
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/SearchRow"
+    },
+    "type": "array"
+   },
+   "partial": {
+    "type": "boolean"
+   },
+   "presentation": {
+    "$ref": "#/components/schemas/Presentation"
+   }
+  },
+  "required": [
+   "data",
+   "partial",
+   "presentation"
+  ],
+  "type": "object"
+ },
+ "SearchRow": {
+  "properties": {
+   "alsoSaid": {
+    "items": {
+     "properties": {
+      "day": {
+       "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "dayIs": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "documentId": {
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "ordinal": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "documentId",
+      "ordinal",
+      "day",
+      "dayIs"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "app": {
+    "pattern": "^app_[a-f0-9]{24}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "besideValues": {
+    "items": {
+     "$ref": "#/components/schemas/TagValue"
+    },
+    "type": "array"
+   },
+   "brief": {
+    "type": [
+     "object",
+     "null"
+    ]
+   },
+   "briefValues": {
+    "items": {
+     "$ref": "#/components/schemas/TagValue"
+    },
+    "type": "array"
+   },
+   "challenged": {
+    "items": {
+     "properties": {
+      "by": {
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "day": {
+       "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "field": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "record": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "value": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "writer": {
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "value",
+      "by",
+      "day",
+      "writer"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "challenges": {
+    "items": {
+     "properties": {
+      "by": {
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "day": {
+       "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "field": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "record": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "value": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "writer": {
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "value",
+      "by",
+      "day",
+      "writer"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "day": {
+    "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "dayIs": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "displaced": {
+    "properties": {
+     "by": {
+      "pattern": "^doc_[a-f0-9]{32}$",
+      "type": "string"
+     },
+     "day": {
+      "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+      "type": "string"
+     },
+     "now": {
+      "type": "string"
+     },
+     "writer": {
+      "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "day",
+     "writer",
+     "now"
+    ],
+    "type": [
+     "object",
+     "null"
+    ]
+   },
+   "documentId": {
+    "type": "string"
+   },
+   "host": {
+    "pattern": "^[a-f0-9]{6}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "isTable": {
+    "type": "boolean"
+   },
+   "mine": {
+    "type": "boolean"
+   },
+   "not_compared": {
+    "items": {
+     "properties": {
+      "by": {
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "day": {
+       "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "field": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "record": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "value": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "writer": {
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "value",
+      "by",
+      "day",
+      "writer"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "nowValues": {
+    "items": {
+     "$ref": "#/components/schemas/TagValue"
+    },
+    "type": "array"
+   },
+   "order": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "ordinal": {
+    "type": "integer"
+   },
+   "page": {
+    "type": "integer"
+   },
+   "score": {
+    "type": "number"
+   },
+   "source": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "spaceId": {
+    "type": "string"
+   },
+   "speaker": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "text": {
+    "type": "string"
+   },
+   "undecided": {
+    "items": {
+     "properties": {
+      "by": {
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "day": {
+       "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}$",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "field": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "record": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "value": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "writer": {
+       "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "value",
+      "by",
+      "day",
+      "writer"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "values": {
+    "items": {
+     "$ref": "#/components/schemas/TagValue"
+    },
+    "type": "array"
+   },
+   "version": {
+    "type": "integer"
+   },
+   "writtenAt": {
+    "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}(T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{6}Z)?$",
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "writtenAt",
+   "order",
+   "source",
+   "speaker",
+   "mine",
+   "app",
+   "host",
+   "version",
+   "day",
+   "dayIs",
+   "displaced",
+   "alsoSaid"
+  ],
+  "type": "object"
+ },
+ "SessionCreated": {
+  "properties": {
+   "bearer": {
+    "type": "string"
+   },
+   "closure": {
+    "type": "string"
+   },
+   "expiresAt": {
+    "type": "string"
+   },
+   "use": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "bearer",
+   "expiresAt",
+   "use"
+  ],
+  "type": "object"
+ },
+ "Space": {
+  "properties": {
+   "createdAt": {
+    "type": "string"
+   },
+   "description": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "name": {
+    "type": "string"
+   },
+   "projectId": {
+    "pattern": "^prj_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "spaceId",
+   "projectId",
+   "name",
+   "description",
+   "createdAt"
+  ],
+  "type": "object"
+ },
+ "TagValue": {
+  "properties": {
+   "result": {
+    "properties": {
+     "all": {
+      "type": "integer"
+     },
+     "branch": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": "string"
+     },
+     "unread": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "unread",
+     "all",
+     "branch"
+    ],
+    "type": "object"
+   },
+   "tag": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "tag"
+  ],
+  "type": "object"
+ },
+ "ToolResult": {
+  "properties": {
+   "data": {
+    "properties": {
+     "app": {
+      "pattern": "^app_[a-f0-9]{24}$",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "host": {
+      "pattern": "^[a-f0-9]{6}$",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "mine": {
+      "type": "boolean"
+     },
+     "order": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "speaker": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tables": {
+      "items": {
+       "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "version": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "written_at": {
+      "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}(T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{6}Z)?$",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "presentation": {
+    "$ref": "#/components/schemas/Presentation"
+   }
+  },
+  "required": [
+   "data",
+   "presentation"
+  ],
+  "type": "object"
+ },
+ "TurnMemory": {
+  "properties": {
+   "forget": {
+    "items": {
+     "properties": {
+      "forgetBy": {
+       "type": "string"
+      },
+      "id": {
+       "type": "string"
+      },
+      "text": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "text",
+      "forgetBy"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "forgetLeftOut": {
+    "properties": {
+     "count": {
+      "type": "integer"
+     },
+     "nextStep": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "count",
+     "nextStep"
+    ],
+    "type": "object"
+   },
+   "notKept": {
+    "items": {
+     "properties": {
+      "place": {
+       "type": "integer"
+      },
+      "text": {
+       "type": "string"
+      },
+      "why": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "place",
+      "why"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "offRecord": {
+    "type": "boolean"
+   },
+   "offered": {
+    "type": "boolean"
+   },
+   "publication": {
+    "properties": {
+     "from": {
+      "pattern": "^[89a-f][0-9a-f]{31}$",
+      "type": "string"
+     },
+     "memoryId": {
+      "pattern": "^[89a-f][0-9a-f]{31}$",
+      "type": "string"
+     },
+     "readers": {
+      "type": "string"
+     },
+     "replacement": {
+      "type": "string"
+     },
+     "replaces": {
+      "properties": {
+       "because": {
+        "type": "string"
+       },
+       "document": {
+        "pattern": "^(?:doc_[a-f0-9]{32}|[89a-f][0-9a-f]{31})$",
+        "type": "string"
+       }
+      },
+      "required": [
+       "document",
+       "because"
+      ],
+      "type": "object"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "memoryId",
+     "from",
+     "text",
+     "readers"
+    ],
+    "type": "object"
+   },
+   "remembered": {
+    "items": {
+     "properties": {
+      "ifPublished": {
+       "type": "string"
+      },
+      "keptPrivate": {
+       "type": "string"
+      },
+      "memoryId": {
+       "pattern": "^[89a-f][0-9a-f]{31}$",
+       "type": "string"
+      },
+      "published": {
+       "type": "boolean"
+      },
+      "readers": {
+       "type": "string"
+      },
+      "replacement": {
+       "type": "string"
+      },
+      "replaces": {
+       "properties": {
+        "because": {
+         "type": "string"
+        },
+        "document": {
+         "pattern": "^(?:doc_[a-f0-9]{32}|[89a-f][0-9a-f]{31})$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "document",
+        "because"
+       ],
+       "type": "object"
+      },
+      "text": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "memoryId",
+      "text",
+      "published",
+      "readers"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  "required": [
+   "offered",
+   "remembered"
+  ],
+  "type": "object"
+ },
+ "TypeField": {
+  "properties": {
+   "default": {
+    "items": {
+     "type": "string"
+    },
+    "type": [
+     "string",
+     "number",
+     "boolean",
+     "array"
+    ]
+   },
+   "description": {
+    "type": "string"
+   },
+   "name": {
+    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+    "type": "string"
+   },
+   "required": {
+    "type": "boolean"
+   },
+   "type": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "name",
+   "type",
+   "description",
+   "required"
+  ],
+  "type": "object"
+ },
+ "TypePage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/TypeVersion"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
+ "TypeVersion": {
+  "properties": {
+   "commonOrder": {
+    "type": "boolean"
+   },
+   "creator": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "description": {
+    "type": "string"
+   },
+   "fields": {
+    "items": {
+     "$ref": "#/components/schemas/TypeField"
+    },
+    "type": "array"
+   },
+   "name": {
+    "type": "string"
+   },
+   "origin": {
+    "type": "string"
+   },
+   "period": {
+    "type": [
+     "object",
+     "null"
+    ]
+   },
+   "personalValues": {
+    "items": {
+     "properties": {
+      "field": {
+       "pattern": "^[a-z][a-z0-9_]{0,62}$",
+       "type": "string"
+      },
+      "person": {
+       "pattern": "^[a-z][a-z0-9_]{0,62}$",
+       "type": "string"
+      }
+     },
+     "required": [
+      "field",
+      "person"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "reference": {
+    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "standard": {
+    "pattern": "^schema\\\\.org\\\\/[A-Z][A-Za-z]{1,63}$",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "state": {
+    "type": "string"
+   },
+   "subject": {
+    "items": {
+     "items": {
+      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "type": "array"
+   },
+   "succession": {
+    "type": "string"
+   },
+   "typeId": {
+    "pattern": "^typ_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "unitKey": {
+    "items": {
+     "pattern": "^[a-z][a-z0-9_]{0,62}$",
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "typeId",
+   "name",
+   "version",
+   "origin",
+   "state",
+   "creator",
+   "description",
+   "standard",
+   "fields",
+   "unitKey",
+   "subject",
+   "succession",
+   "reference",
+   "commonOrder",
+   "personalValues",
+   "period"
+  ],
+  "type": "object"
+ }
+}`);
+
 /** The codes of the problem table, each of which travels on the wire. */
 export type ProblemCode =
     | "account_not_found"
@@ -22135,22 +25169,25 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "Change": {
-     "additionalProperties": false,
      "description": "A document that changed: the current state of what changed, not every change; a front that moves with no change, on the day a records row's next_change names, is read again then. Ids, counts and closed words, never a value or a name.",
      "properties": {
       "change": {
-       "description": "Its last change: a new version, a later stage, an erasure's rewrite, or its deletion.",
-       "enum": [
-        "version",
-        "stage",
-        "erased",
-        "deleted"
+       "anyOf": [
+        {
+         "enum": [
+          "version",
+          "stage",
+          "erased",
+          "deleted"
+         ]
+        },
+        {}
        ],
+       "description": "Its last change: a new version, a later stage, an erasure's rewrite, or its deletion.",
        "type": "string"
       },
       "changes": {
        "description": "How many changes it folded: with documentId, the id of the event, the same for one state told twice.",
-       "minimum": 1,
        "type": "integer"
       },
       "documentId": {
@@ -22166,9 +25203,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        ]
       },
       "source": {
-       "enum": [
-        "document",
-        "said"
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
@@ -22178,8 +25220,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "stage": {
        "description": "How far it has committed: 1 its passages, 2 its brief, 3 its records.",
-       "maximum": 3,
-       "minimum": 1,
        "type": "integer"
       },
       "typeIds": {
@@ -22192,7 +25232,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "The version a reader sees now.",
-       "minimum": 1,
        "type": "integer"
       },
       "writer": {
@@ -22220,12 +25259,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "ChangePage": {
-     "additionalProperties": false,
      "description": "A poll's page: the current state of what changed, not every change; a front that moves with no change, on the day a records row's next_change names, is read again then. A follower that must see every value records it itself, as a record of its own.",
      "properties": {
       "cursor": {
        "description": "The cursor of the next poll, opaque and sealed.",
-       "maxLength": 512,
        "type": "string"
       },
       "fromStart": {
@@ -22237,7 +25274,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "items": {
         "$ref": "#/$defs/Change"
        },
-       "maxItems": 100,
        "type": "array"
       },
       "narrowed": {
@@ -22246,7 +25282,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "nextPollMs": {
        "description": "When to poll again: 0 while there is more past the cursor, else after the head's pause.",
-       "minimum": 0,
        "type": "integer"
       },
       "reread": {
@@ -22388,17 +25423,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -22451,7 +25490,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -22463,14 +25509,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -22523,7 +25574,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -22535,22 +25593,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -22603,9 +25671,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -22617,41 +25690,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -22662,11 +25822,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -22676,15 +25842,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -22695,15 +25874,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -22730,31 +25923,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -22762,7 +25964,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -22807,7 +26008,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -22832,24 +26032,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -22863,7 +26073,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -22933,13 +26142,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "AbandonedOutcome": {
-     "additionalProperties": false,
      "description": "abandoned: the project is gone, or is another incarnation than the one the job was admitted under.",
      "properties": {
       "reason": {
-       "enum": [
-        "project_gone",
-        "project_replaced"
+       "anyOf": [
+        {
+         "enum": [
+          "project_gone",
+          "project_replaced"
+         ]
+        },
+        {}
        ],
        "type": "string"
       }
@@ -22950,7 +26163,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FailedOutcome": {
-     "additionalProperties": false,
      "description": "failed: the attempts spent, a failure that lasts, or a wait that would carry the job past its horizon; its name and its code, never its message.",
      "properties": {
       "code": {
@@ -22973,12 +26185,9 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Job": {
-     "additionalProperties": false,
      "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
      "properties": {
       "attempts": {
-       "maximum": 3,
-       "minimum": 0,
        "type": "integer"
       },
       "documentId": {
@@ -22999,26 +26208,37 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "kind": {
-       "const": "ingest",
+       "anyOf": [
+        {
+         "enum": [
+          "ingest"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "outcome": {
        "$ref": "#/$defs/JobOutcome"
       },
       "state": {
-       "enum": [
-        "queued",
-        "running",
-        "succeeded",
-        "refused",
-        "failed",
-        "abandoned"
+       "anyOf": [
+        {
+         "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "refused",
+          "failed",
+          "abandoned"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
       "version": {
        "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
-       "minimum": 0,
        "type": "integer"
       }
      },
@@ -23029,8 +26249,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "JobOutcome": {
-     "description": "The worker's outcome as the job's row holds it once the job finished: one branch a finished state, each closed.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/SucceededOutcome"
       },
@@ -23042,8 +26261,12 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       {
        "$ref": "#/$defs/AbandonedOutcome"
-      }
+      },
+      {}
      ],
+     "description": "The worker's outcome as the job's row holds it once the job finished: one branch a finished state, each closed.",
+     "properties": {},
+     "type": "object",
      "x-gb-outcome-by-state": {
       "abandoned": "#/$defs/AbandonedOutcome",
       "failed": "#/$defs/FailedOutcome",
@@ -23052,11 +26275,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      }
     },
     "RefusalCredentialRevoked": {
-     "additionalProperties": false,
      "description": "credential_revoked: the key that enqueued the job no longer holds at its stage's commit, or its holder is no longer an administrator.",
      "properties": {
       "reason": {
-       "const": "credential_revoked",
+       "anyOf": [
+        {
+         "enum": [
+          "credential_revoked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23066,7 +26295,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalInvalidRequest": {
-     "additionalProperties": false,
      "description": "invalid_request: the body the job was admitted with no longer passes the contract.",
      "properties": {
       "paths": {
@@ -23077,7 +26305,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "array"
       },
       "reason": {
-       "const": "invalid_request",
+       "anyOf": [
+        {
+         "enum": [
+          "invalid_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23088,11 +26323,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedBeforeAVeto": {
-     "additionalProperties": false,
      "description": "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Its version, where another of its pages stands, commits with this page as the version before held it.",
      "properties": {
       "reason": {
-       "const": "masked_before_a_veto",
+       "anyOf": [
+        {
+         "enum": [
+          "masked_before_a_veto"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23102,11 +26343,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedBeforeAnErasure": {
-     "additionalProperties": false,
      "description": "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Its version, where another of its pages was masked after the erasure, commits with this page as the version before held it.",
      "properties": {
       "reason": {
-       "const": "masked_before_an_erasure",
+       "anyOf": [
+        {
+         "enum": [
+          "masked_before_an_erasure"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23116,11 +26363,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedUnderAWeakerProfile": {
-     "additionalProperties": false,
      "description": "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile masks now, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, masked under the profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was.",
      "properties": {
       "reason": {
-       "const": "masked_under_a_weaker_profile",
+       "anyOf": [
+        {
+         "enum": [
+          "masked_under_a_weaker_profile"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23130,11 +26383,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalPublicationChanged": {
-     "additionalProperties": false,
      "description": "publication_changed: the page's version asked another publication to its Space than its document's committed versions have, or its pages asked two: the version is refused whole at its first stage, and the document stays as it was. A document's publication is chosen by its first version.",
      "properties": {
       "reason": {
-       "const": "publication_changed",
+       "anyOf": [
+        {
+         "enum": [
+          "publication_changed"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23144,19 +26403,23 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalSpaceWrite": {
-     "additionalProperties": false,
      "description": "The write gate at a stage's commit: the writer may no longer write into the Space, or the Space is not as the job found it.",
      "properties": {
       "reason": {
-       "enum": [
-        "operation_not_permitted",
-        "project_not_found",
-        "not_a_member",
-        "project_not_active",
-        "project_frozen",
-        "space_not_found",
-        "space_rekeying",
-        "stale_epoch"
+       "anyOf": [
+        {
+         "enum": [
+          "operation_not_permitted",
+          "project_not_found",
+          "not_a_member",
+          "project_not_active",
+          "project_frozen",
+          "space_not_found",
+          "space_rekeying",
+          "stale_epoch"
+         ]
+        },
+        {}
        ],
        "type": "string"
       }
@@ -23167,14 +26430,20 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalUnsupportedField": {
-     "additionalProperties": false,
      "description": "unsupported_field: a field the route takes no more, by its name.",
      "properties": {
       "field": {
        "type": "string"
       },
       "reason": {
-       "const": "unsupported_field",
+       "anyOf": [
+        {
+         "enum": [
+          "unsupported_field"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23185,11 +26454,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalZoneInvalid": {
-     "additionalProperties": false,
      "description": "zone_invalid: the speaker's zone the job was admitted with is no longer within the contract's bounds.",
      "properties": {
       "reason": {
-       "const": "zone_invalid",
+       "anyOf": [
+        {
+         "enum": [
+          "zone_invalid"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -23199,8 +26474,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusedOutcome": {
-     "description": "refused: a refusal that lasts, by its reason in a closed set, with its own fields.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/RefusalInvalidRequest"
       },
@@ -23227,39 +26501,50 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       {
        "$ref": "#/$defs/RefusalPublicationChanged"
+      },
+      {}
+     ],
+     "description": "refused: a refusal that lasts, by its reason in a closed set, with its own fields.",
+     "properties": {
+      "reason": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "reason"
+     ],
+     "type": "object"
     },
     "SucceededOutcome": {
-     "additionalProperties": false,
      "description": "succeeded: the rows written, counted, the values redacted, the records a stage dropped, the pages a stage refused, and a page or a stage left unchanged.",
      "properties": {
       "pagesRefused": {
        "description": "A version's first stage: the pages it read and ended refused -- masked before an erasure, refused by their contract, or by their own writer's credential at its commit --, counted beside the rows written; each page's reason is on its own job.",
-       "minimum": 1,
        "type": "integer"
       },
       "recordsDropped": {
        "description": "A version's third stage: the records its model answered that it did not write, each dropped by a rule of a record's -- one that cites no passage of its section, of a type not given, with no statement, past the bound of a section, or refused at a bound or for a value of another write --, counted beside the records written.",
-       "minimum": 1,
        "type": "integer"
       },
       "redactedLarge": {
        "description": "The values past 1,024 bytes the masker redacted, never truncated and never left in clear.",
-       "minimum": 1,
        "type": "integer"
       },
       "unchanged": {
-       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
-       "enum": [
-        "older_version",
-        "another_list",
-        "erased"
+       "anyOf": [
+        {
+         "enum": [
+          "older_version",
+          "another_list",
+          "erased"
+         ]
+        },
+        {}
        ],
+       "description": "A page's job, or a stage's of its document's version, that left the rows as they were, and why: older_version, a newer write of its page, received after it, took them, or a newer version of its document took the stage, or one received after it overtook it, the order of receipt deciding, never the order of the commits; another_list, it names another list of pages than its version was received with; erased, a typed write's third stage, every record it held went before it with the erasure of the one person each was of, as a written one goes.",
        "type": "string"
       },
       "written": {
-       "minimum": 0,
        "type": "integer"
       }
      },
@@ -23438,8 +26723,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "JobAccepted": {
-     "description": "An ingest accepted: its job, which Location names, and its state now; the document it was received into and the version, both or neither, which outlive the job, kept a day.",
-     "oneOf": [
+     "anyOf": [
       {
        "properties": {
         "documentId": {
@@ -23456,32 +26740,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "boolean"
         },
         "replacement": {
-         "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
-         "enum": [
-          "bound",
-          "unbound"
+         "anyOf": [
+          {
+           "enum": [
+            "bound",
+            "unbound"
+           ]
+          },
+          {}
          ],
+         "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
          "type": "string"
         },
         "state": {
-         "enum": [
-          "queued",
-          "running",
-          "succeeded",
-          "refused",
-          "failed",
-          "abandoned"
+         "anyOf": [
+          {
+           "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "refused",
+            "failed",
+            "abandoned"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "status": {
-         "const": "Accepted",
+         "anyOf": [
+          {
+           "enum": [
+            "Accepted"
+           ]
+          },
+          {}
+         ],
          "description": "The 202's status.",
          "type": "string"
         },
         "version": {
          "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
-         "minimum": 0,
          "type": "integer"
         }
        },
@@ -23497,7 +26797,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       {
        "properties": {
-        "documentId": false,
+        "documentId": {},
         "jobId": {
          "pattern": "^job_[a-f0-9]{32}$",
          "type": "string"
@@ -23507,30 +26807,47 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "boolean"
         },
         "replacement": {
-         "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
-         "enum": [
-          "bound",
-          "unbound"
+         "anyOf": [
+          {
+           "enum": [
+            "bound",
+            "unbound"
+           ]
+          },
+          {}
          ],
+         "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
          "type": "string"
         },
         "state": {
-         "enum": [
-          "queued",
-          "running",
-          "succeeded",
-          "refused",
-          "failed",
-          "abandoned"
+         "anyOf": [
+          {
+           "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "refused",
+            "failed",
+            "abandoned"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "status": {
-         "const": "Accepted",
+         "anyOf": [
+          {
+           "enum": [
+            "Accepted"
+           ]
+          },
+          {}
+         ],
          "description": "The 202's status.",
          "type": "string"
         },
-        "version": false
+        "version": {}
        },
        "required": [
         "status",
@@ -23539,8 +26856,47 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "repeated"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "An ingest accepted: its job, which Location names, and its state now; the document it was received into and the version, both or neither, which outlive the job, kept a day.",
+     "properties": {
+      "documentId": {
+       "description": "The core's id of the document the write was received into, as every row of it names it.",
+       "pattern": "^doc_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "jobId": {
+       "pattern": "^job_[a-f0-9]{32}$",
+       "type": "string"
+      },
+      "repeated": {
+       "description": "True for an operation asked again: the job is the first time's, and nothing was enqueued.",
+       "type": "boolean"
+      },
+      "replacement": {
+       "description": "Of a write that names a memory it replaces (replaces) alone: whether the core bound it, read under the writer's read rule at the write; unbound in the same words for a memory none holds and one the writer may not read. A replacement bound takes effect when the replacing memory's first stage commits; once the memory it replaces is deleted, the write asked again answers unbound, whenever it was made.",
+       "type": "string"
+      },
+      "state": {
+       "type": "string"
+      },
+      "status": {
+       "description": "The 202's status.",
+       "type": "string"
+      },
+      "version": {
+       "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
+       "type": "integer"
       }
-     ]
+     },
+     "required": [
+      "status",
+      "jobId",
+      "state",
+      "repeated"
+     ],
+     "type": "object"
     }
    },
    "allOf": [
@@ -24752,17 +28108,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -24815,7 +28175,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -24827,14 +28194,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -24887,7 +28259,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -24899,22 +28278,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -24967,9 +28356,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -24981,41 +28375,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25026,11 +28507,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25040,15 +28527,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25059,15 +28559,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -25094,31 +28608,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -25126,7 +28649,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -25171,7 +28693,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -25196,24 +28717,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -25227,7 +28758,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -25376,17 +28906,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -25439,7 +28973,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -25451,14 +28992,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -25511,7 +29057,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -25523,22 +29076,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -25591,9 +29154,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -25605,41 +29173,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25650,11 +29305,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25664,15 +29325,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -25683,15 +29357,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -25718,31 +29406,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -25750,7 +29447,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -25795,7 +29491,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -25820,24 +29515,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -25851,7 +29556,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -25969,17 +29673,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -26032,7 +29740,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -26044,14 +29759,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -26104,7 +29824,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -26116,22 +29843,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -26184,9 +29921,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -26198,41 +29940,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -26243,11 +30072,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -26257,15 +30092,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -26276,15 +30124,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -26311,31 +30173,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -26343,7 +30214,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -26388,7 +30258,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -26413,24 +30282,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -26444,7 +30323,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -26833,17 +30711,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -26896,7 +30778,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -26908,14 +30797,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -26968,7 +30862,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -26980,22 +30881,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -27048,9 +30959,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -27062,41 +30978,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27107,11 +31110,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27121,15 +31130,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27140,15 +31162,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -27175,31 +31211,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -27207,7 +31252,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -27252,7 +31296,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -27277,24 +31320,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -27308,7 +31361,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -27485,17 +31537,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -27548,7 +31604,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -27560,14 +31623,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -27620,7 +31688,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -27632,22 +31707,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -27700,9 +31785,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -27714,41 +31804,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27759,11 +31936,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27775,27 +31958,36 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
     "HandleResult": {
      "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "all": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         },
         "branch": {
-         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
-         "enum": [
-          "yes",
-          "no",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "yes",
+            "no",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
          "type": [
           "string",
           "null"
          ]
         },
         "kind": {
-         "const": "number",
+         "anyOf": [
+          {
+           "enum": [
+            "number"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "unit": {
@@ -27803,8 +31995,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "string"
         },
         "unread": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         },
         "value": {
@@ -27822,39 +32012,51 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "all": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         },
         "answer": {
-         "enum": [
-          "yes",
-          "no"
+         "anyOf": [
+          {
+           "enum": [
+            "yes",
+            "no"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "branch": {
-         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
-         "enum": [
-          "yes",
-          "no",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "yes",
+            "no",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
          "type": [
           "string",
           "null"
          ]
         },
         "kind": {
-         "const": "boolean",
+         "anyOf": [
+          {
+           "enum": [
+            "boolean"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "unread": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         }
        },
@@ -27868,37 +32070,43 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "all": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         },
         "branch": {
-         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
-         "enum": [
-          "yes",
-          "no",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "yes",
+            "no",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
          "type": [
           "string",
           "null"
          ]
         },
         "kind": {
-         "const": "rows",
+         "anyOf": [
+          {
+           "enum": [
+            "rows"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "rows": {
          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
          "items": {
-          "additionalProperties": false,
           "properties": {
            "rank": {
-            "maximum": 4294967295,
-            "minimum": 0,
             "type": "integer"
            },
            "unit": {
@@ -27919,8 +32127,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "unread": {
-         "maximum": 4294967295,
-         "minimum": 0,
          "type": "integer"
         }
        },
@@ -27932,20 +32138,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "branch"
        ],
        "type": "object"
-      }
+      },
+      {}
      ],
-     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle.",
+     "properties": {
+      "all": {
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "type": "string"
+      },
+      "unread": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
+     ],
+     "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -27956,7 +32201,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "PartialRead": {
-     "additionalProperties": false,
      "description": "A read an answer rests on that did not read its set whole.",
      "properties": {
       "call": {
@@ -27965,29 +32209,38 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "step": {
        "description": "The agent's step that made the read; 0, the request's first search, its first context's list of documents (tool records) or of the catalog's versions (tool records, call {\\"catalog\\": true}), or its first context's summary of an entity.",
-       "minimum": 0,
        "type": "integer"
       },
       "tool": {
-       "enum": [
-        "records",
-        "unit_history",
-        "entity",
-        "graph",
-        "read",
-        "search",
-        "record_search",
-        "private"
+       "anyOf": [
+        {
+         "enum": [
+          "records",
+          "unit_history",
+          "entity",
+          "graph",
+          "read",
+          "search",
+          "record_search",
+          "private"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
       "why": {
-       "description": "not_complete: a list or a graph no reply of which said \\"complete\\" from its first page; cut: an identity's summary that leaves a part of a list out, a first context's list of documents or of the catalog's versions where the reader may read more than it lists, or a computation whose reply shows a part of its rows; ranked: a search, which shows the nearest alone.",
-       "enum": [
-        "not_complete",
-        "cut",
-        "ranked"
+       "anyOf": [
+        {
+         "enum": [
+          "not_complete",
+          "cut",
+          "ranked"
+         ]
+        },
+        {}
        ],
+       "description": "not_complete: a list or a graph no reply of which said \\"complete\\" from its first page; cut: an identity's summary that leaves a part of a list out, a first context's list of documents or of the catalog's versions where the reader may read more than it lists, or a computation whose reply shows a part of its rows; ranked: a search, which shows the nearest alone.",
        "type": "string"
       }
      },
@@ -27999,18 +32252,31 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "ReleasedCandidates": {
-     "additionalProperties": false,
      "description": "What an answer whose model was shown marked names may rest on and hold, listed by the core before any value opened: its rendering picks among them.",
      "properties": {
       "handles": {
@@ -28019,40 +32285,35 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "pattern": "^\\\\[RESULT_([0-9a-f]{16})_([1-9][0-9]{0,5})\\\\]$",
         "type": "string"
        },
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "partialReads": {
        "description": "Every read of the request that did not read its set whole, each set once, by its first read.",
        "items": {
         "$ref": "#/$defs/PartialRead"
        },
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "restsOn": {
        "description": "Every row the answer may rest on: each a reply showed, but a brief, and each computation answered in clear, by its step.",
        "items": {
         "$ref": "#/$defs/RestingRow"
        },
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "tags": {
        "description": "Each distinct tag and handle of the prompt the answer's model was shown, in the order they first stand: the slots of the rendering's released place.",
        "items": {
         "type": "string"
        },
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "unitsStatedTwice": {
        "description": "Every unit stated twice that a read or a computation of the request names.",
        "items": {
         "$ref": "#/$defs/UnitStatedTwice"
        },
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       }
      },
      "required": [
@@ -28065,13 +32326,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "ReleasedSearchAnswer": {
-     "additionalProperties": false,
      "description": "The answer member of the encrypted reply's plaintext where a model was shown the names the search marked: what the core wrote of it, which holds none of what that model wrote. Its text, where it comes from and what it rests on are sealed by the masker for the reply key, in the rendering's released place (gbreply/1); the client opens them into a SearchAnswer, the text as the model wrote it.",
      "properties": {
       "marksUnused": {
        "description": "How many of the names the search marked the model that wrote the answer was not shown. Never which.",
-       "maximum": 8,
-       "minimum": 0,
        "type": "integer"
       },
       "reasoned": {
@@ -28084,13 +32342,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "steps": {
        "description": "The agent's steps; 0 for a direct answer.",
-       "minimum": 0,
        "type": "integer"
       },
       "want": {
-       "enum": [
-        "answer",
-        "reason"
+       "anyOf": [
+        {
+         "enum": [
+          "answer",
+          "reason"
+         ]
+        },
+        {}
        ],
        "type": "string"
       }
@@ -28105,16 +32367,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RestingRow": {
-     "description": "A row an answer rests on: a passage by its document and ordinal, a record by its Space and id, a table's line by its document, table and line; a document by its id alone, where the answer rests on what the agent's first context lists of it -- its title, its kind, its period, its day -- or a reply showed of its brief; a version of the project's catalog by its type's id and its number, as listTypes lists it, where the answer rests on what that context lists of it -- its type, its origin, who created it, its state; or a computation the agent's step answered in clear, by that step.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "documentId": {
          "type": "string"
         },
         "ordinal": {
-         "minimum": 1,
          "type": "integer"
         }
        },
@@ -28125,7 +32384,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "recordId": {
          "type": "string"
@@ -28141,17 +32399,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "documentId": {
          "type": "string"
         },
         "line": {
-         "minimum": 1,
          "type": "integer"
         },
         "table": {
-         "minimum": 1,
          "type": "integer"
         }
        },
@@ -28163,7 +32418,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "documentId": {
          "type": "string"
@@ -28175,15 +32429,12 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "typeId": {
          "pattern": "^typ_[a-f0-9]{24}$",
          "type": "string"
         },
         "version": {
-         "maximum": 999999,
-         "minimum": 1,
          "type": "integer"
         }
        },
@@ -28194,10 +32445,8 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "step": {
-         "minimum": 1,
          "type": "integer"
         }
        },
@@ -28205,11 +32454,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "step"
        ],
        "type": "object"
-      }
-     ]
+      },
+      {}
+     ],
+     "description": "A row an answer rests on: a passage by its document and ordinal, a record by its Space and id, a table's line by its document, table and line; a document by its id alone, where the answer rests on what the agent's first context lists of it -- its title, its kind, its period, its day -- or a reply showed of its brief; a version of the project's catalog by its type's id and its number, as listTypes lists it, where the answer rests on what that context lists of it -- its type, its origin, who created it, its state; or a computation the agent's step answered in clear, by that step.",
+     "properties": {},
+     "type": "object"
     },
     "SearchAnswer": {
-     "additionalProperties": false,
      "description": "The answer member of a search's reply where it asked for an answer or its reason: what the core wrote, masked, its handles where computed values stand; rendered in clear, the values beside them.",
      "properties": {
       "complete": {
@@ -28217,12 +32469,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "boolean"
       },
       "from": {
-       "description": "Where an answer came, where its model says it comes from: memory, the rows it rests on or the handles it cites, exactly where stated is true; knowledge, what the model knows from its training; unknown, that it does not know. Absent where no answer came.",
-       "enum": [
-        "memory",
-        "knowledge",
-        "unknown"
+       "anyOf": [
+        {
+         "enum": [
+          "memory",
+          "knowledge",
+          "unknown"
+         ]
+        },
+        {}
        ],
+       "description": "Where an answer came, where its model says it comes from: memory, the rows it rests on or the handles it cites, exactly where stated is true; knowledge, what the model knows from its training; unknown, that it does not know. Absent where no answer came.",
        "type": "string"
       },
       "handles": {
@@ -28235,31 +32492,38 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "marksUnused": {
        "description": "Where the search marked names (clear): how many the model that wrote the answer was not shown, those that tie to no tag of the rows it read, whose family the policy keeps masked, or all of them where no step showed it any. Never which.",
-       "maximum": 8,
-       "minimum": 0,
        "type": "integer"
       },
       "noAnswer": {
-       "additionalProperties": false,
        "description": "Where no answer came: why, and what to do next, which the text says in words; absent where an answer came.",
        "properties": {
         "action": {
-         "description": "What to do next, as a problem's action: fix_request, the question asked in other words, where the model declined it; retry, the same search asked again. The rows the search found are in the reply.",
-         "enum": [
-          "fix_request",
-          "retry"
+         "anyOf": [
+          {
+           "enum": [
+            "fix_request",
+            "retry"
+           ]
+          },
+          {}
          ],
+         "description": "What to do next, as a problem's action: fix_request, the question asked in other words, where the model declined it; retry, the same search asked again. The rows the search found are in the reply.",
          "type": "string"
         },
         "cause": {
-         "description": "The one check that ended the answer. model_declined: the model declined the question; time_ran_out: the request's time ran out before an answer; no_usable_step: the model's last step held no answer that could be read; no_supported_answer: the model said its answer came from the memory, and no row the search showed nor a computation that read the memory holds it up; unheld_forms: the model's answer wrote a tag or a computation's handle that nothing it read or computed holds, or a tag copied wrong. None is a word on the memory.",
-         "enum": [
-          "model_declined",
-          "time_ran_out",
-          "no_usable_step",
-          "no_supported_answer",
-          "unheld_forms"
+         "anyOf": [
+          {
+           "enum": [
+            "model_declined",
+            "time_ran_out",
+            "no_usable_step",
+            "no_supported_answer",
+            "unheld_forms"
+           ]
+          },
+          {}
          ],
+         "description": "The one check that ended the answer. model_declined: the model declined the question; time_ran_out: the request's time ran out before an answer; no_usable_step: the model's last step held no answer that could be read; no_supported_answer: the model said its answer came from the memory, and no row the search showed nor a computation that read the memory holds it up; unheld_forms: the model's answer wrote a tag or a computation's handle that nothing it read or computed holds, or a tag copied wrong. None is a word on the memory.",
          "type": "string"
         }
        },
@@ -28270,7 +32534,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       "part": {
-       "additionalProperties": false,
        "description": "Where the search marked names (clear) and the model shown them at the direct answer came to no answer of the whole question, the agent reading on for it: the place beside the answer where the masker seals what that model found of the question, or nothing, for the reply key; the core reads none of it. Rendered in clear, it gives way to releasedPart.",
        "properties": {
         "tags": {
@@ -28278,9 +32541,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "items": {
           "type": "string"
          },
-         "minItems": 1,
-         "type": "array",
-         "uniqueItems": true
+         "type": "array"
         }
        },
        "required": [
@@ -28300,20 +32561,23 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "boolean"
       },
       "releasedPart": {
-       "additionalProperties": false,
        "description": "Rendered in clear, where the model shown the marked names at the direct answer found part of the question: what it found, beside the answer the agent read on to; absent where it found none.",
        "properties": {
         "from": {
-         "description": "Where what it found comes from, as its model says: the rows shown it, or what it knows.",
-         "enum": [
-          "memory",
-          "knowledge"
+         "anyOf": [
+          {
+           "enum": [
+            "memory",
+            "knowledge"
+           ]
+          },
+          {}
          ],
+         "description": "Where what it found comes from, as its model says: the rows shown it, or what it knows.",
          "type": "string"
         },
         "text": {
          "description": "What the model shown the marked names found of the question, as it wrote it.",
-         "minLength": 1,
          "type": "string"
         },
         "values": {
@@ -28343,7 +32607,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "steps": {
        "description": "The agent's steps, each one completion of the masker's; 0 for a direct answer.",
-       "minimum": 0,
        "type": "integer"
       },
       "text": {
@@ -28355,12 +32618,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "items": {
         "$ref": "#/$defs/UnitStatedTwice"
        },
-       "minItems": 1,
        "type": "array"
       },
       "unitsStatedTwiceTotal": {
        "description": "How many such units the computations count, where more than they show: those given and, for each set of lines a computation read, those it counted past them, so that two reads of other filters that share lines count a unit in each. Only beside unitsStatedTwice, and more than the units it gives.",
-       "minimum": 2,
        "type": "integer"
       },
       "values": {
@@ -28371,9 +32632,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "array"
       },
       "want": {
-       "enum": [
-        "answer",
-        "reason"
+       "anyOf": [
+        {
+         "enum": [
+          "answer",
+          "reason"
+         ]
+        },
+        {}
        ],
        "type": "string"
       }
@@ -28395,15 +32661,37 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "A search's rows, and its answer where one was asked: on the core the plaintext of the encrypted reply (gbcrep/1), its rendering in clear beside it (gbreply/1); at the edge the answer on TLS.",
      "properties": {
       "answer": {
-       "description": "Where the search asked for an answer or its reason: the answer, beside the rows found; in the plaintext of a reply whose answer a model wrote once shown the names the search marked, its released member, which the client opens into the answer.",
-       "oneOf": [
+       "anyOf": [
         {
          "$ref": "#/$defs/SearchAnswer"
         },
         {
          "$ref": "#/$defs/ReleasedSearchAnswer"
+        },
+        {}
+       ],
+       "description": "Where the search asked for an answer or its reason: the answer, beside the rows found; in the plaintext of a reply whose answer a model wrote once shown the names the search marked, its released member, which the client opens into the answer.",
+       "properties": {
+        "marksUnused": {
+         "type": "integer"
+        },
+        "reasoned": {
+         "description": "Whether the agent answered: always for reason; for answer, where the rows did not state it.",
+         "type": "boolean"
+        },
+        "steps": {
+         "type": "integer"
+        },
+        "want": {
+         "type": "string"
         }
-       ]
+       },
+       "required": [
+        "want",
+        "reasoned",
+        "steps"
+       ],
+       "type": "object"
       },
       "data": {
        "items": {
@@ -28426,13 +32714,11 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "SearchRow": {
-     "additionalProperties": false,
      "description": "A passage the search found, masked as stored: its Space, its document and place, its score, its text and its document's brief, as \`fields\` keeps them, and its writing, always; rendered in clear -- at the edge by the masker, on the sealed path by the client from the masker's rendering --, the values beside their tags.",
      "properties": {
       "alsoSaid": {
        "description": "Every other passage its writer wrote its very words in, the search found and its reader reads, each with its day: one row for them all.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "day": {
           "description": "The day its document states -- the day it says it was issued, the one day its period covers, or, of a statement said, the day it was said in its speaker's zone --, else the day of its version's receipt, which only bounds it; null on a record whose document the reader does not read.",
@@ -28443,12 +32729,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           ]
          },
          "dayIs": {
-          "description": "Whether its document states that day (stated) or its receipt only bounds it (bound).",
-          "enum": [
-           "stated",
-           "bound",
-           null
+          "anyOf": [
+           {
+            "enum": [
+             "stated",
+             "bound",
+             null
+            ]
+           },
+           {}
           ],
+          "description": "Whether its document states that day (stated) or its receipt only bounds it (bound).",
           "type": [
            "string",
            "null"
@@ -28459,7 +32750,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "type": "string"
          },
          "ordinal": {
-          "minimum": 1,
           "type": "integer"
          }
         },
@@ -28505,7 +32795,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "challenged": {
        "description": "A statement that would close its own but has not the mandate: its own still stands.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "by": {
           "description": "The document its statement stands in.",
@@ -28532,8 +32821,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "items": {
            "type": "string"
           },
-          "maxItems": 2,
-          "minItems": 2,
           "type": "array"
          },
          "value": {
@@ -28545,7 +32832,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -28563,7 +32850,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "challenges": {
        "description": "A statement its own would close but has not the mandate to: that one still stands.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "by": {
           "description": "The document its statement stands in.",
@@ -28590,8 +32876,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "items": {
            "type": "string"
           },
-          "maxItems": 2,
-          "minItems": 2,
           "type": "array"
          },
          "value": {
@@ -28603,7 +32887,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -28627,19 +32911,23 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        ]
       },
       "dayIs": {
-       "description": "Whether its document states that day (stated) or its receipt only bounds it (bound).",
-       "enum": [
-        "stated",
-        "bound",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "stated",
+          "bound",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Whether its document states that day (stated) or its receipt only bounds it (bound).",
        "type": [
         "string",
         "null"
        ]
       },
       "displaced": {
-       "additionalProperties": false,
        "description": "What displaces it for its reader at the day of the request, by its reader's rule alone: a statement that closed each of its records, or a memory that replaces its own by its writer, under the project's mandate or a grant; null where none does. What stands beside that statement in its unit, the row lists as its own (undecided, not_compared, challenged, challenges).",
        "properties": {
         "by": {
@@ -28658,7 +32946,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "writer": {
          "description": "That statement's writer's class: an agent's app by its id, person, person_agent, or host_ and six hex digits of the host that wrote for its person.",
-         "pattern": "^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$",
+         "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
          "type": "string"
         }
        },
@@ -28694,7 +32982,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "not_compared": {
        "description": "Its unit's other values in front that are two writes' amounts, addresses or dates of birth, which are never compared.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "by": {
           "description": "The document its statement stands in.",
@@ -28721,8 +33008,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "items": {
            "type": "string"
           },
-          "maxItems": 2,
-          "minItems": 2,
           "type": "array"
          },
          "value": {
@@ -28734,7 +33019,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -28758,18 +33043,15 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "ordinal": {
-       "minimum": 1,
        "type": "integer"
       },
       "page": {
-       "minimum": 1,
        "type": "integer"
       },
       "score": {
@@ -28777,12 +33059,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "number"
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
@@ -28792,12 +33079,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -28809,7 +33101,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "undecided": {
        "description": "Its unit's other values in front, read off its sources whether or not their rows were found: none proved over its own; and each end of its field known only by the day the memory received it that no source orders against its own, its value null: its own may have ended or may still hold.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "by": {
           "description": "The document its statement stands in.",
@@ -28836,8 +33127,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "items": {
            "type": "string"
           },
-          "maxItems": 2,
-          "minItems": 2,
           "type": "array"
          },
          "value": {
@@ -28849,7 +33138,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "writer": {
           "description": "Its writer's class, as \`displaced\` says it.",
-          "pattern": "^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$",
           "type": "string"
          }
         },
@@ -28873,7 +33162,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of.",
-       "minimum": 1,
        "type": "integer"
       },
       "writtenAt": {
@@ -28902,7 +33190,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "StatedLine": {
-     "additionalProperties": false,
      "description": "A value of a unit stated twice: the line that states it last, its document, its table and its line, its value and its document's day.",
      "properties": {
       "day": {
@@ -28917,11 +33204,9 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "line": {
-       "minimum": 1,
        "type": "integer"
       },
       "table": {
-       "minimum": 1,
        "type": "integer"
       },
       "value": {
@@ -28942,10 +33227,8 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "TagValue": {
-     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "result": {
          "$ref": "#/$defs/HandleResult",
@@ -28966,16 +33249,20 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "reason": {
-         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
-         "enum": [
-          "not_output",
-          "not_held",
-          "undefined",
-          "too_long"
+         "anyOf": [
+          {
+           "enum": [
+            "not_output",
+            "not_held",
+            "undefined",
+            "too_long"
+           ]
+          },
+          {}
          ],
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
          "type": "string"
         },
         "result": {
@@ -28991,40 +33278,83 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "reason"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "properties": {
+      "result": {
+       "properties": {
+        "all": {
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "type": "string"
+        },
+        "unread": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "branch"
+       ],
+       "type": "object"
+      },
+      "tag": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "tag"
+     ],
+     "type": "object"
     },
     "UndefinedResult": {
-     "additionalProperties": false,
      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
      "properties": {
       "all": {
-       "maximum": 4294967295,
-       "minimum": 0,
        "type": "integer"
       },
       "branch": {
-       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
-       "enum": [
-        "yes",
-        "no",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "yes",
+          "no",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
        "type": [
         "string",
         "null"
        ]
       },
       "kind": {
-       "enum": [
-        "number",
-        "boolean"
+       "anyOf": [
+        {
+         "enum": [
+          "number",
+          "boolean"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
       "unread": {
-       "maximum": 4294967295,
-       "minimum": 0,
        "type": "integer"
       }
      },
@@ -29037,7 +33367,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "UnitStatedTwice": {
-     "additionalProperties": false,
      "description": "A unit whose lines give values no proof orders on the computation's day, in a computation the answer rests on: two documents' values stand beside each other until the period one of them covers, after the other's, has passed. Decided on the value's cell as the store holds it, masked, the spaces around it and its case aside, so two amounts' tags differ whatever their values; each value given with its document and its day.",
      "properties": {
       "unit": {
@@ -29049,12 +33378,10 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "items": {
         "$ref": "#/$defs/StatedLine"
        },
-       "minItems": 2,
        "type": "array"
       },
       "valuesTotal": {
        "description": "How many values its lines give, where more than shown.",
-       "minimum": 3,
        "type": "integer"
       }
      },
@@ -29099,23 +33426,38 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "description": "A project's release of each name's family, as its switches set it (getPolicy), known before a search marks a name: in a key's view, its project's (getCurrentCredential); beside each Space of the list, the Space's project's (listSpaces), under a key and a session alike. on_request, a name of the family a search marks may be shown the answer's model where the reply lets the family out; forbidden, the default, none is. With none released a mark is refused, clear_refused (unreleased); a name of a family not released is counted among marksUnused. The project's switches alone: where the deployment configures no release destination, a mark not refused first, for a search's rows or one asked masked, is refused, clear_refused (unconfigured), whatever this says.",
      "properties": {
       "LOCATION": {
-       "enum": [
-        "on_request",
-        "forbidden"
+       "anyOf": [
+        {
+         "enum": [
+          "on_request",
+          "forbidden"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
       "ORGANIZATION": {
-       "enum": [
-        "on_request",
-        "forbidden"
+       "anyOf": [
+        {
+         "enum": [
+          "on_request",
+          "forbidden"
+         ]
+        },
+        {}
        ],
        "type": "string"
       },
       "PERSON": {
-       "enum": [
-        "on_request",
-        "forbidden"
+       "anyOf": [
+        {
+         "enum": [
+          "on_request",
+          "forbidden"
+         ]
+        },
+        {}
        ],
        "type": "string"
       }
@@ -29206,7 +33548,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "TypeField": {
-     "additionalProperties": false,
      "description": "A field of a type: its name, its kind, what it holds, whether a record must state it, and its default.",
      "properties": {
       "default": {
@@ -29225,14 +33566,22 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "type": "string"
          },
          "type": "array"
-        }
+        },
+        {}
        ],
-       "description": "The value a record that leaves it out takes, of its kind's JSON form; none for an entity or an amount."
+       "description": "The value a record that leaves it out takes, of its kind's JSON form; none for an entity or an amount.",
+       "items": {
+        "type": "string"
+       },
+       "type": [
+        "string",
+        "number",
+        "boolean",
+        "array"
+       ]
       },
       "description": {
        "description": "What it holds, which the agents and the ingest read: general words, never a name or a value.",
-       "maxLength": 500,
-       "minLength": 1,
        "type": "string"
       },
       "name": {
@@ -29245,17 +33594,22 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "boolean"
       },
       "type": {
-       "description": "Its kind: a string, a number, a date, an entity, an amount, an identifier, a boolean or a list of strings.",
-       "enum": [
-        "string",
-        "number",
-        "date",
-        "entity",
-        "amount",
-        "identifier",
-        "boolean",
-        "list"
+       "anyOf": [
+        {
+         "enum": [
+          "string",
+          "number",
+          "date",
+          "entity",
+          "amount",
+          "identifier",
+          "boolean",
+          "list"
+         ]
+        },
+        {}
        ],
+       "description": "Its kind: a string, a number, a date, an entity, an amount, an identifier, a boolean or a list of strings.",
        "type": "string"
       }
      },
@@ -29305,8 +33659,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "description": {
        "description": "What a record of the type states, in general words: never a name or a value.",
-       "maxLength": 2000,
-       "minLength": 1,
        "type": "string"
       },
       "fields": {
@@ -29314,8 +33666,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "items": {
         "$ref": "#/$defs/TypeField"
        },
-       "maxItems": 64,
-       "minItems": 1,
        "type": "array"
       },
       "name": {
@@ -29323,12 +33673,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "string"
       },
       "origin": {
-       "description": "standard: the base vocabulary's; auto: a write's schema step created it; declared: an administrator.",
-       "enum": [
-        "standard",
-        "auto",
-        "declared"
+       "anyOf": [
+        {
+         "enum": [
+          "standard",
+          "auto",
+          "declared"
+         ]
+        },
+        {}
        ],
+       "description": "standard: the base vocabulary's; auto: a write's schema step created it; declared: an administrator.",
        "type": "string"
       },
       "period": {
@@ -29341,7 +33696,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "personalValues": {
        "description": "Fields holding a person's Tier 3 value, each with the field naming her.",
        "items": {
-        "additionalProperties": false,
         "properties": {
          "field": {
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -29377,11 +33731,16 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        ]
       },
       "state": {
-       "description": "open: it takes new records; closed: none, its records standing.",
-       "enum": [
-        "open",
-        "closed"
+       "anyOf": [
+        {
+         "enum": [
+          "open",
+          "closed"
+         ]
+        },
+        {}
        ],
+       "description": "open: it takes new records; closed: none, its records standing.",
        "type": "string"
       },
       "subject": {
@@ -29391,17 +33750,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^[a-z][a-z0-9_]{0,62}$",
          "type": "string"
         },
-        "minItems": 1,
         "type": "array"
        },
        "type": "array"
       },
       "succession": {
-       "description": "state: one value at a time, a later one replacing it; each: occurrences, none replacing another.",
-       "enum": [
-        "state",
-        "each"
+       "anyOf": [
+        {
+         "enum": [
+          "state",
+          "each"
+         ]
+        },
+        {}
        ],
+       "description": "state: one value at a time, a later one replacing it; each: occurrences, none replacing another.",
        "type": "string"
       },
       "typeId": {
@@ -29419,7 +33782,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its number, from 1: a record keeps the version it was written under.",
-       "minimum": 1,
        "type": "integer"
       }
      },
@@ -29564,17 +33926,21 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
-     "oneOf": [
+     "anyOf": [
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -29627,7 +33993,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "tls_clear",
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -29639,14 +34012,19 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "effective": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -29699,7 +34077,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "const": "app_encrypted.v1",
+         "anyOf": [
+          {
+           "enum": [
+            "app_encrypted.v1"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         }
        },
@@ -29711,22 +34096,32 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "type": "object"
       },
       {
-       "additionalProperties": false,
        "properties": {
         "degradedReason": {
-         "enum": [
-          "HOST_UNVERIFIED",
-          "POLICY_REQUIRES_MASKED",
-          "MODE_UNSUPPORTED"
+         "anyOf": [
+          {
+           "enum": [
+            "HOST_UNVERIFIED",
+            "POLICY_REQUIRES_MASKED",
+            "MODE_UNSUPPORTED"
+           ]
+          },
+          {}
          ],
          "type": "string"
         },
         "effective": {
-         "const": "masked",
+         "anyOf": [
+          {
+           "enum": [
+            "masked"
+           ]
+          },
+          {}
+         ],
          "type": "string"
         },
         "families": {
-         "additionalProperties": false,
          "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
          "properties": {
           "ADDRESS": {
@@ -29779,9 +34174,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "object"
         },
         "requested": {
-         "enum": [
-          "tls_clear",
-          "app_encrypted.v1"
+         "anyOf": [
+          {
+           "enum": [
+            "tls_clear",
+            "app_encrypted.v1"
+           ]
+          },
+          {}
          ],
          "type": "string"
         }
@@ -29793,41 +34193,128 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         "families"
        ],
        "type": "object"
+      },
+      {}
+     ],
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "families": {
+       "description": "Each family's exit, the masker's answer by the policy the request's first statement read, and at the edge by the levels read again, which only narrow.",
+       "properties": {
+        "ADDRESS": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "AMOUNT": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "CARD": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOB": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "DOMAIN": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "EMAIL": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "IDENTIFIER": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "LOCATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "ORGANIZATION": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PERSON": {
+         "$ref": "#/$defs/FamilyExit"
+        },
+        "PHONE": {
+         "$ref": "#/$defs/FamilyExit"
+        }
+       },
+       "required": [
+        "PERSON",
+        "ORGANIZATION",
+        "LOCATION",
+        "EMAIL",
+        "PHONE",
+        "IDENTIFIER",
+        "DOMAIN",
+        "AMOUNT",
+        "ADDRESS",
+        "DOB",
+        "CARD"
+       ],
+       "type": "object"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective",
+      "families"
+     ],
+     "type": "object"
     },
     "FamilyExit": {
-     "description": "A family's exit under the request's policy, each level only narrowing.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/FamilyOnRequest"
       },
       {
        "$ref": "#/$defs/FamilyForbidden"
+      },
+      {}
+     ],
+     "description": "A family's exit under the request's policy, each level only narrowing.",
+     "properties": {
+      "exit": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "exit"
+     ],
+     "type": "object"
     },
     "FamilyForbidden": {
-     "additionalProperties": false,
      "description": "A family a level forbids, naming each level that forbids it.",
      "properties": {
       "by": {
        "description": "The levels that forbid it, in their order: the project's switch, the key, the app, the host.",
        "items": {
-        "enum": [
-         "project",
-         "key",
-         "app",
-         "host"
+        "anyOf": [
+         {
+          "enum": [
+           "project",
+           "key",
+           "app",
+           "host"
+          ]
+         },
+         {}
         ],
         "type": "string"
        },
-       "minItems": 1,
-       "type": "array",
-       "uniqueItems": true
+       "type": "array"
       },
       "exit": {
-       "const": "forbidden",
+       "anyOf": [
+        {
+         "enum": [
+          "forbidden"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -29838,11 +34325,17 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "FamilyOnRequest": {
-     "additionalProperties": false,
      "description": "A family no level forbids: let out of a reply that asks for it in clear, naming no level.",
      "properties": {
       "exit": {
-       "const": "on_request",
+       "anyOf": [
+        {
+         "enum": [
+          "on_request"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -29852,15 +34345,28 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "MaskedPresentation": {
-     "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
      "properties": {
       "effective": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       },
       "requested": {
-       "const": "masked",
+       "anyOf": [
+        {
+         "enum": [
+          "masked"
+         ]
+        },
+        {}
+       ],
        "type": "string"
       }
      },
@@ -29871,15 +34377,29 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "Presentation": {
-     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
-     "oneOf": [
+     "anyOf": [
       {
        "$ref": "#/$defs/MaskedPresentation"
       },
       {
        "$ref": "#/$defs/ClearPresentation"
+      },
+      {}
+     ],
+     "description": "What a reply says of its consent, by what it was asked: masked, or asked in clear.",
+     "properties": {
+      "effective": {
+       "type": "string"
+      },
+      "requested": {
+       "type": "string"
       }
-     ]
+     },
+     "required": [
+      "requested",
+      "effective"
+     ],
+     "type": "object"
     },
     "RowWriting": {
      "description": "A tool's row, its own members as its tool writes them and its writing: every member of the writing on a row that has one, none on a table's line, whose table carries it, or on a passage of a page read, whose page does.",
@@ -29906,31 +34426,40 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "order": {
        "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
        ]
       },
       "source": {
-       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-       "enum": [
-        "document",
-        "said",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "document",
+          "said",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
        "type": [
         "string",
         "null"
        ]
       },
       "speaker": {
-       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-       "enum": [
-        "person",
-        "agent",
-        null
+       "anyOf": [
+        {
+         "enum": [
+          "person",
+          "agent",
+          null
+         ]
+        },
+        {}
        ],
+       "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
        "type": [
         "string",
         "null"
@@ -29938,7 +34467,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       },
       "version": {
        "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-       "minimum": 1,
        "type": [
         "integer",
         "null"
@@ -29983,7 +34511,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "order": {
          "description": "Its version's place among the versions of its day the read holds, from 1, by their receipts: two rows of one day ordered, on every page of the read alike, no ticket shown; null on a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"
@@ -30008,24 +34535,34 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "source": {
-         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
-         "enum": [
-          "document",
-          "said",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "document",
+            "said",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "What its write is, as its version's pages declared it: a text uploaded (document), or a statement (said); null on a record whose document the reader does not read.",
          "type": [
           "string",
           "null"
          ]
         },
         "speaker": {
-         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
-         "enum": [
-          "person",
-          "agent",
-          null
+         "anyOf": [
+          {
+           "enum": [
+            "person",
+            "agent",
+            null
+           ]
+          },
+          {}
          ],
+         "description": "Who spoke it, as its version's pages declared it, each as its credential could: proved agent where a key alone wrote it, declared by the writer's client elsewhere; null on a record whose document the reader does not read, but where its namespace is an app's, which proves its agent.",
          "type": [
           "string",
           "null"
@@ -30039,7 +34576,6 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
         },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
-         "minimum": 1,
          "type": [
           "integer",
           "null"

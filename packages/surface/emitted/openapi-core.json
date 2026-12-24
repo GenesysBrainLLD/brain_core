@@ -229,7 +229,7 @@
       }
      }
     },
-    "description": "What the core's boundary answers on any of its operations, before the operation's route or around it: a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and internal planes, built or planned, names it by a $ref at its default, beside its own codes (its x-gb-errors) at its own statuses, whose responses hold a boundary's code of the same status as well. An edge operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
+    "description": "What the core's boundary answers on any of its operations, before the operation's route or around it: a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) at its own statuses, whose responses hold a boundary's code of the same status as well. An edge operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
     "headers": {
      "Allow": {
       "description": "With 405 method_not_allowed: the methods the path's route takes (RFC 9110, 10.2.1), a GET's with HEAD, and OPTIONS.",
@@ -9151,10 +9151,10 @@
   }
  },
  "info": {
-  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. An operation not built yet is planned, and is not served. The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and the ones without a credential (the exchange, the certificates, the hosted MCP's authorization server). GET /v1/openapi.json serves its projection on the units built.",
+  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and the ones without a credential (the exchange, the certificates, the hosted MCP's authorization server).",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "2026-10-25"
+  "version": "1.0.2-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",
@@ -9203,8 +9203,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/oauth/authorize": {
@@ -9361,8 +9360,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips, for the flow's state; the client's metadata document fetched once",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/oauth/callback": {
@@ -9489,8 +9487,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "2 statements, 4 round trips: the flow's state taken, then the sign-in written; 1 call to the provider, the code exchanged",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/oauth/consent": {
@@ -9563,8 +9560,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips: the flow ended and, approved, its code minted from it",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/oauth/token": {
@@ -9675,8 +9671,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "5 statements, 8 round trips: the family's (or the code's) read, which gives the subject; 1 call to the provider a minting, before the transaction, never a request; BEGIN, the subject's shared lock, then in one statement the barrier, the refresh consumed atomically, the new one and the gbe_, COMMIT",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/credentials/current": {
@@ -9753,8 +9748,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/0b"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/edge-tokens": {
@@ -9878,8 +9872,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips; an ECDH and an AEAD in the core (gbcrep/1)",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/masker/certificates": {
@@ -9933,13 +9926,12 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/openapi.json": {
    "get": {
-    "description": "The core's document as it is served: the operations built, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served.",
+    "description": "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served.",
     "operationId": "getSurface",
     "responses": {
      "200": {
@@ -9989,8 +9981,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "0 statements",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/0"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects": {
@@ -10071,8 +10062,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Any authenticated user, with the administrator's session and its request proof; the caller becomes the project's owner. The id is the server's, prj_ and 24 lowercase hex, in the authority's grammar. The masker mints the workspace's root, and the project and the root's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller's session; no Space comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, and any body once the project is deleted: the key makes it no more. A masker that does not answer, 503 masker_unavailable, nothing written. A caller's creations are limited, 429 past it. An installation that answers to an account service asks it for the project's place first: refused there, 409 account_required with the accounts to name one of, 403 not_an_account_member, 409 plan_limit or 403 account_suspended; without its answer, 503 accounts_unavailable; and nothing written.",
@@ -10185,8 +10175,7 @@
     "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT. Where the installation answers to an account service, 1 statement and 2 round trips more, the operation read before anything is asked, and 1 call to that service",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}": {
@@ -10263,8 +10252,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "deletions"
+    "x-gb-stability": "stable"
    },
    "patch": {
     "description": "Whoever administers the project alone -- its owner, or the holder of a live grant --, with the administrator's session and its request proof; a member of a Space who administers nothing is 403 operation_not_permitted, another caller 403 not_a_member. One statement writes what the change names, conditioned on that session, with its audit line, and a new version of the masking profile with a line of its own that keeps the profile before and after it for as long as the project lives; the last write wins. Whether a document's third stage extracts its records: on by default. Off, a version's third stage asks no model and writes no record; its tables' coverage is written all the same, every line counted unrecorded, and its records' residue counts every section unread. Versions committed before keep their records; a version whose third stage runs while it is off has none until it is sent again. A project's masking profile: the categories of personal data its masking leaves in clear, every other one masked, none of the floor -- cards, bank accounts, IBANs, bank codes, national and tax numbers, passports and driving licences --, which every profile masks. Offered without a reader in this version -- personal_date, case_number, invoice_number, customer_number, cheque_number, other_reference --, nothing reads a value as one of them, which stays in clear unless another reading masks it, whatever the profile; a profile may name them, stamped as any other. Each change is a new version, which every masking of the project's requests and documents' stages read after it runs under and stamps. What was masked before stays masked, and a name among the project's newest masked names a write is handed stays masked where its category is now left in clear. A change that masks again a category the profile before left in clear withholds each version masked so, and refuses each page still held so, masked_under_a_weaker_profile: the document is its writer's to send again.",
@@ -10360,8 +10348,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: the records' switch alone. A change of the masking profile 4 statements and 6 round trips, in a transaction: BEGIN, the project's row locked by the statement that reads the caller, the change with its audit lines, COMMIT; 6 and 10 where it withholds versions, their words marked by a statement of their own and the answers resting on them retired by another; a caller who administers nothing 3 and 4.",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-2"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/administrator-removals": {
@@ -10463,8 +10450,7 @@
     "x-gb-round-trips": "5 statements, 8 round trips: the caller's session read with its thumbprint and its administrator's facts before the lock; BEGIN, the person's exclusive lock, the end of the grant after the wait, the caller verified again, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/administrators": {
@@ -10557,8 +10543,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Asked again it answers the entry that is there and writes nothing; after a removal it writes a new one, with who and when. The person need not have signed in. A subject no row can hold is 400 before any statement: invalid_request, or unstorable_text for a NUL or an unpaired surrogate. The owner administers the project always: an add of the owner answers the owner's entry and writes nothing.",
@@ -10654,8 +10639,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips; an add that waited on another add of the person reads the entry it made, 2 and 4",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/apps": {
@@ -10747,8 +10731,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "The administrator's session and its request proof. Asked again with the same Idempotency-Key and the same body, the same 201, the app of the first time, for as long as it lives; another body under the key, or the app removed since, 422 idempotency_key_reused: the key can make it no more.",
@@ -10870,8 +10853,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/apps/{appId}": {
@@ -10953,8 +10935,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "get": {
     "operationId": "getApp",
@@ -11038,8 +11019,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "patch": {
     "description": "The administrator's session and its request proof. An approval's change writes its line of the audit log in the same statement, the state before and after, kept as long as the project; the same approval asked again, or by another update first, writes none.",
@@ -11156,8 +11136,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: the app's row locked and read first, then written with its audit line and an approval's; a name changed counted, last, on its project's row of the identity steps, held to the commit and waited for behind a deletion's or a step's transaction that holds it",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/changes": {
@@ -11277,8 +11256,7 @@
     "x-gb-safe": true,
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "feed"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/closing-grants": {
@@ -11371,8 +11349,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "closing"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Its owner or an administrator alone: a member of a Space who administers nothing is 403 operation_not_permitted, another person 403 not_a_member; a key never. A grant names writers, an app by its id or a key by its lineage, which every rotation and adoption keeps, whose proofs close each other's statements of its scope, a type of the project's catalog or a live Space of it. The administrator's session and its request proof, the caller read first; then one statement, behind the caller's own lock, their session and their grant read again, writes the row and writes its line of the audit log, who and when, or nothing. Each writer an app of the project not removed or a key's lineage of it, and the scope the catalog's or live: else 404, its member named, nothing written. Asked again with the same Idempotency-Key and the same body, the same 201, the grant of the first time, while it stands; another body under the key, 422 idempotency_key_reused; once the grant is deleted, the key names nothing.",
@@ -11485,8 +11462,7 @@
     "x-gb-round-trips": "2 statements, 4 round trips: the caller's session read with its thumbprint and its administrator's facts; the grant written behind the caller's own lock, their session and grant read again, each writer and the scope held to the project, with its audit line. A creation that waited on another of its operation reads the grant that one made, 3 and 6; a caller refused, 1 statement and 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "closing"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/closing-grants/{grantId}": {
@@ -11567,8 +11543,7 @@
     "x-gb-round-trips": "2 statements, 4 round trips: the caller's session read with its thumbprint and its administrator's facts; the grant deleted behind the caller's own lock, their session and grant read again, with its audit line. A caller refused, 1 statement and 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "closing"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/end-users": {
@@ -11662,8 +11637,7 @@
     "x-gb-proof": "request",
     "x-gb-round-trips": "2 statements, 4 round trips: the key read by its digest, with the end user its operation minted; the end user written under the key read again. Asked again, 1 statement and 2 round trips; a statement more, the operation read again, where another of it was met in flight",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/end-users/{endUserId}": {
@@ -11746,8 +11720,7 @@
     "x-gb-proof": "request",
     "x-gb-round-trips": "2 statements, 4 round trips: the key read by its digest with her row; her row marked under the key read again, with its audit line",
     "x-gb-sealed": false,
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/erasure-proposals": {
@@ -11867,8 +11840,7 @@
     "x-gb-safe": true,
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "erasure"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/erasure-requests": {
@@ -11976,8 +11948,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips for a member: her session and her facts read beside the write, the identities and the request asked before read, the project's erasure mark held FOR SHARE, refused at once where an erasure holds it, where she may ask them and the request is new, the request written; 2 statements, 4 round trips for an end user: the key read by its digest with her row, the identities and the request asked before; the request written under the key read again. Asked again, 1 and 2 for either, no mark held; a statement more, asked once more, where another asking of it was met in flight",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/erasures": {
@@ -12105,8 +12076,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: the caller read again behind their lock, the generation kept, the proposal at it, the account found, the record and its audit line; a statement more, the operation read again, where another of it was met in flight; where an id is in no proposal but its statement read a state, a call of the masker, the identities the step read beside her class and did not link, and the statement again with them",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "erasure"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/erasures/{erasureId}": {
@@ -12193,8 +12163,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "erasure"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/erasures/{erasureId}/recipients": {
@@ -12281,8 +12250,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "erasure"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-links": {
@@ -12403,8 +12371,7 @@
     "x-gb-round-trips": "8 statements, 14 round trips, and 1 call from the core to the masker, which computes the classes: the caller's session read with its thumbprint and its administrator's facts; BEGIN, the project's erasure mark held and its lock of identities with the transaction's level, every input of the project read with the caller, the outcome its key names and the last generation's state, the call, the input written behind the caller's own lock with its audit line, its outcome and the step's ask, the generation published in two, COMMIT. Asked again with its key, 5 and 8 and no call: the outcome read with the inputs, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-lists": {
@@ -12530,8 +12497,7 @@
     "x-gb-safe": true,
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-unmerge-removals": {
@@ -12649,8 +12615,7 @@
     "x-gb-round-trips": "8 statements, 14 round trips, and 1 call from the core to the masker, which computes the classes: the caller's session read with its thumbprint and its administrator's facts; BEGIN, the project's erasure mark held and its lock of identities with the transaction's level, every input of the project read with the caller, the outcome its key names and the last generation's state, the call, the input written behind the caller's own lock with its audit line, its outcome and the step's ask, the generation published in two, COMMIT. Asked again with its key, 5 and 8 and no call: the outcome read with the inputs, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-unmerges": {
@@ -12769,8 +12734,7 @@
     "x-gb-round-trips": "8 statements, 14 round trips, and 1 call from the core to the masker, which computes the classes: the caller's session read with its thumbprint and its administrator's facts; BEGIN, the project's erasure mark held and its lock of identities with the transaction's level, every input of the project read with the caller, the outcome its key names and the last generation's state, the call, the input written behind the caller's own lock with its audit line, its outcome and the step's ask, the generation published in two, COMMIT. Asked again with its key, 5 and 8 and no call: the outcome read with the inputs, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/identity-vetoes": {
@@ -12888,8 +12852,7 @@
     "x-gb-round-trips": "8 statements, 14 round trips, and 1 call from the core to the masker, which computes the classes: the caller's session read with its thumbprint and its administrator's facts; BEGIN, the project's erasure mark held and its lock of identities with the transaction's level, every input of the project read with the caller, the outcome its key names and the last generation's state, the call, the input written behind the caller's own lock with its audit line, its outcome and the step's ask, the generation published in two, COMMIT. Asked again with its key, 5 and 8 and no call: the outcome read with the inputs, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/jobs/{jobId}": {
@@ -13019,8 +12982,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips; HEAD the same",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/0"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/key-revocations": {
@@ -13118,8 +13080,7 @@
     "x-gb-round-trips": "5 statements, 8 round trips: the caller's session read with its thumbprint and its administrator's facts before the lock; BEGIN, the named subject's exclusive lock, the UPDATE of the keys it holds after the wait, the caller verified again, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/keys": {
@@ -13211,8 +13172,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "An administrator's bound session alone, the administrator's session; a key issues no keys. The proofs are verified before any statement; then the delegation's protocol: the subject's shared lock, and after the wait, on a new snapshot, the INSERT ... SELECT conditioned on the session key's thumbprint, on the administrator's facts and on each Space of both its cones being a live Space of the project -- spaces, where it writes and reads its own rows, and readSpaces, where it also reads what is published, by people, by other agents and by its own app, at readClear --: one that is not, 404 space_not_found, its positions in spaces in spacePositions and in readSpaces in readSpacePositions, nothing written, an end refused before it; listSpaces names the live ones. The secret is shown once: the same operation asked again answers the same 201 without it. With replaces the key is rotated, its lineage inherited with both cones and levels, a Space of its read cone gone since dropped and named in readSpacesDropped; another scope named is 400 scope_changed, its message the next step. Another administrator is 403 key_not_held, and adopts it. With dryRun=true, what the issue or the rotation reads -- the caller, the operation asked again, the key it replaces, the app, the end, the Spaces -- read in one statement and answered as its write, in its order, else 200; nothing written either way.",
@@ -13366,8 +13326,7 @@
     "x-gb-round-trips": "5 statements, 8 round trips: the session read, which gives the subject; BEGIN, the subject's shared lock, the conditioned INSERT ... SELECT after the wait, COMMIT. A rotation 6 and 10: the old key locked and read first, its instant read after that lock, then the INSERT ... SELECT that shortens or revokes it. A Space no live one of the project refused at the same cost, the INSERT ... SELECT saying why. A dry run, 1 statement and 2 round trips: the session, the app and the Spaces read together",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/keys/{keyId}": {
@@ -13449,8 +13408,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    },
    "get": {
     "operationId": "getKey",
@@ -13534,8 +13492,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/keys/{keyId}/adoptions": {
@@ -13679,8 +13636,7 @@
     "x-gb-round-trips": "5 statements, 8 round trips: the session read, which gives the subject; BEGIN, the adopter's shared lock, the new key's INSERT ... SELECT with the old one locked and revoked in the same statement after the wait, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/person-request-closures": {
@@ -13783,8 +13739,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: the caller read again behind their lock, the request closed and its audit line",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/person-requests": {
@@ -13877,8 +13832,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/person-requests/{requestId}": {
@@ -13979,8 +13933,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/policy": {
@@ -14063,8 +14016,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "policy"
+    "x-gb-stability": "stable"
    },
    "put": {
     "description": "Whoever administers the project alone, with the administrator's session and its request proof; the data plane's session is 403 admin_session_required, the change's statement having written nothing; an API key 401 by its bearer's prefix before any statement. One statement sets each level named, conditioned on that session: a family's row written even at its defaults, with an audit line where a level changes, exit_switch_changed for an exit and release_switch_changed for a release, and none where it does not; two changes at once each write their own, the statement run again for a row the other made first. A release named of a family that is not a name's is 400 invalid_request. Answers the policy: each level named as the change set it, the others as the change's statement found them, which a change made at the same time may have moved since.",
@@ -14160,8 +14112,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "policy"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/search": {
@@ -14348,8 +14299,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/SearchPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces": {
@@ -14442,8 +14392,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "mcp"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Whoever administers the project alone -- its owner, or the holder of a live grant --, with the administrator's session and its request proof; a member of a Space who administers nothing is 403 operation_not_permitted, another caller 403 not_a_member. The id is the server's, space_ and 24 lowercase hex. The masker mints the Space's epoch key, epoch 0, and the Space and the key's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller administering the live project. Asked again with the same Idempotency-Key and the same request, the same 201, the Space of the first time, for as long as it and its project live; another under the key, 422 idempotency_key_reused, and any once the Space or its project is deleted, the key making it no more -- one that names a deleted project meets its caller's 404 project_not_found first. A masker that does not answer, 503 masker_unavailable, nothing written.",
@@ -14557,8 +14506,7 @@
     "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the administration's caller read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the Space conditioned on the caller administering the live project, the minting's own -- a savepoint, the Space locked, its counter read, the epoch key's wrap -- and COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}": {
@@ -14639,8 +14587,7 @@
     "x-gb-round-trips": "4 statements, 6 round trips: BEGIN, the caller read with the Space marked deleted and its audit line, the keys whose spaces name it revoked with their audit lines and the worker told, COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "deletions"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations": {
@@ -14767,8 +14714,7 @@
     "x-gb-round-trips": "1 statement of the credential, its project, the Spaces it reads and the operation's row, and 1 writing the conversation under the credential read again: 2 statements and 4 round trips; asked again with its key, 1 and 2",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}": {
@@ -14869,8 +14815,7 @@
     "x-gb-round-trips": "1 statement of the credential, its project, the Spaces it reads and the conversation, under no lock; then one transaction: the counter, the conversation, its facts' documents locked and deleted as a set, then the walk's statement, which locks its thread's rows with every answer derived from what it took as one set and deletes the conversation, its turns' writes retired, and the upkeep's ask with its project's row, the day's batch of the identities born of them and the deletion counted where what it took held a key; once it committed, 1 statement settling its facts and 1 call to the masker",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/history": {
@@ -15020,8 +14965,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/HistoryPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "H6"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/history/masked": {
@@ -15165,8 +15109,7 @@
     "x-gb-safe": true,
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "H6"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages": {
@@ -15353,8 +15296,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/ChatPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}": {
@@ -15459,8 +15401,7 @@
     "x-gb-round-trips": "1 statement of the credential, its project, the Spaces it reads and the conversation, under no lock; then one transaction: the counter, the conversation, the turn, its facts' documents locked and deleted as a set, then the walk's statement, which locks the turn's row and its answer's with every answer derived from what it took as one set and writes its tombstone and its answer's deletion, its write retired, the upkeep's ask with its project's row, the day's batch and the deletion counted where what it took held a key; once it committed, 1 statement settling its facts and 1 call to the masker",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/conversations/{conversationId}/messages/{messageId}/forget": {
@@ -15586,8 +15527,7 @@
     "x-gb-round-trips": "1 statement of the credential, its project, the Spaces it reads and the conversation, under no lock; then one transaction: the counter where one may be forgotten, the memories proposed locked with their audit, then deleted as one set, as documents are, with one walk of the answers derived from them and one last statement of their fences, the project's rows and the upkeep; once it committed, 1 statement settling them and 1 call to the masker",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/documents/{documentId}": {
@@ -15671,8 +15611,7 @@
     "x-gb-round-trips": "12 statements, 22 round trips, a memory's 13 and 24; one statement and two round trips more where it may leave an automatic type with no user, and one and two more where a write replaces it: BEGIN, the Space's counter moved with the caller read, the document locked with those bound to it and its audit line, the namespaces its passages name read, those its records name read with the automatic types it may leave with no user locked, its held pages ended, what names it replaced cleared where something does, its row deleted, those types withdrawn where no record names them, the namespaces no row names any more locked and retired, the walk of the answers derived from it, its source's fence with its project's row, its identity step asked, the day's batch and the upkeep of its Space and of every table it touched asked, COMMIT; a memory's settling after it. One refused, or of another Space, 3 and 4",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "deletions"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/member-removals": {
@@ -15774,8 +15713,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/members": {
@@ -15872,8 +15810,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Asked again it answers the entry that is there and writes nothing; after a removal it writes a new one, with who and when. The person need not have signed in. A subject no row can hold is 400 before any statement: invalid_request, or unstorable_text for a NUL or an unpaired surrogate.",
@@ -15973,8 +15910,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips; an add that waited on another add of the person reads the entry it made, 2 and 4",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "people"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/spaces/{spaceId}/memories": {
@@ -16157,8 +16093,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/IngestPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "4-bis/1"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/entity": {
@@ -16305,8 +16240,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/EntityPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/private": {
@@ -16454,8 +16388,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/PrivatePayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/read": {
@@ -16602,8 +16535,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/ReadPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/record-search": {
@@ -16750,8 +16682,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/RecordSearchPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/records": {
@@ -16898,8 +16829,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/RecordsPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/tools/unit-history": {
@@ -17046,8 +16976,7 @@
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/UnitHistoryPayload",
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/types": {
@@ -17147,8 +17076,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "data",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "types"
+    "x-gb-stability": "stable"
    },
    "post": {
     "description": "Its owner or an administrator alone, with the administrator's session and its request proof: a member of a Space who administers nothing is 403 operation_not_permitted, another person 403 not_a_member; a key never. A version is compatible or it is a new type: the newest version's contract with optional fields added, each with its default, and nothing else changed, else 409 incompatible_version; a type a write created is adopted by its next version, its common order given then; a later version keeps the common order. A type of the base vocabulary, or one stored under a base type's name, takes no declared version, 409 type_not_declarable; a new name a type holds, or a base type's whether or not the catalog holds it yet, 409 type_name_taken. The contract is held to the catalog's rule before any statement, 400 invalid_request. The caller read first, with the type it names; then the masker reads the type's names and texts, and a type that names a person or holds a value is 422 type_holds_data, its paths named, never a value; then one statement writes the version, open, behind the caller's own lock, with its audit line, where the type stands as the first statement read it, else 409 type_moved. Asked again with the newest version's own declaration, 200 and that version, nothing written. Its body is 256 KiB at the most, a transport's choice a contract within its own bounds may pass, 413 body_too_large, which every client refuses before it sends it.",
@@ -17273,8 +17201,7 @@
     "x-gb-round-trips": "2 statements, 4 round trips, 1 call from the core to the masker: the caller's session read with its administrator's facts, the type it names and what the masker's call carries; the type's texts masked; the version written behind the caller's own lock. A caller refused, 1 statement and 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "types"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/types/{typeId}/state": {
@@ -17376,8 +17303,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: the caller read, then read again behind their lock, the state set with its audit line",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "types"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/projects/{projectId}/veto-requests": {
@@ -17485,8 +17411,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips for a member: her session and her facts read beside the write, the identities and the request asked before read, the project's erasure mark held FOR SHARE, refused at once where an erasure holds it, where she may ask them and the request is new, the request written; 2 statements, 4 round trips for an end user: the key read by its digest with her row, the identities and the request asked before; the request written under the key read again. Asked again, 1 and 2 for either, no mark held; a statement more, asked once more, where another asking of it was met in flight",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "end-user"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/sessions": {
@@ -17585,8 +17510,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "6 statements, 9 round trips: the logout's order, once the token is verified and before the provider is asked, one statement of no parameter; the barrier and the logout's epoch read and the session inserted under the subject's lock; 6 statements and 12 round trips more with closeCompromise -- whether a row holds the key, before the provider is asked and again behind the lock, the subject's sessions revoked, its API keys, its MCP hosts' flows and refresh families closed with its logout's epoch raised, then their codes in a statement of their own --, and the provider's end of the subject's sessions; the key, the salt, the proof and the commitment in memory; the provider's token verified once, locally, and one call to the provider, its introspection of the token, the user's state asked once per exchange",
     "x-gb-sealed": false,
-    "x-gb-stability": "stable",
-    "x-gb-unit": "today"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/sessions/current": {
@@ -17651,8 +17575,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "stable",
-    "x-gb-unit": "today"
+    "x-gb-stability": "stable"
    }
   },
   "/v1/sessions/current/rotations": {
@@ -17726,8 +17649,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips",
     "x-gb-sealed": false,
     "x-gb-session-use": "any",
-    "x-gb-stability": "preview",
-    "x-gb-unit": "H3"
+    "x-gb-stability": "stable"
    }
   }
  },
@@ -17820,8 +17742,7 @@
   "proofs": "On the core a bound credential (gbs_, gbk_) holds only with its proof (x-gb-proof): GB-Envelope-Proof on the sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key (body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated within the window is accepted.",
   "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
   "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
-  "units": "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.",
-  "versioning": "/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+  "versioning": "/v1 in the path. A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A preview operation may change, or go, in a minor release."
  },
  "x-gb-plane": "core",
  "x-gb-public": true,
