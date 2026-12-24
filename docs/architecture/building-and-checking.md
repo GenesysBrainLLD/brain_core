@@ -284,7 +284,7 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `index/*.jsonl` | `./tools/codemap-generate` | gate 4 |
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
-| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions | `tools/clients/generated.test.ts` |
+| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
 | the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |

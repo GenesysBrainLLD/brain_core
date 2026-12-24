@@ -46,7 +46,7 @@ npm ci                       # the lock, once; Node 24 brings npm
 ./tools/check-types          # after every change of code: the lessons run with the types stripped, and see none of them
 ./tools/emit-ddl             # after a change of the schema: the DDL and the grants, and a step in schemaSteps.ts after it
 ./tools/emit-surface         # after a change of the surface's declaration: its emissions
-./tools/emit-clients         # after an emission changes: the clients' tables
+./tools/emit-clients         # after an emission changes, or what a call asks of a key: the clients' tables
 ./tools/codemap-generate     # after any change under services/, packages/, apps/ or tools/: the index
 ./tools/ci                   # every gate and every lesson, the script the CI runs
 ```

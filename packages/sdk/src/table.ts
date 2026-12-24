@@ -1,5 +1,5 @@
-// The shape of the clients' table: what the generator writes from the surface's emissions (tools/clients/generate.ts) and the SDK,
-// the CLI and the local MCP read, so that no operation of theirs is written by hand. One entry an operation the core serves
+// The shape of the clients' table: what the generator writes (tools/clients/generate.ts, which says from what) and the SDK, the CLI
+// and the local MCP read, so that no operation of theirs is written by hand. One entry an operation the core serves
 // (packages/surface/emitted/openapi-served.json); its inputs flattened from its path, its query, its effect headers, its JSON body
 // or its sealed payload, each with the schema the declaration gives it; its responses with their secrets; its command and its tool.
 
@@ -151,7 +151,7 @@ export type LocalCommandView = {
     readonly stores: readonly string[];
 };
 
-/** A tool of the local MCP server, as the MCP view declares it (packages/surface/emitted/mcp.json). */
+/** A tool of the local MCP server, as the MCP view declares it (packages/surface/emitted/mcp.json), and what its call asks of a key. */
 export type McpToolView = {
     readonly name: string;
     readonly description: string;
