@@ -2,7 +2,7 @@
 // 2026-07-28, stateless, each request carrying its version and the client's capabilities in its `_meta`; and the older ones, for the life of
 // the process once a host opened with `initialize` --, the revision choosing how a message is read and how its answer is dressed, and nothing
 // else. Its tools are the MCP view's over the operations the core serves (packages/surface/emitted/mcp.json, through the generated table),
-// their definitions the view's byte for byte.
+// their definitions the view's byte for byte; its list holds those its caller may call, asked of the core once a list and never at a call.
 // A call runs its operation through the SDK with the data plane's credential, sealed as the CLI seals; the project and the Spaces it names
 // none of are the working folder's manifest's; its key and a write's memory id are minted here, never the model's, and kept for its
 // arguments (mintedFor). STDOUT CARRIES MCP ALONE, one JSON-RPC message a line, as the CLI writes its JSON: no secret, the controls
@@ -12,6 +12,7 @@
 // by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { keyMayCall } from '../../../../packages/kernel-authorization/src/index.ts';
 import { MCP_WRITING, newMemoryId } from '../../../../packages/masker-wire/src/index.ts';
 import { resolverOf, sortedJson, validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, todaysResult } from '../../../../packages/surface/src/mcp.ts';
@@ -34,6 +35,8 @@ export type McpHost = {
     readonly manifest?: Manifest | null;
     /** Epoch milliseconds, which the minted ids are kept by: `Date.now` unless given. */
     readonly now?: () => number;
+    /** A signal that aborts `ms` milliseconds on, which a list's wait for its caller is bound by: `AbortSignal.timeout` unless given. */
+    readonly endsIn?: (ms: number) => AbortSignal;
     readonly version: string;
 };
 
@@ -43,8 +46,21 @@ export const RPC = Object.freeze({
     unsupportedProtocolVersion: -32022,
 });
 
-/** How long a host may keep the server's description and its tools: the life of the process, which the binary fixes. */
-const KEPT = Object.freeze({ ttlMs: 3_600_000, cacheScope: 'public' });
+/** How long a host may keep the server's description, the same for everyone: the life of the process, which the binary fixes. */
+const DESCRIPTION_KEPT = Object.freeze({ ttlMs: 3_600_000, cacheScope: 'public' });
+
+/**
+ * How long a host may keep a list of tools, one caller's: minutes, since another command may put another credential in the profile meanwhile;
+ * and no time at all for one made without knowing its caller, which it may ask again at once.
+ */
+const LIST_KEPT = Object.freeze({ ttlMs: 300_000, cacheScope: 'private' });
+const LIST_UNKEPT = Object.freeze({ ttlMs: 0, cacheScope: 'private' });
+
+/** The most a list waits for what its caller may call, under the time a host gives a connection. */
+export const CALLER_WAIT_MS = 5_000;
+
+/** Why a request in flight is aborted where its host gave it up, which is answered nothing; the stdin's end aborts with none. */
+const CANCELLED = Symbol('cancelled');
 
 type Message = { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
 
@@ -145,6 +161,25 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
     };
 }
 
+/**
+ * The tools the server's caller may call, as the core answers of its credential (`gb auth status`): each for a person's session, a key's by its
+ * operations (packages/kernel-authorization, KEY_OPERATION_OF, which the core refuses by). Null where that cannot be known -- no credential, no
+ * answer from the core in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
+ */
+async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
+    const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
+    // What reads the keychain takes no signal: the wait ends at the bound, whatever it is still at.
+    const ended = new Promise<null>((resolve) => { bound.addEventListener('abort', () => resolve(null), { once: true }); });
+    const asked = async () => {
+        const client = await host.client('getCurrentCredential');
+        return client.call('getCurrentCredential', {}, { signal: bound });
+    };
+    const caller = await Promise.race([asked().catch(() => null), ended]);
+    if (caller === null) return null;
+    const { kind, operations } = caller;
+    return kind === 'session' ? MCP_TOOLS : operations === undefined ? null : MCP_TOOLS.filter((tool) => keyMayCall(operations, tool.operationId));
+}
+
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
 async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
     const tool = MCP_TOOLS.find((t) => t.name === params.name);
@@ -214,7 +249,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         if (typeof method !== 'string') return fail(own, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.notJsonRpc });
         const notification = id === undefined;
         if (notification) {
-            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(read.asWritten(params, 'requestId')))?.abort();
+            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(read.asWritten(params, 'requestId')))?.abort(CANCELLED);
             return;
         }
         if (own === undefined) return fail(undefined, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.id });
@@ -237,13 +272,17 @@ export async function serveMcp(host: McpHost): Promise<number> {
             }
             const problem = metaProblem(params);
             if (problem !== null) return fail(own, problem);
-            if (method === 'server/discover') return send({ id: own, result: dressed({ supportedVersions: MCP_REVISIONS, capabilities: MCP_CAPABILITIES }, KEPT) });
+            if (method === 'server/discover') return send({ id: own, result: dressed({ supportedVersions: MCP_REVISIONS, capabilities: MCP_CAPABILITIES }, DESCRIPTION_KEPT) });
         }
         const key = JSON.stringify(own);
         const controller = new AbortController();
         inFlight.set(key, controller);
         try {
-            if (method === 'tools/list') return send({ id: own, result: dressed({ tools: MCP_TOOLS.map(toolDefinition) }, KEPT) });
+            if (method === 'tools/list') {
+                const tools = await toolsOfCaller(host, controller.signal);
+                if (controller.signal.reason === CANCELLED) return;
+                return send({ id: own, result: dressed({ tools: (tools ?? MCP_TOOLS).map(toolDefinition) }, tools === null ? LIST_UNKEPT : LIST_KEPT) });
+            }
             if (method === 'tools/call') {
                 // Params that are no object name no tool, as an empty one's do.
                 const result = await callTool(host, mint, params !== null && typeof params === 'object' ? params as Readonly<Record<string, unknown>> : {}, controller.signal);

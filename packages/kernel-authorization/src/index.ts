@@ -45,15 +45,18 @@ export {
 
 export {
     KEY_OPERATIONS,
+    KEY_OPERATION_OF,
     MAX_READ_SCOPE_SPACES,
     ReadFactsOfAnotherRequest,
     SPACE_READ_REFUSALS,
     decideRequestRead,
     keyCallerOf,
+    keyMayCall,
     keyMayDo,
     keyReadOperation,
     normalizeReadScope,
     type ApiKeyCaller,
+    type KeyCall,
     type KeyOperation,
     type ReadScope,
     type SpaceReadCaller,

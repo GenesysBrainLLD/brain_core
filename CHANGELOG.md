@@ -27,6 +27,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   stays `503 unavailable`, and its `detail` now says that asking again may not end it.
 - The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
   own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+- The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
+  refuses it, and a key of `ingest` alone nine tools that read. A person's session is given them all, and so is a host whose core does not
+  say who calls: that list may be asked again at once.
 
 ## [1.0.1] - 2026-12-24
 

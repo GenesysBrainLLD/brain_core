@@ -24981,7 +24981,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
   "calls": null,
   "command": "gb mcp serve",
   "description": "The local MCP server on stdio, for a host of MCP 2026-07-28 or of an older revision, from 2024-11-05 on: its tools are in mcp.json.",
-  "nextStep": "Configure the MCP host to run it in the working folder: tools/list gives each tool and the arguments it takes.",
+  "nextStep": "Configure the MCP host to run it in the working folder: tools/list gives each tool the credential may call, and the arguments it takes.",
   "stores": [],
   "usage": "gb mcp serve",
   "use": null

@@ -45,6 +45,29 @@ export function keyMayDo(caller: ApiKeyCaller, operation: KeyOperation): boolean
 }
 
 /**
+ * What each call of the API a key may make asks of its operations, by the call's operationId (packages/surface); null where a live key is
+ * enough. The one place that says it: the core refuses a key by it, and a list of what a key may call -- the local MCP server's tools
+ * (apps/cli/src/mcp/server.ts) -- is made by it, so that the two cannot part.
+ */
+export const KEY_OPERATION_OF = Object.freeze({
+    getCurrentCredential: null, listSpaces: null, createEndUser: null, askErasure: null, askVeto: null, getPersonRequest: null,
+    ingestMemory: 'ingest', getJob: 'ingest', deleteEndUser: 'ingest',
+    search: 'search', listTypes: 'search', readChanges: 'search',
+    toolRecords: 'search', toolUnitHistory: 'search', toolEntity: 'search', toolRead: 'search', toolRecordSearch: 'search', toolPrivate: 'search',
+    createConversation: 'chat', sendMessage: 'chat', deleteConversation: 'chat', deleteMessage: 'chat', forgetFacts: 'chat',
+    readHistory: 'history', readMaskedHistory: 'history',
+} as const satisfies Readonly<Record<string, KeyOperation | null>>);
+/** A call of the API a key may make. */
+export type KeyCall = keyof typeof KEY_OPERATION_OF;
+
+/** Whether a key of `operations` may make the call `operationId` at all, whatever the Space or the job it names. One no key makes is a fault, thrown. */
+export function keyMayCall(operations: readonly string[], operationId: string): boolean {
+    if (!Object.hasOwn(KEY_OPERATION_OF, operationId)) throw new TypeError(`no call a key makes: ${operationId}`);
+    const asked = KEY_OPERATION_OF[operationId as KeyCall];
+    return asked === null || operations.includes(asked);
+}
+
+/**
  * A key's caller as a request's gate reads it, its cones off its row: both for a request of its app's own; its write cone alone for one in
  * an end user's name, which reads her rows alone, in the write cone, and nothing published (memoryRead.ts, delegatedNamespace).
  */

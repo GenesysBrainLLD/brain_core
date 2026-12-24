@@ -9,7 +9,7 @@
 // and its headers one: whether a job id is someone else's is not told.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { keyMayDo } from '../../../../packages/kernel-authorization/src/index.ts';
+import { KEY_OPERATION_OF, keyMayDo } from '../../../../packages/kernel-authorization/src/index.ts';
 import { isApiKeyBearer, proveApiKey } from '../keys/apiKeys.ts';
 import { IngestJobReadFailure, readIngestJobUnderApiKey, readIngestJobUnderSession, type IngestJobView } from '../repositories/ingestJobs.ts';
 import type { SessionReader } from '../session/sessions.ts';
@@ -108,7 +108,7 @@ export function createJobRoute(options: JobRouteOptions): Handler {
                 calledWith?.(key.keyId);
                 const pastApp = pastAppRate(options.limiter, key);
                 if (pastApp !== null) return pastApp;
-                if (!keyMayDo({ kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations }, 'ingest')) {
+                if (!keyMayDo({ kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations }, KEY_OPERATION_OF.getJob)) {
                     return refused('operation_not_permitted');
                 }
                 return underKey.job === null ? refused('job_not_found') : answered(underKey.job, fields);

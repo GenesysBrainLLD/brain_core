@@ -6,7 +6,7 @@
 // and the identity classes' generation (repositories/spaceReadFacts.ts), a key's app's rate taken past it and the gate deciding in memory; the
 // window of changes (repositories/documentChanges.ts). No call to the masker or a model.
 
-import { delegatedNamespace, keyCallerOf, publishedSpacesOf, ownSpacesOf, readerNamespace, type MemoryReader, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
+import { KEY_OPERATION_OF, delegatedNamespace, keyCallerOf, publishedSpacesOf, ownSpacesOf, readerNamespace, type MemoryReader, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { PAGE_CURSOR_MOST, SEARCH_MOST_SPACES, WRITERS_MOST } from '../../../../packages/masker-wire/src/index.ts';
 import { ChangesAsked, FEED_TYPES_MOST } from '../../../../packages/surface/src/index.ts';
@@ -150,7 +150,7 @@ export function createFeedRoute(options: FeedRouteOptions): Handler {
             } catch (error) {
                 return error instanceof SpaceReadFactsFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
-            const decided = decideSpaces({ facts: vouched.facts, candidates: vouched.candidates, caller: vouched.gate, operation: 'search' }, asked.spaces);
+            const decided = decideSpaces({ facts: vouched.facts, candidates: vouched.candidates, caller: vouched.gate, operation: KEY_OPERATION_OF.readChanges }, asked.spaces);
             if (!decided.admitted) return decided.answer;
             const { scope } = decided;
             const namespace = readerNamespace(vouched.reader);

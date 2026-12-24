@@ -271,7 +271,7 @@ export const SURFACE: Declaration = {
                 command: 'gb mcp serve',
                 usage: 'gb mcp serve',
                 description: `The local MCP server on stdio, for a host of MCP ${MCP_REVISION} or of an older revision, from ${MCP_REVISIONS.at(-1)} on: its tools are in mcp.json.`,
-                nextStep: 'Configure the MCP host to run it in the working folder: tools/list gives each tool and the arguments it takes.',
+                nextStep: 'Configure the MCP host to run it in the working folder: tools/list gives each tool the credential may call, and the arguments it takes.',
             },
             {
                 command: 'gb --admin',
@@ -306,7 +306,8 @@ export const SURFACE: Declaration = {
                 plane: 'core',
                 transport: 'stdio',
                 command: 'gb mcp serve',
-                description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr.',
+                description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr. '
+                    + 'Its list holds the tools its credential may call, asked of the core once a list; whole where the core does not say.',
                 minting: {
                     keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
