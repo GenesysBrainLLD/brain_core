@@ -461,9 +461,10 @@ key of its project derived from it (HKDF-SHA256, label `gb/1/host-digest`), of w
 refuses at once the edge's tickets in flight and the sign-ins under way, whose clients ask again; an MCP host's writes after it carry
 another label, the rows written before keeping theirs. The key before a routine rotation, named by
 `GENESYSBRAIN_CORE_TICKET_KEY_PREVIOUS_FILE`, a secret's file of the same form kept 30 days, keeps a follower's cursor sealed under it
-opening; it opens no ticket and no OAuth state. Without it, each follower's cursor is refused `invalid_cursor` once, and the follower
-reads its changes again from the start. The base's manifests name no predecessor (`kubernetes/core.yaml`), so a rotation there reads
-every follower again from the start, as a restore does, which makes a new key with no predecessor (section 10).
+opening; it opens no ticket and no OAuth state. Without it, each follower's cursor is refused once, `400 invalid_request`, its issue
+`invalid_cursor`, and the follower reads its changes again from the start. The base's manifests name no predecessor
+(`kubernetes/core.yaml`), so a rotation there reads every follower again from the start, as a restore does, which makes a new key with no
+predecessor (section 10).
 
 **The core's database address** (`database-url`, `GENESYSBRAIN_CORE_DATABASE_URL_FILE`) names the role `svc_core`, and carries the
 installation's own connection options: its host, its TLS, its timeouts. It carries none of the settings the core's client sets on every
@@ -949,8 +950,9 @@ each deletion, each erasure and each access taken away there; then open the port
 each access taken away after the copy, from your own record of them, as after a restore (section 10, "What a restore gives back, and what it
 loses"); then open the port. What was written after the copy is in `genesysbrain_upgraded_<the number>` alone, and not in the one that runs.
 The new ticket key is for the feed's followers: under the old one, a follower that had read past the copy is told nothing of what is written
-next, until the feed passes the point it had read to; under a new one its cursor is refused once, `invalid_cursor`, and it reads its changes
-again from the start. Whoever signed in after the copy signs in again, and so does an MCP host that has renewed its sign-in since.
+next, until the feed passes the point it had read to; under a new one its cursor is refused once, `400 invalid_request`, its issue
+`invalid_cursor`, and it reads its changes again from the start. Whoever signed in after the copy signs in again, and so does an MCP host
+that has renewed its sign-in since.
 
 **What was set aside** is dropped once the installation answers and you will not change your mind, each by its name, by a command of its own.
 Until then it goes on holding what is deleted from the other; once it is dropped, what it alone held is lost, and with
@@ -1603,10 +1605,10 @@ by identities or by account, and an access taken away -- a key revoked, an app r
 stricter. Before the restored installation opens to its users again, the operator asks each of them again from the operator's own record
 of them, kept off the machine -- the requests since the point and their confirmations --, as the restored database holds no trace of
 them and nothing of the product asks them again. The owner key comes back byte for byte: a change written before is its writer's still.
-The core's ticket key is made anew with no predecessor: every follower's cursor sealed before is refused `invalid_cursor` once, and the
-follower reads its project's changes again from the start; the tickets in flight and the sign-ins under way are refused once, and asked
-again; a client's host label on what it writes after is another, as that label is derived from the ticket key (section 4, "The ticket
-key").
+The core's ticket key is made anew with no predecessor: every follower's cursor sealed before is refused once, `400 invalid_request`, its
+issue `invalid_cursor`, and the follower reads its project's changes again from the start; the tickets in flight and the sign-ins under way
+are refused once, and asked again; a client's host label on what it writes after is another, as that label is derived from the ticket key
+(section 4, "The ticket key").
 
 The steps, in turn:
 
@@ -1726,7 +1728,7 @@ The steps, in turn:
 7. **The checks**: the masker says `masker_started`, and a project of before reads whole -- where the masker lacks the lost ring (step
    4), each request of such a project is answered `500 internal`, the masker refusing it `wrap_key_unknown` --; the watch, where it is on
    (section 11), given step 3's authority where the restore has one of its own, says each part within its bounds (`main.ts once`); a
-   follower's old cursor is refused `invalid_cursor` and its read from the start is whole.
+   follower's old cursor is refused, `400 invalid_request`, its issue `invalid_cursor`, and its read from the start is whole.
 8. **The restored host as the installation**: its copies turned on (section 9) -- its cluster's system identifier is its own, and its
    copies a series of their own in the same place, the lost one's keeping its days --, and its folder copied at once.
 

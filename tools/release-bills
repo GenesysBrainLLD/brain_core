@@ -1,0 +1,10 @@
+#!/bin/sh
+# The bills of materials of the release this tree is, one CycloneDX for each lock, written into a new folder: tools/release-bills <folder>.
+# With npm, and uv at the version the CI pins, on the PATH; nothing is installed or downloaded (tools/release/bills.ts).
+set -e
+if [ "$#" -ne 1 ]; then
+  echo 'usage: tools/release-bills <folder>' >&2
+  exit 2
+fi
+DIR=$(cd "$(dirname "$0")/.." && pwd -P)
+exec "$DIR/tools/node" "$DIR/tools/release/bills.ts" "$1"

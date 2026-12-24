@@ -3,13 +3,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { JsonObject } from '../../packages/surface/src/jsonSchema.ts';
 import { judged, previewOf, refused } from './gate.ts';
-import { NotComparable, acceptedIn, lastRelease, namedVersion, sectionsOf, takenOut, tells, toldIn, versionOf, type Release, type Version } from './release.ts';
+import { NotComparable, acceptedIn, firstRelease, holds, lastRelease, namedVersion, sectionsAfter, sectionsOf, takenOut, takenOutInto, tells, toldIn, treeRead, versionOf, writtenOf, type Release, type Version } from './release.ts';
 import { lineOf, type Finding, type RuleId } from './rules.ts';
 
 const version = (text: string): Version => versionOf(text) as Version;
@@ -75,6 +75,27 @@ test('the last release, from its own commit to the next one', () => {
         assert.equal(last(dir), 'v1.0.1');
         git('checkout', '-q', 'main');
         assert.equal(last(dir), 'v1.0.1');
+    });
+});
+
+test('the release that began the major is the lowest of its number behind the head, and none where the tree begins it', () => {
+    repository(({ dir, git, commit }) => {
+        const first = (): string | undefined => firstRelease(dir, namedVersion(dir))?.tag;
+        for (const number of ['0.9.0', '1.0.0', '1.0.1', '1.1.0', '2.0.0']) {
+            commit(number, number);
+            git('tag', `v${number}`);
+            assert.equal(first(), number.startsWith('1.') && number !== '1.0.0' ? 'v1.0.0' : undefined, number);
+            commit(number.replace(/\d$/, '9-dev'), 'Unreleased', number);
+            assert.equal(first(), { 0: 'v0.9.0', 1: 'v1.0.0', 2: 'v2.0.0' }[number[0] as string], `after ${number}`);
+        }
+        commit('3.0.0-dev', 'Unreleased');
+        assert.equal(first(), undefined, 'on the way to a new one');
+        const head = git('rev-parse', 'HEAD').trim();
+        commit('3.0.0', '3.0.0');
+        git('tag', 'v3.0.0');
+        git('checkout', '-q', head);
+        commit('3.1.0-dev', 'Unreleased');
+        assert.equal(first(), undefined, 'what is not behind the head is none of its own');
     });
 });
 
@@ -156,6 +177,50 @@ test("a release's packages are taken from its commit, not from the tree", () => 
     });
 });
 
+test("a release is taken out whole, each byte as it was committed whatever the clone says of its files, and the clone stays as it was", () => {
+    repository(({ dir, git, commit }) => {
+        writeFileSync(join(dir, '.gitattributes'), '*.md export-ignore\npackages/number.txt export-ignore\n*.sh ident\n');
+        symlinkSync('number.txt', join(dir, 'packages', 'link.txt'));
+        const files = { 'é name, two.sh': '# $Id$\none\n\ntwo\n', 'a\ttab.txt': 'one', 'bytes.bin': Buffer.from([0, 10, 13, 10, 255, 10]), 'empty.txt': '' };
+        for (const [name, holds] of Object.entries(files)) writeFileSync(join(dir, 'packages', name), holds, { mode: name.endsWith('.sh') ? 0o755 : 0o644 });
+        commit('1.0.0', '1.0.0');
+        const release = { tag: 'v1.0.0', commit: git('rev-parse', 'HEAD'), version: version('1.0.0') };
+        git('rm', '-q', '-r', 'packages/link.txt');
+        writeFileSync(join(dir, '.gitattributes'), '* text eol=crlf\n');
+        git('config', 'core.autocrlf', 'true');
+        commit('1.0.1-dev', 'Unreleased', '1.0.0');
+        writeFileSync(join(dir, 'staged.txt'), '');
+        git('add', 'staged.txt');
+        git('sparse-checkout', 'set', 'none');
+        assert.equal(existsSync(join(dir, 'packages')), false, 'the clone holds a part of its files');
+        const folder = join(dir, '..', 'taken');
+        mkdirSync(folder);
+        takenOutInto(folder, dir, release, []);
+        assert.deepEqual(readdirSync(folder).sort(), ['.gitattributes', 'CHANGELOG.md', 'package.json', 'packages']);
+        assert.deepEqual(readdirSync(join(folder, 'packages')).sort(), ['a\ttab.txt', 'bytes.bin', 'empty.txt', 'link.txt', 'number.txt', 'é name, two.sh']);
+        for (const [name, holds] of Object.entries(files)) assert.deepEqual(readFileSync(join(folder, 'packages', name)), Buffer.from(holds), name);
+        assert.deepEqual([readlinkSync(join(folder, 'packages', 'link.txt')), readFileSync(join(folder, 'packages', 'link.txt'), 'utf8'), statSync(join(folder, 'packages', 'é name, two.sh')).mode & 0o111, statSync(join(folder, 'packages', 'empty.txt')).mode & 0o111], ['number.txt', '1.0.0', 0o111, 0]);
+        assert.equal(git('status', '--porcelain'), 'A  staged.txt');
+        // Another repository's commit: what it holds is not here, and is not passed over.
+        git('update-index', '--add', '--cacheinfo', `160000,${release.commit},packages/theirs`);
+        git('commit', '-q', '-m', 'name another repository');
+        assert.throws(() => takenOutInto(folder, dir, { ...release, commit: git('rev-parse', 'HEAD') }, []), (error: unknown) => error instanceof NotComparable && /^packages\/theirs in v1\.0\.0 is a commit of another repository, whose files this one does not hold/.test(error.message));
+    });
+});
+
+test('the tree a command reads is told by its number and its commit, and by what is in none', () => {
+    repository(({ dir, git, commit }) => {
+        commit('1.0.1-dev', 'Unreleased');
+        const at = `1.0.1-dev, at ${git('rev-parse', 'HEAD').slice(0, 12)}`;
+        assert.equal(treeRead(dir), at);
+        writeFileSync(join(dir, 'more.txt'), '');
+        const changed = `${at} with changes that are in no commit: what is released is a commit`;
+        assert.equal(treeRead(dir), changed);
+        git('config', 'status.showUntrackedFiles', 'no');
+        assert.equal(treeRead(dir), changed, 'whatever the settings of whoever runs it leave unsaid');
+    });
+});
+
 test('a change is told by a name of its own, whole and in a code span, under the section of the release being made', () => {
     const sections = sectionsOf('# Changelog\n\n## [Unreleased]\n\n- `since` on `gb search --from <date>`, and\n  `a name\n  over two lines`. Not label.\n\n## [1.0.0] - 2026-12-22\n\n- `label`\n\n[1.0.0]: https://example.invalid\n');
     assert.deepEqual(sections.map(({ name }) => name), ['Unreleased', '1.0.0']);
@@ -169,6 +234,15 @@ test('a change is told by a name of its own, whole and in a code span, under the
 
 const finding = (rule: RuleId, more: Partial<Finding> = {}): Finding => ({ rule, place: 'Thing.colour', detail: '', names: ['colour'], operations: ['readThing'], marks: [], ...more });
 const RELEASE: Release = { tag: 'v1.0.2', commit: 'f'.repeat(40), version: version('1.0.2') };
+
+test('what came after a release is told by the later ones\' sections and by Unreleased; its words are found wherever their lines break', () => {
+    const sections = sectionsOf('# Changelog\n\n## [Unreleased]\n\n- A thing has\n  a weight.\n\n## [1.10.0]\n\n- b\n\n## [1.2.0]\n\n- c\n\n## [1.0.0]\n\n- d\n');
+    const after = (number: string): readonly string[] => sectionsAfter(sections, { tag: `v${number}`, commit: '', version: version(number) }).map(({ name }) => name);
+    assert.deepEqual([after('1.0.0'), after('1.2.0'), after('1.10.0'), after('0.9.0')], [['Unreleased', '1.10.0', '1.2.0'], ['Unreleased', '1.10.0'], ['Unreleased'], ['Unreleased', '1.10.0', '1.2.0', '1.0.0']]);
+    const [unreleased] = sections;
+    assert.deepEqual(['A thing has a weight.', 'has\n a  weight', 'a weigh.', 'c'].map((words) => holds(unreleased!, words)), [true, true, false, false]);
+    assert.deepEqual(['1.0.1-dev', '1.0.1'].map((text) => writtenOf(version(text))), ['1.0.1-dev', '1.0.1']);
+});
 
 test('what is refused, by the number the tree is on its way to', () => {
     const none = new Set<string>();

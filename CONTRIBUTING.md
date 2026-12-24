@@ -39,7 +39,9 @@ the Contributor Agreement, signed there. A pull request is merged as one commit,
 somebody who will read them in the history of `main` and does not know the project.
 
 The type decides the next release's number: a `fix` goes in a patch, a `feat` in a minor, and any other, such as `docs`, `test` or `ci`,
-changes nothing for whoever uses the product. Whoever reviews the change checks that it is what its type says.
+changes nothing for whoever uses the product. So a Node, a Postgres or a package that the product runs on, raised, is a `fix`, or a `feat`
+where [its case](docs/architecture/releases.md#the-cases) is a minor's, and never a `build`. Whoever reviews the change checks that it is
+what its type says.
 
 ## The changelog
 

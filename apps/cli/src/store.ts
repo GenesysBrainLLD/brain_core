@@ -93,8 +93,9 @@ export const outcomeUnknown = (error: unknown): boolean => error instanceof Gene
 
 /**
  * A system tool run with `input` on its stdin, its outputs taken -- what it prints reaches no terminal --, its environment the CLI's without a
- * credential (children.ts); one that ends before it reads its stdin, `security find-generic-password` on no item, leaves a broken pipe, read off
- * its status. Bound by `boundMs` until its streams close, past it refused (pastBound); `before` how its keychain is readied before a command.
+ * credential (children.ts); one that ends before it reads its stdin, `security find-generic-password` on no item, leaves a broken pipe, EPIPE or,
+ * at times, macOS's ENOTCONN, read off its status. Bound by `boundMs` until its streams close, past it refused (pastBound); `before` how its
+ * keychain is readied before a command.
  */
 export function runTool(command: string, args: readonly string[], input = '', boundMs = KEYCHAIN_WAIT_MS, before = ''): Promise<Ran> {
     return new Promise((resolveRun, reject) => {
@@ -112,7 +113,7 @@ export function runTool(command: string, args: readonly string[], input = '', bo
         }, boundMs);
         child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
         child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
-        child.stdin.on('error', (error: NodeJS.ErrnoException) => { if (error.code !== 'EPIPE') reject(error); });
+        child.stdin.on('error', (error: NodeJS.ErrnoException) => { if (error.code !== 'EPIPE' && error.code !== 'ENOTCONN') reject(error); });
         child.on('exit', (status) => { ended ??= { status }; });
         child.on('error', (error) => {
             clearTimeout(timer);

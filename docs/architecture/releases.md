@@ -1,9 +1,9 @@
 # What a release may change
 
 This page is for whoever changes the code. It says what a patch, a minor and a major may hold, what a change brings with it, how something
-is taken away, what becomes of what an installation has stored, the cases a change is likely to be, and what the gate that compares the
-tree with the last release says and asks. For whoever installs the product or calls it, the same rules are [Releases, compatibility and
-upgrades](../guide/releases.md).
+is taken away, what becomes of what an installation has stored, the cases a change is likely to be, what the gate that compares the tree
+with the last release says and asks, and what is done [before a release](#before-a-release) and to make one. For whoever installs the
+product or calls it, the same rules are [Releases, compatibility and upgrades](../guide/releases.md).
 
 Four words have one meaning here. The **server** is an installation's core and masker, of one release. A **program** is whatever calls it:
 an SDK, the CLI, an MCP host, a client of somebody's own. An answer **grows** when its body, a success's or a refusal's, holds a member, a
@@ -51,26 +51,6 @@ One number is the server's, the SDKs', the CLI's and the MCP servers'. `version`
 to, with `-dev`: `1.0.1-dev` after 1.0.0. Every part of the product says it (`tools/clients/release.test.ts`):
 `npm version <number> --no-git-tag-version` writes it in `package.json` and the lock, then `./tools/emit-surface` in the documents, then
 `./tools/emit-clients` in the SDKs' tables and the Python project.
-
-The commit that makes a release takes `-dev` off so, gives the changelog's Unreleased its number and its date, with the number's link at the
-file's end, and turns the relative links of that section to the release's own tag, since its notes are read away from the repository. The
-tag, `v1.0.1`, goes on that commit of `main`; and the commit after it names the next number in the same way, with `-dev`, under an
-Unreleased of its own, whose link at the file's end compares from the new tag. A release is never made again: a bad one is followed by
-another, and marked `[YANKED]` in the changelog.
-
-**The notes of a release**, on GitHub, are that section of the changelog, its upgrade notes first and then Security, where it has them,
-under a head that is the same for each, so that whoever reads several finds the same thing in the same place:
-
-- what to do or to know first, where there is anything: a fault a script may have relied on, now a refusal; a fix marked **Breaking**; the
-  programs still of 1.0.0, which go to a later release before the server does;
-- what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
-  product working with what it runs on, or adds or changes a function;
-- the releases it is installed over;
-- `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
-- what holds for the texts already stored, and the settings that are new, where there are any.
-
-They end with until when 1.x is supported, which is December 2031 at the least by [the support
-policy](https://genesysbrain.com/support.html), and with a software bill of materials (CycloneDX) for each package.
 
 ## What a change brings with it
 
@@ -214,6 +194,213 @@ inputs, whether a text still says the truth, how the new server takes the reques
 encrypted answer, of which an SDK of 1.0.0 refuses a part it does not know. The first half alone compares the answers of the edge and those
 of the sign-in's five operations, which no SDK reads. The author says all these in the pull request's Upgrade notes, and whoever reviews it
 looks for them.
+
+## Before a release
+
+In this order. Run each command at the root of a whole clone, its tags fetched and `npm ci` run, with [what a local run
+needs](building-and-checking.md#what-a-local-run-needs). Write the last release, which the first line of `./tools/check-compare` names, in
+the place of `v1.0.0`, and the one being made in that of `1.0.1`. The block that publishes, the last of all, wants GitHub's own `gh` as
+well, [installed](https://cli.github.com) and signed in (`gh auth login`) as somebody who may write to the repository.
+
+### The commit that makes it
+
+On a branch from `main`, whose own run is green, the number loses its `-dev`:
+
+```sh
+npm version 1.0.1 --no-git-tag-version
+./tools/emit-surface && ./tools/emit-clients && ./tools/codemap-generate
+```
+
+In `CHANGELOG.md`, Unreleased takes the number and the day, `## [1.0.1] - 2026-12-30`, and the file's end the number's link,
+`[1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1`, in the place of Unreleased's. The relative links of that
+section turn to the release's own tag, `https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/` before each path, since its notes are
+read away from the repository. All of it is one commit, `chore(release): make 1.0.1`. The branch is pushed and its pull request opened:
+its run on GitHub is the first of the checks.
+
+### The checks
+
+On that commit, those of every push and those that a release alone is worth:
+
+| Check | What it catches that the others do not | When it is due | What it takes |
+| --- | --- | --- | --- |
+| The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
+| `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
+| `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
+| The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the command below prints a file | Two hours by hand, some ten minutes of them the commands' |
+| The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | When [its section](#the-check-of-an-upgrade-on-a-server) says | What the same section says |
+
+```sh
+git diff --name-only v1.0.0 -- docs/guide/install-mac.md tools/up tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
+```
+
+**`./tools/ci`** names in its red the gate or the lesson that failed: [Building and checking](building-and-checking.md) says what each gate
+holds, and [above](#the-gate) is what the one that reads the last release asks. The commit is put right on its branch, before the merge.
+
+**The clients** (`tools/release/clients/`): the last release is taken out of git, and those of its suites that put a client before a server
+they start, the core's or the masker's, run twice, on its own clients with this tree's server, and on this tree's clients with its server;
+then the same with 1.0.0, where the last release is another. Whose each folder is, and which suites those are, is read from the code: from
+what each module imports, and from the paths a suite writes. It names first the commit it runs on, then what it does not run: by name the
+suites that reach a client and are not seen to start a server, by number those that start one and call it by hand. Then, of each way, how
+many lessons ran, passed on its servers, passed without them, which say nothing of the two, and did not pass. It wants the empty cluster of
+a whole `./tools/ci`, and, where that release's lock names other packages than this tree's, npm's registry, to install them.
+
+It takes away what its run made, stopped half way too, and nothing else: its files, the processes it started, and the databases and the
+roles of its suites. What it finds on the cluster besides, it says by its name after `left behind`, and leaves to you. Where both its own
+process and its keeper's are killed, it takes nothing away: its folder, `/tmp/gb-ways-` and six signs, is yours to remove, and what it made
+on the cluster to drop, which the next run names.
+
+What it refuses opens with a word, and says what to do:
+
+- **`REFUSED`**: a lesson that failed, by the line of its suite it failed at, and what it says there; where it compared two values, each
+  thing they differ in, by its place: `what the lesson wants -> what came`, `+` what came besides, `-` what did not, and `...` for what two
+  long texts have alike. Whoever has that client and that server meets it: undo what was not meant. What was meant, and the changelog tells,
+  is taken by an entry of `tools/release/clients/accepted.json`: `lesson`, the line printed after the word; `says`, a list, which holds each
+  thing the lesson says as it is printed, whole, `…` for what is left out of it; `changelog`, words of the changelog that tell it. One thing
+  that is none of those texts, or another line of the suite, and the lesson is refused by it; what the changelog tells in two places is two
+  entries, each text in one of them alone. A lesson that failed for the release's number alone, which each release has its own of, is said
+  and not refused. A suite whose process fails though its lessons ran is refused too, and no entry takes it.
+- **`UNTOLD`**: such an entry, whose words of the changelog are not in it as they stand, after the older of the two releases.
+- **`ACCEPTED`**: an entry, or a text of one, that nothing says any more: it is taken out. One of 1.0.0's stays as long as 1.0.0 is asked and
+  still says so.
+- **`NOT RUN`**: a suite of the older release that does not start on the newer one's modules, so that its lessons say nothing: the module is
+  given back what the suite asks of it; or, where nobody who calls the product meets it, an entry takes the suite, `suite` the line up to its
+  comma, `says` what it says, `…` for what is left out, and `reason`, and the report goes on saying that it did not run. Or a lesson that
+  runs on one of the two ways and not on the other: what it asks that one of the two lacks is looked at, and an entry takes it as it does
+  one that failed.
+- **`EMPTY`**: a lesson that passed without every server it starts the other way: what it started in their place is looked at.
+- **`BROKEN`**: a run that cannot be read, or that says nothing. It is run again, and its suite looked at where it stays so.
+
+What it does not see: what is new in this tree, which no lesson of an older release asks; what a lesson does past the line it failed at,
+accepted or not; a lesson that neither way makes, such as one for each thing the client and the server both have, where this tree has taken
+it from both; the suites it names or counts as not run; the servers a suite starts in processes of their own, whose lessons are counted with
+those that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
+counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
+keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
+
+**The bills of materials** (`tools/release/bills.ts`): one file for each lock, in CycloneDX 1.5, made by the program that wrote the lock and
+held to it: every package once, at its version, and nothing else. The folder takes them all at once, or none. Nothing is installed or
+downloaded. A file whose path says that it pins packages, `lock`, `freeze` or `requirements` among its words (`PINS`), and that has no bill
+stops it: name it in `BILLS`, and among the last lines of the notes, below. A bill is made of `npm`'s locks and of uv's: another program's
+wants first, in the same module, what reads its packages (`packagesIn`) and what makes its bill (`billOf`). A package that `npm` or uv
+leaves out, or says once where the lock takes it from two sources, stops it as well, named with what to do. The last line names the commit
+they are of, and says where the clone held a change beside it. `npm`'s holds the packages that build and check the code too, which `npm ci`
+installs on a Mac, each marked `cdx:npm:package:development`: 56 of its 62 in 1.0.0, and the product runs on the other six. What no lock
+holds, no bill says:
+
+| In no bill | Where its version is |
+| --- | --- |
+| Node, Python, Debian and uv, in the images | The digest of the image each is taken from, in `deploy/images/` and `tools/db/postgres.Dockerfile` |
+| Debian's packages, in the images | The instant of Debian's archive they are taken at, in `tools/db/debian.sources` |
+| PgBouncer; Postgres with pgvector; pg_textsearch | `deploy/images/pooler/Dockerfile`; `tools/db/postgres.Dockerfile`; `tools/db/textsearch.sh` |
+| HAProxy; NVIDIA's device plugin | `deploy/kubernetes/kustomization.yaml`; `deploy/cluster/nvidia-device-plugin.yaml` |
+| The models' weights | The `model.json` of each runtime, `services/masker/ner-runtime/` and `services/masker/judge-runtime/` |
+| What a Mac has of its own: Node, Postgres, pgvector and uv | Sections 2, 4 and 5 of [its guide](../guide/install-mac.md); its Python is any 3.11 |
+| What a server's host has of its own: k3s and NVIDIA's container toolkit | Section 2 of [its guide](../../deploy/README.md); `buildah` and `crun` are those its Ubuntu gives, and NVIDIA's driver is the host's |
+
+**A guide, typed as it stands**: the last release installed by the page it holds; documents, memories and records written, some deleted, a
+person erased, a key revoked, a follower of the feed stopped half way; the upgrade by this tree's page; the same read by the clients of both
+releases; the way back; and the upgrade again. The new release has no tag yet: where the page asks for it, give its commit's full name,
+which the page's own `git fetch` brings. How this is done on a server, and what a red asks there, is [its own
+section](#the-check-of-an-upgrade-on-a-server). On a Mac it is [section 11](../guide/install-mac.md#11-upgrading) in zsh: type every line as
+it is written, with no stand-in for anything, downloads included. A red there is a line that ends otherwise than the page says, or a thing
+written that is not read again: the page is corrected, or the product, and the block typed again.
+
+### The release
+
+The pull request is merged once its run and the checks are green, but for the one red with which [a server's
+check](#the-check-of-an-upgrade-on-a-server) lets a release go. The merge is squashed, so `main` holds another commit. Compare its tree with
+the one that was checked, and take down its full name, the last line of this:
+
+```sh
+git fetch origin && git diff --stat <the branch> origin/main && git rev-parse origin/main
+```
+
+A file it lists came into `main` beside the branch, and goes out with it: the checks are run again on that commit. Only a commit that passed
+them goes out, by the name taken down here, whatever comes into `main` after it.
+
+**Its notes** are the changelog's section, in a file of their own, outside the clone, each paragraph and each item on one line: GitHub shows
+a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
+
+```sh
+git show <the full name of the commit that passed>:CHANGELOG.md | awk '/^## \[/ { on = index($0, "## [1.0.1]") == 1; next } on' |
+  perl -0pe 's/^ *`{3}.*?^ *`{3}\n(*SKIP)(*FAIL)|(?<=[^\n])\n(?!\n|\z|#+ | *(`{3}|\||([-*]|\d+\.) ))\s*/ /gms' > <the notes>
+```
+
+The rest is by hand. Security, where the section has it, goes right after the upgrade notes; and before both a head, the same for each
+release, so that whoever reads several finds the same thing in the same place:
+
+- what to do or to know first, where there is anything: a fault a script may have relied on, now a refusal; a fix marked **Breaking**; from
+  1.1 on, the programs still of 1.0.0, which go to a later release before the server does;
+- what it is for, in the words by which [the licence](../../LICENSE.md) knows a new version: it fixes a vulnerability or a defect, keeps the
+  product working with what it runs on, or adds or changes a function;
+- the releases it is installed over;
+- `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
+- what holds for the texts already stored, and the settings that are new, where there are any.
+
+They end as every release's do, the bills by their names:
+
+```markdown
+## Support
+
+Version 1.x receives security fixes until at least December 2031. The [support policy](https://genesysbrain.com/support.html) says which releases are supported and how to report a vulnerability.
+
+The software bills of materials (CycloneDX) of this version are among its files:
+
+- The server, the command line and the TypeScript SDK: `genesysbrain-1.0.1-node.cdx.json`
+- The Python SDK: `genesysbrain-1.0.1-python-sdk.cdx.json`
+- The masker's judge model: `genesysbrain-1.0.1-masker-judge.cdx.json`
+- The masker's name-recognition model: `genesysbrain-1.0.1-masker-ner.cdx.json`, and with CUDA 13 `genesysbrain-1.0.1-masker-ner-cuda13.cdx.json`
+```
+
+**The block that makes it.** A release is not changed once it is out: by the repository's setting of release immutability, GitHub keeps its
+tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
+releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the bills
+among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, both outside the
+clone:
+
+```sh
+TAG=v1.0.1; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; BILLS=<a new folder>
+git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
+  [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && ./tools/release-bills "$BILLS" &&
+  [ "$(grep -oF "$(ls "$BILLS")" "$NOTES" | sort -u)" = "$(ls "$BILLS" | sort)" ] &&
+  git status --short && [ -z "$(git status --short)" ] &&
+  { git ls-remote --exit-code https://github.com/GenesysBrainLLD/brain_core "refs/tags/$TAG"; [ $? -eq 2 ]; } &&
+  ls "$BILLS" && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
+  gh release create "$TAG" --repo GenesysBrainLLD/brain_core --target "$(git rev-parse HEAD)" --title "${TAG#v}" --notes-file "$NOTES" \
+    "$BILLS"/*.cdx.json
+```
+
+It asks before it publishes: answer `yes` where the commit is the one that passed. Each command runs only where the one before ended well,
+so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name this release; a bill failed,
+or the folder holds another try's; the notes are not there, or do not name the five files made, as another release's do not; the clone
+holds a change, which it lists; the tag is there already, and GitHub would give the release that tag's commit, whatever `--target` names; or
+GitHub did not answer, which does not say that there is no tag. Put that right, and run it again with another new folder.
+
+`gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
+the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.1^{commit}'` answers the commit, and the release's page says
+`Immutable` and holds the five files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
+[SECURITY.md](../../SECURITY.md) promises.
+
+Where `gh` fails or is cut short, look for the tag first, by the first line below: where it prints one, the release is out. Where it prints
+nothing, a draft may be left, since `gh` tries to delete its own and may fail at that too ([its
+code](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)). The second line lists the drafts, which only who may write
+to the repository sees, by number and tag; the third deletes one, by its number: each that names `v1.0.1`, and no other. Then the block is
+run again.
+
+```sh
+git ls-remote https://github.com/GenesysBrainLLD/brain_core refs/tags/v1.0.1
+gh api --paginate repos/GenesysBrainLLD/brain_core/releases --jq '.[] | select(.draft) | "\(.id) \(.tag_name)"'
+gh api --method DELETE repos/GenesysBrainLLD/brain_core/releases/<the number of that draft>
+```
+
+A release is never made again: a bad one is followed by another, and marked `[YANKED]` in the changelog.
+
+### The commit after it
+
+It names the next number, `1.0.2-dev`, by the commands of [the commit that makes a release](#the-commit-that-makes-it), and opens an
+Unreleased of its own in the changelog, above the release's section, its link at the file's end again:
+`[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.1...HEAD`. `tools/compare/accepted.json` is `[]` again, as [the
+gate](#the-gate) asks. The branch goes to `main` like any other.
 
 ## What the product runs on
 

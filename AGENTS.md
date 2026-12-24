@@ -52,9 +52,10 @@ npm ci                       # the lock, once; Node 24 brings npm
 ```
 
 `./tools/ci` needs a Postgres 17 with pgvector and pg_textsearch preloaded, reached as a superuser over TCP with a SCRAM password, which
-it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; the Python of the gates' suites (`GENESYSBRAIN_PYTHON`); and a clone with
-its whole history and its tags. [Building and checking](docs/architecture/building-and-checking.md) says how to have each, what every
-gate holds, and how each generated file is made again.
+it verifies empty; psql 17 (`GENESYSBRAIN_PSQL`); `TZ=UTC`; the Python of the gates' suites (`GENESYSBRAIN_PYTHON`), and uv on the `PATH`,
+at the version the CI pins; and a clone with its whole history and its tags. [Building and
+checking](docs/architecture/building-and-checking.md) says how to have each, what every gate holds, and how each generated file is made
+again.
 
 ## The rules, and what holds each
 

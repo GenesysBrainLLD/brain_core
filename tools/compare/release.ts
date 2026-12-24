@@ -8,9 +8,9 @@
 // release than the last passes what the last one's readers refuse.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 /** What stops the gate before it compares anything, in the words of what to do. */
 export class NotComparable extends Error {
@@ -36,6 +36,9 @@ export function versionOf(text: string): Version | null {
 
 export const numberOf = ({ major, minor, patch }: Version): string => `${major}.${minor}.${patch}`;
 
+/** A version as package.json writes it, what a tree on its way to a release says of itself. */
+export const writtenOf = (version: Version): string => `${numberOf(version)}${version.dev ? '-dev' : ''}`;
+
 const order = (one: Version, other: Version): number => one.major - other.major || one.minor - other.minor || one.patch - other.patch;
 
 /** The last release: its tag, its commit and its number. */
@@ -57,6 +60,12 @@ export function namedVersion(repo: string): Version {
     const named = typeof version === 'string' ? versionOf(version) : null;
     if (named === null) throw new NotComparable(`package.json names no release the tree is on its way to: \`version\` is the number after the last, with -dev, and without it in the commit that makes the release; it is ${JSON.stringify(version ?? null)}`);
     return named;
+}
+
+/** Which tree a release's command reads: its number and its commit, and that files differ from it where they do, for a release is made of a commit alone. */
+export function treeRead(repo: string): string {
+    const changed = git(repo, 'status', '--porcelain', '--untracked-files=normal') !== '';
+    return `${writtenOf(namedVersion(repo))}, at ${git(repo, 'rev-parse', '--short=12', 'HEAD')}${changed ? ' with changes that are in no commit: what is released is a commit' : ''}`;
 }
 
 /** The release the tree is compared with: `named` is the number package.json names, `changelog` the sections of CHANGELOG.md. */
@@ -82,11 +91,42 @@ export function lastRelease(repo: string, named: Version, changelog: readonly Se
     return highest;
 }
 
+/** The release that began the major the tree is on its way to, whose promises the tree keeps; null where the tree is the one that begins it. */
+export function firstRelease(repo: string, named: Version): Release | null {
+    const own = `v${numberOf(named)}`;
+    return taggedIn(repo, '--merged=HEAD').filter(({ tag, version }) => tag !== own && version.major === named.major).sort((one, other) => order(one.version, other.version))[0] ?? null;
+}
+
+/**
+ * The files of a release under these paths, all of them where none is named, taken out of git into a folder, each byte as it was
+ * committed: a checkout and an archive follow the attributes and the settings of the clone, which may leave one out or end its lines
+ * otherwise. A release that names another repository's commit does not hold what that has, and is refused.
+ */
+export function takenOutInto(folder: string, repo: string, { tag, commit }: Release, paths: readonly string[]): void {
+    const asked = (given: readonly string[], input = ''): Buffer => execFileSync('git', ['-C', repo, ...given], { input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'pipe'] });
+    const files = asked(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...paths]).toString().split('\0').filter(Boolean).map((line) => {
+        const [, mode, type, object, path] = /^(\S+) (\S+) (\S+)\t([^]+)$/.exec(line) as unknown as readonly [string, string, string, string, string];
+        if (type !== 'blob') throw new NotComparable(`${path} in ${tag} is a commit of another repository, whose files this one does not hold: the release cannot be taken out of it`);
+        return { mode, object, path };
+    });
+    // Of each, in their order: its name, its type and its size on a line, what it holds, and a line end.
+    const held = asked(['cat-file', '--batch'], files.map(({ object }) => `${object}\n`).join(''));
+    let at = 0;
+    for (const { mode, path } of files) {
+        const from = held.indexOf('\n', at) + 1;
+        const to = from + Number(held.subarray(at, from).toString().split(' ')[2]);
+        const file = join(folder, path);
+        mkdirSync(dirname(file), { recursive: true });
+        if (mode === '120000') symlinkSync(held.subarray(from, to).toString(), file);
+        else writeFileSync(file, held.subarray(from, to), { mode: mode === '100755' ? 0o755 : 0o644 });
+        at = to + 1;
+    }
+}
+
 /** The release's package.json and packages, taken out of git into a new folder, which whoever asks for it removes. */
-export function takenOut(repo: string, { commit }: Release): string {
+export function takenOut(repo: string, release: Release): string {
     const folder = realpathSync(mkdtempSync(join(tmpdir(), 'genesysbrain-release-')));
-    const archive = execFileSync('git', ['-C', repo, 'archive', '--format=tar', commit, 'package.json', 'packages'], { maxBuffer: 1 << 30 });
-    execFileSync('tar', ['-xf', '-', '-C', folder], { input: archive });
+    takenOutInto(folder, repo, release, ['package.json', 'packages']);
     return folder;
 }
 
@@ -106,6 +146,18 @@ export function toldIn(sections: readonly Section[], named: Version): Section {
     return section;
 }
 
+/** The sections that tell what came after a release: the later ones', and Unreleased. */
+export const sectionsAfter = (sections: readonly Section[], { version }: Release): readonly Section[] => sections.filter(({ name }) => {
+    const told = versionOf(name);
+    return name === 'Unreleased' || (told !== null && order(told, version) > 0);
+});
+
+/** Whether a section holds these words, wherever the two break their lines. */
+export function holds({ text }: Section, words: string): boolean {
+    const flat = (one: string): string => one.replaceAll(/\s+/g, ' ').trim();
+    return flat(text).includes(flat(words));
+}
+
 /** Whether a section names one of these in a code span, whole: a member, a value, a command, a path. */
 export function tells({ text }: Section, names: readonly string[]): boolean {
     const spans = [...text.matchAll(/(`+)([^`][\s\S]*?)\1/g)].map(([, , span]) => (span as string).replaceAll(/\s+/g, ' ').trim());
@@ -118,11 +170,16 @@ export function tells({ text }: Section, names: readonly string[]): boolean {
 /** A change the gate refuses, taken all the same: the line the gate prints of it, why it goes out, and the changelog's words for it. */
 export type Accepted = { readonly change: string; readonly reason: string; readonly changelog: string };
 
-const MEMBERS = ['change', 'changelog', 'reason'];
-
-export function acceptedIn(text: string): readonly Accepted[] {
+/** What a person accepted, as `file` lists it: each entry of one of these forms, its members and no other, each a text, or a list of them where its name ends in []. */
+export function entriesIn(file: string, text: string, ...forms: ReadonlyArray<readonly string[]>): ReadonlyArray<Readonly<Record<string, unknown>>> {
     const list = JSON.parse(text) as unknown;
-    const whole = (entry: unknown): entry is Accepted => typeof entry === 'object' && entry !== null && Object.keys(entry).sort().join() === MEMBERS.join() && Object.values(entry).every((value) => typeof value === 'string' && value.trim() !== '');
-    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable('tools/compare/accepted.json is a list of { change, reason, changelog }, each a text');
-    return list;
+    const said = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+    const whole = (entry: unknown): boolean => typeof entry === 'object' && entry !== null && forms.some((members) => Object.keys(entry).length === members.length && members.every((member) => {
+        const value = (entry as Readonly<Record<string, unknown>>)[member.replace('[]', '')];
+        return member.endsWith('[]') ? Array.isArray(value) && value.length > 0 && value.every(said) : said(value);
+    }));
+    if (!Array.isArray(list) || !list.every(whole)) throw new NotComparable(`${file} is a list of ${forms.map((members) => `{ ${members.join(', ')} }`).join(' or ')}, each a text${forms.flat().some((member) => member.endsWith('[]')) ? ', or a list of them where [] is written' : ''}`);
+    return list as ReadonlyArray<Readonly<Record<string, unknown>>>;
 }
+
+export const acceptedIn = (text: string): readonly Accepted[] => entriesIn('tools/compare/accepted.json', text, ['change', 'reason', 'changelog']) as unknown as readonly Accepted[];

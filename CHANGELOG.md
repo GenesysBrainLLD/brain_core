@@ -47,8 +47,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   1.0.0 do.
 - On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
   stops at the first command that fails, says what to do then, and how to go back.
-- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data, and going back makes
-  the core's ticket key anew, as on a server: whoever follows the feed is refused once, and reads it again from the start.
+- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data. [Going
+  back](docs/guide/install-mac.md#going-back) is now a block of commands too: it keeps what the newer release left until you remove it, and
+  the page says how to go on, or to give up, wherever it stops. The core's ticket key is then made anew, as on a server: whoever follows the
+  feed is refused once, and reads it again from the start. On a Postgres of yours the page gives the commands that copy the database and put
+  it back, its comment with it, without which the product refuses to start.
 
 ### Removed
 
@@ -73,8 +76,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it
   came, where in most places they refused the whole answer. They still refuse an answer that lacks a member it must have, or holds one of
   another type or an id of another form.
-- Both SDKs, the CLI and the local MCP server read a refusal the same way: one member more no longer hides its `code`, and an action they do
-  not know reads as `none`. The CLI ends 7 on such a refusal where it is `retryable`, so that a program still knows to ask again.
+- Both SDKs, the CLI and the local MCP server read a refusal the same way: one member more, or a list longer than the document says, no
+  longer hides its `code`, and an action they do not know reads as `none`. The CLI ends 7 on such a refusal where it is `retryable`, so that
+  a program still knows to ask again.
 - The CLI's commands that make or adopt a credential (`gb auth login`, `gb auth edge-token`, `gb keys create`, `gb keys adopt`) print the
   members they know, and say how many they left out, never which: what they do not know may be a secret.
 - A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder: the CLI says the member by
@@ -82,6 +86,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
   were not there. A document 1.0.0's CLI left half sent is resumed all the same.
 - `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
+- On a Mac, `gb` no longer ends now and then with `internal`, `write failed: ENOTCONN`, as it reads or writes the keychain: the system's
+  tool had answered already, and `gb` takes its answer.
 - The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds, for a host that holds an answer
   to them. They still list every value and form this release answers.
 - The product says one release everywhere: `info.version` of the served documents, `gb --version`, both MCP servers, both SDKs (`RELEASE`)

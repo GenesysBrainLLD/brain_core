@@ -160,6 +160,7 @@ deleted, erased or taken away after it is back, unless its operator asks it agai
   client takes in the place of the old; one beside the installation it was copied from takes names, a port and certificates of its own,
   which a profile names anew.
 
-A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading). Put back to it,
-it has lost and has again the same things, its ticket key made anew as a server's is, and a client meets the first four of the five, but for
-the hosted MCP's sign-ins, of which a Mac has none: its cursor is refused there too, once.
+A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading) and what going
+back to it, or forward again, set aside, until the user removes them. Put back to that copy, it has lost and has again the same things, its
+ticket key made anew as a server's is, and a client meets the first four of the five, but for the hosted MCP's sign-ins, of which a Mac has
+none: its cursor is refused there too, once.
