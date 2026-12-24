@@ -115,6 +115,9 @@ in every mode it has -- the connection, the list, a write, a search, a call that
 | Python, second line: `mcp` 2.4.1 | the default, `auto`, or a pin of `2026-07-28` | `2026-07-28` |
 | | `legacy` | `2025-11-25` |
 
+Each signs its person in at the hosted server by its own OAuth too, where its host gives it the address of its client document:
+`clientMetadataUrl` in TypeScript, `client_metadata_url` in Python ([The hosted server](#the-hosted-server)).
+
 A client of the second line of TypeScript, started by a host of its own, at the local server:
 
 ```ts
