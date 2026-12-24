@@ -210,7 +210,7 @@ const saysAnOperationsStep = (text: string): boolean => OPERATION_STEPS.some((st
 function refusalOf(code: string): GenesysBrainError {
     const wire = Object.hasOwn(PROBLEMS, code) ? PROBLEMS[code]! : null;
     return wire === null ? refusedHere(code as RefusalCode, 'none', 'TEST')
-        : new GenesysBrainError({ code, action: wire.action as ProblemAction, retryable: wire.retryable, status: wire.status, title: 'TEST' });
+        : new GenesysBrainError({ code, action: wire.action as ProblemAction, retryable: wire.retryable, status: wire.status, title: 'TEST', problem: { code } });
 }
 
 /** A refusal as the CLI prints it, in a format: its two streams. */
@@ -384,7 +384,7 @@ const LOCAL_TOOLS = Object.freeze({
 test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest\'s that within 5 minutes the same call is the same write, and looked for first after them; every other code its own, the core\'s among them; never the operation\'s, none naming a key, an id or a client the tool does not take', async () => {
     const writing = MCP_TOOLS.filter((tool) => !OPERATIONS[tool.operationId as OperationId].safe).map((tool) => tool.name);
     assert.deepEqual(writing, ['genesysbrain_ingest'], 'the one tool that writes, which the words of a write name');
-    const same = 'the same call within 5 minutes of the first, with the same arguments, is the same write; later, look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there.';
+    const same = 'the same call within 5 minutes of the first, with the same arguments, is the same write; later it is another: where you may search, look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there.';
     for (const [tool, args] of Object.entries(LOCAL_TOOLS)) {
         const [step, writes] = [toolArgumentsStep(tool), tool === 'genesysbrain_ingest'];
         assert.equal((await localRefusal(tool, { projectId: 'TEST' }, null)).nextStep, step, `${tool}: the input schema`);
@@ -408,6 +408,8 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
             assert.equal(said.get(code)!.endsWith(` The write may have been made: ${same}`), writes, `${tool}, ${code}: ${said.get(code)}`);
             if (!writes) assert.doesNotMatch(said.get(code)!, /\bwrite\b/, `${tool}, ${code}: a read's`);
         }
+        const page = new GenesysBrainError({ code: 'unavailable', action: 'retry', retryable: true, status: 502, title: 'TEST a front\'s page' });
+        assert.equal((await localRefusal(tool, args, page)).nextStep, `Call ${tool} again in a minute.${writes ? ` The write may have been made: ${same}` : ''}`, `${tool}: no word of the core's`);
         const again = (code: string) => said.get(code)!.split('. The write may ')[0]!;
         assert.deepEqual(['transport_failed', 'reply_not_for_request', 'reply_signing_key_unknown', 'reply_signature_invalid'].filter((code) => !again(code).startsWith(`Call ${tool} again`)), [], `${tool}: the call made again, by the tool`);
         assert.equal(again('anchor_root_revoked').endsWith(`put it in the place of the one this server's profile names, then call ${tool} again.`), true, again('anchor_root_revoked'));

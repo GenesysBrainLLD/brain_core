@@ -419,7 +419,7 @@ export const toolArgumentsStep = (tool: string): string => `Call ${tool} again w
 /** When a tool's call refused for now may be made again, at both MCP servers: past `wait`, or once a Space's rekeying ends, whose length nobody knows. */
 export const againWhen = (code: string, wait: string): string => (code === 'space_rekeying' ? "once the Space's rekeying ends" : `in ${wait}`);
 
-/** What precedes another call of the ingest where the first may have written, at both MCP servers. */
+/** What precedes another call of the ingest where the first may have written, at both MCP servers, for a caller that may search. */
 export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there';
 
 /**

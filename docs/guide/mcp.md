@@ -109,8 +109,9 @@ is given the failed job back. It counts an untyped memory's text -- no `type`, n
 write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
 Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
-of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, and to look for it with
-`genesysbrain_search` after that; and, where its answer was refused or never came, that the write may have been made.
+of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, and that a later one is
+another, to be made only once `genesysbrain_search`, where the caller may search, has not found the first; and, where its answer was
+refused, never came, or was a proxy's page, that the write may have been made.
 
 ## A host's MCP client
 

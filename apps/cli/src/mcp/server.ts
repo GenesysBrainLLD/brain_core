@@ -164,10 +164,11 @@ const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
  */
 function calledAgain(tool: string, reads: boolean, { code, action, problem }: GenesysBrainError): string | undefined {
     const read = `Call ${tool} again`;
-    const same = `the same call within ${KEPT} of the first, with the same arguments, is the same write; later, ${LOOK_FOR_A_WRITE}.`;
+    const same = `the same call within ${KEPT} of the first, with the same arguments, is the same write; later it is another: where you may search, ${LOOK_FOR_A_WRITE}.`;
     const written = reads ? '' : ` The write may have been made: ${same}`;
     const steps: Readonly<Record<string, string>> = {
         ...doorSteps({ read, written, anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
+        unavailable: `${read} in a minute.${written}`,
         reply_signature_invalid: `${read}; if it persists, report it with the requestId: the signature of the rendering does not verify.${written}`,
         reply_signing_key_unknown: `${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.${written}`,
     };
