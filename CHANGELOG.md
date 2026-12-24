@@ -6,6 +6,40 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
+  renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
+  it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
+  holds is lost, and the upgrade alone does not renew them. The first start was on the day that
+  `ls -l "$GB/up/material/masker/test-secrets.json"` gives; from this release on, each start says until when they hold.
+- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
+  `masker/test-anchor.json`. `gb` and its local MCP server ask nothing.
+- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
+  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back.
+- Nothing to do on a server, whose keys and certificates come from its owner's ceremony; a trial on TEST material still ends 90 days after
+  [its material was made](deploy/README.md#4-the-installations-own-folder).
+- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
+
+### Added
+
+- `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
+  installation for 90 days from now, before their certificates end or after it, as many times as you like. The keys, the documents and all
+  that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
+
+### Changed
+
+- Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
+  warns of it. Once they have ended, a start is refused before any process of the product comes up, and so says the line `./tools/up` ends
+  with where they end as the product runs: both name the command, where the masker's `masker_key_uncertified` was all there was to read.
+
+### Fixed
+
+- `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
+  nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from a copy of the
+  folder; so it does where a file of it is missing, naming the file.
+- Two `./tools/up` started at once on a folder whose last run was killed no longer both take it.
+
 ## [1.0.1] - 2026-12-24
 
 ### Upgrade notes
