@@ -1531,10 +1531,12 @@ test('@lesson a sample of the cluster the lessons run on, by psql as the sidecar
         const xid = BigInt(await asked('SELECT txid_current()', env, 'TEST a transaction'));
         const after = await serverLog(env);
         assert.ok(ended(later.snapshot, after.snapshot) && xid < after.snapshot.xmax && !after.snapshot.running.includes(xid), String(xid));
-        // The head of the segment the cluster flushed into, its predecessor marked done in a data folder of the lesson's own, a file of
-        // its own in that segment's place: read from its start, as far as the cluster flushed, a mebibyte at most.
-        const flushedBefore = positionOf(await asked('SELECT pg_current_wal_flush_lsn()', env, 'TEST the flushed position'));
-        const segno = flushedBefore / log.segmentBytes;
+        // The head of the segment that holds the last byte the cluster flushed -- flushed as far as a segment's end, it may have none yet in
+        // the next --, its predecessor marked done in a data folder of the lesson's own, a file of its own in that segment's place: read from
+        // its start, as far as the cluster flushed, a mebibyte at most.
+        const flushed = async (): Promise<bigint> => positionOf(await asked('SELECT pg_current_wal_flush_lsn()', env, 'TEST the flushed position'));
+        const flushedBefore = await flushed();
+        const segno = (flushedBefore - 1n) / log.segmentBytes;
         const perId = 0x1_0000_0000n / log.segmentBytes;
         const fileOf = (n: bigint): string => `${log.timeline}${[n / perId, n % perId].map((v) => v.toString(16).toUpperCase().padStart(8, '0')).join('')}`;
         const data = join(root, 'flushed');
@@ -1545,7 +1547,7 @@ test('@lesson a sample of the cluster the lessons run on, by psql as the sidecar
         const sample = await serverLog({ ...env, PGDATA: data });
         const start = segno * log.segmentBytes;
         const least = Math.min(1 << 20, Number(flushedBefore - start));
-        const most = Math.min(1 << 20, Number(sample.position - start));
+        const most = Math.min(1 << 20, Number(await flushed() - start));
         assert.ok(sample.opening !== null && sample.opening.start === start && sample.opening.bytes.length >= least && sample.opening.bytes.length <= most
             && sample.opening.bytes.equals(head.subarray(0, sample.opening.bytes.length)), `${least} to ${most} bytes: ${sample.opening?.bytes.length}`);
     } finally {
