@@ -288,8 +288,13 @@ export async function turn(place: Place, turned: Turned, take: () => Promise<{ s
     turned.checkedAt = now().toISOString();
 }
 
-/** The server the environment names as a turn reads it, its series and log file alone; and a whole copy of it, its source started only when one is taken. */
-export async function wholeNow(place: Place, env: NodeJS.ProcessEnv): Promise<{ series: string; log: string; copy: () => Promise<{ bytes: number }> }> {
+/**
+ * The server the environment names as a turn reads it, its series and log file alone; and a whole copy of it, its source started only when
+ * one is taken. `begun` is then given what gives the copy up: its source stopped, so that the place takes away what it holds of it as of
+ * any copy that fails, and its end waited for; one whose archive has all been read goes on to its record.
+ */
+export async function wholeNow(place: Place, env: NodeJS.ProcessEnv,
+    begun: (giveUp: () => Promise<unknown>) => void = () => undefined): Promise<{ series: string; log: string; copy: () => Promise<{ bytes: number }> }> {
     const { series, log } = await serverSeries(env);
     return {
         series,
@@ -298,7 +303,12 @@ export async function wholeNow(place: Place, env: NodeJS.ProcessEnv): Promise<{ 
             const startedAt = new Date();
             const recipient = recipientFrom(env);
             const source = await serverSource(`genesysbrain copy ${stampOf(startedAt)}`, env);
-            const done = await copyWhole(place, recipient, source, startedAt, () => new Date());
+            const copying = copyWhole(place, recipient, source, startedAt, () => new Date());
+            begun(() => {
+                source.stop();
+                return copying;
+            });
+            const done = await copying;
             said('INFO', 'copies_whole_done', { name: done.name, bytes: done.bytes, seconds: done.seconds, points: done.points });
             return done;
         },
@@ -408,12 +418,24 @@ async function sampled(measure: Unprotected, env: NodeJS.ProcessEnv): Promise<ne
 }
 
 /**
- * A sidecar serves until it is told to end, then ends at once, whatever it is at. As the first process of its container the kernel gives it
- * no signal it does not ask for: asking for none, it would keep the pod it stands in, the masker's or the database's, for the whole of its
- * grace each time the pod ends. It is told by the signal its image names: the database's, Postgres's own, names SIGINT; one that names
- * none, SIGTERM.
+ * How long a sidecar told to end waits for what it gives up first: a prudent bound of our own, fixed in the code, within the half minute
+ * Kubernetes gives a pod that names no grace of its own, as the database's.
  */
-export const servesUntilTold = (): Promise<number> => new Promise(() => { for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { process.exit(0); }); });
+const GIVEN_UP_MS = 10_000;
+
+/**
+ * A sidecar serves until it is told to end, then ends at once, whatever it is at, but for `first`, what it gives up before it does, waited
+ * for GIVEN_UP_MS at most. As the first process of its container the kernel gives it no signal it does not ask for: asking for none, it
+ * would keep the pod it stands in, the masker's or the database's, for the whole of its grace each time the pod ends. It is told by the
+ * signal its image names: the database's, Postgres's own, names SIGINT; one that names none, SIGTERM.
+ */
+export const servesUntilTold = (first: () => Promise<unknown> = async () => undefined): Promise<number> => new Promise(() => {
+    const end = () => { process.exit(0); };
+    for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => {
+        setTimeout(end, GIVEN_UP_MS);
+        void first().finally(end);
+    });
+});
 
 async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<number> {
     const [command, ...rest] = args;
@@ -485,9 +507,10 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
         return 0;
     }
     if (command === 'run' && rest.length === 0) {
-        // Told in the middle of a copy or a pruning, it leaves what a run that is killed leaves: a copy with no record, which nothing takes
-        // for done and the next start's first turn takes anew; and the rest of a pruning to the next whole copy's.
-        void servesUntilTold();
+        // Told in the middle of a whole copy, it gives it up and ends as the copy does, before the turn says a failure that is none: the next
+        // start's first turn takes one anew. In the middle of a pruning, it leaves the rest to the next whole copy's.
+        let giveUp = async (): Promise<unknown> => undefined;
+        void servesUntilTold(() => giveUp());
         // The status's port, of TCP's range: deploy/copies gives 9187.
         const port = Number(env['GENESYSBRAIN_COPIES_STATUS_PORT']);
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw new SettingRefused('GENESYSBRAIN_COPIES_STATUS_PORT', 'malformed');
@@ -502,7 +525,7 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
         said('INFO', 'copies_started', { place: place.where, keptDays });
         void sampled(sidecar.measure, env);
         for (;;) {
-            await turn(place, sidecar.turned, () => wholeNow(place, env), keptDays, () => new Date(), (series) => archiveHistories(place, recipient, series, env['PGDATA']),
+            await turn(place, sidecar.turned, () => wholeNow(place, env, (by) => { giveUp = by; }), keptDays, () => new Date(), (series) => archiveHistories(place, recipient, series, env['PGDATA']),
                 sidecar.state).catch((error: unknown) => {
                 sidecar.turned.whole = { ...sidecar.turned.whole, failedAt: new Date().toISOString(), failure: failureOf(error) };
                 said('ALERT', 'copies_turn_failed', { why: whyOf(error) });

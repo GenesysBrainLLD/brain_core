@@ -978,17 +978,17 @@ nothing of them changed (`schema_refused`).
 - **Their ends.** The core's processes end within 27 s of SIGTERM, under a grace of 35; the masker's edge within 116 s, under 120, and its
   two runtimes, told once the masker has ended, within a couple of seconds, whatever they are doing; the front, its image's SIGUSR1, takes
   no connection after it, and cuts at 125 s one still open then, a tunnel its client keeps busy, under a grace of 130. The copies' sidecar
-  and the watch's end as they are told, by SIGTERM or by SIGINT: a whole copy under way is given up, never listed, and made anew at its next
-  start. The pooler ends its clients' sessions at its stop: it is started again with the core stopped (section 6), and restarted alone, the
-  core's sessions end with it and are opened again. A node's shutdown stops the database and the pooler after every pod that uses them, each
-  pod within its grace (section 2). Each of the core's two processes ends with one line and an exit code
-  (`services/core/src/process/own.ts`): `core_stopped`, exit 0, told to stop by SIGTERM or SIGINT, a second signal changing nothing;
-  `core_start_refused`, exit 1, a setting refused, with `setting` and `reason`; `core_failed`, exit 1, with `why`: `start`, the start
-  failed; `end`, the end failed, or ran past its 27 s and is cut; `uncaught`, an error nothing caught; `stdout`, the standard output's
-  reader gone, that line then written on the standard error. A failure's line carries the error's name and the class of its code, never its
-  message. A worker told to stop claims no new job, lets the jobs in flight run for up to 20 s, then ends the rest and hands them back to
-  the queue in one statement, each attempt not counted, and the next worker takes them at once: a stop, an upgrade or a node's shutdown
-  within the worker's grace costs a document's stage no attempt.
+  and the watch's end as they are told, by SIGTERM or by SIGINT; a whole copy under way is given up first, what the place holds of it taken
+  away, 10 s at most, and made anew at the sidecar's next start. The pooler ends its clients' sessions at its stop: it is started again with
+  the core stopped (section 6), and restarted alone, the core's sessions end with it and are opened again. A node's shutdown stops the
+  database and the pooler after every pod that uses them, each pod within its grace (section 2). Each of the core's two processes ends with
+  one line and an exit code (`services/core/src/process/own.ts`): `core_stopped`, exit 0, told to stop by SIGTERM or SIGINT, a second signal
+  changing nothing; `core_start_refused`, exit 1, a setting refused, with `setting` and `reason`; `core_failed`, exit 1, with `why`:
+  `start`, the start failed; `end`, the end failed, or ran past its 27 s and is cut; `uncaught`, an error nothing caught; `stdout`, the
+  standard output's reader gone, that line then written on the standard error. A failure's line carries the error's name and the class of
+  its code, never its message. A worker told to stop claims no new job, lets the jobs in flight run for up to 20 s, then ends the rest and
+  hands them back to the queue in one statement, each attempt not counted, and the next worker takes them at once: a stop, an upgrade or a
+  node's shutdown within the worker's grace costs a document's stage no attempt.
 - **The pooler** keeps a client's server session from its connection to its end, so that the worker's LISTEN holds. A server session it
   resets and hands to another client keeps the settings the core's client names at its connection, its path among them, as the service's
   role holds them in its database, the schema's step setting them at every start; the database sets the JIT off too, for any session.
@@ -1483,11 +1483,11 @@ noncurrent versions takes them (S3's `NoncurrentVersionExpiration`): a datum del
 copies' days and up to a day more -- until the first whole copy taken after its deletion is older than them, longer while its series is
 held back --, plus the versions' days. The bucket's owner sets that rule, some days long enough to see a copy put over and take it back: a
 restore's reading credentials need no right on it. Another rule of the bucket's lifecycle ends the multipart uploads left incomplete some
-days after they began, longer than a whole copy takes (`AbortIncompleteMultipartUpload`): a copy stopped in its middle, a sidecar stopped
-during a whole copy among them, leaves its upload's parts, which no listing of the copies shows and the store keeps until such a rule
-takes them. In a folder place, a copy is written to a `.part` file beside its name and renamed once whole (`tools/copies/place.ts`): a
-sidecar or a host stopped during the write leaves that file, which no listing of the copies shows and no prune takes, its sealed bytes
-in the place until the operator removes it.
+days after they began, longer than a whole copy takes (`AbortIncompleteMultipartUpload`): a copy cut in its middle, its program killed or
+its host stopped, leaves its upload's parts, which no listing of the copies shows and the store keeps until such a rule takes them. In a
+folder place, a copy is written to a `.part` file beside its name and renamed once whole (`tools/copies/place.ts`): one cut so leaves that
+file, which no listing of the copies shows and no prune takes, its sealed bytes in the place until the operator removes it. A sidecar told
+to end in the middle of a whole copy leaves neither, where the place answers it within 10 s.
 
 **What a deletion leaves in the database's pages.** After a deletion or an erasure, the upkeep runs `VACUUM (FREEZE, INDEX_CLEANUP ON,
 ANALYZE)` on each table and each Space it touched. Once it has run, no row version or index entry of what the deletion took is left for

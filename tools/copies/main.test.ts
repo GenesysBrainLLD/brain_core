@@ -11,14 +11,14 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcessByStdio } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import fs, { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { SettingRefused } from '../../packages/masker-wire/src/settingFiles.ts';
 import { maintenanceUrl } from '../db/check.ts';
@@ -617,49 +617,92 @@ test('@lesson the sidecar\'s own turn archives the timeline\'s history PGDATA ho
     }
 });
 
-// The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
-// The database's image names SIGINT, as Postgres's own does, and SIGTERM is what any other is told by.
-test('@lesson the sidecar ends by itself once told to, by either signal, and what it started with it: in the middle of a whole copy, none listed; between two turns, the one its next start took done', { timeout: 120_000 }, async (t) => {
-    const { root, env } = world();
-    const [bin, starts, pids] = ['bin', 'starts', 'pids'].map((name) => join(root, name)) as [string, string, string];
+/**
+ * The sidecar on the server's doubles, each of which writes its process down: psql answers the series alone, and waits at the measure's
+ * sample; pg_basebackup hands `archive`, then waits for its stop, or ends well. `t` stops what a lesson that fails leaves on.
+ */
+function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive: Buffer) {
+    const [bin, pids] = [join(root, 'bin'), join(root, 'pids')];
     mkdirSync(bin);
-    // Each program writes its process down; psql answers the series alone, and waits at the measure's sample.
     const double = (role: string) => `exec "${process.execPath}" "${join(import.meta.dirname, 'testing', 'serverDouble.ts')}" ${role} "$@"`;
     writeFileSync(join(bin, 'psql'), `#!/bin/sh\necho $$ >> "${pids}"\ncase "$*" in *pg_control_system*) ${double('psql')};; esac\nexec sleep 60\n`, { mode: 0o700 });
     writeFileSync(join(bin, 'pg_basebackup'), `#!/bin/sh\necho $$ >> "${pids}"\n${double('pg_basebackup')}\n`, { mode: 0o700 });
-    writeFileSync(join(root, 'archive'), Buffer.concat([Buffer.from(`START WAL LOCATION: 0/2A000028 (file ${LOG})\n`), Buffer.alloc(1 << 20, 5)]));
+    writeFileSync(join(root, 'archive'), archive);
     const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
     const goingOn = (): number[] => read(pids).split('\n').filter(Boolean).map(Number).filter((pid) => { try { return process.kill(pid, 0); } catch { return false; } });
     t.after(() => { for (const pid of goingOn()) process.kill(pid, 'SIGKILL'); });
     const reached = async (what: string, is: () => boolean) => {
         for (const until = Date.now() + 20_000; !is(); await new Promise((resolve) => { setTimeout(resolve, 20); })) assert.ok(Date.now() < until, what);
     };
-    const sidecar = async (backupExit: string) => {
+    const sidecar = async (backupExit: '0' | 'stopped') => {
         const child = spawn(process.execPath, [MAIN, 'run'], { env: { ...env, PATH: `${bin}:${env['PATH'] ?? ''}`, GENESYSBRAIN_COPIES_STATUS_PORT: String(await freePort()),
-            [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupStarts]: starts, [DOUBLE.backupExit]: backupExit },
+            [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupExit]: backupExit },
         stdio: ['ignore', 'pipe', 'pipe'] });
         t.after(() => { child.kill('SIGKILL'); });
-        return child;
+        const said: string[] = [];
+        child.stdout.on('data', (chunk: Buffer) => { said.push(...lines(chunk.toString()).map((l) => String(l['event']))); });
+        return { child, said };
     };
-    const told = async (child: ChildProcessByStdio<null, Readable, Readable>, signal: NodeJS.Signals, when: string) => {
-        const ended = new Promise((resolve) => { child.on('exit', (code, by) => { resolve({ code, by }); }); });
+    const copying = async (middle: string, is: () => boolean) => {
+        const started = await sidecar('stopped');
+        await reached(`its pg_basebackup going on, a psql at the measure's sample, and ${middle}`, () => goingOn().length === 2 && is());
+        return started;
+    };
+    const told = async ({ child, said }: { child: ChildProcessByStdio<null, Readable, Readable>; said: readonly string[] }, signal: NodeJS.Signals, when: string, most = 5_000) => {
+        const ended = new Promise((resolve) => { child.on('close', (code, by) => { resolve({ code, by }); }); });
         child.kill(signal);
-        assert.deepEqual(await within(ended, 5_000, 'going on 5 s after it was told to end'), { code: 0, by: null }, `${when}, ${signal}`);
+        assert.deepEqual(await within(ended, most, `going on ${most} ms after it was told to end`), { code: 0, by: null }, `${when}, ${signal}`);
+        assert.ok(!said.includes('copies_whole_failed'), `${when}, ${signal}: told to end, it says no failure`);
         await reached(`${when}, ${signal}: what it started ended with it`, () => goingOn().length === 0);
     };
-    const wholes = () => lines(run(['status'], env).out).filter((l) => l['event'] === 'copies_whole_held').map((l) => l['done']);
+    return { sidecar, copying, told, anew: () => { rmSync(pids); } };
+}
+
+// The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
+// The database's image names SIGINT, as Postgres's own does, and SIGTERM is what any other is told by.
+test('@lesson the sidecar ends by itself once told to, by either signal, and what it started with it: in the middle of a whole copy, nothing of it left and no failure said; between two turns, the one its next start took done', { timeout: 120_000 }, async (t) => {
+    const { root, env } = world();
+    const { sidecar, copying, told, anew } = onDoubles(t, root, env, Buffer.concat([Buffer.from(`START WAL LOCATION: 0/2A000028 (file ${LOG})\n`), Buffer.alloc(1 << 20, 5)]));
+    const place = join(root, 'place');
+    const files = () => (existsSync(place) ? readdirSync(place, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name) : []);
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-        const copying = await sidecar('stopped');
-        await reached('its pg_basebackup in the middle of a copy, a psql at the measure\'s sample', () => read(starts) === 'started\nwaiting\n' && goingOn().length === 2);
-        await told(copying, signal, 'in the middle of a whole copy');
-        assert.deepEqual(wholes(), [], 'no copy listed, done or not');
+        const cut = await copying('its archive written beside its name', () => /^data\.[0-9a-f]{12}\.part$/.test(files().join()));
+        await told(cut, signal, 'in the middle of a whole copy');
+        assert.deepEqual(files(), [], 'nothing of it left');
         const next = await sidecar('0');
-        await saidUntil(next, ['copies_whole_done', 'copies_pruned']);
+        await saidUntil(next.child, ['copies_whole_done', 'copies_pruned']);
         await told(next, signal, 'between two turns');
-        assert.deepEqual(wholes(), [true]);
-        for (const made of ['place', 'starts', 'pids']) rmSync(join(root, made), { recursive: true, force: true });
+        assert.deepEqual(lines(run(['status'], env).out).filter((l) => l['event'] === 'copies_whole_held').map((l) => l['done']), [true]);
+        rmSync(place, { recursive: true });
+        anew();
     }
     rmSync(root, { recursive: true, force: true });
+});
+
+test('@lesson the sidecar told to end in the middle of a whole copy to a bucket: its upload aborted; ended all the same where the store does not answer', { timeout: 120_000 }, async (t) => {
+    // Past the 32 MiB of one part, of bytes gzip does not make fewer.
+    const archive = randomBytes(40 << 20);
+    const credentials: Credentials = { accessKeyId: 'TESTKEY', secretAccessKey: 'TESTSECRET', sessionToken: null };
+    const cut = async (signal: NodeJS.Signals, silent: boolean, most: number) => {
+        const { root, env } = world();
+        const double = await s3Double({ bucket: 'copies', region: 'test-1', credentials });
+        if (silent) double.holdPuts();
+        writeFileSync(join(root, 'ca'), double.ca);
+        writeFileSync(join(root, 'credentials'), `[default]\naws_access_key_id = ${credentials.accessKeyId}\naws_secret_access_key = ${credentials.secretAccessKey}\n`, { mode: 0o600 });
+        const { copying, told } = onDoubles(t, root, { ...env, GENESYSBRAIN_COPIES_PLACE: 's3://copies/gb', GENESYSBRAIN_COPIES_S3_ENDPOINT: double.endpoint.href,
+            GENESYSBRAIN_COPIES_S3_REGION: 'test-1', GENESYSBRAIN_COPIES_S3_PATH_STYLE: 'true', GENESYSBRAIN_COPIES_S3_CREDENTIALS_FILE: join(root, 'credentials'),
+            GENESYSBRAIN_COPIES_S3_CA_FILE: join(root, 'ca') }, archive);
+        const parts = () => [...double.uploads.values()].map((upload) => upload.size);
+        try {
+            const sidecar = await copying('its upload begun', () => parts().join() === (silent ? '0' : '1'));
+            await told(sidecar, signal, silent ? 'its first part unanswered' : 'its first part in the store', most);
+            assert.deepEqual([parts(), double.objects.size], [silent ? [0] : [], 0]);
+        } finally {
+            await double.close();
+            rmSync(root, { recursive: true, force: true });
+        }
+    };
+    await Promise.all([cut('SIGTERM', false, 5_000), cut('SIGINT', true, 15_000)]);
 });
 
 test('@lesson each command of no argument, given one: the usage and exit 2, nothing done', () => {
