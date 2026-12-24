@@ -7,7 +7,7 @@
 // Usage: ./tools/node services/masker/src/custody/testing/provision.ts <masker directory> <recovery directory> [env]
 // The masker directory receives test-secrets.json (mode 600), test-backup.jwe (600) and test-anchor.json (644); the recovery directory
 // test-recovery-key.json (600). One directory for both, one inside the other, or a file already there is refused. Every certificate is
-// valid for the provisional 90 days (VALIDITY_DAYS), and the root that signed it signs no other, its private key kept nowhere: renewDev
+// valid for the provisional 90 days (VALIDITY_DAYS), under a root that signs nothing after them, its private key kept nowhere: renewDev
 // certifies the same keys again under a root of its own, for ./tools/renew-certificates (tools/product/renew.ts).
 
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
