@@ -432,6 +432,12 @@ test('@lesson the Python SDK chats and reads a conversation again as the TypeScr
     const removed = await run(agent, { step: 'call', calls: [['deleteMessage', { ...ownThread, message_id: turn }], ['deleteConversation', ownThread]] });
     assert.equal(removed.results?.length, 2, JSON.stringify(removed.refused));
     assert.equal((await run(agent, { step: 'call', calls: [['readMaskedHistory', ownThread]] })).refused?.code, 'conversation_not_found', 'its own deleted: none');
+    // Its app's conversations, a page of one at a time, as the TypeScript SDK lists them: the two left, the deleted one gone.
+    const listed = (await run(agent, { step: 'pages', paged: ['listConversations', { limit: 1 }], most: 9 })).items as unknown as Array<{ conversationId: string }>;
+    const tsListed: unknown[] = [];
+    for await (const one of ts.paginate('listConversations', { projectId, limit: 1 })) if (tsListed.push(one) > 8) break;
+    assert.deepEqual([listed.map((c) => c.conversationId), listed], [[conversationId, keeping].sort(), tsListed], 'its conversations, as the TypeScript SDK lists them');
+    assert.deepEqual((await run(other, { step: 'pages', paged: ['listConversations', {}], most: 9 })).items, [], 'another app lists none of them');
     await world.h.scratch.sql`UPDATE core.api_keys SET space_ids = ${['space_' + '0'.repeat(24)]}::text[] WHERE key_id = ${agent.keyId}`;
     for (const operation of ['readHistory', 'readMaskedHistory']) {
         const lost = await run(agent, { step: 'call', calls: [[operation, operation === 'readHistory' ? { ...history, consent: CLEAR } : history]] });

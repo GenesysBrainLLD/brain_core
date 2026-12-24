@@ -3539,7 +3539,7 @@ CREATE INDEX "conversation_messages_source_versions_idx" ON "core"."conversation
 CREATE INDEX "conversation_messages_source_facts_idx" ON "core"."conversation_messages" USING gin ("source_facts") WHERE pg_catalog.cardinality("source_facts") > 0;
 CREATE INDEX "conversation_messages_source_types_idx" ON "core"."conversation_messages" USING gin ("source_types") WHERE pg_catalog.cardinality("source_types") > 0;
 CREATE UNIQUE INDEX "conversations_operation_uq" ON "core"."conversations" ("actor_kind", "actor_id", "creation_key_digest");
-CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id");
+CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");
 CREATE INDEX "deletion_audits_expires_at_idx" ON "core"."deletion_audits" ("expires_at");
 CREATE INDEX "document_changes_window_idx" ON "core"."document_changes" ("project_id", "cluster_id", "ticket");
 CREATE INDEX "document_changes_tombstone_idx" ON "core"."document_changes" ("changed_at") WHERE change = 'deleted';

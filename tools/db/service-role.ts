@@ -1634,7 +1634,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         return session.session?.sessionId === sessionId && owners === `${KEY_ID}:app,${KEY_ID}:app_end_user` && read.every((r) => r === 'active,true,true') ? undefined
             : `read ${JSON.stringify([read, owners])}, where the session and the key hold, the key reads as its app and as ${END_USER}, and each reads the project and its Space`;
     });
-    // A conversation's creation: its first statement in its three forms, none made, then its write, once, and the made one read again.
+    // A conversation's creation: its first statement in its three forms, none made, then its write, once, and the made one read again; then
+    // its author's list, its first page and one after an id, under either credential.
     await run(STEP.conversations, async () => {
         const op = 'c7'.repeat(32);
         const none = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { made: op });
@@ -1647,6 +1648,10 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const found = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { made: op });
         const keyed = await readConversationUnderApiKey(db, { projectId: PROJECT }, keyProof, { made: op });
         const hers = await readConversationUnderApiKey(db, { projectId: PROJECT, endUser: END_USER }, keyProof, { made: op });
+        const mine = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { list: { after: null, limit: 25 } });
+        const mineAfter = await readConversationUnderSession(db, { projectId: PROJECT }, proof, { list: { after: `conv_${'c7'.repeat(12)}`, limit: 25 } });
+        const apps = await readConversationUnderApiKey(db, { projectId: PROJECT }, keyProof, { list: { after: null, limit: 25 } });
+        const listed = (read: typeof mine) => 'listed' in read && read.listed !== null ? read.listed.some((c) => c.conversationId === `conv_${'c7'.repeat(12)}` && c.spaceId === SPACE && c.offRecord) : null;
         return first(
             none.credential?.kind === 'subject' && 'made' in none && none.made === null ? undefined : `read ${JSON.stringify(none)} before the creation, where the session holds and nothing is made`,
             written.kind === 'created' ? undefined : `the creation came to ${JSON.stringify(written)}, where it writes the conversation`,
@@ -1654,6 +1659,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             'made' in found && found.made?.offRecord === true ? undefined : `read ${JSON.stringify(found)} after the creation, where its operation's conversation is found`,
             keyed.credential?.kind === 'api_key' && 'made' in keyed && keyed.made === null && hers.credential?.kind === 'api_key' && hers.credential.owner?.kind === 'app_end_user'
                 ? undefined : `read ${JSON.stringify([keyed, hers])} under the key, where it holds, nothing of its lineage is made, and the end user is its app's`,
+            listed(mine) === true && listed(mineAfter) === false && listed(apps) === false
+                ? undefined : `listed ${JSON.stringify([mine, mineAfter, apps])}, where its author's first page alone holds the conversation, not the page after it nor the key's`,
         );
     });
     // A turn of the subject's conversation: its first statement's columns under a session and a key, then its write, which holds the

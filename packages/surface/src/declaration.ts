@@ -34,7 +34,8 @@ import {
     unmergeIdentities, updateApp, updateProject, vetoIdentities,
 } from './operations/administration.ts';
 import {
-    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, readHistory, readMaskedHistory, search, sendMessage,
+    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, listConversations, readHistory, readMaskedHistory, search,
+    sendMessage,
 } from './operations/content.ts';
 import {
     internalEdgeAdmit, internalEdgeAdmitSearch, internalEdgeCredential, internalEdgeGetJob, internalEdgeListIdentities, internalEdgeListSpaces, internalEdgeSearch,
@@ -233,7 +234,7 @@ export const SURFACE: Declaration = {
         getJob, ingestMemory, search, listKeys, createKey, getKey, revokeKey, listApps, createApp, getApp, updateApp, deleteApp, listClosingGrants, createClosingGrant,
         deleteClosingGrant, listTypes, declareType, closeType, deleteDocument,
         deleteSpace, deleteProject,
-        getPolicy, putPolicy, getMaskerCertificates, createConversation, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
+        getPolicy, putPolicy, getMaskerCertificates, createConversation, listConversations, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
         getAuthorizationServerMetadata, oauthAuthorize, oauthCallback, oauthConsent, oauthToken, readHistory, deleteConversation, deleteMessage, forgetFacts, adoptKey,
         revokeKeysHeldBy, edgeIngestMemory, edgeGetJob, edgeSearch, getProtectedResourceMetadata, getEdgeSurface, internalEdgeAdmit, internalEdgeGetJob,
         internalEdgeCredential, internalEdgeAdmitSearch, internalEdgeSearch, listSpaces, edgeListSpaces, internalEdgeListSpaces, edgeListIdentities,

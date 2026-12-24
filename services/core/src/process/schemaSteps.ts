@@ -58,4 +58,12 @@ ALTER TABLE "core"."deletion_audits" DROP CONSTRAINT "deletion_audits_actor_kind
     ADD CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
     ADD CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project'));`,
     },
+    {
+        // An author's conversations by their ids, which her list pages by: the index that finds them holds the id too.
+        from: 'genesysbrain schema 505b7cabb0ef10088936c71c2cf2db71f4c2ad038f70db605e0faae8556b8f28',
+        to: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
+        at: 'e0a98dd4e8aad2b2ceed83b3f6482180b61754c2',
+        sql: `DROP INDEX "core"."conversations_owner_idx";
+CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");`,
+    },
 ]);

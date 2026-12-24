@@ -294,6 +294,10 @@
 {"test_file":"services/core/src/http/certificatesRoute.test.ts","module":"packages/surface/src/schemas/oauth.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/certificatesRoute.test.ts","module":"services/core/src/http/certificatesRoute.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/certificatesRoute.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/conversationListRoute.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/conversationListRoute.test.ts","module":"packages/surface/src/schemas/content.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/conversationListRoute.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/conversationListRoute.test.ts","module":"services/core/src/repositories/testing/apiKeyWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/conversationRoutes.test.ts","module":"packages/seal/src/formats.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/conversationRoutes.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/conversationRoutes.test.ts","module":"packages/surface/src/schemas/content.ts","kind":"lesson"}

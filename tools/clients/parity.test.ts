@@ -34,7 +34,7 @@ const excludedIds = servedOperations.filter((o) => !forTheSdks(o)).map((o) => o.
 test('the CLI\'s commands are the view\'s over the operations the core serves: each resolved to its operation, its session\'s use and outputs the declaration\'s', () => {
     const view = emitted('cli.json');
     const built = (view.commands as Array<Record<string, any>>).filter((c) => servedIds.has(c.operationId));
-    assert.equal(built.length, 67 + OPENED_TOOL_NAMES.length, 'the control: the view\'s commands over built operations, the catalog\'s three and one an opened tool among them');
+    assert.equal(built.length, 68 + OPENED_TOOL_NAMES.length, 'the control: the view\'s commands over built operations, the catalog\'s three and one an opened tool among them');
     assert.deepEqual(PATTERNS.map((p) => p.view.command).sort(), built.map((c) => c.command).sort(), 'the CLI\'s commands, no more and no fewer');
     for (const command of built) {
         const words = (command.command as string).split(' ').slice(1);

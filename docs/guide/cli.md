@@ -220,7 +220,7 @@ in](#signing-in-and-the-administrators-session) names, whatever their label.
 | `jobs` | `get` | A job's state; `--wait` follows it to its end. |
 | `documents` | `delete` | A document of a Space and every row built of it, as [Deletion](deletion.md) says. |
 | `search` | `search` | The passages nearest a question in the Spaces named (1 to 50), and an answer where `--want` asks one. |
-| `chat` | `new`, `send`, `history`, `history --clear`, `forget`, `delete`, `delete --message` | A conversation: its turns, its thread read again, the memories its answers proposed forgotten, its deletion or a turn's. |
+| `chat` | `new`, `list`, `send`, `history`, `history --clear`, `forget`, `delete`, `delete --message` | A conversation: the caller's own list, its turns, its thread read again, the memories its answers proposed forgotten, its deletion or a turn's. |
 | `tools` | `records`, `unit-history`, `entity`, `read`, `record-search`, `private` | The agent's tools as operations: the records of a type, a unit's history, an identity's places, a page of a document, the records nearest a question, a computation on the masked values. |
 | `types` | `declare`, `list`, `state` | The project's catalog: an administrator declares a type or its next version and closes or opens a version; `list` (data) reads it. |
 | `closing-grants` | `create`, `list`, `delete` | Grants by which writers close each other's statements, of one type or in one Space. |

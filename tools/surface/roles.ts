@@ -71,7 +71,7 @@ export const DELEGATION_COST: Readonly<Record<string, string>> = {
 
 export const NO_CREDENTIAL_OPS = new Set(['getSurface', 'getEdgeSurface', 'createSession', 'getMaskerCertificates',
     'getAuthorizationServerMetadata', 'oauthAuthorize', 'oauthCallback', 'oauthConsent', 'oauthToken', 'getProtectedResourceMetadata']);
-export const DATA_PLANE_OPS = new Set(['ingestMemory', 'search', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'getCurrentCredential', 'createConversation', 'sendMessage',
+export const DATA_PLANE_OPS = new Set(['ingestMemory', 'search', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'getCurrentCredential', 'createConversation', 'listConversations', 'sendMessage',
     'readMaskedHistory', 'readHistory', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'createEndUser', 'deleteEndUser', 'askErasure', 'askVeto', 'getPersonRequest', ...OPENED_TOOL_OPS]);
 export const CONTENT_OPS = new Set(['ingestMemory', 'search', 'sendMessage', 'readHistory', ...OPENED_TOOL_OPS]);
 export const MASKED_INPUT_OPS = new Set(['internalIngestMasked', 'internalEdgeSearch']);
@@ -95,7 +95,7 @@ export const SESSION_USE = new Set(['data', 'admin', 'any']);
 export const ANY_SESSION_OPS = new Set(['deleteCurrentSession', 'rotateClientKey', 'getCurrentCredential', 'listProjects', 'listKeys', 'getKey',
     'listApps', 'getApp', 'getPolicy', 'listAdministrators', 'listMembers', 'proposeErasure', 'getErasure', 'getErasureRecipients', 'askErasure', 'askVeto', 'getPersonRequest',
     'listPersonRequests', 'listIdentities', 'listClosingGrants']);
-export const DATA_SESSION_OPS = new Set(['createEdgeToken', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'ingestMemory', 'search', 'createConversation', 'sendMessage',
+export const DATA_SESSION_OPS = new Set(['createEdgeToken', 'getJob', 'listSpaces', 'readChanges', 'listTypes', 'ingestMemory', 'search', 'createConversation', 'listConversations', 'sendMessage',
     'readMaskedHistory', 'readHistory', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'internalIngestMasked', ...OPENED_TOOL_OPS]);
 export const SESSION_USE_OF: Readonly<Record<string, string>> = {
     ...Object.fromEntries([...ADMIN_WRITES].map((o) => [o, 'admin'])),
@@ -141,6 +141,7 @@ export const ROLE_TABLE: Readonly<Record<string, readonly [string, string, strin
     declareType: ['core', 'post', '/v1/projects/{projectId}/types'],
     closeType: ['core', 'post', '/v1/projects/{projectId}/types/{typeId}/state'],
     createConversation: ['core', 'post', '/v1/projects/{projectId}/spaces/{spaceId}/conversations'],
+    listConversations: ['core', 'get', '/v1/projects/{projectId}/conversations'],
     createEdgeToken: ['core', 'post', '/v1/edge-tokens'],
     createKey: ['core', 'post', '/v1/projects/{projectId}/keys'],
     createProject: ['core', 'post', '/v1/projects'],

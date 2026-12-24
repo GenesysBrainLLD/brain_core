@@ -25,6 +25,10 @@ const THREADS = [
 ];
 const thread = (by: string): string => `${by}'s thread reads again, masked, as its turn went`;
 const AS_GIVEN = 'the answer, and what it remembered, as its turn gave them';
+const LIST = 'cli gb chat list';
+const [LISTED, AS_MADE] = ["the writer's own conversations are listed, each as it was made, with no word of their threads", 'the three, each as its creation answered it and the place of its last message alone'];
+/** What falls with a conversation's creation answered otherwise: the list, which is held to it. */
+const asMade = { also: [`${LISTED} › ${AS_MADE}`], because: 'the list gives it as it was made' };
 
 const answerOf = ({ by, asked, call, answer, other, unsaid }: Of, nth: number): Faults => {
     const [rests, gives] = [`${by}'s ${asked}: its answer rests on the words of the document that states it`, `${by}'s ${asked}: its answer gives ${answer} by the tag, beside rows of the Space asked`];
@@ -69,18 +73,27 @@ export const ANSWERS_FAULTS: Table = {
         },
         'each turn is of its own conversation': {
             'each in the Space asked, neither private nor off the record': [
-                { call: 'cli gb chat new', set: { '/spaceId': '$kept' } }, { call: 'ts_sdk createConversation', set: { '/private': true } }, { call: 'python_sdk createConversation', set: { '/offRecord': true } },
+                { call: 'cli gb chat new', set: { '/spaceId': '$kept' }, ...asMade }, { call: 'ts_sdk createConversation', set: { '/private': true }, ...asMade },
+                { call: 'python_sdk createConversation', set: { '/offRecord': true }, ...asMade },
             ],
             "the CLI's": { call: 'cli gb chat send', set: { '/conversationId': '$none' } }, "the TypeScript SDK's": { call: 'ts_sdk sendMessage', set: { '/conversationId': '$conversation' } },
             "the Python SDK's": { call: 'python_sdk sendMessage', set: { '/conversationId': '$conversation' } },
             'three conversations': {
                 call: 'ts_sdk createConversation', set: { '/conversationId': '$conversation' }, because: "two turns are then said in one thread, the first of them the CLI's",
                 also: [
+                    ...asMade.also,
                     `${thread('the CLI')} › a turn and its answer, in their places`,
                     ...['a turn and its answer, in their places', 'the turn as it was said', AS_GIVEN].map((x) => `${thread('the TypeScript SDK')} › ${x}`),
                 ],
             },
             'three turns': { call: 'ts_sdk sendMessage', set: { '/message': '$turn' } },
+        },
+        [LISTED]: {
+            [AS_MADE]: [
+                { call: LIST, gone: ['/data/0'] }, { call: LIST, set: { '/data/0/lastPosition': 0 } },
+                ...[{ '/data/0/spaceId': '$kept' }, { '/data/0/private': true }, { '/data/0/offRecord': true }, { '/data/0/createdAt': '2026-12-20T00:00:00.000Z' }].map((set) => ({ call: LIST, set })),
+                { call: LIST, set: { '/data/0/text': 'Who signed it?' } },
+            ],
         },
         ...Object.fromEntries(THREADS.map(({ by, read: call, answer, other }) => [thread(by), {
             'a turn and its answer, in their places': [{ call, set: { '/data/1/role': 'turn' } }, { call: [call, `${call}#2`], set: { '/nextCursor': '2' } }], 'the turn as it was said': { call, words: { '/data/0/text': ['signed', 'wrote'] } },

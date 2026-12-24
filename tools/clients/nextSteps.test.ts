@@ -99,7 +99,7 @@ const declared = (operationId: string) => SURFACE.operations.find((o) => o.opera
 // @lesson -- red with an operation that declares no next step (packages/surface/src/operations/): it says nothing of what its caller
 // does where it gives no more, and gb describe prints nextStep null for its command.
 test('@lesson every operation declares its next step once, one sentence, door-neutral: its operations named by their operationId, no command of a door', () => {
-    assert.equal(SURFACE.operations.length, 93);
+    assert.equal(SURFACE.operations.length, 94);
     for (const operation of SURFACE.operations) {
         const step = operation['x-gb-next-step'];
         assert.ok(typeof step === 'string' && step.length > 0, `${operation.operationId}: a next step`);
@@ -120,7 +120,7 @@ test('@lesson each of the CLI\'s commands says its operation\'s next step in its
     const listed = await gb(at, ['--help']);
     const text = await gb(at, ['--format', 'text', '--help']);
     const linesOf = (said: string | undefined) => JSON.parse(said ?? '[]') as Array<{ command: string; nextStep: unknown }>;
-    assert.equal(CLI_COMMANDS.length, 73);
+    assert.equal(CLI_COMMANDS.length, 74);
     for (const view of CLI_COMMANDS) {
         const step = declared(view.operationId)['x-gb-next-step'];
         assert.equal(OPERATIONS[view.operationId as OperationId].nextStep, step, `${view.command}: the table's step, the declaration's`);

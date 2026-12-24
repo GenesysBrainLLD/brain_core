@@ -312,7 +312,8 @@ A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` 
 
 - **A list** that answers a page, `{ data, nextCursor }`, is walked by `paginate(operationId, input)`, every page, an item at a time; an
   operation whose answer is no page is refused there, `invalid_request` -- `listSpaces`, whose one answer holds every Space in `data`,
-  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)).
+  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)). A page of `listConversations` can be empty with
+  another after it ([Finding a conversation again](chat.md#finding-a-conversation-again)): the walk goes on to the null `nextCursor`.
 - **A document** of several pages is `ingestDocument` (`ingest_document`): its pages' texts, each a sealed write under its own memory id and
   Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, and once every page of it has come,
   its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some

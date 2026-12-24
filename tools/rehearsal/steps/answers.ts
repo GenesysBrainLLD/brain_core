@@ -140,6 +140,13 @@ export const ANSWERS: Step = {
             "the CLI's": turn.conversationId === conversation, "the TypeScript SDK's": sdkTurn.conversationId === sdkConversation, "the Python SDK's": pyTurn.conversationId === pyConversation,
             'three conversations': new Set([conversation, sdkConversation, pyConversation]).size === 3, 'three turns': new Set([turn.message, sdkTurn.message, pyTurn.message]).size === 3,
         }));
+        const listed = await r.pages(async (cursor) => r.ok(await r.key('writer', ['chat', 'list', ...(cursor === null ? [] : ['--cursor', cursor])]), "the writer's conversations"));
+        checks.push(check("the writer's own conversations are listed, each as it was made, with no word of their threads", {
+            'the three, each as its creation answered it and the place of its last message alone': [opened, sdkOpened, pyOpened].every((c) => {
+                const { lastPosition, ...made } = asJson(listed.items.find((item) => item.conversationId === c.conversationId));
+                return sameSet(Object.keys(made), Object.keys(c)) && Object.entries(made).every(([name, value]) => c[name] === value) && Number(lastPosition) >= 1;
+            }),
+        }, listed.items));
         const thread = await threadOf(r, conversation);
         checks.push(check("the CLI's thread reads again, masked, as its turn went", threadHolds(r, thread, ENGLISH.question, turn), thread.items.map((m) => m.text)));
         const from = (cursor: string | null): Json => (cursor === null ? {} : { cursor });

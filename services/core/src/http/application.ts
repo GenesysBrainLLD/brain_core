@@ -48,6 +48,7 @@ import { stateKeyOf } from '../oauth/stateCookie.ts';
 import { createRequestProofVerifier } from './requestProof.ts';
 import { createLogoutRoute } from './logoutRoute.ts';
 import { createDeleteEndUserRoute, createEndUserRoute } from './endUserRoutes.ts';
+import { createConversationListRoute } from './conversationListRoute.ts';
 import { createConversationRoute } from './conversationRoutes.ts';
 import { createPersonRequestRoutes } from './personRequestRoutes.ts';
 import { changeOwnersOf } from '../repositories/changeOwners.ts';
@@ -262,6 +263,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 createEndUser: createEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 deleteEndUser: createDeleteEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 createConversation: createConversationRoute({ database, reader, verifyRequestProof, now, limiter }),
+                listConversations: createConversationListRoute({ database, reader, verifyRequestProof, now, limiter }),
                 sendMessage: createTurnRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, ...queryEmbedding, vocabulary }),
                 readHistory: createHistoryRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, vocabulary }),
                 readMaskedHistory: createMaskedHistoryRoute({ database, reader, verifyRequestProof, now, limiter }),

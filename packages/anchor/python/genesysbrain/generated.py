@@ -4715,6 +4715,117 @@ OPERATIONS: dict[str, Any] = {
         "sessionUse": "any",
         "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it.",
     },
+    "listConversations": {
+        "body": None,
+        "bodyMost": None,
+        "cli": "gb chat list",
+        "credentials": [
+            "session",
+            "apiKey",
+        ],
+        "envelopeOp": None,
+        "errors": [
+            "body_too_complex",
+            "body_too_large",
+            "client_proof_invalid",
+            "client_proof_missing",
+            "client_proof_stale",
+            "data_session_required",
+            "deadline_exceeded",
+            "end_user_not_found",
+            "expectation_failed",
+            "internal",
+            "invalid_request",
+            "malformed_body",
+            "method_not_allowed",
+            "not_a_member",
+            "not_found",
+            "operation_not_permitted",
+            "project_not_active",
+            "project_not_found",
+            "rate_limited",
+            "request_timeout",
+            "unauthorized",
+            "unavailable",
+            "unbound_credential_edge_only",
+            "unstorable_text",
+            "unsupported_media_type",
+        ],
+        "fields": None,
+        "idempotency": "none",
+        "inputs": [
+            {
+                "in": "path",
+                "minted": False,
+                "name": "projectId",
+                "python": "project_id",
+                "required": True,
+                "schema": {
+                    "pattern": "^prj_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "limit",
+                "python": "limit",
+                "required": False,
+                "schema": {
+                    "default": 25,
+                    "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "cursor",
+                "python": "cursor",
+                "required": False,
+                "schema": {
+                    "description": "Opaque: a page's nextCursor, never one a client builds.",
+                    "maxLength": 512,
+                    "type": "string",
+                },
+            },
+            {
+                "header": "GB-End-User",
+                "in": "header",
+                "minted": False,
+                "name": "endUser",
+                "python": "end_user",
+                "required": False,
+                "schema": {
+                    "description": "With an API key alone: an end user of the key's app, the id the server minted for her (POST /v1/projects/{projectId}/end-users), eu_ and 24 lowercase hex, and no other text: the request's first statement finds her row, of the key's app, and an id no row of it holds is 404 end_user_not_found. The backend that holds the key keeps which of its users each id is, and its key never goes into a browser its end users are served. Never beside GB-Document-Page: a document is its app's, 400 invalid_request (end_user_with_a_page) before any statement.",
+                    "pattern": "^eu_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+        ],
+        "keyBinding": None,
+        "mcp": None,
+        "method": "GET",
+        "nextStep": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
+        "operationId": "listConversations",
+        "path": "/v1/projects/{projectId}/conversations",
+        "proof": "request",
+        "repeatable": False,
+        "responses": [
+            {
+                "schema": {
+                    "$ref": "#/components/schemas/ConversationPage",
+                },
+                "secrets": [],
+                "status": "200",
+            },
+        ],
+        "safe": True,
+        "sessionUse": "data",
+        "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message.",
+    },
     "listIdentities": {
         "body": "json",
         "bodyMost": None,
@@ -12050,6 +12161,28 @@ SCHEMAS: dict[str, Any] = {
         },
         "type": "object",
     },
+    "ConversationPage": {
+        "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ListedConversation",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
     "Credential": {
         "description": "Who calls, and what it may do.",
         "properties": {
@@ -13833,6 +13966,44 @@ SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "ListedConversation": {
+        "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
+        "properties": {
+            "conversationId": {
+                "pattern": "^conv_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "createdAt": {
+                "format": "date-time",
+                "type": "string",
+            },
+            "lastPosition": {
+                "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer",
+            },
+            "offRecord": {
+                "type": "boolean",
+            },
+            "private": {
+                "type": "boolean",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "conversationId",
+            "spaceId",
+            "private",
+            "offRecord",
+            "createdAt",
+            "lastPosition",
         ],
         "type": "object",
     },
@@ -20603,6 +20774,10 @@ class ConversationAsked(TypedDict, total=False):
     offRecord: bool
     private: bool
 
+class ConversationPage(TypedDict, total=False):
+    data: Required[list["ListedConversation"]]
+    nextCursor: Required[Optional[str]]
+
 class Credential(TypedDict, total=False):
     appId: str
     bound: Required[bool]
@@ -20817,6 +20992,14 @@ class KeyRevocation(TypedDict, total=False):
 
 class KeyRevocationResult(TypedDict, total=False):
     revoked: Required[int]
+
+class ListedConversation(TypedDict, total=False):
+    conversationId: Required[str]
+    createdAt: Required[str]
+    lastPosition: Required[int]
+    offRecord: Required[bool]
+    private: Required[bool]
+    spaceId: Required[str]
 
 class ListedIdentity(TypedDict, total=False):
     documents: Required[int]

@@ -460,6 +460,23 @@
    "session": "data"
   },
   {
+   "command": "gb chat list",
+   "document": "openapi-core.json",
+   "method": "get",
+   "operationId": "listConversations",
+   "outputs": [
+    {
+     "kind": "response",
+     "mediaType": "application/json",
+     "schema": "openapi-core.json#/paths/~1v1~1projects~1{projectId}~1conversations/get/responses/200/content/application~1json/schema",
+     "status": "200"
+    }
+   ],
+   "path": "/v1/projects/{projectId}/conversations",
+   "plane": "core",
+   "session": "data"
+  },
+  {
    "command": "gb chat new",
    "document": "openapi-core.json",
    "method": "post",

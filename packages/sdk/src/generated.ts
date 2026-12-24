@@ -51,6 +51,7 @@ export type OperationId =
     | "listAdministrators"
     | "listApps"
     | "listClosingGrants"
+    | "listConversations"
     | "listIdentities"
     | "listKeys"
     | "listMembers"
@@ -4789,6 +4790,117 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "safe": true,
   "sessionUse": "any",
   "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it."
+ },
+ "listConversations": {
+  "body": null,
+  "bodyMost": null,
+  "cli": "gb chat list",
+  "credentials": [
+   "session",
+   "apiKey"
+  ],
+  "envelopeOp": null,
+  "errors": [
+   "body_too_complex",
+   "body_too_large",
+   "client_proof_invalid",
+   "client_proof_missing",
+   "client_proof_stale",
+   "data_session_required",
+   "deadline_exceeded",
+   "end_user_not_found",
+   "expectation_failed",
+   "internal",
+   "invalid_request",
+   "malformed_body",
+   "method_not_allowed",
+   "not_a_member",
+   "not_found",
+   "operation_not_permitted",
+   "project_not_active",
+   "project_not_found",
+   "rate_limited",
+   "request_timeout",
+   "unauthorized",
+   "unavailable",
+   "unbound_credential_edge_only",
+   "unstorable_text",
+   "unsupported_media_type"
+  ],
+  "fields": null,
+  "idempotency": "none",
+  "inputs": [
+   {
+    "in": "path",
+    "minted": false,
+    "name": "projectId",
+    "python": "project_id",
+    "required": true,
+    "schema": {
+     "pattern": "^prj_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "limit",
+    "python": "limit",
+    "required": false,
+    "schema": {
+     "default": 25,
+     "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+     "maximum": 100,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "cursor",
+    "python": "cursor",
+    "required": false,
+    "schema": {
+     "description": "Opaque: a page's nextCursor, never one a client builds.",
+     "maxLength": 512,
+     "type": "string"
+    }
+   },
+   {
+    "header": "GB-End-User",
+    "in": "header",
+    "minted": false,
+    "name": "endUser",
+    "python": "end_user",
+    "required": false,
+    "schema": {
+     "description": "With an API key alone: an end user of the key's app, the id the server minted for her (POST /v1/projects/{projectId}/end-users), eu_ and 24 lowercase hex, and no other text: the request's first statement finds her row, of the key's app, and an id no row of it holds is 404 end_user_not_found. The backend that holds the key keeps which of its users each id is, and its key never goes into a browser its end users are served. Never beside GB-Document-Page: a document is its app's, 400 invalid_request (end_user_with_a_page) before any statement.",
+     "pattern": "^eu_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  ],
+  "keyBinding": null,
+  "mcp": null,
+  "method": "GET",
+  "nextStep": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
+  "operationId": "listConversations",
+  "path": "/v1/projects/{projectId}/conversations",
+  "proof": "request",
+  "repeatable": false,
+  "responses": [
+   {
+    "schema": {
+     "$ref": "#/components/schemas/ConversationPage"
+    },
+    "secrets": [],
+    "status": "200"
+   }
+  ],
+  "safe": true,
+  "sessionUse": "data",
+  "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message."
  },
  "listIdentities": {
   "body": "json",
@@ -12125,6 +12237,28 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "type": "object"
  },
+ "ConversationPage": {
+  "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ListedConversation"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
  "Credential": {
   "description": "Who calls, and what it may do.",
   "properties": {
@@ -13908,6 +14042,44 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
+  ],
+  "type": "object"
+ },
+ "ListedConversation": {
+  "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
+  "properties": {
+   "conversationId": {
+    "pattern": "^conv_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "createdAt": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "lastPosition": {
+    "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
+    "maximum": 2147483647,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "offRecord": {
+    "type": "boolean"
+   },
+   "private": {
+    "type": "boolean"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "conversationId",
+   "spaceId",
+   "private",
+   "offRecord",
+   "createdAt",
+   "lastPosition"
   ],
   "type": "object"
  },
@@ -21042,6 +21214,17 @@ export const CLI_COMMANDS: readonly CliCommandView[] = JSON.parse(`[
       "member": "rpk"
      }
     },
+    "status": "200"
+   }
+  ],
+  "session": "data"
+ },
+ {
+  "command": "gb chat list",
+  "operationId": "listConversations",
+  "outputs": [
+   {
+    "kind": "response",
     "status": "200"
    }
   ],
@@ -32293,6 +32476,11 @@ export type ConversationAsked = {
     readonly offRecord?: boolean;
     readonly private?: boolean;
 };
+export type ConversationPage = {
+    readonly data: readonly ListedConversation[];
+    readonly nextCursor: string | null;
+    readonly [member: string]: unknown;
+};
 export type Credential = {
     readonly appId?: string;
     readonly bound: boolean;
@@ -32614,6 +32802,15 @@ export type KeyRevocation = {
 };
 export type KeyRevocationResult = {
     readonly revoked: number;
+    readonly [member: string]: unknown;
+};
+export type ListedConversation = {
+    readonly conversationId: string;
+    readonly createdAt: string;
+    readonly lastPosition: number;
+    readonly offRecord: boolean;
+    readonly private: boolean;
+    readonly spaceId: string;
     readonly [member: string]: unknown;
 };
 export type ListedIdentity = {
@@ -33705,6 +33902,12 @@ export type Inputs = {
         readonly limit?: number;
         readonly cursor?: string;
     };
+    readonly listConversations: {
+        readonly projectId: string;
+        readonly limit?: number;
+        readonly cursor?: string;
+        readonly endUser?: string;
+    };
     readonly listIdentities: {
         readonly projectId: string;
         readonly limit?: number;
@@ -34128,6 +34331,7 @@ export type Outputs = {
     readonly listAdministrators: AdministratorPage;
     readonly listApps: AppPage;
     readonly listClosingGrants: ClosingGrantPage;
+    readonly listConversations: ConversationPage;
     readonly listIdentities: IdentityList;
     readonly listKeys: ApiKeyPage;
     readonly listMembers: MemberPage;
@@ -34420,6 +34624,12 @@ export interface OperationMethodsOf<Options> {
      * Next step: Read on by nextCursor; give a grant with createClosingGrant, and end one by its grantId (deleteClosingGrant).
      */
     readonly listClosingGrants: (input: Inputs["listClosingGrants"], options?: Options) => Promise<Outputs["listClosingGrants"]>;
+    /**
+     * The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message. (listConversations: GET /v1/projects/{projectId}/conversations)
+     *
+     * Next step: Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).
+     */
+    readonly listConversations: (input: Inputs["listConversations"], options?: Options) => Promise<Outputs["listConversations"]>;
     /**
      * Lists the project's identities for its administrator: each with its type, its class at the current generation and how many documents, passages and writings name it, and, asked in clear, its forms beside its tag and the pairs the judge is unsure of, rendered by the masker for the reply key. (listIdentities: POST /v1/projects/{projectId}/identity-lists)
      *

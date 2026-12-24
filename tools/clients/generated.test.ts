@@ -72,7 +72,7 @@ test('the committed tables are the generator\'s output, byte for byte, in both l
     const served = readSources().served as { paths: Record<string, Record<string, { operationId: string; tags?: string[] }>> };
     const ids = Object.values(served.paths).flatMap((item) => Object.values(item).filter(forTheSdks).map((o) => o.operationId)).sort();
     // The core's own, the catalog's three among them, and one an opened tool (packages/masker-wire/src/tools.ts).
-    assert.equal(ids.length, 67 + OPENED_TOOL_NAMES.length);
+    assert.equal(ids.length, 68 + OPENED_TOOL_NAMES.length);
     assert.deepEqual(clientTable(readSources()).operations.map((o) => o.operationId), ids);
 });
 

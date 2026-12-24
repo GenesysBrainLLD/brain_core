@@ -200,7 +200,7 @@ test('the boundary\'s common response is declared once, a problem of the table, 
         planes.set(plane, (planes.get(plane) ?? 0) + 1);
     }
     // The core's own and one an opened tool (packages/masker-wire/src/tools.ts).
-    assert.deepEqual(Object.fromEntries(planes), { core: 72 + OPENED_TOOL_NAMES.length, internal: 8, edge: 7 });
+    assert.deepEqual(Object.fromEntries(planes), { core: 73 + OPENED_TOOL_NAMES.length, internal: 8, edge: 7 });
     // in each document that holds an operation of the core's planes, as it is emitted, and in none other
     const emitted = emissionsOf(HONEST);
     for (const name of ['openapi-core.json', 'openapi-internal.json', 'openapi-served.json', 'openapi-edge.json']) {
@@ -226,7 +226,7 @@ test('the boundary\'s common response taken out, or not a problem of the table, 
     const absent = `${BOUNDARY_LINE} is not there: what the core's boundary answers on any of its operations is described once, there, and each operation of the core and internal planes answers it at its default`;
     assert.deepEqual(linesWith(takenOut, BOUNDARY_LINE), HOLDERS.map((source) => `${source}: ${absent}`));
     // what else it prints: each $ref left without its target, the rules' own (rules.ts, walkRefs)
-    assert.equal(linesWith(takenOut, `/responses/default: $ref ${BOUNDARY_RESPONSE} does not resolve`).length, 80 + 72 + 8 + 72 + 3 * OPENED_TOOL_NAMES.length, takenOut.join('\n'));
+    assert.equal(linesWith(takenOut, `/responses/default: $ref ${BOUNDARY_RESPONSE} does not resolve`).length, 81 + 73 + 8 + 73 + 3 * OPENED_TOOL_NAMES.length, takenOut.join('\n'));
     assert.ok(!takenOut.some((line) => line.startsWith('G0: ')), 'emitted again, G0 holds');
     const json = problemsOf((d) => { commonResponse(d).content = { 'application/json': { schema: { $ref: '#/components/schemas/Problem' } } }; });
     assert.deepEqual(linesWith(json, BOUNDARY_LINE), HOLDERS.map((source) => `${source}: ${BOUNDARY_LINE} answers {'application/json': {'schema': {'$ref': '#/components/schemas/Problem'}}}, not application/problem+json of #/components/schemas/Problem: every refusal of the boundary is a problem of the table`));
@@ -342,6 +342,7 @@ test('the problem response at every operation\'s default: the served document\'s
         `openapi-served.json: GET ${JOB}: getJob`, 'openapi-served.json: GET /v1/projects/{projectId}/keys/{keyId}: getKey',
         'openapi-served.json: GET /v1/projects/{projectId}/keys: listKeys', 'openapi-served.json: GET /v1/projects/{projectId}/spaces/{spaceId}/members: listMembers',
         'openapi-served.json: GET /v1/projects/{projectId}/spaces: listSpaces', 'openapi-served.json: GET /v1/projects: listProjects',
+        'openapi-served.json: GET /v1/projects/{projectId}/conversations: listConversations',
         'openapi-served.json: GET /v1/projects/{projectId}/types: listTypes', 'openapi-served.json: POST /v1/projects/{projectId}/types: declareType',
         'openapi-served.json: POST /v1/projects/{projectId}/types/{typeId}/state: closeType',
         'openapi-served.json: PATCH /v1/projects/{projectId}/apps/{appId}: updateApp', 'openapi-served.json: PATCH /v1/projects/{projectId}: updateProject',
@@ -372,8 +373,8 @@ test('the problem response at every operation\'s default: the served document\'s
         'openapi-served.json: POST /v1/sessions/current/rotations: rotateClientKey', 'openapi-served.json: POST /v1/sessions: createSession',
         ...OPENED_TOOL_NAMES.map((name) => `openapi-served.json: POST /v1/projects/{projectId}/tools/${name.replaceAll('_', '-')}: ${toolOperationId(name)}`),
     ].sort());
-    // and the rule, on every holder: 80 operations in the declaration, 72 in the core's document, 8 internal, 72 served, and an opened tool's in three
-    assert.equal(linesWith(naive, `at default, not the boundary's common response ${BOUNDARY_RESPONSE} alone`).length, 80 + 72 + 8 + 72 + 3 * OPENED_TOOL_NAMES.length);
+    // and the rule, on every holder: 81 operations in the declaration, 73 in the core's document, 8 internal, 73 served, and an opened tool's in three
+    assert.equal(linesWith(naive, `at default, not the boundary's common response ${BOUNDARY_RESPONSE} alone`).length, 81 + 73 + 8 + 73 + 3 * OPENED_TOOL_NAMES.length);
     // the control: the common response at the same defaults, the honest declaration, prints neither
     assert.deepEqual(linesWith(checkSurface({ declaration: HONEST, committed: emissionsOf(HONEST), outcomes: WORKER_OUTCOMES }), 'at default'), []);
 });
