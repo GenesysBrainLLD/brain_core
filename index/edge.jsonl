@@ -4767,6 +4767,7 @@
 {"from_module":"services/core/src/search/readerView.ts","to_module":"services/core/src/repositories/vocabularySummary.ts","kind":"import"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/repositories/passageSearch.ts","kind":"import-type"}
+{"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
@@ -10401,6 +10402,19 @@
 {"from_module":"tools/sealed/mintedIds.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
 {"from_module":"tools/sealed/mintedIds.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
 {"from_module":"tools/sealed/mintedIds.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/core/src/repositories/derivedAnswers.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/core/src/repositories/passageSearch.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/core/src/repositories/testing/releaseSwitches.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/masker/src/model/testing/releaseDouble.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"services/masker/src/ner/testing/nerDouble.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"tools/sealed/testing/erasures.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"tools/sealed/testing/worker.ts","kind":"import"}
+{"from_module":"tools/sealed/movedValues.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"packages/seal/src/index.ts","kind":"import"}
