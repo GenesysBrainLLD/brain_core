@@ -1,10 +1,11 @@
 // What the two commands that take a folder of ./tools/up's share (folder.ts), on folders as a start leaves them (testing/startedFolder.ts): the
 // folder held by one run alone; whose keys are made, and which folder is refused for one it lacks; and what a start says of the certificates'
-// term, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
+// term, at once and each day, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no
+// server. TEST MATERIAL ONLY.
 //
 // @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where a list of processes that tells
 // nothing is read as nobody there; where new keys are made beside a database, or a folder without one of its own is taken for whole; or where
-// a start says nothing, or no command, of an end that is near or past.
+// a start, or a product that is on, says nothing, or no command, of an end that is near or past.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { delimiter, join, sep } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
-import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
+import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
 import { filesOf, startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -254,6 +255,31 @@ test('@lesson a path is printed as a shell takes it back, whatever it holds', ()
 
 /** The command that renews the folder of the lessons on the term, wherever the repository is. */
 const RENEWAL = `${inShell(join(REPO, 'tools', 'renew-certificates'))} '/a home/up'`;
+
+test('@lesson a product that is on says the term as it starts, then its warning once a day, from two weeks before the end and up to it: a day after its start\'s own where that was one, and once for all the days a Mac slept; nothing past the end; and it keeps no process alive', (t) => {
+    const until = Date.UTC(2027, 2, 22, 9, 5, 7) / 1000;
+    /** What a start `before` days before the end has said once each of these many days has passed, an hour at a time, by the days left. */
+    const says = (before: number, days: number, ...slept: readonly number[]) => {
+        t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: (until - before * DAY_S) * 1000 });
+        const said: string[] = [];
+        const left = () => (until - Date.now() / 1000) / DAY_S;
+        saidDaily('/a home/up', until, (line) => { said.push(`${line.startsWith('WARNING: ') ? 'warned' : 'said'} at ${left().toFixed(2)}`); });
+        for (const jump of slept) t.mock.timers.setTime(Date.now() + jump * DAY_S * 1000);
+        for (let hour = 0; hour < days * 24; hour++) t.mock.timers.tick(3_600_000);
+        t.mock.timers.reset();
+        return said;
+    };
+    const daily = (from: number) => Array.from({ length: Math.ceil(from) }, (_, day) => `warned at ${(from - day).toFixed(2)}`);
+    assert.deepEqual(says(90, 95), ['said at 90.00', ...daily(14)]);
+    assert.deepEqual(says(14.5, 20), ['said at 14.50', ...daily(14)]);
+    assert.deepEqual(says(14, 20), daily(14));
+    assert.deepEqual(says(3.25, 1), ['warned at 3.25', 'warned at 2.25']);
+    assert.deepEqual(says(10, 1, 5), ['warned at 10.00', 'warned at 4.96'], 'asleep for five days: said once awake, and once');
+    assert.deepEqual(says(0.5, 1), ['warned at 0.50']);
+    // A program that says it and has nothing more to do ends by itself, its warning a day away.
+    const program = `import { saidDaily } from ${JSON.stringify(join(REPO, 'tools', 'product', 'folder.ts'))}; saidDaily('/a home/up', ${NOW + 7 * DAY_S}, (line) => process.stdout.write(line));`;
+    assert.match(execFileSync(process.execPath, ['--input-type=module', '-e', program], { encoding: 'utf8', timeout: 30_000 }), /^WARNING: /);
+});
 
 test('@lesson what a start says of the term, at an instant: until when, and the command that renews; a warning from two weeks before; past the end, that nothing starts and that nothing is lost. And what it adds to the masker\'s own refusal, by its reason', () => {
     const until = Date.UTC(2027, 2, 22, 9, 5, 7) / 1000;

@@ -238,8 +238,9 @@ export function certifiedUntil({ secrets, served }: DevCertified): number {
     }));
 }
 
+const DAY_S = 86_400;
 /** How long before their end a start warns of it, in seconds: two weeks. */
-const WARNED_S = 14 * 86_400;
+const WARNED_S = 14 * DAY_S;
 
 /** An instant given in seconds since the Unix epoch, for a person and for a program. */
 export const said = (instant: number): string => new Date(instant * 1000).toISOString().replace(/^(.+)T(.+)\.000Z$/, '$1 at $2 UTC');
@@ -250,6 +251,27 @@ export function termSaid(folder: string, until: number, now: number): string {
     if (now >= until) return `the masker's certificates ended on ${said(until)}, and nothing starts on them; all that the folder and its database hold is there: run ${renewal}, then start it again`;
     if (until - now <= WARNED_S) return `WARNING: the masker's certificates end on ${said(until)}, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`;
     return `the masker's certificates hold until ${said(until)}, and the product stops then: before that day, stop it, with Ctrl-C, and run ${renewal}`;
+}
+
+/** How often a product that is on looks whether its warning is due: by the machine's clock, which goes on while a Mac sleeps, as a timer does not. */
+const LOOKED_AT_MS = 3_600_000;
+
+/**
+ * Says by `say` what a start says of the term (termSaid); then its warning, once a day, from two weeks before `until` to that end, for as
+ * long as the process that asks is there: its timer keeps none alive.
+ */
+export function saidDaily(folder: string, until: number, say: (line: string) => void): void {
+    const now = () => Math.floor(Date.now() / 1000);
+    /** Says it, and answers when it is next to be said. */
+    const told = (at: number): number => {
+        say(termSaid(folder, until, at));
+        return at < until - WARNED_S ? until - WARNED_S : at + DAY_S;
+    };
+    let next = told(now());
+    setInterval(() => {
+        const at = now();
+        if (at >= next && at < until) next = told(at);
+    }, LOOKED_AT_MS).unref();
 }
 
 /**

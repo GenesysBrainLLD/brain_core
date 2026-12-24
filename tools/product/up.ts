@@ -23,7 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -407,7 +407,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
         '--anchor', material('masker', 'test-anchor.json'), '--connect', `http://127.0.0.1:${ports.public}`].map(inShell).join(' ')}\n`);
     if (doubles.profile !== null) say(`the person who signs in: ${material('provider', 'person.json')}`);
     say(`the edge: ${edgeOrigin}, under the authority ${material('localhost', 'ca.pem')}`);
-    say(termSaid(folder, until, now()));
+    saidDaily(folder, until, say);
     say('Ctrl-C ends all of it; the next run finds it');
 }
 

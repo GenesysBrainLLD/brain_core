@@ -1,7 +1,9 @@
-// How ./tools/up ends what it started: told to
+// How ./tools/up ends what it started, and what it says while it is on: its certificates' warning, each day of their last two weeks; told to
 // stop at rest, as it starts, or while the server it asks says nothing; its stdout's reader gone; killed at rest, by a Ctrl-C its whole group
 // hears, its keeper killed, or both. Each ends with nothing of it left but what the folder keeps, and with no signal but the one that ended it.
 // On the NER's double and the judge's (testing/upWorld.ts). Needs a server: DATABASE_URL, or the pinned one (tools/db-up). TEST MATERIAL ONLY.
+//
+// @lesson -- red where a product left on says nothing of an end that comes near, says it more than once a day, or is kept from ending by it.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,6 +35,18 @@ async function atRest(t: TestContext, given: Readonly<Record<string, string>> = 
     t.after(() => { for (const pid of its.filter(alive)) end(pid); });
     return { run, its };
 }
+
+test('on for the whole term of its certificates, a product says it once as it comes up, and warns of its end each day of the last two weeks, with the command that renews them, and no more past it', WAITS, async (t) => {
+    const { run } = await atRest(t, { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${join(import.meta.dirname, 'testing', 'hoursPass.ts')}`.trim() });
+    const warnings = () => run.text().match(/^up: WARNING: .+$/gm) ?? [];
+    while (warnings().length < 14 && !t.signal.aborted) await new Promise((resolve) => { setTimeout(resolve, 20); });
+    // The hours go on past the end, by this clock alone: the masker's own is the machine's, and it stops nothing here.
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+    process.kill(run.pid, 'SIGINT');
+    await world.quiet(t, 'told to stop', run, 0, /^up: the database \S+ on \S+, made$/m);
+    const [, until, renewal] = /^up: the masker's certificates hold until (.+ UTC), and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m.exec(run.text()) as unknown as [string, string, string];
+    assert.deepEqual(warnings(), Array.from({ length: 14 }, () => `up: WARNING: the masker's certificates end on ${until}, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`));
+});
 
 test('told to stop as it starts, on a port another holds by now, it draws another and ends; its stdout\'s reader gone, it ends and says so; the server it asks saying nothing, it waits for none of it', WAITS, async (t) => {
     const { folder, environment, turnedOn, quiet, kept } = world;
