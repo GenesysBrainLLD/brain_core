@@ -616,8 +616,8 @@ At the first check that finds a key in service with no valid certificate -- its 
 its listener and exits 1. Every later start is refused, and every request that needs the masker is answered `503 masker_unavailable`,
 until the masker's `secrets` and the core's `masker-certificates` hold certificates valid for every key in service. TEST material's
 certificates end 90 days after the material is made, under a root whose private key is not kept, and no step of this guide certifies a
-server's keys again: `./tools/renew-certificates` takes the folder of [a Mac's
-installation](../docs/guide/install-mac.md#renewing-its-certificates) alone.
+server's keys again: the command that [renews a Mac installation's
+certificates](../docs/guide/install-mac.md#renewing-its-certificates) takes the folder of one alone.
 
 **A new reply-signing key.** A client that read the masker's certificates within the last 60 s refuses a reply signed by a key it does
 not hold, `reply_signing_key_unknown`, and reads them again only once that minute has passed: for up to a minute after the masker starts
