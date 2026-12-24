@@ -1,8 +1,12 @@
-// A folder of ./tools/up's, held by one run at a time (up.ts).
+// A folder of ./tools/up's, as its start takes it (up.ts). THE FOLDER, held by one run at a time. ITS KEYS, TEST material made once, at its first run (testing/material.ts): they alone open
+// what its database holds, so a folder that lacks one is refused, and none is made beside that database.
 
 import { spawnSync } from 'node:child_process';
-import { accessSync, appendFileSync, constants, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { compileAnchor, parseCertificate, type AnchorSpec } from '../../packages/anchor/src/index.ts';
+import { parseSecrets, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
+import type { DevCertified } from '../../services/masker/src/custody/testing/provision.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 
@@ -87,4 +91,68 @@ export function held(path: string, run: number): { readonly folder: string; read
         rmSync(mark, { force: true });
     }
     throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
+}
+
+// ---------------------------------------------------------------- its keys
+
+/** Where a folder's material is. */
+export const materialIn = (folder: string, ...path: readonly string[]) => join(folder, 'material', ...path);
+
+/** Whether a folder's keys are to be made: it has none yet, and names no database whose rows others would open. */
+export const isFirstRun = (folder: string): boolean => !['material', 'database', 'database-url'].some((name) => existsSync(join(folder, name)));
+
+/** The masker's secrets, its anchor, which clients read too, and the certificates the core serves them. */
+export const CERTIFIED = Object.freeze({ secrets: 'masker/test-secrets.json', anchor: 'masker/test-anchor.json', served: 'core/masker-certificates.json' });
+
+/** The files of its material every start hands its processes. */
+const HANDED = Object.freeze([
+    ...Object.values(CERTIFIED), 'core/ticket-key', 'core/owner-key',
+    'channel/ca.pem', 'channel/core.pem', 'channel/core.key', 'channel/masker.pem', 'channel/masker.key', 'localhost/edge.pem', 'localhost/edge.key',
+]);
+
+/** Those a start hands over besides where a double stands for the identity provider, and for the models. */
+export const HANDED_FOR = Object.freeze({
+    identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/provider.pem', 'localhost/provider.key'],
+    models: ['core/models-key'],
+});
+
+/** Certificates as a file lists them, one at the least, each a certificate's text. */
+function listed(certificates: readonly string[]): readonly string[] {
+    if (certificates.length === 0) throw new TypeError('no certificate');
+    for (const certificate of certificates) parseCertificate(certificate);
+    return certificates;
+}
+
+/** The refusal of a folder whose material is not what its first run made, by the file that shows it, and what to do. */
+export const notWhole = (folder: string, file: string, why: string) => new UpRefused(`the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} ${why}. Its keys alone open what the folder's `
+    + `database holds, so none are made anew: put ${materialIn(folder)} back from a copy of the folder, whatever its day, since they never change; a new installation takes another folder`);
+
+/** Refuses a folder whose material lacks one of these files. */
+export function refuseMissing(folder: string, files: readonly string[] = HANDED): void {
+    const missing = files.find((file) => !existsSync(materialIn(folder, file)));
+    if (missing !== undefined) throw notWhole(folder, missing, 'is not there');
+}
+
+/** What certifies the masker's keys in a folder's material; or its refusal, where a file every start hands its processes is missing, or one of these three is no such file. */
+export function certifiedIn(folder: string): DevCertified {
+    refuseMissing(folder);
+    const read = <T>(file: string, as: (text: string) => T): T => {
+        try {
+            return as(readFileSync(materialIn(folder, file), 'utf8'));
+        } catch {
+            throw notWhole(folder, file, 'cannot be read as what it is');
+        }
+    };
+    return {
+        secrets: read(CERTIFIED.secrets, (text) => {
+            listed(parseSecrets(text).certificates);
+            return JSON.parse(text) as SecretsDocument;
+        }),
+        anchor: read(CERTIFIED.anchor, (text) => {
+            const anchor = JSON.parse(text) as AnchorSpec;
+            compileAnchor(anchor);
+            return anchor;
+        }),
+        served: read(CERTIFIED.served, (text) => listed((JSON.parse(text) as { readonly certificates: readonly string[] }).certificates)),
+    };
 }

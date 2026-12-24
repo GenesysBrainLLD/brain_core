@@ -23,7 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
-import { UpRefused, held, inShell, socketOf, type RuntimeName } from './folder.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, held, inShell, isFirstRun, materialIn, refuseMissing, socketOf, type RuntimeName } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -305,15 +305,16 @@ async function startRuntime(processes: Processes, folder: string, runtime: Runti
 /** Turns the product on in `folder`. */
 async function up(folder: string, settingsFile: string, processes: Processes): Promise<void> {
     const node = (...argv: string[]) => [process.execPath, ...argv];
-    const material = (...path: string[]) => join(folder, 'material', ...path);
+    const material = (...path: string[]) => materialIn(folder, ...path);
     // Loaded here, where a run that is refused before has not waited for it.
     const { MASKER_ENV } = await import('../../services/masker/src/server/compose.ts');
     const { CHAT_SETTING_NAMES } = await import('../../services/masker/src/model/chat.ts');
     const { RELEASE_SETTING_NAMES } = await import('../../services/masker/src/model/release.ts');
     const runtimes = runtimesOf(MASKER_ENV);
     const given = { ner: runtimeGiven(folder, runtimes.ner), judge: runtimeGiven(folder, runtimes.judge) };
-    // Made at a folder's first run.
-    if (!existsSync(material())) await processes.run('material', node(at('tools', 'product', 'testing', 'material.ts'), folder), environmentOf({}));
+    // Made at a folder's first run, and at no other.
+    if (isFirstRun(folder)) await processes.run('material', node(at('tools', 'product', 'testing', 'material.ts'), folder), environmentOf({}));
+    certifiedIn(folder);
     const databaseUrlFile = join(folder, 'database-url');
     const server = Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(GENESYSBRAIN_UP_|DATABASE_URL$|PG)/.test(name)));
     const database = JSON.parse(await processes.run('database', node(at('tools', 'product', 'database.ts'), folder, databaseUrlFile), environmentOf({ PGCONNECT_TIMEOUT: '10', ...server }))) as EnsuredDatabase;
@@ -328,6 +329,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
     const releasing = release.length > 0 ? `yours, as ${release.join(', ')} says` : models.length === 0 ? 'its double, at the models\' address and on their key' : 'none, a search\'s mark refused';
     say(`the release's destination: ${releasing}`);
     const order: Order = { identity: identity.length > 0 ? null : { port: ports.provider, frontPort: ports.front }, models: models.length === 0, material: material() };
+    refuseMissing(folder, [...(order.identity === null ? [] : HANDED_FOR.identity), ...(order.models ? HANDED_FOR.models : [])]);
     // The signs of life, each made before the processes that hold it: the masker's, which the core's two hold; the runtimes' and the doubles',
     // which the masker holds, and the core's two the doubles'.
     const lives = {

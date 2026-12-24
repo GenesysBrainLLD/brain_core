@@ -11,7 +11,7 @@
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -499,7 +499,8 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     // A second run on the folder is refused while the first holds it, whatever number the system gave each process, and takes nothing of it away.
     appendFileSync(join(folder, 'running'), `${process.pid}\n`);
     const beside = turnedOn(t, environment);
-    assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: the folder is another run's, process ${up.pid}'s\n`]);
+    const another = `the folder is another run's, process ${up.pid}'s\n`;
+    assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${another}`]);
 
     // Told to stop by a terminal's Ctrl-C, which every process of its group hears, twice, a search in flight, its question at the NER,
     // and another whose body's last byte a relay holds, its masker's call not yet made: no connection taken more, both answered -- the
@@ -608,7 +609,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     await profileTo(api);
 });
 
-test('what the command refuses, in the folder the walk left: no folder; its settings\' file within others\' reach; an environment that names its identity provider in part, refused by the API by the setting missing; no NER or no judge, or one that ends as it starts; a server of no password, or whose service\'s role is another\'s; a database of another schema. And told to stop as it starts, or its stdout\'s reader gone; killed at rest, its keeper killed, or both. Each ends with nothing of it left', WAITS, async (t) => {
+test('what the command refuses, in the folder the walk left: no folder; its settings\' file within others\' reach; its material gone, or a file of it, no key made beside its database; an environment that names its identity provider in part, refused by the API by the setting missing; no NER or no judge, or one that ends as it starts; a server of no password, or whose service\'s role is another\'s; a database of another schema. And told to stop as it starts, or its stdout\'s reader gone; killed at rest, its keeper killed, or both. Each ends with nothing of it left', WAITS, async (t) => {
     const quiet = async (what: string, run: Up, code: number, said: RegExp) => {
         const ended = await run.ended;
         assert.deepEqual([ended.code, ended.signal], [code, null], `${what}: ${run.text()}`);
@@ -653,6 +654,23 @@ test('what the command refuses, in the folder the walk left: no folder; its sett
     mkdirSync(open);
     chmodSync(open, 0o770);
     await quiet('a folder others may write in', turnedOn(t, environment, [open]), 1, /^up: others may write in the folder, where its keys are: chmod 700 \S+\n$/);
+
+    // Its material gone, or a file of it: refused by the file and what to do, no key made in its place, and nothing started.
+    const [material, away] = [join(folder, 'material'), join(root, 'away')];
+    const lacks = (file: string) => `up: the folder's material is not as ./tools/up made it: ${join(material, file)} is not there. Its keys alone open what the folder's database holds, so none are made anew: put ${material} back from a copy `
+        + 'of the folder, whatever its day, since they never change; a new installation takes another folder\n';
+    renameSync(material, away);
+    const emptied = turnedOn(t, environment);
+    assert.deepEqual([(await emptied.ended).code, emptied.text(), existsSync(material), kept()], [1, lacks('masker/test-secrets.json'), false, KEPT]);
+    renameSync(away, material);
+    for (const file of ['core/owner-key', 'provider/person.json', 'core/models-key']) {
+        renameSync(join(material, file), away);
+        const short = turnedOn(t, environment);
+        const { code } = await short.ended;
+        const text = short.text();
+        renameSync(away, join(material, file));
+        assert.deepEqual([code, text.replace(/^up: the (database|identity provider|models|release's destination)[ :].*\n/gm, ''), existsSync(join(material, file))], [1, lacks(file), true]);
+    }
 
     // A run that was killed left a process of its own: named, and what the folder holds of it left as it is, until it is gone.
     const left = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)', 'services/core/src/process/']);
