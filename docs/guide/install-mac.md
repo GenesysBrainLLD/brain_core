@@ -24,8 +24,8 @@ succeeds after, until the same keys are certified again. Nothing is lost by it: 
 database, and the keys that open what it holds stay in the folder's `material`.
 
 **One command certifies those keys again, for 90 days from the day you run it**, before their end or after it, as many times as you like:
-[Renewing its certificates](#renewing-its-certificates), in section 8. Each start says the day they end and the command, and from two weeks
-before warns of it. A product left on says nothing until it stops: note the day.
+[Renewing its certificates](#renewing-its-certificates), in section 8. Each start says the day they end and the command. From two weeks
+before, it warns of it, at each start and, while the product is on, once a day in its terminal.
 
 **An installation of 1.0.0 or 1.0.1** says no day, and has no such command. This prints when its certificates end, 90 days after its first
 start or, where a later release has renewed them, after that:
@@ -271,19 +271,20 @@ until when the masker's certificates hold, with the command that renews them.
 
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
-terminal's end, however it comes. A run killed outright can leave its processes: the next start names them and refuses until they are
-gone, `a run of the folder was killed, and left its processes: kill …`. The same command starts it again, on the same folder and the same
-database.
+terminal's end, however it comes. A run killed outright can leave its processes: the next start refuses until they are gone, `a run of the
+folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's. The same command starts it
+again, on the same folder and the same database.
 
 The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
 "$GB/postgres.log" -w start` before the next start of the product.
 
 ### Renewing its certificates
 
-Each start prints until when the masker's certificates hold, `up: the masker's certificates hold until …`, and from two weeks before it
-warns, `up: WARNING: the masker's certificates end on …`. Within a minute of that moment the product stops, `up: masker ended: …`, and each
-start is refused, `up: the masker's certificates ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server
-running, as for any start, this certifies the masker's keys for 90 days from now, then starts the product:
+Each start prints until when the masker's certificates hold, `up: the masker's certificates hold until …`. From two weeks before, it prints
+a warning instead, `up: WARNING: the masker's certificates end on …`, and a product that is on prints it again once a day. Within a minute
+of that moment the product begins to stop, `up: masker ended: …`, what is in flight given its time as by Ctrl-C, and each start after is
+refused, `up: the masker's certificates ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server running,
+as for any start, this certifies the masker's keys for 90 days from now, then starts the product:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
