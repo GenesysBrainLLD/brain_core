@@ -52,12 +52,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   finds that one by its address now, and writes its name again.
 - Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
   of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
-- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades on
-  a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
+- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
+  on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
   copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
   before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
-  `pg_ctl` says that no server runs on the data. After a checkout that the power or a full disk cut short, going back or forward stops, and
-  a block puts the clone right.
+  `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
+  a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
 
 ## [1.0.1] - 2026-12-24
 

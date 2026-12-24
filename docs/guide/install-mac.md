@@ -370,17 +370,23 @@ copied, and the Node and the Postgres they run on, moved there, so that the new 
 The block stops the server, where it runs, and goes on only once `pg_ctl status` ends 3: none runs on that data. Where the server does not
 stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and run the block again. A fetch that fails, or a tag it does
 not find, stops the block before `$B` is made. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is
-done: settle what git names, and run that line alone.
+done: settle what git names, and run `git -C "$GB/genesysbrain" checkout <the new release's tag>` alone.
 
-Where git names a file of its own that ends in `.lock`, or files of the clone that you never changed, here or in a block below, a checkout
-was cut short, as by the power or by a full disk, and the clone may hold files of both releases. With no other git at work there, this
-takes git's locks away and puts back the files of the release the clone is at; what differed, a change of yours too, git keeps in its stash.
-Then do what the page says of that block:
+Where git names a file of its own, in `.git`, or files of the clone that you never changed, here or in a block below, a checkout was cut
+short, as by the power, by a full disk or by a folder you may not write in, and the clone may hold files of both releases, even where git
+went on to say where `HEAD` is. Put the cause right first, as by making room. With no other git at work there, this then takes git's locks
+away and puts back the files of the release the clone is at; what differed, a change of yours too, git keeps in its stash. Then do what the
+page says of that block:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
 find "$GB/genesysbrain/.git" -name '*.lock' -delete && git -C "$GB/genesysbrain" stash push --include-untracked
 ```
+
+A file you had changed comes back from there by `git -C "$GB/genesysbrain" checkout 'stash@{0}' -- <file>`. Where the block fails too, as
+where the power left git's own files torn, make the clone again, for it holds nothing of the installation: move it away, by `mv
+"$GB/genesysbrain" "$GB/genesysbrain-torn"`, and run [section 3](#3-the-repository)'s block with the tag of the release it was at, as `git
+-C "$GB/genesysbrain-torn" describe --tags` says it.
 
 Run again, or run where an earlier upgrade from the same release left its folders, the block stops before it moves anything: `mkdir` says
 that `$B` is there, `ls` names the folder that a way back set aside, or `pg_ctl` is not found. `ls "$GB" "$B"` then tells which it is:
@@ -401,7 +407,7 @@ pg_ctl -D "$GB/postgres-data" stop
 pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
   cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" && ! ls -d "$AFTER" 2> /dev/null &&
   mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
-  git checkout "$NEW"
+  WAS="$(git status --porcelain -uno)" && git checkout "$NEW" && [ "$(git status --porcelain -uno)" = "$WAS" ]
 ```
 
 On a server of yours leave out the lines of this section that name `pg_ctl`, and have that server's `pg_dump` and `pg_restore` on the `PATH`
@@ -416,16 +422,16 @@ alone can read, read to its end as soon as it is made.
 
 The folder's file `database` names the database to copy. Where it cannot be read or is empty, the block stops before `$B` is made, and
 nothing is copied, moved or checked out: without a name, `pg_dump` would copy the server's default database in its place. Put the name back
-from the address in the file beside it, by this line, and run the block again. Start nothing before: 1.0.0 and 1.0.1 come up on a new and
-empty database where that file is not there.
+from the address in the file beside it, by this line, which prints it, and run the block again. Start nothing before: 1.0.0 and 1.0.1 come
+up on a new and empty database where that file is not there.
 
 ```sh
-(umask 077 && URL="$(cat "$GB/up/database-url")" && [ -n "$URL" ] && printf '%s\n' "${URL##*/}" > "$GB/up/database.making" &&
-  mv -f "$GB/up/database.making" "$GB/up/database")
+(umask 077 && DB="$(cat "$GB/up/database-url")" && DB="${DB##*/}" && [ -n "$DB" ] && printf '%s\n' "$DB" > "$GB/up/database.making" &&
+  mv -f "$GB/up/database.making" "$GB/up/database" && printf '%s\n' "$DB")
 ```
 
-Where that file is lost too, `psql "$DATABASE_URL" -c '\l'` lists the server's databases: the installation's is named `genesysbrain_up_` and
-sixteen letters or digits, unless you gave it a name of its own. Write that name in `$GB/up/database`.
+Where it prints none, since that file is lost or empty too, `psql "$DATABASE_URL" -c '\l'` lists the server's databases: the installation's
+is named `genesysbrain_up_` and sixteen letters or digits, unless you gave it a name of its own. Write that name in `$GB/up/database`.
 
 Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
 step's own block again. Run twice, it would name `$B` after the new release and move the new Postgres there, and `$B` would no longer say
@@ -518,8 +524,8 @@ tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which se
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
 data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing unless `pg_ctl status` says that no
 server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped. `clone_at
-<tag>` puts the clone at a release; where it is there already and files of it differ, as a checkout cut short leaves them, it names them and
-stops:
+<tag>` puts the clone at a release; where git could not write a file, or the clone is there already and files of it differ, as a checkout
+cut short leaves them, it names them and stops:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -532,10 +538,12 @@ exchange() {
     fi
   done
 }
-clone_at() {
-  git -C "$GB/genesysbrain" diff-tree --quiet HEAD "$1" && git -C "$GB/genesysbrain" status --porcelain | grep . && return 1
-  git -C "$GB/genesysbrain" checkout "$1"
-}
+clone_at() (
+  cd "$GB/genesysbrain" && WAS="$(git status --porcelain -uno)" || exit
+  { git diff-tree --quiet HEAD "$1" && [ -n "$WAS" ]; } ||
+    { git checkout "$1" && [ "$(git status --porcelain -uno)" = "$WAS" ] && exit; }
+  git status --porcelain -uno; exit 1
+)
 ```
 
 Then this block goes back, where the server is this page's own: on one of yours it does nothing, and the two blocks after it take its place.
