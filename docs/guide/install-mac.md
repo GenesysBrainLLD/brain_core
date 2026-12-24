@@ -23,17 +23,28 @@ seconds: at its first check once the 90 days have ended it stops, and `./tools/u
 succeeds after, until the same keys are certified again. Nothing is lost by it: the documents, and all that is built of them, stay in the
 database, and the keys that open what it holds stay in the folder's `material`.
 
-**One command certifies those keys for another 90 days**, before that day or after it, as many times as you like: [Renewing its
-certificates](#renewing-its-certificates), in section 8. Each start says the day and the command, and from two weeks before warns of it.
+**One command certifies those keys again, for 90 days from the day you run it**, before their end or after it, as many times as you like:
+[Renewing its certificates](#renewing-its-certificates), in section 8. Each start says the day they end and the command, and from two weeks
+before warns of it. A product left on says nothing until it stops: note the day.
 
-**An installation of 1.0.0 or 1.0.1** says no day, and has no such command: it stops 90 days after its first start, which was on the day that
-`ls -l "$GB/up/material/masker/test-secrets.json"` gives. [Upgrade it](#11-upgrading), before that day or after it, then renew its
-certificates.
+**An installation of 1.0.0 or 1.0.1** says no day, and has no such command. This prints when its certificates end, 90 days after its first
+start:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+node -p 'new Date(JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(process.argv[1])).certificates[0].split(".")[0], "base64url")).exp * 1000).toUTCString()' \
+  "$GB/up/material/core/masker-certificates.json"
+```
+
+From then on each start ends with `up: masker ended as it started: exit 1`, the masker's refusal, `masker_key_uncertified`, a few lines above.
+[Upgrade it](#11-upgrading), before that day or after it, then renew its certificates. One that went back to those releases from a later one
+has a block at the end of [Going back](#going-back).
 
 Never remove the folder's `material`, nor give its database another folder's: those keys alone open what the database holds wrapped
-(`services/masker/src/custody/gbwrap.ts`), and a start makes none in the place of those it does not find: it refuses. A new folder is a new
-installation, with new keys and a database of its own, and nothing of the old one's. What personal use and evaluation allow is
-[`LICENSE.md`](../../LICENSE.md)'s.
+(`services/masker/src/custody/gbwrap.ts`), and a start makes none in the place of those it does not find: it refuses, naming what it lacks.
+Put `material` back then from the latest copy of the folder; where you have gone back to an earlier release since that copy was made, make the
+core's ticket key anew too, by the block [Going back](#going-back) has for it. A new folder is a new installation, with new keys and a
+database of its own, and nothing of the old one's. What personal use and evaluation allow is [`LICENSE.md`](../../LICENSE.md)'s.
 
 ## What the Mac needs
 
