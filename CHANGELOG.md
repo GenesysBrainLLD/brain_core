@@ -4,6 +4,8 @@ Every change of brain_core that whoever installs, calls or runs it would notice,
 1.1.0](https://keepachangelog.com/en/1.1.0/)'s, the numbers [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)'s. What a
 release may change, how to upgrade and how to go back is [Releases, compatibility and upgrades](docs/guide/releases.md).
 
+## [Unreleased]
+
 ## [1.0.1] - 2026-12-24
 
 ### Upgrade notes
@@ -148,5 +150,6 @@ schema, the API, the SDKs and the command line are the same in both.
   authority of your own, [give it that authority
   too](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#11-the-watch-and-its-alerts), or its checks turn red.
 
+[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.1...HEAD
 [1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1
 [1.0.0]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0
