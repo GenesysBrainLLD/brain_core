@@ -2,12 +2,13 @@
 // folder held by one run alone; whose keys are made, and which folder is refused for one it lacks; and what a start says of the certificates'
 // term, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
 //
-// @lesson -- red where two runs hold one folder; where new keys are made beside a database, or a folder without one of its own is taken for
-// whole; or where a start says nothing, or no command, of an end that is near or past.
+// @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where new keys are made beside a
+// database, or a folder without one of its own is taken for whole; or where a start says nothing, or no command, of an end that is near or
+// past.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
@@ -23,36 +24,58 @@ let folders: StartedFolders;
 before(() => { folders = startedFolders(); });
 after(() => folders?.close());
 
-test('@lesson a folder is held by one run alone: the mark a run that is gone left is taken away by one of those that read it, and never the mark another has made since; one that is being taken is left to who takes it', (t) => {
+test('@lesson a folder is held by one run alone: the mark of a run that is gone is taken away by one of those that read it, and never the one another has made since; the folder is the one\'s that is taking it away, and one cut short as it took it, or as it made its own, keeps nobody out', (t) => {
     const folder = folders.startedAt(NOW);
-    const mark = join(folder, 'running');
-    const gone = `${process.pid + 1_000_000}\n1\n`;
-    const said = (error: unknown) => (error instanceof UpRefused ? error.message : String(error));
-    // The system's list of processes, asked after the mark is read: the lesson's own, which another run changes the mark within.
+    const [mark, taking] = [join(folder, 'running'), join(folder, 'running.taking')];
+    const [gone, there] = [`${process.pid + 1_000_000}\n1\n`, '4194301\n4194302\n'];
+    const marks = () => filesOf(folder).filter((file) => file.startsWith('running')).map((file) => [file, readFileSync(join(folder, file), 'utf8')]);
+    const refused = (why: string) => assert.throws(() => held(folder, process.pid), (error) => error instanceof UpRefused && error.message === why);
+    // The system's list of processes, asked after a mark is read: the lesson's own, which another run changes the mark within.
     const bin = join(folders.root, 'bin');
     mkdirSync(bin);
     const listing = (then: string) => writeFileSync(join(bin, 'ps'), `#!/bin/sh\n${then}\necho '4194301 node tools/product/up.ts'\n`, { mode: 0o755 });
     const path = process.env.PATH;
     t.after(() => { process.env.PATH = path; });
     process.env.PATH = `${bin}${delimiter}${path}`;
+    // The moment a run gives another to write the mark it has made: the lesson's own too, taken by what the other does in it.
+    const waits = (then: () => void) => t.mock.method(Atomics, 'wait', () => { then(); return 'timed-out' as const; }).mock;
+
     writeFileSync(mark, gone);
     listing(`printf '4194301\\n4194302\\n' > '${mark}.made' && mv '${mark}.made' '${mark}'`);
-    assert.throws(() => held(folder, process.pid), (error) => said(error) === 'the folder is another run\'s, process 4194301\'s');
-    assert.deepEqual([readFileSync(mark, 'utf8'), filesOf(folder).filter((file) => file.startsWith('running'))], ['4194301\n4194302\n', ['running']], 'the other\'s mark, as it made it');
+    refused('the folder is another run\'s, process 4194301\'s');
+    assert.deepEqual(marks(), [['running', there]], 'the other\'s mark, as it made it');
 
     listing('');
     writeFileSync(mark, gone);
-    linkSync(mark, `${mark}.taking`);
-    assert.throws(() => held(folder, process.pid), (error) => said(error) === `the folder's mark cannot be made or read: remove '${mark}'`);
-    assert.equal(readFileSync(mark, 'utf8'), gone, 'left to the one that takes it');
-    rmSync(mark);
-    held(folder, process.pid).free();
-    assert.deepEqual(filesOf(folder), folders.files, 'one cut short as it took it: taken away once the folder is held');
+    writeFileSync(taking, there);
+    refused('the folder is another run\'s, process 4194301\'s');
+    assert.deepEqual(marks(), [['running', gone], ['running.taking', there]], 'left to the one that is at it');
 
-    // What a renewal cut short was writing goes once the folder is held, by a start as by a renewal.
+    const written = waits(() => writeFileSync(mark, there));
+    rmSync(taking);
+    writeFileSync(mark, '');
+    refused('the folder is another run\'s, process 4194301\'s');
+    assert.equal(written.callCount(), 1, 'a mark its run had made and not written yet');
+    const never = waits(() => {});
+    for (const [asked, ...left] of [[0, gone, gone], [0, gone, gone, gone], [10, ''], [10, gone, ''], [0, null, gone]] as const) {
+        never.resetCalls();
+        left.forEach((named, index) => { if (named !== null) writeFileSync(mark + '.taking'.repeat(index), named); });
+        held(folder, process.pid).free();
+        assert.deepEqual([filesOf(folder), never.callCount()], [folders.files, asked], JSON.stringify(left));
+    }
+
+    // Marks of runs that are gone, one after the other: none of them the one that was read.
+    writeFileSync(mark, gone);
+    listing(`echo $$ >> '${mark}'`);
+    refused('other runs take the folder and leave it, one after the other: run again once they have ended');
+    assert.deepEqual(marks().map(([file]) => file), ['running']);
+    rmSync(mark);
+
+    // What a renewal cut short was writing goes once the folder is held, by a start as by a renewal; a file of its person's own stays.
     for (const file of Object.values(CERTIFIED)) writeFileSync(`${materialIn(folder, file)}.renewing`, 'TEST');
+    writeFileSync(join(folder, 'running.log'), 'their own');
     const { free } = held(folder, 4194301);
-    assert.deepEqual([filesOf(folder), readFileSync(mark, 'utf8')], [[...folders.files, 'running'].sort(), `4194301\n${process.pid}\n`]);
+    assert.deepEqual([filesOf(folder), readFileSync(mark, 'utf8')], [[...folders.files, 'running', 'running.log'].sort(), `4194301\n${process.pid}\n`]);
     free();
     assert.ok(!existsSync(mark));
 });

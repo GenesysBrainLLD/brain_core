@@ -1,7 +1,8 @@
 // TEST MATERIAL ONLY. Preloaded by the lesson of the certificates' renewal (tools/product/renew.test.ts) into its command: each change that
 // command makes to a file is noted, in its order, and at the one the lesson names it is cut short -- KILLED, by a signal nothing answers,
-// a text half written, any other change not made; the disk FULL from there on, where a text is half written and nothing new is made,
-// linked, moved or brought to the disk, while what is there may still be taken away; or a text LOST in part, half of it held, and nothing said.
+// a text half written, any other change not made; the disk FULL from there on, where a text is half written and nothing new is made, moved or
+// brought to the disk, while what is there may still be taken away; or a text LOST in part, half of it held, and nothing said. What a call
+// refuses of itself is no change: a file to be made where there is one, or taken away where there is none.
 
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
@@ -13,7 +14,7 @@ export type CutShort = { readonly at: number; readonly how: 'killed' | 'full' | 
 const given = process.env[CUT_SHORT];
 if (given !== undefined) {
     const { at, how, log } = JSON.parse(given) as CutShort;
-    const { openSync, rmSync, writeFileSync, renameSync, linkSync, fchmodSync, fsyncSync } = fs;
+    const { openSync, rmSync, writeFileSync, renameSync, fchmodSync, fsyncSync } = fs;
     const notes = openSync(log, 'a');
     const opened = new Map<number, string>();
     let changes = 0;
@@ -44,10 +45,10 @@ if (given !== undefined) {
         return file;
     }) as typeof openSync;
     fs.writeFileSync = ((file: string | number, text: string, options?: fs.WriteFileOptions) => {
-        if (change('write', file, true, () => written(file, text.slice(0, text.length / 2), options))) written(file, text, options);
+        const refused = typeof file === 'string' && (options as fs.WriteFileOptions & { readonly flag?: string } | undefined)?.flag === 'wx' && fs.existsSync(file);
+        if (refused || change('write', file, true, () => written(file, text.slice(0, text.length / 2), options))) written(file, text, options);
     }) as typeof writeFileSync;
     fs.renameSync = ((from: string, to: string) => { change('move', to, true); renameSync(from, to); }) as typeof renameSync;
-    fs.linkSync = ((from: string, to: string) => { change('link', to, true); linkSync(from, to); }) as typeof linkSync;
     fs.fsyncSync = ((file: number) => { change('settle', file, true); fsyncSync(file); }) as typeof fsyncSync;
     fs.fchmodSync = ((file: number, mode: number) => { change('permit', file, false); fchmodSync(file, mode); }) as typeof fchmodSync;
     fs.rmSync = ((path: string, options?: fs.RmOptions) => { if (fs.existsSync(path)) change('remove', path, false); rmSync(path, options); }) as typeof rmSync;

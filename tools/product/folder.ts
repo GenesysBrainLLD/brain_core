@@ -5,7 +5,7 @@
 // near it and past it, each time with the command that certifies the same keys again. No line of these holds a key, or a secret.
 
 import { spawnSync } from 'node:child_process';
-import { accessSync, appendFileSync, constants, existsSync, linkSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { USES, compileAnchor, parseCertificate, type AnchorSpec } from '../../packages/anchor/src/index.ts';
 import { parseSecrets, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
@@ -47,33 +47,37 @@ function followed(path: string): string {
 const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\//;
 
 /** The processes a folder's mark names that are still there, and ours: a number the system has given another since is not. */
-function stillThere(marked: string): readonly number[] {
-    const pids = new Set(marked.split('\n').map(Number));
+function stillThere(named: string): readonly number[] {
+    const pids = new Set(named.split('\n').map(Number));
     const { error, stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 << 20 });
     if (error !== undefined) throw new UpRefused('no ps to tell whether another run holds the folder: remove its file named running if none does');
     return stdout.split('\n').filter((line) => OURS.test(line)).map((line) => Number.parseInt(line, 10)).filter((pid) => pids.has(pid));
 }
 
-/** The second name a run gives a mark as it takes it away, which one run alone can. */
-const takingOf = (mark: string) => `${mark}.taking`;
-
-/** Takes away the mark a run that is gone left, as it was read: one run alone does, and never the mark another has made in its place since. */
-function takeAway(mark: string, marked: string): void {
-    const taking = takingOf(mark);
+/** Whom a mark names, as it holds them, or null where there is none. */
+function namedIn(mark: string): string | null {
     try {
-        linkSync(mark, taking);
-        if (readFileSync(taking, 'utf8') === marked) rmSync(mark);
-        rmSync(taking);
-    } catch {
-        // another run is taking it, or has: the folder is asked for again
+        return readFileSync(mark, 'utf8');
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
     }
+}
+
+/** How often a mark that names nobody is read again, and how long after each time, in milliseconds. */
+const UNWRITTEN = Object.freeze({ times: 10, afterMs: 100 });
+
+/** The same once the mark's run has written it, right after it makes it: one that goes on naming nobody is of a run that was cut short between the two. */
+function namedOnceWritten(mark: string): string | null {
+    for (let time = 0; time < UNWRITTEN.times && namedIn(mark) === ''; time++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, UNWRITTEN.afterMs);
+    return namedIn(mark);
 }
 
 /**
  * The folder, made for its owner alone, held by one run at a time: its mark names `run` -- the command's own process, which a person ends it
- * by --, then this process, a start's keeper or that command itself, then each process it started. What a renewal cut short was writing is
- * taken away. `todo` ends what is said of a folder another run holds: a start says whose it is alone, a line the last release's suites, run on
- * this tree's start before each release (./tools/release-clients), compare whole.
+ * by --, then this process, a start's keeper or that command itself, then each process it started. What a run cut short left beside it is
+ * taken away: a mark, and what a renewal was writing. `todo` ends what is said of a folder another run holds: a start says whose it is alone,
+ * a line the last release's suites, run on this tree's start before each release (./tools/release-clients), compare whole.
  */
 export function held(path: string, run: number, todo: string = ''): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
     const within = relative(REPO, followed(resolve(path)));
@@ -88,34 +92,49 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
     }
     if ((statSync(folder).mode & WRITTEN_BY_OTHERS) !== 0) throw new UpRefused(`others may write in the folder, where its keys are: chmod 700 ${inShell(folder)}`);
     const mark = join(folder, 'running');
-    const takenAway = (paths: readonly string[]) => { for (const path of paths) rmSync(path, { force: true }); };
-    // A mark of a run that is gone is taken away, and the folder asked for again; one that comes back each time is none this makes.
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const remove = (paths: readonly string[]) => { for (const path of paths) rmSync(path, { force: true }); };
+    /** Makes a mark that names this run, and says whether it did: not where there is one. */
+    const made = (path: string): boolean => {
         try {
-            writeFileSync(mark, `${run}\n${process.pid}\n`, { flag: 'wx', mode: 0o600 });
-            takenAway(Object.values(CERTIFIED).map((file) => renewingOf(folder, file)));
-            return {
-                folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
-                free: () => takenAway([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), takingOf(mark), mark]),
-            };
+            writeFileSync(path, `${run}\n${process.pid}\n`, { flag: 'wx', mode: 0o600 });
+            return true;
         } catch (error) {
-            // There already: read below.
-            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
+            if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+            throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
         }
-        let marked = '';
-        try {
-            marked = readFileSync(mark, 'utf8');
-        } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') break;
-        }
-        const there = stillThere(marked);
-        const [holder, keeper] = marked.split('\n').map((line) => Number.parseInt(line, 10));
+    };
+    /** Refuses the folder where one of those a mark names is there still. */
+    const refuseThere = (named: string): void => {
+        const there = stillThere(named);
+        const [holder, keeper] = named.split('\n').map((line) => Number.parseInt(line, 10));
         if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s${todo}`);
         if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
         if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
-        takeAway(mark, marked);
-    }
-    throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
+    };
+    /**
+     * Makes a mark this run's own, once no process that the one there names is there still. That one is taken away by one run alone: the run
+     * that has made `<mark>.taking` its own, in the same way. So none takes away the mark another has made since, and a run cut short as it
+     * takes one keeps no other out.
+     */
+    const take = (path: string): void => {
+        const taking = `${path}.taking`;
+        for (let attempt = 0; attempt < 5; attempt++) {
+            if (made(path)) return;
+            const named = namedOnceWritten(path);
+            if (named === null) continue;
+            refuseThere(named);
+            take(taking);
+            if (namedIn(path) === named) remove([path]);
+            remove([taking]);
+        }
+        throw new UpRefused('other runs take the folder and leave it, one after the other: run again once they have ended');
+    };
+    take(mark);
+    remove([...readdirSync(folder).filter((name) => /^running(?:\.taking)+$/.test(name)).map((name) => join(folder, name)), ...Object.values(CERTIFIED).map((file) => renewingOf(folder, file))]);
+    return {
+        folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
+        free: () => remove([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]),
+    };
 }
 
 // ---------------------------------------------------------------- its keys

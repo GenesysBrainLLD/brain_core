@@ -106,17 +106,23 @@ test('@lesson the command certifies the same keys again for their whole term, be
     }
 });
 
-test('@lesson cut short at any change it makes to the disk, killed or the disk full, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk, and read back, before it takes its place, the anchor\'s first, and each place before the next', { timeout: 120_000 }, async () => {
+test('@lesson cut short at any change it makes to the disk, killed or the disk full, on a folder whose last run was killed, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk, and read back, before it takes its place, the anchor\'s first, and each place before the next', { timeout: 120_000 }, async () => {
     const cut = (folder: string, given: CutShort) => ran(process.execPath, ['--import', join(import.meta.dirname, 'testing', 'cutShort.ts'), join(import.meta.dirname, 'renew.ts'), folder],
         { [CUT_SHORT]: JSON.stringify(given) });
     const changesOf = (log: string, folder: string) => readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => line.replace(`${folder}/`, ''));
-    const whole = folders.startedAt(NOW - 60 * DAY_S);
+    /** A folder first started at an instant, whose last run was killed: its mark is there still, to be taken away. */
+    const leftAt = (first: number) => {
+        const folder = folders.startedAt(first);
+        writeFileSync(join(folder, 'running'), `${process.pid + 1_000_000}\n1\n`);
+        return folder;
+    };
+    const whole = leftAt(NOW - 60 * DAY_S);
     const log = join(folders.root, 'whole.log');
     assert.equal((await cut(whole, { at: 0, how: 'killed', log })).status, 0);
     const changes = changesOf(log, whole);
     const [anchor, served, secrets] = RENEWED.map((file) => `material/${file}`);
     assert.deepEqual(changes, [
-        'write running',
+        'write running.taking', 'remove running', 'remove running.taking', 'write running',
         ...[anchor, served, secrets].flatMap((file) => ['make', 'permit', 'write', 'settle'].map((what) => `${what} ${file}.renewing`)),
         `move ${anchor}`, 'settle material/masker', `move ${served}`, 'settle material/core', `move ${secrets}`, 'settle material/masker',
         'remove running',
@@ -125,12 +131,12 @@ test('@lesson cut short at any change it makes to the disk, killed or the disk f
     const seen = new Set<string>();
     const one = async ({ how, first, change, at }: typeof cases[number]) => {
         const what = `${how} at ${at}, ${change}`;
-        const folder = folders.startedAt(first);
-        const [was, before] = [holds(folder), startOf(folder, NOW)];
+        const folder = leftAt(first);
+        const [was, before] = [holds(folder), first + TERM_S > NOW ? 'started' : 'ended'];
         const { status, stderr } = await cut(folder, { at, how, log: join(folders.root, `${how}-${first}-${at}.log`) });
-        // What a full disk refuses is said, with what to do; nothing of it is left. Taking away needs no room.
-        const refused = how === 'full' && !change.startsWith('remove');
-        if (refused) assert.match(stderr, at === 1 ? /^renew-certificates: the folder cannot be made, or written in: ENOSPC\n$/ : /^renew-certificates: ENOSPC: no space left on device, write: the folder holds all it held; put that right, and run this again\n$/, what);
+        // What a full disk refuses is said, with what to do; nothing of it is left. Taking away needs no room: the run's own mark, last.
+        const refused = how === 'full' && at < changes.length;
+        if (refused) assert.match(stderr, at <= 1 + changes.indexOf('write running') ? /^renew-certificates: the folder cannot be made, or written in: ENOSPC\n$/ : /^renew-certificates: ENOSPC: no space left on device, write: the folder holds all it held; put that right, and run this again\n$/, what);
         assert.equal(status, how === 'killed' ? 'SIGKILL' : refused ? 1 : 0, what);
         const left = changed(was, holds(folder)).filter((file) => RENEWED.some((renewed) => file === join('material', renewed)));
         seen.add(left.join(' '));
@@ -144,11 +150,11 @@ test('@lesson cut short at any change it makes to the disk, killed or the disk f
     assert.deepEqual([...seen].sort(), ['', anchor, `${served} ${anchor}`, `${served} ${anchor} ${secrets}`].sort(), 'every state a cut leaves, seen');
     // A disk that holds another text than the one it took, and says nothing: found as the file is read back, before any takes its place.
     await Promise.all([anchor, served, secrets].map(async (file) => {
-        const folder = folders.startedAt(NOW - 60 * DAY_S);
+        const folder = leftAt(NOW - 60 * DAY_S);
         const was = holds(folder);
         const { status, stderr } = await cut(folder, { at: 1 + changes.indexOf(`write ${file}.renewing`), how: 'lost', log: join(folders.root, `lost-${file!.replaceAll('/', '-')}.log`) });
         assert.deepEqual([status, stderr], [1, `renew-certificates: ${join(folder, file!)}.renewing does not read back as it was written: the folder holds all it held; put that right, and run this again\n`]);
-        assert.deepEqual(changed(was, holds(folder)), [], 'nothing changed, and nothing left beside');
+        assert.deepEqual(changed(was, holds(folder)), ['running'], 'nothing changed, and nothing left beside');
     }));
 });
 
