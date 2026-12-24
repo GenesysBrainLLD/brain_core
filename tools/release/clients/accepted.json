@@ -239,10 +239,10 @@
     {
         "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
         "says": [
-            "gb mcp serve: the table's, the declaration's",
-            "[1]: '...' -> '...the credential may call, ...'"
+            "gb init: the table's, the declaration's",
+            "[1]: '...' -> '...; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several...'"
         ],
-        "changelog": "The local MCP server lists the tools its credential may call"
+        "changelog": "`gb init` says so in its next step"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:227: @lesson every code of the problem table and of the clients' own table says its next step, the table's, at the CLI in JSON and in text and in both SDKs' refusal, the core's and the client's alike, never an operation's; a line given and its door say the door's",
@@ -250,6 +250,22 @@
             "+ 'model_provider_refused'"
         ],
         "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:335: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "each cause said by an SDK, and none it does not hold",
+            "+ 'front_unavailable'"
+        ],
+        "changelog": "`unavailable`, where a proxy's page came in the place of the core's answer"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:369: @lesson the local MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it; every other code its own, the core's among them; never the operation's",
+        "says": [
+            "deadline_exceeded",
+            "'Ask again after Retry-After, a write under the same Idempotency-Key, which makes it the same write.' -> 'Call genesysbrain_get_job again in a minute.'"
+        ],
+        "changelog": "The local MCP server says its next steps in its own terms"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:487: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
@@ -363,10 +379,10 @@
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
         "says": [
-            "gb mcp serve: the table's, the declaration's",
-            "[1]: '...' -> '...the credential may call, ...'"
+            "gb init: the table's, the declaration's",
+            "[1]: '...' -> '...; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several...'"
         ],
-        "changelog": "The local MCP server lists the tools its credential may call"
+        "changelog": "`gb init` says so in its next step"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:227: @lesson every code of the problem table and of the clients' own table says its next step, the table's, at the CLI in JSON and in text and in both SDKs' refusal, the core's and the client's alike, never an operation's; a line given and its door say the door's",
@@ -374,6 +390,22 @@
             "+ 'model_provider_refused'"
         ],
         "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:335: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "each cause said by an SDK, and none it does not hold",
+            "+ 'front_unavailable'"
+        ],
+        "changelog": "`unavailable`, where a proxy's page came in the place of the core's answer"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:369: @lesson the local MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it; every other code its own, the core's among them; never the operation's",
+        "says": [
+            "deadline_exceeded",
+            "'Ask again after Retry-After, a write under the same Idempotency-Key, which makes it the same write.' -> 'Call genesysbrain_get_job again in a minute.'"
+        ],
+        "changelog": "The local MCP server says its next steps in its own terms"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:487: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
