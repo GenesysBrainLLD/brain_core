@@ -1,8 +1,8 @@
 // The journey's sixth step: searches and turns through every door but the edge's REST, each answer held to the passage that states it --
-// the run's, at its version, the very words with the name's tag in them --; the thread read again as its turns gave it; a fact a turn
-// keeps, then forgets, nothing else with it but the answers shown it; a turn and a conversation deleted. Everything here is asked masked:
-// no answer writes in clear what the masker keeps behind a tag in its question, as the same question's turn reads. A question whose
-// model came to no answer is asked again, as its reply says to.
+// the run's, at its version, the very words with the name's tag in them --; the thread read again as its turns gave it; what the writer's
+// key reads taken out by `gb export` (exports.ts); a fact a turn keeps, then forgets, nothing else with it but the answers shown it; a turn
+// and a conversation deleted. Everything here is asked masked: no answer writes in clear what the masker keeps behind a tag in its
+// question, as the same question's turn reads. A question whose model came to no answer is asked again, as its reply says to.
 
 import { MCP_PROTOCOL_VERSION } from '../../../packages/sdk/src/index.ts';
 import { RETIRED_NOTES } from '../../../services/core/src/repositories/derivedAnswers.ts';
@@ -11,6 +11,7 @@ import { asJson, listOf, MCP_VIEW, texts, type Json } from '../contracts.ts';
 import { AMOUNT, ENGLISH, FACT, GERMAN, SPANISH, type RehearsalDocument } from '../material.ts';
 import { STAGES_MS, type Language, type Own, type Rehearsal, type Step } from '../rehearsal.ts';
 import { hostAuthorized } from '../signIns.ts';
+import { exportHolds } from './exports.ts';
 import { cliFeed, dataOf, feedRead, groundsOf, readAs, settled, tool, units, type Reads } from './readings.ts';
 import { strangerIn, went } from './replies.ts';
 
@@ -154,6 +155,7 @@ export const ANSWERS: Step = {
         checks.push(check("the TypeScript SDK's thread reads again, masked, as its turn went", threadHolds(r, sdkThread, GERMAN.question, sdkTurn), sdkThread.items.map((m) => m.text)));
         const pyThread = await r.pages((cursor) => python('readMaskedHistory', { space_id: alpha, conversation_id: pyConversation, ...from(cursor) }, "the Python SDK's thread"));
         checks.push(check("the Python SDK's thread reads again, masked, as its turn went", threadHolds(r, pyThread, SPANISH.question, pyTurn), pyThread.items.map((m) => m.text)));
+        await exportHolds(r, checks, listed.items, { [conversation]: thread.items, [sdkConversation]: sdkThread.items, [pyConversation]: pyThread.items });
         await deleted(r, checks, say, await keptAndForgotten(r, checks, say));
     },
 };

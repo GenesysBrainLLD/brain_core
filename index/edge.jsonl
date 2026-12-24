@@ -9484,6 +9484,7 @@
 {"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/material.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/rehearsal.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/signIns.ts","kind":"import"}
+{"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/steps/exports.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/steps/readings.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/answers.ts","to_module":"tools/rehearsal/steps/replies.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/clear.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
@@ -9534,6 +9535,9 @@
 {"from_module":"tools/rehearsal/steps/erasures.ts","to_module":"tools/rehearsal/steps/replies.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/erasures.ts","to_module":"tools/rehearsal/steps/rights.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/erasures.ts","to_module":"tools/rehearsal/steps/standing.ts","kind":"import"}
+{"from_module":"tools/rehearsal/steps/exports.ts","to_module":"tools/rehearsal/checks.ts","kind":"import"}
+{"from_module":"tools/rehearsal/steps/exports.ts","to_module":"tools/rehearsal/contracts.ts","kind":"import"}
+{"from_module":"tools/rehearsal/steps/exports.ts","to_module":"tools/rehearsal/rehearsal.ts","kind":"import-type"}
 {"from_module":"tools/rehearsal/steps/identities.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/identities.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/rehearsal/steps/identities.ts","to_module":"tools/rehearsal/checks.ts","kind":"import"}
@@ -9741,6 +9745,7 @@
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/account.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/auth.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/chat.ts","kind":"import"}
+{"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/export.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/identities.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/keys.ts","kind":"import"}
 {"from_module":"tools/rehearsal/testing/gb.ts","to_module":"apps/cli/src/commands/local.ts","kind":"import"}

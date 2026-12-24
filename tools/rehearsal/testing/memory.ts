@@ -171,14 +171,16 @@ export const MEMORY: Answers = {
             cursor, nextPollMs: PAUSE_MS, truncated, narrowed: false, reread: held !== null && !truncated && held.generation !== project.generation, fromStart: from === 0,
         };
     },
+    /** A page whole, by its number or by that of a passage it holds. */
     toolRead(asked) {
         const { project, caller, input } = asked;
         const document = documentsRead(project, caller, texts(input.spaces)).find((d) => d.documentId === input.doc);
         if (document === undefined) return replied(asked, { error: '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it' }, true);
-        const passages = document.passages.filter((p) => (input.passage === undefined ? p.page === input.page : p.ordinal === input.passage)).map((p) => ({ passage: p.ordinal, text: p.text }));
+        const page = input.passage === undefined ? input.page : document.passages.find((p) => p.ordinal === input.passage)?.page;
+        const passages = document.passages.filter((p) => p.page === page).map((p) => ({ passage: p.ordinal, text: p.text }));
         const starts = passages[0]?.passage === 1;
         const data = {
-            document: document.documentId, page: document.passages.find((p) => p.ordinal === passages[0]?.passage)?.page, last_page: document.passages.at(-1)?.page, complete: true,
+            document: document.documentId, page, last_page: document.passages.at(-1)?.page, complete: true,
             ...(starts ? { brief: document.brief === null ? null : { summary: document.brief }, period: null } : {}), passages, ...writingOf(project, caller, document), order: 1,
         };
         const { presentation, families } = presentedTo(asked);

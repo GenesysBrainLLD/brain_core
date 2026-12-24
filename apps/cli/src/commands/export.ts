@@ -11,7 +11,7 @@ import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, 
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { MINTED_PROJECT_ID } from '../../../../packages/seal/src/formats.ts';
 import { TYPE_NAME } from '../../../../packages/masker-wire/src/index.ts';
-import { GenesysBrainError, OPERATIONS, refusedHere, type ClientOperation, type TagValue } from '../../../../packages/sdk/src/index.ts';
+import { GenesysBrainError, OPERATIONS, refusedHere, type ClientOperation, type Credential, type TagValue } from '../../../../packages/sdk/src/index.ts';
 import { parseFlags, usage, type FlagSpec } from '../args.ts';
 import { clientOf, clockOf, credentialFor, idsHeld, writerOf, type Context } from '../context.ts';
 import { EXIT, jsonText, printClearSteps, printDiagnostic, printResult, whole } from '../output.ts';
@@ -544,8 +544,22 @@ export async function exportProject(ask: ExportAsk): Promise<{ readonly manifest
     return { manifest, presentations: exporter.presentations };
 }
 
+/** What an export asks through on a credential, and the clock it waits by: the SDK's client and the system's, unless its caller gives others. */
+export type ExportOver = (credential: Credential | null) => Pick<ExportAsk, 'client' | 'now' | 'sleep'>;
+const overTheSdk = (ctx: Context): ExportOver => (credential) => {
+    const client = clientOf(ctx, credential, { seals: true });
+    const { signal } = ctx.io;
+    return {
+        client: { call: (operationId, input) => client.call(operationId as 'toolRead', input as never, { signal }) }, now: clockOf(ctx.io.env),
+        sleep: (ms) => new Promise<void>((done) => {
+            const timer = setTimeout(done, ms);
+            signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true });
+        }),
+    };
+};
+
 /** `gb export --out <folder> [--project <projectId>] [--consent masked|clear] [--end-user <id>]`. */
-export async function runExport(ctx: Context, line: { readonly tokens: readonly string[]; readonly at: readonly number[] }, version: string): Promise<number> {
+export async function runExport(ctx: Context, line: { readonly tokens: readonly string[]; readonly at: readonly number[] }, version: string, over = overTheSdk(ctx)): Promise<number> {
     const parsed = idsHeld(parseFlags(line.tokens, EXPORT_FLAGS, line.at));
     if (parsed.positionals.length > 0) usage('gb export takes no argument: its folder goes after --out');
     const text = (flag: string): string | null => { const value = parsed.flags.get(flag); return typeof value === 'string' ? value : null; };
@@ -556,17 +570,10 @@ export async function runExport(ctx: Context, line: { readonly tokens: readonly 
     const project = text('project') ?? ctx.manifest?.project ?? null;
     if (project === null || !MINTED_PROJECT_ID.test(project)) usage('gb export --project <projectId>, or a folder whose manifest names it (gb init)');
     const credential = await credentialFor(ctx, OPERATIONS.toolRead as ClientOperation);
-    const client = clientOf(ctx, credential, { seals: true });
     const say = printDiagnostic(ctx.io.streams);
-    const { signal } = ctx.io;
     const { manifest, presentations } = await exportProject({
-        client: { call: (operationId, input) => client.call(operationId as 'toolRead', input as never, { signal }) },
-        out: isAbsolute(out) ? out : resolve(ctx.io.cwd, out), endpoint: ctx.profile.endpoint, project, asker: writerOf(credential), endUser: text('end-user'), consent, version,
-        patient: !ctx.globals.has('no-retry'), signal, now: clockOf(ctx.io.env),
-        sleep: (ms) => new Promise<void>((done) => {
-            const timer = setTimeout(done, ms);
-            signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true });
-        }),
+        ...over(credential), out: isAbsolute(out) ? out : resolve(ctx.io.cwd, out), endpoint: ctx.profile.endpoint, project, asker: writerOf(credential), endUser: text('end-user'), consent, version,
+        patient: !ctx.globals.has('no-retry'), signal: ctx.io.signal,
         say: (words) => { if (ctx.format === 'text') say`gb export: ${whole(words)}`; },
     });
     const { files, ...told } = manifest;
