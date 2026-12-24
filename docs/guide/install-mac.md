@@ -546,11 +546,12 @@ has changed; elsewhere, go forward again by the second way below.
 
 The older release then needs what the newer one did: the server and the packages, by the upgrade's block for them, and section 5's block as
 the clone now holds it. Last, before the product's start, the core's ticket key, which the start would keep as it finds it in the folder. It
-is made only where the line says `ready for the older release`; run it again until it does:
+is made only where the last line says `the ticket key is made`; run it again until it does:
 
 ```sh
+. "$HOME/genesysbrain/env.sh"
 (cd "$GB/up/material/core" && umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > ticket-key &&
-  [ "$(wc -c < ticket-key)" -eq 43 ]) && echo 'ready for the older release'
+  [ "$(wc -c < ticket-key)" -eq 43 ]) && echo 'the ticket key is made'
 ```
 
 Then the start, as in section 8. Once the older release answers, and nobody wants any more what was written after the copy, `rm -rf
@@ -558,15 +559,15 @@ Then the start, as in section 8. Once the older release answers, and nobody want
 its name; `psql "$DATABASE_URL" -c '\l'` lists them. Until then they go on holding what you delete from the installation.
 
 **Back on 1.0.0 or 1.0.1**, which say no day and have no command, the certificates end all the same. Before that day or after it, with the
-product stopped, this renews them by the newer release's command, then brings the clone and its packages back to where they were:
+product stopped, this renews them by the newer release's command, then brings the clone and its packages back to the older one's:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-cd "$GB/genesysbrain" && OLDER="$(git describe --tags)" && git checkout <the newer release's tag> && npm ci --no-audit --no-fund &&
+cd "$GB/genesysbrain" && OLDER=<the older release's tag> && git checkout <the newer release's tag> && npm ci --no-audit --no-fund &&
   ./tools/renew-certificates "$GB/up"; git checkout "$OLDER" && npm ci --no-audit --no-fund
 ```
 
-Then the start, as in section 8.
+Cut short, it may leave the clone at the newer release: run it again, to its end, before any start. Then the start, as in section 8.
 
 ### Forward again
 
