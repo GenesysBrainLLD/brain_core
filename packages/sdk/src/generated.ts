@@ -24975,7 +24975,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
   "calls": null,
   "command": "gb init",
   "description": "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.",
-  "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does; a deletion names what it deletes, and its Space (--space) where the manifest names several.",
+  "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several.",
   "stores": [],
   "usage": "gb init --project <projectId> [--app <appId>] [--space <spaceId>]... [--spaces <spaceId>,...] [--force]",
   "use": null
