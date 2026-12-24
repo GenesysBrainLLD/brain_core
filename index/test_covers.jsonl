@@ -4634,6 +4634,7 @@
 {"test_file":"tools/product/database.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"tools/product/database.test.ts","module":"tools/product/database.ts","kind":"lesson"}
 {"test_file":"tools/product/database.test.ts","module":"tools/product/folder.ts","kind":"lesson"}
+{"test_file":"tools/product/database.test.ts","module":"tools/product/testing/cutShort.ts","kind":"lesson"}
 {"test_file":"tools/product/database.test.ts","module":"tools/product/testing/productDatabase.ts","kind":"lesson"}
 {"test_file":"tools/product/database.test.ts","module":"tools/product/testing/startedFolder.ts","kind":"lesson"}
 {"test_file":"tools/product/folder.test.ts","module":"services/masker/src/custody/testing/provision.ts","kind":"lesson"}

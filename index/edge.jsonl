@@ -9132,6 +9132,7 @@
 {"from_module":"tools/product/database.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"tools/product/database.test.ts","to_module":"tools/product/database.ts","kind":"import"}
 {"from_module":"tools/product/database.test.ts","to_module":"tools/product/folder.ts","kind":"import"}
+{"from_module":"tools/product/database.test.ts","to_module":"tools/product/testing/cutShort.ts","kind":"import"}
 {"from_module":"tools/product/database.test.ts","to_module":"tools/product/testing/productDatabase.ts","kind":"import"}
 {"from_module":"tools/product/database.test.ts","to_module":"tools/product/testing/startedFolder.ts","kind":"import"}
 {"from_module":"tools/product/database.ts","to_module":"packages/db/src/installer.ts","kind":"import"}
@@ -9170,6 +9171,7 @@
 {"from_module":"tools/product/testing/hostToken.ts","to_module":"services/core/src/oauth/stateCookie.ts","kind":"import"}
 {"from_module":"tools/product/testing/hostToken.ts","to_module":"services/core/src/oauth/testing/authorizationWorld.ts","kind":"import"}
 {"from_module":"tools/product/testing/hostToken.ts","to_module":"services/core/src/oauth/testing/metadataServer.ts","kind":"import"}
+{"from_module":"tools/product/testing/hoursPass.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/product/testing/judgeSocket.ts","to_module":"services/masker/src/judge/port.ts","kind":"import"}
 {"from_module":"tools/product/testing/material.ts","to_module":"packages/anchor/src/index.ts","kind":"import"}
 {"from_module":"tools/product/testing/material.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
