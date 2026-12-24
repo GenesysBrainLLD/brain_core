@@ -2,11 +2,12 @@
 // keeper, which says it, an hour of a timer that waits one passes in a millisecond, on that process's own clock too. Any other timer waits as
 // long as it is told, and any other process has its own time.
 
-import { basename } from 'node:path';
+import { join } from 'node:path';
+import { invokedAsScript } from '../../script.ts';
 
 const HOUR_MS = 3_600_000;
 
-if (basename(process.argv[1] ?? '') === 'keeper.ts') {
+if (invokedAsScript(join(import.meta.dirname, '..', 'keeper.ts'))) {
     const { setInterval: every } = globalThis;
     const { now } = Date;
     let passed = 0;

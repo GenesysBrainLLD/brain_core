@@ -1,7 +1,7 @@
 // What the two commands that take a folder of ./tools/up's share (folder.ts), on folders as a start leaves them (testing/startedFolder.ts): the
 // folder held by one run alone; whose keys are made, and which folder is refused for one it lacks; and what a start says of the certificates'
-// term, at once and each day, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no
-// server. TEST MATERIAL ONLY.
+// term, at once and each day, asked at an instant the lesson gives. The commands themselves are other suites' (up.test.ts, up.refused.test.ts,
+// up.ends.test.ts, renew.test.ts). Needs no server. TEST MATERIAL ONLY.
 //
 // @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where a list of processes that tells
 // nothing is read as nobody there; where new keys are made beside a database, or a folder without one of its own is taken for whole; or where

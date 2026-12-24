@@ -132,7 +132,7 @@ after(async () => {
     await world?.close();
 });
 
-test('the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release\'s destination, calls a tool; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; turned on again, both found, its file database lost, the models the settings\' file\'s; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left', WAITS, async (t) => {
+test('the product, turned on by ./tools/up in an empty folder on an empty database and driven from outside: gb signs in, makes a project, a Space and a key, ingests a document, searches with an answer, a name marked shown to the release\'s destination, calls a tool; the edge and the hosted MCP answer a search; what comes back is masked, the names nowhere in the database or a line; told to stop, what is in flight answered and nothing left but the folder and its database; its certificates renewed and turned on again, both found, its file database lost, the models the settings\' file\'s; one of its processes gone, the others ended; killed, a search in flight, its keeper ending what it started in their order, the search answered, nothing left', WAITS, async (t) => {
     const { root, folder, settings, scratch, turnedOn, ownRuntimes, sessionsGone, listening, kept } = world;
     // A name with nothing after it names nothing: the doubles stand for both.
     const up = turnedOn(t, { ...environment, [CORE_SETTINGS.modelKeyFile]: '', [IDENTITY_SETTINGS.issuer]: '' });
@@ -259,7 +259,8 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${ANOTHERS}\n`]);
     // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, where the system lists its
     // processes and where its list tells nothing, nothing of the folder changed.
-    const [, renewal] = await up.until(/^up: the masker's certificates hold until \d{4}-\d\d-\d\d at [\d:]{8} UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m) as unknown as [string, string];
+    const TERM = /^up: the masker's certificates hold until (\d{4}-\d\d-\d\d at [\d:]{8}) UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m;
+    const [, until, renewal] = await up.until(TERM) as unknown as [string, string, string];
     const holds = () => filesUnder(folder).map((file) => [file, file.endsWith(', no file') ? '' : readFileSync(join(folder, file), 'base64')]);
     const was = holds();
     const bin = join(root, 'bin');
@@ -298,6 +299,11 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     await sessionsGone(t);
     await profileTo(api);
 
+    // Its certificates renewed by the command as it was printed, now that the product has stopped: what follows is on the renewed ones, the
+    // client's profile as it was.
+    const renewed = await inShell(renewal);
+    assert.equal(renewed.code, 0, renewed.text);
+
     // Turned on again, after a run that left its mark, its processes gone and their numbers another's, the file that names the database lost
     // and its address there, both runtimes its own to start and the models the settings' file's, a model of its own for each purpose: the
     // material and the database found, what was written there, the question's vector and its answer asked of the models named, each of its own.
@@ -321,6 +327,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     assert.equal(readFileSync(join(folder, 'database'), 'utf8'), `${scratch.name}\n`, 'its name kept again');
     await again.until(/^up: the models: yours, as .*OPENAI_API_KEY_FILE.* says; none set, a double$/m);
     assert.equal((await again.until(/^gb (profile add .+)$/m))[1], profileLine, 'the same profile');
+    assert.ok((await again.until(TERM))[1]! > until, 'their new term');
     const second = await gb<Found>(['search', '--file', '-', '--want', 'answer'], QUESTION);
     assert.deepEqual([second.data.map(({ text }) => text), second.answer?.text], [[found.data[0]!.text], 'The models the file names.']);
     assert.deepEqual(reached, [`/v1/embeddings ${EVERY_MODEL[MODEL_SETTINGS.embeddingModel]}`, '/v1/chat/completions TEST-the-file-s-answer'], 'each call at its own model');

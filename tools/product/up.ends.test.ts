@@ -99,20 +99,22 @@ test('killed itself at rest, its keeper ends what it started as told, in their o
 });
 
 test('its keeper killed, or the command and its keeper at once, what it started ends by its signs of life, and nothing is left of it but its mark, which the next run finds stale and takes', WAITS, async (t) => {
-    const { listening, sessionsGone } = world;
+    const { root, folder, environment, turnedOn, listening, kept, quiet, sessionsGone } = world;
     const { run: keeperKilled, its: orphans } = await atRest(t);
     process.kill(keeperOf(keeperKilled), 'SIGKILL');
     assert.equal((await keeperKilled.ended).code, 1);
     assert.match(keeperKilled.text(), /^up: the keeper ended: SIGKILL$/m);
     await goneAt(orphans, ENDS_WITHIN_MS);
     await portsLetGo();
-    assert.deepEqual([orphans.length, orphans.filter(alive), await listening()], [5, [], []], 'its keeper, the doubles, the masker, the API and the worker: none left, no port');
+    assert.deepEqual([orphans.length, orphans.filter(alive), await listening(), kept()], [5, [], [], [...KEPT, 'running']], 'its keeper, the doubles, the masker, the API and the worker: none left, no port');
     await sessionsGone(t);
     // No process of theirs left to read a line or end another: each ends by its sign of life all the same.
     const { run: bothKilled, its: theirs } = await atRest(t);
     for (const pid of [keeperOf(bothKilled), bothKilled.pid]) process.kill(pid, 'SIGKILL');
     await goneAt(theirs, ENDS_WITHIN_MS);
     await portsLetGo();
-    assert.deepEqual([theirs.length, theirs.filter(alive), await listening()], [5, [], []], 'its keeper, the doubles, the masker, the API and the worker: none left, no port');
+    assert.deepEqual([theirs.length, theirs.filter(alive), await listening(), kept()], [5, [], [], [...KEPT, 'running']], 'its keeper, the doubles, the masker, the API and the worker: none left, no port');
     await sessionsGone(t);
+    // A run that takes the folder, then ends by itself.
+    await quiet(t, 'the next', turnedOn(t, environment, [folder, '--settings', join(root, 'none')]), 1, /^up: \S+\/none cannot be read\n$/);
 });
