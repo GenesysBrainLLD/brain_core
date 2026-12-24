@@ -69,16 +69,18 @@ test('@lesson keys are made for a folder that has none and names no database, an
         writeFileSync(join(folder, name), '');
         assert.equal(isFirstRun(folder), false, name);
     }
-    for (const files of Object.values(HANDED_FOR)) {
+    // What the doubles read of the material, and what of it they have the core and the masker given (testing/doubles.ts).
+    const handed = { identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/ca.pem', 'localhost/provider.pem', 'localhost/provider.key'], models: ['core/models-key'] };
+    for (const [double, files] of Object.entries(handed) as ReadonlyArray<readonly [keyof typeof handed, readonly string[]]>) {
         for (const file of files) {
             const folder = folders.startedAt(NOW);
             rmSync(materialIn(folder, file));
             assert.doesNotThrow(() => certifiedIn(folder), 'a start with no double hands it to nothing');
-            assert.throws(() => refuseMissing(folder, files), (error) => error instanceof UpRefused && error.message.startsWith(`the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} is not there. `), file);
+            assert.throws(() => refuseMissing(folder, HANDED_FOR[double]), (error) => error instanceof UpRefused && error.message.startsWith(`the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} is not there. `), file);
         }
     }
     const without = folders.startedAt(NOW);
-    for (const file of ['recovery/test-recovery-key.json', 'masker/test-backup.jwe', 'localhost/ca.pem']) rmSync(materialIn(without, file));
+    for (const file of ['recovery/test-recovery-key.json', 'masker/test-backup.jwe']) rmSync(materialIn(without, file));
     assert.doesNotThrow(() => certifiedIn(without), 'what no process of a start reads may be kept elsewhere');
 });
 
@@ -93,6 +95,7 @@ test('@lesson until when the certificates hold is the first end of a key in serv
     const both = [...second.served, ...first.served];
     assert.equal(certifiedUntil({ ...second, secrets: { ...second.secrets, certificates: both }, served: both }), late, 'one that ended beside one that holds');
     assert.equal(certifiedUntil({ ...second, served: [second.served[0]!, first.served[1]!] }), early, 'either key\'s');
+    assert.equal(certifiedUntil({ ...second, served: [second.served[0]!] }), late, 'a key without one, which the masker or its clients refuse, has no end');
     const another = provisionDev({ now: early - TERM_S - DAY_S }).secrets;
     const retired = { ...second.secrets, keys: { ...second.secrets.keys, 'ingress-p256': [...second.secrets.keys['ingress-p256'], { ...another.keys['ingress-p256'][0]!, state: 'retired' as const }] }, certificates: [...second.served, another.certificates[0]!] };
     assert.equal(certifiedUntil({ ...second, secrets: retired }), late, 'a retired key\'s asks nothing');

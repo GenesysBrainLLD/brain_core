@@ -634,10 +634,14 @@ test('what the command refuses, in the folder the walk left: no folder; its sett
     };
     await Promise.all([[], [''], ['--settings'], [folder, '--settings'], [folder, '--settings', ''], [folder, 'more', settings], [folder, '--settings', settings, 'more']]
         .map((argv) => quiet(argv.join(' '), turnedOn(t, environment, argv), 2, /^usage: tools\/up <folder> \[--settings <file>\]\n$/)));
-    // Its file names the models still: no double is started of what is named, in whole or in part.
+    // Its file names the models still: no double is started of what is named, in whole or in part, and nothing is asked of what the folder
+    // holds for one.
     const inPart = { ...environment, [IDENTITY_SETTINGS.issuer]: 'https://issuer.example' };
+    const doubles = ['provider/person.json', 'core/models-key'].map((file) => join(folder, 'material', file));
+    for (const file of doubles) renameSync(file, `${file}.away`);
     await quiet('the identity provider named in part', turnedOn(t, inPart), 1,
         new RegExp(`^api .*"message":"core_start_refused".*"setting":"${IDENTITY_SETTINGS.audience}","reason":"missing"[^]*^up: api ended as it started: exit 1$`, 'm'));
+    for (const file of doubles) renameSync(`${file}.away`, file);
     const ner = { ...environment, [MASKER_ENV.nerSocket]: '' };
     const weights = join(root, 'weights');
     for (const [what, given, said] of [

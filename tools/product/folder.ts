@@ -139,7 +139,7 @@ const HANDED = Object.freeze([
 
 /** Those a start hands over besides where a double stands for the identity provider, and for the models. */
 export const HANDED_FOR = Object.freeze({
-    identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/provider.pem', 'localhost/provider.key'],
+    identity: ['core/identity-client-secret', 'provider/person.json', 'localhost/ca.pem', 'localhost/provider.pem', 'localhost/provider.key'],
     models: ['core/models-key'],
 });
 
