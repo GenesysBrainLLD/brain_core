@@ -4765,6 +4765,7 @@
 {"from_module":"services/core/src/search/readerView.ts","to_module":"services/core/src/repositories/readRule.ts","kind":"import"}
 {"from_module":"services/core/src/search/readerView.ts","to_module":"services/core/src/repositories/spaceReadFacts.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/readerView.ts","to_module":"services/core/src/repositories/vocabularySummary.ts","kind":"import"}
+{"from_module":"services/core/src/search/rows.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/repositories/passageSearch.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/rows.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
