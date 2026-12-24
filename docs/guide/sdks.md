@@ -257,11 +257,12 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
   a 5xx, and `unexpected_answer` for any other status.
   `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
   next steps ask to report it.
-- **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says what follows
-  for either kind of call. A read is asked again. A write that takes an Idempotency-Key is sent again under the one it had, with the id it
-  had, a memory's or a message's: it is then the same write ([A request sent twice](promises.md#a-request-sent-twice)). Where the call gave
-  none, the client minted them, and no refusal carries them but a document's, in its stop: look first at what is there, since the same call
-  made again is another write. Look first too where the write takes no key, as a deletion.
+- **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
+  on. A read is asked again where the step says so; some say to report the refusal, or to take a client of the core's release. A write that
+  takes an Idempotency-Key is sent again under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A
+  request sent twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but
+  a document's, in its stop: look first at what is there, since the same call made again is another write. Look first too where the write
+  takes no key, as a deletion.
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
   `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns

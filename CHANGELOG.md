@@ -54,9 +54,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The next step of three refusals the clients make themselves says what cures each. For `anchor_root_unknown` and `anchor_root_revoked` it
   is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
   says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
-- The next step of every other refusal the clients make of an answer that came, or of none, says what to do of a read and what of a write:
-  to ask a read again; and that a write may have been made, to be sent again under the Idempotency-Key and the ids it had where its caller
-  holds them, or looked for first. Most said to ask again whatever the call was, and a write sent again under another Idempotency-Key is
+- The next step of every other refusal the clients make of an answer that came, or of none, says that a write may have been made: to send it
+  again under the Idempotency-Key and the ids it had, where its caller holds them, or to look first at what is there. Where it says to ask
+  again, it says so of a read alone. Most said to ask again whatever the call was, and a write sent again under another Idempotency-Key is
   made twice. They are `reply_malformed`, `reply_not_for_request`, `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`,
   `reply_alg_unsupported`, `response_invalid`, `unexpected_answer` and `transport_failed`; `unavailable`, where a proxy's page came in the
   place of the core's answer; and the CLI's `output_too_deep` and `projection_invalid`. The codes and their actions are the same ([The two
