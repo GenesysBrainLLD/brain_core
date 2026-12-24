@@ -940,7 +940,11 @@ class ChildTest(unittest.TestCase):
     def manifest(self, size):
         model_dir = os.path.join(self.dir, "model")
         os.makedirs(model_dir, exist_ok=True)
-        with open(os.path.join(model_dir, "model.safetensors"), "wb") as f:
+        # Made anew, never written over: what a start that failed its test left there may be a named pipe that nothing reads any more.
+        weights = os.path.join(model_dir, "model.safetensors")
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(weights)
+        with open(weights, "wb") as f:
             f.truncate(size)
         manifest = dict(read_manifest(), files=[{"path": "model.safetensors", "sha256": "0" * 64, "bytes": size}])
         path = os.path.join(self.dir, "model.json")
