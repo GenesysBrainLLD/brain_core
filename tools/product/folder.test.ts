@@ -88,6 +88,13 @@ test('@lesson a folder is held by one run alone, whom its mark names: refused, b
     assert.deepEqual([filesOf(folder), marks()[0]], [[...folders.files, 'running', 'running.log'].sort(), `4194301\n${process.pid}\n17\n`]);
     free();
     assert.ok(!existsSync(at(0)));
+
+    // Where the system lists no processes, a folder that has no mark is held all the same.
+    process.env.PATH = join(folders.root, 'nowhere');
+    held(folder, process.pid).free();
+    leave(0, GONE);
+    refused('no ps to tell whether another run holds the folder: remove its file named running if none does');
+    assert.deepEqual(marks(), [GONE, null, null, null, null]);
 });
 
 test('@lesson whatever another run does between two steps of this one\'s, the folder\'s mark is made under this run\'s own second mark, or not at all; no second mark that another has made since is taken away, nor is the folder\'s written over where a run of 1.0.0 or 1.0.1, which asks for no second, has made it since; and a full disk leaves no more at each try, and nothing once there is room', (t) => {
