@@ -127,6 +127,13 @@ test('@lesson an initialize that asks for a revision served by no initialize is 
     }
     const under = await posted(world, bearer, MCP_REVISION, opening('2025-11-25'));
     assert.deepEqual([under.status, under.said.error?.code, under.said.error?.message, under.calls], [400, -32022, MCP_REFUSALS.initialize.message, []], under.text);
+    // A _meta names today's revision alone: the header's older one there too is a version this server does not serve so, and says which it does; another is the header's mismatch.
+    for (const [named, code, refusal] of [['2025-06-18', -32022, MCP_REFUSALS.version], ['2025-11-25', -32020, null], [MCP_REVISION, -32020, null]] as const) {
+        const both = await posted(world, bearer, '2025-06-18', { ...older(1, 'tools/list'), params: { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': named } } });
+        assert.deepEqual([both.status, both.said.error?.code, both.said.error?.data.supported, both.said.error?.data.requested, both.calls],
+            [400, code, MCP_REVISIONS, refusal === null ? undefined : '2025-06-18', []], `${named}: ${both.text}`);
+        if (refusal !== null) assert.equal(both.said.error?.message, refusal.message);
+    }
     const batch = await posted(world, bearer, '2025-03-26', [older(1, 'tools/list'), older(2, 'ping')]);
     assert.deepEqual([batch.status, batch.said.error?.code, batch.said.error?.message, batch.calls], [400, -32600, MCP_REFUSALS.notObject.message, []], batch.text);
 });

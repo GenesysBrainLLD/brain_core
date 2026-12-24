@@ -15,7 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
-import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, todaysResult } from '../../../../../packages/surface/src/mcp.ts';
+import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, revisionNamed, todaysResult } from '../../../../../packages/surface/src/mcp.ts';
 import { EDGE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import type { EdgeAnswer, EdgeExtras } from '../answers.ts';
@@ -277,6 +277,8 @@ export function createHostedMcp(options: HostedMcpOptions) {
                 if (method === 'tools/call' && mcpName(headers) !== params.name) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.name));
                 if (method === 'server/discover') return admitted(() => answered({ supportedVersions: supported, capabilities: MCP_CAPABILITIES }, KEPT), id);
             } else {
+                // A _meta names today's revision alone: the header's own there is one this server serves otherwise, any other the header's mismatch.
+                if (named && revisionNamed(params) === version) return done(rpcError(400, id, RPC.unsupportedProtocolVersion, MCP_REFUSALS.version, { supported, requested: versionRequested(version) }));
                 if (named) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.versionMeta, { supported }));
                 if (method === 'initialize') {
                     const opening = initialized(params, serverInfo);

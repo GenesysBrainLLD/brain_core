@@ -16,7 +16,7 @@ export const MCP_REVISIONS: readonly string[] = Object.freeze([MCP_REVISION, ...
 /** What a server says it is: its name and its release. */
 export type McpServerInfo = { readonly name: string; readonly version: string };
 
-/** What a server has for a host, whatever the revision: tools, whose list does not change while it is up. */
+/** What a server has for a host, whatever the revision: tools, and no word of a list that changed (`listChanged`), which a host asks again. */
 export const MCP_CAPABILITIES = Object.freeze({ tools: Object.freeze({}) });
 
 type Members = Readonly<Record<string, unknown>>;
@@ -24,8 +24,14 @@ type Members = Readonly<Record<string, unknown>>;
 /** A value's members where it is an object, none otherwise. */
 const members = (value: unknown): Members => (value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Members : {});
 
-/** Whether a message's params name a revision in their _meta, as every request of today's does and none of an older one's. */
-export const namesRevision = (params: unknown): boolean => Object.hasOwn(members(members(params)._meta), 'io.modelcontextprotocol/protocolVersion');
+/** The member of a request's _meta that names its revision, as every request of today's does and none of an older one's. */
+const REVISION_MEMBER = 'io.modelcontextprotocol/protocolVersion';
+
+/** Whether a message's params name a revision in their _meta. */
+export const namesRevision = (params: unknown): boolean => Object.hasOwn(members(members(params)._meta), REVISION_MEMBER);
+
+/** The revision a message's params name in their _meta, as written there; undefined where they name none. */
+export const revisionNamed = (params: unknown): unknown => members(members(params)._meta)[REVISION_MEMBER];
 
 /**
  * What an `initialize` is answered: the revision it asks for where that is one of the older ones, else the newest of them, which the host
@@ -39,7 +45,7 @@ export function initialized(params: unknown, serverInfo: McpServerInfo): Members
 
 /**
  * A result as today's revision sends it: complete, with whether and how long a host may keep it, and the server's name in its _meta. An older
- * revision's is the result alone, since its schemas know none of these members.
+ * revision's is the result alone: its schemas know neither of the first two, and its server is named once, by the answer to its `initialize`.
  */
 export const todaysResult = (result: Members, serverInfo: McpServerInfo, kept: Members = {}): Members =>
     ({ resultType: 'complete', ...result, ...kept, _meta: { 'io.modelcontextprotocol/serverInfo': serverInfo } });
