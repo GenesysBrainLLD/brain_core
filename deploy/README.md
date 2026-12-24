@@ -1014,18 +1014,20 @@ nothing of them changed (`schema_refused`).
   masker on another model, GPU, driver or kernel answers under another fingerprint, and the step the worker then asks of every project
   judges every pair again, without the cache of the runtime before. Two machines' scores can differ in their last bits: a pair scored
   near the threshold may link on one machine and not on the other, so a project's classes can move with the machine.
-- **The model provider's answers.** The client follows no redirect. A 401, a 403 or a redirect is the configuration's fault
-  (`ModelCallMisconfigured`), a gateway's `tenant_offboarded` an account stopped (`ModelCallStopped`): every write's job that meets either
-  ends failed at its first attempt, and every search, chat turn and record search is refused `503 model_provider_refused`, which no client
-  sends again and whose next step sends its reader to whoever runs the installation, until the key, the address or the account is put right
-  (below). A spent quota -- a 402, OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting
-  its attempt, for a week at most from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal,
-  never tried again: a job ends failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. A timeout, a
-  dropped connection, an answer the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call,
-  `GENESYSBRAIN_MODEL_ATTEMPTS` times in all: the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a
-  random pause under a ceiling that starts at 100 ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back
-  after that wait, its attempt counted, three attempts in all (`packages/model-client/src/outcomes.ts`,
-  `services/core/src/worker/ingestWorker.ts`).
+- **The model provider's answers.** The client follows no redirect. It reads a code it knows before the status that carries it: OpenAI's
+  `insufficient_quota` is a spent quota under any. Else a 401, a 403 or a redirect is the configuration's fault (`ModelCallMisconfigured`),
+  and a gateway's `tenant_offboarded`, a code, an account stopped (`ModelCallStopped`): every write's job that meets either ends failed at
+  its first attempt, and every search, chat turn and record search whose question meets it as its vector is made is refused
+  `503 model_provider_refused`, which no client sends again and whose next step sends its reader to whoever runs the installation, until the
+  key, the address or the account is put right (below). Where the embeddings' model answers and the one that writes an answer is refused so,
+  only what asks for an answer is refused, `503 answer_unavailable`, whose next step is to ask for the rows alone. A spent quota -- a 402,
+  OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting its attempt, for a week at most
+  from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal, never tried again: a job ends
+  failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. A timeout, a dropped connection, an answer
+  the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call, `GENESYSBRAIN_MODEL_ATTEMPTS` times in all:
+  the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a random pause under a ceiling that starts at 100
+  ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back after that wait, its attempt counted, three
+  attempts in all (`packages/model-client/src/outcomes.ts`, `services/core/src/worker/ingestWorker.ts`).
 - **Why the provider refused** is on the core's line, never in an answer: a search's, a turn's and a record search's `http_answered` says it
   in `outcome.provider`. `outcome` is what the client took the provider's answer for: `configuration` or `stop`, yours to put right;
   `refused`, the call itself -- a model the provider does not serve, or, a 404, a path it does not have, which a wrong address gives --;

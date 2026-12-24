@@ -196,8 +196,8 @@ Every request the hosted server answers with anything of the installation's is a
 | --- | --- |
 | `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
 | A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
-| A call of `genesysbrain_ingest` or `genesysbrain_search` | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, both again |
-| A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema | none |
+| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, both again |
+| A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema or refused by the edge's reader; a write that copies a 65th tag | none |
 
 So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
 tool's call makes the same for both.
@@ -372,7 +372,7 @@ after the admission reads the ticket and no credential, checked before a byte of
 `ticket_expired`, `ticket_scope`).
 
 An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared with
-the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest its grammar takes, 64 copied tags and
+the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags and
 the first admission's ticket in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`). The masking is `maskWithoutEnvelope`
 (`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue reads
 the ticket:

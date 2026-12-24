@@ -165,8 +165,9 @@ const READ_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The provider's own codes a log's line may hold, a closed set, since a code is the provider's text: those the reading acts on, and OpenAI's
- * for a key, a scope, an account, a region, a parameter or a value it refuses. Another is written unlisted, its status and outcome beside it.
+ * The provider's codes a log's line may hold, a closed set of this project's choosing, since a code is the provider's text: those the reading
+ * acts on, and eight for a key, a scope, an account, a region, a parameter or a value refused. OpenAI's page of errors documents none of the eight;
+ * `invalid_api_key` was seen in a real answer. Another is written unlisted, its status and outcome beside it.
  */
 export const PROVIDER_CODES: readonly string[] = Object.freeze([
     ...READ_CODES, 'invalid_api_key', 'missing_scope', 'account_deactivated', 'billing_not_active', 'unsupported_country_region_territory',

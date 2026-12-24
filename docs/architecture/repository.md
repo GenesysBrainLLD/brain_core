@@ -182,8 +182,8 @@ JavaScript alone, so no rule of it reads the Python code's imports.
 of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
-`apps/cli/src/mcp/server.ts`; what it shares with the hosted one, the protocol's revisions and its refusals, is in
-`packages/surface/src/mcp.ts` and `problems.ts`. What each command does for its user is [the guide's](../guide/cli.md).
+`apps/cli/src/mcp/server.ts`; what it shares with the hosted one, how a message, its id and its revision are read, and the protocol's
+refusals, is in `packages/surface/src/mcp.ts` and `problems.ts`. What each command does for its user is [the guide's](../guide/cli.md).
 
 Five commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin` and `gb shell`. They are declared in
 `packages/surface/src/declaration.ts` (`cli.localCommands`), each with the line it reads (`usage`) and what its user does next

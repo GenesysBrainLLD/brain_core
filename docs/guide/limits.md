@@ -527,10 +527,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   | What changes | A masked reply | A reply in clear | A search sent after it |
   |---|---|---|---|
   | The credential ends | given | refused, `401 unauthorized` | `401 unauthorized` |
-  | The person's membership, or their administration, is removed | given | refused, `403 not_a_member` | `403 not_a_member` |
+  | The person loses the last title they read a Space by, their membership of it or their administration of the project | given | refused, `403 not_a_member` | `403 not_a_member` |
   | The project is suspended | given | given | `403 project_not_active` |
   | The Space is deleted | given | given | `404 space_not_found`, or `403 not_a_member` to who was its member |
-  | The project is deleted | given | given to a member of the Space; refused to the owner and an administrator, `403 not_a_member` | `404 project_not_found` |
+  | The project is deleted | given | given to a member of the Space, whatever else they are; refused, `403 not_a_member`, to an owner or an administrator who is no member | `404 project_not_found` |
 
   An API key ends when its holder's administration of the project does, when a Space its write cone names is deleted and when its project is
   ([Spaces and keys](spaces-and-keys.md)): each of these is, for a key's search, the table's first row. A suspended project, and a deleted

@@ -1,4 +1,4 @@
-// The edge's three internal operations at the core (edgeRoutes.ts), through the real boundary on the internal plane's mTLS, the
+// The edge's internal operations at the core (edgeRoutes.ts), through the real boundary on the internal plane's mTLS, the
 // composition's internal listener (application.ts), over a live Postgres: the admission, the job's read and the credential's read
 // alone, each one statement counted on the server's log and its round trips on the relay; the credential by its digest, through its
 // mother or its family, for its audience alone; the bound credential's digest refused by its own code; the write gate's refusals; the
@@ -137,16 +137,17 @@ async function hostApp(projectId: string, clientId: string, requestsPerMinute: n
 
 // ------------------------------------------------------------------------------------------------- the admission
 
-// @lesson -- red with an admission's body bounded by a number of its own (edgeRoutes.ts), under what its grammar takes: a write that copies 57 tags, or
+// @lesson -- red with an admission's body bounded by a number of its own (edgeRoutes.ts), under what the masker sends: a write that copies 57 tags, or
 // one whose first ticket comes back, refused as too large by a route its writer never called; or with a ticket the core mints longer than the
 // grammar hands back (packages/masker-wire, MAX_TICKET_CHARACTERS): a write refused where the Space's epoch turned while it was open.
-test('@lesson the largest admission the grammar takes is read, each member at its longest: its credential answers it, never a bound; one byte more is 413; the longest ticket the core mints, a subject at its bound and 64 tags in it, is one the grammar takes back; the other calls keep a bound of their own', WAITS, async () => {
+test('@lesson the largest admission the masker sends is read, each member with room for its longest: its credential answers it, never a bound; one byte more, which the grammar alone would take, is 413; the longest ticket the core mints, a subject at its bound and 64 tags in it, is one the grammar takes back; the other calls keep a bound of their own', WAITS, async () => {
     assert.equal(isEdgeAdmitRequest(LARGEST_EDGE_ADMISSION), true, 'the control: within the grammar');
     assert.equal(isEdgeAdmitRequest({ ...LARGEST_EDGE_ADMISSION, copies: [...LARGEST_EDGE_ADMISSION.copies!, '[PERSON_0123456789abcdef]'] }), false, 'one tag more is not');
     const read = await admit(LARGEST_EDGE_ADMISSION);
     assert.deepEqual([read.status, (read.body as { code?: string }).code, read.statements.length], [401, 'unauthorized', 1], JSON.stringify(read.body));
-    const past = await admit({ ...LARGEST_EDGE_ADMISSION, projectId: `${LARGEST_EDGE_ADMISSION.projectId}p` });
-    assert.deepEqual([past.status, (past.body as { code?: string }).code, past.statements.length], [413, 'body_too_large', 0]);
+    const larger = { ...LARGEST_EDGE_ADMISSION, projectId: `${LARGEST_EDGE_ADMISSION.projectId}p` };
+    const past = await admit(larger);
+    assert.deepEqual([isEdgeAdmitRequest(larger), past.status, (past.body as { code?: string }).code, past.statements.length], [true, 413, 'body_too_large', 0]);
     const { bearer } = await child('member');
     const admitted = await admit(admission(bearer));
     const verified = verifyTicket(h.ticketKey, (admitted.body as EdgeAdmitAnswer).ticket, h.clock.now());

@@ -39,9 +39,10 @@ export const EDGE_CALL_BODY_LIMIT_BYTES = 2048;
 const EDGE_CALL_STRUCTURE: StructureBudget = Object.freeze({ depth: 4, values: 64, keys: 16 });
 
 /**
- * The largest admission the channel's grammar takes (packages/masker-wire, isEdgeAdmitRequest), each member at its longest: the first
+ * The largest admission the masker sends (services/masker/src/edge/work.ts, edgeIngest), each member with room for its longest there: the first
  * admission's ticket handed back, a page of a version, which takes more room than the memory a write replaces, never beside it, and
- * COPIES_MOST tags, each of the longest type and counter. What an admission's body is bounded by, its bytes and, twice over, its structure.
+ * COPIES_MOST tags, each of the longest type and counter. What an admission's body is bounded by, its bytes and, twice over, its structure; the
+ * channel's grammar (packages/masker-wire, isEdgeAdmitRequest) holds no id and no page's name to a length, and would take a larger one.
  */
 export const LARGEST_EDGE_ADMISSION: EdgeAdmitRequest = Object.freeze({
     credentialDigest: 'f'.repeat(64), audience: 'edge-rest', projectId: 'p'.repeat(115), spaceId: 's'.repeat(128), operation: 'ingest', idempotencyKeyDigest: 'f'.repeat(64),
@@ -79,7 +80,7 @@ export const callerOf = (subject: string, host: string | null, app: { readonly a
     host,
 });
 
-/** The edge's three internal operations, by operationId. */
+/** The edge's internal operations of an ingest, a job, a credential and the Spaces, by operationId. */
 export function createEdgeRoutes(options: EdgeRoutesOptions): {
     readonly internalEdgeAdmit: Handler; readonly internalEdgeGetJob: Handler; readonly internalEdgeCredential: Handler; readonly internalEdgeListSpaces: Handler;
 } {

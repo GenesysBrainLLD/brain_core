@@ -32,10 +32,10 @@ be authorized again, is an HTTP answer and no message of JSON-RPC's. A refusal o
 
 | The request | The error |
 |---|---|
-| At the local server, its `_meta` names a version that is not `2026-07-28`; at the hosted one, its `MCP-Protocol-Version` names none of the five, or an older one that its `_meta` names too | -32022. `data.supported` lists the five revisions; `data.requested` says back the version named where it has the protocol's form, `YYYY-MM-DD`, and is `""` otherwise |
-| One of `2026-07-28`, which the hosted server tells by its header, whose `_meta` lacks the version or the client's capabilities; at the local server, any but an `initialize` or a `ping` that has no such `_meta` and that no `initialize` came before | -32602, with `data.supported` |
+| At the local server, its `_meta` names a version that is not `2026-07-28`, the client's capabilities beside it; at the hosted one, its `MCP-Protocol-Version` names none of the five, or an older one that its `_meta` names too | -32022. `data.supported` lists the five revisions; `data.requested` says back the version named where it has the protocol's form, `YYYY-MM-DD`, and is `""` otherwise |
+| At the hosted server, its header names `2026-07-28` and its `_meta` lacks the version or the client's capabilities; at the local one, it is no `initialize` and its `_meta` names a version, whichever it is, and lacks the client's capabilities; or it has no such `_meta`, is no `initialize` and no `ping`, and no `initialize` came before it | -32602, with `data.supported` |
 | An `initialize` that names no version in `params.protocolVersion` | -32602, with `data.supported` |
-| An `initialize` of `2026-07-28`, by its `_meta` at the local server, by its header at the hosted one | -32022: that revision has none |
+| An `initialize` whose header names `2026-07-28`, at the hosted server; one whose `_meta` names a version, whichever it is, at the local one | -32022: `2026-07-28` has none, and an older one's names none there |
 | A method the servers do not have | -32601 |
 | A tool's call whose `params.name` names no tool of the server | -32602 |
 
@@ -146,10 +146,10 @@ the server once.
 A host that does not connect reports why. The error -32022 says that a request named, in its `_meta` or its header, a version not served
 there, `data.requested`, or that an `initialize` named `2026-07-28` there, which has none: `data.supported` lists the versions served, the
 older ones each opened with `initialize`, and a client that speaks a later one alone is to be brought to one of those above. At the hosted
-server, the HTTP `405` of a `GET` that no `POST` came before says that the host speaks the HTTP+SSE transport alone ([The
-protocol](#the-protocol)); after a `POST`, what that was answered is the reason. A local server that ends at once says why on its standard
-error, as any command of `gb` does. A host that fails to register itself, at its person's sign-in to the hosted server, was given no client
-document, or takes none.
+server, the HTTP `405` of a first `GET` says that no stream is opened there, which a host of streamable HTTP may ask for too, and does
+without: where a `POST` follows, what that was answered is the reason; where none does, the host speaks the HTTP+SSE transport alone ([The
+protocol](#the-protocol)). A local server that ends at once says why on its standard error, as any command of `gb` does. A host that fails
+to register itself, at its person's sign-in to the hosted server, was given no client document, or takes none.
 
 ## The hosted server
 
