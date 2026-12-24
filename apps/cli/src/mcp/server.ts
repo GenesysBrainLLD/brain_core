@@ -17,7 +17,9 @@ import { resolverOf, sortedJson, validate, type Json } from '../../../../package
 import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
 } from '../../../../packages/surface/src/mcp.ts';
-import { MCP_REFUSALS, PROBLEMS, toolArgumentsStep, versionRequested, type McpRefusal } from '../../../../packages/surface/src/problems.ts';
+import {
+    LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
+} from '../../../../packages/surface/src/problems.ts';
 import {
     GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
@@ -151,6 +153,31 @@ async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readon
     return tools;
 }
 
+/** How long a call's ids are kept for its arguments (mintedFor), as its step says it. */
+const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
+
+/**
+ * THE STEP OF A REFUSED CALL in this server's own words, where the tables' names what its tools take none of: an Idempotency-Key and an id,
+ * which it mints and keeps for a call's arguments (mintedFor), so that a write is said by its arguments and its time; a client to make anew,
+ * which it makes at each call, its anchor's file read then; and Retry-After, which its client waited for and no refusal of it carries. None
+ * where its code's step is its own.
+ */
+function calledAgain(tool: string, reads: boolean, { code, action, problem }: GenesysBrainError): string | undefined {
+    const read = `Call ${tool} again`;
+    const same = `the same call within ${KEPT} of the first, with the same arguments, is the same write; later, ${LOOK_FOR_A_WRITE}.`;
+    const written = reads ? '' : ` The write may have been made: ${same}`;
+    const steps: Readonly<Record<string, string>> = {
+        ...doorSteps({ read, written, anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
+        reply_signature_invalid: `${read}; if it persists, report it with the requestId: the signature of the rendering does not verify.${written}`,
+        reply_signing_key_unknown: `${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.${written}`,
+    };
+    // A refusal the client made alone, as the SDK says its own table's (stepOfCode): never a peer's problem of that name.
+    if (problem === null && Object.hasOwn(steps, code)) return steps[code];
+    if (code === 'idempotency_key_reused') return `${read} once ${KEPT} have passed since the first call with these arguments: it is then another write.`;
+    if (code === 'internal') return `${PROBLEMS.internal.nextStep}${written}`;
+    return action === 'retry' ? `${read} ${againWhen(code, 'a minute')}${reads ? '.' : `: ${same}`}` : undefined;
+}
+
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
 async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
     const tool = MCP_TOOLS.find((t) => t.name === params.name);
@@ -159,9 +186,9 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     const args = (params.arguments ?? {}) as Record<string, unknown>;
     const operation = OPERATIONS[tool.operationId as OperationId];
     // A refusal as the CLI prints it (output.ts, printRefusal), with the next step of its cause beside it: arguments that do not hold the
-    // tool's to give again by its input schema, any other its code's, the core's among them.
+    // tool's to give again by its input schema, a call to make again in this server's words, any other its code's, the core's among them.
     const refused = (error: GenesysBrainError) => {
-        const step = stepOf(error, toolArgumentsStep(tool.name));
+        const step = calledAgain(tool.name, operation.safe, error) ?? stepOf(error, toolArgumentsStep(tool.name));
         const problem = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
         return { isError: true, content: [{ type: 'text', text: jsonText(problem) }] };
     };

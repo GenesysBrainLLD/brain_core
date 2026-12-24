@@ -372,20 +372,58 @@ test('@lesson the step of a refused answer, and of a call none answered, says wh
     }
 });
 
-// @lesson -- red with the local MCP's refusal saying a step for a cause it makes itself alone (apps/cli/src/mcp/server.ts, callTool): the
-// core's refusal of a call, a credential the CLI refuses, says none.
-test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; every other code its own, the core\'s among them; never the operation\'s', async () => {
-    const args = { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` };
-    const step = toolArgumentsStep('genesysbrain_get_job');
-    assert.equal((await localRefusal('genesysbrain_get_job', { projectId: 'TEST' }, null)).nextStep, step, 'the input schema');
-    assert.equal((await localRefusal('genesysbrain_get_job', args, refusedHere('invalid_request', 'fix_request', 'TEST'))).nextStep, step, 'an input the client refuses');
-    for (const code of [...Object.keys(PROBLEMS), ...Object.keys(CLIENT_PROBLEMS)].filter((c) => c !== 'invalid_request' && c !== 'usage' && c !== 'malformed_idempotency_key')) {
-        const problem = await localRefusal('genesysbrain_get_job', args, refusalOf(code));
-        assert.equal(problem.nextStep, (PROBLEMS[code] ?? CLIENT_PROBLEMS[code])!.nextStep, code);
-        assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${code}: never the operation's step`);
+/** A call of each of two local tools, one that reads and the one that writes. */
+const LOCAL_TOOLS = Object.freeze({
+    genesysbrain_get_job: { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` },
+    genesysbrain_ingest: { projectId: projectIdOf('TEST'), spaceId: spaceIdOf('TEST'), content: 'A TEST note.' },
+});
+
+// @lesson -- red with the local MCP's refusal saying the tables' step of a call to make again (apps/cli/src/mcp/server.ts, calledAgain): an
+// Idempotency-Key, an id or a client to make anew, of which no tool takes any, and Retry-After, which no refusal carries; and with an ingest
+// whose answer was refused told nothing of the write it may have made, or of when the same call is that write.
+test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest\'s that within 5 minutes the same call is the same write, and looked for first after them; every other code its own, the core\'s among them; never the operation\'s, none naming a key, an id or a client the tool does not take', async () => {
+    const writing = MCP_TOOLS.filter((tool) => !OPERATIONS[tool.operationId as OperationId].safe).map((tool) => tool.name);
+    assert.deepEqual(writing, ['genesysbrain_ingest'], 'the one tool that writes, which the words of a write name');
+    const same = 'the same call within 5 minutes of the first, with the same arguments, is the same write; later, look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there.';
+    for (const [tool, args] of Object.entries(LOCAL_TOOLS)) {
+        const [step, writes] = [toolArgumentsStep(tool), tool === 'genesysbrain_ingest'];
+        assert.equal((await localRefusal(tool, { projectId: 'TEST' }, null)).nextStep, step, `${tool}: the input schema`);
+        assert.equal((await localRefusal(tool, args, refusedHere('invalid_request', 'fix_request', 'TEST'))).nextStep, step, `${tool}: an input the client refuses`);
+        const operation = OPERATIONS[MCP_TOOLS.find(({ name }) => name === tool)!.operationId as OperationId];
+        // The codes of a key as its client sent it: the server mints one of its form for each call, so that no call of its meets them.
+        const core = operation.errors.filter((code) => !['idempotency_key_required', 'malformed_idempotency_key', 'idempotency_key_mismatch'].includes(code));
+        const said = new Map<string, string>();
+        for (const code of [...core, ...Object.keys(CLIENT_PROBLEMS).filter((c) => c !== 'usage')]) {
+            const problem = await localRefusal(tool, args, refusalOf(code));
+            said.set(code, String(problem.nextStep));
+            assert.doesNotMatch(String(problem.nextStep), /Idempotency-Key|Retry-After|\bids? it had\b|\bclient anew\b/, `${tool}, ${code}`);
+            assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${tool}, ${code}: never the operation's step`);
+        }
+        const retried = core.filter((code) => PROBLEMS[code]!.action === 'retry');
+        for (const code of retried) {
+            const when = code === 'space_rekeying' ? 'once the Space\'s rekeying ends' : 'in a minute';
+            assert.equal(said.get(code), `Call ${tool} again ${when}${writes ? `: ${same}` : '.'}`, `${tool}, ${code}`);
+        }
+        for (const code of ANSWER_REFUSED) {
+            assert.equal(said.get(code)!.endsWith(` The write may have been made: ${same}`), writes, `${tool}, ${code}: ${said.get(code)}`);
+            if (!writes) assert.doesNotMatch(said.get(code)!, /\bwrite\b/, `${tool}, ${code}: a read's`);
+        }
+        const again = (code: string) => said.get(code)!.split('. The write may ')[0]!;
+        assert.deepEqual(['transport_failed', 'reply_not_for_request', 'reply_signing_key_unknown', 'reply_signature_invalid'].filter((code) => !again(code).startsWith(`Call ${tool} again`)), [], `${tool}: the call made again, by the tool`);
+        assert.equal(again('anchor_root_revoked').endsWith(`put it in the place of the one this server's profile names, then call ${tool} again.`), true, again('anchor_root_revoked'));
+        if (writes) {
+            assert.equal(said.get('idempotency_key_reused'), `Call ${tool} again once 5 minutes have passed since the first call with these arguments: it is then another write.`);
+            assert.equal(said.get('internal'), `${PROBLEMS.internal!.nextStep} The write may have been made: ${same}`, 'a failure of the core\'s own, which may have come after the write');
+        }
+        // Every other says the table's own.
+        const own = new Set([...retried, ...ANSWER_REFUSED, 'anchor_root_unknown', 'anchor_root_revoked', ...(writes ? ['idempotency_key_reused', 'internal'] : [])]);
+        const others = [...said].filter(([code]) => !own.has(code));
+        assert.ok(others.length > 50, `${others.length} codes`);
+        assert.deepEqual(others.filter(([code, step]) => step !== (code === 'invalid_request' ? PROBLEMS : { ...PROBLEMS, ...CLIENT_PROBLEMS })[code]!.nextStep), [], tool);
+        // A code of the client's own in a problem a peer answered: none of the client's words.
+        const peer = new GenesysBrainError({ code: 'reply_malformed', action: 'none', retryable: false, status: 400, title: 'TEST', problem: { code: 'reply_malformed' } });
+        assert.equal('nextStep' in await localRefusal(tool, args, peer), false, `${tool}: a peer's problem of a client's code`);
     }
-    const core = await localRefusal('genesysbrain_get_job', args, refusalOf('invalid_request'));
-    assert.equal(core.nextStep, PROBLEMS.invalid_request!.nextStep, 'the core\'s invalid_request, its code\'s');
 });
 
 /** A message as the edge hands the hosted MCP its body: read off its text. */

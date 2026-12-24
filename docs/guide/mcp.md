@@ -108,6 +108,10 @@ is given the failed job back. It counts an untyped memory's text -- no `type`, n
 20,000 UTF-16 code units that copies no tag is refused before it leaves, naming its length and the bound; one that copies a tag, and a typed
 write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
+Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
+of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, and to look for it with
+`genesysbrain_search` after that; and, where its answer was refused or never came, that the write may have been made.
+
 ## A host's MCP client
 
 Most hosts connect to the local server as they are; the hosted one takes a host that has a client document of its own ([The hosted

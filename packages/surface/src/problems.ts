@@ -416,6 +416,12 @@ export const CLEAR_STEPS = Object.freeze({
 /** The next step of a refusal of a tool's arguments, at both MCP servers: the tool called again by its input schema. */
 export const toolArgumentsStep = (tool: string): string => `Call ${tool} again with arguments its input schema holds, as tools/list gives it.`;
 
+/** When a tool's call refused for now may be made again, at both MCP servers: past `wait`, or once a Space's rekeying ends, whose length nobody knows. */
+export const againWhen = (code: string, wait: string): string => (code === 'space_rekeying' ? "once the Space's rekeying ends" : `in ${wait}`);
+
+/** What precedes another call of the ingest where the first may have written, at both MCP servers. */
+export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there';
+
 /**
  * A refusal of the MCP protocol: its message, which names nothing the host wrote, and the host's next step, the protocol's own, which an
  * MCP server answers in the error's data (`nextStep`) as a tool's refusal says its own.

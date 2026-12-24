@@ -18,7 +18,9 @@ import { resolverOf, validate, type Json } from '../../../../../packages/surface
 import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
 } from '../../../../../packages/surface/src/mcp.ts';
-import { EDGE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
+import {
+    EDGE_DETAILS, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode,
+} from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../answers.ts';
 import { MCP_WRITING, newMemoryId } from '../../../../../packages/masker-wire/src/index.ts';
@@ -107,8 +109,8 @@ const HOSTED_REFUSALS = Object.freeze({
  * that nothing was written, or that it may have been (EdgeAnswer, unconfirmed). And Retry-After, a header a tool's result has no place for: the
  * step says the seconds, or that a Space's rekeying is to end first, whose length nobody knows.
  */
-const perhapsWritten = (code: ProblemCode | undefined): string => "The write may have been made, but no answer gave its job's id: wait a minute, look for what it says with genesysbrain_search in "
-    + `its Space, and call genesysbrain_ingest again only where it is not there, since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
+const perhapsWritten = (code: ProblemCode | undefined): string => `The write may have been made, but no answer gave its job's id: wait a minute, ${LOOK_FOR_A_WRITE}, `
+    + `since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
 const secondsOf = ({ headers }: EdgeAnswer): string => {
     const seconds = headers?.['retry-after'] ?? String(EDGE_RETRY_AFTER_SECONDS);
     return `${seconds} second${seconds === '1' ? '' : 's'}`;
@@ -118,8 +120,7 @@ function calledAgain({ definition, operationId }: HostedTool, answer: EdgeAnswer
     const { problem: code } = answer;
     if (answer.unconfirmed === true) return perhapsWritten(code);
     if (code === undefined || PROBLEMS[code].action !== 'retry') return undefined;
-    const when = code === 'space_rekeying' ? "once the Space's rekeying ends" : `in ${secondsOf(answer)}`;
-    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written: call' : 'Call'} ${String(definition.name)} again ${when}.`;
+    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written: call' : 'Call'} ${String(definition.name)} again ${againWhen(code, secondsOf(answer))}.`;
 }
 /** A refusal's around the tools, at the route, where what the request asked may not have been read. */
 function sentAgain(answer: EdgeAnswer, code: ProblemCode): string {
