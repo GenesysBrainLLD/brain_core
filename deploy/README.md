@@ -785,11 +785,12 @@ another 17 wrote, and its image holds pgvector and pg_textsearch built for it.
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
 and its reading are within that time, and so is the rebuild, where it is due: each lasts as long as the database is large. Each `rollout
-status` waits 600 s at most. On one host tried, of one NVIDIA L4, its database of some megabytes, the core was away for five minutes and
-twenty seconds: two of them the end of the masker's old pod, which takes its whole grace, 120 s, and nearly two the models' load. The front
-finds the core's new pods some seconds after the last command ends, and answers 503 until then: `front.health` (section 11) says when it
-has. The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the GPU's
-driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
+status` waits 600 s at most. The masker's old pod takes up to its grace, 120 s, to end: as long as what its edge is answering asks (section
+7), and the whole of it where that pod is of 1.0.0 or 1.0.1. On one host tried, of one NVIDIA L4, its database of some megabytes, the core
+was away for up to five minutes and twenty seconds, the whole of that grace among them, and nearly two minutes of the models' load. The
+front finds the core's new pods some seconds after the last command ends, and answers 503 until then: `front.health` (section 11) says when
+it has. The masker's pod is ready once its two runtimes have loaded their models again, the judge's kernels kept on its volume; where the
+GPU's driver changed, the judge's start compiles mlx's kernels before it says it is ready, which its startup probe allows 300 s
 (`kubernetes/masker.yaml`), and the masker's pod waits for it.
 
 **Going back.** The notes of a release say how far back its data goes: `Way back:` names the oldest release that starts again on the
@@ -974,18 +975,20 @@ nothing of them changed (`schema_refused`).
 
 ## 7. What the processes ask of the deployment
 
-- **Their ends.** The core's processes end within 27 s of SIGTERM, under a grace of 35; the masker's edge within 116 s, under 120; the
-  front, its image's SIGUSR1, takes no connection after it, and cuts at 125 s one still open then, a tunnel its client keeps busy,
-  under a grace of 130. The pooler ends its clients' sessions at its stop: it is started again with the core stopped (section 6), and
-  restarted alone, the core's sessions end with it and are opened again. A node's shutdown stops the database and the pooler after
-  every pod that uses them, each pod within its grace (section 2). Each of the core's two processes ends with one line and an exit code
+- **Their ends.** The core's processes end within 27 s of SIGTERM, under a grace of 35; the masker's edge within 116 s, under 120, and its
+  two runtimes, told once the masker has ended, within a couple of seconds, whatever they are doing; the front, its image's SIGUSR1, takes
+  no connection after it, and cuts at 125 s one still open then, a tunnel its client keeps busy, under a grace of 130. The copies' sidecar
+  and the watch's end as they are told, by SIGTERM or by SIGINT: a whole copy under way is given up, never listed, and made anew at its next
+  start. The pooler ends its clients' sessions at its stop: it is started again with the core stopped (section 6), and restarted alone, the
+  core's sessions end with it and are opened again. A node's shutdown stops the database and the pooler after every pod that uses them, each
+  pod within its grace (section 2). Each of the core's two processes ends with one line and an exit code
   (`services/core/src/process/own.ts`): `core_stopped`, exit 0, told to stop by SIGTERM or SIGINT, a second signal changing nothing;
   `core_start_refused`, exit 1, a setting refused, with `setting` and `reason`; `core_failed`, exit 1, with `why`: `start`, the start
   failed; `end`, the end failed, or ran past its 27 s and is cut; `uncaught`, an error nothing caught; `stdout`, the standard output's
-  reader gone, that line then written on the standard error. A failure's line carries the error's name and the class of its code, never
-  its message. A worker told to stop claims no new job, lets the jobs in flight run for up to 20 s, then ends the rest and hands them back
-  to the queue in one statement, each attempt not counted, and the next worker takes them at once: a stop, an upgrade or a node's
-  shutdown within the worker's grace costs a document's stage no attempt.
+  reader gone, that line then written on the standard error. A failure's line carries the error's name and the class of its code, never its
+  message. A worker told to stop claims no new job, lets the jobs in flight run for up to 20 s, then ends the rest and hands them back to
+  the queue in one statement, each attempt not counted, and the next worker takes them at once: a stop, an upgrade or a node's shutdown
+  within the worker's grace costs a document's stage no attempt.
 - **The pooler** keeps a client's server session from its connection to its end, so that the worker's LISTEN holds. A server session it
   resets and hands to another client keeps the settings the core's client names at its connection, its path among them, as the service's
   role holds them in its database, the schema's step setting them at every start; the database sets the JIT off too, for any session.
