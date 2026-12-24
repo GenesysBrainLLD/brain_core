@@ -9,7 +9,7 @@
 // point, and the log before that newer one; a series with no whole copy done before them keeps all, one that wrote nothing in them goes
 // whole; of the folder's copies made before the days, the newest alone stays.
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash, createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto';
 import { closeSync, openSync, readSync, readdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -126,22 +126,17 @@ export async function fetchLog(place: Place, identity: Identity, series: string,
 /** A failure of what a copy reads the server by -- psql, pg_basebackup --: not started, refused, or ended badly; its words its programs'. */
 export class SourceFailed extends Error {}
 
-/** A program started here, ended with this process as it exits: a sidecar told to end in the middle of a copy leaves none of its own on. */
-function started<C extends ChildProcess>(child: C): C {
-    const end = () => { child.kill(); };
-    process.once('exit', end);
-    child.once('close', () => { process.off('exit', end); });
-    return child;
-}
-
 /**
  * The one line psql answers to `sql` on the server the environment names (PGHOST, PGPORT, PGUSER), `what` naming it in a failure, which
- * says psql's first line; within `most` ms where it is given, psql stopped past them.
+ * says psql's first line; within `most` ms where it is given, psql stopped past them. A process that ends first ends its psql with it.
  */
 export function asked(sql: string, env: NodeJS.ProcessEnv, what: string, most?: number): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-        const psql = started(spawn('psql', ['-X', '-A', '-t', '-q', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres', '-c', sql],
-            { env, stdio: ['ignore', 'pipe', 'pipe'], ...(most === undefined ? {} : { timeout: most, killSignal: 'SIGKILL' as const }) }));
+        const psql = spawn('psql', ['-X', '-A', '-t', '-q', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres', '-c', sql],
+            { env, stdio: ['ignore', 'pipe', 'pipe'], ...(most === undefined ? {} : { timeout: most, killSignal: 'SIGKILL' as const }) });
+        const end = () => { psql.kill(); };
+        process.once('exit', end);
+        psql.once('close', () => { process.off('exit', end); });
         let out = '';
         let err = '';
         psql.stdout.on('data', (d: Buffer) => { out += d.toString(); });
@@ -228,7 +223,7 @@ export async function serverSeries(env: NodeJS.ProcessEnv): Promise<{ readonly s
  */
 export async function serverSource(label: string, env: NodeJS.ProcessEnv): Promise<WholeSource> {
     const { series, log: firstLog } = await serverSeries(env);
-    const child = started(spawn('pg_basebackup', ['-d', 'dbname=postgres', '-D', '-', '-F', 't', '-X', 'none', '-l', label, '-v'], { env, stdio: ['ignore', 'pipe', 'pipe'] }));
+    const child = spawn('pg_basebackup', ['-d', 'dbname=postgres', '-D', '-', '-F', 't', '-X', 'none', '-l', label, '-v'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
     let said = '';
     child.stderr.on('data', (d: Buffer) => { said = `${said}${d.toString()}`.slice(-8192); });
     const ended = new Promise<{ ok: boolean; why: string; points: Record<string, string> }>((resolve) => {
