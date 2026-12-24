@@ -35,7 +35,7 @@ const CONTEXT: FirstContext = {
     versions: [],
     entities: [{ tag: PERSON, summary: { tag: PERSON, found: true }, set: { read: 'entity', conditions: { tag: PERSON } } }],
     rows: [{ documentId: DOC, page: 1, ordinal: 1, text: `${PERSON} paid ${AMOUNT} for the boathouse.`, brief: null, written: '2026-11-30 #1 by person', day: null,
-        alsoSaid: [], displaced: null, beside: [] }],
+        alsoSaid: [], displaced: null, beside: [], moved: [] }],
 };
 
 /** A question's amount, and what this suite's masker writes at the amounts' place, as the masker writes the tags of the rows' equal to it. */

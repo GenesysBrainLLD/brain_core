@@ -52,8 +52,9 @@ export async function directAnswer(input: DirectInput): Promise<DirectAnswer | n
     const { step } = answered;
     if (step.kind !== 'answer' || step.from !== 'memory' || step.text.trim() === '') return null;
     if (step.faults.handles.length + step.faults.tags.length + step.faults.forms > 0) return null;
-    // Every tag its prompt showed: the question's, each row's words and brief, what displaces it and what stands beside it, the thread's.
-    const shown = new Set([...tagsIn(input.question), ...input.rows.flatMap((row) => [...tagsIn(row.text), ...tagsIn(JSON.stringify(row.brief ?? null)),
+    // Every tag its prompt showed: the question's, each row's words and brief, what displaces it, what stands beside it and what of it no longer
+    // holds with what holds now, the thread's.
+    const shown = new Set([...tagsIn(input.question), ...input.rows.flatMap((row) => [...tagsIn(row.text), ...tagsIn(JSON.stringify([row.brief ?? null, row.moved])),
         ...(row.displaced === null ? [] : tagsIn(row.displaced.now)), ...row.beside.flatMap((b) => (b.value === null ? [] : tagsIn(b.value)))]),
         ...(input.thread ?? []).flatMap(tagsIn)]);
     // Its text and what it leaves, both its model's words, held alike; a tag the masker wrote for the model's words in clear that the request's

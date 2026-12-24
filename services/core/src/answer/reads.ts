@@ -107,7 +107,8 @@ export class ShownRows {
     readonly parts = new RowParts();
     /**
      * A row shown, with what its showing rests on beside it: the passages and records -- what displaced it, the copies its writer's same words
-     * fold into it, what closed it, what stands beside it, a unit's row's other records -- and the documents, at the versions read or any.
+     * fold into it, what closed it, what stands beside it, what holds now in its place, a unit's row's other records -- and the documents, at the
+     * versions read or any.
      */
     add(row: ShownRow, support: readonly ShownRow[] = [], documents: readonly ReadDocument[] = []): void {
         const key = shownKey(row);
@@ -167,12 +168,17 @@ const LINE_NUMBER = /^(\d+): /;
 const recordShown = (id: unknown): ShownRow[] => (Array.isArray(id) && typeof id[0] === 'string' && typeof id[1] === 'string'
     ? [{ kind: 'record', clusterId: id[0], memoryId: id[1] }] : []);
 
+/** What holds now in the place of what a record's mark says of it no longer does (search/rows.ts, noLongerHolds). */
+const holdingNow = (r: Readonly<Record<string, unknown>>): Array<Record<string, unknown>> => (Array.isArray(r.no_longer_holds) ? r.no_longer_holds : [])
+    .flatMap((m: unknown) => (isObject(m) && Array.isArray(m.now) ? m.now.filter(isObject) : []));
+
 /**
- * What a record's marks name (search/tools.ts, RecordMark): the document of each statement standing beside it and of the one that closed
- * it, and the record of each where the reply gives it with its Space -- what its showing rests on.
+ * What a record's marks name (search/tools.ts, RecordMark): the document of each statement standing beside it, of the one that closed it and
+ * of what holds now in the place of what of it no longer does, and the record of each where the reply gives it with its Space -- what its
+ * showing rests on.
  */
 function marksOf(r: Readonly<Record<string, unknown>>): Pick<Shown, 'support' | 'documents'> {
-    const named = [...SEARCH_BESIDE.flatMap((why) => (Array.isArray(r[why]) ? r[why] as unknown[] : [])), r.closed_by].filter(isObject);
+    const named = [...SEARCH_BESIDE.flatMap((why) => (Array.isArray(r[why]) ? r[why] as unknown[] : [])), r.closed_by, ...holdingNow(r)].filter(isObject);
     return { support: named.flatMap((b) => recordShown(b.record)), documents: named.flatMap((b): ReadDocument[] => (typeof b.document === 'string' ? [[b.document, null]] : [])) };
 }
 
@@ -189,8 +195,8 @@ export function shownBy(reply: unknown, parts?: RowParts): ShownRow[] {
 }
 
 /**
- * The rows a tool's reply shows (shownBy), each with what its showing rests on: a record with what its marks name; a record of a unit's row
- * with every other record the row names, the front it shows being formed of them all.
+ * The rows a tool's reply shows (shownBy), each with what its showing rests on: a record with what its marks name, then each record that states
+ * what holds now in its place; a record of a unit's row with every other record the row names, the front it shows being formed of them all.
  */
 export function shownWith(reply: unknown, parts?: RowParts): Shown[] {
     if (!isObject(reply) || 'error' in reply) return [];
@@ -198,6 +204,7 @@ export function shownWith(reply: unknown, parts?: RowParts): Shown[] {
     const alone = (row: ShownRow) => shown.push({ row, support: [], documents: [] });
     const record = (id: unknown, marked?: unknown) => {
         for (const row of recordShown(id)) shown.push({ row, ...(isObject(marked) ? marksOf(marked) : { support: [], documents: [] }) });
+        if (isObject(marked)) for (const now of holdingNow(marked)) for (const row of recordShown(now.record)) alone(row);
     };
     const line = (documentId: string, tableNo: unknown, lineNo: unknown) => {
         if (Number.isSafeInteger(tableNo) && (tableNo as number) >= 1 && Number.isSafeInteger(lineNo)) alone({ kind: 'line', documentId, tableNo: tableNo as number, lineNo: lineNo as number });
@@ -481,7 +488,7 @@ export class ReadLedger {
         this.#first = rows.map((row) => ({ documentId: row.documentId, ordinal: row.ordinal }));
         const shown = rows.flatMap((row): ShownRow[] => [{ kind: 'passage', documentId: row.documentId, ordinal: row.ordinal },
             ...(row.brief === null || row.brief === undefined ? [] : [{ kind: 'brief', documentId: row.documentId } as const])]);
-        const values = new Set(rows.flatMap((row) => valuesIn(`${row.text}\n${JSON.stringify(row.brief ?? null)}`)));
+        const values = new Set(rows.flatMap((row) => valuesIn(`${row.text}\n${JSON.stringify([row.brief ?? null, row.moved])}`)));
         this.#reads.push({ step: 0, tool: 'search', set: '#0', why: 'ranked', whole: () => false, rows: new Set(shown.map(shownKey)), values, twice: NO_TWICE, inClear: false });
         if (listed !== undefined) {
             const whole = listed.documents.length === listed.documentsTotal;

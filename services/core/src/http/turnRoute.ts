@@ -37,7 +37,7 @@ import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
 import { SeenVersions, namedBy, serveAnswer, type ServedAnswer } from '../answer/serve.ts';
 import type { RestedOn } from '../answer/reads.ts';
 import type { ThreadSource } from '../answer/source.ts';
-import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundPassage } from '../search/rows.ts';
+import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundNow, type FoundPassage } from '../search/rows.ts';
 import { internal, maskerDeadline, noVector, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
 import { answerMemberOf, answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { readIngestBody } from './ingestBody.ts';
@@ -175,10 +175,11 @@ type ForgetBy = 'you' | 'its_author_or_an_administrator';
 export type Proposed = { readonly id: string; readonly text: string; readonly forgetBy: ForgetBy };
 /** What a turn's reply says it proposes forgotten: each memory, and past FORGET_MOST how many it left out with the next step; nothing where none. */
 export type Proposal = { readonly forget?: readonly Proposed[]; readonly forgetLeftOut?: { readonly count: number; readonly nextStep: string } };
-/** What a proposal reads of a row: its document, words and writer, its copies, what displaces it and what stands beside it. */
+/** What a proposal reads of a row: its document, words and writer, its copies, what displaces it, what stands beside it and what holds now in its place. */
 export type ProposalRow = Pick<FoundPassage, 'documentId' | 'text' | 'ownerKind' | 'ownerId'> & {
     readonly alsoSaid: ReadonlyArray<{ readonly documentId: string }>; readonly displaced: Pick<FoundDisplacement, 'by' | 'now' | 'ownerKind' | 'ownerId'> | null;
     readonly beside: ReadonlyArray<Pick<FoundBeside, 'why' | 'field' | 'value' | 'by' | 'ownerKind' | 'ownerId'>>;
+    readonly moved: ReadonlyArray<{ readonly now: ReadonlyArray<Pick<FoundNow, 'value' | 'by' | 'ownerKind' | 'ownerId'>> }>;
 };
 /** What a turn showed its model that a proposal reads: its thread's facts, its rows, the fact each document they show is, whose it is. */
 export type ProposalShown = {
@@ -192,7 +193,8 @@ const besideSays = (b: ProposalRow['beside'][number]): string => b.value ?? [b.f
 /**
  * What a turn's answer proposes forgotten of the ids its model `named`, each once by the id the turn showed it by: the facts its thread lists,
  * hers; each row named with every copy its fold kept, which no prompt shows, the row's words and writer theirs; what displaces a row; then each
- * document beside a row named, in its model's order, within FORGET_MOST, those past it counted with the next step. On maps, once an answer.
+ * document beside a row, or that states what holds now in its place, named, in its model's order, within FORGET_MOST, those past it counted with
+ * the next step. On maps, once an answer.
  */
 export function proposedOf(named: readonly string[], shown: ProposalShown): Proposal {
     const shownAs = (documentId: string) => shown.factOf.get(documentId) ?? documentId;
@@ -207,6 +209,7 @@ export function proposedOf(named: readonly string[], shown: ProposalShown): Prop
         const d = row.displaced;
         if (d !== null && !displacing.has(shownAs(d.by))) displacing.set(shownAs(d.by), { id: shownAs(d.by), text: d.now, forgetBy: by(d) });
         for (const b of row.beside) if (!beside.has(shownAs(b.by))) beside.set(shownAs(b.by), { id: shownAs(b.by), text: besideSays(b), forgetBy: by(b) });
+        for (const n of row.moved.flatMap((m) => m.now)) if (!beside.has(shownAs(n.by))) beside.set(shownAs(n.by), { id: shownAs(n.by), text: n.value, forgetBy: by(n) });
     }
     const ids = [...new Set(named.map(shownAs))];
     const proposed = new Map<string, Proposed>();

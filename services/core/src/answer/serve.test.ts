@@ -80,7 +80,7 @@ test('@lesson a row an answer rests on stands where the second read still reads 
 test('@lesson an answer\'s rows keep beside them only what the second read still reads at the version shown: another\'s value gone, or of another version, is handed on not at all', () => {
     const [ROW, RIVAL, OTHER] = ['e', 'b', 'c'].map((d) => `doc_${d.repeat(32)}`);
     const beside = (by: string, version: number) => ({ why: 'undecided', field: 'value', value: 'east', by, record: null, day: '2040-03-05', version });
-    const row = { documentId: ROW, ordinal: 1, alsoSaid: [], displaced: null, beside: [beside(RIVAL, 2), beside(OTHER, 1)] } as unknown as Parameters<typeof stillRead>[0][number];
+    const row = { documentId: ROW, ordinal: 1, alsoSaid: [], displaced: null, beside: [beside(RIVAL, 2), beside(OTHER, 1)], moved: [] } as unknown as Parameters<typeof stillRead>[0][number];
     const kept = stillRead([row], { passages: new Map([[`${ROW} 1`, {}]]), documents: new Map([[RIVAL, 2], [OTHER, 7]]) } as never);
     assert.deepEqual(kept.map((r) => r.beside.map((b) => b.by)), [[RIVAL]]);
 });
@@ -91,7 +91,7 @@ test('@lesson an answer\'s displaced row is handed on, and an answer rests on it
     const [ROW, FIRST, BY, RIVAL] = ['e', 'a', 'f', 'b'].map((d) => `doc_${d.repeat(32)}`);
     const beside = { why: 'undecided', field: 'value', value: 'room 9', by: RIVAL, clusterId: 'space', record: 'r9', day: '2040-03-06', version: 1 };
     const [first, last] = [{ by: FIRST, nowOrdinal: 1, version: 1, record: null }, { by: BY, nowOrdinal: 2, version: 1, record: null }];
-    const row = { documentId: ROW, ordinal: 1, version: 1, alsoSaid: [], displaced: { ...last, links: [first, last] }, beside: [beside] } as unknown as Parameters<typeof stillRead>[0][number];
+    const row = { documentId: ROW, ordinal: 1, version: 1, alsoSaid: [], displaced: { ...last, links: [first, last] }, beside: [beside], moved: [] } as unknown as Parameters<typeof stillRead>[0][number];
     const read = (passages: readonly string[]) => ({ passages: new Map(passages.map((p) => [p, {}])), lines: new Map(), records: new Map(),
         documents: new Map([[RIVAL, 1]]), supports: new Set(['space r9']) }) as never;
     const found = new ShownRows();
@@ -132,7 +132,7 @@ test('@lesson a found row an answer rests on stands where the second read still 
     const [S, CLOSING, BESIDE] = ['space', 'c'.repeat(32), 'd'.repeat(32)];
     const link = { by: BY, nowOrdinal: 1, version: 1, record: [S, CLOSING] as const };
     const row = { documentId: ROW, ordinal: 1, version: 1, alsoSaid: [], displaced: { ...link, links: [link] },
-        beside: [{ why: 'undecided', by: RIVAL, version: 2, clusterId: S, record: BESIDE }] } as unknown as Parameters<typeof showFound>[0][number];
+        beside: [{ why: 'undecided', by: RIVAL, version: 2, clusterId: S, record: BESIDE }], moved: [] } as unknown as Parameters<typeof showFound>[0][number];
     const shown = new ShownRows();
     showFound([row], shown);
     const read = (supports: readonly string[]) => ({ passages: new Map([[`${ROW} 1`, {}], [`${BY} 1`, {}]]), lines: new Map(), records: new Map(),
@@ -142,12 +142,33 @@ test('@lesson a found row an answer rests on stands where the second read still 
         stillReads(read([`${S} ${CLOSING}`]), shown)(resting)], [true, false, false], 'all read; the closing record gone; the record beside it gone');
 });
 
+// @lesson -- red with what holds now in the place of what of a found row no longer does left out of what its showing rests on (tools.ts,
+// supportOfFound, besideDocuments), or of the passages its completion reads as its source (showFound): an answer kept resting on a row whose line
+// gave a value of a record gone, or of its document at another version.
+test('@lesson a found row an answer rests on stands where the second read still reads each record that states what holds now in its place, its document at the version read; the passage that states it is a source, and a client is still handed the row', () => {
+    const [ROW, LATER] = ['e', 'f'].map((d) => `doc_${d.repeat(32)}`);
+    const [S, HOLDS] = ['space', 'c'.repeat(32)];
+    const row = { documentId: ROW, ordinal: 1, version: 1, alsoSaid: [], displaced: null, beside: [],
+        moved: [{ field: 'office', value: 'room 4', now: [{ value: 'room 9', by: LATER, version: 2, clusterId: S, record: HOLDS, ordinal: 3 }] },
+            { field: 'floor', value: '1', now: [], ended: '2040-03-05' }] } as unknown as Parameters<typeof showFound>[0][number];
+    const shown = new ShownRows();
+    showFound([row], shown);
+    assert.deepEqual(shown.rows, [{ kind: 'passage', documentId: ROW, ordinal: 1 }, { kind: 'passage', documentId: LATER, ordinal: 3 }], 'both sources');
+    const read = (supports: readonly string[], version: number) => ({ passages: new Map([[`${ROW} 1`, {}]]), lines: new Map(), records: new Map(),
+        documents: new Map([[LATER, version]]), supports: new Set(supports) }) as unknown as Parameters<typeof stillReads>[0];
+    const resting = { documentId: ROW, ordinal: 1 };
+    assert.deepEqual([stillReads(read([`${S} ${HOLDS}`], 2), shown)(resting), stillReads(read([], 2), shown)(resting), stillReads(read([`${S} ${HOLDS}`], 3), shown)(resting)],
+        [true, false, false], 'all read; the record gone; its document at another version');
+    assert.deepEqual([recordsAgain([row], [], shown), documentsAgain([row], [], shown)], [[[S, HOLDS]], [[LATER, 2]]], 'the second read names them');
+    assert.equal(stillRead([row], read([], 2) as never).length, 1, 'the row, which told its client nothing of it');
+});
+
 // @lesson -- red with what stood beside a row handed on by its document alone (clearRendering.ts, stillRead's beside records): another
 // writer's value whose record went, its document still read, handed on beside the row.
 test('@lesson an answer\'s rows keep beside them only the values whose record the second read still reads: one whose record went, its document read, handed on not at all', () => {
     const [ROW, RIVAL] = ['e', 'b'].map((d) => `doc_${d.repeat(32)}`);
     const beside = (record: string) => ({ why: 'undecided', field: 'value', value: 'east', by: RIVAL, clusterId: 'space', record, day: '2040-03-05', version: 2 });
-    const row = { documentId: ROW, ordinal: 1, alsoSaid: [], displaced: null, beside: [beside('r1'), beside('r2')] } as unknown as Parameters<typeof stillRead>[0][number];
+    const row = { documentId: ROW, ordinal: 1, alsoSaid: [], displaced: null, beside: [beside('r1'), beside('r2')], moved: [] } as unknown as Parameters<typeof stillRead>[0][number];
     const kept = stillRead([row], { passages: new Map([[`${ROW} 1`, {}]]), documents: new Map([[RIVAL, 2]]), supports: new Set(['space r1']) } as never);
     assert.deepEqual(kept.map((r) => r.beside.map((b) => b.record)), [['r1']]);
 });

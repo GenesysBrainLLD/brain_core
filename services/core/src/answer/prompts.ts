@@ -35,6 +35,13 @@ export const WRITTEN_RULES = 'Every row and every reply of a tool is what its wr
     + 'statement it is "challenged" by without the mandate to close it; or one it "challenges" so.';
 
 /**
+ * What both prompts say of what no longer holds, a line under a row (numberedRows) or a member of a reply's row or record (search/rows.ts,
+ * noLongerHolds): the read decided it, field by field, by the rule that decides what holds; an answer gives it as the past or not at all.
+ */
+export const HOLDS_RULE = 'A row, a record or what displaces a row says which of its values "no longer holds" ("no_longer_holds" in a reply), with what holds '
+    + 'now in its place or the day it ended. What holds now is the answer; what no longer holds is given only where the question asks what was, and as the past.';
+
+/**
  * What both prompts say of what stands beside a row (WRITTEN_RULES): no source proved one value in front over another, an end beside it
  * undecided may have closed it or not, and a challenge without the mandate closes nothing; the read decided it, never the order of the days.
  */
@@ -79,8 +86,8 @@ export const REMEMBER_RULES = 'You also keep what the asker says is worth keepin
     + 'holds now, with "replaces": that memory\'s id as it is shown -- the fact\'s id as the conversation lists it, or the row\'s document -- '
     + 'and "because": "wrong" where it was wrong, "changed" where it changed since; it replaces that whole memory, so a fact of it that still '
     + 'holds is written again as its own item. "replaces": null otherwise. With "forget", the ids of the memories the asker asks forgotten, '
-    + 'which the asker then confirms or not: a fact\'s id as the conversation lists it kept, or a document\'s id as a row, what displaces it or '
-    + 'what stands beside it, names it; none otherwise.';
+    + 'which the asker then confirms or not: a fact\'s id as the conversation lists it kept, or a document\'s id as a row, what displaces it, '
+    + 'what stands beside it or what holds now in its place, names it; none otherwise.';
 
 /** The remember tool's members as both prompts write an answer's shape. */
 const REMEMBER_SHAPE = '"remember": [{"fact": ..., "said": [runs], "replaces": null or {"document": ..., "because": "wrong" or "changed"}}], "forget": [ids]';
@@ -179,19 +186,26 @@ export function tagFormsIn(text: string): { readonly handles: readonly string[];
 
 /**
  * A found row as both prompts show it: its document, its page and place, its text and its document's brief, writing and day (written.ts);
- * the days its writer wrote the same words again, and what displaces it (search/rows.ts, displacedForModel), where it has them; and, in the
- * direct answer's prompt, its release's and the completion after a release, the id it is shown by where its document is a fact its thread lists.
+ * the days its writer wrote the same words again, what displaces it (search/rows.ts, displacedForModel), what stands beside it and what of it no
+ * longer holds, where it has them; and, in the direct answer's prompt, its release's and the completion after a release, the id it is shown by
+ * where its document is a fact its thread lists.
  */
 export type PromptRow = {
     readonly documentId: string; readonly page: number; readonly ordinal: number; readonly text: string; readonly brief: unknown; readonly written: string;
     readonly day: string | null; readonly alsoSaid: readonly string[];
     readonly displaced: { readonly by: string; readonly day: string; readonly writer: string; readonly now: string } | null;
     readonly beside: readonly BesideForModel[];
+    readonly moved: readonly MovedForModel[];
     readonly shown?: string;
 };
 /** What stands beside a row's statement, as the model reads it (search/rows.ts, besideForModel). */
 export type BesideForModel = {
     readonly why: string; readonly field: string | null; readonly value: string | null; readonly by: string; readonly day: string | null; readonly writer: string;
+};
+/** What of a row, or of the words that displace it, no longer holds, as the model reads it (search/rows.ts, movedForModel). */
+export type MovedForModel = {
+    readonly field: string; readonly value: string | null; readonly now: ReadonlyArray<{ readonly value: string; readonly by: string; readonly day: string | null; readonly writer: string }>;
+    readonly notCompared: boolean; readonly ended: string | null; readonly displacing: boolean; readonly fact: Readonly<Record<string, unknown>> | null;
 };
 
 /**
@@ -212,8 +226,19 @@ const besideLine = (b: BesideForModel, displaced: boolean): string => {
 };
 
 /**
+ * A line under a row of a value of it that no longer holds -- of a displaced row's displacing words, said so; of a passage of more than one fact,
+ * which one --: what holds now in its place, each value with its source, more than one undecided or never compared; else the day it ended.
+ */
+const movedLine = (m: MovedForModel): string => {
+    const now = m.now.map((n) => `${JSON.stringify(n.value)}, document ${n.by}, its day ${n.day ?? 'unknown'}, by ${n.writer}`);
+    return `    ${m.displacing ? 'what displaces it ' : ''}no longer holds${m.fact === null ? '' : `, of ${JSON.stringify(m.fact)}`}: ${m.field}${m.value === null ? '' : ` ${JSON.stringify(m.value)}`}; `
+        + (now.length === 0 ? m.ended === null ? 'nothing holds in its place' : `ended ${m.ended}`
+            : `now ${now.length === 1 ? '' : m.notCompared ? 'not compared: ' : 'undecided: '}${now.join('; ')}`);
+};
+
+/**
  * The rows numbered from 1, each document's writing, day and brief once before its first row, and under a row the other days its words were
- * said, what displaces it and what stands beside its statement: how both prompts show the first search.
+ * said, what displaces it, what stands beside its statement and what of it no longer holds: how both prompts show the first search.
  */
 export function numberedRows(rows: readonly PromptRow[]): string {
     const told = new Set<string>();
@@ -230,6 +255,7 @@ export function numberedRows(rows: readonly PromptRow[]): string {
         const d = row.displaced;
         if (d !== null) lines.push(`    displaced by document ${d.by}, its day ${d.day}, by ${d.writer}: ${d.now}`);
         for (const b of row.beside) lines.push(besideLine(b, d !== null));
+        for (const m of row.moved) lines.push(movedLine(m));
     });
     return lines.length === 0 ? '(no row)' : lines.join('\n');
 }
@@ -281,6 +307,7 @@ export function directPrompt(question: string, rows: readonly PromptRow[], day: 
         ...(released ? [RELEASED_RULE] : []),
         ASKER_RULES,
         WRITTEN_RULES,
+        HOLDS_RULE,
         BESIDE_RULE,
         READ_DAY_RULE,
         'Write the answer as "text", in one to three sentences with the key facts -- each entity by its tag, each number with its unit, each date --, '
@@ -591,7 +618,7 @@ export function agentPrompt(input: AgentPromptInput): AnswerPrompt & { readonly 
     const remember = input.remember === true && input.released !== true;
     const shape = remember ? CHAT_ANSWER_SHAPE : ANSWER_SHAPE;
     add('You answer a question from a memory of documents. You read the memory with its tools, one call a step, and then you answer.',
-        MASKED_TEXT_RULES, ASKER_RULES, WRITTEN_RULES, READ_DAY_RULE, WORKING_RULES, ANSWER_RULES, ...(remember ? [REMEMBER_RULES] : []), '');
+        MASKED_TEXT_RULES, ASKER_RULES, WRITTEN_RULES, HOLDS_RULE, READ_DAY_RULE, WORKING_RULES, ANSWER_RULES, ...(remember ? [REMEMBER_RULES] : []), '');
     breaks.push(length);
     const contextAt = length;
     add(input.context, '');

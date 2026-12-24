@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { ANSWER_FROM, DIRECT_ANSWER_SCHEMA, QUESTION_AMOUNTS_HEAD, type AnswerFrom, type CompletionFaults, type CompletionStep } from '../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectInput } from './direct.ts';
-import { BESIDE_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, threadLength, threadLines, type PromptRow } from './prompts.ts';
+import { BESIDE_RULE, HOLDS_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, threadLength, threadLines, type PromptRow } from './prompts.ts';
 
 const DOC = 'doc_1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f';
 const OTHER = 'doc_2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a';
@@ -24,11 +24,11 @@ const directOn = (input: Omit<DirectInput, 'prompt'>) => directAnswer({ ...input
 
 const ROWS: PromptRow[] = [
     { documentId: DOC, page: 2, ordinal: 4, text: `${PERSON} rented the mill at ${PLACE}.`, brief: { title: 'Mill tenancy', kind: 'tenancy' }, written: '2026-11-30 #1 by yours',
-        day: '2026-11-02', alsoSaid: [], displaced: null, beside: [] },
+        day: '2026-11-02', alsoSaid: [], displaced: null, beside: [], moved: [] },
     { documentId: DOC, page: 3, ordinal: 6, text: 'The rent was paid each quarter.', brief: { title: 'Mill tenancy', kind: 'tenancy' }, written: '2026-11-30 #1 by yours',
-        day: '2026-11-02', alsoSaid: ['received 2026-10-01'], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: 'The rent is paid each month.' }, beside: [] },
+        day: '2026-11-02', alsoSaid: ['received 2026-10-01'], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: 'The rent is paid each month.' }, beside: [], moved: [] },
     { documentId: OTHER, page: 1, ordinal: 1, text: 'A notice of the harbour board.', brief: null, written: 'day unknown by writer unknown', day: null, alsoSaid: [],
-        displaced: null, beside: [] },
+        displaced: null, beside: [], moved: [] },
 ];
 
 const NO_FAULTS: CompletionFaults = Object.freeze({ handles: [], tags: [], forms: 0 });
@@ -296,7 +296,7 @@ const RIVAL = '[PERSON_9c8b7a6d5e4f3a2b]';
 const CONTESTED: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: `${PERSON} holds the mill's lease.`, brief: null, written: '2026-11-30 #1 by yours',
     day: '2026-11-02', alsoSaid: [], displaced: null,
     beside: [{ why: 'undecided', field: 'holder', value: RIVAL, by: OTHER, day: '2026-11-05', writer: 'person' },
-        { why: 'challenged', field: 'holder', value: null, by: THIRD, day: '2026-11-07', writer: 'agent 0a1b2c' }] }];
+        { why: 'challenged', field: 'holder', value: null, by: THIRD, day: '2026-11-07', writer: 'agent 0a1b2c' }], moved: [] }];
 
 // @lesson -- red with what stands beside a row left out of both prompts (prompts.ts, numberedRows' besideLine), with the rule that follows it
 // left out (BESIDE_RULE), or with a tag only a value beside a row writes taken for the model's own (direct.ts, the tags the prompt showed).
@@ -336,7 +336,7 @@ test('@lesson both prompts show under a row an end standing beside it undecided 
 const DISPLACED_CONTESTED: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: 'The mill\'s lease is held by the harbour board.', brief: null,
     written: '2026-11-30 #1 by yours', day: '2026-11-02', alsoSaid: [], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `${PERSON} holds the mill's lease.` },
     beside: [{ why: 'undecided', field: 'holder', value: RIVAL, by: OTHER, day: '2026-11-21', writer: 'person' },
-        { why: 'challenged', field: 'holder', value: null, by: OTHER, day: '2026-11-22', writer: 'agent 0a1b2c' }] }];
+        { why: 'challenged', field: 'holder', value: null, by: OTHER, day: '2026-11-22', writer: 'agent 0a1b2c' }], moved: [] }];
 
 // @lesson -- red with what stands beside the statement that displaces a row said as the row's own (prompts.ts, numberedRows' besideLine, its
 // `displaced`), or the rules saying it of a row's own statement alone (WRITTEN_RULES, BESIDE_RULE): a rival of the displacing word read as one
@@ -354,12 +354,54 @@ test('@lesson both prompts say under a displaced row that what stands beside it 
     assert.ok(BESIDE_RULE.startsWith('A row\'s statement, or the one that displaces it, and each value standing beside it in front stand together'), 'the rule to give each');
 });
 
+/** Two rows of which values no longer hold, each its own way: of a passage of one fact and a displaced row's words; of a passage of two facts. */
+const NOW = (value: string, by: string, day: string | null, writer: string) => ({ value, by, day, writer });
+const FEE_NOW = '[AMOUNT_7c6b5a4d3e2f1a0b_1]';
+const MOVED_IN_PART: PromptRow[] = [
+    { ...CONTESTED[0]!, beside: [], displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: 'The mill is shut, its rent due in May.' }, moved: [
+        { field: 'holder', value: PERSON, now: [NOW(RIVAL, OTHER, '2026-11-05', 'yours')], notCompared: false, ended: null, displacing: false, fact: null },
+        { field: 'rent', value: 'in March', now: [NOW('in June', OTHER, '2026-11-05', 'person'), NOW('in July', THIRD, null, 'agent 0a1b2c')], notCompared: false, ended: null, displacing: false, fact: null },
+        { field: 'rent', value: 'in May', now: [], notCompared: false, ended: '2026-11-25', displacing: true, fact: null }] },
+    { ...CONTESTED[0]!, ordinal: 2, text: 'Two lots and what they cost.', beside: [], moved: [
+        { field: 'fee', value: '[AMOUNT_0a1b2c3d4e5f6a7b_1]', now: [NOW(FEE_NOW, OTHER, '2026-11-05', 'person'), NOW('[AMOUNT_1b2c3d4e5f6a7b8c_1]', THIRD, '2026-11-07', 'person')], notCompared: true, ended: null,
+            displacing: false, fact: { lot: 'lot 4' } },
+        { field: '_state', value: null, now: [], notCompared: false, ended: null, displacing: false, fact: { lot: 'lot 5' } }] },
+];
+
+// @lesson -- red with what of a row no longer holds left out of either prompt (prompts.ts, numberedRows' movedLine), with several values that hold
+// now said as one, an end with no day of its own, the words that displace a row taken for the row's, or no fact named where its passage states
+// two; with the rule that follows it left out (HOLDS_RULE); or with a tag only such a line writes taken for the model's own (direct.ts, `shown`).
+test('@lesson both prompts say under a row each value of it that no longer holds, with what holds now, its document, its day and its writer -- one, several undecided, two never compared --, or the day it ended, or that nothing holds; which fact of its passage it is of, and that it is of the words that displace the row; and the rule: what holds now is the answer, the rest the past', async () => {
+    const completion = answering(said(`${RIVAL} holds the lease, at ${FEE_NOW}.`));
+    const direct = await directOn({ complete: completion.complete, question: 'Who holds the lease?', rows: MOVED_IN_PART, timeoutMs: ANSWER_CALL_MS });
+    assert.deepEqual(direct?.rows, [1], 'taken: its tags are ones the prompt showed');
+    const context = { question: 'Who holds the lease?', day: DAY, documents: [], documentsTotal: 0, lines: 0, types: [], versions: [], entities: [], rows: MOVED_IN_PART };
+    const agent = agentPrompt({ context: contextText(context), steps: [], whole: true, notes: [], last: false }).prompt;
+    const lines = [
+        `    displaced by document ${THIRD}, its day 2026-11-20, by person: The mill is shut, its rent due in May.`,
+        `    no longer holds: holder ${JSON.stringify(PERSON)}; now ${JSON.stringify(RIVAL)}, document ${OTHER}, its day 2026-11-05, by yours`,
+        `    no longer holds: rent "in March"; now undecided: "in June", document ${OTHER}, its day 2026-11-05, by person; "in July", document ${THIRD}, its day unknown, by agent 0a1b2c`,
+        '    what displaces it no longer holds: rent "in May"; ended 2026-11-25',
+        `[2] document ${DOC}, page 1, passage 2: Two lots and what they cost.`,
+        `    no longer holds, of {"lot":"lot 4"}: fee "[AMOUNT_0a1b2c3d4e5f6a7b_1]"; now not compared: "${FEE_NOW}", document ${OTHER}, its day 2026-11-05, by person; `
+            + `"[AMOUNT_1b2c3d4e5f6a7b8c_1]", document ${THIRD}, its day 2026-11-07, by person`,
+        '    no longer holds, of {"lot":"lot 5"}: _state; nothing holds in its place',
+    ].join('\n');
+    for (const [which, prompt] of [['direct', completion.calls[0]!.prompt], ['agent', agent]] as const) {
+        assert.ok(prompt.includes(lines), `${which}: ${prompt.slice(prompt.indexOf('[1] document'))}`);
+        assert.ok(prompt.indexOf(HOLDS_RULE) >= 0 && prompt.indexOf(HOLDS_RULE) < prompt.indexOf('The question:'), `${which}: the rule, before the question`);
+    }
+    assert.ok(/What holds now is the answer; what no longer holds is given only where the question asks what was, and as the past/u.test(HOLDS_RULE));
+    assert.ok(['"no longer holds"', '"no_longer_holds"'].every((name) => HOLDS_RULE.includes(name)), 'its name in a row and in a reply');
+    assert.ok(!directPrompt('Q', ROWS, DAY).prompt.includes('    no longer holds'), 'nothing said of rows that hold');
+});
+
 // @lesson -- red with a tag only the words of what displaces a row write taken for the model's own (direct.ts, the tags the prompt showed):
 // the direct answer that names the value now held left to the agent.
 test('@lesson a direct answer may name a tag only the words of what displaces a row write: its prompt showed them', async () => {
     const NOW = '[AMOUNT_7c6b5a4d3e2f1a0b_1]';
     const rows: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: 'The rent was set.', brief: null, written: '2026-11-30 #1 by yours', day: null, alsoSaid: [],
-        displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `The rent is ${NOW} a month.` }, beside: [] }];
+        displaced: { by: THIRD, day: '2026-11-20', writer: 'person', now: `The rent is ${NOW} a month.` }, beside: [], moved: [] }];
     const completion = answering(said(`The rent is ${NOW} a month.`));
     const direct = await directOn({ complete: completion.complete, question: 'What is the rent?', rows, timeoutMs: ANSWER_CALL_MS });
     assert.deepEqual(direct?.rows, [1]);
