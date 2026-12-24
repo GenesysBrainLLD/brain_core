@@ -1320,17 +1320,17 @@ test('@lesson every break of every step ends a line, and the part after it start
 // step was asked under by a digest that stays where the words of that rule moved, the note on what a direct answer leaves and the words
 // before the question's amounts among them.
 test('@lesson the prompts\' digest is these bytes: every rule they tell the model, the note on what a direct answer leaves and the words before the question\'s amounts among them', () => {
-    assert.equal(PROMPT_DIGEST, 'f13a203f98f7f915');
+    assert.equal(PROMPT_DIGEST, 'ec583af242589cff');
 });
 
 /** Each run's prompts, as their bytes' hash: what the model reads at every step, whatever the breaks. */
 const PROMPTS_READ = [
-    'd37132d1122a5fc04c19a0432dbc0ba96aca046b2c5376338e36d7554aaa8090',
-    'aa343d0539bab160a2b42c94b2f5681c0541fab7c24d3ec373874c34698923c6',
-    '79ef2f13e05c2d37870eb427488c1b79a74687112397aeae7828aa42cbc188e3',
-    '8f38dee3bf01796e9ce180fbcd7e15f43f8a5f7d859eb562cdc524b48b8bde76',
-    '64f5a6a0aabacd4a6a342e3db691456e80710b7b39e31f0f772f05ae2dac6bc6',
-    '91264b9b48b8cea4f840088d8561ab1bf354675ea47324ff40835cee65c508b5',
+    '66521aa408b1c302098d3536d81bf092e847c9d5bad5c2c38d6debb757783b71',
+    '51a49fa84cf77a8420e28b08783d53409ece12723362e5043c3c63391f9df9c1',
+    '7a8a8332f04cb277c68a24f87eef0a064c914da35841c88986814008a1b840fa',
+    '13bea32ac4641475e91379e50f14d0f8e36b5e0a28542edf4dc7e1db93a765a2',
+    '8768f3c5711ef5355af60cb3b8b40316037cb89f274f18adf2c73a431e579add',
+    'b75d236448749719ab0927cf9747a3259d24a575d5c255c40df019451dad53a5',
 ];
 
 // @lesson -- the prompt rebuilt to say where its breaks fall: one byte moved changes what the model reads at every step, and only the
