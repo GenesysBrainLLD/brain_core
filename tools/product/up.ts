@@ -9,12 +9,12 @@
 // came --, or one of them gone, it lets go of their signs of life (Life), and each ends after those that ask it: the core's two, then the
 // masker, then what it asks, the keeper there or not; its exit 0 told, 1 failed.
 
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { accessSync, appendFileSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { CORE_SETTINGS, IDENTITY_SETTINGS, MODEL_NAMES, SETTING_NAMES, StartRefused, ZONE, readEnvironmentFile } from '../../services/core/src/process/names.ts';
@@ -23,6 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
+import { UpRefused, held, inShell, socketOf, type RuntimeName } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -31,8 +32,6 @@ const at = (...path: string[]) => join(REPO, ...path);
 const PUBLIC_ORIGIN = 'https://api.genesysbrain.localhost';
 /** The ports of a folder are drawn below the ones a system gives its own connections from. */
 const PORTS = Object.freeze({ least: 20_000, most: 32_000 });
-/** A folder's permissions by which its group or others may put another's file in the place of one of its own. */
-const WRITTEN_BY_OTHERS = 0o022;
 /** The longest path a Unix socket binds on every platform this runs on (services/masker/src/server/compose.ts). */
 const SOCKET_PATH_MAX_BYTES = 103;
 /**
@@ -86,13 +85,7 @@ export type DoublesUp = {
     readonly profile: { readonly issuer: string; readonly clientId: string } | null;
 };
 
-/** What ends the command with a line of its own, and no stack. */
-class UpRefused extends Error {}
-
 type Started = { readonly name: string; readonly child: ChildProcess & { readonly stdout: Readable; readonly stderr: Readable }; readonly ended: Promise<string>; came: boolean; readonly step: boolean };
-
-/** An argument as a shell takes it whole. */
-const inShell = (text: string): string => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
 
 const say = (line: string) => { process.stdout.write(`up: ${line}\n`); };
 
@@ -246,13 +239,6 @@ async function portsOf(folder: string): Promise<Ports> {
     renameSync(`${file}.making`, file);
     return ports as Ports;
 }
-
-/** The folders of the models' runtimes the command starts. */
-const RUNTIME_NAMES = ['ner', 'judge'] as const;
-type RuntimeName = typeof RUNTIME_NAMES[number];
-
-/** Where the folder's own runtime of a model listens, the runtime's own lock beside it. */
-const socketOf = (folder: string, name: RuntimeName) => join(folder, name, 's');
 
 /**
  * The models' runtimes the masker asks, each started by the command or taken from the environment: what a line and a refusal call it, its
@@ -408,70 +394,6 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
     say('Ctrl-C ends all of it; the next run finds it');
 }
 
-/** A path as it is once its links are followed, what of it is not there yet left as it is written. */
-function followed(path: string): string {
-    try {
-        return realpathSync(path);
-    } catch {
-        return dirname(path) === path ? path : join(followed(dirname(path)), basename(path));
-    }
-}
-
-/** What a process that a run starts, or a run itself, is told by in a list of processes, whatever the checkout's path and the locale. */
-const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\//;
-
-/** The processes a folder's mark names that are still there, and ours: a number the system has given another since is not. */
-function stillThere(marked: string): readonly number[] {
-    const pids = new Set(marked.split('\n').map(Number));
-    const { error, stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 << 20 });
-    if (error !== undefined) throw new UpRefused('no ps to tell whether another run holds the folder: remove its file named running if none does');
-    return stdout.split('\n').filter((line) => OURS.test(line)).map((line) => Number.parseInt(line, 10)).filter((pid) => pids.has(pid));
-}
-
-/**
- * The folder, made for its owner alone, held by one run at a time: its mark names the run -- the command's own process, which a person
- * ends it by --, then its keeper, then each process the keeper started.
- */
-function held(path: string): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
-    const within = relative(REPO, followed(resolve(path)));
-    if (within !== '..' && !within.startsWith(`..${sep}`)) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
-    let folder: string;
-    try {
-        mkdirSync(path, { recursive: true, mode: 0o700 });
-        folder = realpathSync(path);
-        accessSync(folder, constants.W_OK | constants.X_OK);
-    } catch (error) {
-        throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
-    }
-    if ((statSync(folder).mode & WRITTEN_BY_OTHERS) !== 0) throw new UpRefused(`others may write in the folder, where its keys are: chmod 700 ${inShell(folder)}`);
-    const mark = join(folder, 'running');
-    // A mark of a run that is gone is taken away, and the folder asked for again; one that comes back each time is none this makes.
-    for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-            writeFileSync(mark, `${process.ppid}\n${process.pid}\n`, { flag: 'wx', mode: 0o600 });
-            return {
-                folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
-                free: () => { for (const each of [...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]) rmSync(each, { force: true }); },
-            };
-        } catch {
-            // there already, or not to be made: read below
-        }
-        let marked = '';
-        try {
-            marked = readFileSync(mark, 'utf8');
-        } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') break;
-        }
-        const there = stillThere(marked);
-        const [run, keeper] = marked.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(run as number)) throw new UpRefused(`the folder is another run's, process ${run}'s`);
-        if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
-        if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
-        rmSync(mark, { force: true });
-    }
-    throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
-}
-
 /** The settings' file read into this process's environment, as the core's processes read it. */
 function readSettings(file: string, isNamed: boolean): void {
     try {
@@ -502,7 +424,7 @@ export async function keep(path: string, settings: string | undefined): Promise<
     let free = () => {};
     let failed: string | null = null;
     try {
-        const own = held(path);
+        const own = held(path, process.ppid);
         ({ free, started } = own);
         readSettings(settingsFile, settings !== undefined);
         // Told while what it starts is not ready, it waits for none of it: the end takes what there is.
