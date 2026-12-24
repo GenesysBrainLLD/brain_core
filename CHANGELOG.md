@@ -55,9 +55,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
   says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
 - The next step of every other refusal the clients make of an answer that came, or of none, says what to do of a read and what of a write:
-  to ask a read again; and that a write may have been made, to be sent again under the Idempotency-Key and the ids it had, or looked for
-  first. Most said to ask again whatever the call was, and a write sent again under another Idempotency-Key is made twice. They are
-  `reply_malformed`, `reply_not_for_request`, `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`,
+  to ask a read again; and that a write may have been made, to be sent again under the Idempotency-Key and the ids it had where its caller
+  holds them, or looked for first. Most said to ask again whatever the call was, and a write sent again under another Idempotency-Key is
+  made twice. They are `reply_malformed`, `reply_not_for_request`, `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`,
   `reply_alg_unsupported`, `response_invalid`, `unexpected_answer` and `transport_failed`; `unavailable`, where a proxy's page came in the
   place of the core's answer; and the CLI's `output_too_deep` and `projection_invalid`. The codes and their actions are the same ([The two
   SDKs](docs/guide/sdks.md#what-a-call-does)).
@@ -88,8 +88,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   ([MCP](docs/guide/mcp.md#the-hosted-server)).
 - The local MCP server says its next steps in its own terms. They named an Idempotency-Key, a message's id, `Retry-After` or a client to
   make anew, none of which its host holds. They say now which tool to call again, and when; and of `genesysbrain_ingest`, the one tool that
-  writes, that the same call within five minutes of the first, with the same arguments, is the same write, and that past them it is to be
-  looked for with `genesysbrain_search` before it is sent again ([MCP](docs/guide/mcp.md#the-local-server)).
+  writes, that the same call within five minutes of the first, with the same arguments, is the same write, and that past them it is another,
+  to be looked for first with `genesysbrain_search` by a caller that may search ([MCP](docs/guide/mcp.md#the-local-server)).
 - A deletion asks which Space it is of, before any request, where the folder's manifest names several: `gb documents delete`, `gb chat
   delete` and `gb chat forget` looked in the first, and answered `document_not_found` or `conversation_not_found` with no word of which
   Space that was. [The guide](docs/guide/cli.md#the-working-folders-manifest) said that a deletion takes nothing from the manifest: it takes
@@ -99,9 +99,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   upgrade. That pod takes up to its grace now, as long as what its edge is answering asks. The upgrade that leaves 1.0.0 or 1.0.1 still
   waits for the whole of it: the pod that ends is that release's.
 - On a server that makes copies, their sidecar ends when it is told to: it held the database's pod for the whole of its grace, 30 s, each
-  time that pod ended. Told in the middle of a whole copy, it gives it up, as one that is killed does: that copy is never listed, and
-  another is made at its next start. The upgrade that leaves 1.0.0 or 1.0.1 still waits for the whole of that grace, as it does for the
-  masker's.
+  time that pod ended. Told in the middle of a whole copy, it gives that copy up first: what the place holds of it is taken away, 10 s at
+  most, and another is made at its next start. The upgrade that leaves 1.0.0 or 1.0.1 still waits for the whole of that grace, as it does
+  for the masker's.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
