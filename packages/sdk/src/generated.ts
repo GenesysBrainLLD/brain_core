@@ -3658,7 +3658,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": "genesysbrain_get_job",
   "method": "GET",
-  "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+  "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
   "operationId": "getJob",
   "path": "/v1/projects/{projectId}/jobs/{jobId}",
   "proof": "request",
@@ -26026,7 +26026,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+  "description": "An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
   "inputSchema": {
    "additionalProperties": false,
    "properties": {
@@ -36853,7 +36853,7 @@ export interface OperationMethodsOf<Options> {
     /**
      * A job's state: visible to the actor that enqueued it, the same 404 for anyone else. (getJob: GET /v1/projects/{projectId}/jobs/{jobId})
      *
-     * Next step: Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.
+     * Next step: Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.
      */
     readonly getJob: (input: Inputs["getJob"], options?: Options) => Promise<Outputs["getJob"]>;
     /**

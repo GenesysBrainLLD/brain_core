@@ -8,7 +8,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
+import { JOB_READ, MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
 import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits } from '../../packages/masker-wire/src/index.ts';
@@ -1208,7 +1208,7 @@ test('a tool\'s refusal is its result with isError, the problem\'s code and acti
     });
     const theirs = await refusedWith('genesysbrain_get_job', { projectId: PROJECT, jobId: `job_${'0'.repeat(32)}` }) as { code: string; action: string; nextStep?: string };
     assert.deepEqual([theirs.code, theirs.action, theirs.nextStep], ['job_not_found', 'none', PROBLEMS.job_not_found.nextStep]);
-    assert.ok(![WRITE_RECEIVED, MEMBER_READ].includes(String(theirs.nextStep)), 'its cause\'s, never the operation\'s');
+    assert.ok(![JOB_READ, WRITE_RECEIVED, MEMBER_READ].includes(String(theirs.nextStep)), 'its cause\'s, never the operation\'s');
     const reserved = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, memoryId: `8${'0'.repeat(31)}`, content: 'x' } });
     assert.equal(JSON.parse((reserved.body as { result: { content: Array<{ text: string }> } }).result.content[0]!.text).code, 'invalid_request', 'the input schema refuses a memory id written');
     assert.equal(await jobs(world), 0);

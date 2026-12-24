@@ -233,6 +233,9 @@ among them (128 and the signal's number).
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
 prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
+A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
+installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
+provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.
 
 A state this CLI does not know, a later release's, is waited on like the others while the core asks for another read, its Retry-After. Once
 the core asks for none, that state is the job's end: the last line, exit 0, and the standard error says that the CLI does not know it and

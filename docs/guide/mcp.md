@@ -103,9 +103,10 @@ until it holds an answer to each request, as this one does, which closes it then
 exit 1. A method's slash is written `\/` here, as JavaScript allows. A write through `genesysbrain_ingest` has its operation's key and its
 memory id minted by the server, never the model, and kept in that process's memory 300 seconds from their minting for the same arguments,
 each one left out taken as its default: the same call asked again of that process within them, its answer lost, is the same write; other
-arguments, past them, or after the server's restart, another. It counts an untyped memory's text -- no `type`, no `records` -- before
-sealing it, as the SDKs do: one past 20,000 UTF-16 code units that copies no tag is refused before it leaves, naming its length and the
-bound; one that copies a tag, and a typed write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
+arguments, past them, or after the server's restart, another. So a write whose job failed is sent anew past them: within them, the same call
+is given the failed job back. It counts an untyped memory's text -- no `type`, no `records` -- before sealing it, as the SDKs do: one past
+20,000 UTF-16 code units that copies no tag is refused before it leaves, naming its length and the bound; one that copies a tag, and a typed
+write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
 ## A host's MCP client
 

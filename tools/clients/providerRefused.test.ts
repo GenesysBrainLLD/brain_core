@@ -6,6 +6,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { serveMcp } from '../../apps/cli/src/mcp/server.ts';
@@ -20,7 +21,7 @@ import { PROBLEMS, QUESTION_REFUSED, SURFACE } from '../../packages/surface/src/
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
 import { insertEdgeChild, insertEdgeMcpToken, insertRefreshFamily } from '../../services/core/src/repositories/testing/edgeCredentials.ts';
-import { EDGE_HOST, edgeBearer, sendTo } from '../edge/testing/world.ts';
+import { EDGE_HOST, edgeBearer, newMemoryId, sendTo } from '../edge/testing/world.ts';
 import { personMakesWorkspace } from './testing/person.ts';
 import { PERSON, clientsWorld } from './testing/world.ts';
 
@@ -56,8 +57,8 @@ const CAUSES: ReadonlyArray<readonly [what: string, answer: Answer, said: readon
     ['an answer that holds no vector', { status: 200, body: { object: 'list', model: MODEL, data: [], usage: { prompt_tokens: 1, total_tokens: 1 } } }, WAIT, { failure: 'no_vector' }],
 ];
 
-/** A project with a page and a conversation, an agent's key of every operation, the provider's double behind its questions, and the edge. */
-async function asked(t: TestContext) {
+/** A project with a page and a conversation, an agent's key of every operation, the provider's double behind its questions, its writes' jobs too where `jobs`, and the edge. */
+async function asked(t: TestContext, jobs = false) {
     const provider: { refusal: Answer | null; from: number; calls: number } = { refusal: null, from: 0, calls: 0 };
     const double = await openaiDouble((request) => {
         provider.calls += 1;
@@ -65,7 +66,8 @@ async function asked(t: TestContext) {
     });
     t.after(() => double.close());
     const settings = readModelSettings({ ...EVERY_MODEL, [MODEL_SETTINGS.baseUrl]: double.url, [MODEL_SETTINGS.apiKey]: KEY, [MODEL_SETTINGS.attempts]: '1' }, { purposes: CHAT_PURPOSES, dimensions: 1536 });
-    const world = await clientsWorld(t, { edge: true, embeddings: new ModelClient({ settings }), double: { names: [{ surface: NAME, category: 'person' }] } });
+    const transport = new ModelClient({ settings });
+    const world = await clientsWorld(t, { edge: true, embeddings: transport, double: { names: [{ surface: NAME, category: 'person' }] } });
     const { projectId, spaceId } = await personMakesWorkspace(world);
     const { bearer, key } = await world.h.signIn(PERSON, { use: 'admin' });
     const admin = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' });
@@ -74,7 +76,7 @@ async function asked(t: TestContext) {
     const issued = await admin.createKey({ projectId, appId, operations: ['ingest', 'search', 'chat'], spaces: [spaceId], clientKey }) as ApiKeyCreated;
     const apiKey = (issued.apiKey as unknown as Secret).reveal();
     const sdk = world.sdk({ kind: 'apiKey', bearer: apiKey, clientKey }, { retries: 0 });
-    const worker = await world.worker(t);
+    const worker = await world.worker(t, jobs ? { embeddings: { transport, embeddingModelName: MODEL } } : {});
     await sdk.ingestMemory({ projectId, spaceId, content: `${NAME} signed the lease of the TEST depot.` });
     await worker.ended(3);
     const { conversationId } = await sdk.createConversation({ projectId, spaceId });
@@ -89,7 +91,7 @@ async function asked(t: TestContext) {
         const said = await ask();
         return { said, line: world.h.lines.filter((line) => line.message === 'http_answered').at(-1) ?? {} };
     };
-    return { world, sdk, projectId, spaceId, conversationId, env: { GB_CREDENTIALS: credentials }, provider: double, meeting };
+    return { world, sdk, worker, projectId, spaceId, conversationId, env: { GB_CREDENTIALS: credentials }, provider: double, meeting };
 }
 
 /** A call's refusal as the SDK reads it, or null where it was answered. */
@@ -206,5 +208,30 @@ test('@lesson the provider\'s refusal is the same at every door: the REST edge, 
         const printed = JSON.parse(run.stdout) as Said;
         assert.deepEqual(members(printed), said, 'gb search');
         assert.ok(run.stderr.includes(`gb: next step: ${PROBLEMS[said[0]].nextStep}`), run.stderr);
+    }
+});
+
+// @lesson -- red with a job's reader told nothing of what its failure's name asks (packages/surface/src/operations/jobs.ts, JOB_READ): a writer told only to
+// cite what it wrote sends its write again under its key, and is given the failed job back for a day.
+test('@lesson a write whose job the provider\'s refusal failed: the job names the failure, and the next step of each read of a job, the core\'s and the edge\'s, says what that name asks -- to stop, to tell whoever runs the installation, and to send the write anew under a new key --, the ingest\'s own as it was; under its first key the failed job comes back, and under a new one, the provider answering, the write is made', WAITS, async (t) => {
+    const { sdk, worker, projectId, spaceId, meeting } = await asked(t, true);
+    const step = (operationId: string) => String(SURFACE.operations.find((operation) => operation.operationId === operationId)!['x-gb-next-step']);
+    for (const [refusal, failure] of [[OPENAI_ERRORS.invalidKey(KEY), 'ModelCallMisconfigured'], [gatewayError('tenant_offboarded'), 'ModelCallStopped']] as const) {
+        const write = { projectId, spaceId, memoryId: newMemoryId(), content: `${NAME} signed the lease of the TEST wharf.` };
+        const first = randomUUID();
+        const job = async (idempotencyKey: string) => {
+            const { jobId } = await sdk.ingestMemory({ ...write, idempotencyKey });
+            await worker.settled();
+            return await sdk.getJob({ projectId, jobId }) as { readonly jobId: string; readonly state: string; readonly outcome: Readonly<Record<string, unknown>> };
+        };
+        const { said: failed } = await meeting(refusal, () => job(first));
+        assert.deepEqual([failed.state, failed.outcome.failure], ['failed', failure], JSON.stringify(failed));
+        for (const read of ['getJob', 'edgeGetJob']) assert.match(step(read), new RegExp(`\\b${failure}\\b.*, stop, tell whoever runs the installation .* send the write anew, under a new idempotency key`), read);
+        assert.doesNotMatch(step('edgeIngestMemory'), /ModelCall/, 'the ingest\'s own');
+        // The provider answers again: what the step says of each key is so.
+        const { said: again } = await meeting(null, () => job(first));
+        assert.deepEqual([again.jobId, again.state], [failed.jobId, 'failed'], 'its first key: the failed job');
+        const { said: anew } = await meeting(null, () => job(randomUUID()));
+        assert.deepEqual([anew.jobId === failed.jobId, anew.state], [false, 'succeeded'], `a new key: ${JSON.stringify(anew)}`);
     }
 });

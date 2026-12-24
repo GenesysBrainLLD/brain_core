@@ -3582,7 +3582,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": "genesysbrain_get_job",
         "method": "GET",
-        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
         "operationId": "getJob",
         "path": "/v1/projects/{projectId}/jobs/{jobId}",
         "proof": "request",
