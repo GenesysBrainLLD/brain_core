@@ -146,10 +146,10 @@
     {
         "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/nextSteps.test.ts:521: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
         "says": [
-            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a request of JSON-RPC 2.0 says so, with its method\",\"data\":{\"nextStep\":\"Send the request with \\\"jsonrpc\\\": \\\"2.0\\\", its method and its id.\"}}}",
+            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a message is one JSON object\",\"data\":{\"nextStep\":\"Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.\"}}}",
             "-32020 -> -32600"
         ],
-        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:89: @lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument's refusal with its cause's next step; a version it does not speak by the one it does; neither its stdout nor its stderr keeps what was written",
@@ -270,10 +270,10 @@
     {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/nextSteps.test.ts:521: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
         "says": [
-            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a request of JSON-RPC 2.0 says so, with its method\",\"data\":{\"nextStep\":\"Send the request with \\\"jsonrpc\\\": \\\"2.0\\\", its method and its id.\"}}}",
+            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a message is one JSON object\",\"data\":{\"nextStep\":\"Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.\"}}}",
             "-32020 -> -32600"
         ],
-        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:89: @lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument's refusal with its cause's next step; a version it does not speak by the one it does; neither its stdout nor its stderr keeps what was written",
@@ -383,5 +383,109 @@
             "[1]: \"Send each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server.\" -> undefined"
         ],
         "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/nextSteps.test.ts:404: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code the core answers its own, never the operation's",
+        "says": [
+            "[0]: 'invalid_request' -> undefined",
+            "[1]: 'Call genesysbrain_get_job again with arguments its input schema holds, as tools/list gives it.' -> undefined"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb --help, gb jobs get",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "gb jobs get: the table's step, the declaration's",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back."
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/nextSteps.test.ts:404: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code the core answers its own, never the operation's",
+        "says": [
+            "[0]: 'invalid_request' -> undefined",
+            "[1]: 'Call genesysbrain_get_job again with arguments its input schema holds, as tools/list gives it.' -> undefined"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb --help, gb jobs get",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "gb jobs get: the table's step, the declaration's",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back."
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
     }
 ]
