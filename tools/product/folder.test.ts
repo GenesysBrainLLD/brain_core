@@ -6,10 +6,11 @@
 // database, or a folder without one of its own is taken for whole; or where a start says nothing, or no command, of an end that is near or
 // past.
 
-import { after, before, test } from 'node:test';
+import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import fs, { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { delimiter, join, sep } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
 import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
@@ -24,60 +25,142 @@ let folders: StartedFolders;
 before(() => { folders = startedFolders(); });
 after(() => folders?.close());
 
-test('@lesson a folder is held by one run alone: the mark of a run that is gone is taken away by one of those that read it, and never the one another has made since; the folder is the one\'s that is taking it away, and one cut short as it took it, or as it made its own, keeps nobody out', (t) => {
+/** The folder of a lesson's own, its marks by their level: the folder's, a file, then each one a run takes the one below under, a link to nothing. */
+function marked(t: TestContext) {
     const folder = folders.startedAt(NOW);
-    const [mark, taking] = [join(folder, 'running'), join(folder, 'running.taking')];
-    const [gone, there] = [`${process.pid + 1_000_000}\n1\n`, '4194301\n4194302\n'];
-    const marks = () => filesOf(folder).filter((file) => file.startsWith('running')).map((file) => [file, readFileSync(join(folder, file), 'utf8')]);
-    const refused = (why: string) => assert.throws(() => held(folder, process.pid), (error) => error instanceof UpRefused && error.message === why);
-    // The system's list of processes, asked after a mark is read: the lesson's own, which another run changes the mark within.
-    const bin = join(folders.root, 'bin');
+    // The system's list of processes: one run of ./tools/up's alone is there, process 4194301.
+    const bin = join(folders.root, `bin of ${folder.split(sep).at(-1)}`);
     mkdirSync(bin);
-    const listing = (then: string) => writeFileSync(join(bin, 'ps'), `#!/bin/sh\n${then}\necho '4194301 node tools/product/up.ts'\n`, { mode: 0o755 });
+    writeFileSync(join(bin, 'ps'), '#!/bin/sh\necho \'4194301 node tools/product/up.ts\'\n', { mode: 0o755 });
     const path = process.env.PATH;
     t.after(() => { process.env.PATH = path; });
     process.env.PATH = `${bin}${delimiter}${path}`;
-    // The moment a run gives another to write the mark it has made: the lesson's own too, taken by what the other does in it.
-    const waits = (then: () => void) => t.mock.method(Atomics, 'wait', () => { then(); return 'timed-out' as const; }).mock;
+    const { lstatSync: is, readFileSync: read, readlinkSync: readLink, rmSync: remove, symlinkSync: link, writeFileSync: write } = fs;
+    const at = (level: number) => join(folder, `running${'.taking'.repeat(level)}`);
+    return {
+        folder, at,
+        /** Whom each mark names, by its level: the fifth is one more than any case here leaves. */
+        marks: () => [0, 1, 2, 3, 4].map((level) => (is(at(level), { throwIfNoEntry: false }) === undefined ? null : level === 0 ? read(at(0), 'utf8') : readLink(at(level)))),
+        leave: (level: number, named: string | null) => {
+            remove(at(level), { force: true });
+            if (named === null) return;
+            if (level === 0) write(at(0), named);
+            else link(named, at(level));
+        },
+        refused: (why: string, what?: string) => assert.throws(() => held(folder, process.pid), (error) => error instanceof UpRefused && error.message === why, what),
+    };
+}
 
-    writeFileSync(mark, gone);
-    listing(`printf '4194301\\n4194302\\n' > '${mark}.made' && mv '${mark}.made' '${mark}'`);
-    refused('the folder is another run\'s, process 4194301\'s');
-    assert.deepEqual(marks(), [['running', there]], 'the other\'s mark, as it made it');
+/** This run's own, those of a run that is gone, and of the one that is there. */
+const [OURS, GONE, THERE] = [`${process.pid}\n${process.pid}\n`, `${process.pid + 1_000_000}\n1\n`, '4194301\n4194302\n'];
+const ANOTHERS = 'the folder is another run\'s, process 4194301\'s';
+const NONE = [null, null, null, null, null];
 
-    listing('');
-    writeFileSync(mark, gone);
-    writeFileSync(taking, there);
-    refused('the folder is another run\'s, process 4194301\'s');
-    assert.deepEqual(marks(), [['running', gone], ['running.taking', there]], 'left to the one that is at it');
-
-    const written = waits(() => writeFileSync(mark, there));
-    rmSync(taking);
-    writeFileSync(mark, '');
-    refused('the folder is another run\'s, process 4194301\'s');
-    assert.equal(written.callCount(), 1, 'a mark its run had made and not written yet');
-    const never = waits(() => {});
-    for (const [asked, ...left] of [[0, gone, gone], [0, gone, gone, gone], [10, ''], [10, gone, ''], [0, null, gone]] as const) {
-        never.resetCalls();
-        left.forEach((named, index) => { if (named !== null) writeFileSync(mark + '.taking'.repeat(index), named); });
-        held(folder, process.pid).free();
-        assert.deepEqual([filesOf(folder), never.callCount()], [folders.files, asked], JSON.stringify(left));
+test('@lesson a folder is held by one run alone, whom its mark names: refused, by its process, where a mark is of a run that is there, whichever it is, and left as it was; and kept from nobody by the marks of runs that are gone, however many, by one cut short as it was made, or by a link to nothing', (t) => {
+    const { folder, at, marks, leave, refused } = marked(t);
+    for (const left of [[THERE], [GONE, THERE], [null, THERE], ['', THERE], [GONE, GONE, THERE]]) {
+        left.forEach((named, level) => leave(level, named));
+        refused(ANOTHERS, JSON.stringify(left));
+        assert.deepEqual(marks(), [...left, ...NONE].slice(0, 5), 'each as it was');
+        left.forEach((_, level) => leave(level, null));
     }
-
-    // Marks of runs that are gone, one after the other: none of them the one that was read.
-    writeFileSync(mark, gone);
-    listing(`echo $$ >> '${mark}'`);
-    refused('other runs take the folder and leave it, one after the other: run again once they have ended');
-    assert.deepEqual(marks().map(([file]) => file), ['running']);
-    rmSync(mark);
+    for (const left of [[], [GONE], [''], [null, GONE], [GONE, GONE], ['', GONE, GONE], [GONE, GONE, GONE, GONE], 'a link to nothing'] as const) {
+        if (typeof left === 'string') fs.symlinkSync(join(folder, 'nothing'), at(0));
+        else left.forEach((named, level) => leave(level, named));
+        const { free } = held(folder, process.pid);
+        assert.deepEqual(marks(), [OURS, null, null, null, null], JSON.stringify(left));
+        free();
+        assert.deepEqual(filesOf(folder), folders.files, 'nothing left beside');
+    }
+    // What is no mark at all is not taken away: the person is told of it by its path.
+    mkdirSync(at(0));
+    refused(`the folder's mark cannot be made or read: remove '${at(0)}'`);
+    fs.rmdirSync(at(0));
+    writeFileSync(at(1), GONE);
+    refused(`the folder's mark cannot be made or read: remove '${at(1)}'`);
+    rmSync(at(1));
 
     // What a renewal cut short was writing goes once the folder is held, by a start as by a renewal; a file of its person's own stays.
     for (const file of Object.values(CERTIFIED)) writeFileSync(`${materialIn(folder, file)}.renewing`, 'TEST');
     writeFileSync(join(folder, 'running.log'), 'their own');
-    const { free } = held(folder, 4194301);
-    assert.deepEqual([filesOf(folder), readFileSync(mark, 'utf8')], [[...folders.files, 'running', 'running.log'].sort(), `4194301\n${process.pid}\n`]);
+    const { free, started } = held(folder, 4194301);
+    started(17);
+    assert.deepEqual([filesOf(folder), marks()[0]], [[...folders.files, 'running', 'running.log'].sort(), `4194301\n${process.pid}\n17\n`]);
     free();
-    assert.ok(!existsSync(mark));
+    assert.ok(!existsSync(at(0)));
+});
+
+test('@lesson whatever another run does between two steps of this one\'s, the folder\'s mark is made under this run\'s own second mark, or not at all; no second mark that another has made since is taken away, nor is the folder\'s written over where a run of 1.0.0 or 1.0.1, which asks for no second, has made it since; and a full disk leaves no more at each try, and nothing once there is room', (t) => {
+    const { folder, at, marks, leave, refused } = marked(t);
+    /** What is done as this run calls a function of the file system's on a mark, by its level: in the place of the call, which `call` makes. */
+    const as = (name: 'readlinkSync' | 'rmSync' | 'symlinkSync' | 'writeFileSync', level: number, done: (call: () => unknown, time: number) => unknown) => {
+        const real = fs[name] as (...given: unknown[]) => unknown;
+        let times = 0;
+        const { mock } = t.mock.method(fs, name, (...given: unknown[]) => (given[name === 'symlinkSync' ? 1 : 0] === at(level) ? done(() => real(...given), ++times) : real(...given)));
+        syncBuiltinESMExports();
+        return { times: () => times, end: () => { mock.restore(); syncBuiltinESMExports(); } };
+    };
+    t.after(() => syncBuiltinESMExports());
+    const COMING = 'other runs take the folder and leave it, one after the other: run again once they have ended';
+    const FULL = 'the folder cannot be made, or written in: ENOSPC';
+    const full = () => { throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }); };
+    const passes = (what: string) => {
+        const under: unknown[] = [];
+        const making = as('writeFileSync', 0, (call) => { under.push(marks()); return call(); });
+        const { free } = held(folder, process.pid);
+        making.end();
+        assert.deepEqual([under, marks()], [[[null, OURS, null, null, null]], [OURS, null, null, null, null]], what);
+        free();
+        assert.deepEqual(filesOf(folder), folders.files, what);
+    };
+    passes('nobody there');
+
+    // The second mark another has made, in the place of the one that was read there: the folder is that run's.
+    [GONE, GONE].forEach((named, level) => leave(level, named));
+    const taken = as('symlinkSync', 2, (call) => { leave(1, THERE); return call(); });
+    refused(ANOTHERS);
+    taken.end();
+    assert.deepEqual(marks(), [GONE, THERE, null, null, null], 'the other\'s, as it made it');
+
+    // Those of runs that are gone by then, each another than the one that was read: given up at the fifth, and not before.
+    for (const others of [4, 5]) {
+        [GONE, GONE].forEach((named, level) => leave(level, named));
+        const coming = as('symlinkSync', 2, (call, time) => { if (time <= others) leave(1, `${process.pid + 1_000_000 + time}\n1\n`); return call(); });
+        if (others < 5) passes('the last of them gone');
+        else {
+            refused(COMING);
+            assert.deepEqual(marks(), [GONE, `${process.pid + 1_000_005}\n1\n`, null, null, null], 'nothing of this run\'s');
+        }
+        coming.end();
+        assert.equal(coming.times(), 5);
+    }
+
+    // One that goes as it is read: there is none to take away.
+    [null, GONE].forEach((named, level) => leave(level, named));
+    const going = as('readlinkSync', 1, (call, time) => { if (time === 1) leave(1, null); return call(); });
+    passes('gone as it was read');
+    going.end();
+
+    // A run of 1.0.0 or 1.0.1, which makes its mark once the one of a run that is gone has been taken away.
+    leave(0, GONE);
+    const older = as('rmSync', 0, (call) => { call(); older.end(); leave(0, THERE); });
+    refused(COMING);
+    assert.deepEqual(marks(), [THERE, null, null, null, null], 'its own, as it made it');
+    leave(0, null);
+
+    // A disk that takes a file, and nothing in it; then one that takes no file.
+    const write = fs.writeFileSync;
+    const nothing = as('writeFileSync', 0, () => { write(at(0), '', { flag: 'wx' }); full(); });
+    for (const time of [1, 2, 3]) {
+        refused(FULL);
+        assert.deepEqual(marks(), ['', null, null, null, null], `at try ${time}`);
+    }
+    nothing.end();
+    const none = as('symlinkSync', 1, full);
+    refused(FULL);
+    none.end();
+    assert.deepEqual(marks(), ['', null, null, null, null]);
+    passes('once there is room');
 });
 
 test('@lesson keys are made for a folder that has none and names no database, and for no other; a folder that lacks one is refused by its name, those of a double where the double stands', () => {

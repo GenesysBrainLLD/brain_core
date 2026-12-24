@@ -11,7 +11,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { USES, compileAnchor, memoryAnchorState, parseCertificate, verifyCertificate, type AnchorState } from '../../packages/anchor/src/index.ts';
 import { parseSecrets, secretsText, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
@@ -33,8 +33,9 @@ let folders: StartedFolders;
 before(() => { folders = startedFolders(); });
 after(() => folders?.close());
 
-/** Every file of a folder: its bytes and its permissions. */
-const holds = (folder: string) => new Map(filesOf(folder).map((file) => [file, `${(statSync(join(folder, file)).mode & 0o777).toString(8)} ${readFileSync(join(folder, file), 'base64')}`]));
+/** Every file of a folder: its bytes and its permissions, or a link's text. */
+const holds = (folder: string) => new Map(filesOf(folder).map((file) => [file, join(folder, file)] as const)
+    .map(([file, path]) => [file, lstatSync(path).isSymbolicLink() ? readlinkSync(path) : `${(statSync(path).mode & 0o777).toString(8)} ${readFileSync(path, 'base64')}`]));
 const changed = (was: ReadonlyMap<string, string>, is: ReadonlyMap<string, string>) => [...new Set([...was.keys(), ...is.keys()])].filter((file) => was.get(file) !== is.get(file)).sort();
 
 /** A client that reads the folder's anchor at an instant, its state kept from before: every certificate the core serves it, taken; its refusal thrown. */
@@ -122,7 +123,7 @@ test('@lesson cut short at any change it makes to the disk, killed or the disk f
     const changes = changesOf(log, whole);
     const [anchor, served, secrets] = RENEWED.map((file) => `material/${file}`);
     assert.deepEqual(changes, [
-        'write running.taking', 'remove running', 'remove running.taking', 'write running',
+        'link running.taking', 'remove running', 'write running', 'remove running.taking',
         ...[anchor, served, secrets].flatMap((file) => ['make', 'permit', 'write', 'settle'].map((what) => `${what} ${file}.renewing`)),
         `move ${anchor}`, 'settle material/masker', `move ${served}`, 'settle material/core', `move ${secrets}`, 'settle material/masker',
         'remove running',
