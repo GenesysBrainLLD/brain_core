@@ -443,9 +443,9 @@ export async function main(io: Io): Promise<number> {
             // costs one fetch (docs/architecture/formats/anchor.md).
             return await serveMcp({
                 out: io.streams.out, err: io.streams.err, lines: io.lines, signal: io.signal, version: CLI_VERSION, manifest,
-                client: async (operationId) => {
+                client: async (operationId, { once = false } = {}) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
-                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true, once });
                 },
             });
         }

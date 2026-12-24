@@ -1,19 +1,27 @@
 // The local MCP server's list of tools, its caller's own (apps/cli/src/mcp/server.ts, toolsOfCaller): what the core answers of the credential
 // (`gb auth status`) read once a list, and by the one table the core refuses a key by (packages/kernel-authorization, KEY_OPERATION_OF), which the
 // clients' table holds beside each tool. On the clients' world, the real core behind the SDK, each key a real one; the server in this process,
-// driven as a stdio host drives it. Time is the test's: the wait a list is bound by ends where the lesson ends it.
+// driven as a stdio host drives it, or a process of its own before a core that is busy or gone. Time is the test's: the wait a list is bound by
+// ends where the lesson ends it.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CALLER_WAIT_MS, toolDefinition } from '../../apps/cli/src/mcp/server.ts';
 import { KEY_OPERATION_OF } from '../../packages/kernel-authorization/src/index.ts';
-import { GenesysBrainError, MCP_TOOLS, OPERATIONS, generateClientKey, refusedHere, type ApiKeyCreated, type App, type ClientOperation, type Credential, type GenesysBrain, type OperationId, type Secret } from '../../packages/sdk/src/index.ts';
+import { GenesysBrainError, MCP_TOOLS, OPERATIONS, exportClientKey, generateClientKey, refusedHere, type ApiKeyCreated, type App, type ClientOperation, type Credential, type GenesysBrain, type OperationId, type Secret } from '../../packages/sdk/src/index.ts';
 import { MCP_REVISION } from '../../packages/surface/src/mcp.ts';
+import { problemOf } from '../../packages/surface/src/problems.ts';
 import { closedPort } from '../creation/testing/world.ts';
 import { GenerationRefused, clientTable, readSources } from './generate.ts';
 import { personMakesWorkspace } from './testing/person.ts';
 import { exchanged, type Sent } from './testing/mcpExchange.ts';
-import { PERSON, clientsWorld } from './testing/world.ts';
+import { GB_ENTRY, PERSON, clientsWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
 const META = { 'io.modelcontextprotocol/protocolVersion': MCP_REVISION, 'io.modelcontextprotocol/clientCapabilities': {} };
@@ -92,6 +100,7 @@ test('@lesson a list whose caller cannot be known is whole, and may be asked aga
     const away = world.sdk(search, { retries: 0, connect: `http://127.0.0.1:${await closedPort()}` });
     const never = { call: () => new Promise(() => {}) } as unknown as GenesysBrain;
     const waited: number[] = [];
+    const clients: unknown[] = [];
     const cases: ReadonlyArray<readonly [string, () => Promise<GenesysBrain>]> = [
         ['no credential', async () => { throw refusedHere('credential_missing', 'reauthenticate', 'No credential to call with', 'TEST'); }],
         ['a key the core refuses', async () => world.sdk(dead, { retries: 0 })], ['no core at its address', async () => away],
@@ -105,16 +114,54 @@ test('@lesson a list whose caller cannot be known is whole, and may be asked aga
             if (what === 'no answer in time') setImmediate(() => bound.abort());
             return bound.signal;
         };
-        const answers = await exchanged([request('list', 'tools/list')], client, { endsIn });
+        const answers = await exchanged([request('list', 'tools/list')], async (...given) => { clients.push(given); return client(); }, { endsIn });
         assert.deepEqual(answers.get('list')?.result, { resultType: 'complete', tools: WHOLE, ...UNKEPT, _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'genesysbrain', version: 'TEST' } } }, what);
         const older = await exchanged([{ method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {} }, jsonrpc: '2.0', id: 0 }, { method: 'tools/list', jsonrpc: '2.0', id: 1 }], client, { endsIn });
         assert.deepEqual(older.get(1)?.result, { tools: WHOLE }, `${what}: an older host`);
     }
     assert.deepEqual([...new Set(waited)], [CALLER_WAIT_MS], 'each list bound by the one wait');
+    assert.deepEqual(clients, cases.map(() => ['getCurrentCredential', { once: true }]), 'and asked by a client that tries nothing again');
     // The core back: the list asked again is its caller's.
     let up = false;
     const answers = await exchanged([request('first', 'tools/list'), request('then', 'tools/list')], async () => { const client = up ? world.sdk(search) : away; up = true; return client; });
     assert.deepEqual([listed(answers.get('first')?.result), listed(answers.get('then')?.result)], [{ names: ALL, kept: UNKEPT }, { names: ALL.filter((name) => !['genesysbrain_get_job', 'genesysbrain_ingest'].includes(name)), kept: KEPT }]);
+});
+
+// @lesson -- red with the list's read tried again as a command's is (apps/cli/src/mcp/server.ts, toolsOfCaller; main.ts, `once`): a core that is busy or
+// gone holds each list for the pauses between the tries, past the time a host waits, and the process for one of them after its stdin closed.
+test('@lesson gb mcp serve asks a core that is busy, or that drops the connection, once for a list, which is whole at once; its stdin closed, the process ends', WAITS, async (t) => {
+    const asked: string[] = [];
+    let drops = false;
+    const core = createServer((request, response) => {
+        asked.push(`${request.method} ${request.url}`);
+        if (drops) request.socket.destroy();
+        else response.writeHead(503, { 'content-type': 'application/problem+json', 'retry-after': '1' }).end(JSON.stringify(problemOf('unavailable')));
+    });
+    await new Promise<void>((resolve) => { core.listen(0, '127.0.0.1', resolve); });
+    t.after(() => { core.close(); });
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'gb-mcp-caller-')));
+    t.after(() => rmSync(home, { recursive: true, force: true }));
+    mkdirSync(join(home, 'config', 'genesysbrain'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, 'config', 'genesysbrain', 'config.json'), JSON.stringify({ format: 'gb-config/1', default: 'TEST', profiles: {
+        TEST: { endpoint: 'https://test.example', connect: `http://127.0.0.1:${(core.address() as AddressInfo).port}`, environment: 'dev', issuer: 'https://idp.test.example', clientId: 'TEST', anchor: join(home, 'unused.json') },
+    } }));
+    const credentials = join(home, 'TEST-key.env');
+    writeFileSync(credentials, `GB_API_KEY=gbk_TEST${'A'.repeat(39)}\nGB_CLIENT_KEY=${await exportClientKey(await generateClientKey({ extractable: true }))}\n`, { mode: 0o600 });
+    for (const dropped of [false, true]) {
+        drops = dropped;
+        asked.length = 0;
+        const server = spawn(process.execPath, [GB_ENTRY, 'mcp', 'serve'], { cwd: home, env: { HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_STATE_HOME: join(home, 'state'), GB_CREDENTIALS: credentials, PATH: '/usr/bin:/bin', TZ: 'UTC' } });
+        t.after(() => { server.kill('SIGKILL'); });
+        let [out, err] = ['', ''];
+        server.stderr.on('data', (chunk: Buffer) => { err += chunk.toString('utf8'); });
+        const line = new Promise<string>((resolve) => { server.stdout.on('data', (chunk: Buffer) => { out += chunk.toString('utf8'); if (out.includes('\n')) resolve(out); }); });
+        const ended = new Promise<number | null>((resolve) => { server.once('close', resolve); });
+        server.stdin.write(`${JSON.stringify(request('list', 'tools/list'))}\n`);
+        const { result } = JSON.parse(await Promise.race([line, ended.then((status) => { throw new Error(`ended first, ${status}: ${err}`); })])) as { result?: Record<string, unknown> };
+        assert.deepEqual(listed(result), { names: ALL, kept: UNKEPT }, dropped ? 'the connection dropped' : 'a 503');
+        server.stdin.end();
+        assert.deepEqual([await ended, asked], [0, ['GET /v1/credentials/current']], `${dropped ? 'the connection dropped' : 'a 503'}: once, and nothing after the end: ${err}`);
+    }
 });
 
 // @lesson -- red with a list its host cancelled answered (apps/cli/src/mcp/server.ts, CANCELLED), or one the stdin's end finds waiting for its caller

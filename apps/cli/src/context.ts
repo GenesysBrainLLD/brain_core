@@ -164,12 +164,13 @@ const namedFetch: typeof globalThis.fetch = (url, init) => globalThis.fetch(url,
 
 /**
  * The SDK's client on the profile: its endpoint, its connection, the CLI's clock, its requests named the CLI's; and, for a command that
- * seals, the anchor and its state, the files themselves, or read once for the client of one tool call (`call`).
+ * seals, the anchor and its state, the files themselves, or read once for the client of one tool call (`call`). `once`: it retries nothing,
+ * as under --no-retry.
  */
-export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean } = {}): GenesysBrain {
+export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean } = {}): GenesysBrain {
     const stores = options.call === true ? callStores(ctx.places, ctx.profileName) : { anchorState: anchorStateFile(ctx.places, ctx.profileName), certificates: certificatesFile(ctx.places, ctx.profileName) };
     return new GenesysBrain({
-        endpoint: ctx.profile.endpoint, credential, fetch: namedFetch, now: clockOf(ctx.io.env), retries: ctx.globals.has('no-retry') ? 0 : 3,
+        endpoint: ctx.profile.endpoint, credential, fetch: namedFetch, now: clockOf(ctx.io.env), retries: options.once === true || ctx.globals.has('no-retry') ? 0 : 3,
         ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }),
         ...(options.seals === true ? { environment: ctx.profile.environment, anchor: readAnchor(ctx.profile.anchor, PROFILE_ANCHOR), ...stores } : {}),
     });

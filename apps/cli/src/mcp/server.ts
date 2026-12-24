@@ -28,8 +28,8 @@ export type McpHost = {
     readonly err: (text: string) => void;
     readonly lines: () => AsyncIterable<string>;
     readonly signal: AbortSignal;
-    /** The SDK's client for `operationId`, with the credential the CLI calls it with. */
-    readonly client: (operationId: OperationId) => Promise<GenesysBrain>;
+    /** The SDK's client for `operationId`, with the credential the CLI calls it with; `once`, one that tries no refusal or failure again. */
+    readonly client: (operationId: OperationId, options?: { readonly once?: boolean }) => Promise<GenesysBrain>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
     readonly manifest?: Manifest | null;
     /** Epoch milliseconds, which the minted ids are kept by: `Date.now` unless given. */
@@ -55,8 +55,11 @@ const DESCRIPTION_KEPT = Object.freeze({ ttlMs: 3_600_000, cacheScope: 'public' 
 const LIST_KEPT = Object.freeze({ ttlMs: 300_000, cacheScope: 'private' });
 const LIST_UNKEPT = Object.freeze({ ttlMs: 0, cacheScope: 'private' });
 
-/** The most a list waits for what its caller may call, under the time a host gives a connection. */
-export const CALLER_WAIT_MS = 5_000;
+/**
+ * The most a list waits for what its caller may call: past what a core within reach takes to answer one read, a first connection's handshakes
+ * among it, and well within the few seconds a host gives a request, past which it would have no list at all.
+ */
+export const CALLER_WAIT_MS = 2_000;
 
 /** Why a request in flight is aborted where its host gave it up, which is answered nothing; the stdin's end aborts with none. */
 const CANCELLED = Symbol('cancelled');
@@ -162,15 +165,16 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 
 /**
  * The tools the server's caller may call, as the core answers of its credential (`gb auth status`): each for a person's session, a key's by its
- * operations (McpToolView, keyOperation: what the core refuses a key by). Null where that cannot be known -- no credential, no
- * answer from the core in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
+ * operations (McpToolView, keyOperation: what the core refuses a key by). Asked once, with no retry, whose pause would hold the list and the
+ * process past its end. Null where that cannot be known -- no credential, a core away or busy, no answer in CALLER_WAIT_MS, the list given up
+ * meanwhile --, whatever stopped it: a list fails for none of them.
  */
 async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
     const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
     // What reads the keychain takes no signal: the wait ends at the bound, whatever it is still at.
     const ended = new Promise<null>((resolve) => { bound.addEventListener('abort', () => resolve(null), { once: true }); });
     const asked = async () => {
-        const client = await host.client('getCurrentCredential');
+        const client = await host.client('getCurrentCredential', { once: true });
         return client.call('getCurrentCredential', {}, { signal: bound });
     };
     const caller = await Promise.race([asked().catch(() => null), ended]);
