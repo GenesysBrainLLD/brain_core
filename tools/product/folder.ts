@@ -1,10 +1,12 @@
-// A folder of ./tools/up's, as its start takes it (up.ts). THE FOLDER, held by one run at a time. ITS KEYS, TEST material made once, at its first run (testing/material.ts): they alone open
-// what its database holds, so a folder that lacks one is refused, and none is made beside that database.
+// What the two commands that take a folder of ./tools/up's share, its start (up.ts) and the renewal of its certificates (renew.ts). THE FOLDER,
+// held by one run at a time, whichever of the two. ITS KEYS, TEST material made once, at its first run (testing/material.ts): they alone open
+// what its database holds, so a folder that lacks one is refused, and none is made beside that database. THE TERM of the masker's
+// certificates, VALIDITY_DAYS from when they were made (services/masker/src/custody/testing/provision.ts): until when they hold. No line of these holds a key, or a secret.
 
 import { spawnSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
-import { compileAnchor, parseCertificate, type AnchorSpec } from '../../packages/anchor/src/index.ts';
+import { USES, compileAnchor, parseCertificate, type AnchorSpec } from '../../packages/anchor/src/index.ts';
 import { parseSecrets, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
 import type { DevCertified } from '../../services/masker/src/custody/testing/provision.ts';
 
@@ -15,6 +17,9 @@ export class UpRefused extends Error {}
 
 /** An argument as a shell takes it whole. */
 export const inShell = (text: string): string => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
+
+/** A command of the repository's on a folder, as a shell of any directory takes it. */
+export const commandOn = (name: 'up' | 'renew-certificates', folder: string): string => `${inShell(join(REPO, 'tools', name))} ${inShell(folder)}`;
 
 // ---------------------------------------------------------------- held
 
@@ -50,7 +55,8 @@ function stillThere(marked: string): readonly number[] {
 
 /**
  * The folder, made for its owner alone, held by one run at a time: its mark names `run` -- the command's own process, which a person ends it
- * by --, then this process, a start's keeper or that command itself, then each process it started.
+ * by --, then this process, a start's keeper or that command itself, then each process it started. What a renewal cut short was writing is
+ * taken away.
  */
 export function held(path: string, run: number): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
     const within = relative(REPO, followed(resolve(path)));
@@ -70,6 +76,7 @@ export function held(path: string, run: number): { readonly folder: string; read
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
             writeFileSync(mark, `${run}\n${process.pid}\n`, { flag: 'wx', mode: 0o600 });
+            takenAway(Object.values(CERTIFIED).map((file) => renewingOf(folder, file)));
             return {
                 folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
                 free: () => takenAway([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]),
@@ -101,8 +108,11 @@ export const materialIn = (folder: string, ...path: readonly string[]) => join(f
 /** Whether a folder's keys are to be made: it has none yet, and names no database whose rows others would open. */
 export const isFirstRun = (folder: string): boolean => !['material', 'database', 'database-url'].some((name) => existsSync(join(folder, name)));
 
-/** The masker's secrets, its anchor, which clients read too, and the certificates the core serves them. */
+/** The masker's secrets, its anchor, which clients read too, and the certificates the core serves them: what a renewal writes. */
 export const CERTIFIED = Object.freeze({ secrets: 'masker/test-secrets.json', anchor: 'masker/test-anchor.json', served: 'core/masker-certificates.json' });
+
+/** Where a renewal writes a file of the material's, before it takes the place of the one there. */
+export const renewingOf = (folder: string, file: string): string => `${materialIn(folder, file)}.renewing`;
 
 /** The files of its material every start hands its processes. */
 const HANDED = Object.freeze([
@@ -156,3 +166,20 @@ export function certifiedIn(folder: string): DevCertified {
         served: read(CERTIFIED.served, (text) => listed((JSON.parse(text) as { readonly certificates: readonly string[] }).certificates)),
     };
 }
+
+// ---------------------------------------------------------------- their term
+
+/**
+ * Until when the masker's keys in service are certified, in seconds since the Unix epoch: the first of their ends, each key's the last of its
+ * certificates', in the masker's own file and in what the core serves, whose terms a renewal cut short leaves apart.
+ */
+export function certifiedUntil({ secrets, served }: DevCertified): number {
+    const inService = USES.flatMap((use) => secrets.keys[use]).filter(({ state }) => state === 'in_service');
+    return Math.min(...[secrets.certificates, served].flatMap((certificates) => {
+        const bodies = certificates.map((certificate) => parseCertificate(certificate).body);
+        return inService.map(({ kid }) => bodies.filter((body) => body.kid === kid).map(({ exp }) => exp)).filter((ends) => ends.length > 0).map((ends) => Math.max(...ends));
+    }));
+}
+
+/** An instant given in seconds since the Unix epoch, for a person and for a program. */
+export const said = (instant: number): string => new Date(instant * 1000).toISOString().replace(/^(.+)T(.+)\.000Z$/, '$1 at $2 UTC');
