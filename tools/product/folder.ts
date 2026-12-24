@@ -72,9 +72,10 @@ function takeAway(mark: string, marked: string): void {
 /**
  * The folder, made for its owner alone, held by one run at a time: its mark names `run` -- the command's own process, which a person ends it
  * by --, then this process, a start's keeper or that command itself, then each process it started. What a renewal cut short was writing is
- * taken away.
+ * taken away. `todo` ends what is said of a folder another run holds: a start says whose it is alone, a line the last release's suites, run on
+ * this tree's start before each release (./tools/release-clients), compare whole.
  */
-export function held(path: string, run: number): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
+export function held(path: string, run: number, todo: string = ''): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
     const within = relative(REPO, followed(resolve(path)));
     if (within !== '..' && !within.startsWith(`..${sep}`)) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
     let folder: string;
@@ -109,7 +110,7 @@ export function held(path: string, run: number): { readonly folder: string; read
         }
         const there = stillThere(marked);
         const [holder, keeper] = marked.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again`);
+        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s${todo}`);
         if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
         if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
         takeAway(mark, marked);

@@ -37,7 +37,7 @@ test('@lesson a folder is held by one run alone: the mark a run that is gone lef
     process.env.PATH = `${bin}${delimiter}${path}`;
     writeFileSync(mark, gone);
     listing(`printf '4194301\\n4194302\\n' > '${mark}.made' && mv '${mark}.made' '${mark}'`);
-    assert.throws(() => held(folder, process.pid), (error) => said(error) === 'the folder is another run\'s, process 4194301\'s: stop it, with Ctrl-C in its terminal, and run this again');
+    assert.throws(() => held(folder, process.pid), (error) => said(error) === 'the folder is another run\'s, process 4194301\'s');
     assert.deepEqual([readFileSync(mark, 'utf8'), filesOf(folder).filter((file) => file.startsWith('running'))], ['4194301\n4194302\n', ['running']], 'the other\'s mark, as it made it');
 
     listing('');

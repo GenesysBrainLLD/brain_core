@@ -11,7 +11,7 @@ import { renewMaterial } from './testing/material.ts';
 function renew(path: string): void {
     // Asked before it is held, which would make it.
     if (isFirstRun(path)) throw new UpRefused(`no keys to certify in ${path}: give it the folder ./tools/up is given, once it has started there`);
-    const { folder, free } = held(path, process.pid);
+    const { folder, free } = held(path, process.pid, ': stop it, with Ctrl-C in its terminal, and run this again');
     try {
         const until = renewMaterial(folder, Math.floor(Date.now() / 1000));
         for (const line of [

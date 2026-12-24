@@ -509,12 +509,11 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     // A second run on the folder is refused while the first holds it, whatever number the system gave each process, and takes nothing of it away.
     appendFileSync(join(folder, 'running'), `${process.pid}\n`);
     const beside = turnedOn(t, environment);
-    const another = `the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again\n`;
-    assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${another}`]);
+    assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: the folder is another run's, process ${up.pid}'s\n`]);
     // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, nothing changed.
     const [, renewal] = await up.until(/^up: the masker's certificates hold until \d{4}-\d\d-\d\d at [\d:]{8} UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m) as unknown as [string, string];
     const certified = readFileSync(join(folder, 'material', 'masker', 'test-secrets.json'), 'utf8');
-    assert.deepEqual([await inShell(renewal), readFileSync(join(folder, 'material', 'masker', 'test-secrets.json'), 'utf8')], [{ code: 1, text: `renew-certificates: ${another}` }, certified]);
+    assert.deepEqual([await inShell(renewal), readFileSync(join(folder, 'material', 'masker', 'test-secrets.json'), 'utf8')], [{ code: 1, text: `renew-certificates: the folder is another run's, process ${up.pid}'s: stop it, with Ctrl-C in its terminal, and run this again\n` }, certified]);
 
     // Told to stop by a terminal's Ctrl-C, which every process of its group hears, twice, a search in flight, its question at the NER,
     // and another whose body's last byte a relay holds, its masker's call not yet made: no connection taken more, both answered -- the
