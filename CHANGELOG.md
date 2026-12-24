@@ -31,8 +31,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Changed
 
 - Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
-  warns of it. A start after their end is refused before any process of the product comes up, and names the command. Where they end while the
-  product runs, the last line of `./tools/up` says the same. Before, the masker's own line, `masker_certificates_failed` or
+  warns of it. A start after their end is refused before any process of the product comes up, and names the command. Where they end while
+  the product runs, the last line of `./tools/up` says the same. Before, the masker's own line, `masker_certificates_failed` or
   `masker_key_uncertified`, was all there was to read.
 
 ### Fixed

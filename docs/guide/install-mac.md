@@ -3,8 +3,8 @@
 This page covers installing GenesysBrain on one Mac, without containers: the 90 days its certificates last; what the Mac needs; what to
 install and how -- Node, a Postgres with what the schema needs, the masker's two Python runtimes and their models' weights; how the
 installation is configured, given a model provider's key, started, stopped, given new certificates, upgraded and removed; and what such an
-installation does not do that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA GPU,
-is [`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
+installation does not do that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA
+GPU, is [`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
 [`LICENSE.md`](../../LICENSE.md), in its sections [Personal Use](../../LICENSE.md#personal-use) and
 [Evaluation](../../LICENSE.md#evaluation) among the others.
 
@@ -28,7 +28,7 @@ database, and the keys that open what it holds stay in the folder's `material`.
 before warns of it. A product left on says nothing until it stops: note the day.
 
 **An installation of 1.0.0 or 1.0.1** says no day, and has no such command. This prints when its certificates end, 90 days after its first
-start:
+start or, where a later release has renewed them, after that:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -36,9 +36,9 @@ node -p 'new Date(JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(process.argv
   "$GB/up/material/core/masker-certificates.json"
 ```
 
-From then on each start ends with `up: masker ended as it started: exit 1`, the masker's refusal, `masker_key_uncertified`, a few lines above.
-[Upgrade it](#11-upgrading), before that day or after it, then renew its certificates. One that went back to those releases from a later one
-has a block at the end of [Going back](#going-back).
+From then on each start ends with `up: masker ended as it started: exit 1`, the masker's refusal, `masker_key_uncertified`, a few lines
+above. [Upgrade it](#11-upgrading), before that day or after it, then renew its certificates. One that went back to those releases from a
+later one has a block at the end of [Going back](#going-back).
 
 Never remove the folder's `material`, nor give its database another folder's: those keys alone open what the database holds wrapped
 (`services/masker/src/custody/gbwrap.ts`). A start that does not find one it needs refuses, naming it, and makes none in its place: put
@@ -297,8 +297,8 @@ lost: run it again.
 
 After a renewal, by who reads the anchor:
 
-- **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at each
-  call of a tool.
+- **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at
+  each call of a tool.
 - **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
   then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
   `anchor_root_unknown`; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read them goes on until
