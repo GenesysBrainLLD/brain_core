@@ -522,7 +522,7 @@ class Behaviour(unittest.TestCase):
         except GenesysBrainError as error:
             raised = error
         expected = case["expected"]
-        outcome_of(self, raised, expected["outcome"], case["name"])
+        outcome_of(self, raised, expected["outcome"], case["name"], expected.get("cause"))
         no_canary(self, raised, expected.get("canary"))
         if "answer" in expected:
             self.assertEqual(given, expected["answer"], "the answer, handed back as it came")

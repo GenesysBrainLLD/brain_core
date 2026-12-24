@@ -358,6 +358,20 @@ async function localRefusal(name: string, args: Record<string, unknown>, thrown:
     return JSON.parse(result.content[0]!.text) as Record<string, unknown>;
 }
 
+/** The clients' codes of a call sent whose answer they refused, or that none answered: the core may have made what it asked. */
+const ANSWER_REFUSED = [...Object.keys(CLIENT_PROBLEMS).filter((code) => code.startsWith('reply_')), 'response_invalid', 'unexpected_answer', 'transport_failed', 'output_too_deep', 'projection_invalid'];
+
+// @lesson -- red with a refused answer's step that has its reader ask again whatever the call was (packages/surface/src/problems.ts,
+// doorSteps): the core has made a write by then, and one asked again under a key the client mints anew is made twice.
+test('@lesson the step of a refused answer, and of a call none answered, says what a read does and what a write: the write sent again under the key and the ids it had, or looked for first; never "ask again" of either alike', () => {
+    assert.ok(ANSWER_REFUSED.length >= 12, `the control: ${ANSWER_REFUSED.join(', ')}`);
+    for (const [cause, step] of [...ANSWER_REFUSED.map((code) => [code, CLIENT_PROBLEMS[code]!.nextStep] as const), ['a front\'s page', (CLIENT_STEPS as Record<string, string>).front_unavailable ?? PROBLEMS.unavailable!.nextStep] as const]) {
+        assert.match(step, /\bunder the Idempotency-Key and the (?:ids|message's id) it had\b/, `${cause}: a write's`);
+        assert.match(step, /\blook (?:first )?at what is there\b/, `${cause}: a write's whose key its caller does not hold`);
+        assert.doesNotMatch(step, /\b[Aa]sk again\b/, `${cause}: never of a write as of a read`);
+    }
+});
+
 // @lesson -- red with the local MCP's refusal saying a step for a cause it makes itself alone (apps/cli/src/mcp/server.ts, callTool): the
 // core's refusal of a call, a credential the CLI refuses, says none.
 test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; every other code its own, the core\'s among them; never the operation\'s', async () => {

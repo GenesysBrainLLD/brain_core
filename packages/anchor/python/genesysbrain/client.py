@@ -992,7 +992,8 @@ def _problem_of(status, headers, text):
         server = status >= 500
         return {
             "code": "unavailable" if server else "unexpected_answer", "action": "retry" if server else "none", "retryable": server, "status": status,
-            "title": "The core's answer is not a problem", "detail": f"status {status}", "request_id": request_id, "problem": None, "next_step": None,
+            "title": "The core's answer is not a problem", "detail": f"status {status}", "request_id": request_id, "problem": None,
+            "next_step": CLIENT_STEPS["front_unavailable"] if server else None,
         }
     fault = _problem_fault(problem, status)
     if fault is not None:

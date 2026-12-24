@@ -1637,7 +1637,7 @@ function problemOf(answer: Answer): Omit<GenesysBrainErrorInit, 'exhausted'> {
         const server = answer.status >= 500;
         return {
             code: (server ? 'unavailable' : 'unexpected_answer') satisfies RefusalCode, action: server ? 'retry' : 'none', retryable: server, status: answer.status,
-            title: 'The core\'s answer is not a problem', detail: `status ${answer.status}`, requestId,
+            title: 'The core\'s answer is not a problem', detail: `status ${answer.status}`, requestId, ...(server ? { nextStep: CLIENT_STEPS.front_unavailable } : {}),
         };
     }
     const fault = problemFault(problem, answer.status);

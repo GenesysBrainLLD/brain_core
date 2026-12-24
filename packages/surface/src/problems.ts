@@ -270,9 +270,40 @@ export type ClientProblemSpec = { readonly nextStep: string };
 const client = (nextStep: string): ClientProblemSpec => Object.freeze({ nextStep });
 
 /**
+ * How a door has a call made again: `read`, one that only reads; `written`, what it adds of a write, which the core may have made where its
+ * answer was refused or never came, so that one sent again as new is a second; `anew`, how the door's client takes another anchor.
+ */
+export type DoorWords = { readonly read: string; readonly written: string; readonly anew: string };
+
+/** The next step of each of the clients' refusals that turns on the call it refused, or on the client that made it, in a door's words. */
+export const doorSteps = ({ read, written, anew }: DoorWords) => Object.freeze({
+    transport_failed: `${read} once the core is reachable.${written}`,
+    unexpected_answer: `Check what answers at the endpoint, a proxy's page in the place of the core's problem. ${read} once the core answers there.${written}`,
+    response_invalid: `Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken.${written}`,
+    reply_malformed: `${read}; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken.${written}`,
+    reply_alg_unsupported: `Use a client of the core's release: the reply is of an algorithm or a profile this one does not open.${written}`,
+    reply_not_for_request: `${read}: the reply answers another request, which the client never takes for this one.${written}`,
+    reply_unauthentic: `${read}; if it persists, report it with the requestId: the reply does not open under the key minted for it.${written}`,
+    reply_not_for_result: `${read}; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it.${written}`,
+    reply_signature_invalid: `Read the masker's certificates again (getMaskerCertificates). ${read}; if it persists, report it with the requestId.${written}`,
+    output_too_deep: `Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one.${written}`,
+    projection_invalid: `Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed.${written}`,
+    anchor_root_unknown: `Take the anchor's file as the installation has it now, or ask the operator for it, and ${anew}: the anchor this one holds has no root that signs the masker's certificates.`,
+    anchor_root_revoked: `Ask the operator for the anchor that holds the new main root, which signs the masker's certificates in the place of the revoked one, and ${anew}.`,
+});
+
+/** What the SDKs and the CLI say of a write the core may have made: under its key and its ids it is the same write, under any others another. */
+const PERHAPS_WRITTEN = 'write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there.';
+
+const CLIENTS: DoorWords = { read: 'Ask a read again', written: ` A ${PERHAPS_WRITTEN}`, anew: 'make the client anew from it' };
+
+const clients = <K extends string>(steps: Readonly<Record<K, string>>): Readonly<Record<K, ClientProblemSpec>> =>
+    Object.fromEntries(Object.entries<string>(steps).map(([code, step]) => [code, client(step)])) as Record<K, ClientProblemSpec>;
+
+/**
  * THE CLIENTS' OWN CODES, beside the table: each a refusal a client makes before any request or of an answer it cannot take -- the CLI's, the
  * SDKs', the anchor's, the reply's --, with its next step, which every door says as it says a code's of the table; a code of the table a client
- * makes says the table's, and a door its own where it knows more: a command line's help, a tool's input schema.
+ * makes says the table's, and a door its own where it knows more: a command line's help, a tool's input schema, a tool's call made again.
  */
 export const CLIENT_PROBLEMS = Object.freeze({
     usage: client('Give the line again as the help of the command it names prints it (gb <command> --help); gb --help lists the commands.'),
@@ -313,23 +344,14 @@ export const CLIENT_PROBLEMS = Object.freeze({
     out_replaced: client('Free the path another process removed or took while the secret was put there, or name another, then run the command again.'),
     out_unverified: client("Name a path in a folder of the user's alone, on a file system whose ACLs the system reads, and run the command again."),
     out_unwritable: client('Name a path in a folder the user may write, on a disk with room, then run the command again.'),
-    output_too_deep: client('Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one.'),
-    projection_invalid: client('Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed.'),
-    response_invalid: client("Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken."),
     restart_login: client(
         "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."),
     interrupted: client('Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.'),
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),
-    transport_failed: client('Ask again once the core is reachable: a write under the same Idempotency-Key is the same write.'),
-    unexpected_answer: client("Check what answers at the endpoint, a proxy's page in the place of the core's problem, then ask again."),
     anchor_malformed: client(
         "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify."),
-    anchor_root_unknown: client(
-        "Take the anchor's file as the installation has it now, or ask the operator for it, and make the client anew from it: the anchor this one holds has no root that signs the masker's certificates."),
-    anchor_root_revoked: client(
-        "Ask the operator for the anchor that holds the new main root, which signs the masker's certificates in the place of the revoked one, and make the client anew from it."),
     anchor_signature_invalid: client(
         'Read the certificates again (getMaskerCertificates), and report it to the operator if it stays: a signature that does not verify is never trusted.'),
     anchor_env_mismatch: client("Use the profile of the environment the endpoint serves: the certificates are another environment's."),
@@ -341,21 +363,15 @@ export const CLIENT_PROBLEMS = Object.freeze({
     anchor_rollback: client('Report it to the operator: the core served certificates older than ones the client verified, which it never takes back.'),
     reply_signing_key_unknown: client(
         "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."),
-    reply_malformed: client('Ask again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken.'),
-    reply_alg_unsupported: client("Use a client of the core's release: the reply is of an algorithm or a profile this one does not open."),
-    reply_not_for_request: client('Ask again: the reply answers another request, which the client never takes for this one.'),
-    reply_unauthentic: client('Ask again; if it persists, report it with the requestId: the reply does not open under the key minted for it.'),
-    reply_not_for_result: client('Ask again; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it.'),
-    reply_signature_invalid: client(
-        "Read the masker's certificates again (getMaskerCertificates), and ask again; if it persists, report it with the requestId."),
+    ...clients(doorSteps(CLIENTS)),
 } satisfies Record<string, ClientProblemSpec>);
 
 export type ClientProblemCode = keyof typeof CLIENT_PROBLEMS;
 
 /**
  * THE SDKs' OWN CAUSES whose code's step reads what their refusal does not carry -- an issue, which a refusal made before any request holds
- * none of --: each cause's next step, which both SDKs give their refusal of it (GenesysBrainErrorInit.nextStep). A door that knows more says
- * its own: the CLI a command line's help, the local MCP a tool's input schema.
+ * none of, or the core's word, which a front's page is not --: each cause's next step, which both SDKs give their refusal of it
+ * (GenesysBrainErrorInit.nextStep). A door that knows more says its own: the CLI a command line's help, the local MCP a tool's input schema.
  */
 export const CLIENT_STEPS = Object.freeze({
     no_operation: "Call an operation the client's table holds (OPERATIONS), by its operationId.",
@@ -379,6 +395,7 @@ export const CLIENT_STEPS = Object.freeze({
     stop_off: "Give back the stop as the SDK gave it (the refusal's document), with the document's pages as they were first given.",
     stop_of_another_document: 'Give back the stop with the sourceDoc it names, or with no sourceDoc.',
     stop_declared_otherwise: 'Give the speaker and the source the stop names, or none.',
+    front_unavailable: `Ask a read again later; a ${PERHAPS_WRITTEN}`,
     document_unsendable: "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
 } satisfies Record<string, string>);
 

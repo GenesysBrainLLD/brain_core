@@ -951,6 +951,8 @@ type RetryCase = {
         readonly requestId?: string | null;
         /** The refusal's detail, the same in both languages. */
         readonly detail?: string;
+        /** The cause whose step the refusal says (the clients' CLIENT_STEPS), where its code's reads what it does not carry; else its code's. */
+        readonly cause?: string;
         /** What the call hands back, where the case is of what an answer holds. */
         readonly answer?: Json;
         /** What the refusal keeps of the problem the core answered. */
@@ -2184,6 +2186,13 @@ function problemCases(): RetryCase[] {
             options: { random: 0 }, answers: [answerOf(503, null), answerOf(200, { jobId: JOB_ID, state: 'queued' })],
             expected: { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, outcome: { ok: true } },
         },
+        // A front's page in the place of the core's problem, as a proxy answers while the core restarts: the client's own word, never the core's.
+        ...([['a read', job], ['a write', { operationId: 'ingestMemory', credential: job.credential, input: { projectId: PROJECT, spaceId: SPACE_ID, content: 'TEST: met Ada.' } }]] as const)
+            .map(([what, call]): RetryCase => ({
+                name: `${what} answered by a front's page, a 502 of no problem: unavailable, its step the client's own`, ...call, options: { random: 0, retries: 0 },
+                answers: [{ status: 502, headers: { 'content-type': 'text/html' }, body: null, text: '<html><body>TEST: Bad Gateway</body></html>' }],
+                expected: { ...once, outcome: { code: 'unavailable', action: 'retry', status: 502, exhausted: false }, cause: 'front_unavailable', canary: 'Bad Gateway', detail: 'status 502' },
+            })),
         {
             name: 'a valid problem quoting the bearer the client called with: read as its code and action, the bearer in no printable form of the refusal', ...job,
             options: { random: 0 },

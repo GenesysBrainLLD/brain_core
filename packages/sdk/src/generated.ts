@@ -23455,7 +23455,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Name a path in a folder the user may write, on a disk with room, then run the command again."
  },
  "output_too_deep": {
-  "nextStep": "Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one."
+  "nextStep": "Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "profile_exists": {
   "nextStep": "Add it under another name, or write over the one there with --force."
@@ -23464,40 +23464,40 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Add a profile with gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>, or name one the configuration holds with --profile or GB_PROFILE."
  },
  "projection_invalid": {
-  "nextStep": "Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed."
+  "nextStep": "Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_alg_unsupported": {
-  "nextStep": "Use a client of the core's release: the reply is of an algorithm or a profile this one does not open."
+  "nextStep": "Use a client of the core's release: the reply is of an algorithm or a profile this one does not open. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_malformed": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_not_for_request": {
-  "nextStep": "Ask again: the reply answers another request, which the client never takes for this one."
+  "nextStep": "Ask a read again: the reply answers another request, which the client never takes for this one. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_not_for_result": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_signature_invalid": {
-  "nextStep": "Read the masker's certificates again (getMaskerCertificates), and ask again; if it persists, report it with the requestId."
+  "nextStep": "Read the masker's certificates again (getMaskerCertificates). Ask a read again; if it persists, report it with the requestId. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "reply_signing_key_unknown": {
   "nextStep": "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."
  },
  "reply_unauthentic": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the reply does not open under the key minted for it."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the reply does not open under the key minted for it. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "response_invalid": {
-  "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken."
+  "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "restart_login": {
   "nextStep": "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."
  },
  "transport_failed": {
-  "nextStep": "Ask again once the core is reachable: a write under the same Idempotency-Key is the same write."
+  "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "unexpected_answer": {
-  "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem, then ask again."
+  "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. A write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there."
  },
  "usage": {
   "nextStep": "Give the line again as the help of the command it names prints it (gb <command> --help); gb --help lists the commands."
@@ -23509,6 +23509,7 @@ export type ClientCause =
     | "copies_past_most"
     | "document_off_form"
     | "document_unsendable"
+    | "front_unavailable"
     | "header_off_form"
     | "input_minted"
     | "input_missing"
@@ -23534,6 +23535,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "copies_past_most": "Copy into one write no more tags of masked reads than the detail says, its content and its records together, and the others into another write.",
  "document_off_form": "Give the document as the SDK takes it: the members it, its pages and its stop take alone, one page at least, and no end user, a document being its app's.",
  "document_unsendable": "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
+ "front_unavailable": "Ask a read again later; a write may have been made: send it again under the Idempotency-Key and the ids it had, or look first at what is there.",
  "header_off_form": "Give the header's value the detail names as its declaration holds it: visible ASCII, no white space around it, of its grammar.",
  "input_minted": "Call the operation without the input the detail names: the client mints it for each call.",
  "input_missing": "Call the operation again with the input the detail names, which it requires.",

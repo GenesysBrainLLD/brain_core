@@ -324,7 +324,7 @@ type Behaviour = {
         readonly expected: {
             readonly requests: number; readonly certificateReads?: number; readonly waits: readonly number[]; readonly clockOffsetMs: number; readonly iats?: readonly number[];
             readonly sameIdempotencyKey?: true; readonly sameMemoryId?: true; readonly outcome: Outcome; readonly canary?: string; readonly requestId?: string | null;
-            readonly detail?: string; readonly answer?: Json; readonly problem?: Json;
+            readonly detail?: string; readonly cause?: ClientCause; readonly answer?: Json; readonly problem?: Json;
         };
     }>;
     readonly heads: ReadonlyArray<{
@@ -589,7 +589,7 @@ async function checkRetry(c: (typeof behaviour.retries)[number]): Promise<void> 
     let answer: unknown;
     const error = await client.call(c.operationId as OperationId, c.input as never).then((value) => { answer = value; return null; }, (e: unknown) => e);
     const e = c.expected;
-    assertOutcome(error, e.outcome, c.name);
+    assertOutcome(error, e.outcome, c.name, e.cause);
     if (e.answer !== undefined) assert.deepEqual(answer, e.answer, 'the answer, handed back as it came');
     if (e.problem !== undefined) assert.deepEqual((error as GenesysBrainError).problem, e.problem, 'what the refusal keeps of the problem');
     assertNoCanary(error, e.canary);
