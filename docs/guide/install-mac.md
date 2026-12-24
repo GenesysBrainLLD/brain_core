@@ -253,6 +253,26 @@ project. A refusal whose `param` names one of those fields the call carried send
 on that process sends that model none of the fields; any other refusal fails the call, every time. So a gateway that refuses a message's
 parts whole, or refuses with no `param`, needs the setting `off`.
 
+**Where the provider refuses the key**, what the key may do, your account or the address, the start goes on, and the refusal comes at the
+first call. A search, a turn of the chat and an agent's `record_search` are answered `503 model_provider_refused`, whose next step is to
+stop and tell whoever runs the installation -- here, you --, and `gb` exits with 4. A write is accepted and its job fails, its
+`outcome.failure` `ModelCallMisconfigured` or `ModelCallStopped`, its `outcome.code` the provider's own. Why is on the start's terminal,
+never in a search's answer: on the line that begins with `api` and says `http_answered`, in `outcome.provider`, the provider's `status` -- a
+401 is about the key; a 403 about what the key may do, the account, or the region the call leaves from; a 3xx about the address -- and its
+`code`, such as `invalid_api_key`. Put it right: the key in `$GB/openai-key`, the address, `OPENAI_BASE_URL`, in `$GB/settings.env`. The
+product reads both as it starts, so stop it with Ctrl-C, wait for its command to end, and give the start's line again ([Starting and
+stopping](#8-starting-and-stopping)). Before that, this says whether the provider answers, by one paid call of each kind on an invented
+text:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && ./tools/models first-call --settings "$GB/settings.env"
+```
+
+A write whose job failed so is sent again after it, under a new Idempotency-Key: under the same one the failed job is given back. Every
+cause that line may hold is in [the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "Why the
+provider refused".
+
 ## 8. Starting and stopping
 
 In a terminal of its own, which it holds:
