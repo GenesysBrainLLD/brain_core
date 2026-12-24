@@ -56,7 +56,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
   copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
   before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
-  `pg_ctl` says that no server runs on the data. A block puts the clone right after a checkout that the power or a full disk cut short.
+  `pg_ctl` says that no server runs on the data. After a checkout that the power or a full disk cut short, going back or forward stops, and
+  a block puts the clone right.
 
 ## [1.0.1] - 2026-12-24
 

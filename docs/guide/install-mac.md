@@ -517,7 +517,8 @@ Follow this page to its end as the newer release holds it, though the clone goes
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
 data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing unless `pg_ctl status` says that no
-server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped:
+server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped. `clone_at
+<tag>` puts the clone at a release, and stops where a file of it is not that release's, naming it:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -530,6 +531,10 @@ exchange() {
     fi
   done
 }
+clone_at() {
+  git -C "$GB/genesysbrain" checkout "$1" && git -C "$GB/genesysbrain" status --short &&
+    [ -z "$(git -C "$GB/genesysbrain" status --short)" ]
+}
 ```
 
 Then this block goes back, where the server is this page's own: on one of yours it does nothing, and the two blocks after it take its place.
@@ -538,7 +543,7 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
 ```sh
 "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
 [ -d "$B/postgres-data" ] && mkdir "$AFTER" && cp -Rp "$B" "$AFTER/copy" &&
-  exchange "$AFTER/copy" "$AFTER" && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
+  exchange "$AFTER/copy" "$AFTER" && clone_at "$TAG" && rm -rf "$AFTER/copy"
 ```
 
 On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
@@ -570,7 +575,7 @@ line `dbname:` it prints:
 mkdir "$AFTER" && [ "$(psql "$DATABASE_URL" -XAtc "SELECT count(*) FROM pg_database WHERE datname = '${DB:?}-after-$TAG'")" = 0 ] &&
   cp -Rp "$B" "$AFTER/copy" && pg_restore -f /dev/null "$AFTER/copy/database" &&
   pg_restore -l "$AFTER/copy/database" | grep -x ";  *dbname: $DB" &&
-  exchange "$AFTER/copy" "$AFTER" && restore && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
+  exchange "$AFTER/copy" "$AFTER" && restore && clone_at "$TAG" && rm -rf "$AFTER/copy"
 ```
 
 Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. This takes the folder away:
@@ -631,14 +636,14 @@ There are two ways, and they lead to different data:
   `$GB/since-` and the moment, one for each run of the block, yours to remove once nobody wants it. What was deleted, erased or revoked
   there since is back: ask each again. And whoever has followed the feed there since is refused once more.
 
-The second way, with the product stopped and the names above read, has ended once there is no `$AFTER`. Run again before that, it goes on
-from where it stopped: take it to its end before anything else. On a server of yours this block does nothing, and the one after it takes its
-place:
+The second way, with the product stopped and the names above read, has ended once there is no `$AFTER`. Where it stops before that, put
+right what it said and run it again, to its end, before anything else: it goes on from where it stopped. On a server of yours this block
+does nothing, and the one after it takes its place:
 
 ```sh
 "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
 SINCE="$GB/since-$(date +%Y%m%d%H%M%S)"; [ -d "$AFTER" ] && [ -d "$B/postgres-data" ] && mkdir "$SINCE" &&
-  exchange "$AFTER" "$SINCE" && git -C "$GB/genesysbrain" checkout <the newer release's tag> &&
+  exchange "$AFTER" "$SINCE" && clone_at <the newer release's tag> &&
   rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"
 ```
 
@@ -657,7 +662,7 @@ ALTER DATABASE :"db" RENAME TO :"since";
 ALTER DATABASE :"after" RENAME TO :"db";
 \endif
 EOF
-  exchange "$AFTER" "$SINCE" && git -C "$GB/genesysbrain" checkout <the newer release's tag> &&
+  exchange "$AFTER" "$SINCE" && clone_at <the newer release's tag> &&
   rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"
 ```
 
