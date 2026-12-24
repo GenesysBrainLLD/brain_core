@@ -367,7 +367,7 @@ test('@lesson the step of a refused answer, and of a call none answered, says wh
     assert.ok(ANSWER_REFUSED.length >= 12, `the control: ${ANSWER_REFUSED.join(', ')}`);
     for (const [cause, step] of [...ANSWER_REFUSED.map((code) => [code, CLIENT_PROBLEMS[code]!.nextStep] as const), ['a front\'s page', (CLIENT_STEPS as Record<string, string>).front_unavailable ?? PROBLEMS.unavailable!.nextStep] as const]) {
         assert.match(step, /\bunder the Idempotency-Key and the (?:ids|message's id) it had\b/, `${cause}: a write's`);
-        assert.match(step, /\blook (?:first )?at what is there\b/, `${cause}: a write's whose key its caller does not hold`);
+        assert.match(step, /\blook (?:first )?at what is there\b/, `${cause}: a write's that took no key, or whose key its caller does not hold`);
         assert.doesNotMatch(step, /\b[Aa]sk again\b/, `${cause}: never of a write as of a read`);
     }
 });
