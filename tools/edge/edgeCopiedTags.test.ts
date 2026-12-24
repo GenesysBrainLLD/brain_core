@@ -158,6 +158,9 @@ test('@lesson at the edge a write copies 64 tags, from the REST route and the ho
         });
         const alone = await post(copying(COPIES_MOST));
         const page = await post(copying(COPIES_MOST), { provenance });
+        assert.deepEqual([alone.status, page.status], [202, 202], `${mark}: ${alone.text}${page.text}`);
+        // Their stages ended before the epoch turns by hand: one at work across the turn is put back, and no timer of the harness's would wake it.
+        await worker.ended(ended += 6);
         let turned = 0;
         world.hooks.beforeEnqueue = async (request) => {
             turned += 1;
@@ -166,11 +169,11 @@ test('@lesson at the edge a write copies 64 tags, from the REST route and the ho
         };
         const turning = await post(copying(COPIES_MOST));
         world.hooks.beforeEnqueue = undefined;
-        assert.deepEqual([alone.status, page.status, turning.status, turned], [202, 202, 202, 2], `${mark}: ${alone.text}${page.text}${turning.text}`);
+        assert.deepEqual([turning.status, turned], [202, 2], `${mark}: ${turning.text}`);
         const host = (await world.mcpToken(subject, { clientId: TEST_CLIENT_ID })).bearer;
         const hosted = await hostedIngest(world, host, copying(COPIES_MOST));
         assert.equal(hosted.isError, undefined, `${mark}: ${JSON.stringify(hosted)}`);
-        await worker.ended(ended += 12);
+        await worker.ended(ended += 6);
         const copies = await world.h.scratch.sql<Array<{ copied_from: string[] | null }>>`SELECT p.copied_from FROM core.passages p JOIN core.documents d USING (project_id, document_id)
             WHERE d.cluster_id = ${SPACE} AND p.copied_from @> ${[tags[0]!]}`;
         assert.ok(copies.length >= 4, `${mark}: each write's copy kept, ${copies.length}`);
