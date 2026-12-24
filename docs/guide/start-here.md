@@ -9,9 +9,9 @@ how it works is [What it is and how it works](how-it-works.md). The product's si
 Two ways, each its own guide:
 - **A Mac**, for personal use and evaluation, without containers: [A local installation on a Mac](install-mac.md), its sections 1 to 9.
   Its start prints the line of the CLI's profile for it, and its person signs in at the identity provider's double. An installation made
-  this way stops 90 days after its first start, and no step renews it on its keys: its documents and its keys stay in its folder and
-  its database, which are not to be removed, out of any start's reach ([It stops 90 days after its first
-  start](install-mac.md#it-stops-90-days-after-its-first-start)).
+  this way stops 90 days after its first start, unless its certificates have been renewed by then: each start says the day, and the
+  command that renews them, before that day or after it, for 90 days more ([Its certificates last 90
+  days](install-mac.md#its-certificates-last-90-days)).
 - **A server**, Linux with an NVIDIA GPU, with containers, for organisations: [`deploy/README.md`](../../deploy/README.md), which also
   says how its state is copied off the machine, restored and watched (sections 9 to 11). Whoever runs it gives each user what a profile
   names: the core's origin, the masker's environment, the people's issuer and the CLI's client at it, and the anchor, the file the clients

@@ -1,10 +1,10 @@
 # A local installation on a Mac
 
-This page covers installing GenesysBrain on one Mac, without containers: the 90 days such an installation lasts; what the Mac needs; what to
+This page covers installing GenesysBrain on one Mac, without containers: the 90 days its certificates last; what the Mac needs; what to
 install and how -- Node, a Postgres with what the schema needs, the masker's two Python runtimes and their models' weights; how the
-installation is configured, given a model provider's key, started, stopped, upgraded and removed; and what such an installation does not do
-that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA GPU, is
-[`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
+installation is configured, given a model provider's key, started, stopped, given new certificates, upgraded and removed; and what such an
+installation does not do that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA GPU,
+is [`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
 [`LICENSE.md`](../../LICENSE.md), in its sections [Personal Use](../../LICENSE.md#personal-use) and
 [Evaluation](../../LICENSE.md#evaluation) among the others.
 
@@ -15,18 +15,25 @@ worker, the masker with its edge, and the masker's two model runtimes -- the NER
 judge, which says whether two names are one -- on a Postgres server of the Mac's own. It runs in the foreground of a terminal and keeps
 what it holds in a folder and in a database of that folder's own, which the next start finds.
 
-## It stops 90 days after its first start
+## Its certificates last 90 days
 
-An installation made by this page lasts 90 days. Its first start makes the masker's keys in its folder, TEST material, and certifies them
-for 90 days from that moment, under a TEST root whose private key is not kept (`services/masker/src/custody/testing/provision.ts`). The
-masker checks its certificates every 60 seconds: at its first check once the 90 days have ended it stops, and `./tools/up` stops every
-process of the installation with it. Nothing in the installation warns before that day: note the day of its first start. No start succeeds
-after: the masker refuses to start, `masker_key_uncertified`. What the installation holds stays where it was -- the documents and all that
-is built of them in its database, and in its folder's `material` the keys that open what the database holds wrapped
-(`services/masker/src/custody/gbwrap.ts`), the masker's backup and the key that opens it --, beyond the reach of any start and of every step
-of this page. Remove neither; never give that database another folder's material; never take a copy of the database alone for a copy of the
-installation. No step of the repository certifies those keys again: a new folder is a new installation, with new keys and a database
-of its own, and nothing of the old one's. What personal use and evaluation allow is [`LICENSE.md`](../../LICENSE.md)'s.
+An installation's first start makes the masker's keys in its folder, TEST material, and certifies them for 90 days from that moment, under a
+TEST root whose private key is not kept (`services/masker/src/custody/testing/provision.ts`). The masker checks its certificates every 60
+seconds: at its first check once the 90 days have ended it stops, and `./tools/up` stops every process of the installation with it. No start
+succeeds after, until the same keys are certified again. Nothing is lost by it: the documents, and all that is built of them, stay in the
+database, and the keys that open what it holds stay in the folder's `material`.
+
+**One command certifies those keys for another 90 days**, before that day or after it, as many times as you like: [Renewing its
+certificates](#renewing-its-certificates), in section 8. Each start says the day and the command, and from two weeks before warns of it.
+
+**An installation of 1.0.0 or 1.0.1** says no day, and has no such command: it stops 90 days after its first start, which was on the day that
+`ls -l "$GB/up/material/masker/test-secrets.json"` gives. [Upgrade it](#11-upgrading), before that day or after it, then renew its
+certificates.
+
+Never remove the folder's `material`, nor give its database another folder's: those keys alone open what the database holds wrapped
+(`services/masker/src/custody/gbwrap.ts`), and a start makes none in the place of those it does not find: it refuses. A new folder is a new
+installation, with new keys and a database of its own, and nothing of the old one's. What personal use and evaluation allow is
+[`LICENSE.md`](../../LICENSE.md)'s.
 
 ## What the Mac needs
 
@@ -246,7 +253,8 @@ Its first run makes the folder `$GB/up`, the TEST keys and certificates of the m
 server `DATABASE_URL` names, its schema made; a later run finds them. It says which database it is on, and whether the identity provider
 and the models are yours or its doubles -- the identity provider is its double here, where no setting names yours --, then each process as
 it comes up: the API, the two runtimes, which load their weights, the masker with its edge, the worker. Last, it prints the line of the
-CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, and the edge's address.
+CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, the edge's address, and
+until when the masker's certificates hold, with the command that renews them.
 
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
@@ -256,6 +264,34 @@ database.
 
 The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
 "$GB/postgres.log" -w start` before the next start of the product.
+
+### Renewing its certificates
+
+Each start prints until when the masker's certificates hold, `up: the masker's certificates hold until …`, and from two weeks before it
+warns, `up: WARNING: the masker's certificates end on …`. Within a minute of that moment the product stops, `up: masker ended: …`, and each
+start is refused, `up: the masker's certificates ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server
+running, as for any start, this certifies the masker's keys for 90 days from now, then starts the product:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/up" && ./tools/up "$GB/up" --settings "$GB/settings.env"
+```
+
+The keys stay the same, and so does all that the folder and its database hold. Three files of `$GB/up/material` change: the certificates, in
+the masker's file and in the core's, and the anchor the clients verify them with, `masker/test-anchor.json`. Each is written beside the one
+there, and none takes its place before all three are whole. Where the command is cut short, by a full disk or by the power, nothing is
+lost: run it again.
+
+After a renewal, by who reads the anchor:
+
+- **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at each
+  call of a tool.
+- **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
+  then the calls that need the masker's keys -- the sealed ones, and the replies in clear -- are refused, `anchor_root_unknown` or
+  `reply_signing_key_unknown`: at once, or, where it had read the certificates before, once those have ended. One that starts after the
+  renewal goes on by itself, with the stores it keeps.
+- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused,
+  `anchor_root_unknown`: at once, or, where it keeps the certificates in a store, once those have ended.
 
 ## 9. Signing in
 
@@ -389,12 +425,18 @@ It brings the folder's database to the new release's schema, its rows kept, wher
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
+An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
+them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
+one has ended, with a start that comes up.
+
 ### Going back
 
 Going back puts the copy in the place of what the newer release left, and the clone at the release the copy names. It costs you, each time:
 
 - **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
   each again, from your own record of them. Whoever signed in after the copy signs in again.
+- **A renewal made after the copy**: the masker's certificates, and their anchor, are again those of the copy, for as long as they hold.
+  Each program on an SDK that was running is started again, as after [a renewal](#renewing-its-certificates).
 - **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
   start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would miss, in silence, what is
   written next. The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's,
@@ -402,6 +444,15 @@ Going back puts the copy in the place of what the newer release left, and the cl
 
 What the newer release left is kept, in a folder named `$GB/after-` and the copy's tag and, on a server of yours, in a database named the
 same way: from then on it alone holds what was written after the copy, and it goes last of all, when you say so.
+
+A copy that was made long ago may hold certificates that have ended, or soon will, on which the older release does not start; and 1.0.0 and
+1.0.1 have no command to renew them. So first, while the clone is still at the newer release, renew them in the copy itself, whose keys and
+documents stay as they are:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/before-<the release before>/up"
+```
 
 Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
@@ -531,7 +582,8 @@ EOF
 ```
 
 Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
-key came back with `up`, and is not made anew. Where the upgrade had stopped before its own Node or Postgres was in place, the older
+key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each program on an SDK
+that was running is started again. Where the upgrade had stopped before its own Node or Postgres was in place, the older
 release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts it in place.
 
 ## 12. Removing it
@@ -575,9 +627,9 @@ uv's cache and the Python it fetched stay in `~/.cache/uv` and `~/.local/share/u
 
 ## What it does not do that a server does
 
-- **Its keys are TEST keys, and stop it after 90 days.** The masker's keys and their certificates are TEST material, made by the
-  folder's first run ([It stops 90 days after its first start](#it-stops-90-days-after-its-first-start)); a server's come from its owner's
-  ceremony ([`deploy/README.md`](../../deploy/README.md), section 4).
+- **Its keys are TEST keys, whose certificates you renew every 90 days.** The masker's keys and their certificates are TEST material, made
+  by the folder's first run ([Its certificates last 90 days](#its-certificates-last-90-days)); a server's come from its owner's ceremony
+  ([`deploy/README.md`](../../deploy/README.md), section 4).
 - **One person signs in**, the identity provider's double's `person`, unless the settings name an identity provider of yours by the core's
   `GENESYSBRAIN_OIDC_*` settings (`.env.example`), whose people then sign in. Apps, their keys and their end users are made as on any
   installation. A person is the provider's `sub` claim, kept byte for byte as the account's key, whichever provider issued it: what is made
