@@ -284,7 +284,7 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `index/*.jsonl` | `./tools/codemap-generate` | gate 4 |
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
-| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions | `tools/clients/generated.test.ts` |
+| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
 | the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |
@@ -296,8 +296,9 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | The NER model's own data | below | below |
 | `tools/identity-bench/base.json`, `tools/identity-bench/sequences.base.json`, `tools/identity-bench/sequences.judge.json` | the identity bench, by hand, on the real runtimes | its verdict and `tools/identity-bench/sequences.test.ts` |
 
-`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json` and the problem table, so it
-runs after `./tools/emit-surface`. A change of the DDL or the grants also needs its step, as [the data](data.md) says.
+`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json`, the problem table and what each
+call asks of a key (`KEY_OPERATION_OF`, `packages/kernel-authorization`), so it runs after `./tools/emit-surface`. A change of the DDL or
+the grants also needs its step, as [the data](data.md) says.
 
 **The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
 them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'
@@ -676,6 +677,15 @@ or a model, it runs the suites' doubles of them: their answers are canned, and a
 `answer_unavailable`. Told to stop, it ends all it started. That server then holds a database and the core's two roles, so the checks
 need a cluster of their own. [A local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the
 settings, the sign-in.
+
+The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
+A start warns of that end from two weeks before, and once a day while it is on. `./tools/renew-certificates <folder>`
+(`tools/product/renew.ts`), with the product stopped, certifies the same keys for 90 days from then
+([anchor.md](formats/anchor.md#the-validities)). The two commands of a tree that has both hold the folder one at a time
+(`tools/product/folder.ts`): by the marks in it, and by the system's list of processes, which says whose run is there still; where that list
+tells nothing, a marked folder is refused. A start of 1.0.0 or 1.0.1 looks at one of those marks alone. Neither command makes keys for a
+folder that has lost its own: they alone open what its database holds. For the same reason a folder that has come up on no database yet
+refuses one that holds what other keys have wrapped (`tools/product/database.ts`).
 
 ### The model calls: `./tools/models`
 

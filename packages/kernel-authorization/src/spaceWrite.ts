@@ -7,7 +7,7 @@
 // subject's facts: those are refused for it, thrown, so that a read for its holder can never admit it. Whether the key holds at all -- not
 // revoked, not ended, its holder the owner or an administrator since before it was made, and not barred -- is the statement's that read it.
 
-import { keyMayDo, type ApiKeyCaller } from './spaceRead.ts';
+import { KEY_OPERATION_OF, keyMayDo, type ApiKeyCaller } from './spaceRead.ts';
 
 /** The stored facts decideSpaceWrite reads. Absent rows are `null`, not defaults. */
 export type SpaceWriteFacts = {
@@ -75,7 +75,7 @@ export function decideSpaceWrite(facts: SpaceWriteFacts, request: SpaceWriteRequ
         if (facts.subjectIsClusterMember || project?.subjectIsOwner === true || project?.subjectIsAdministrator === true) {
             throw new TypeError("a key's write was handed facts read for a subject: a key passes no ownership check");
         }
-        if (!keyMayDo(request.caller, 'ingest')) return { allowed: false, reason: 'operation_not_permitted' };
+        if (!keyMayDo(request.caller, KEY_OPERATION_OF.ingestMemory)) return { allowed: false, reason: 'operation_not_permitted' };
     }
     if (project === null) return { allowed: false, reason: 'project_not_found' };
     const writes = request.caller !== undefined

@@ -3600,7 +3600,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": "genesysbrain_get_job",
         "method": "GET",
-        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found.",
+        "nextStep": "Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back.",
         "operationId": "getJob",
         "path": "/v1/projects/{projectId}/jobs/{jobId}",
         "proof": "request",
@@ -6769,6 +6769,7 @@ OPERATIONS: dict[str, Any] = {
             "malformed_body",
             "masker_unavailable",
             "method_not_allowed",
+            "model_provider_refused",
             "not_a_member",
             "not_found",
             "operation_not_permitted",
@@ -7109,6 +7110,7 @@ OPERATIONS: dict[str, Any] = {
             "memory_id_taken",
             "message_deleted",
             "method_not_allowed",
+            "model_provider_refused",
             "not_a_member",
             "not_found",
             "operation_not_permitted",
@@ -9209,6 +9211,7 @@ OPERATIONS: dict[str, Any] = {
             "malformed_body",
             "masker_unavailable",
             "method_not_allowed",
+            "model_provider_refused",
             "not_a_member",
             "not_found",
             "operation_not_permitted",
@@ -22893,6 +22896,12 @@ PROBLEMS: dict[str, Any] = {
         "retryable": False,
         "status": 405,
     },
+    "model_provider_refused": {
+        "action": "ask_admin",
+        "nextStep": "Stop here, since the same request meets the same refusal, and tell whoever runs the installation that its model provider refuses its key, its address or its account: the core's log says why.",
+        "retryable": False,
+        "status": 503,
+    },
     "not_a_member": {
         "action": "ask_admin",
         "nextStep": "Name a Space the credential reads: a person asks the project's administrator to add her (addMember), a key's holder asks for a key whose cones name it (createKey).",
@@ -23189,10 +23198,10 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Report it to the operator: the core served certificates older than ones the client verified, which it never takes back.",
     },
     "anchor_root_revoked": {
-        "nextStep": "Ask the operator for certificates under the recovery root, and use a client of the release that holds it.",
+        "nextStep": "Ask the operator for the anchor that holds the new main root, which signs the masker's certificates in the place of the revoked one, and make the client anew from it.",
     },
     "anchor_root_unknown": {
-        "nextStep": "Use a client of the release whose anchor holds the root that signs them, or ask the operator.",
+        "nextStep": "Take the anchor's file as the installation has it now, or ask the operator for it, and make the client anew from it: the anchor this one holds has no root that signs the masker's certificates.",
     },
     "anchor_signature_invalid": {
         "nextStep": "Read the certificates again (getMaskerCertificates), and report it to the operator if it stays: a signature that does not verify is never trusted.",
@@ -23321,7 +23330,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Read the masker's certificates again (getMaskerCertificates), and ask again; if it persists, report it with the requestId.",
     },
     "reply_signing_key_unknown": {
-        "nextStep": "Read the masker's certificates again (getMaskerCertificates), and ask again: the rendering is signed by a key no certificate the client verified names.",
+        "nextStep": "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.",
     },
     "reply_unauthentic": {
         "nextStep": "Ask again; if it persists, report it with the requestId: the reply does not open under the key minted for it.",

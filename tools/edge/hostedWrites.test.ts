@@ -1,0 +1,178 @@
+// What a host of the hosted MCP is told of a write whose answer it does not have, and of a call it may make again (services/masker/src/edge/mcp/
+// server.ts, calledAgain and sentAgain), on the real servers and tables. The server mints a write's key at each call, so a call made again is
+// another write: where the enqueue was sent and nothing said of it, the step says that the write may have been made, and how to look for it;
+// where nothing reached the queue, that nothing was written. A tool's result has no header, so its step says the seconds. The REST edge beside
+// it, whose client holds the key, says the table's words. The table of jobs is read at each case: what the step says is so.
+//
+// Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { SERVICE_IDENTITY } from '../../packages/masker-wire/src/index.ts';
+import { PROBLEMS, type ProblemCode } from '../../packages/surface/src/index.ts';
+import { MCP_REVISION } from '../../packages/surface/src/mcp.ts';
+import { CoreUnavailable, createEdgeCore, type CoreAnswer } from '../../services/masker/src/edge/core.ts';
+import { EDGE_LIMITS } from '../../services/masker/src/edge/limits.ts';
+import { closedPort } from '../creation/testing/world.ts';
+import { PROJECT, SPACE, edgeWorld, newMemoryId, type EdgeHooks, type EdgeReply, type EdgeWorld } from './testing/world.ts';
+
+const WAITS = { timeout: 120_000 };
+const PERHAPS = "The write may have been made, but no answer gave its job's id: wait a minute, look for what it says with genesysbrain_search in its Space, "
+    + 'and call genesysbrain_ingest again only where it is not there, since each call is another write.';
+/** A failure of the core's own, which the same call may meet for good: it is reported too. */
+const PERHAPS_FAILED = `${PERHAPS.slice(0, -1)}; where it fails so again, report it to the operator.`;
+const NOTHING = 'Nothing was written: call genesysbrain_ingest again in 5 seconds.';
+const NOTHING_AROUND = 'Send the request again in 5 seconds: if it was a write, nothing was written.';
+
+/** The writes the core holds: each its page's job. */
+const jobs = async (world: EdgeWorld) => Number((await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.ingest_jobs WHERE kind = 'page'`)[0]?.n);
+
+/** A tool's call by a host of today's, or of an older revision. */
+function called(world: EdgeWorld, bearer: string, name: string, args: Readonly<Record<string, unknown>>, revision: string = MCP_REVISION): Promise<EdgeReply> {
+    const today = revision === MCP_REVISION;
+    return world.request('POST', '/mcp', {
+        bearer, headers: { 'mcp-protocol-version': revision, ...(today ? { 'mcp-method': 'tools/call', 'mcp-name': name } : {}) },
+        body: {
+            jsonrpc: '2.0', id: 1, method: 'tools/call',
+            params: { name, arguments: args, ...(today ? { _meta: { 'io.modelcontextprotocol/protocolVersion': revision, 'io.modelcontextprotocol/clientCapabilities': {} } } : {}) },
+        },
+    });
+}
+const written = (world: EdgeWorld, bearer: string, revision?: string) => called(world, bearer, 'genesysbrain_ingest', { projectId: PROJECT, spaceId: SPACE, content: 'The TEST depot opens at nine.' }, revision);
+/** The same write by the REST edge, its key and its memory id the client's. */
+const byRest = (world: EdgeWorld, bearer: string) => world.request('POST', `/v1/projects/${PROJECT}/spaces/${SPACE}/memories`, {
+    bearer, headers: { 'idempotency-key': randomUUID() }, body: { memoryId: newMemoryId(), content: 'The TEST depot opens at nine.' }, operationId: 'edgeIngestMemory',
+});
+
+/** What a refusal tells a model, in a tool's result: its code, its class and its step. */
+function resultOf(reply: EdgeReply, what = ''): { readonly code: string; readonly action: string; readonly retryable: boolean; readonly nextStep: string } {
+    const { result } = reply.body as { readonly result?: { readonly isError?: boolean; readonly content: ReadonlyArray<{ readonly text: string }> } };
+    assert.deepEqual([reply.status, result?.isError], [200, true], `${what}: ${reply.text}`);
+    const { code, action, retryable, nextStep } = JSON.parse(result!.content[0]!.text) as ReturnType<typeof resultOf>;
+    return { code, action, retryable, nextStep };
+}
+/** What the edge's refusal around a tool tells a host: its status, its Retry-After, its code and its step. */
+const aroundOf = (reply: EdgeReply) => {
+    const { error } = reply.body as { readonly error?: { readonly data: { readonly code: string; readonly nextStep: string } } };
+    return [reply.status, reply.headers['retry-after'], error?.data.code, error?.data.nextStep];
+};
+const declared = (code: ProblemCode, nextStep: string = PROBLEMS[code].nextStep) => ({ code, action: PROBLEMS[code].action, retryable: PROBLEMS[code].retryable, nextStep });
+
+/** A hook that holds its call until the request's deadline, which the lesson fires once the call is there. */
+function held(world: EdgeWorld): { readonly hold: () => Promise<never>; readonly passed: () => Promise<void> } {
+    let reached!: () => void;
+    const there = new Promise<void>((resolve) => { reached = resolve; });
+    return { hold: () => { reached(); return new Promise<never>(() => {}); }, passed: async () => { await there; world.timer.fireAll(); } };
+}
+
+// @lesson -- red with the table's step for a write whose answer was lost (services/masker/src/edge/mcp/server.ts; work.ts, edgeIngest): a host told to
+// ask again under a key it does not hold writes twice; or with a mark the REST edge's client is told by.
+test('@lesson a write of the hosted MCP whose enqueue was sent and nothing said of it may have been made, and the refusal says so and how to look for it, its code, its action and its retryable the table\'s: its answer lost, the core\'s own failure in its place, to be reported where it comes again, the request\'s deadline passed; by a host of today\'s and an older one\'s; the REST edge the same refusals in the table\'s words, its client\'s key its own', WAITS, async (t) => {
+    const world = await edgeWorld(t, { limits: { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 } } });
+    const [{ bearer }, child] = [await world.mcpToken(), await world.child()];
+    const failed = (status: number, code: string): NonNullable<EdgeHooks['afterEnqueue']> => () => ({ ok: false, refusal: { status, code } });
+    const cases: ReadonlyArray<readonly [string, NonNullable<EdgeHooks['afterEnqueue']>, ProblemCode]> = [
+        ['its answer lost', () => { throw new CoreUnavailable(); }, 'unavailable'],
+        ['the core\'s way to its database lost', failed(503, 'unavailable'), 'unavailable'], ['the core\'s deadline', failed(503, 'deadline_exceeded'), 'deadline_exceeded'],
+        ['a failure of the core\'s', failed(500, 'internal'), 'internal'],
+    ];
+    let made = 0;
+    for (const [what, lost, code] of cases) {
+        world.hooks.afterEnqueue = lost;
+        for (const revision of [MCP_REVISION, '2025-11-25']) {
+            assert.deepEqual(resultOf(await written(world, bearer, revision)), declared(code, code === 'internal' ? PERHAPS_FAILED : PERHAPS), `${what}, ${revision}`);
+            made += 1;
+            assert.equal(await jobs(world), made, `${what}: the write was made`);
+        }
+        const rest = await byRest(world, child.bearer);
+        assert.deepEqual([(rest.body as { code: string }).code, (rest.body as { nextStep: string }).nextStep], [code, PROBLEMS[code].nextStep], `${what}: the REST edge`);
+        assert.doesNotMatch(rest.text, /unconfirmed|may have been made/, `${what}: nothing of the mark on the wire`);
+        made += 1;
+    }
+    for (const revision of [MCP_REVISION, '2025-11-25']) {
+        const { hold, passed } = held(world);
+        world.hooks.afterEnqueue = hold;
+        const reply = written(world, bearer, revision);
+        await passed();
+        assert.deepEqual(aroundOf(await reply), [503, '5', 'deadline_exceeded', PERHAPS], `the deadline, ${revision}`);
+        made += 1;
+        assert.equal(await jobs(world), made, 'the deadline: the write was made');
+    }
+    const { hold, passed } = held(world);
+    world.hooks.afterEnqueue = hold;
+    const rest = byRest(world, child.bearer);
+    await passed();
+    assert.deepEqual([(await rest).status, ((await rest).body as { nextStep: string }).nextStep], [503, PROBLEMS.deadline_exceeded.nextStep], 'the deadline at the REST edge');
+    // Followed: the write is there to be found, and no second is made.
+    world.hooks.afterEnqueue = undefined;
+    const worker = await world.worker(t);
+    await worker.settled();
+    const found = await called(world, bearer, 'genesysbrain_search', { projectId: PROJECT, spaces: [SPACE], question: 'When does the TEST depot open?' });
+    const { data } = (found.body as { result: { structuredContent: { data: ReadonlyArray<{ text?: string }> } } }).result.structuredContent;
+    assert.ok(data.length > 0 && data.every((row) => String(row.text).includes('opens at nine')), `the step followed: ${found.text.slice(0, 400)}`);
+});
+
+// @lesson -- red with a write that reached no one said to be perhaps made (services/masker/src/edge/work.ts, edgeIngest): a host sent to look for what
+// is not there; or with the deadline's word kept from an enqueue the core refused.
+test('@lesson a write of the hosted MCP that reached no queue says that nothing was written, and that the call may be made again, the seconds in the step: the admission unanswered or refused, the enqueue sent to no one, its ticket refused, the Space\'s epoch moved twice, or once and the admission again unanswered, the masking\'s time run out; around the tool, the deadline passed before the enqueue or after the core refused it; no job in the table', WAITS, async (t) => {
+    const world = await edgeWorld(t, { limits: { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 } }, harnessDurations: true });
+    const { bearer } = await world.mcpToken();
+    const nobody = createEdgeCore({
+        origin: `https://127.0.0.1:${await closedPort()}`, tls: { ...world.h.authority.issue(SERVICE_IDENTITY.masker), ca: world.h.authority.ca }, timer: () => () => {},
+    });
+    const moved: NonNullable<EdgeHooks['beforeEnqueue']> = async (request) => { await world.rotate(); return request; };
+    let admissions = 0;
+    const cases: ReadonlyArray<readonly [string, EdgeHooks, ProblemCode]> = [
+        ['the admission unanswered', { afterAdmit: () => { throw new CoreUnavailable(); } }, 'unavailable'],
+        ['the admission refused, the core\'s failure', { afterAdmit: () => ({ ok: false, refusal: { status: 503, code: 'unavailable' } }) }, 'unavailable'],
+        ['the enqueue sent to no one', { beforeEnqueue: async (request) => { await nobody.enqueue(request, new AbortController().signal); return request; } }, 'unavailable'],
+        ['its ticket refused', { beforeEnqueue: (request) => ({ ...request, ticket: `${request.ticket}x` }) }, 'unavailable'],
+        ['the epoch moved twice', { beforeEnqueue: moved }, 'unavailable'],
+        ['the epoch moved, and the admission again unanswered', { beforeEnqueue: moved, afterAdmit: (answer) => { if (++admissions === 2) throw new CoreUnavailable(); return answer; } }, 'unavailable'],
+        ['the masking\'s time run out', { afterAdmit: (answer) => { world.h.clock.advance(13_000); return answer; } }, 'deadline_exceeded'],
+    ];
+    for (const [what, hooks, code] of cases) {
+        Object.assign(world.hooks, { afterAdmit: undefined, beforeEnqueue: undefined }, hooks);
+        assert.deepEqual(resultOf(await written(world, (await world.mcpToken()).bearer), what), declared(code, NOTHING), what);
+        assert.equal(await jobs(world), 0, `${what}: nothing written`);
+    }
+    Object.assign(world.hooks, { afterAdmit: undefined, beforeEnqueue: undefined });
+    // The deadline: before the enqueue; and in the admission again, once the core refused the enqueue for the Space's epoch.
+    let turned = 0;
+    for (const what of ['before the enqueue', 'after an enqueue refused'] as const) {
+        const { hold, passed } = held(world);
+        const admits = (at: number) => (what === 'before the enqueue' ? at === 1 : at === 2);
+        let admitted = 0;
+        world.hooks.beforeEnqueue = (request) => { turned += 1; return moved(request); };
+        world.hooks.afterAdmit = (answer): Promise<typeof answer> | typeof answer => { admitted += 1; return admits(admitted) ? hold() : answer; };
+        const reply = written(world, bearer);
+        await passed();
+        assert.deepEqual(aroundOf(await reply), [503, '5', 'deadline_exceeded', NOTHING_AROUND], what);
+        assert.equal(await jobs(world), 0, `${what}: nothing written`);
+    }
+    assert.equal(turned, 1, 'the control: one enqueue sent, and refused');
+    Object.assign(world.hooks, { afterAdmit: undefined, beforeEnqueue: undefined });
+    assert.equal((await written(world, bearer)).status, 200, 'the control');
+    assert.equal(await jobs(world), 1);
+});
+
+// @lesson -- red with a tool's result that names a Retry-After it has no header for (services/masker/src/edge/mcp/server.ts, calledAgain): a host that
+// asks again at once, and is refused again.
+test('@lesson a call of the hosted MCP past its host\'s rate says in its step the seconds until the next, a write\'s that nothing was written too; the methods beside the tools and the edge\'s own limit, whose answer has the header, name it', WAITS, async (t) => {
+    const world = await edgeWorld(t, { limits: { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 }, perSubject: { perMinute: 4, burst: 1 } } });
+    const { bearer } = await world.mcpToken();
+    assert.equal((await called(world, bearer, 'genesysbrain_spaces', { projectId: PROJECT })).status, 200, 'the bucket\'s one token');
+    const calls: ReadonlyArray<readonly [string, Readonly<Record<string, unknown>>, string]> = [
+        ['genesysbrain_spaces', { projectId: PROJECT }, 'Call genesysbrain_spaces again in 15 seconds.'],
+        ['genesysbrain_get_job', { projectId: PROJECT, jobId: `job_${'0'.repeat(32)}` }, ''],
+        ['genesysbrain_search', { projectId: PROJECT, spaces: [SPACE], question: 'Which depot?' }, 'Call genesysbrain_search again in 15 seconds.'],
+        ['genesysbrain_ingest', { projectId: PROJECT, spaceId: SPACE, content: 'A TEST note.' }, 'Nothing was written: call genesysbrain_ingest again in 15 seconds.'],
+    ];
+    for (const [name, args, step] of calls.filter(([, , said]) => said !== '')) assert.deepEqual(resultOf(await called(world, bearer, name, args)), declared('rate_limited', step), name);
+    const listed = await world.request('POST', '/mcp', { bearer, headers: { 'mcp-protocol-version': '2025-11-25' }, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+    assert.deepEqual(aroundOf(listed), [429, '15', 'rate_limited', PROBLEMS.rate_limited.nextStep], 'the list, its header there');
+    world.h.clock.advance(14_000);
+    assert.deepEqual(resultOf(await called(world, bearer, ...(calls[0]!.slice(0, 2) as [string, Record<string, unknown>]))).nextStep, 'Call genesysbrain_spaces again in 1 second.', 'a second left');
+    assert.equal(await jobs(world), 0);
+});

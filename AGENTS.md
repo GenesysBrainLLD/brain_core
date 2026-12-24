@@ -13,7 +13,7 @@ always read whole: an address goes here, knowledge goes in the code, a test or a
 | `services/masker/` | The masker, with its edge, where the hosted MCP server is: it owns no table, no role and no grant |
 | `packages/` | What the services, the clients and the tools share |
 | `apps/` | The client applications: the CLI `gb`, which runs the local MCP server too |
-| `tools/` | The gates, the generators, the tests' runner, the tools that run the product for development and proof (`./tools/up`, `./tools/prove`) and the code index's CLI |
+| `tools/` | The gates, the generators, the tests' runner, the tools that run the product for development and proof (`./tools/up`, `./tools/renew-certificates`, `./tools/prove`) and the code index's CLI |
 | `deploy/` | The images, the Kubernetes manifests, an example of their settings and the deploy's guide |
 | `index/` | The code index, generated from the repository's syntax tree |
 | `docs/` | The guide, for whoever uses the product, and the architecture, for whoever changes the code |
@@ -46,7 +46,7 @@ npm ci                       # the lock, once; Node 24 brings npm
 ./tools/check-types          # after every change of code: the lessons run with the types stripped, and see none of them
 ./tools/emit-ddl             # after a change of the schema: the DDL and the grants, and a step in schemaSteps.ts after it
 ./tools/emit-surface         # after a change of the surface's declaration: its emissions
-./tools/emit-clients         # after an emission changes: the clients' tables
+./tools/emit-clients         # after an emission changes, or what a call asks of a key: the clients' tables
 ./tools/codemap-generate     # after any change under services/, packages/, apps/ or tools/: the index
 ./tools/ci                   # every gate and every lesson, the script the CI runs
 ```

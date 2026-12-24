@@ -33,7 +33,8 @@ import {
     type ProblemAction, type RefusalCode,
 } from '../../packages/sdk/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
-import { CLIENT_PROBLEMS as DECLARED_CLIENT_PROBLEMS, CLIENT_STEPS, MCP_REFUSALS, PROBLEMS as DECLARED_PROBLEMS, SURFACE, toolArgumentsStep } from '../../packages/surface/src/index.ts';
+import { readMessage } from '../../packages/surface/src/mcp.ts';
+import { CLIENT_PROBLEMS as DECLARED_CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, PROBLEMS as DECLARED_PROBLEMS, SURFACE, toolArgumentsStep } from '../../packages/surface/src/index.ts';
 import { problem, type EdgeAnswer } from '../../services/masker/src/edge/answers.ts';
 import { createHostedMcp } from '../../services/masker/src/edge/mcp/server.ts';
 import type { EdgeWork } from '../../services/masker/src/edge/work.ts';
@@ -373,23 +374,41 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
     assert.equal(core.nextStep, PROBLEMS.invalid_request!.nextStep, 'the core\'s invalid_request, its code\'s');
 });
 
+/** A message as the edge hands the hosted MCP its body: read off its text. */
+const asRead = (message: unknown) => ({ ok: true, value: readMessage(JSON.stringify(message)) }) as const;
+
+/** The hosted tools: each the operation it runs, and a call of it its input schema and the edge's reader take. */
+const HOSTED_TOOLS = Object.freeze({
+    genesysbrain_get_job: { operationId: 'edgeGetJob', args: { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` } },
+    genesysbrain_ingest: { operationId: 'edgeIngestMemory', args: { projectId: projectIdOf('TEST'), spaceId: spaceIdOf('TEST'), content: 'A TEST note.' } },
+    genesysbrain_search: { operationId: 'edgeSearch', args: { projectId: projectIdOf('TEST'), spaces: [spaceIdOf('TEST')], question: 'Which TEST depot?' } },
+    genesysbrain_spaces: { operationId: 'edgeListSpaces', args: { projectId: projectIdOf('TEST') } },
+});
+type HostedToolName = keyof typeof HOSTED_TOOLS;
+/** The codes a hosted tool's operation declares, the edge's common ones among them. */
+const errorsOf = (tool: HostedToolName): string[] => [...new Set([...SURFACE.operations.find((o) => o.operationId === HOSTED_TOOLS[tool].operationId)!['x-gb-errors']!, ...EDGE_CODES])];
+
 /**
- * The hosted MCP on a stub of the core whose read of a job refuses with `refused`: a tools/call of `tool`, genesysbrain_get_job unless
+ * The hosted MCP on a stub of the core whose first call of any tool refuses with `refused`: a tools/call of `tool`, genesysbrain_get_job unless
  * given, its result's text; a call the edge's reader refuses reaches no core.
  */
-async function hostedRefusal(args: Record<string, unknown>, refused: { readonly code: string; readonly status: number }, tool = 'genesysbrain_get_job'): Promise<Record<string, unknown> | number> {
-    const edge = SURFACE.operations.find((o) => o.operationId === 'edgeGetJob')!;
+async function hostedRefusal(args: Record<string, unknown>, refused: { readonly code: string; readonly status: number }, tool: HostedToolName = 'genesysbrain_get_job'): Promise<Record<string, unknown> | number> {
+    const refuses = async () => ({ ok: false, refusal: refused });
     const work = {
-        core: { readJob: async () => ({ ok: false, refusal: refused }) }, declared: { job: new Set(edge['x-gb-errors']) }, jobFields: new Set(JOB_FIELDS),
+        core: { readJob: refuses, admit: refuses, admitSearch: refuses, listSpaces: refuses }, jobFields: new Set(JOB_FIELDS), searchFields: new Set<string>(), question: {},
+        declared: {
+            job: new Set(errorsOf('genesysbrain_get_job')), ingest: new Set(errorsOf('genesysbrain_ingest')), search: new Set(errorsOf('genesysbrain_search')), spaces: new Set(errorsOf('genesysbrain_spaces')),
+        },
     } as unknown as EdgeWork;
     const view = readFileSync(join(REPO, 'packages', 'surface', 'emitted', 'mcp.json'));
-    const hosted = createHostedMcp({ view, served: new Set(['edgeGetJob', 'edgeIngestMemory']), work, publicOrigin: 'https://edge.test.example', origins: [], version: 'TEST' });
+    const served = new Set(Object.values(HOSTED_TOOLS).map(({ operationId }) => operationId));
+    const hosted = createHostedMcp({ view, served, work, publicOrigin: 'https://edge.test.example', origins: [], version: 'TEST' });
     const headers = {
         authorization: `Bearer gbe_${'A'.repeat(43)}`, 'content-type': 'application/json', 'mcp-protocol-version': MCP_PROTOCOL_VERSION, 'mcp-method': 'tools/call',
         'mcp-name': tool,
     };
     const body = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { _meta: META, name: tool, arguments: args } };
-    const { answer } = await hosted.serve({ headers, body: async () => ({ ok: true, value: body }), lengthen: () => {} }, new AbortController().signal);
+    const { answer } = await hosted.serve({ headers, body: async () => asRead(body), lengthen: () => {} }, new AbortController().signal);
     if (answer.status !== 200) return answer.status;
     const result = (answer.body as { result: { isError?: boolean; content: Array<{ text: string }> } }).result;
     assert.equal(result.isError, true, JSON.stringify(answer.body));
@@ -397,36 +416,43 @@ async function hostedRefusal(args: Record<string, unknown>, refused: { readonly 
 }
 
 // @lesson -- red with the hosted MCP's refusal saying its operation's next step for any code to fix and none for another (services/masker/
-// src/edge/mcp/server.ts, answeredResult): arguments off the schema told to cite a write by its document, a job none of yours nothing.
-test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it, each code the core answers its own, never the operation\'s', async () => {
+// src/edge/mcp/server.ts, answeredResult): arguments off the schema told to cite a write by its document, a job none of yours nothing; or with
+// a step of the table's that names what its host has not, an Idempotency-Key or a header of its result's (calledAgain, sentAgain).
+test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it, each code its four tools\' operations declare its own, never the operation\'s; one the same call may be made again after, the tool called again, the seconds said or the rekeying\'s end, a write\'s that nothing was written; none names an Idempotency-Key or a Retry-After, which its host has not', async () => {
     const args = { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` };
     const schema = await hostedRefusal({ projectId: 'TEST' }, { code: 'internal', status: 500 });
     assert.deepEqual([(schema as Record<string, unknown>).code, (schema as Record<string, unknown>).nextStep], ['invalid_request', toolArgumentsStep('genesysbrain_get_job')]);
     // Arguments the input schema takes and the edge's reader refuses, an empty content: the tool called again by its schema all the same.
     const read = await hostedRefusal({ projectId: projectIdOf('TEST'), spaceId: spaceIdOf('TEST'), content: '' }, { code: 'internal', status: 500 }, 'genesysbrain_ingest');
     assert.deepEqual([(read as Record<string, unknown>).code, (read as Record<string, unknown>).nextStep], ['invalid_request', toolArgumentsStep('genesysbrain_ingest')], 'the reader\'s');
-    const edge = SURFACE.operations.find((o) => o.operationId === 'edgeGetJob')!;
-    let said = 0;
-    for (const code of edge['x-gb-errors']!) {
-        const problem = await hostedRefusal(args, { code, status: DECLARED_PROBLEMS[code as keyof typeof DECLARED_PROBLEMS].status });
-        // A credential the core refuses is answered 401 with the challenge, which tells the host to authorize again: no tool's result.
-        if (typeof problem === 'number') {
-            assert.equal(problem, 401, code);
-            continue;
+    const said = new Set<string>();
+    for (const tool of Object.keys(HOSTED_TOOLS) as HostedToolName[]) {
+        // The codes of a key as its client sent it, or used twice: the server mints a new one at each call, so that no call of its meets them.
+        for (const code of errorsOf(tool).filter((one) => !['idempotency_key_required', 'malformed_idempotency_key', 'idempotency_key_reused'].includes(one))) {
+            const problem = await hostedRefusal(HOSTED_TOOLS[tool].args, { code, status: DECLARED_PROBLEMS[code as keyof typeof DECLARED_PROBLEMS].status }, tool);
+            // A credential the core refuses is answered 401 with the challenge, which tells the host to authorize again: no tool's result.
+            if (typeof problem === 'number') {
+                assert.equal(problem, 401, code);
+                continue;
+            }
+            const known = PROBLEMS[String(problem.code)]!;
+            const when = code === 'space_rekeying' ? 'once the Space\'s rekeying ends' : 'in 5 seconds';
+            const again = `${tool === 'genesysbrain_ingest' ? 'Nothing was written: call' : 'Call'} ${tool} again ${when}.`;
+            assert.deepEqual([problem.action, problem.retryable, problem.nextStep], [known.action, known.retryable, known.action === 'retry' ? again : known.nextStep], `${tool}, ${code}`);
+            assert.doesNotMatch(String(problem.nextStep), /Idempotency-Key|Retry-After/, `${tool}, ${code}`);
+            assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${tool}, ${code}: never the operation's step`);
+            said.add(String(problem.code));
         }
-        said += 1;
-        assert.equal(problem.nextStep, PROBLEMS[String(problem.code)]!.nextStep, code);
-        assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${code}: never the operation's step`);
     }
-    assert.ok(said >= 4, `${said} codes answered as a tool's result`);
-    // A method no tool's call admits, refused by the credential's read for a cause past the credential: its code's step in the error's data.
+    assert.ok(said.size >= 20 && ['unavailable', 'deadline_exceeded', 'space_rekeying'].every((code) => said.has(code)), `the control, the codes answered as a tool's result: ${[...said].join(', ')}`);
+    // A method no tool's call admits, refused by the credential's read for a cause past the credential: the request sent again, in the error's data.
     const work = { core: { checkCredential: async () => ({ ok: false, refusal: { code: 'unavailable', status: 503 } }) }, declared: { job: new Set(['unavailable']) } } as unknown as EdgeWork;
     const view = readFileSync(join(REPO, 'packages', 'surface', 'emitted', 'mcp.json'));
     const hosted = createHostedMcp({ view, served: new Set(['edgeGetJob']), work, publicOrigin: 'https://edge.test.example', origins: [], version: 'TEST' });
     const headers = { authorization: `Bearer gbe_${'A'.repeat(43)}`, 'content-type': 'application/json', 'mcp-protocol-version': MCP_PROTOCOL_VERSION, 'mcp-method': 'tools/list' };
     const body = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META } };
-    const { answer } = await hosted.serve({ headers, body: async () => ({ ok: true, value: body }), lengthen: () => {} }, new AbortController().signal);
-    assert.deepEqual([answer.status, (answer.body as { error: { data: unknown } }).error.data], [503, { code: 'unavailable', nextStep: PROBLEMS.unavailable!.nextStep }]);
+    const { answer } = await hosted.serve({ headers, body: async () => asRead(body), lengthen: () => {} }, new AbortController().signal);
+    assert.deepEqual([answer.status, (answer.body as { error: { data: unknown } }).error.data], [503, { code: 'unavailable', nextStep: 'Send the request again in 5 seconds: if it was a write, nothing was written.' }]);
 });
 
 /** The names a host writes, in four scripts: none comes back in a refusal of the protocol's. */
@@ -467,12 +493,16 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             JSON.stringify({ jsonrpc: '2.0', id: { [name]: 1 }, method: 'tools/list', params: { _meta: META } }),
             JSON.stringify({ id: 'no-version', method: name }),
             JSON.stringify({ jsonrpc: '2.0', id: 'no-method', [name]: 1 }),
-            JSON.stringify({ jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { protocolVersion: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'opening', method: 'initialize', params: { [name]: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { _meta: META, protocolVersion: name } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'meta', method: 'tools/list', params: { [name]: META } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'version', method: 'tools/list', params: { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': name } } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'method', method: `${name}/list`, params: { _meta: META } }),
             call('tool', name),
             call('own', 'genesysbrain_get_job', { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` }),
+            // An older host's, once it opened: a method no older revision has here.
+            JSON.stringify({ jsonrpc: '2.0', id: 'opened', method: 'initialize', params: { protocolVersion: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'older-method', method: `${name}/list` }),
         ];
         // A failure of the server's own as Node writes a system call's: its message the path the call was handed, a name among it.
         const failure = Object.assign(new Error(`ENOENT: no such file or directory, open '/TEST/${name}.json'`), { code: 'ENOENT', syscall: 'open', path: `/TEST/${name}.json` });
@@ -481,7 +511,8 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             [[-32700, MCP_REFUSALS.notJson.nextStep], [-32600, MCP_REFUSALS.notObject.nextStep], [-32600, MCP_REFUSALS.id.nextStep]], `${name}: the lines no id is read from`);
         const expected: Array<[string, number, string]> = [
             ['no-version', -32600, MCP_REFUSALS.notJsonRpc.nextStep], ['no-method', -32600, MCP_REFUSALS.notJsonRpc.nextStep],
-            ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep], ['version', -32022, MCP_REFUSALS.version.nextStep],
+            ['opening', -32602, MCP_REFUSALS.opening.nextStep], ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep],
+            ['version', -32022, MCP_REFUSALS.version.nextStep], ['older-method', -32601, MCP_REFUSALS.olderMethod.nextStep],
             ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, PROBLEMS.internal!.nextStep],
         ];
         for (const [id, code, said] of expected) assert.deepEqual([local.errors.get(id)?.code, step(local.errors.get(id))], [code, said], `${name}: local ${id}`);
@@ -498,7 +529,7 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['an Origin', { ...base, origin: `https://${name}.example` }, { ok: true, value: {} }, -32600, ''],
             ['GB-End-User', { ...base, 'gb-end-user': name }, { ok: true, value: {} }, -32600, ''],
             ['the media', { ...base, 'content-type': `text/${name}` }, { ok: true, value: {} }, -32600, ''],
-            ['no MCP-Protocol-Version', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-method': 'tools/list' }, { ok: true, value: {} }, -32020, ''],
+            ['no MCP-Protocol-Version', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-method': 'tools/list' }, { ok: true, value: message(1, 'tools/list', { _meta: META }) }, -32020, ''],
             ['MCP-Protocol-Version', { ...base, 'mcp-protocol-version': name }, { ok: true, value: {} }, -32022, MCP_REFUSALS.version.nextStep],
             ['a body that does not parse', base, { ok: false, answer: problem('malformed_body') }, -32700, PROBLEMS.malformed_body!.nextStep],
             ['a body past its bound', base, { ok: false, answer: problem('body_too_large', {}, { connection: 'close' }) }, -32600, PROBLEMS.body_too_large!.nextStep],
@@ -514,9 +545,13 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['Mcp-Name', { ...base, 'mcp-method': 'tools/call', 'mcp-name': name }, { ok: true, value: message(1, 'tools/call', { _meta: META, name: 'genesysbrain_get_job', arguments: {} }) }, -32020, ''],
             ['no such method', { ...base, 'mcp-method': `${name}/list` }, { ok: true, value: message(1, `${name}/list`, { _meta: META }) }, -32601, MCP_REFUSALS.method.nextStep],
             ['no such tool', { ...base, 'mcp-method': 'tools/call', 'mcp-name': name }, { ok: true, value: message(1, 'tools/call', { _meta: META, name, arguments: {} }) }, -32602, MCP_REFUSALS.tool.nextStep],
+            // An older host's, its revision in its header alone, or nowhere as it opens.
+            ['an opening of no revision', { authorization: base.authorization, 'content-type': base['content-type'] }, { ok: true, value: message(1, 'initialize', { [name]: name }) }, -32602, MCP_REFUSALS.opening.nextStep],
+            ['an older header beside a _meta', { ...base, 'mcp-protocol-version': '2025-11-25' }, { ok: true, value: message(1, 'tools/list', { _meta: META, [name]: name }) }, -32020, ''],
+            ['no such older method', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-protocol-version': '2025-11-25' }, { ok: true, value: message(1, `${name}/list`, {}) }, -32601, MCP_REFUSALS.olderMethod.nextStep],
         ];
         for (const [what, headers, read, code, said] of sent) {
-            const { answer } = await hosted.serve({ headers, body: async () => read, lengthen: () => {} }, new AbortController().signal);
+            const { answer } = await hosted.serve({ headers, body: async () => (read.ok ? asRead(read.value) : read), lengthen: () => {} }, new AbortController().signal);
             const error = (answer.body as { readonly error?: RpcRefusal } | undefined)?.error;
             assert.equal(error?.code, code, `${name}: hosted ${what}: ${JSON.stringify(answer.body)}`);
             // Its own step where the protocol's table holds none for it: a sentence all the same.

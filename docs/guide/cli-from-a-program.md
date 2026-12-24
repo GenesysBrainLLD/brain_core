@@ -103,6 +103,10 @@ output it reads to no secret's form.
 - An answer whose model is not configured or is stopped, or that a check between the core and the masker refuses, is `answer_unavailable`,
   503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a quota
   or a failure another attempt may pass is `unavailable`, 503, retryable once its wait passes.
+- Whatever a search, a turn or `gb tools record-search` asks for, the rows alone among it, it needs the vector of its question. Where the
+  model provider refuses the installation's calls -- its key, its account, or an address that sends them elsewhere --, it is
+  `model_provider_refused`, 503, its action `ask_admin` and not retryable, exit 4: the program stops, and tells its person that whoever runs
+  the installation has something to put right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
 - `gb search --clear <name>` marks a name for the answer's model: a person's, an organization's or a place's, as the documents write it, a
   flag a name, each whole, never split on its commas. [The release](masking.md#the-release-names-shown-to-a-model) says what the masker
   then shows and to whom. It holds for `--want answer` and `--want reason` asked in clear, where the installation configures the model it is
@@ -219,7 +223,7 @@ among them (128 and the signal's number).
 | 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`. | `memory_id_taken`: a memory id the family of another write holds. |
 | 2 | The command line is not one the CLI reads, or the action is `fix_request`. | A flag the command does not take (`usage`). |
 | 3 | `reauthenticate`, `restart_login`, `sign_request`, `seal_request`, `use_edge`, `use_admin_session`, `use_data_session`. | No credential (`credential_missing`); a revoked key (`unauthorized`); a sign-in that does not finish (`restart_login`). |
-| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). |
+| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). The model provider refusing the installation's calls (`model_provider_refused`): whoever runs it is told. |
 | 5 | Not found. | A job that does not exist (`job_not_found`). |
 | 6 | `use_new_idempotency_key`; `reseal` or `refresh_certificates` left after the retries. | One `--idempotency-key` for two different requests (`idempotency_key_reused`). |
 | 7 | A retryable refusal left after the retries, or `gb profile add` beside another that writes the configuration (`config_busy`). | The masker down, with `--no-retry` (`masker_unavailable`). |
@@ -229,6 +233,9 @@ among them (128 and the signal's number).
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
 prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
+A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
+installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
+provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.
 
 A state this CLI does not know, a later release's, is waited on like the others while the core asks for another read, its Retry-After. Once
 the core asks for none, that state is the job's end: the last line, exit 0, and the standard error says that the CLI does not know it and
@@ -294,8 +301,8 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   (`$XDG_STATE_HOME/genesysbrain/`).
 - **The certificates.** A call that seals verifies the masker's certificates with the profile's anchor before it seals anything. The CLI
   keeps in its state folder the certificates the anchor admits, and verifies them again at each run. An ingest reads them from the core
-  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back), and on `refresh_certificates`. Two runs at
-  once each keep theirs, and a run seals to the key the core served last.
+  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back, or signed by a root it does not pin), and on
+  `refresh_certificates`. Two runs at once each keep theirs, and a run seals to the key the core served last.
 - **The retries.** They are the CLI's. A safe operation, one with an Idempotency-Key, or a write declared repeatable (`x-gb-repeatable`: a
   key's revocation, an app's removal, the logout among them) is sent again on a retryable refusal or a lost answer at most three more
   times, after the core's Retry-After (60 s at most: a longer one ends the run) or a backoff with jitter from 0.5 s to 10 s, always with the

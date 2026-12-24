@@ -10,6 +10,22 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 - **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and the core at its first start brings the
   database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
+- **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
+  renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
+  it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
+  holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
+  the line that prints the day; from this release on, each start says it.
+- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
+  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
+  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
+  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
+- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
+  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
+  them once it has.
+- **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
+  still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
+- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
+  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 - Nothing else to do: no setting is required or renamed, and with the two new ones empty nothing new is called.
 
 ### Added
@@ -22,11 +38,77 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   installation answers to such a service. An installation that answers to none refuses it, `invalid_request`, as it refused it before.
 - `createProject` may refuse with `account_required`, whose `accounts` lists those to name one of, `not_an_account_member`, `plan_limit`,
   `account_suspended` or `accounts_unavailable`. Only an installation that answers to such a service does.
+- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
+  refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
+  `2025-03-26`, and the HTTP+SSE transport of `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
+  before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
+  whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
+  installation for 90 days from the day it is run, before their certificates end or after it, as many times as you like. The keys, the
+  documents and all that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
 
 ### Changed
 
 - The queued work of a project that is not active waits until the project is active again. It was claimed, and refused, before.
 - The embedding of a search's question names its project to the model provider's gateway, as a document's already did.
+- Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
+  warns of it, and a product that is on prints the warning again once a day. A start after their end is refused before any process of the
+  product comes up, and names the command. Where they end while the product runs, the last line of `./tools/up` says the same. Before, the
+  masker's own line, `masker_certificates_failed` or `masker_key_uncertified`, was all there was to read.
+- The next step of three refusals the clients make themselves says what cures each. For `anchor_root_unknown` and `anchor_root_revoked` it
+  is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
+  says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
+
+### Fixed
+
+- Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
+  and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
+  asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,
+  and its next step is to stop and tell whoever runs the installation. `gb` exits with 4. Where it is the model that writes an answer that
+  is refused, the answer is `503 answer_unavailable`, as before. A refusal that lasts for another reason, a model or a path the provider
+  does not serve among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+- The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
+  own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+- The next step of a job's read, in `gb jobs get --help`, `gb describe` and both servers' `genesysbrain_get_job`, says what a write whose
+  job failed with `ModelCallMisconfigured` or `ModelCallStopped` asks: to stop, to tell whoever runs the installation, and once the provider
+  takes the calls again to send the write under a new idempotency key, since the same key gives the failed job back.
+- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
+  on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
+  still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
+- The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
+  nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
+- The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
+  which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
+  passed, the next step now is to wait a minute and look for it with `genesysbrain_search` before sending it again; where nothing reached
+  the queue, it says that nothing was written. A call to make again, one past its rate among them, says after how many seconds, since a
+  tool's result has no `Retry-After`, or once the Space's rekeying ends. The codes and their actions are the same
+  ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
+  refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
+  may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
+  host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
+  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
+  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+- `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
+  interrupted or given up, held the process up to ten seconds.
+- `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
+  nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
+  of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
+- A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
+  of either.
+- A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
+  finds that one by its address now, and writes its name again.
+- Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
+  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
+- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
+  on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
+  copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
+  before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
+  `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
+  a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
 
 ## [1.0.1] - 2026-12-24
 

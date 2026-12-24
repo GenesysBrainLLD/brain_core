@@ -182,7 +182,8 @@ JavaScript alone, so no rule of it reads the Python code's imports.
 of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
-`apps/cli/src/mcp/server.ts`. What each command does for its user is [the guide's](../guide/cli.md).
+`apps/cli/src/mcp/server.ts`; what it shares with the hosted one, how a message, its id and its revision are read, and the protocol's
+refusals, is in `packages/surface/src/mcp.ts` and `problems.ts`. What each command does for its user is [the guide's](../guide/cli.md).
 
 Five commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin` and `gb shell`. They are declared in
 `packages/surface/src/declaration.ts` (`cli.localCommands`), each with the line it reads (`usage`) and what its user does next
@@ -206,7 +207,7 @@ executable a command, each run from the repository's root:
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
 | Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-bills`, the bills of materials |
-| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `codemap`, the index |
+| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
 
@@ -221,7 +222,7 @@ The gates, the runner and the CI's jobs are in [building-and-checking.md](buildi
 | `custody/` | the masker's offline custody commands, and lessons across its keys and the core (`tools/custody/coreHoldsNoKey.test.ts`) |
 | `census/` | reads of the whole tree: the writers of a person's rows, the killers of a delegation, the readers of columns |
 | `work/` | the steps a computation takes, counted with Node's inspector, which the masker's suites may not reach |
-| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up`, `prove`, `models`, `rehearse`, and of `release-clients`, `release-bills` and `installation` |
+| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up` and `renew-certificates`, of `prove`, `models` and `rehearse`, and of `release-clients`, `release-bills` and `installation` |
 | `gold/`, `masking-benchmark/`, `identity-bench/`, `cldr/` | the masking's sets and measures, the models' weights, and the writer of the masker's CLDR tables |
 | `copies/`, `watch/`, `deploy/`, `idp/`, `operator/` | the deployment's side: the copies and the watch; the manifests' lessons and `rehearsal-left`; the identity provider's configuration as code; the bar's lessons |
 

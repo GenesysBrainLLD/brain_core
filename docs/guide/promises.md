@@ -66,7 +66,7 @@ sealing again.
 | `reseal` | Seal the request again, now, or to the epoch the answer names. | `envelope_expired`, `envelope_not_yet_valid`, `stale_epoch` |
 | `refresh_certificates` | Read the masker's certificates again, and seal to its current key. | `ingress_key_rotated` |
 | `ask_rows` | Ask for the rows alone (`"want": "rows"`) meanwhile. | `answer_unavailable` |
-| `ask_admin` | Ask an administrator of the project. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted` |
+| `ask_admin` | Ask an administrator of the project; whoever runs the installation where it is `model_provider_refused`. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted`, `model_provider_refused` 503 |
 | `list_spaces` | Name a Space `listSpaces` lists. | `space_not_found` |
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
@@ -81,16 +81,24 @@ alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any othe
 ## A 503 to be sent again
 
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
-nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired
-answer met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which
-makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. One 503
-is not: `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are
-answered meanwhile.
+nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
+met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which makes it
+the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. The hosted MCP, whose
+host holds no such key, says of a write what it knows of it ([The MCP](mcp.md#the-hosted-server)). Two 503s are not.
+`answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
+meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
+account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and tells its person, and whoever runs the
+installation puts it right.
 
-A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask. Where the embeddings model gives no
-vector, the request is refused `503 unavailable` with its `Retry-After`, to be asked again: it is never answered from the question's words
-alone. Where the provider refuses the key or the address, they are answered `500 internal`. A write's job waits while the provider's quota
-is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
+A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
+the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
+quota --, the request is refused `503 unavailable` with its `Retry-After`, or `503 deadline_exceeded` where the provider keeps it past the
+request's own deadline, to be asked again; where the provider refuses the installation's calls, `503 model_provider_refused`. Where it
+refuses the call for another reason, a model or a path it does not serve among them, the code is `unavailable` still, and its `detail` says
+that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
+the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
+say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
+passes a week ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 
@@ -112,8 +120,9 @@ is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
 - **A body** past its route's bound is refused, `413 body_too_large`. An operation that declares its bound (`x-gb-body-most`) -- in this
   version a type's declaration alone -- has a body past it refused by the clients before they send it; every other route's bound is the
   server's alone.
-- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator
-  sets one; past either, `429 rate_limited`, with the seconds to wait. The deadlines and the other bounds are [Limits](limits.md)'s.
+- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator sets
+  one; past either, `429 rate_limited`, with the seconds to wait. The edge first limits the address a request comes from. The deadlines and
+  the other bounds are [Limits](limits.md)'s.
 
 ## A request sent twice
 
@@ -163,4 +172,6 @@ deleted, erased or taken away after it is back, unless its operator asks it agai
 A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading) and what going
 back to it, or forward again, set aside, until the user removes them. Put back to that copy, it has lost and has again the same things, its
 ticket key made anew as a server's is, and a client meets the first four of the five, but for the hosted MCP's sign-ins, of which a Mac has
-none: its cursor is refused there too, once.
+none: its cursor is refused there too, once. It meets another anchor too where the masker's certificates were renewed after the copy was
+made, or in the copy itself: the file its profile names holds it, and a program that was running [reads it
+again](install-mac.md#renewing-its-certificates).

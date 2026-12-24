@@ -14,6 +14,7 @@ import type { SessionTerminator, TokenVerifier } from '../../../../packages/auth
 import type { decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { FactEmbedder } from '../embedding/factEmbedder.ts';
+import type { QuestionVector, Unread } from '../embedding/queryEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';
 import type { CoreLogger, RequestLines } from '../log/coreLogger.ts';
 import { queryEmbedderLines } from '../log/embedderLines.ts';
@@ -171,9 +172,13 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const authorization = createAuthorizationServerRoutes({ ...options.authorizationServer, database, now, stateKey: stateKeyOf(ticketKey) });
     const edge = createEdgeRoutes({ database, ticketKey, now, ...(options.decideWrite === undefined ? {} : { decide: options.decideWrite }) });
     const edgeList = createEdgeIdentityListRoute({ database, now });
-    // A question's vector, its text cut told on a line of the request it is for.
+    // A question's vector, its text cut told on a line of the request it is for; or why its model gave none, what the request is answered by.
     const queryEmbedding = {
-        embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) }),
+        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
+            let unread: Unread | null = null;
+            const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
+            return vector ?? unread;
+        },
         embeddingModel: queryEmbedder.embeddingModel,
     };
     // One cache of the readers' views for both search routes and the opened tools': a view's summary is the same whichever route asks it.

@@ -69,7 +69,7 @@ export function createChatDeletionRoutes(options: ChatDeletionRouteOptions): Rea
             const db = options.database.forRequest(request.signal);
             const read = await readConversation(db, projectId, caller, proofs, { deletion: { spaceId, conversationId } }, options.limiter);
             if (answered(read)) return read;
-            const refusal = readRefusal(read, spaceId, 'chat');
+            const refusal = readRefusal(read, spaceId, message ? 'deleteMessage' : 'deleteConversation');
             if (refusal !== null || read.credential === null) return refusal ?? internal({ failure: 'no_credential' });
             // Its author, or a subject who owns or administers the project: anyone else finds none, as an author finds another's.
             const project = read.facts.project;
@@ -110,7 +110,7 @@ export function createChatDeletionRoutes(options: ChatDeletionRouteOptions): Rea
             const db = options.database.forRequest(request.signal);
             const read = await readConversation(db, projectId, caller, proofs, { deletion: { spaceId, conversationId } }, options.limiter);
             if (answered(read)) return read;
-            const refusal = readRefusal(read, spaceId, 'chat');
+            const refusal = readRefusal(read, spaceId, 'forgetFacts');
             if (refusal !== null || read.credential === null) return refusal ?? internal({ failure: 'no_credential' });
             // Its asker alone: another reader finds none, an administrator of the project among them.
             if (read.deletion === null || !read.deletion.mine) return refused('conversation_not_found');

@@ -8,8 +8,11 @@
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { COPIES_MOST } from '../../packages/masker-wire/src/index.ts';
+import { COPIES_PAST_MOST, PROBLEMS } from '../../packages/surface/src/problems.ts';
 import { rows } from '../../services/core/src/http/testing/harness.ts';
 import { TEST_CLIENT_ID } from '../../services/core/src/repositories/testing/edgeCredentials.ts';
+import { SUBJECT_MAX_BYTES } from '../../services/core/src/session/sessions.ts';
 import { spaceOf } from '../sealed/testing/world.ts';
 import { PROJECT, SPACE, SUBJECT, edgeWorld, newMemoryId, type EdgeWorld } from './testing/world.ts';
 
@@ -126,4 +129,63 @@ test('@lesson at the edge a write that copies tags costs a write\'s statements: 
     assert.deepEqual([plain.sent.length, plain.connections], [2, 0], 'the control: a write that copies none');
     assert.match(copying.sent[0]!, /"core"\."passages"/, 'the holders read in the admission\'s statement');
     assert.doesNotMatch(plain.sent[0]!, /"core"\."passages"/, 'the control: none read where none is copied');
+});
+
+// @lesson -- red with the core's admission bounded under what the masker sends (services/core/src/http/edgeRoutes.ts; packages/masker-wire/src/edge.ts,
+// MAX_TICKET_CHARACTERS): a write that copies 57 tags, or 40 where the Space's epoch turned while it was open, refused; or with the 65th sent to the core
+// (services/masker/src/edge/work.ts, edgeIngest), its refusal saying neither the bound nor what to do.
+test('@lesson at the edge a write copies 64 tags, from the REST route and the hosted MCP: alone, on a connector\'s page, where the Space\'s epoch turns while the request is open, and by a subject of the longest name; one tag more is refused before any call to the core, 413 body_too_large, its detail the bound and what to do with the others', WAITS, async (t) => {
+    const world = await edgeWorld(t);
+    const LONG = `TEST-${'s'.repeat(SUBJECT_MAX_BYTES - 5)}`;
+    const quay = await spaceOf(world, 'quay', [SUBJECT, LONG]);
+    await rows(world.h).member(PROJECT, SPACE, LONG);
+    await world.hostApp(TEST_CLIENT_ID, null, { approval: 'approved' });
+    const worker = await world.worker(t);
+    let ended = 0;
+    for (const [mark, subject] of [['alder', SUBJECT], ['birch', LONG]] as const) {
+        world.h.clock.advance(60_000);
+        const { bearer } = await world.child(subject);
+        const quoted = Array.from({ length: COPIES_MOST + 1 }, (_, n) => `The ${mark} lot ${n + 1} was quoted USD ${n + 1},${n + 100}.00 at the depot.`).join('\n');
+        assert.equal((await ingest(world, bearer, quay, quoted)).status, 202);
+        await worker.ended(ended += 3);
+        const written = await world.h.scratch.sql<Array<{ text: string }>>`SELECT p.text FROM core.passages p JOIN core.documents d USING (project_id, document_id) WHERE d.cluster_id = ${quay}`;
+        const tags = [...new Set(written.filter(({ text }) => text.includes(mark)).flatMap(({ text }) => text.match(/\[AMOUNT_[0-9a-f]{16}_[1-9][0-9]*\]/gu) ?? []))];
+        assert.equal(tags.length, COPIES_MOST + 1, 'the control: a tag for each amount');
+        const copying = (n: number) => tags.slice(0, n).map((tag, i) => `Lot ${i + 1} again at ${tag} here.`).join('\n');
+        const provenance = { sourceDoc: `pdf_${'5d'.repeat(8)}`, pageNumber: '1', docType: 'pdf', pages: '1', version: 'e7'.repeat(16) };
+        const post = (content: string, over: Record<string, unknown> = {}) => world.request('POST', `/v1/projects/${PROJECT}/spaces/${SPACE}/memories`, {
+            bearer, body: { memoryId: newMemoryId(), content, ...over }, headers: { 'idempotency-key': randomUUID() }, operationId: 'edgeIngestMemory',
+        });
+        const alone = await post(copying(COPIES_MOST));
+        const page = await post(copying(COPIES_MOST), { provenance });
+        assert.deepEqual([alone.status, page.status], [202, 202], `${mark}: ${alone.text}${page.text}`);
+        // Their stages ended before the epoch turns by hand: one at work across the turn is put back, and no timer of the harness's would wake it.
+        await worker.ended(ended += 6);
+        let turned = 0;
+        world.hooks.beforeEnqueue = async (request) => {
+            turned += 1;
+            if (turned === 1) await world.rotate();
+            return request;
+        };
+        const turning = await post(copying(COPIES_MOST));
+        world.hooks.beforeEnqueue = undefined;
+        assert.deepEqual([turning.status, turned], [202, 2], `${mark}: ${turning.text}`);
+        const host = (await world.mcpToken(subject, { clientId: TEST_CLIENT_ID })).bearer;
+        const hosted = await hostedIngest(world, host, copying(COPIES_MOST));
+        assert.equal(hosted.isError, undefined, `${mark}: ${JSON.stringify(hosted)}`);
+        await worker.ended(ended += 6);
+        const copies = await world.h.scratch.sql<Array<{ copied_from: string[] | null }>>`SELECT p.copied_from FROM core.passages p JOIN core.documents d USING (project_id, document_id)
+            WHERE d.cluster_id = ${SPACE} AND p.copied_from @> ${[tags[0]!]}`;
+        assert.ok(copies.length >= 4, `${mark}: each write's copy kept, ${copies.length}`);
+        // One more: refused at the edge, the core not asked, at each door in the same words.
+        world.calls.length = 0;
+        const past = await post(copying(COPIES_MOST + 1));
+        const said = past.body as { code?: string; detail?: string; nextStep?: string };
+        assert.deepEqual([past.status, said.code, said.detail, said.nextStep], [413, 'body_too_large', COPIES_PAST_MOST, PROBLEMS.body_too_large.nextStep], past.text);
+        const refused = await hostedIngest(world, host, copying(COPIES_MOST + 1));
+        const told = JSON.parse(refused.content[0]!.text) as { code?: string; detail?: string; nextStep?: string };
+        assert.deepEqual([refused.isError, told.code, told.detail, told.nextStep], [true, 'body_too_large', COPIES_PAST_MOST, PROBLEMS.body_too_large.nextStep], JSON.stringify(refused));
+        assert.equal(world.calls.length, 0, `${mark}: no call to the core`);
+        assert.ok(COPIES_PAST_MOST.includes(`copies ${COPIES_MOST} different tags`), 'the bound itself');
+    }
 });

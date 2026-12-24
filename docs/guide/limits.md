@@ -508,15 +508,36 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   than 16 persons. Each issue names the record's path. A record a document's third stage extracts past either bound is not written.
 - **Turning the records back on reads no document again**: each third stage reads the records' switch as it runs, so a version whose
   third stage ran while records were off has no extracted records until its document gets a next version.
-- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after
-  a lost answer writes the memory twice.
+- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after a
+  lost answer may write the memory twice. The refusal says where the write may have been made, and how to look for it first ([The
+  MCP](mcp.md#the-hosted-server)).
 - **The feed does not show a closing grant**: a grant given or deleted changes no document, so the next poll holds no item for it and
   its `reread` is false. An agent that follows the feed reads its units again after one ([Agents working together](agents-together.md)).
 
 ## Access
 
-- **A search admitted at the edge runs on the Spaces its admission named, for its ticket's life of 300 seconds**: a membership removed
-  meanwhile is not read again for its masked rows, though a reply in clear reads it again, and is refused.
+- **A search already admitted, or a call of an agent's tool, is answered on what its admission read; a new one is decided again, whole.**
+  The admission reads once the credential, the project's state and what its reader may read. The search that follows it decides none of that
+  again: it comes within the same request, and at the edge in a second call to the core, under a ticket that names the credential, the
+  Spaces and the project's incarnation, and holds 300 seconds at the most. A masked reply reads nothing of it again. A reply in clear reads
+  again, in the statement that reads its values, whether the credential still holds, whether its person is still a member of each Space or
+  administers the project, and the levels of the clear, which only narrow it; not whether the project is active, whether it or a Space was
+  deleted, or whether it is of the ticket's incarnation. So, for what changes between the admission and the reply to a person:
+
+  | What changes | A masked reply | A reply in clear | A search sent after it |
+  |---|---|---|---|
+  | The credential ends | given | refused, `401 unauthorized` | `401 unauthorized` |
+  | The person loses the last title they read a Space by, their membership of it or their administration of the project | given | refused, `403 not_a_member` | `403 not_a_member` |
+  | The project is suspended | given | given | `403 project_not_active` |
+  | The Space is deleted | given | given | `404 space_not_found`, or `403 not_a_member` to who was its member |
+  | The project is deleted | given | given to a member of the Space, whatever else they are; refused, `403 not_a_member`, to an owner or an administrator who is no member | `404 project_not_found` |
+
+  An API key ends when its holder's administration of the project does, when a Space its write cone names is deleted and when its project is
+  ([Spaces and keys](spaces-and-keys.md)): each of these is, for a key's search, the table's first row. A suspended project, and a deleted
+  Space of its read cone alone, are for a key what they are for a person.
+
+  What is given is read while it is stored: a deletion's rows go two minutes after its commit
+  ([Deletion](deletion.md#a-space-and-a-project)).
 - **A write admitted before its writer was barred, or signed out everywhere, is still written**: each stage decides again the writer's
   right to write -- membership or grant, and whether the project and the Space still stand --, not the session. Its mandate, and the
   Space where a memory it replaces is read, stay those its admission read, at the edge for its ticket's 300 seconds.
@@ -534,11 +555,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   and every person stays as they stood, and no project is created. It is asked before a project's creation alone: the core tells it each hour
   how many Spaces, documents and bytes a project holds, and refuses no write for them. The name of a project, which no masking reads, and
   its creator's subject go to it ([the installation's guide](../../deploy/README.md), section 7).
-- **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, a budget for a tool
-  that answers by itself, so a locked keychain is unlocked before the command; and a recovery that signs in or mints again goes to a new
-  file the CLI chooses in its state folder, held to `--out`'s rules, or, where a folder above it is writable by its group or by others, as
-  a umask of 002 can leave `~/.local`, is given as a command with `<path>` to fill. What a command past the bound answers, and when such a
-  recovery is run, [The CLI](cli.md#signing-in-and-the-administrators-session) says.
+- **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, or two where the
+  local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
+  command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,
+  where a folder above it is writable by its group or by others, as a umask of 002 can leave `~/.local`, is given as a command with `<path>`
+  to fill. What a command past the bound answers, and when such a recovery is run, [The
+  CLI](cli.md#signing-in-and-the-administrators-session) says.
 - **No answer carries a CORS header**: the core and the edge send no `Access-Control-*` header, so a web page cannot call them from a
   browser on another origin. A browser application calls through a server of its own.
 - **An MCP host's sign-in decides one flow at a time in a browser**: of two started together, the later decides as a rule, and the other's
@@ -720,11 +742,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 ## Bounds
 
-Among the product's bounds are a request's deadline of 20 seconds at the core and 25 at the edge,
-90 and 115 for one that asks for an answer, a job's deadline of 10 minutes, 25 units a page of records, 50 Spaces a read, the feed's two
-seconds at its head, and its deleted documents' items kept 30 days. A credential's requests are limited by kind, in each process of the
-core, and a key's also by its app's limit of requests a minute where an administrator sets one: past either, a request is answered 429
-`rate_limited`, with the seconds to wait.
+Among the product's bounds are a request's deadline of 20 seconds at the core and 25 at the edge, 90 and 115 for one that asks for an
+answer, a job's deadline of 10 minutes, 25 units a page of records, 50 Spaces a read, the feed's two seconds at its head, and its deleted
+documents' items kept 30 days. A credential's requests are limited by kind, in each process of the core, and a key's also by its app's limit
+of requests a minute where an administrator sets one: past either, a request is answered 429 `rate_limited`, with the seconds to wait. At
+the edge, REST and MCP alike, a request is first held to the address it comes from, 120 a minute with a burst of 30, and to all addresses
+together, 6,000 with a burst of 600: behind the installation's front every client has the front's address, and those 120 are everyone's
+([the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "The client's address").
 
 - **The creations of projects and Spaces are limited per credential, in each process of the core**: two sessions of one person, or a
   person who signs in again, each have their own limit. A credential creates 5 projects at once, then 5 a minute, and 10 Spaces at once,

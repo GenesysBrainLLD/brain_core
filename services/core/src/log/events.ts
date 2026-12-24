@@ -19,6 +19,7 @@ import { JOB_ID, KEY_ID } from '../../../../packages/surface/src/schemas/common.
 import { CLIENT_NAMES } from '../../../../packages/surface/src/userAgent.ts';
 import { DEGRADED_REASONS, MASKER_REFUSALS, QUESTION_WANTS } from '../../../../packages/masker-wire/src/index.ts';
 import { ACCOUNTS_FAILURES } from '../accounts/client.ts';
+import { OUTCOMES, PROVIDER_CODES } from '../../../../packages/model-client/src/index.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { INVALID_REQUEST_REASONS } from '../http/problem.ts';
 import { REJECTION_STATUS } from '../ingest/contract.ts';
@@ -224,6 +225,9 @@ const OUTCOME = record({
     handles: COUNT,
     maskerCalls: COUNT,
     declined: code(['model_refused']),
+    // Where a question had no vector: what the call of its model came to, the status of the provider's answer where one came, and the provider's own
+    // code, one of those its client lists, never a word of the answer (http/answers.ts, noVector).
+    provider: record({ outcome: code(OUTCOMES), status: COUNT, code: code(PROVIDER_CODES) }),
     rememberFailed: code([...MASKER_REFUSALS, 'masker_unavailable', 'model_unusable']),
     // The prompts it was asked under, the one digest this build's answers carry (answer/prompts.ts, PROMPT_DIGEST).
     prompt: code([PROMPT_DIGEST]),

@@ -4,8 +4,8 @@
 // So every error before the server runs -- the profile, the manifest, `--admin`, a command line the CLI does not read, an unexpected
 // exception -- and one that ends the server goes to the stderr, the problem and its line, with the exit status of its class.
 //
-// The CLI as a process of its own in a TEST home with no keychain and no core: nothing here reaches a network or a keychain, and the
-// control's `tools/list` calls no operation.
+// The CLI as a process of its own in a TEST home with no core, its credentials a file that holds none: nothing here reaches a network or a
+// keychain, and the control's `tools/list`, whose caller has no credential to be known by, asks the core for nothing.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +25,8 @@ function home(t: TestContext, profile: boolean): { readonly dir: string; readonl
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const work = join(dir, 'work');
     mkdirSync(work);
+    const credentials = join(dir, 'none.env');
+    writeFileSync(credentials, '', { mode: 0o600 });
     if (profile) {
         mkdirSync(join(dir, 'config', 'genesysbrain'), { recursive: true, mode: 0o700 });
         writeFileSync(join(dir, 'config', 'genesysbrain', 'config.json'), JSON.stringify({
@@ -32,7 +34,7 @@ function home(t: TestContext, profile: boolean): { readonly dir: string; readonl
             profiles: { TEST: { endpoint: 'https://test.example', environment: 'dev', issuer: 'https://idp.test.example', clientId: 'TEST', anchor: join(dir, 'unused.json') } },
         }));
     }
-    return { dir, work, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), PATH: '/usr/bin:/bin', TZ: 'UTC' } };
+    return { dir, work, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), GB_CREDENTIALS: credentials, PATH: '/usr/bin:/bin', TZ: 'UTC' } };
 }
 
 /** `gb <args>`, its stdin `input`, to its end. */
