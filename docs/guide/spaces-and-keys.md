@@ -34,8 +34,8 @@ Each Space has its own lexical and vector indexes, so that a search of one Space
 their passages together, so that one Space's may take the places of another's ([What it is and how it works](how-it-works.md)).
 
 A person who does not administer the project reads and writes a Space as its member. An administrator adds and removes members; a removal
-holds from its commit for every request admitted after it and for every reply in clear, but a search admitted before it is still answered,
-masked, on the Spaces it was admitted to ([Limits](limits.md#access)).
+holds from its commit for every request admitted after it and for every reply in clear, but a search, or a call of an agent's tool, admitted
+before it is still answered, masked, on the Spaces it was admitted to ([Limits](limits.md#access)).
 A removal changes none of the member's rows: what they published to the Space stays read by its readers, and what they kept their own
 stays stored, read by no one while they are not a member -- the project's owner and its administrators included --, and theirs again if
 they are added back.

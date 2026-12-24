@@ -104,9 +104,9 @@ output it reads to no secret's form.
   503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a quota
   or a failure another attempt may pass is `unavailable`, 503, retryable once its wait passes.
 - Whatever a search, a turn or `gb tools record-search` asks for, the rows alone among it, it needs the vector of its question. Where the
-  model provider refuses the installation's calls -- its key, its address, its account --, it is `model_provider_refused`, 503, its action
-  `ask_admin` and not retryable, exit 4: the program stops, and tells its person that whoever runs the installation has something to put
-  right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
+  model provider refuses the installation's calls -- its key, its account, or an address that sends them elsewhere --, it is
+  `model_provider_refused`, 503, its action `ask_admin` and not retryable, exit 4: the program stops, and tells its person that whoever runs
+  the installation has something to put right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
 - `gb search --clear <name>` marks a name for the answer's model: a person's, an organization's or a place's, as the documents write it, a
   flag a name, each whole, never split on its commas. [The release](masking.md#the-release-names-shown-to-a-model) says what the masker
   then shows and to whom. It holds for `--want answer` and `--want reason` asked in clear, where the installation configures the model it is

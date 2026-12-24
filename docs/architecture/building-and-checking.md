@@ -296,8 +296,9 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | The NER model's own data | below | below |
 | `tools/identity-bench/base.json`, `tools/identity-bench/sequences.base.json`, `tools/identity-bench/sequences.judge.json` | the identity bench, by hand, on the real runtimes | its verdict and `tools/identity-bench/sequences.test.ts` |
 
-`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json` and the problem table, so it
-runs after `./tools/emit-surface`. A change of the DDL or the grants also needs its step, as [the data](data.md) says.
+`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json`, the problem table and what each
+call asks of a key (`KEY_OPERATION_OF`, `packages/kernel-authorization`), so it runs after `./tools/emit-surface`. A change of the DDL or
+the grants also needs its step, as [the data](data.md) says.
 
 **The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
 them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'

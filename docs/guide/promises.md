@@ -81,21 +81,23 @@ alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any othe
 ## A 503 to be sent again
 
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
-nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired
-answer met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which
-makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. Two 503s are
-not. `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
+nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
+met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which makes it
+the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. Two 503s are not.
+`answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
 meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
-address, its account --: no wait ends that, so a program stops there and tells its person, and whoever runs the installation puts it right.
+account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and tells its person, and whoever runs the
+installation puts it right.
 
 A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
 the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
-quota --, the request is refused `503 unavailable` with its `Retry-After`, to be asked again; where the provider refuses the installation's
-calls, `503 model_provider_refused`. Where it refuses this one call for another reason, a model it does not serve among them, the code is
-`unavailable` still, and its `detail` says that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs
-the installation. A refusal never says what the provider wrote, its address or a model's name; [the core's
-line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does say the cause, under "The model provider's answers" there. A
-write's job waits while the provider's quota is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
+quota --, the request is refused `503 unavailable` with its `Retry-After`, or `503 deadline_exceeded` where the provider keeps it past the
+request's own deadline, to be asked again; where the provider refuses the installation's calls, `503 model_provider_refused`. Where it
+refuses the call for another reason, a model or a path it does not serve among them, the code is `unavailable` still, and its `detail` says
+that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
+the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
+say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
+passes a week ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 
@@ -117,8 +119,9 @@ write's job waits while the provider's quota is spent, and fails where that wait
 - **A body** past its route's bound is refused, `413 body_too_large`. An operation that declares its bound (`x-gb-body-most`) -- in this
   version a type's declaration alone -- has a body past it refused by the clients before they send it; every other route's bound is the
   server's alone.
-- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator
-  sets one; past either, `429 rate_limited`, with the seconds to wait. The deadlines and the other bounds are [Limits](limits.md)'s.
+- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator sets
+  one; past either, `429 rate_limited`, with the seconds to wait. The edge first limits the address a request comes from. The deadlines and
+  the other bounds are [Limits](limits.md)'s.
 
 ## A request sent twice
 

@@ -155,8 +155,8 @@ export type EdgeAdmitRequest = {
 
 /**
  * The most characters of an admission's ticket the edge hands back: the base64url of its claims at their longest -- a subject of the 2,048
- * bytes a session holds at the most, the tags it copies at theirs, COPIES_MOST of 33 characters, each quoted and a comma after it, and 1 KiB
- * for the others, a project's and a Space's id at their bounds among them --, with its form and its MAC
+ * bytes a session holds at the most, none of them one JSON escapes, the tags it copies at theirs, COPIES_MOST of 33 characters, each quoted
+ * and a comma after it, and 1 KiB for the others, a project's and a Space's id at their bounds among them --, with its form and its MAC
  * (services/core/src/http/admissionTicket.ts; its longest minted by edgeRoutes.test.ts).
  */
 export const MAX_TICKET_CHARACTERS = Math.ceil((2048 + COPIES_MOST * 36 + 1024) * 4 / 3) + 64;

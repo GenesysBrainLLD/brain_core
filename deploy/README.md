@@ -1017,9 +1017,9 @@ nothing of them changed (`schema_refused`).
 - **The model provider's answers.** The client follows no redirect. A 401, a 403 or a redirect is the configuration's fault
   (`ModelCallMisconfigured`), a gateway's `tenant_offboarded` an account stopped (`ModelCallStopped`): every write's job that meets either
   ends failed at its first attempt, and every search, chat turn and record search is refused `503 model_provider_refused`, which no client
-  sends again and whose next step sends its reader to whoever runs the installation, until the key, the address or the account is put right.
-  A spent quota -- a 402, OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting its
-  attempt, for a week at most from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal,
+  sends again and whose next step sends its reader to whoever runs the installation, until the key, the address or the account is put right
+  (below). A spent quota -- a 402, OpenAI's `insufficient_quota` or a gateway's `budget_exhausted` -- puts each job back without counting
+  its attempt, for a week at most from the job's first wait, and each search answers `503 unavailable` meanwhile. Another 4xx is a refusal,
   never tried again: a job ends failed, and a search answers `503 unavailable`, its `detail` saying that a wait may not end it. A timeout, a
   dropped connection, an answer the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call,
   `GENESYSBRAIN_MODEL_ATTEMPTS` times in all: the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a
@@ -1028,13 +1028,17 @@ nothing of them changed (`schema_refused`).
   `services/core/src/worker/ingestWorker.ts`).
 - **Why the provider refused** is on the core's line, never in an answer: a search's, a turn's and a record search's `http_answered` says it
   in `outcome.provider`. `outcome` is what the client took the provider's answer for: `configuration` or `stop`, yours to put right;
-  `refused`, this one call, such as a model the provider does not serve; `deferred`, a quota; `retry`, a failure that may pass. `status` is
-  the provider's, absent where no answer came: a 401 is about the key; a 403 about what the key may do, the account, or the region the call
-  leaves from; a 3xx about the address. `code` is the provider's own, such as `invalid_api_key`, or `unlisted` for one outside the set a
-  line may hold: then `./tools/models first-call --settings <file>` (section 5) prints it, and says after a change whether the provider
-  answers. The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api`. A write's job
-  says its own to whoever reads it, `outcome.failure` and the provider's `outcome.code`; the worker's `job_attempt_ended` line says the
-  failure's name alone.
+  `refused`, the call itself -- a model the provider does not serve, or, a 404, a path it does not have, which a wrong address gives --;
+  `deferred`, a quota; `retry`, a failure that may pass. `status` is the provider's, absent where no answer came: a 401 is about the key; a
+  403 about what the key may do, the account, or the region the call leaves from; a 3xx about the address. `code` is the provider's own,
+  such as `invalid_api_key`, absent where it gave none, or `unlisted` for one outside the set a line may hold: then
+  `./tools/models first-call --settings <file>` (section 5) prints it, and says after a change whether the provider answers. The command
+  below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api`. It is put right in the
+  installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in `masker.env` --, then
+  `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file or the settings' file,
+  then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's `outcome.code`; the worker's
+  `job_attempt_ended` line says the failure's name alone. A write whose job failed so is sent again once the provider answers, under a new
+  idempotency key.
   ```sh
   kubectl -n genesysbrain logs -l app.kubernetes.io/name=core-api --tail=-1 | grep -o '"provider":{[^}]*}' | sort | uniq -c
   ```

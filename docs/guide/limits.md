@@ -515,13 +515,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 ## Access
 
-- **A search already admitted is answered on what its admission read; a new one is decided again, whole.** The admission reads once the
-  credential, the project's state and what its reader may read. The search that follows it decides none of that again: it comes within the
-  same request, and at the edge in a second call to the core, under a ticket that names the credential, the Spaces and the project's
-  incarnation, and holds 300 seconds at the most. A masked reply reads nothing of it again. A reply in clear reads again, in the statement
-  that reads its values, whether the credential still holds, whether its person is still a member of each Space or administers the project,
-  and the levels of the clear, which only narrow it; not whether the project is active, whether it or a Space was deleted, or whether it is
-  of the ticket's incarnation. So, for what changes between the admission and the reply:
+- **A search already admitted, or a call of an agent's tool, is answered on what its admission read; a new one is decided again, whole.**
+  The admission reads once the credential, the project's state and what its reader may read. The search that follows it decides none of that
+  again: it comes within the same request, and at the edge in a second call to the core, under a ticket that names the credential, the
+  Spaces and the project's incarnation, and holds 300 seconds at the most. A masked reply reads nothing of it again. A reply in clear reads
+  again, in the statement that reads its values, whether the credential still holds, whether its person is still a member of each Space or
+  administers the project, and the levels of the clear, which only narrow it; not whether the project is active, whether it or a Space was
+  deleted, or whether it is of the ticket's incarnation. So, for what changes between the admission and the reply to a person:
 
   | What changes | A masked reply | A reply in clear | A search sent after it |
   |---|---|---|---|
@@ -530,6 +530,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   | The project is suspended | given | given | `403 project_not_active` |
   | The Space is deleted | given | given | `404 space_not_found`, or `403 not_a_member` to who was its member |
   | The project is deleted | given | given to a member of the Space; refused to the owner and an administrator, `403 not_a_member` | `404 project_not_found` |
+
+  An API key ends when its holder's administration of the project does, when a Space its write cone names is deleted and when its project is
+  ([Spaces and keys](spaces-and-keys.md)): each of these is, for a key's search, the table's first row. A suspended project, and a deleted
+  Space of its read cone alone, are for a key what they are for a person.
 
   What is given is read while it is stored: a deletion's rows go two minutes after its commit
   ([Deletion](deletion.md#a-space-and-a-project)).
@@ -731,11 +735,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 ## Bounds
 
-Among the product's bounds are a request's deadline of 20 seconds at the core and 25 at the edge,
-90 and 115 for one that asks for an answer, a job's deadline of 10 minutes, 25 units a page of records, 50 Spaces a read, the feed's two
-seconds at its head, and its deleted documents' items kept 30 days. A credential's requests are limited by kind, in each process of the
-core, and a key's also by its app's limit of requests a minute where an administrator sets one: past either, a request is answered 429
-`rate_limited`, with the seconds to wait.
+Among the product's bounds are a request's deadline of 20 seconds at the core and 25 at the edge, 90 and 115 for one that asks for an
+answer, a job's deadline of 10 minutes, 25 units a page of records, 50 Spaces a read, the feed's two seconds at its head, and its deleted
+documents' items kept 30 days. A credential's requests are limited by kind, in each process of the core, and a key's also by its app's limit
+of requests a minute where an administrator sets one: past either, a request is answered 429 `rate_limited`, with the seconds to wait. At
+the edge, REST and MCP alike, a request is first held to the address it comes from, 120 a minute with a burst of 30, and to all addresses
+together, 6,000 with a burst of 600: behind the installation's front every client has the front's address, and those 120 are everyone's
+([the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "The client's address").
 
 - **The creations of projects and Spaces are limited per credential, in each process of the core**: two sessions of one person, or a
   person who signs in again, each have their own limit. A credential creates 5 projects at once, then 5 a minute, and 10 Spaces at once,

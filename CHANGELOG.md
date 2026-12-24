@@ -23,19 +23,20 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- Where the model provider refuses the installation's key, its address or its account, a search, a chat's turn and the agents'
-  `record_search` tool say so. They were answered `500 internal`, to be asked again later, and they are refused
+- Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
+  and the agents' `record_search` tool say so. They were answered `500 internal`, to be asked again later, and they are refused
   `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again, and its next step is to stop and tell
-  whoever runs the installation. `gb` exits with 4. A refusal that lasts for another reason, a model the provider does not serve among them,
-  stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+  whoever runs the installation. `gb` exits with 4. A refusal that lasts for another reason, a model or a path the provider does not serve
+  among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
 - The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
   own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
 - From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
   on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
-  still `413 body_too_large`, and its `detail` now says the bound and what to do with the others.
+  still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. A person's session is given them all, and so is a host whose core does not
-  say who calls: that list may be asked again at once.
+  say who calls: that list may be asked again at once. A host of `2026-07-28` may keep the list five minutes, for that credential alone,
+  where it was told an hour, for anyone.
 
 ## [1.0.1] - 2026-12-24
 
