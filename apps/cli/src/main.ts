@@ -296,7 +296,7 @@ async function runShell(ctx: Context): Promise<number> {
     for (;;) {
         if (ctx.io.signal.aborted) break;
         const next = lines.next();
-        // A read a signal overtook ends when the process lets go of its stdin (gb.ts), its outcome no one's.
+        // A read a signal overtook ends with the process (gb.ts), its outcome no one's.
         next.catch(() => undefined);
         const read = await Promise.race([next, interrupted]);
         if (read === null) return EXIT.other;

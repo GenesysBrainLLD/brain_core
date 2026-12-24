@@ -28,7 +28,7 @@ export type McpHost = {
     readonly err: (text: string) => void;
     readonly lines: () => AsyncIterable<string>;
     readonly signal: AbortSignal;
-    /** The SDK's client for `operationId`, with the credential the CLI calls it with; `once`, one that tries no refusal or failure again. */
+    /** The SDK's client for `operationId`, with the credential the CLI calls it with; `once`, one that retries nothing, as under --no-retry. */
     readonly client: (operationId: OperationId, options?: { readonly once?: boolean }) => Promise<GenesysBrain>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
     readonly manifest?: Manifest | null;
@@ -165,7 +165,7 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 
 /**
  * The tools the server's caller may call, as the core answers of its credential (`gb auth status`): each for a person's session, a key's by its
- * operations (McpToolView, keyOperation: what the core refuses a key by). Asked once, with no retry, whose pause would hold the list and the
+ * operations (McpToolView, keyOperation: what the core refuses a key by). Asked with no retry, whose pause would hold the list and the
  * process past its end. Null where that cannot be known -- no credential, a core away or busy, no answer in CALLER_WAIT_MS, the list given up
  * meanwhile --, whatever stopped it: a list fails for none of them.
  */

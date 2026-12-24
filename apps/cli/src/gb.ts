@@ -43,5 +43,7 @@ const status = await main({
     terminal: { out: process.stdout.isTTY === true, errColumns: process.stderr.isTTY === true ? process.stderr.columns : null },
 });
 process.exitCode = caught !== null ? 128 + caught : piped ? EXIT_PIPE : status;
-// A read of the stdin a signal interrupted is still pending: the process lets go of it, so that it ends.
-process.stdin.destroy();
+// What is pending now is nobody's: a read of the stdin a signal interrupted, a connection still being made for a request given up, which the
+// platform's fetch holds for ten seconds. So the process ends as soon as what it wrote is out.
+await Promise.all([process.stdout, process.stderr].map((stream) => new Promise<void>((resolve) => { stream.write('', () => resolve()); })));
+process.exit();
