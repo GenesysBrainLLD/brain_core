@@ -27,7 +27,7 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, spaceNamed, takesAdminSession, type CommandLine,
     type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
@@ -94,12 +94,15 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
 
 /**
  * What a command reads and holds before any request, once: its handler's preparation -- its file, its options --, or its operation's
- * inputs, the masker's certificates none. A command it refuses asks nothing of anyone.
+ * inputs, the masker's certificates none; and its Space, where it takes a thing away from one (spaceNamed). A command it refuses asks nothing
+ * of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
     const handler = HANDLERS[line.pattern.words.join(' ')];
-    if (handler !== undefined) return handler.prepare?.(ctx, line);
-    return line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
+    const prepared = handler !== undefined ? await handler.prepare?.(ctx, line)
+        : line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
+    spaceNamed(ctx, line);
+    return prepared;
 }
 
 /** A command over an operation, run on what it prepared, here unless `held`: refused before any request where it must be, its handler's, or its operation's call and output. */
