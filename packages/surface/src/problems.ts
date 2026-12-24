@@ -326,8 +326,10 @@ export const CLIENT_PROBLEMS = Object.freeze({
     unexpected_answer: client("Check what answers at the endpoint, a proxy's page in the place of the core's problem, then ask again."),
     anchor_malformed: client(
         "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify."),
-    anchor_root_unknown: client('Use a client of the release whose anchor holds the root that signs them, or ask the operator.'),
-    anchor_root_revoked: client('Ask the operator for certificates under the recovery root, and use a client of the release that holds it.'),
+    anchor_root_unknown: client(
+        "Take the anchor's file as the installation has it now, or ask the operator for it, and make the client anew from it: the anchor this one holds has no root that signs the masker's certificates."),
+    anchor_root_revoked: client(
+        "Ask the operator for the anchor that holds the new main root, which signs the masker's certificates in the place of the revoked one, and make the client anew from it."),
     anchor_signature_invalid: client(
         'Read the certificates again (getMaskerCertificates), and report it to the operator if it stays: a signature that does not verify is never trusted.'),
     anchor_env_mismatch: client("Use the profile of the environment the endpoint serves: the certificates are another environment's."),
@@ -338,7 +340,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     anchor_kid_mismatch: client('Report it to the operator: the certificate names another key than the one it carries.'),
     anchor_rollback: client('Report it to the operator: the core served certificates older than ones the client verified, which it never takes back.'),
     reply_signing_key_unknown: client(
-        "Read the masker's certificates again (getMaskerCertificates), and ask again: the rendering is signed by a key no certificate the client verified names."),
+        "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."),
     reply_malformed: client('Ask again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken.'),
     reply_alg_unsupported: client("Use a client of the core's release: the reply is of an algorithm or a profile this one does not open."),
     reply_not_for_request: client('Ask again: the reply answers another request, which the client never takes for this one.'),

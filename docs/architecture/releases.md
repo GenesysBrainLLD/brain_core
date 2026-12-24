@@ -230,7 +230,7 @@ On that commit, those of every push and those that a release alone is worth:
 | The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | When [its section](#the-check-of-an-upgrade-on-a-server) says | What the same section says |
 
 ```sh
-git diff --name-only v1.0.0 -- docs/guide/install-mac.md tools/up tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
+git diff --name-only v1.0.0 -- docs/guide/install-mac.md tools/up tools/renew-certificates tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
 ```
 
 **`./tools/ci`** names in its red the gate or the lesson that failed: [Building and checking](building-and-checking.md) says what each gate

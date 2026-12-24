@@ -1,0 +1,13 @@
+#!/bin/sh
+# The masker's certificates of a folder of ./tools/up's made anew (tools/product/renew.ts): ./tools/renew-certificates <folder>, with the
+# product stopped. They hold for 90 days, and the product stops at their end: the same keys are certified again from now, before that end or
+# after it, and what the folder and its database hold stays as it is.
+set -e
+usage() {
+    echo 'usage: tools/renew-certificates <folder>, the folder tools/up is given, with the product stopped' >&2
+    exit 2
+}
+[ "$#" -eq 1 ] || usage
+case "$1" in '' | -*) usage ;; esac
+DIR=$(cd "$(dirname "$0")/.." && pwd -P)
+exec "$DIR/tools/node" "$DIR/tools/product/renew.ts" "$1"
