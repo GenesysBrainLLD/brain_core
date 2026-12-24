@@ -1,0 +1,300 @@
+// What a model is told of a statement that stands in part (services/core/src/repositories/storeReads.ts, movedOf), on the real path: a type
+// declared through the door and two typed writes of one agent, the second moving values of the first and stating no other; a member who asks. The
+// direct answer, the agent's first context and its tools' replies name each value that no longer holds, with what holds now, its document, its
+// day and its writer; a client's row says none of it. What a model was told is followed as what it was shown: the tags its answer may write, the
+// names a release shows it, what its answer rests on, and a turn kept, not shown again once the later statement is deleted, its writer erased or
+// its Space left. Invented names only.
+
+import { test, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { answerWritten, callWritten, chatWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
+import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Attempt, type Outcome } from '../../packages/model-client/src/testing/transport.ts';
+import { CLEAR_WIDTH } from '../../packages/seal/src/index.ts';
+import { rows } from '../../services/core/src/http/testing/harness.ts';
+import { RETIRED_NOTES } from '../../services/core/src/repositories/derivedAnswers.ts';
+import { ANSWER_K } from '../../services/core/src/repositories/passageSearch.ts';
+import { eraseDocument } from '../../services/core/src/repositories/storeErasure.ts';
+import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
+import { releaseDouble } from '../../services/masker/src/model/testing/releaseDouble.ts';
+import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
+import { accountErasure } from './testing/erasures.ts';
+import { worldStageAnswer } from './testing/worker.ts';
+import { PROJECT, SPACE, sealedWorld, type SealedWorld } from './testing/world.ts';
+
+const WAITS = { timeout: 240_000 };
+const FIRM = 'Halvercombe Lettings';
+const KEEPER = 'Wendeline Okkerby';
+const BASIN = 'the north basin of the tidal mill';
+/** What a search's rows are of: the basin's gates, in words the later statement of G-7 writes none of. */
+const QUESTION = `What closes ${BASIN}?`;
+const GATE = {
+    name: 'gate', description: 'A gate of a basin: the minute it opens at, its toll and who keeps it.', unitKey: ['gate'], subject: [['gate']], succession: 'state', commonOrder: true,
+    fields: [
+        { name: 'gate', type: 'string', description: 'The gate, by its mark.', required: true },
+        { name: 'basin', type: 'string', description: 'The basin it closes.', required: false },
+        { name: 'opens', type: 'number', description: 'The minute of the day it opens at.', required: false },
+        { name: 'toll', type: 'amount', description: 'What one passage costs.', required: false },
+        { name: 'keeper', type: 'entity', description: 'Who keeps it.', required: false },
+    ],
+};
+/** The stages of a world whose member keeps in a chat the minute G-7 opens at: a record of it of the type declared; any other page the world's. */
+function factStages(sent: Attempt): Outcome | undefined {
+    const said = /gate G-7 opens at (\d+) now/iu.exec(sent.prompt);
+    const record = said === null ? null : { type: GATE.name, fields: { gate: 'G-7', opens: Number(said[1]) }, participants: [], statement: said[0], evidence: '', passage: 1,
+        event: { from: null, to: null, label: null }, attribution: [], mark: { asserts: 'changes', fields: null } };
+    return record === null ? worldStageAnswer(sent) : sent.purpose === 'schema' ? { text: JSON.stringify({ use: [GATE.name], create: [] }) }
+        : sent.purpose === 'extraction' ? { text: JSON.stringify({ records: [record], passages: [] }) } : worldStageAnswer(sent);
+}
+type Asker = { readonly bearer: string; readonly key: Parameters<SealedWorld['conversation']>[0]['key'] };
+
+/** Two zones 26 hours apart, in minutes: a word said in the second is of a day or two later than one said in the first, which any writer's may close. */
+const [EARLY, LATE] = [-720, 840];
+/**
+ * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it opens at,
+ * its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a search of it; or by
+ * no one yet. It is read a day after the last of those words, or two after the first.
+ */
+async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
+    const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: FIRM, category: 'organization' }, { surface: KEEPER, category: 'person' }] }),
+        ...(options.release === undefined ? {} : { release: options.release }) });
+    if (options.release !== undefined) await releaseNames(world.h.scratch, PROJECT);
+    const { bearer } = await world.h.signIn('owner', { use: 'admin' });
+    const declared = await world.proven(bearer, `/v1/projects/${PROJECT}/types`, GATE);
+    assert.equal(declared.status, 201, declared.text);
+    const type = { id: (JSON.parse(declared.text) as { readonly typeId: string }).typeId, version: 1 };
+    const agent = await world.issueKey({ appId: await world.newApp() });
+    const worker = await world.worker(t, { models: { transport: providerDouble(factStages), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
+    const write = async (writer: Asker, records: readonly unknown[], zone: number): Promise<string> => {
+        const written = await world.ingest(writer, '', { publishToSpace: true, zone, typed: { type, records } });
+        assert.equal(written.status, 202, JSON.stringify(written.body));
+        await worker.settled();
+        return (written.body as { readonly documentId: string }).documentId;
+    };
+    const older = await write(agent, [{ gate: 'G-7', basin: BASIN, opens: 415, toll: 'EUR 12.00', keeper: FIRM }], EARLY);
+    await write(agent, Array.from({ length: ANSWER_K - 1 }, (_, n) => ({ gate: `G-${n + 20}`, basin: BASIN, opens: 500 + n })), EARLY);
+    world.h.clock.advance(60_000);
+    let writer: Asker = agent;
+    if (options.by === 'another member') {
+        await rows(world.h).member(PROJECT, SPACE, 'another-member');
+        writer = await world.signIn('another-member');
+    }
+    const later = options.by === 'no one' ? 'none' : await write(writer, [{ gate: 'G-7', opens: 430, toll: 'EUR 14.50', keeper: KEEPER }], LATE);
+    const [{ day }] = await world.h.scratch.sql<Array<{ day: string }>>`SELECT pg_catalog.max(stated_day + CASE WHEN document_id = ${later} THEN 0 ELSE 1 END)::pg_catalog.text AS day
+        FROM core.documents WHERE document_id IN (${older}, ${later})`;
+    world.h.clock.advance(Date.parse(`${day}T12:00:00Z`) + 86_400_000 - world.h.clock.now());
+    const [firm, keeper] = [`[ORGANIZATION_${world.identityOfName('ORGANIZATION', FIRM)}]`, `[PERSON_${world.identityOfName('PERSON', KEEPER)}]`];
+    return { world, worker, older, later, day: day!, firm, keeper, member: await world.signIn() };
+}
+
+type Row = { readonly documentId: string; readonly displaced: unknown };
+type Answer = {
+    readonly text: string; readonly reasoned: boolean; readonly restsOn: ReadonlyArray<Record<string, unknown>>;
+    readonly values?: ReadonlyArray<{ readonly tag: string; readonly value?: string }>;
+};
+type Reply = { readonly data: readonly Row[]; readonly answer: Answer };
+
+/** A text as a pattern of the `u` flag matches it, its brackets and braces their own. */
+const literal = (text: string): string => text.replace(/[[\]{}]/gu, '\\$&');
+/** The number a direct prompt shows the row of `document` by. */
+const numberOf = (prompt: string, document: string): number => Number(new RegExp(`\\[(\\d+)\\] document ${document}, page`, 'u').exec(prompt)?.[1] ?? 0);
+/** The value a direct prompt says holds now in the place of `field` of the row of `document`. */
+const nowIn = (prompt: string, document: string, field: string): string =>
+    new RegExp(`\\] document ${document}, page[^]*?\\n    no longer holds: ${field} "[^"]*"; now "([^"]*)"`, 'u').exec(prompt)?.[1] ?? 'nothing said';
+/** The chat model's double: the direct answer `said` writes of its prompt, every call. */
+const answering = (world: SealedWorld, said: (prompt: string) => unknown) => {
+    world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(said(attempt.prompt)) } : undefined);
+};
+const lastPrompt = (world: SealedWorld): string => world.model.attempts.at(-1)!.prompt;
+const answersOf = async (world: SealedWorld) => (await world.h.scratch.sql<Array<{ text: string }>>`
+    SELECT text FROM core.conversation_messages WHERE role = 'answer' ORDER BY conversation_id, position`).map((a) => a.text);
+
+/** A turn of `asker` whose direct answer rests on G-7's older row and gives the keeper its line says holds now: what a thread then keeps. */
+async function turnOfWhatHoldsNow(gates: Awaited<ReturnType<typeof gateWorld>>, asker: Asker) {
+    const { world, older, later, keeper } = gates;
+    const thread = await world.conversation(asker);
+    answering(world, (prompt) => chatWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
+    const turn = await world.chatted(asker, thread, { text: QUESTION });
+    assert.equal(turn.answer.status, 200, JSON.stringify(turn.answer.body));
+    const { data, answer } = turn.result as unknown as Reply;
+    assert.deepEqual([answer.text, answer.reasoned, answer.restsOn, data.some((row) => row.documentId === later)],
+        [`G-7 is kept by ${keeper}.`, false, [{ documentId: older, ordinal: 1 }], false], 'the control: what holds now given off the older row, the later statement no row');
+    const again = () => world.chatted(asker, thread, { text: QUESTION }, { message: turn.message, idempotencyKey: turn.idempotencyKey });
+    const history = async () => JSON.stringify((await world.maskedHistory(asker, thread)).page?.data ?? null);
+    assert.ok((await history()).includes(keeper), 'the control: its history gives it');
+    world.h.clock.advance(61_000);
+    return { thread, again, history };
+}
+
+// @lesson -- red with a row judged whole (storeReads.ts, movedOf; search/rows.ts, movedForModel; answer/prompts.ts, numberedRows' movedLine): a
+// statement whose every value but its key moved stands in front while one field does, and the model reads it as what holds. And with what is
+// told the model told a client (rows.ts, rowOf).
+test('@lesson a typed statement whose values moved since, one of them standing, says so to the direct answer\'s model, value by value with what holds now, its document, its day and its writer; its client\'s row says none of it, nor that it is displaced', WAITS, async (t) => {
+    const { world, older, later, day, firm, keeper, member } = await gateWorld(t);
+    answering(world, (prompt) => directWritten('So the book of the gates says.', [numberOf(prompt, older)]));
+    const { plaintext, result } = await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer' }, 'masked');
+    const prompt = lastPrompt(world);
+    const told = new RegExp(`\\] document ${older}, page 1, passage 1: gate 1\ngate: G-7\nbasin: ${BASIN}\nopens: 415\ntoll: (\\[AMOUNT_\\w+\\])\nkeeper: ${literal(firm)}\n`
+        + `    no longer holds: keeper "${literal(firm)}"; now "${literal(keeper)}", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
+        + `    no longer holds: opens "415"; now "430", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
+        + `    no longer holds: toll "(\\[AMOUNT_\\w+\\])"; now "(\\[AMOUNT_\\w+\\])", document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`, 'u').exec(prompt);
+    assert.ok(told !== null, prompt.slice(prompt.indexOf('The rows, numbered:')));
+    assert.deepEqual([told[1] === told[2], told[2] !== told[3]], [true, true], 'the toll it states, and the later write\'s own');
+    assert.equal(prompt.split('no longer holds: ').length - 1, 3, 'and of no other row, nor of what still holds: the basin');
+    const row = (result as unknown as Reply).data.find((r) => r.documentId === older)!;
+    assert.equal(row.displaced, null, 'its row in front, as its basin is');
+    assert.ok(!plaintext.includes('longer') && !plaintext.includes(later), 'its client told none of it, nor of the later statement');
+});
+
+// @lesson -- red with what holds now left out of the tags a direct answer may write (answer/direct.ts, `shown`), out of the source its
+// completion is held to (tools.ts, showFound), or the agent asked for it: an answer that names what the older row's line gives, its toll by the
+// later write's own tag, taken for the model's own. And with that source read by a statement of its own (passageSearch.ts, `movedIn`).
+test('@lesson a direct answer may give what holds now by the tag its line writes, an amount only the later write holds: one completion, no agent, no statement past its search\'s, and in clear its value beside it', WAITS, async (t) => {
+    const { world, older, later, member } = await gateWorld(t);
+    answering(world, (prompt) => directWritten(`G-7 costs ${nowIn(prompt, older, 'toll')}.`, [numberOf(prompt, older)]));
+    const statementsOf = async (want: 'rows' | 'answer') => {
+        world.h.log.clear();
+        await world.searched(member, { question: QUESTION, spaces: [SPACE], want }, 'masked');
+        return world.h.log.statements().filter((s) => !s.includes('pg_catalog.pg_type')).length;
+    };
+    await statementsOf('rows');
+    assert.equal(await statementsOf('answer'), await statementsOf('rows'), 'the search\'s own read the source of its answer');
+    const before = world.calls.completion;
+    const { data, answer } = (await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
+    assert.ok(!data.some((row) => row.documentId === later), 'the control: the later statement is no row');
+    assert.deepEqual([world.calls.completion - before, answer.reasoned, answer.restsOn], [1, false, [{ documentId: older, ordinal: 1 }]]);
+    assert.deepEqual(answer.values?.map((v) => v.value), ['EUR 14.50'], 'by the later write\'s dictionary');
+});
+
+// @lesson -- red with a tool's reply to the model giving a statement in front whole (answer/tools.ts, a search's rows; search/tools.ts, the marks of
+// an identity's records and of the graph's; record_search's, in holdsCases.test.ts), or with the records its marks say hold now left out of the rows it
+// shows (answer/reads.ts, shownWith): the later statement deleted, the answer that gave its keeper off the older record outlives it.
+test('@lesson each reply of a tool to the agent says which values of a statement no longer hold, and an answer that gives what holds now off an older record of one is retired by the later statement\'s deletion', WAITS, async (t) => {
+    const { world, worker, older, later, day, firm, keeper, member } = await gateWorld(t);
+    // Pages of other words enough to fill the first search's rows, neither statement of G-7 among them.
+    for (let n = 0; n < ANSWER_K; n++) assert.equal((await world.ingest(member, `The quorvantine lamp ${n} is lit at dusk.`, { publishToSpace: true })).status, 202);
+    await worker.settled();
+    const record = () => new RegExp(`"id":\\["${SPACE}","([0-9a-f]{32})"\\],"document":"${older}"`, 'u').exec(lastPrompt(world))?.[1] ?? '';
+    // A turn whose agent makes `calls`, then gives the keeper of now off G-7's older record, as the identity's list shows it.
+    const turnOf = async (calls: readonly unknown[]) => {
+        let step = 0;
+        world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) }
+            : { text: JSON.stringify(calls[step++] ?? { ...answerWritten(''), answer: { ...answerWritten(`${keeper} keeps G-7 now.`, [{ space: SPACE, record: record() }]).answer, remember: [], forget: [] } }) });
+        const turn = await world.chatted(member, await world.conversation(member), { text: 'Which quorvantine lamps are lit at dusk?' });
+        assert.equal(turn.answer.status, 200, JSON.stringify(turn.answer.body));
+        const prompt = lastPrompt(world);
+        assert.ok(!prompt.slice(prompt.indexOf('The first search, its rows numbered:'), prompt.indexOf('The steps so far:')).includes(older), 'the control: its first search found neither');
+        const { answer } = turn.result as unknown as Reply;
+        assert.deepEqual([answer.text, answer.restsOn.length], [`${keeper} keeps G-7 now.`, 1], JSON.stringify(answer));
+        return prompt.slice(prompt.indexOf('The steps so far:'));
+    };
+    const listed = callWritten('entity', { tag: firm, list: 'records' });
+    const steps = await turnOf([callWritten('search', { query: QUESTION }), listed, callWritten('graph', { start: firm })]);
+    const said = (source: 'by' | 'document') => new RegExp(`"no_longer_holds":\\[\\{"field":"keeper","value":"${literal(firm)}","now":\\[\\{"value":"${literal(keeper)}",`
+        + `"${source}":"${later}","record":\\["${SPACE}","[0-9a-f]{32}"\\],"day":"${day}","writer":"agent [0-9a-f]{6}"\\}\\]\\},\\{"field":"opens","value":"415"`, 'gu');
+    assert.deepEqual([[...steps.matchAll(said('by'))].length, [...steps.matchAll(said('document'))].length], [1, 2], steps);
+    // The same off the identity's list alone, the one reply that names the later statement.
+    await turnOf([listed]);
+    assert.deepEqual(await eraseDocument(world.h.scratch.db, { projectId: PROJECT, documentId: later }), { erased: true });
+    assert.deepEqual(await answersOf(world), [RETIRED_NOTES.deleted, RETIRED_NOTES.deleted]);
+});
+
+// @lesson -- red with what holds now left out of an answer's sources, both of the versions its reads saw and of the writes its completions were shown
+// (answer/tools.ts, foundVersions and showFound): they name the older statement alone, and the turn asked again, and its history, give the later
+// one's keeper once it is deleted.
+test('@lesson an answer that gave what holds now, off a line under an older row, is not shown again once the later statement is deleted: the turn asked again 410 answer_retired, its history the note', WAITS, async (t) => {
+    const gates = await gateWorld(t);
+    const { again, history } = await turnOfWhatHoldsNow(gates, gates.member);
+    assert.ok(((await again()).result as unknown as Reply).answer.text.includes(gates.keeper), 'the control: asked again before, the same answer');
+    assert.deepEqual(await eraseDocument(gates.world.h.scratch.db, { projectId: PROJECT, documentId: gates.later }), { erased: true });
+    const after = await again();
+    assert.deepEqual([after.answer.status, (after.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
+    const shown = await history();
+    assert.deepEqual([shown.includes(gates.keeper), shown.includes(RETIRED_NOTES.deleted)], [false, true], shown);
+});
+
+test('@lesson the same answer, once the later statement\'s writer is erased by their account: retired with what they wrote', WAITS, async (t) => {
+    const gates = await gateWorld(t, { by: 'another member' });
+    const { again, history } = await turnOfWhatHoldsNow(gates, gates.member);
+    const { runner } = await accountErasure(t, gates.world, 'another-member');
+    assert.equal(await runner.pass(), 1);
+    const [{ held }] = await gates.world.h.scratch.sql<Array<{ held: number }>>`SELECT count(*)::int AS held FROM core.documents WHERE document_id = ${gates.later}`;
+    assert.equal(held, 0, 'the control: what they wrote is gone');
+    const after = await again();
+    assert.deepEqual([after.answer.status, (after.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
+    const shown = await history();
+    assert.deepEqual([shown.includes(gates.keeper), shown.includes(RETIRED_NOTES.deleted)], [false, true], shown);
+});
+
+test('the same answer, once its reader leaves the Space: neither the turn asked again nor its history', WAITS, async (t) => {
+    const gates = await gateWorld(t);
+    await rows(gates.world.h).member(PROJECT, SPACE, 'a-reader');
+    const reader = await gates.world.signIn('a-reader');
+    const { again, history } = await turnOfWhatHoldsNow(gates, reader);
+    await gates.world.h.scratch.sql`UPDATE core.cluster_members SET deleted_at = pg_catalog.now(), deleted_by = 'owner' WHERE project_id = ${PROJECT} AND cluster_id = ${SPACE} AND subject = 'a-reader'`;
+    const after = await again();
+    assert.deepEqual([after.answer.status, JSON.stringify(after.answer.body).includes(gates.keeper), await history()], [403, false, 'null'], JSON.stringify(after.answer.body));
+});
+
+// @lesson -- red with what holds now left out of what a row's showing rests on (answer/tools.ts, supportOfFound and besideDocuments) or of the
+// statement after the model (serve.ts, recordsAgain and documentsAgain): an answer in clear resting on a row whose later statement its reader
+// no longer reads.
+test('@lesson the later statement no longer published while the model runs: the answer rests on the older row no more; the row stays, which told its client nothing', WAITS, async (t) => {
+    const { world, older, later } = await gateWorld(t);
+    await rows(world.h).member(PROJECT, SPACE, 'a-reader');
+    const reader = await world.signIn('a-reader');
+    answering(world, (prompt) => directWritten('So the book of the gates says.', [numberOf(prompt, older)]));
+    const ask = async () => (await world.searched(reader, { question: QUESTION, spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
+    const seen = (reply: Reply) => [reply.data.filter((row) => row.documentId === older).length, reply.answer.restsOn.length];
+    assert.deepEqual(seen(await ask()), [1, 1], 'the control');
+    world.model.during = async () => {
+        world.model.during = null;
+        await world.h.scratch.sql`UPDATE core.documents SET space_publication = NULL WHERE document_id = ${later}`;
+        await world.h.scratch.sql`UPDATE core.memories SET space_publication = NULL WHERE document_id = ${later}`;
+    };
+    assert.deepEqual(seen(await ask()), [1, 0]);
+});
+
+// @lesson -- red with the later statement's words left out of the source a release's names are tied to (passageSearch.ts, `movedIn`; answer/tools.ts,
+// showFound): a name that stands only in what holds now, marked by its asker, shown to the model as its tag.
+test('@lesson a name its asker marked, which only a line of what holds now writes, is shown the release\'s model in clear, in its line, where its reader reads the later statement in clear', WAITS, async (t) => {
+    const release = releaseDouble(() => ({ answer: directWritten(`${KEEPER} keeps G-7 now.`, [1]), json: true }));
+    const { world, member, older } = await gateWorld(t, { release });
+    world.model.script = () => undefined;
+    const names = [KEEPER];
+    const marks = { clear: names, pad: '0'.repeat(CLEAR_WIDTH - Buffer.byteLength(JSON.stringify(names), 'utf8')) };
+    const turn = await world.chatted(member, await world.conversation(member), { text: QUESTION, ...marks }, { consent: 'clear' });
+    assert.equal(turn.answer.status, 200, JSON.stringify([turn.answer.body, turn.answer.outcome]));
+    const shown = JSON.stringify(release.calls[0] ?? null);
+    assert.deepEqual([release.calls.length, new RegExp(`document ${older}, page 1[^]*no longer holds: keeper [^;]*; now \\\\"${KEEPER}\\\\"`, 'u').test(shown)], [1, true], shown);
+});
+
+// @lesson -- red with the document a line of what holds now names proposed not where its asker asks it forgotten (http/turnRoute.ts, proposedOf;
+// passageSearch.ts, searchPassagesAnswering's `memories`).
+test('@lesson the document a line of what holds now names, asked forgotten, is proposed with the value it gives, its author\'s or an administrator\'s to forget', WAITS, async (t) => {
+    const { world, later, keeper, member } = await gateWorld(t);
+    answering(world, () => chatWritten('Forgotten once you confirm.', [1], [], [later]));
+    const turn = await world.chatted(member, await world.conversation(member), { text: `Forget what closes ${BASIN}.` });
+    assert.equal(turn.answer.status, 200, JSON.stringify(turn.answer.body));
+    const { forget } = turn.result!.memory as { readonly forget?: ReadonlyArray<{ readonly id: string; readonly text: string; readonly forgetBy: string }> };
+    assert.deepEqual(forget, [{ id: later, text: keeper, forgetBy: 'its_author_or_an_administrator' }]);
+});
+
+// @lesson -- red with a line of what holds now naming a fact its thread lists by its document's id (serve.ts, `numbered`): one memory shown under two
+// ids, the one its asker's words name never beside the value it states.
+test('@lesson a fact its thread lists that states what holds now is named by its id on the line that says so, its document\'s id nowhere in the prompt', WAITS, async (t) => {
+    const { world, worker, older, member } = await gateWorld(t, { by: 'no one' });
+    const thread = await world.conversation(member, { private: true });
+    const said = 'gate G-7 opens at 445 now';
+    answering(world, () => chatWritten('Noted.', [1], [{ fact: 'Gate G-7 opens at 445 now.', said: [said] }]));
+    const kept = await world.chatted(member, thread, { text: `Remember that ${said}.` }, { zone: LATE });
+    assert.equal(kept.answer.status, 200, JSON.stringify(kept.answer.body));
+    const fact = (kept.result!.memory as { readonly remembered: ReadonlyArray<{ readonly memoryId: string }> }).remembered[0]!.memoryId;
+    await worker.settled();
+    const [{ document_id: documentId }] = await world.h.scratch.sql<Array<{ document_id: string }>>`SELECT document_id FROM core.documents WHERE source_doc = ${`mem_${fact}`}`;
+    answering(world, () => chatWritten('So it opens.', [1]));
+    const asked = await world.chatted(member, thread, { text: QUESTION });
+    assert.equal(asked.answer.status, 200, JSON.stringify(asked.answer.body));
+    const prompt = lastPrompt(world);
+    assert.deepEqual([nowIn(prompt, older, 'opens'), prompt.includes(`now "445", document ${fact}, its day`), prompt.includes(documentId!)], ['445', true, false],
+        prompt.slice(prompt.indexOf('The rows, numbered:')));
+});
