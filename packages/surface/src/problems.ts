@@ -322,7 +322,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     anchor_kid_mismatch: client('Report it to the operator: the certificate names another key than the one it carries.'),
     anchor_rollback: client('Report it to the operator: the core served certificates older than ones the client verified, which it never takes back.'),
     reply_signing_key_unknown: client(
-        "Read the anchor's file again, make the client anew, read the masker's certificates by it (getMaskerCertificates) and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had: the rendering is signed by a key no certificate the client verified names."),
+        "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."),
     reply_malformed: client('Ask again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken.'),
     reply_alg_unsupported: client("Use a client of the core's release: the reply is of an algorithm or a profile this one does not open."),
     reply_not_for_request: client('Ask again: the reply answers another request, which the client never takes for this one.'),

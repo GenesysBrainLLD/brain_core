@@ -23226,7 +23226,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Read the masker's certificates again (getMaskerCertificates), and ask again; if it persists, report it with the requestId.",
     },
     "reply_signing_key_unknown": {
-        "nextStep": "Read the anchor's file again, make the client anew, read the masker's certificates by it (getMaskerCertificates) and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had: the rendering is signed by a key no certificate the client verified names.",
+        "nextStep": "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.",
     },
     "reply_unauthentic": {
         "nextStep": "Ask again; if it persists, report it with the requestId: the reply does not open under the key minted for it.",
