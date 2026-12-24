@@ -2,9 +2,10 @@
 
 It reads names and the passages they stand in, in clear, so it runs inside the masker's boundary alone: on a Unix socket of mode
 0600 or the loopback, logging nothing a text could reach, no access line, warning or traceback; a model it loads that fails is said as
-the runtime ends, and SIGTERM ends it. A score is one pass of one sequence and nothing else, so that a text scores the same, bit for
-bit, wherever the fingerprint is the same. The model runs in a process of its own, which a request whose client leaves, or whose
-deadline passes, during its pass ends, its texts and buffers with it, a new one loading; one still waiting for its turn is dropped unread.
+the runtime ends, and told to, it ends at once (end_when_told). A score is one pass of one sequence and nothing else, so that a text
+scores the same, bit for bit, wherever the fingerprint is the same. The model runs in a process of its own, which a request whose client
+leaves, or whose deadline passes, during its pass ends, its texts and buffers with it, a new one loading; one still waiting for its turn
+is dropped unread.
   GET /health    POST /v1/score {"text": s}    POST /v1/propose {"text": s}    (services/masker/src/judge/adapter.ts)
   python -I server.py --manifest model.json --model-dir DIR (--uds PATH | --port N)
 """
@@ -436,8 +437,10 @@ class Front:
         self.start = start
         self.down = down
         self.model = None
-        # The model's process last started, loading or loaded, which the runtime's end ends with it.
+        # The model's process last started, loading or loaded: the runtime's end ends it with it, and none is started after.
         self.child = None
+        self.stopped = False
+        self.starting = threading.Lock()
         self.turn = threading.Lock()
         self.waiting = 0
         self.waiting_lock = threading.Lock()
@@ -446,19 +449,26 @@ class Front:
 
     def launch(self):
         """A model's process started and its load waited for: ready, it serves; failed, or ended before it said, the runtime is down,
-        told why, for whatever starts it to start it again."""
-        child = self.child = self.start()
+        told why, for whatever starts it to start it again. Once the runtime ends, none is started, and the one it ended did not fail."""
+        with self.starting:
+            if self.stopped:
+                return
+            child = self.child = self.start()
         message = child.next(None)
         if isinstance(message, dict) and isinstance(message.get("ready"), dict):
             self.model = Model(child, message["ready"])
+            return
+        if self.stopped:
             return
         status = child.end()
         why = message.get("why") if isinstance(message, dict) else None
         self.down(why if isinstance(why, str) else "its process ended, status %s, before it said" % status)
 
     def stop(self):
-        """The model's process ended with the runtime, its memory with it."""
-        child = self.child
+        """The model's process ended with the runtime, its memory with it, one being started too; and none started after."""
+        with self.starting:
+            self.stopped = True
+            child = self.child
         if child is not None:
             child.end()
 
@@ -683,9 +693,28 @@ def silence():
     sys.stderr = open(os.devnull, "w")
 
 
+def end_when_told(stop):
+    """Told by SIGTERM or SIGINT, the runtime ends at once, its status 0, whatever it is at: idle, loading, or in a pass, which is not
+    waited for; `stop` ends its model's process with it. A SIGINT its start has it ignore stays the start's: a terminal's Ctrl-C, which
+    ./tools/up answers for all it started. As a container's first process, the kernel gives it no signal it does not ask for. A thread of
+    its own waits for the signal, on a pipe written to by whichever thread takes it: Python's handlers run on the main thread alone, which
+    a signal another thread takes wakes from no wait."""
+    told, tell = os.pipe()
+    os.set_blocking(tell, False)
+    signal.set_wakeup_fd(tell)
+    signal.signal(signal.SIGTERM, lambda signum, frame: None)
+    if signal.getsignal(signal.SIGINT) != signal.SIG_IGN:
+        signal.signal(signal.SIGINT, lambda signum, frame: None)
+
+    def end():
+        os.read(told, 1)
+        stop()
+        os._exit(0)
+
+    threading.Thread(target=end, daemon=True).start()
+
+
 def main():
-    # SIGTERM ends the runtime, as SIGINT does: as a container's first process, the kernel gives it no signal it does not ask for.
-    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
     # No abbreviation: start.sh refuses --manifest, and an abbreviation of it would take its place.
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--manifest", required=True)
@@ -697,6 +726,10 @@ def main():
     with open(a.manifest, encoding="utf-8") as f:
         manifest = json.load(f)
     if a.child:
+        # The runtime alone ends it: by a signal given to both, as a terminal's Ctrl-C is, it could be gone before the runtime is told,
+        # which would say a load that failed.
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(signum, signal.SIG_IGN)
         # The model's process: its requests read off the descriptor of its standard input and its answers written to that of the pipe it
         # was given as its standard output, which then goes nowhere, as its errors do; no buffer of either keeps a text.
         channel = os.dup(1)
@@ -716,6 +749,7 @@ def main():
         os._exit(1)
 
     front = Front(manifest, lambda: Child(os.path.abspath(a.manifest), a.model_dir), down)
+    end_when_told(front.stop)
     handler = make_handler(front)
     if a.uds:
         take_socket_path(a.uds)
@@ -733,8 +767,6 @@ def main():
     try:
         front.launch()
         serving.join()
-    except KeyboardInterrupt:
-        pass
     finally:
         front.stop()
 
