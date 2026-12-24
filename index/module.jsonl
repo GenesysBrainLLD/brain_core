@@ -3,7 +3,7 @@
 {"path":"apps/cli/src/auth/authClient.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":159,"is_test":false}
 {"path":"apps/cli/src/banner.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":51,"is_test":false}
 {"path":"apps/cli/src/children.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":21,"is_test":false}
-{"path":"apps/cli/src/commands/account.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":262,"is_test":false}
+{"path":"apps/cli/src/commands/account.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":261,"is_test":false}
 {"path":"apps/cli/src/commands/auth.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":305,"is_test":false}
 {"path":"apps/cli/src/commands/chat.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":114,"is_test":false}
 {"path":"apps/cli/src/commands/describe.ts","service":"client-app","layer":"client-app","owner":"client-app/client-app","loc":65,"is_test":false}
@@ -164,7 +164,7 @@
 {"path":"packages/model-client/src/testing/transport.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":127,"is_test":false}
 {"path":"packages/model-client/src/usage.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
 {"path":"packages/sdk/src/account.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":286,"is_test":false}
-{"path":"packages/sdk/src/accountGenerated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":7198,"is_test":false}
+{"path":"packages/sdk/src/accountGenerated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":6006,"is_test":false}
 {"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1557,"is_test":false}
 {"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":140,"is_test":false}
 {"path":"packages/sdk/src/generated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":32708,"is_test":false}
@@ -1160,7 +1160,7 @@
 {"path":"tools/client/joseInterop.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":138,"is_test":true}
 {"path":"tools/clients/account.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":182,"is_test":false}
 {"path":"tools/clients/accountClient.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":189,"is_test":true}
-{"path":"tools/clients/accountCommands.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":444,"is_test":true}
+{"path":"tools/clients/accountCommands.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":440,"is_test":true}
 {"path":"tools/clients/admin.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":278,"is_test":true}
 {"path":"tools/clients/adminShell.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":247,"is_test":true}
 {"path":"tools/clients/adoption.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":113,"is_test":true}

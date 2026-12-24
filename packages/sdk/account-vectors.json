@@ -184,29 +184,35 @@
    "what": "a write, its body of the inputs that are the body's",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST project"
+    "name": "TEST configuration",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
      "status": 201,
      "headers": {},
-     "text": "{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}"
+     "text": "{\"id\":\"cfg_bbbbbbbbbbbbbbbbbbbb\"}"
     }
    ],
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST project"
+      "name": "TEST configuration",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
    "result": {
-    "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+    "id": "cfg_bbbbbbbbbbbbbbbbbbbb"
    },
    "asksTheCore": true,
    "waits": []
@@ -418,10 +424,13 @@
    "what": "a write refused for its rate, asked again",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST"
+    "name": "TEST",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
@@ -434,22 +443,28 @@
     {
      "status": 201,
      "headers": {},
-     "text": "{\"id\":\"prj_bbbbbbbbbbbbbbbbbbbb\"}"
+     "text": "{\"id\":\"cfg_bbbbbbbbbbbbbbbbbbbb\"}"
     }
    ],
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     },
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
@@ -457,7 +472,7 @@
     1000
    ],
    "result": {
-    "id": "prj_bbbbbbbbbbbbbbbbbbbb"
+    "id": "cfg_bbbbbbbbbbbbbbbbbbbb"
    },
    "asksTheCore": true
   },
@@ -579,10 +594,13 @@
    "what": "a write whose answer did not come, never asked again",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST"
+    "name": "TEST",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
@@ -592,9 +610,12 @@
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
@@ -615,10 +636,13 @@
    "what": "a write answered 503, never asked again",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST"
+    "name": "TEST",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
@@ -630,9 +654,12 @@
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
@@ -642,7 +669,7 @@
     "action": "retry",
     "retryable": true,
     "step": "account_unanswered",
-    "detail": "projects.create answered 503",
+    "detail": "configurations.create answered 503",
     "requestId": null,
     "exhausted": false
    },
@@ -653,10 +680,13 @@
    "what": "a refusal with the service's code, one the core's own table gives another step",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST"
+    "name": "TEST",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
@@ -670,9 +700,12 @@
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
@@ -798,10 +831,13 @@
    "what": "a request the service refuses",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": "TEST"
+    "name": "TEST",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [
     {
@@ -813,9 +849,12 @@
    "requests": [
     {
      "method": "POST",
-     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/projects",
+     "url": "https://accounts.example.test/v1/accounts/acc_aaaaaaaaaaaaaaaaaaaa/configurations",
      "body": {
-      "name": "TEST"
+      "name": "TEST",
+      "document": {
+       "TEST": "a document"
+      }
      }
     }
    ],
@@ -1241,9 +1280,12 @@
    "what": "a required input not given: nothing sent",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
-    "account": "acc_aaaaaaaaaaaaaaaaaaaa"
+    "account": "acc_aaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [],
    "requests": [],
@@ -1253,7 +1295,7 @@
     "action": "fix_request",
     "retryable": false,
     "step": "input_missing",
-    "detail": "projects.create requires name",
+    "detail": "configurations.create requires name",
     "requestId": null,
     "exhausted": false
    },
@@ -1288,10 +1330,13 @@
    "what": "a value of another type: nothing sent",
    "token": "gbm_TEST-management-key",
    "accounts": "https://accounts.example.test",
-   "call": "projects.create",
+   "call": "configurations.create",
    "input": {
     "account": "acc_aaaaaaaaaaaaaaaaaaaa",
-    "name": 3
+    "name": 3,
+    "document": {
+     "TEST": "a document"
+    }
    },
    "answers": [],
    "requests": [],

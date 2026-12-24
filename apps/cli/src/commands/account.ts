@@ -155,7 +155,7 @@ export async function accountInputs(ctx: Context, { words, operation }: AccountC
 }
 
 /** What follows a key the service made and its file did not take: the CLI's own step, since the CLI alone puts one in a file. */
-export const KEY_NOT_STORED_STEP = 'Revoke the key the answer printed, by its id (gb account keys revoke, or management-keys revoke), and make another with --out naming a file the CLI can write.';
+export const KEY_NOT_STORED_STEP = 'Revoke the key the answer printed, by its id (gb account management-keys revoke), and make another with --out naming a file the CLI can write.';
 
 /** The SDK's client with the account token of this run, or none. */
 const accountClientOf = (ctx: Context, token: AccountToken | null) => clientOf(ctx, null, { accountToken: token }).account;
@@ -190,7 +190,7 @@ async function runAccountCommand(ctx: Context, command: AccountCommand, tokens: 
         const answer = await account.call(operation.operationId as OperationId, input as never, options) as unknown as Record<string, unknown>;
         const said = Object.fromEntries(Object.entries(answer).filter(([name]) => !operation.secrets.includes(name)));
         try {
-            file.write(secretText(operation, answer));
+            file.write(secretText(answer, operation.secrets));
         } catch (error) {
             // The key lives at the service and nothing holds its secret: its own metadata, which the refusal cannot carry whole, says which to revoke.
             printResult(ctx.io.streams, ctx.format, said);
@@ -203,10 +203,9 @@ async function runAccountCommand(ctx: Context, command: AccountCommand, tokens: 
     }
 }
 
-/** A minted secret's file: a management key under the variable `gb account` reads it from, so that GB_CREDENTIALS may name the file. */
-function secretText(operation: AccountOperation, answer: Readonly<Record<string, unknown>>): string {
-    const name = operation.operationId.startsWith('managementKeys.') ? 'GB_ACCOUNT_TOKEN' : 'GB_ACCOUNT_API_KEY';
-    const lines = operation.secrets.map((member) => `${name}=${(answer[member] as Secret).reveal()}`);
+/** A minted secret's file: a management key, the one secret the service answers, under the variable `gb account` reads it from, so that GB_CREDENTIALS may name the file. */
+function secretText(answer: Readonly<Record<string, unknown>>, secrets: readonly string[]): string {
+    const lines = secrets.map((member) => `GB_ACCOUNT_TOKEN=${(answer[member] as Secret).reveal()}`);
     return `# GenesysBrain: a key of the account. Keep this file at 0600; never commit it.\n${lines.join('\n')}\n`;
 }
 

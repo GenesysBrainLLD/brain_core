@@ -27,13 +27,6 @@ export type AccountOperationId =
     | "connections.update"
     | "credits.get"
     | "events.list"
-    | "keys.create"
-    | "keys.get"
-    | "keys.list"
-    | "keys.listAll"
-    | "keys.revoke"
-    | "keys.rotate"
-    | "keys.update"
     | "managementKeys.create"
     | "managementKeys.get"
     | "managementKeys.list"
@@ -48,7 +41,6 @@ export type AccountOperationId =
     | "presets.find"
     | "presets.get"
     | "prices.list"
-    | "projects.create"
     | "projects.delete"
     | "projects.get"
     | "projects.list"
@@ -74,6 +66,19 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
      "type": "string"
     },
     "secret": false
+   },
+   {
+    "in": "query",
+    "name": "without",
+    "python": "without",
+    "required": false,
+    "schema": {
+     "enum": [
+      "usage_events"
+     ],
+     "type": "string"
+    },
+    "secret": false
    }
   ],
   "method": "GET",
@@ -81,7 +86,7 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
   "paged": false,
   "path": "/v1/accounts/{account}/export",
   "secrets": [],
-  "summary": "Everything the account holds, as one JSON document, never a secret (owner)"
+  "summary": "Everything the account holds, as one JSON document, never a secret (admin)"
  },
  "accounts.get": {
   "answer": {
@@ -1384,648 +1389,7 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
   "paged": true,
   "path": "/v1/accounts/{account}/events",
   "secrets": [],
-  "summary": "Monthly credit thresholds, closed periods, member and key changes, oldest first unless order=desc; after is a seq (viewer)"
- },
- "keys.create": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKeyMinted"
-  },
-  "body": true,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "name",
-    "python": "name",
-    "required": true,
-    "schema": {
-     "maxLength": 128,
-     "minLength": 1,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "configuration",
-    "python": "configuration",
-    "required": false,
-    "schema": {
-     "description": "The key's own configuration; absent, the project's default",
-     "pattern": "^cfg_[a-z2-7]{20}$",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "scopes",
-    "python": "scopes",
-    "required": false,
-    "schema": {
-     "items": {
-      "enum": [
-       "route",
-       "memory"
-      ],
-      "type": "string"
-     },
-     "maxItems": 2,
-     "minItems": 1,
-     "type": "array"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "connections",
-    "python": "connections",
-    "required": false,
-    "schema": {
-     "description": "The only connections of its account the key may call; absent, every one",
-     "items": {
-      "pattern": "^con_[a-z2-7]{20}$",
-      "type": "string"
-     },
-     "maxItems": 64,
-     "minItems": 1,
-     "type": [
-      "array",
-      "null"
-     ]
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "expires_at",
-    "python": "expires_at",
-    "required": false,
-    "schema": {
-     "format": "date-time",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   }
-  ],
-  "method": "POST",
-  "operationId": "keys.create",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects/{project}/keys",
-  "secrets": [
-   "secret"
-  ],
-  "summary": "Mint an API key, which a project’s calls to the Brain carry, shown once (developer)"
- },
- "keys.get": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKey"
-  },
-  "body": false,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "key",
-    "python": "key",
-    "required": true,
-    "schema": {
-     "pattern": "^key_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   }
-  ],
-  "method": "GET",
-  "operationId": "keys.get",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects/{project}/keys/{key}",
-  "secrets": [],
-  "summary": "An API key, without its secret (viewer)"
- },
- "keys.list": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKeyList"
-  },
-  "body": false,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "limit",
-    "python": "limit",
-    "required": false,
-    "schema": {
-     "default": 50,
-     "maximum": 200,
-     "minimum": 1,
-     "type": "integer"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "after",
-    "python": "after",
-    "required": false,
-    "schema": {
-     "description": "The previous page's next",
-     "maxLength": 1100,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "sort",
-    "python": "sort",
-    "required": false,
-    "schema": {
-     "description": "id unless set",
-     "enum": [
-      "id",
-      "created_at",
-      "name"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "order",
-    "python": "order",
-    "required": false,
-    "schema": {
-     "description": "asc unless set",
-     "enum": [
-      "asc",
-      "desc"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "q",
-    "python": "q",
-    "required": false,
-    "schema": {
-     "description": "In the name",
-     "maxLength": 128,
-     "minLength": 1,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "status",
-    "python": "status",
-    "required": false,
-    "schema": {
-     "enum": [
-      "active",
-      "expired",
-      "revoked"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "created_by",
-    "python": "created_by",
-    "required": false,
-    "schema": {
-     "description": "person:<subject> or key:<id>",
-     "maxLength": 300,
-     "type": "string"
-    },
-    "secret": false
-   }
-  ],
-  "method": "GET",
-  "operationId": "keys.list",
-  "paged": true,
-  "path": "/v1/accounts/{account}/projects/{project}/keys",
-  "secrets": [],
-  "summary": "A project's API keys, without their secrets (viewer)"
- },
- "keys.listAll": {
-  "answer": {
-   "$ref": "#/components/schemas/AccountApiKeyList"
-  },
-  "body": false,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "limit",
-    "python": "limit",
-    "required": false,
-    "schema": {
-     "default": 50,
-     "maximum": 200,
-     "minimum": 1,
-     "type": "integer"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "after",
-    "python": "after",
-    "required": false,
-    "schema": {
-     "description": "The previous page's next",
-     "maxLength": 1100,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "sort",
-    "python": "sort",
-    "required": false,
-    "schema": {
-     "description": "id unless set",
-     "enum": [
-      "id",
-      "created_at",
-      "name"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "order",
-    "python": "order",
-    "required": false,
-    "schema": {
-     "description": "asc unless set",
-     "enum": [
-      "asc",
-      "desc"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "q",
-    "python": "q",
-    "required": false,
-    "schema": {
-     "description": "In the name",
-     "maxLength": 128,
-     "minLength": 1,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "status",
-    "python": "status",
-    "required": false,
-    "schema": {
-     "enum": [
-      "active",
-      "expired",
-      "revoked"
-     ],
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "created_by",
-    "python": "created_by",
-    "required": false,
-    "schema": {
-     "description": "person:<subject> or key:<id>",
-     "maxLength": 300,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "query",
-    "name": "project",
-    "python": "project",
-    "required": false,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   }
-  ],
-  "method": "GET",
-  "operationId": "keys.listAll",
-  "paged": true,
-  "path": "/v1/accounts/{account}/keys",
-  "secrets": [],
-  "summary": "Every API key of the account's projects, without their secrets (viewer)"
- },
- "keys.revoke": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKey"
-  },
-  "body": false,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "key",
-    "python": "key",
-    "required": true,
-    "schema": {
-     "pattern": "^key_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   }
-  ],
-  "method": "POST",
-  "operationId": "keys.revoke",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects/{project}/keys/{key}/revoke",
-  "secrets": [],
-  "summary": "Revoke a key at once and for good (developer)"
- },
- "keys.rotate": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKeyRotated"
-  },
-  "body": true,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "key",
-    "python": "key",
-    "required": true,
-    "schema": {
-     "pattern": "^key_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "overlap_seconds",
-    "python": "overlap_seconds",
-    "required": false,
-    "schema": {
-     "description": "How long the old key keeps working; 86400 unless set",
-     "maximum": 2592000,
-     "minimum": 0,
-     "type": "integer"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "expires_at",
-    "python": "expires_at",
-    "required": false,
-    "schema": {
-     "format": "date-time",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   }
-  ],
-  "method": "POST",
-  "operationId": "keys.rotate",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects/{project}/keys/{key}/rotate",
-  "secrets": [
-   "secret"
-  ],
-  "summary": "A new key; the old one works for the overlap, then expires (developer)"
- },
- "keys.update": {
-  "answer": {
-   "$ref": "#/components/schemas/ApiKey"
-  },
-  "body": true,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "project",
-    "python": "project",
-    "required": true,
-    "schema": {
-     "pattern": "^prj_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "path",
-    "name": "key",
-    "python": "key",
-    "required": true,
-    "schema": {
-     "pattern": "^key_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "name",
-    "python": "name",
-    "required": false,
-    "schema": {
-     "maxLength": 128,
-     "minLength": 1,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "configuration",
-    "python": "configuration",
-    "required": false,
-    "schema": {
-     "description": "The key's own configuration; null: the project's default",
-     "pattern": "^cfg_[a-z2-7]{20}$",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "expires_at",
-    "python": "expires_at",
-    "required": false,
-    "schema": {
-     "description": "In the future, or null for none; not while the key is in a rotation overlap",
-     "format": "date-time",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   }
-  ],
-  "method": "PATCH",
-  "operationId": "keys.update",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects/{project}/keys/{key}",
-  "secrets": [],
-  "summary": "Change an active key's name, configuration or expiry; its secret stays (developer)"
+  "summary": "Monthly credit thresholds, closed periods, member and project changes, oldest first unless order=desc; after is a seq (viewer)"
  },
  "managementKeys.create": {
   "answer": {
@@ -2767,107 +2131,6 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
   "secrets": [],
   "summary": "The sale price of each model the plan covers on our platform, USD per million tokens (viewer)"
  },
- "projects.create": {
-  "answer": {
-   "$ref": "#/components/schemas/Project"
-  },
-  "body": true,
-  "inputs": [
-   {
-    "in": "path",
-    "name": "account",
-    "python": "account",
-    "required": true,
-    "schema": {
-     "pattern": "^acc_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "name",
-    "python": "name",
-    "required": true,
-    "schema": {
-     "maxLength": 128,
-     "minLength": 1,
-     "type": "string"
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "description",
-    "python": "description",
-    "required": false,
-    "schema": {
-     "maxLength": 500,
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "default_configuration",
-    "python": "default_configuration",
-    "required": false,
-    "schema": {
-     "pattern": "^cfg_[a-z2-7]{20}$",
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "secret": false
-   },
-   {
-    "in": "body",
-    "name": "limits",
-    "python": "limits",
-    "required": false,
-    "schema": {
-     "additionalProperties": false,
-     "properties": {
-      "monthly_spend_cap": {
-       "properties": {
-        "amount": {
-         "maximum": 100000000,
-         "minimum": 0,
-         "type": "number"
-        },
-        "currency": {
-         "enum": [
-          "USD"
-         ],
-         "type": "string"
-        }
-       },
-       "required": [
-        "amount",
-        "currency"
-       ],
-       "type": [
-        "object",
-        "null"
-       ]
-      }
-     },
-     "type": "object"
-    },
-    "secret": false
-   }
-  ],
-  "method": "POST",
-  "operationId": "projects.create",
-  "paged": false,
-  "path": "/v1/accounts/{account}/projects",
-  "secrets": [],
-  "summary": "Create a project (developer; below admin within the account's developer_project_cap)"
- },
  "projects.delete": {
   "answer": null,
   "body": false,
@@ -2900,7 +2163,7 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
   "paged": false,
   "path": "/v1/accounts/{account}/projects/{project}",
   "secrets": [],
-  "summary": "Delete a project and its keys (developer)"
+  "summary": "Delete a project, with all that its GenesysBrain core holds of it (admin)"
  },
  "projects.get": {
   "answer": {
@@ -3278,7 +2541,7 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
     "required": false,
     "schema": {
      "description": "The groups, comma separated; none: one total",
-     "pattern": "^((project|key|model|funding|day)(,|$))*$",
+     "pattern": "^((project|model|funding|day)(,|$))*$",
      "type": "string"
     },
     "secret": false
@@ -3442,32 +2705,6 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
   ],
   "type": "object"
  },
- "AccountApiKeyList": {
-  "properties": {
-   "items": {
-    "items": {
-     "$ref": "#/components/schemas/ApiKey"
-    },
-    "type": "array"
-   },
-   "next": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "total": {
-    "description": "The rows matching, on every page",
-    "type": "integer"
-   }
-  },
-  "required": [
-   "items",
-   "next",
-   "total"
-  ],
-  "type": "object"
- },
  "AccountCreditEntry": {
   "properties": {
    "amount_usd": {
@@ -3527,6 +2764,18 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
     "description": "The ledger's sum less what the open periods have drawn; below 0, a debt",
     "type": "number"
    },
+   "blocked": {
+    "description": "Why our connections fund no call of the account: a payment in dispute, or a debt its owners owe on another account; null: nothing holds them",
+    "enum": [
+     "dispute",
+     "debt_elsewhere",
+     null
+    ],
+    "type": [
+     "string",
+     "null"
+    ]
+   },
    "credits_offered": {
     "description": "false: credits are not offered; what the account holds is still answered",
     "type": "boolean"
@@ -3565,6 +2814,31 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
      "string",
      "null"
     ]
+   },
+   "zero_retention": {
+    "description": "The providers our own accounts reach with a zero retention agreement, and the models each is held to; null: every one",
+    "items": {
+     "properties": {
+      "models": {
+       "items": {
+        "type": "string"
+       },
+       "type": [
+        "array",
+        "null"
+       ]
+      },
+      "provider": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "provider",
+      "models"
+     ],
+     "type": "object"
+    },
+    "type": "array"
    }
   },
   "required": [
@@ -3576,6 +2850,8 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
    "funding",
    "credits_offered",
    "next",
+   "blocked",
+   "zero_retention",
    "items"
   ],
   "type": "object"
@@ -3593,7 +2869,7 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
     "type": "object"
    },
    "kind": {
-    "description": "allowance.threshold and requests.threshold at 50, 80 and 100 percent, overage.capped, trial.ending three days ahead, period.closed; credits.low (under 20 percent of the monthly credits and the bought credits left), credits.exhausted, credits.debt and credits.settled; member.added, member.removed, member.role_changed, key.created, key.updated, key.rotated and key.revoked, their detail the member or key id and its audit detail",
+    "description": "allowance.threshold and requests.threshold at 50, 80 and 100 percent, overage.capped, trial.ending three days ahead, period.closed; credits.low (under 20 percent of the monthly credits and the bought credits left), credits.exhausted, credits.debt and credits.settled; member.added, member.removed and member.role_changed, project.created and project.deleted, their detail the member or project id and its audit detail",
     "enum": [
      "allowance.threshold",
      "period.closed",
@@ -3603,10 +2879,8 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
      "member.added",
      "member.removed",
      "member.role_changed",
-     "key.created",
-     "key.updated",
-     "key.rotated",
-     "key.revoked",
+     "project.created",
+     "project.deleted",
      "credits.low",
      "credits.exhausted",
      "credits.debt",
@@ -3650,7 +2924,7 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
  },
  "AccountExport": {
   "additionalProperties": {},
-  "description": "Every section of the account in one JSON document: account, subscription, members, projects, configurations, configuration_versions, api_keys, management_keys, connections, periods, credit_ledger, usage_totals, usage_outcomes, account_events and audit_log; complete comes last",
+  "description": "Every section of the account in one JSON document: account, subscription, members, projects, configurations, configuration_versions, management_keys, connections, periods, credit_ledger, usage_totals, usage_outcomes, usage_events (those still held, without our own cost; ?without=usage_events leaves them out), account_events and audit_log; complete comes last. What a project of the core holds is not in it: its core names the project there, whose data is taken with gb export",
   "properties": {
    "complete": {
     "enum": [
@@ -3850,258 +3124,6 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
      "education",
      "other"
     ],
-    "type": "string"
-   }
-  },
-  "type": "object"
- },
- "ApiKey": {
-  "properties": {
-   "configuration": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "connections": {
-    "items": {
-     "type": "string"
-    },
-    "type": [
-     "array",
-     "null"
-    ]
-   },
-   "created_at": {
-    "type": "string"
-   },
-   "created_by": {
-    "description": "person:<subject> or key:<id> that minted it; null before 2026-11-20",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "expires_at": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "id": {
-    "type": "string"
-   },
-   "last_used_on": {
-    "description": "The last UTC day the Routing Layer used it",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "name": {
-    "type": "string"
-   },
-   "prefix": {
-    "type": "string"
-   },
-   "project": {
-    "type": "string"
-   },
-   "replaced_by": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "replaces": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "revoked_at": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "scopes": {
-    "items": {
-     "enum": [
-      "route",
-      "memory"
-     ],
-     "type": "string"
-    },
-    "type": "array"
-   },
-   "status": {
-    "enum": [
-     "active",
-     "expired",
-     "revoked"
-    ],
-    "type": "string"
-   }
-  },
-  "required": [
-   "id",
-   "name",
-   "prefix",
-   "status",
-   "expires_at",
-   "replaces",
-   "replaced_by",
-   "created_at",
-   "revoked_at",
-   "project",
-   "configuration",
-   "scopes",
-   "connections",
-   "created_by",
-   "last_used_on"
-  ],
-  "type": "object"
- },
- "ApiKeyCreate": {
-  "additionalProperties": false,
-  "properties": {
-   "configuration": {
-    "description": "The key's own configuration; absent, the project's default",
-    "pattern": "^cfg_[a-z2-7]{20}$",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "connections": {
-    "description": "The only connections of its account the key may call; absent, every one",
-    "items": {
-     "pattern": "^con_[a-z2-7]{20}$",
-     "type": "string"
-    },
-    "maxItems": 64,
-    "minItems": 1,
-    "type": [
-     "array",
-     "null"
-    ]
-   },
-   "expires_at": {
-    "format": "date-time",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "name": {
-    "maxLength": 128,
-    "minLength": 1,
-    "type": "string"
-   },
-   "scopes": {
-    "items": {
-     "enum": [
-      "route",
-      "memory"
-     ],
-     "type": "string"
-    },
-    "maxItems": 2,
-    "minItems": 1,
-    "type": "array"
-   }
-  },
-  "required": [
-   "name"
-  ],
-  "type": "object"
- },
- "ApiKeyList": {
-  "properties": {
-   "items": {
-    "items": {
-     "$ref": "#/components/schemas/ApiKey"
-    },
-    "type": "array"
-   },
-   "next": {
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "total": {
-    "description": "The rows matching, on every page",
-    "type": "integer"
-   }
-  },
-  "required": [
-   "items",
-   "next",
-   "total"
-  ],
-  "type": "object"
- },
- "ApiKeyMinted": {
-  "properties": {
-   "key": {
-    "$ref": "#/components/schemas/ApiKey"
-   },
-   "secret": {
-    "description": "Shown once, never again",
-    "type": "string",
-    "x-gb-secret": true
-   }
-  },
-  "required": [
-   "key",
-   "secret"
-  ],
-  "type": "object"
- },
- "ApiKeyRotated": {
-  "properties": {
-   "key": {
-    "$ref": "#/components/schemas/ApiKey"
-   },
-   "previous": {
-    "$ref": "#/components/schemas/ApiKey"
-   },
-   "secret": {
-    "type": "string",
-    "x-gb-secret": true
-   }
-  },
-  "required": [
-   "key",
-   "secret",
-   "previous"
-  ],
-  "type": "object"
- },
- "ApiKeyUpdate": {
-  "additionalProperties": false,
-  "properties": {
-   "configuration": {
-    "description": "The key's own configuration; null: the project's default",
-    "pattern": "^cfg_[a-z2-7]{20}$",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "expires_at": {
-    "description": "In the future, or null for none; not while the key is in a rotation overlap",
-    "format": "date-time",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "name": {
-    "maxLength": 128,
-    "minLength": 1,
     "type": "string"
    }
   },
@@ -5617,63 +4639,6 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
   ],
   "type": "object"
  },
- "ProjectCreate": {
-  "additionalProperties": false,
-  "properties": {
-   "default_configuration": {
-    "pattern": "^cfg_[a-z2-7]{20}$",
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "description": {
-    "maxLength": 500,
-    "type": [
-     "string",
-     "null"
-    ]
-   },
-   "limits": {
-    "additionalProperties": false,
-    "properties": {
-     "monthly_spend_cap": {
-      "properties": {
-       "amount": {
-        "maximum": 100000000,
-        "minimum": 0,
-        "type": "number"
-       },
-       "currency": {
-        "enum": [
-         "USD"
-        ],
-        "type": "string"
-       }
-      },
-      "required": [
-       "amount",
-       "currency"
-      ],
-      "type": [
-       "object",
-       "null"
-      ]
-     }
-    },
-    "type": "object"
-   },
-   "name": {
-    "maxLength": 128,
-    "minLength": 1,
-    "type": "string"
-   }
-  },
-  "required": [
-   "name"
-  ],
-  "type": "object"
- },
  "ProjectList": {
   "properties": {
    "items": {
@@ -6025,9 +4990,6 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
       "input_tokens": {
        "type": "number"
       },
-      "key": {
-       "type": "string"
-      },
       "model": {
        "type": "string"
       },
@@ -6065,7 +5027,7 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
     "type": "array"
    },
    "names": {
-    "description": "The page's projects and keys by name, deleted ones included",
+    "description": "The page's projects by name, deleted ones included",
     "items": {
      "properties": {
       "id": {
@@ -6128,12 +5090,6 @@ export type Account = {
     readonly use: string;
     readonly [member: string]: unknown;
 };
-export type AccountApiKeyList = {
-    readonly items: readonly ApiKey[];
-    readonly next: string | null;
-    readonly total: number;
-    readonly [member: string]: unknown;
-};
 export type AccountCreditEntry = {
     readonly amount_usd: number;
     readonly created_at: string;
@@ -6147,6 +5103,7 @@ export type AccountCreditEntry = {
 export type AccountCredits = {
     readonly account: string;
     readonly balance_usd: number;
+    readonly blocked: "dispute" | "debt_elsewhere" | null;
     readonly credits_offered: boolean;
     readonly debt_usd: number;
     readonly draw_usd: number;
@@ -6154,6 +5111,11 @@ export type AccountCredits = {
     readonly items: readonly AccountCreditEntry[];
     readonly left_usd: number | null;
     readonly next: string | null;
+    readonly zero_retention: readonly ({
+        readonly models: (readonly string[]) | null;
+        readonly provider: string;
+        readonly [member: string]: unknown;
+    })[];
     readonly [member: string]: unknown;
 };
 export type AccountEvent = {
@@ -6162,7 +5124,7 @@ export type AccountEvent = {
     readonly detail: {
         readonly [member: string]: unknown;
     };
-    readonly kind: "allowance.threshold" | "period.closed" | "requests.threshold" | "overage.capped" | "trial.ending" | "member.added" | "member.removed" | "member.role_changed" | "key.created" | "key.updated" | "key.rotated" | "key.revoked" | "credits.low" | "credits.exhausted" | "credits.debt" | "credits.settled";
+    readonly kind: "allowance.threshold" | "period.closed" | "requests.threshold" | "overage.capped" | "trial.ending" | "member.added" | "member.removed" | "member.role_changed" | "project.created" | "project.deleted" | "credits.low" | "credits.exhausted" | "credits.debt" | "credits.settled";
     readonly seq: number;
     readonly [member: string]: unknown;
 };
@@ -6213,53 +5175,6 @@ export type AccountUpdate = {
     readonly name?: string;
     readonly regime?: string | null;
     readonly use?: "general" | "health" | "finance" | "public_sector" | "education" | "other";
-};
-export type ApiKey = {
-    readonly configuration: string | null;
-    readonly connections: (readonly string[]) | null;
-    readonly created_at: string;
-    readonly created_by: string | null;
-    readonly expires_at: string | null;
-    readonly id: string;
-    readonly last_used_on: string | null;
-    readonly name: string;
-    readonly prefix: string;
-    readonly project: string;
-    readonly replaced_by: string | null;
-    readonly replaces: string | null;
-    readonly revoked_at: string | null;
-    readonly scopes: readonly ("route" | "memory")[];
-    readonly status: "active" | "expired" | "revoked";
-    readonly [member: string]: unknown;
-};
-export type ApiKeyCreate = {
-    readonly configuration?: string | null;
-    readonly connections?: (readonly string[]) | null;
-    readonly expires_at?: string | null;
-    readonly name: string;
-    readonly scopes?: readonly ("route" | "memory")[];
-};
-export type ApiKeyList = {
-    readonly items: readonly ApiKey[];
-    readonly next: string | null;
-    readonly total: number;
-    readonly [member: string]: unknown;
-};
-export type ApiKeyMinted = {
-    readonly key: ApiKey;
-    readonly secret: Secret;
-    readonly [member: string]: unknown;
-};
-export type ApiKeyRotated = {
-    readonly key: ApiKey;
-    readonly previous: ApiKey;
-    readonly secret: Secret;
-    readonly [member: string]: unknown;
-};
-export type ApiKeyUpdate = {
-    readonly configuration?: string | null;
-    readonly expires_at?: string | null;
-    readonly name?: string;
 };
 export type AuditEntry = {
     readonly action: string;
@@ -6588,18 +5503,6 @@ export type Project = {
     readonly updated_at: string;
     readonly [member: string]: unknown;
 };
-export type ProjectCreate = {
-    readonly default_configuration?: string | null;
-    readonly description?: string | null;
-    readonly limits?: {
-        readonly monthly_spend_cap?: {
-            readonly amount: number;
-            readonly currency: "USD";
-            readonly [member: string]: unknown;
-        } | null;
-    };
-    readonly name: string;
-};
 export type ProjectList = {
     readonly items: readonly Project[];
     readonly next: string | null;
@@ -6679,7 +5582,6 @@ export type UsageTotals = {
         readonly day?: string;
         readonly funding?: string;
         readonly input_tokens: number;
-        readonly key?: string;
         readonly model?: string;
         readonly output_tokens: number;
         readonly project?: string;
@@ -6702,6 +5604,7 @@ export type UsageTotals = {
 export type AccountInputs = {
     readonly "accounts.export": {
         readonly account: string;
+        readonly without?: "usage_events";
     };
     readonly "accounts.get": {
         readonly account: string;
@@ -6825,62 +5728,6 @@ export type AccountInputs = {
         readonly after?: string;
         readonly order?: "asc" | "desc";
     };
-    readonly "keys.create": {
-        readonly account: string;
-        readonly project: string;
-        readonly name: string;
-        readonly configuration?: string | null;
-        readonly scopes?: readonly ("route" | "memory")[];
-        readonly connections?: (readonly string[]) | null;
-        readonly expires_at?: string | null;
-    };
-    readonly "keys.get": {
-        readonly account: string;
-        readonly project: string;
-        readonly key: string;
-    };
-    readonly "keys.list": {
-        readonly account: string;
-        readonly project: string;
-        readonly limit?: number;
-        readonly after?: string;
-        readonly sort?: "id" | "created_at" | "name";
-        readonly order?: "asc" | "desc";
-        readonly q?: string;
-        readonly status?: "active" | "expired" | "revoked";
-        readonly created_by?: string;
-    };
-    readonly "keys.listAll": {
-        readonly account: string;
-        readonly limit?: number;
-        readonly after?: string;
-        readonly sort?: "id" | "created_at" | "name";
-        readonly order?: "asc" | "desc";
-        readonly q?: string;
-        readonly status?: "active" | "expired" | "revoked";
-        readonly created_by?: string;
-        readonly project?: string;
-    };
-    readonly "keys.revoke": {
-        readonly account: string;
-        readonly project: string;
-        readonly key: string;
-    };
-    readonly "keys.rotate": {
-        readonly account: string;
-        readonly project: string;
-        readonly key: string;
-        readonly overlap_seconds?: number;
-        readonly expires_at?: string | null;
-    };
-    readonly "keys.update": {
-        readonly account: string;
-        readonly project: string;
-        readonly key: string;
-        readonly name?: string;
-        readonly configuration?: string | null;
-        readonly expires_at?: string | null;
-    };
     readonly "managementKeys.create": {
         readonly account: string;
         readonly name: string;
@@ -6952,19 +5799,6 @@ export type AccountInputs = {
     readonly "prices.list": {
         readonly account: string;
     };
-    readonly "projects.create": {
-        readonly account: string;
-        readonly name: string;
-        readonly description?: string | null;
-        readonly default_configuration?: string | null;
-        readonly limits?: {
-            readonly monthly_spend_cap?: {
-                readonly amount: number;
-                readonly currency: "USD";
-                readonly [member: string]: unknown;
-            } | null;
-        };
-    };
     readonly "projects.delete": {
         readonly account: string;
         readonly project: string;
@@ -7035,13 +5869,6 @@ export type AccountOutputs = {
     readonly "connections.update": Connection;
     readonly "credits.get": AccountCredits;
     readonly "events.list": AccountEventList;
-    readonly "keys.create": ApiKeyMinted;
-    readonly "keys.get": ApiKey;
-    readonly "keys.list": ApiKeyList;
-    readonly "keys.listAll": AccountApiKeyList;
-    readonly "keys.revoke": ApiKey;
-    readonly "keys.rotate": ApiKeyRotated;
-    readonly "keys.update": ApiKey;
     readonly "managementKeys.create": ManagementKeyMinted;
     readonly "managementKeys.get": ManagementKey;
     readonly "managementKeys.list": ManagementKeyList;
@@ -7056,7 +5883,6 @@ export type AccountOutputs = {
     readonly "presets.find": Preset;
     readonly "presets.get": Preset;
     readonly "prices.list": AccountPrices;
-    readonly "projects.create": Project;
     readonly "projects.delete": null;
     readonly "projects.get": Project;
     readonly "projects.list": ProjectList;
@@ -7068,7 +5894,7 @@ export type AccountOutputs = {
 /** The groups of the client's account, each operation a function of its group, `Options` the call's own. */
 export interface AccountGroupsOf<Options> {
     readonly accounts: {
-        /** Everything the account holds, as one JSON document, never a secret (owner) (GET /v1/accounts/{account}/export) */
+        /** Everything the account holds, as one JSON document, never a secret (admin) (GET /v1/accounts/{account}/export) */
         readonly export: (input: AccountInputs["accounts.export"], options?: Options) => Promise<AccountOutputs["accounts.export"]>;
         /** An account (viewer) (GET /v1/accounts/{account}) */
         readonly get: (input: AccountInputs["accounts.get"], options?: Options) => Promise<AccountOutputs["accounts.get"]>;
@@ -7118,24 +5944,8 @@ export interface AccountGroupsOf<Options> {
         readonly get: (input: AccountInputs["credits.get"], options?: Options) => Promise<AccountOutputs["credits.get"]>;
     };
     readonly events: {
-        /** Monthly credit thresholds, closed periods, member and key changes, oldest first unless order=desc; after is a seq (viewer) (GET /v1/accounts/{account}/events) */
+        /** Monthly credit thresholds, closed periods, member and project changes, oldest first unless order=desc; after is a seq (viewer) (GET /v1/accounts/{account}/events) */
         readonly list: (input: AccountInputs["events.list"], options?: Options) => Promise<AccountOutputs["events.list"]>;
-    };
-    readonly keys: {
-        /** Mint an API key, which a project’s calls to the Brain carry, shown once (developer) (POST /v1/accounts/{account}/projects/{project}/keys) */
-        readonly create: (input: AccountInputs["keys.create"], options?: Options) => Promise<AccountOutputs["keys.create"]>;
-        /** An API key, without its secret (viewer) (GET /v1/accounts/{account}/projects/{project}/keys/{key}) */
-        readonly get: (input: AccountInputs["keys.get"], options?: Options) => Promise<AccountOutputs["keys.get"]>;
-        /** A project's API keys, without their secrets (viewer) (GET /v1/accounts/{account}/projects/{project}/keys) */
-        readonly list: (input: AccountInputs["keys.list"], options?: Options) => Promise<AccountOutputs["keys.list"]>;
-        /** Every API key of the account's projects, without their secrets (viewer) (GET /v1/accounts/{account}/keys) */
-        readonly listAll: (input: AccountInputs["keys.listAll"], options?: Options) => Promise<AccountOutputs["keys.listAll"]>;
-        /** Revoke a key at once and for good (developer) (POST /v1/accounts/{account}/projects/{project}/keys/{key}/revoke) */
-        readonly revoke: (input: AccountInputs["keys.revoke"], options?: Options) => Promise<AccountOutputs["keys.revoke"]>;
-        /** A new key; the old one works for the overlap, then expires (developer) (POST /v1/accounts/{account}/projects/{project}/keys/{key}/rotate) */
-        readonly rotate: (input: AccountInputs["keys.rotate"], options?: Options) => Promise<AccountOutputs["keys.rotate"]>;
-        /** Change an active key's name, configuration or expiry; its secret stays (developer) (PATCH /v1/accounts/{account}/projects/{project}/keys/{key}) */
-        readonly update: (input: AccountInputs["keys.update"], options?: Options) => Promise<AccountOutputs["keys.update"]>;
     };
     readonly managementKeys: {
         /** Mint a management key, shown once, never above the granter's role (admin) (POST /v1/accounts/{account}/management-keys) */
@@ -7178,9 +5988,7 @@ export interface AccountGroupsOf<Options> {
         readonly list: (input: AccountInputs["prices.list"], options?: Options) => Promise<AccountOutputs["prices.list"]>;
     };
     readonly projects: {
-        /** Create a project (developer; below admin within the account's developer_project_cap) (POST /v1/accounts/{account}/projects) */
-        readonly create: (input: AccountInputs["projects.create"], options?: Options) => Promise<AccountOutputs["projects.create"]>;
-        /** Delete a project and its keys (developer) (DELETE /v1/accounts/{account}/projects/{project}) */
+        /** Delete a project, with all that its GenesysBrain core holds of it (admin) (DELETE /v1/accounts/{account}/projects/{project}) */
         readonly delete: (input: AccountInputs["projects.delete"], options?: Options) => Promise<AccountOutputs["projects.delete"]>;
         /** A project (viewer) (GET /v1/accounts/{account}/projects/{project}) */
         readonly get: (input: AccountInputs["projects.get"], options?: Options) => Promise<AccountOutputs["projects.get"]>;

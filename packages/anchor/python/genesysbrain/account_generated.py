@@ -26,13 +26,26 @@ ACCOUNT_OPERATIONS: dict[str, Any] = {
                 },
                 "secret": False,
             },
+            {
+                "in": "query",
+                "name": "without",
+                "python": "without",
+                "required": False,
+                "schema": {
+                    "enum": [
+                        "usage_events",
+                    ],
+                    "type": "string",
+                },
+                "secret": False,
+            },
         ],
         "method": "GET",
         "operationId": "accounts.export",
         "paged": False,
         "path": "/v1/accounts/{account}/export",
         "secrets": [],
-        "summary": "Everything the account holds, as one JSON document, never a secret (owner)",
+        "summary": "Everything the account holds, as one JSON document, never a secret (admin)",
     },
     "accounts.get": {
         "answer": {
@@ -1335,648 +1348,7 @@ ACCOUNT_OPERATIONS: dict[str, Any] = {
         "paged": True,
         "path": "/v1/accounts/{account}/events",
         "secrets": [],
-        "summary": "Monthly credit thresholds, closed periods, member and key changes, oldest first unless order=desc; after is a seq (viewer)",
-    },
-    "keys.create": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKeyMinted",
-        },
-        "body": True,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "name",
-                "python": "name",
-                "required": True,
-                "schema": {
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "configuration",
-                "python": "configuration",
-                "required": False,
-                "schema": {
-                    "description": "The key's own configuration; absent, the project's default",
-                    "pattern": "^cfg_[a-z2-7]{20}$",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "scopes",
-                "python": "scopes",
-                "required": False,
-                "schema": {
-                    "items": {
-                        "enum": [
-                            "route",
-                            "memory",
-                        ],
-                        "type": "string",
-                    },
-                    "maxItems": 2,
-                    "minItems": 1,
-                    "type": "array",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "connections",
-                "python": "connections",
-                "required": False,
-                "schema": {
-                    "description": "The only connections of its account the key may call; absent, every one",
-                    "items": {
-                        "pattern": "^con_[a-z2-7]{20}$",
-                        "type": "string",
-                    },
-                    "maxItems": 64,
-                    "minItems": 1,
-                    "type": [
-                        "array",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "expires_at",
-                "python": "expires_at",
-                "required": False,
-                "schema": {
-                    "format": "date-time",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-        ],
-        "method": "POST",
-        "operationId": "keys.create",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects/{project}/keys",
-        "secrets": [
-            "secret",
-        ],
-        "summary": "Mint an API key, which a project’s calls to the Brain carry, shown once (developer)",
-    },
-    "keys.get": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKey",
-        },
-        "body": False,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "key",
-                "python": "key",
-                "required": True,
-                "schema": {
-                    "pattern": "^key_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-        ],
-        "method": "GET",
-        "operationId": "keys.get",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects/{project}/keys/{key}",
-        "secrets": [],
-        "summary": "An API key, without its secret (viewer)",
-    },
-    "keys.list": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKeyList",
-        },
-        "body": False,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "limit",
-                "python": "limit",
-                "required": False,
-                "schema": {
-                    "default": 50,
-                    "maximum": 200,
-                    "minimum": 1,
-                    "type": "integer",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "after",
-                "python": "after",
-                "required": False,
-                "schema": {
-                    "description": "The previous page's next",
-                    "maxLength": 1100,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "sort",
-                "python": "sort",
-                "required": False,
-                "schema": {
-                    "description": "id unless set",
-                    "enum": [
-                        "id",
-                        "created_at",
-                        "name",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "order",
-                "python": "order",
-                "required": False,
-                "schema": {
-                    "description": "asc unless set",
-                    "enum": [
-                        "asc",
-                        "desc",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "q",
-                "python": "q",
-                "required": False,
-                "schema": {
-                    "description": "In the name",
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "status",
-                "python": "status",
-                "required": False,
-                "schema": {
-                    "enum": [
-                        "active",
-                        "expired",
-                        "revoked",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "created_by",
-                "python": "created_by",
-                "required": False,
-                "schema": {
-                    "description": "person:<subject> or key:<id>",
-                    "maxLength": 300,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-        ],
-        "method": "GET",
-        "operationId": "keys.list",
-        "paged": True,
-        "path": "/v1/accounts/{account}/projects/{project}/keys",
-        "secrets": [],
-        "summary": "A project's API keys, without their secrets (viewer)",
-    },
-    "keys.listAll": {
-        "answer": {
-            "$ref": "#/components/schemas/AccountApiKeyList",
-        },
-        "body": False,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "limit",
-                "python": "limit",
-                "required": False,
-                "schema": {
-                    "default": 50,
-                    "maximum": 200,
-                    "minimum": 1,
-                    "type": "integer",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "after",
-                "python": "after",
-                "required": False,
-                "schema": {
-                    "description": "The previous page's next",
-                    "maxLength": 1100,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "sort",
-                "python": "sort",
-                "required": False,
-                "schema": {
-                    "description": "id unless set",
-                    "enum": [
-                        "id",
-                        "created_at",
-                        "name",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "order",
-                "python": "order",
-                "required": False,
-                "schema": {
-                    "description": "asc unless set",
-                    "enum": [
-                        "asc",
-                        "desc",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "q",
-                "python": "q",
-                "required": False,
-                "schema": {
-                    "description": "In the name",
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "status",
-                "python": "status",
-                "required": False,
-                "schema": {
-                    "enum": [
-                        "active",
-                        "expired",
-                        "revoked",
-                    ],
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "created_by",
-                "python": "created_by",
-                "required": False,
-                "schema": {
-                    "description": "person:<subject> or key:<id>",
-                    "maxLength": 300,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "query",
-                "name": "project",
-                "python": "project",
-                "required": False,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-        ],
-        "method": "GET",
-        "operationId": "keys.listAll",
-        "paged": True,
-        "path": "/v1/accounts/{account}/keys",
-        "secrets": [],
-        "summary": "Every API key of the account's projects, without their secrets (viewer)",
-    },
-    "keys.revoke": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKey",
-        },
-        "body": False,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "key",
-                "python": "key",
-                "required": True,
-                "schema": {
-                    "pattern": "^key_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-        ],
-        "method": "POST",
-        "operationId": "keys.revoke",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects/{project}/keys/{key}/revoke",
-        "secrets": [],
-        "summary": "Revoke a key at once and for good (developer)",
-    },
-    "keys.rotate": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKeyRotated",
-        },
-        "body": True,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "key",
-                "python": "key",
-                "required": True,
-                "schema": {
-                    "pattern": "^key_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "overlap_seconds",
-                "python": "overlap_seconds",
-                "required": False,
-                "schema": {
-                    "description": "How long the old key keeps working; 86400 unless set",
-                    "maximum": 2592000,
-                    "minimum": 0,
-                    "type": "integer",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "expires_at",
-                "python": "expires_at",
-                "required": False,
-                "schema": {
-                    "format": "date-time",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-        ],
-        "method": "POST",
-        "operationId": "keys.rotate",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects/{project}/keys/{key}/rotate",
-        "secrets": [
-            "secret",
-        ],
-        "summary": "A new key; the old one works for the overlap, then expires (developer)",
-    },
-    "keys.update": {
-        "answer": {
-            "$ref": "#/components/schemas/ApiKey",
-        },
-        "body": True,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "project",
-                "python": "project",
-                "required": True,
-                "schema": {
-                    "pattern": "^prj_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "path",
-                "name": "key",
-                "python": "key",
-                "required": True,
-                "schema": {
-                    "pattern": "^key_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "name",
-                "python": "name",
-                "required": False,
-                "schema": {
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "configuration",
-                "python": "configuration",
-                "required": False,
-                "schema": {
-                    "description": "The key's own configuration; null: the project's default",
-                    "pattern": "^cfg_[a-z2-7]{20}$",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "expires_at",
-                "python": "expires_at",
-                "required": False,
-                "schema": {
-                    "description": "In the future, or null for none; not while the key is in a rotation overlap",
-                    "format": "date-time",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-        ],
-        "method": "PATCH",
-        "operationId": "keys.update",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects/{project}/keys/{key}",
-        "secrets": [],
-        "summary": "Change an active key's name, configuration or expiry; its secret stays (developer)",
+        "summary": "Monthly credit thresholds, closed periods, member and project changes, oldest first unless order=desc; after is a seq (viewer)",
     },
     "managementKeys.create": {
         "answer": {
@@ -2718,107 +2090,6 @@ ACCOUNT_OPERATIONS: dict[str, Any] = {
         "secrets": [],
         "summary": "The sale price of each model the plan covers on our platform, USD per million tokens (viewer)",
     },
-    "projects.create": {
-        "answer": {
-            "$ref": "#/components/schemas/Project",
-        },
-        "body": True,
-        "inputs": [
-            {
-                "in": "path",
-                "name": "account",
-                "python": "account",
-                "required": True,
-                "schema": {
-                    "pattern": "^acc_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "name",
-                "python": "name",
-                "required": True,
-                "schema": {
-                    "maxLength": 128,
-                    "minLength": 1,
-                    "type": "string",
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "description",
-                "python": "description",
-                "required": False,
-                "schema": {
-                    "maxLength": 500,
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "default_configuration",
-                "python": "default_configuration",
-                "required": False,
-                "schema": {
-                    "pattern": "^cfg_[a-z2-7]{20}$",
-                    "type": [
-                        "string",
-                        "null",
-                    ],
-                },
-                "secret": False,
-            },
-            {
-                "in": "body",
-                "name": "limits",
-                "python": "limits",
-                "required": False,
-                "schema": {
-                    "additionalProperties": False,
-                    "properties": {
-                        "monthly_spend_cap": {
-                            "properties": {
-                                "amount": {
-                                    "maximum": 100000000,
-                                    "minimum": 0,
-                                    "type": "number",
-                                },
-                                "currency": {
-                                    "enum": [
-                                        "USD",
-                                    ],
-                                    "type": "string",
-                                },
-                            },
-                            "required": [
-                                "amount",
-                                "currency",
-                            ],
-                            "type": [
-                                "object",
-                                "null",
-                            ],
-                        },
-                    },
-                    "type": "object",
-                },
-                "secret": False,
-            },
-        ],
-        "method": "POST",
-        "operationId": "projects.create",
-        "paged": False,
-        "path": "/v1/accounts/{account}/projects",
-        "secrets": [],
-        "summary": "Create a project (developer; below admin within the account's developer_project_cap)",
-    },
     "projects.delete": {
         "answer": None,
         "body": False,
@@ -2851,7 +2122,7 @@ ACCOUNT_OPERATIONS: dict[str, Any] = {
         "paged": False,
         "path": "/v1/accounts/{account}/projects/{project}",
         "secrets": [],
-        "summary": "Delete a project and its keys (developer)",
+        "summary": "Delete a project, with all that its GenesysBrain core holds of it (admin)",
     },
     "projects.get": {
         "answer": {
@@ -3229,7 +2500,7 @@ ACCOUNT_OPERATIONS: dict[str, Any] = {
                 "required": False,
                 "schema": {
                     "description": "The groups, comma separated; none: one total",
-                    "pattern": "^((project|key|model|funding|day)(,|$))*$",
+                    "pattern": "^((project|model|funding|day)(,|$))*$",
                     "type": "string",
                 },
                 "secret": False,
@@ -3305,15 +2576,6 @@ ACCOUNT_GROUPS: dict[str, dict[str, str]] = {
     "events": {
         "list": "events.list",
     },
-    "keys": {
-        "create": "keys.create",
-        "get": "keys.get",
-        "list": "keys.list",
-        "list_all": "keys.listAll",
-        "revoke": "keys.revoke",
-        "rotate": "keys.rotate",
-        "update": "keys.update",
-    },
     "management_keys": {
         "create": "managementKeys.create",
         "get": "managementKeys.get",
@@ -3341,7 +2603,6 @@ ACCOUNT_GROUPS: dict[str, dict[str, str]] = {
         "list": "prices.list",
     },
     "projects": {
-        "create": "projects.create",
         "delete": "projects.delete",
         "get": "projects.get",
         "list": "projects.list",
@@ -3477,32 +2738,6 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
         ],
         "type": "object",
     },
-    "AccountApiKeyList": {
-        "properties": {
-            "items": {
-                "items": {
-                    "$ref": "#/components/schemas/ApiKey",
-                },
-                "type": "array",
-            },
-            "next": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "total": {
-                "description": "The rows matching, on every page",
-                "type": "integer",
-            },
-        },
-        "required": [
-            "items",
-            "next",
-            "total",
-        ],
-        "type": "object",
-    },
     "AccountCreditEntry": {
         "properties": {
             "amount_usd": {
@@ -3562,6 +2797,18 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                 "description": "The ledger's sum less what the open periods have drawn; below 0, a debt",
                 "type": "number",
             },
+            "blocked": {
+                "description": "Why our connections fund no call of the account: a payment in dispute, or a debt its owners owe on another account; null: nothing holds them",
+                "enum": [
+                    "dispute",
+                    "debt_elsewhere",
+                    None,
+                ],
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
             "credits_offered": {
                 "description": "false: credits are not offered; what the account holds is still answered",
                 "type": "boolean",
@@ -3601,6 +2848,31 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                     "null",
                 ],
             },
+            "zero_retention": {
+                "description": "The providers our own accounts reach with a zero retention agreement, and the models each is held to; null: every one",
+                "items": {
+                    "properties": {
+                        "models": {
+                            "items": {
+                                "type": "string",
+                            },
+                            "type": [
+                                "array",
+                                "null",
+                            ],
+                        },
+                        "provider": {
+                            "type": "string",
+                        },
+                    },
+                    "required": [
+                        "provider",
+                        "models",
+                    ],
+                    "type": "object",
+                },
+                "type": "array",
+            },
         },
         "required": [
             "account",
@@ -3611,6 +2883,8 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
             "funding",
             "credits_offered",
             "next",
+            "blocked",
+            "zero_retention",
             "items",
         ],
         "type": "object",
@@ -3628,7 +2902,7 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                 "type": "object",
             },
             "kind": {
-                "description": "allowance.threshold and requests.threshold at 50, 80 and 100 percent, overage.capped, trial.ending three days ahead, period.closed; credits.low (under 20 percent of the monthly credits and the bought credits left), credits.exhausted, credits.debt and credits.settled; member.added, member.removed, member.role_changed, key.created, key.updated, key.rotated and key.revoked, their detail the member or key id and its audit detail",
+                "description": "allowance.threshold and requests.threshold at 50, 80 and 100 percent, overage.capped, trial.ending three days ahead, period.closed; credits.low (under 20 percent of the monthly credits and the bought credits left), credits.exhausted, credits.debt and credits.settled; member.added, member.removed and member.role_changed, project.created and project.deleted, their detail the member or project id and its audit detail",
                 "enum": [
                     "allowance.threshold",
                     "period.closed",
@@ -3638,10 +2912,8 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                     "member.added",
                     "member.removed",
                     "member.role_changed",
-                    "key.created",
-                    "key.updated",
-                    "key.rotated",
-                    "key.revoked",
+                    "project.created",
+                    "project.deleted",
                     "credits.low",
                     "credits.exhausted",
                     "credits.debt",
@@ -3685,7 +2957,7 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
     },
     "AccountExport": {
         "additionalProperties": {},
-        "description": "Every section of the account in one JSON document: account, subscription, members, projects, configurations, configuration_versions, api_keys, management_keys, connections, periods, credit_ledger, usage_totals, usage_outcomes, account_events and audit_log; complete comes last",
+        "description": "Every section of the account in one JSON document: account, subscription, members, projects, configurations, configuration_versions, management_keys, connections, periods, credit_ledger, usage_totals, usage_outcomes, usage_events (those still held, without our own cost; ?without=usage_events leaves them out), account_events and audit_log; complete comes last. What a project of the core holds is not in it: its core names the project there, whose data is taken with gb export",
         "properties": {
             "complete": {
                 "enum": [
@@ -3885,258 +3157,6 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                     "education",
                     "other",
                 ],
-                "type": "string",
-            },
-        },
-        "type": "object",
-    },
-    "ApiKey": {
-        "properties": {
-            "configuration": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "connections": {
-                "items": {
-                    "type": "string",
-                },
-                "type": [
-                    "array",
-                    "null",
-                ],
-            },
-            "created_at": {
-                "type": "string",
-            },
-            "created_by": {
-                "description": "person:<subject> or key:<id> that minted it; null before 2026-11-20",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "expires_at": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "id": {
-                "type": "string",
-            },
-            "last_used_on": {
-                "description": "The last UTC day the Routing Layer used it",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "name": {
-                "type": "string",
-            },
-            "prefix": {
-                "type": "string",
-            },
-            "project": {
-                "type": "string",
-            },
-            "replaced_by": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "replaces": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "revoked_at": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "scopes": {
-                "items": {
-                    "enum": [
-                        "route",
-                        "memory",
-                    ],
-                    "type": "string",
-                },
-                "type": "array",
-            },
-            "status": {
-                "enum": [
-                    "active",
-                    "expired",
-                    "revoked",
-                ],
-                "type": "string",
-            },
-        },
-        "required": [
-            "id",
-            "name",
-            "prefix",
-            "status",
-            "expires_at",
-            "replaces",
-            "replaced_by",
-            "created_at",
-            "revoked_at",
-            "project",
-            "configuration",
-            "scopes",
-            "connections",
-            "created_by",
-            "last_used_on",
-        ],
-        "type": "object",
-    },
-    "ApiKeyCreate": {
-        "additionalProperties": False,
-        "properties": {
-            "configuration": {
-                "description": "The key's own configuration; absent, the project's default",
-                "pattern": "^cfg_[a-z2-7]{20}$",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "connections": {
-                "description": "The only connections of its account the key may call; absent, every one",
-                "items": {
-                    "pattern": "^con_[a-z2-7]{20}$",
-                    "type": "string",
-                },
-                "maxItems": 64,
-                "minItems": 1,
-                "type": [
-                    "array",
-                    "null",
-                ],
-            },
-            "expires_at": {
-                "format": "date-time",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "name": {
-                "maxLength": 128,
-                "minLength": 1,
-                "type": "string",
-            },
-            "scopes": {
-                "items": {
-                    "enum": [
-                        "route",
-                        "memory",
-                    ],
-                    "type": "string",
-                },
-                "maxItems": 2,
-                "minItems": 1,
-                "type": "array",
-            },
-        },
-        "required": [
-            "name",
-        ],
-        "type": "object",
-    },
-    "ApiKeyList": {
-        "properties": {
-            "items": {
-                "items": {
-                    "$ref": "#/components/schemas/ApiKey",
-                },
-                "type": "array",
-            },
-            "next": {
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "total": {
-                "description": "The rows matching, on every page",
-                "type": "integer",
-            },
-        },
-        "required": [
-            "items",
-            "next",
-            "total",
-        ],
-        "type": "object",
-    },
-    "ApiKeyMinted": {
-        "properties": {
-            "key": {
-                "$ref": "#/components/schemas/ApiKey",
-            },
-            "secret": {
-                "description": "Shown once, never again",
-                "type": "string",
-                "x-gb-secret": True,
-            },
-        },
-        "required": [
-            "key",
-            "secret",
-        ],
-        "type": "object",
-    },
-    "ApiKeyRotated": {
-        "properties": {
-            "key": {
-                "$ref": "#/components/schemas/ApiKey",
-            },
-            "previous": {
-                "$ref": "#/components/schemas/ApiKey",
-            },
-            "secret": {
-                "type": "string",
-                "x-gb-secret": True,
-            },
-        },
-        "required": [
-            "key",
-            "secret",
-            "previous",
-        ],
-        "type": "object",
-    },
-    "ApiKeyUpdate": {
-        "additionalProperties": False,
-        "properties": {
-            "configuration": {
-                "description": "The key's own configuration; null: the project's default",
-                "pattern": "^cfg_[a-z2-7]{20}$",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "expires_at": {
-                "description": "In the future, or null for none; not while the key is in a rotation overlap",
-                "format": "date-time",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "name": {
-                "maxLength": 128,
-                "minLength": 1,
                 "type": "string",
             },
         },
@@ -5652,63 +4672,6 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
         ],
         "type": "object",
     },
-    "ProjectCreate": {
-        "additionalProperties": False,
-        "properties": {
-            "default_configuration": {
-                "pattern": "^cfg_[a-z2-7]{20}$",
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "description": {
-                "maxLength": 500,
-                "type": [
-                    "string",
-                    "null",
-                ],
-            },
-            "limits": {
-                "additionalProperties": False,
-                "properties": {
-                    "monthly_spend_cap": {
-                        "properties": {
-                            "amount": {
-                                "maximum": 100000000,
-                                "minimum": 0,
-                                "type": "number",
-                            },
-                            "currency": {
-                                "enum": [
-                                    "USD",
-                                ],
-                                "type": "string",
-                            },
-                        },
-                        "required": [
-                            "amount",
-                            "currency",
-                        ],
-                        "type": [
-                            "object",
-                            "null",
-                        ],
-                    },
-                },
-                "type": "object",
-            },
-            "name": {
-                "maxLength": 128,
-                "minLength": 1,
-                "type": "string",
-            },
-        },
-        "required": [
-            "name",
-        ],
-        "type": "object",
-    },
     "ProjectList": {
         "properties": {
             "items": {
@@ -6060,9 +5023,6 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                         "input_tokens": {
                             "type": "number",
                         },
-                        "key": {
-                            "type": "string",
-                        },
                         "model": {
                             "type": "string",
                         },
@@ -6100,7 +5060,7 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
                 "type": "array",
             },
             "names": {
-                "description": "The page's projects and keys by name, deleted ones included",
+                "description": "The page's projects by name, deleted ones included",
                 "items": {
                     "properties": {
                         "id": {
@@ -6159,11 +5119,6 @@ class Account(TypedDict, total=False):
     updated_at: Required[str]
     use: Required[str]
 
-class AccountApiKeyList(TypedDict, total=False):
-    items: Required[list["ApiKey"]]
-    next: Required[Optional[str]]
-    total: Required[int]
-
 class AccountCreditEntry(TypedDict, total=False):
     amount_usd: Required[float]
     created_at: Required[str]
@@ -6176,6 +5131,7 @@ class AccountCreditEntry(TypedDict, total=False):
 class AccountCredits(TypedDict, total=False):
     account: Required[str]
     balance_usd: Required[float]
+    blocked: Required[Optional[Literal["dispute", "debt_elsewhere"]]]
     credits_offered: Required[bool]
     debt_usd: Required[float]
     draw_usd: Required[float]
@@ -6183,12 +5139,13 @@ class AccountCredits(TypedDict, total=False):
     items: Required[list["AccountCreditEntry"]]
     left_usd: Required[Optional[float]]
     next: Required[Optional[str]]
+    zero_retention: Required[list[dict[str, Any]]]
 
 class AccountEvent(TypedDict, total=False):
     account: Required[str]
     at: Required[str]
     detail: Required[dict[str, Any]]
-    kind: Required[Literal["allowance.threshold", "period.closed", "requests.threshold", "overage.capped", "trial.ending", "member.added", "member.removed", "member.role_changed", "key.created", "key.updated", "key.rotated", "key.revoked", "credits.low", "credits.exhausted", "credits.debt", "credits.settled"]]
+    kind: Required[Literal["allowance.threshold", "period.closed", "requests.threshold", "overage.capped", "trial.ending", "member.added", "member.removed", "member.role_changed", "project.created", "project.deleted", "credits.low", "credits.exhausted", "credits.debt", "credits.settled"]]
     seq: Required[int]
 
 class AccountEventList(TypedDict, total=False):
@@ -6217,49 +5174,6 @@ class AccountUpdate(TypedDict, total=False):
     name: str
     regime: Optional[str]
     use: Literal["general", "health", "finance", "public_sector", "education", "other"]
-
-class ApiKey(TypedDict, total=False):
-    configuration: Required[Optional[str]]
-    connections: Required[Optional[list[str]]]
-    created_at: Required[str]
-    created_by: Required[Optional[str]]
-    expires_at: Required[Optional[str]]
-    id: Required[str]
-    last_used_on: Required[Optional[str]]
-    name: Required[str]
-    prefix: Required[str]
-    project: Required[str]
-    replaced_by: Required[Optional[str]]
-    replaces: Required[Optional[str]]
-    revoked_at: Required[Optional[str]]
-    scopes: Required[list[Literal["route", "memory"]]]
-    status: Required[Literal["active", "expired", "revoked"]]
-
-class ApiKeyCreate(TypedDict, total=False):
-    configuration: Optional[str]
-    connections: Optional[list[str]]
-    expires_at: Optional[str]
-    name: Required[str]
-    scopes: list[Literal["route", "memory"]]
-
-class ApiKeyList(TypedDict, total=False):
-    items: Required[list["ApiKey"]]
-    next: Required[Optional[str]]
-    total: Required[int]
-
-class ApiKeyMinted(TypedDict, total=False):
-    key: Required["ApiKey"]
-    secret: Required["Secret"]
-
-class ApiKeyRotated(TypedDict, total=False):
-    key: Required["ApiKey"]
-    previous: Required["ApiKey"]
-    secret: Required["Secret"]
-
-class ApiKeyUpdate(TypedDict, total=False):
-    configuration: Optional[str]
-    expires_at: Optional[str]
-    name: str
 
 class AuditEntry(TypedDict, total=False):
     action: Required[str]
@@ -6477,12 +5391,6 @@ class Project(TypedDict, total=False):
     limits: Required[dict[str, Any]]
     name: Required[str]
     updated_at: Required[str]
-
-class ProjectCreate(TypedDict, total=False):
-    default_configuration: Optional[str]
-    description: Optional[str]
-    limits: dict[str, Any]
-    name: Required[str]
 
 class ProjectList(TypedDict, total=False):
     items: Required[list["Project"]]

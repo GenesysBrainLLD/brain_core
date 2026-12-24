@@ -157,7 +157,7 @@ test('@lesson the account service\'s tables are its pinned document\'s: a hand e
     for (const path of Object.values(GENERATED)) assert.equal(moved.get(path), committed(path), `${path}: the core's, of its own declaration alone`);
     const document = sources.account as { paths: Record<string, Record<string, { operationId: string }>> };
     const ids = Object.values(document.paths).flatMap((item) => Object.values(item)).map((operation) => operation.operationId).sort();
-    assert.ok(ids.length > 40, 'the control: the document read');
+    assert.ok(ids.length > 30, 'the control: the document read');
     assert.deepEqual(accountTable(sources.account).operations.map((operation) => operation.operationId).sort(), ids, 'every operation of the document, and no other');
 });
 
@@ -171,7 +171,7 @@ test('@lesson the account service\'s generator refuses what it cannot place, nev
     refused((d) => { d.paths[PROJECTS].get.parameters.push(parameter('page')); }, /projects\.list: an input neither SDK names: page/);
     refused((d) => { d.paths[PROJECTS].get.parameters = d.paths[PROJECTS].get.parameters.map((p: any) => (p.in === 'path' ? { ...p, schema: { type: 'string' } } : p)); }, /projects\.list: a path's account of no pattern/);
     refused((d) => { d.paths[PROJECTS].get.parameters = d.paths[PROJECTS].get.parameters.filter((p: any) => p.name !== 'after'); }, /projects\.list: a page with no after/);
-    refused((d) => { d.paths[PROJECTS].post.requestBody.content['application/json'].schema = { type: 'object', properties: {} }; }, /projects\.create: a body whose members are not all declared/);
+    refused((d) => { d.paths['/v1/accounts/{account}/configurations'].post.requestBody.content['application/json'].schema = { type: 'object', properties: {} }; }, /configurations\.create: a body whose members are not all declared/);
     refused((d) => { d.paths[PROJECTS].get.responses['202'] = d.paths[PROJECTS].get.responses['200']; }, /projects\.list: 2 answers of success/);
     refused((d) => { d.paths[PROJECTS].get.operationId = 'call.list'; }, /call\.list: a group of a name the clients have/);
     refused((d) => { d.paths[PROJECTS].get.operationId = 'listProjects'; }, /an operationId of no group and name/);

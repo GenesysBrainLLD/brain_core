@@ -109,16 +109,16 @@ function filed(dir: string, name: string, text: string): string {
 const DOCUMENT = { TEST: 'a document' };
 const AMOUNT = { amount: 5, currency: 'USD' };
 const GIVEN: Readonly<Record<string, readonly [value: unknown, text?: string]>> = {
-    account: [ACCOUNT], project: [PROJECT], configuration: [id('cfg', 'd')], connection: [id('con', 'e')], member: [id('mem', 'f')], key: [id('key', 'g')], restored_version: [3, '3'],
+    account: [ACCOUNT], project: [PROJECT], configuration: [id('cfg', 'd')], connection: [id('con', 'e')], member: [id('mem', 'f')], key: [id('mgk', 'h')], restored_version: [3, '3'],
     version: [7, '7'], limit: [2, '2'], overlap_seconds: [0, '0'], name: ['TEST a name'], after: ['TEST+after/='], order: ['desc'], sort: ['name'], q: ['TEST & more'], from: ['2026-01-02'],
-    to: ['2026-01-31'], by: ['day,model'], status: ['active'], created_by: [`key:${id('mgk', 'h')}`], provider: ['openai'], country: ['IT'], regime: [null, 'null'], use: ['general'],
+    to: ['2026-01-31'], by: ['day,model'], status: ['active'], provider: ['openai'], country: ['IT'], regime: [null, 'null'], use: ['general'],
     kind: ['organisation'], funding_default: ['customer'], developer_project_cap: [AMOUNT, JSON.stringify(AMOUNT)], document: [DOCUMENT, JSON.stringify(DOCUMENT)], note: ['TEST a note'],
     'connections.create kind': ['endpoint'], base_url: ['https://models.example.test/v1'], protocol: ['openai.chat'], models: [['a', 'b/c'], 'a,b/c'], regions: [['eu-west-1'], '["eu-west-1"]'],
-    jurisdiction: ['EU'], retention: ['zero'], scopes: [['route', 'memory'], 'route,memory'], connections: [null, 'null'], expires_at: ['2027-01-01T00:00:00Z'], role: ['viewer'],
+    jurisdiction: ['EU'], retention: ['zero'], without: ['usage_events'], expires_at: ['2027-01-01T00:00:00Z'], role: ['viewer'],
     description: ['TEST'], default_configuration: [null, 'null'], limits: [{ monthly_spend_cap: null }, '{"monthly_spend_cap":null}'], credential: ['TEST-provider-credential'],
 };
 const givenOf = (operation: AccountOperation, name: string): readonly [unknown, string] => {
-    const [value, text] = name === 'key' && operation.operationId.startsWith('managementKeys.') ? [id('mgk', 'h')] : GIVEN[`${operation.operationId} ${name}`] ?? GIVEN[name] ?? [];
+    const [value, text] = GIVEN[`${operation.operationId} ${name}`] ?? GIVEN[name] ?? [];
     assert.notEqual(value, undefined, `${operation.operationId} has an input this lesson gives no value for: ${name}`);
     return [value, text ?? String(value)];
 };
@@ -201,17 +201,16 @@ test('@lesson gb account use keeps an account and a project of it, which a line 
         for (const line of lines) assert.equal((await gb(['account', ...line])).status, 0, line.join(' '));
         return sent.splice(0).map(({ path }) => path.slice(UNDER.length));
     };
-    const key = id('key', 'g');
-    assert.deepEqual(await paths(['projects', 'list'], ['keys', 'get', key], ['projects', 'get', id('prj', 'z')], ['accounts', 'get', OTHER], ['projects', 'delete', PROJECT]), [
-        `/v1/accounts/${ACCOUNT}/projects`, `/v1/accounts/${ACCOUNT}/projects/${PROJECT}/keys/${key}`, `/v1/accounts/${ACCOUNT}/projects/${id('prj', 'z')}`, `/v1/accounts/${OTHER}`,
+    assert.deepEqual(await paths(['projects', 'list'], ['projects', 'get'], ['projects', 'get', id('prj', 'z')], ['accounts', 'get', OTHER], ['projects', 'delete', PROJECT]), [
+        `/v1/accounts/${ACCOUNT}/projects`, `/v1/accounts/${ACCOUNT}/projects/${PROJECT}`, `/v1/accounts/${ACCOUNT}/projects/${id('prj', 'z')}`, `/v1/accounts/${OTHER}`,
         `/v1/accounts/${ACCOUNT}/projects/${PROJECT}`,
     ]);
-    const foreign = await gb(['account', 'keys', 'list', '--account', OTHER]);
+    const foreign = await gb(['account', 'projects', 'get', '--account', OTHER]);
     assert.deepEqual([foreign.status, foreign.json.code], [2, 'usage'], 'the project kept is the kept account\'s');
     const deleted = await gb(['account', 'projects', 'delete']);
     assert.deepEqual([deleted.status, deleted.json.code], [2, 'usage']);
     assert.match(String(deleted.json.detail), /deletes what its own line names/);
-    assert.equal((await gb(['account', 'keys', 'get', key, id('key', 'z')])).json.code, 'usage', 'a word past what the command takes');
+    assert.equal((await gb(['account', 'projects', 'get', PROJECT, id('prj', 'z')])).json.code, 'usage', 'a word past what the command takes');
     assert.deepEqual(sent, []);
     assert.deepEqual((await gb(['account', 'use', OTHER])).json, { profile: 'TEST', account: OTHER, project: null }, 'another account keeps no project of the last');
 
@@ -268,9 +267,6 @@ test('@lesson a key the service mints goes to a new file of its owner\'s alone a
     sent.splice(0);
     assert.equal((await gb(['account', 'projects', 'list', '--account', ACCOUNT], { env: { GB_ACCOUNT_TOKEN: '', GB_CREDENTIALS: out } })).status, 0);
     assert.deepEqual(sent.map(({ bearer }) => bearer), [`Bearer ${minted.secret}`]);
-    const project = await gb(['account', 'keys', 'create', 'TEST', '--account', ACCOUNT, '--project', PROJECT, '--out', join(dir, 'project.env')]);
-    assert.equal(project.status, 0, project.stdout);
-    assert.match(readFileSync(join(dir, 'project.env'), 'utf8'), /^GB_ACCOUNT_API_KEY=/m, 'a project\'s key is no account token');
 
     folder = join(dir, 'gone');
     mkdirSync(folder, { mode: 0o700 });

@@ -137,16 +137,17 @@ The first steps on such an installation, each id the one the command before prin
 gb auth login
 gb account status
 gb account use <account>
-gb account projects create TEST-project
+gb account projects list
 gb account use <account> --project <project>
 gb account members list
 gb account usage totals --by project
 ```
 
-`gb account use` keeps, under the profile, the account and the project the other commands act on where their line names none; a deletion
-names what it deletes on its own line. `--all` walks a list to its end. A provider's credential is read from a file or the standard
-input, `--credential @<path>` or `--credential -`, never off the line; and a key the service mints goes to a new file, `--out <path>`,
-which such a command requires, and is never printed.
+A project is made at the installation, `gb --admin projects create`, and the service lists it once it is. `gb account use` keeps, under
+the profile, the account and the project the other commands act on where their line names none; a deletion names what it deletes on its
+own line. `--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
+`--credential -`, never off the line; and a key the service mints goes to a new file, `--out <path>`, which such a command requires, and
+is never printed.
 
 ## The working folder's manifest
 

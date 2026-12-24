@@ -251,7 +251,7 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
 
 ## An account service
 
-An installation may answer to an account service of its operator's: who belongs to an account, its projects, its keys, its usage. Such an
+An installation may answer to an account service of its operator's: who belongs to an account, its projects, its plan, its usage. Such an
 installation names the service's address in its description (`getSurface`, `x-gb-accounts`), and both SDKs call its operations as
 `client.account`, by group and name; a base installation names none, and every call there is refused `account_service_none` with nothing
 sent. The client takes the account token beside its credential, `accountToken` (`account_token` in Python): a person's access token issued
