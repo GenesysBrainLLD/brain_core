@@ -14,9 +14,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Added
 
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
-  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before. `server/discover` and the refusal of a version list the five. Two
-  things an older revision alone has are not served: a list of requests in one message, of `2025-03-26`, and the HTTP+SSE transport of
-  `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for the local list of tools (below). `server/discover` and the
+  refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
+  `2025-03-26`, and the HTTP+SSE transport of `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
 - The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
   before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
   whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
@@ -37,6 +37,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   refuses it, and a key of `ingest` alone nine tools that read. A person's session is given them all, and so is a host whose core does not
   say who calls: that list may be asked again at once. A host of `2026-07-28` may keep the list five minutes, for that credential alone,
   where it was told an hour, for anyone.
+- `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
+  interrupted or given up, held the process up to ten seconds.
 
 ## [1.0.1] - 2026-12-24
 

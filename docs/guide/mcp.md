@@ -29,7 +29,7 @@ A refusal of the protocol is a JSON-RPC error, its next step in its `data.nextSt
 
 | The request | The error |
 |---|---|
-| At the local server, its `_meta` names a version that is not `2026-07-28`; at the hosted one, its `MCP-Protocol-Version` names none of the five | -32022. `data.supported` lists the five revisions; `data.requested` says back the version named where it has the protocol's form, `YYYY-MM-DD`, and is `""` otherwise |
+| At the local server, its `_meta` names a version that is not `2026-07-28`; at the hosted one, its `MCP-Protocol-Version` names none of the five, or an older one that its `_meta` names too | -32022. `data.supported` lists the five revisions; `data.requested` says back the version named where it has the protocol's form, `YYYY-MM-DD`, and is `""` otherwise |
 | One of `2026-07-28`, which the hosted server tells by its header, whose `_meta` lacks the version or the client's capabilities; at the local server, any but an `initialize` or a `ping` that has no such `_meta` and that no `initialize` came before | -32602, with `data.supported` |
 | An `initialize` that names no version in `params.protocolVersion` | -32602, with `data.supported` |
 | An `initialize` of `2026-07-28`, by its `_meta` at the local server, by its header at the hosted one | -32022: that revision has none |
@@ -139,18 +139,19 @@ closes once answered, then for the session. In Python, the second line's is
 `async with Client(StdioServerParameters(command="gb", args=["mcp", "serve"], cwd=..., env={...}))`, both names from `mcp`, and it starts
 the server once.
 
-A host that does not connect reports why. The error -32022 says that its request named, in its `_meta` or its header, a version not served
-there, `data.requested`: `data.supported` lists those that are, the older ones each opened with `initialize`, and a client that speaks a
-later one alone is to be brought to one of those above. At the hosted server, the HTTP `405` of a `GET` that no `POST` came before says that
-the host speaks the HTTP+SSE transport alone ([The protocol](#the-protocol)); after a `POST`, what that was answered is the reason. A local
-server that ends at once says why on its standard error, as any command of `gb` does. A host that fails to register itself, at its person's
-sign-in to the hosted server, was given no client document, or takes none.
+A host that does not connect reports why. The error -32022 says that a request named, in its `_meta` or its header, a version not served
+there, `data.requested`, or that an `initialize` named `2026-07-28` there, which has none: `data.supported` lists the versions served, the
+older ones each opened with `initialize`, and a client that speaks a later one alone is to be brought to one of those above. At the hosted
+server, the HTTP `405` of a `GET` that no `POST` came before says that the host speaks the HTTP+SSE transport alone ([The
+protocol](#the-protocol)); after a `POST`, what that was answered is the reason. A local server that ends at once says why on its standard
+error, as any command of `gb` does. A host that fails to register itself, at its person's sign-in to the hosted server, was given no client
+document, or takes none.
 
 ## The hosted server
 
 The hosted server is at the masker's edge, `https://<the edge's host>/mcp`, over streamable HTTP. Any host with a client document on the
 public internet may sign a person in, and then has that person's reach, every reply masked. An administrator registers a host in a project,
-to hold its calls to a rate there and to approve it for the clear:
+to approve it for the clear and, with `--limits '{"requestsPerMinute":<n>}'`, to hold its calls to a rate there:
 `gb --admin apps create <name> --kind mcp_client --mcp-client-id <the document's address>`, an app of the kind `mcp_client`, then
 `gb --admin apps update <appId> --if-match <revision> --approval approved`, the revision the app last answered. A host signs its person in
 by OAuth 2.1, with PKCE (S256) and the resource indicator, at the core's authorization server, and calls with the edge credential it is
@@ -272,17 +273,17 @@ keys](spaces-and-keys.md)). Its list holds the tools that key may call, and no o
 | Both; or no key, and a person's session | the twelve |
 | Neither: `chat` and `history` add no tool | `genesysbrain_spaces` |
 
-The server asks the core who calls at each list, one request of the key's own rate, never at a tool's call, which the core decides by
+The server asks the core who calls at each list, a request of the key's own rate, never at a tool's call, which the core decides by
 itself: a tool called without its right is refused in its result, `403 operation_not_permitted`, or `not_a_member` by `genesysbrain_types`.
-The list is its caller's: a host of `2026-07-28` may keep it five minutes, for that caller alone (`ttlMs`, `cacheScope`), and an older host,
-which is told no time, asks for it again once the credential changes. Where the core does not say who calls within two seconds -- no
-credential yet, one it refuses, a core busy or not at its address --, the list holds the twelve, and may be asked again at once: a
-connection does not fail for it. The hosted server lists its four tools to every host, since its person may call each of them, in one
-project or another.
+The list is its caller's: a host of `2026-07-28` may keep it five minutes, for that caller alone (`ttlMs`, `cacheScope`), and an older host
+is told no time, nor that the credential changed: it keeps the list it has until it asks again, as when it connects anew. Where the core
+does not say who calls within two seconds -- no credential yet, one it refuses, a core busy or not at its address --, the list holds the
+twelve, and may be asked again at once: a connection does not fail for it. The hosted server lists its four tools to every host, since its
+person may call each of them, in one project or another.
 
 - **`ingest`**: `genesysbrain_ingest`, in the key's write cone alone, and `genesysbrain_get_job` of the jobs its lineage wrote: its own,
   those of the keys it replaced, and, while it still holds after its rotation, its heir's. It reads neither the catalog nor the list of its
-  Spaces: its agent is told the Space, where the manifest names none, and, for a typed write, the type's id and version.
+  Spaces: its agent is told the Space, where the manifest names none, and, for a typed write, the type's id, its version and its fields.
 - **`search`**: `genesysbrain_search`, the agent's tools and `genesysbrain_changes`, in both cones -- its app's own rows in its write cone,
   and what others published in its read cone --; `genesysbrain_spaces`, the Spaces the key may search, none for a key without `search`;
   and `genesysbrain_types`, the project's whole catalog.

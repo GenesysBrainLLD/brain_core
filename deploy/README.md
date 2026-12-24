@@ -1031,9 +1031,9 @@ nothing of them changed (`schema_refused`).
   `refused`, the call itself -- a model the provider does not serve, or, a 404, a path it does not have, which a wrong address gives --;
   `deferred`, a quota; `retry`, a failure that may pass. `status` is the provider's, absent where no answer came: a 401 is about the key; a
   403 about what the key may do, the account, or the region the call leaves from; a 3xx about the address. `code` is the provider's own,
-  such as `invalid_api_key`, absent where it gave none, or `unlisted` for one outside the set a line may hold: then
-  `./tools/models first-call --settings <file>` (section 5) prints it, and says after a change whether the provider answers. The command
-  below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api`. It is put right in the
+  such as `invalid_api_key`: absent where it gave none, or one that is not in lowercase snake case, and `unlisted` for one outside the set a
+  line may hold, which `./tools/models first-call --settings <file>` (section 5) prints, saying after a change whether the provider answers.
+  The command below counts each cause the lines hold; on a Mac those lines are on the start's terminal, behind `api`. It is put right in the
   installation's folder -- the key in `secrets/model-key`, the address, `OPENAI_BASE_URL`, in `core.env` and in `masker.env` --, then
   `kubectl apply -k <installation>`, which starts again the pods that read what changed; on a Mac, in the key's file or the settings' file,
   then the start again. A write's job says its own to whoever reads it, `outcome.failure` and the provider's `outcome.code`; the worker's
