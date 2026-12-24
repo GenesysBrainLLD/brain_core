@@ -14,7 +14,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
   the line that prints the day; from this release on, each start says it.
 - **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
-  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done.
+  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
+  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
+  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
 - **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
   soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
   them once it has.
@@ -31,16 +33,29 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Changed
 
 - Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
-  warns of it. A start after their end is refused before any process of the product comes up, and names the command. Where they end while
-  the product runs, the last line of `./tools/up` says the same. Before, the masker's own line, `masker_certificates_failed` or
-  `masker_key_uncertified`, was all there was to read.
+  warns of it, and a product that is on prints the warning again once a day. A start after their end is refused before any process of the
+  product comes up, and names the command. Where they end while the product runs, the last line of `./tools/up` says the same. Before, the
+  masker's own line, `masker_certificates_failed` or `masker_key_uncertified`, was all there was to read.
+- The next step of three refusals the clients make themselves says what cures each. For `anchor_root_unknown` and `anchor_root_revoked` it
+  is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
+  says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
 
 ### Fixed
 
 - `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
   nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
   of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
-- Two `./tools/up` started at once on a folder whose last run was killed no longer both take it.
+- A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
+  of either.
+- A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
+  finds that one by its address now, and writes its name again.
+- Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
+  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
+- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades on
+  a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
+  copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`. The packages follow only a
+  server that has started, and going back or forward moves nothing unless `pg_ctl` says that no server runs on the data.
 
 ## [1.0.1] - 2026-12-24
 
