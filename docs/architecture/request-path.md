@@ -800,6 +800,13 @@ displaced it, each link's passage and record, at that read (`allowedFound` in `p
 `services/core/src/http/clearRendering.ts`, `supportOfFound` in `services/core/src/answer/tools.ts`). A row with a link its reader cannot
 read is left out, never shown standing or displaced by another link, and an answer resting on it does not stand.
 
+What a model is told of a row's values that no longer hold (`movedOf` in `storeReads.ts`) is no member of the row a reply shows, nor of the
+one a thread keeps (`keptRowOf` in `services/core/src/repositories/conversationTurns.ts`), and is read for a model alone. The answer keeps
+what it was told by: each record and document that states what holds now is among what its row rested on (`supportOfFound`,
+`besideDocuments` in `answer/tools.ts`), and the document's version and the passage's write are among its sources (`foundVersions`,
+`showFound`). So its deletion retires the answer, with every later one of its thread, and an answer in clear does not stand on the row
+where its second read no longer reads that statement.
+
 A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
 its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
 conversation the reader's envelope names, at a turn asked again for that turn too, and only where the levels it is handed let out every
@@ -847,6 +854,9 @@ The second read reads again what each row an answer shows rests on (`stillReads`
   answer resting on the record it closed.
 - A record's mark names the documents of what stands beside it and of what closed it with no version, so the second read takes each at
   the version it finds (`[document, null]`), where a search row's documents are held to the version read.
+- A record's mark names, to the model, what holds now in the place of each of its values that no longer does (`no_longer_holds`), with its
+  record and its document: the second read reads both again, the document at the version it finds, and each such record is a source of the
+  completions after it.
 - A records unit row names its front's `said_by` and each list's newest records. A front formed of more records than those
   (`said_by_total`, a list's `count`) is held to the records the row names alone.
 - A `unit_history` row's `[Space, id]` is read again whole.

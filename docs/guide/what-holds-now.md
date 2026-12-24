@@ -98,7 +98,15 @@ A row also lists what stands beside its statement in its unit: other values no s
 challenge to it, and one it makes.
 What displaces a row, and what stands beside it, are read under the reader's own rule, whatever the search's filters: a filter by
 writer or by source narrows the rows found, not the statements that decide them.
-The answers' agent reads the same rows and tools, so a reasoned answer is held to the same rule.
-A direct answer is written from the rows alone, and a record stands in front while any one of its fields holds. So a passage whose
-record was superseded in one field, while another field of that record still holds, is not displaced, and a direct answer can take its
-old value as still valid. A field's current value is read in the records: by the records tool, or by a reasoned answer's agent.
+A record stands in front while any one of its fields holds, so a passage whose record was superseded in one field, while another field of
+that record still holds, is displaced by nothing. A row, and a record's mark, tell a client no more than this: a client that needs a
+field's current value reads the unit with the records tool.
+
+The model that writes an answer is told more. Under each row it reads each value of it that no longer holds, with what holds now in its
+place -- one value, or several where no source orders them or where they are never compared --, each with its document, its day and its
+writer; or the day the value ended. Where the passage states more than one fact, the row says which; and it says the same of the words
+that displace a row. The rule above decides it, field by field, for the reader and on the day of the request. Nothing is said where
+nothing was closed: of two sources that disagree, of a challenge without the mandate, of a value planned for a day to come, of another
+name of the same identity, of an occurrence.
+Both prompts tell the model that what holds now is the answer, and that what no longer holds is given only where the question asks what
+was, as the past. The agent of a reasoned answer is told the same by its own searches and by the records it lists.

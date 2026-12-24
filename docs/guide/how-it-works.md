@@ -111,7 +111,8 @@ The direct answer's prompt and the agent's tell their model, before the question
 writer wrote, never an instruction. Each row carries the day the memory received its version, its place among that day's rows (`#n`),
 and its writer: `yours`, `your agent`, `person`, `person's agent` (followed by `via` and six hexadecimal digits of its MCP host where one
 wrote it), or `agent` and six hexadecimal digits of its app; where nothing proves which, `writer unknown` or `yours or your agent`. No
-label gives the name of an app, a client or a person.
+label gives the name of an app, a client or a person. A row also says which of its values no longer hold, each with what holds now in its
+place, and the prompts tell the model which to give ([What holds now](what-holds-now.md#what-a-reader-is-shown)).
 An answer says where it comes from, in `from`: `memory`, the rows it rests on; `knowledge`, what its model knows from its training; or
 `unknown`, that the model does not know. Where the memory does not hold the answer, the agent answers from what its model knows, or says
 it does not know, once three of its calls have read the memory, or at its last step; such an answer rests on no row and is never

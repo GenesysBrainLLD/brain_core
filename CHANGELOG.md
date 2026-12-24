@@ -23,6 +23,14 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- An answer no longer gives as valid a value that another has taken the place of. Where a later statement moved one value of a fact and left
+  another standing -- a ticket closed, its customer the same --, the model read the older statement as one that still held whole: a direct
+  answer could count a closed ticket among the open ones, or give two hours for one appointment. Each row now tells the model which of its
+  values no longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records
+  tool; and so do the agent's own searches and lists of records. If you asked for a reasoned answer, or read the rows yourself, only to
+  avoid this, you can ask for an answer again. The rows, the tools' replies and every client are as they were: a program that reads the
+  rows takes a field's current value from the records tool, as before ([What holds
+  now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
 - Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
   and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
   asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,

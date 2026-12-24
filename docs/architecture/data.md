@@ -702,7 +702,8 @@ that tombstones a record instead of deleting it removes the record's unit in the
 
 The search reads what stands in a unit through its front: `core.unit_front` forms a unit's front in one call, from the sources alone, and
 the search marks its rows' records, and reads what displaces them and what stands beside them, by a subquery each unit and one call each
-unit (`standingsOf`, `displacementsOf` in `storeReads.ts`), as the records tool forms a page's.
+unit (`standingsOf`, `displacementsOf` in `storeReads.ts`), as the records tool forms a page's. For a model that reads the rows, the same
+call says which of their values no longer hold (`movedOf`).
 
 ## Locks and their order
 
