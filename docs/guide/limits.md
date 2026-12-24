@@ -550,11 +550,12 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   taking every key they hold in the project, or ends their administration, `gb --admin administrators remove <subject>`; and in every
   project, with their sessions, where the installation's operator bars them, `./tools/bar-subject <subject> --operator <name>`
   ([the installation's guide](../../deploy/README.md), section 7).
-- **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, a budget for a tool
-  that answers by itself, so a locked keychain is unlocked before the command; and a recovery that signs in or mints again goes to a new
-  file the CLI chooses in its state folder, held to `--out`'s rules, or, where a folder above it is writable by its group or by others, as
-  a umask of 002 can leave `~/.local`, is given as a command with `<path>` to fill. What a command past the bound answers, and when such a
-  recovery is run, [The CLI](cli.md#signing-in-and-the-administrators-session) says.
+- **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, or two where the
+  local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
+  command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,
+  where a folder above it is writable by its group or by others, as a umask of 002 can leave `~/.local`, is given as a command with `<path>`
+  to fill. What a command past the bound answers, and when such a recovery is run, [The
+  CLI](cli.md#signing-in-and-the-administrators-session) says.
 - **No answer carries a CORS header**: the core and the edge send no `Access-Control-*` header, so a web page cannot call them from a
   browser on another origin. A browser application calls through a server of its own.
 - **An MCP host's sign-in decides one flow at a time in a browser**: of two started together, the later decides as a rule, and the other's

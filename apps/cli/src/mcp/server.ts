@@ -2,7 +2,7 @@
 // 2026-07-28, stateless, each request carrying its version and the client's capabilities in its `_meta`; and the older ones, for the life of
 // the process once a host opened with `initialize` --, the revision choosing how a message is read and how its answer is dressed, and nothing
 // else. Its tools are the MCP view's over the operations the core serves (packages/surface/emitted/mcp.json, through the generated table),
-// their definitions the view's byte for byte; its list holds those its caller may call, asked of the core once a list and never at a call.
+// their definitions the view's byte for byte; its list holds those its caller may call, a key asked of the core once a list and never at a call.
 // A call runs its operation through the SDK with the data plane's credential, sealed as the CLI seals; the project and the Spaces it names
 // none of are the working folder's manifest's; its key and a write's memory id are minted here, never the model's, and kept for its
 // arguments (mintedFor). STDOUT CARRIES MCP ALONE, one JSON-RPC message a line, as the CLI writes its JSON: no secret, the controls
@@ -30,8 +30,13 @@ export type McpHost = {
     readonly err: (text: string) => void;
     readonly lines: () => AsyncIterable<string>;
     readonly signal: AbortSignal;
-    /** The SDK's client for `operationId`, with the credential the CLI calls it with; `once`, one that retries nothing, as under --no-retry. */
-    readonly client: (operationId: OperationId, options?: { readonly once?: boolean }) => Promise<GenesysBrain>;
+    /** The SDK's client for `operationId`, with the credential the CLI calls it with. */
+    readonly client: (operationId: OperationId) => Promise<GenesysBrain>;
+    /**
+     * The SDK's client with the key a call is made with, one that retries nothing, as under --no-retry; null where there is none, a call then a
+     * person's: no session is looked for. `signal` ends what reads the key. Absent, as in a suite's host, no key.
+     */
+    readonly key?: (signal: AbortSignal) => Promise<GenesysBrain | null>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
     readonly manifest?: Manifest | null;
     /** Epoch milliseconds, which the minted ids are kept by: `Date.now` unless given. */
@@ -124,23 +129,26 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 }
 
 /**
- * The tools the server's caller may call, as the core answers of its credential (`gb auth status`): each for a person's session, a key's by its
- * operations (McpToolView, keyOperation: what the core refuses a key by). Asked with no retry, whose pause would hold the list and the
- * process past its end. Null where that cannot be known -- no credential, a core away or busy, no answer in CALLER_WAIT_MS, the list given up
- * meanwhile --, whatever stopped it: a list fails for none of them.
+ * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation: what
+ * the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose pause
+ * would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a core away or busy, no
+ * answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
  */
 async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
     const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
-    // What reads the keychain takes no signal: the wait ends at the bound, whatever it is still at.
     const ended = new Promise<null>((resolve) => { bound.addEventListener('abort', () => resolve(null), { once: true }); });
+    const key = host.key?.(bound) ?? Promise.resolve(null);
     const asked = async () => {
-        const client = await host.client('getCurrentCredential', { once: true });
-        return client.call('getCurrentCredential', {}, { signal: bound });
+        const client = await key;
+        if (client === null) return MCP_TOOLS;
+        const { operations } = await client.call('getCurrentCredential', {}, { signal: bound });
+        return operations === undefined ? null : MCP_TOOLS.filter(({ keyOperation }) => keyOperation === null || operations.some((operation) => operation === keyOperation));
     };
-    const caller = await Promise.race([asked().catch(() => null), ended]);
-    if (caller === null) return null;
-    const { kind, operations } = caller;
-    return kind === 'session' ? MCP_TOOLS : operations === undefined ? null : MCP_TOOLS.filter(({ keyOperation }) => keyOperation === null || operations.some((operation) => operation === keyOperation));
+    const tools = await Promise.race([asked().catch(() => null), ended]);
+    // What reads the key ends with the bound, a keychain's tool that waits on a person among it, and its end is waited for: none outlives its
+    // list, nor the process.
+    await key.catch(() => null);
+    return tools;
 }
 
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */

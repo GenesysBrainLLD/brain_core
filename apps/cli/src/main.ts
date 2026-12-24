@@ -27,7 +27,7 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
     type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
@@ -443,9 +443,13 @@ export async function main(io: Io): Promise<number> {
             // costs one fetch (docs/architecture/formats/anchor.md).
             return await serveMcp({
                 out: io.streams.out, err: io.streams.err, lines: io.lines, signal: io.signal, version: CLI_VERSION, manifest,
-                client: async (operationId, { once = false } = {}) => {
+                client: async (operationId) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
-                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true, once });
+                    return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                },
+                key: async (signal) => {
+                    const key = await keyCredential(ctx, undefined, signal);
+                    return key === null ? null : clientOf(ctx, key, { call: true, once: true });
                 },
             });
         }

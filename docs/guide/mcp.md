@@ -45,11 +45,11 @@ be authorized again, is an HTTP answer and no message of JSON-RPC's. A refusal o
 standard error. It runs in a working folder, whose manifest (`gb init`) gives each input a call names none of, as [The
 CLI](cli.md#the-working-folders-manifest) says, and calls, at each call, with the credential the CLI would, as [The
 CLI](cli.md#which-credential-a-command-calls-with) says: where it finds no key, the session of the person who signed in, with their whole
-reach. Check the caller with `gb auth status` in the host's environment before a host's agent is given the tools: the server asks the core
-the same each time a host asks for its tools, and lists those the credential may call ([What a key lets them do](#what-a-key-lets-them-do)).
-It seals for the masker each call of a sealed operation -- an ingest, a search, a tool --, as the CLI does; the job's state, the Spaces, the
-catalog and the feed are signed calls. It reads one message a line from its standard input, with no bound on a line's length: a host that
-never ends a line grows the server's memory until the host ends it.
+reach. Check the caller with `gb auth status` in the host's environment before a host's agent is given the tools: with a key, the server
+asks the core the same each time a host asks for its tools, and lists those the key may call ([What a key lets them
+do](#what-a-key-lets-them-do)). It seals for the masker each call of a sealed operation -- an ingest, a search, a tool --, as the CLI does;
+the job's state, the Spaces, the catalog and the feed are signed calls. It reads one message a line from its standard input, with no bound
+on a line's length: a host that never ends a line grows the server's memory until the host ends it.
 
 A host runs it as a command in that folder, the key's file in its environment, and a `PATH` that holds the folders of `gb` and of Node and
 the system's own, `/usr/bin` and `/bin`, whose tools `gb`'s launcher calls. In a host's configuration, that is:
@@ -285,13 +285,20 @@ keys](spaces-and-keys.md)). Its list holds the tools that key may call, and no o
 | Both; or no key, and a person's session | the twelve |
 | Neither: `chat` and `history` add no tool | `genesysbrain_spaces` |
 
-The server asks the core who calls at each list, a request of the key's own rate, never at a tool's call, which the core decides by
-itself: a tool called without its right is refused in its result, `403 operation_not_permitted`, or `not_a_member` by `genesysbrain_types`.
-The list is its caller's: a host of `2026-07-28` may keep it five minutes, for that caller alone (`ttlMs`, `cacheScope`), and an older host
-is told no time, nor that the credential changed: it keeps the list it has until it asks again, as when it connects anew. Where the core
-does not say who calls within two seconds -- no credential yet, one it refuses, a core busy or not at its address --, the list holds the
-twelve, and may be asked again at once: a connection does not fail for it. The hosted server lists its four tools to every host, since its
-person may call each of them, in one project or another.
+With a key, the server asks the core at each list what that key may call, a request of the key's own rate, and never at a tool's call, which
+the core decides by itself: a tool called without its right is refused in its result, `403 operation_not_permitted`, or `not_a_member` by
+`genesysbrain_types`. The list is its caller's: a host of `2026-07-28` may keep it five minutes, for that caller alone (`ttlMs`,
+`cacheScope`), and an older host is told no time, nor that the credential changed: it keeps the list it has until it asks again, as when it
+connects anew. Where what the key may call is not known within two seconds -- a keychain that does not answer, a key file that does not
+read, a key the core refuses, a core busy or not at its address --, the list holds the twelve, and may be asked again at once: a connection
+does not fail for it. Where no key is found, the list holds the twelve and the core is not asked, since a person may call them all; one not
+signed in yet is told so by the first call. The hosted server lists its four tools to every host, since its person may call each of them, in
+one project or another.
+
+A list so opens the system's keychain only where the working folder's manifest names an app and neither a variable nor a file gives the key,
+and for that app's key alone. Where the keychain is locked, its tool may ask for the password as the host starts: it is given those two
+seconds, or until the host closes the server's input, and is then ended, the twelve listed. Unlock the keychain before the host starts, or
+give the key in a file.
 
 - **`ingest`**: `genesysbrain_ingest`, in the key's write cone alone, and `genesysbrain_get_job` of the jobs its lineage wrote: its own,
   those of the keys it replaced, and, while it still holds after its rotation, its heir's. It reads neither the catalog nor the list of its

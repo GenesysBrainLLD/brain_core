@@ -64,7 +64,8 @@ under `gb --admin` too. It never prints the credential: it stores it in the keyc
 with `--out <path>`, in a new file under the same rules as a session's file, which holds one line, `Authorization: Bearer gbe_…`, for
 `curl -H @<path>`, so that the credential never stands as an argument on a command line.
 
-Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, a budget for a tool that answers by itself, not a measure of
+Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, or two where the local MCP server's list of tools reads a key
+([The MCP](mcp.md#what-a-key-lets-them-do)), a budget for a tool that answers by itself, not a measure of
 every machine, so a keychain that asks to be unlocked is unlocked before the command. Past them the CLI stops waiting and closes its own
 ends of the tool's streams -- a tool still running it ends, a process the tool left is the tool's -- and refuses the command, saying the
 tool's status where it had ended. A refusal before the command's request says that nothing was changed, the command run again once the

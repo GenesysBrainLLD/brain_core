@@ -307,7 +307,7 @@ export const SURFACE: Declaration = {
                 transport: 'stdio',
                 command: 'gb mcp serve',
                 description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr. '
-                    + 'Its list holds the tools its credential may call, asked of the core once a list; whole where the core does not say.',
+                    + 'Its list holds the tools its credential may call: a key\'s by what the core says of it, asked once a list; every one where no key calls, or where the core does not say.',
                 minting: {
                     keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
