@@ -559,10 +559,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const once = (what: string, rows: readonly unknown[]) => (rows.length === 1 ? undefined : `${what}: found ${rows.length} row(s), where the store holds one`);
         const found = await searchPassages(db, search);
         const fused = found[0]?.score;
+        // As a model reads it: what of its records no longer holds read beside each row, none of a passage of no record.
+        const told = await searchPassages(db, { ...search, forModel: true });
         const answering = await searchPassagesAnswering(db, search);
         const source = JSON.stringify(answering.source);
         return first(once('the statement', found),
             fused !== undefined && Math.abs(fused - 2 / (RRF_K + 1)) < 1e-12 ? undefined : `the passage fused to ${String(fused)}, where each channel finds it first`,
+            once('the statement for a model', told), told[0]?.moved.length === 0 ? undefined : 'the passage of no record says a value of it no longer holds',
             once('the statement to be answered', answering.rows),
             source === JSON.stringify({ passages: [{ documentId: DOCUMENT_ID, ordinal: 1, text: 'A table the gate wrote.', namespace: null, entries: [], clear: true }], briefs: [], writes: [], sourceKeys: [] })
                 ? undefined : `the answer's source is not the passage's: ${source}`);
@@ -632,6 +635,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await readUnitHistory(db, { ...history, at: ['2026-06-30', MEMORY_ID], cursorAt: 7 })];
         const countedLines = await readCountedTableLines(db, { ...read, ...lines, take: { after: [DOCUMENT_ID, 1, 1], rows: 60 } });
         const countedPassages = await readCountedPassages(db, { ...read, documentIds, pages: [1], take: { at: [DOCUMENT_ID, 1], rows: 1 } });
+        // The page and the traversal as a model reads them, with what of each record no longer holds.
+        const told = await readCountedRecords(db, { ...read, ...filter, standingsAt: '2026-06-30', moved: true, take: { rows: 25 } });
+        const traversedForModel = await readTraversal(db, { ...traversal, moved: true });
         const traversed = await readTraversal(db, traversal);
         const unfiltered = await readTraversal(db, { ...read, start: PARTICIPANT, depth: 1, cap: 60, participants: 12 });
         // Its counts as a list, whatever the order of the keys of the JSON they cross the wire in: each step's frontier and its cuts, then the rest.
@@ -642,6 +648,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             JSON.stringify((await readCountedRecords(db, { ...read, participant: PARTICIPANT })).counts) === JSON.stringify(zero) ? undefined : 'a record of the catalog counted, where no step wrote one',
             none(counted.rows),
             none(beside.rows),
+            none(told.rows),
+            none(traversedForModel.rows),
             JSON.stringify(counted.counts) === JSON.stringify(zero) ? undefined : 'a record of the catalog counted with its page, where no step wrote one',
             none(countedLines.rows),
             JSON.stringify(countedLines.counts) === JSON.stringify({ named: 1, matching: 0, tablesWithout: 0, otherShape: 0, headsWithout: null, anyLine: true })
@@ -659,6 +667,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
                 : `a unit's history read of a record of no type: ${JSON.stringify(histories)}`,
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
+            none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
         );
         // The records tool's pages of units: a type read whole from its first unit; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
