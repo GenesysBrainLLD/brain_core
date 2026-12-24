@@ -518,7 +518,8 @@ tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which se
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
 data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing unless `pg_ctl status` says that no
 server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped. `clone_at
-<tag>` puts the clone at a release, and stops where a file of it is not that release's, naming it:
+<tag>` puts the clone at a release; where it is there already and files of it differ, as a checkout cut short leaves them, it names them and
+stops:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -532,8 +533,8 @@ exchange() {
   done
 }
 clone_at() {
-  git -C "$GB/genesysbrain" checkout "$1" && git -C "$GB/genesysbrain" status --short &&
-    [ -z "$(git -C "$GB/genesysbrain" status --short)" ]
+  git -C "$GB/genesysbrain" diff-tree --quiet HEAD "$1" && git -C "$GB/genesysbrain" status --porcelain | grep . && return 1
+  git -C "$GB/genesysbrain" checkout "$1"
 }
 ```
 
