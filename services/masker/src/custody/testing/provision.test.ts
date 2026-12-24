@@ -55,15 +55,17 @@ test('the same keys certified again, whether their certificates have ended or no
     const secrets = { ...first.secrets, keys: { ...first.secrets.keys, 'ingress-p256': [retired, ...first.secrets.keys['ingress-p256']] } };
     const custodyOf = (of: Pick<DevCertified, 'secrets' | 'anchor'>, now: number) => startCustody({ store: textSecretStore(async () => secretsText(of.secrets)), anchor: of.anchor, clock: manualClock(now * 1000) });
     const wrapped = (await custodyOf({ ...first, secrets }, NOW_S)).mintWorkspaceRoot('prj_dev');
-    // What the core serves is of a later version than what the masker holds, for one use alone.
+    // Of one use the masker holds a later version than the core serves, and of the other the core serves the later one.
     const later = mintTestAnchor();
-    const served = [ingress, certify(later.principal, createPublicKey({ key: first.secrets.keys['reply-sign-p256'][0]!.jwk, format: 'jwk' }), { env: 'dev', use: 'reply-sign-p256', ver: 4, minVer: 1, nbf: NOW_S, exp: NOW_S + DAY_S })];
-    const found: DevCertified = { secrets, anchor: { principal: [...first.anchor.principal, ...later.spec.principal, ...mintTestAnchor().spec.principal], recovery: first.anchor.recovery }, served };
+    const laterOf = (use: typeof USES[number], ver: number) => certify(later.principal, createPublicKey({ key: first.secrets.keys[use][0]!.jwk, format: 'jwk' }), { env: 'dev', use, ver, minVer: 1, nbf: NOW_S, exp: NOW_S + DAY_S });
+    const served = [ingress, laterOf('reply-sign-p256', 4)];
+    const own = laterOf('ingress-p256', 2);
+    const found: DevCertified = { secrets: { ...secrets, certificates: [own, reply] }, anchor: { principal: [...first.anchor.principal, ...later.spec.principal, ...mintTestAnchor().spec.principal], recovery: first.anchor.recovery }, served };
     for (const now of [NOW_S + DAY_S, NOW_S + 400 * DAY_S]) {
         const renewed = renewDev(found, { now });
         const bodies = renewed.secrets.certificates.map((certificate) => parseCertificate(certificate).body);
         assert.deepEqual(bodies.map(({ use, kid, env, ver, min_ver: floor, nbf, exp, replaces }) => [use, kid, env, ver, floor, nbf, exp, replaces]), USES.map((use, index) => [
-            use, first.secrets.keys[use][0]!.kid, 'dev', [2, 5][index], 1, now, now + VALIDITY_DAYS[use] * DAY_S, null,
+            use, first.secrets.keys[use][0]!.kid, 'dev', [3, 5][index], 1, now, now + VALIDITY_DAYS[use] * DAY_S, null,
         ]));
         const fresh = bodies[0]!.iss;
         assert.deepEqual([bodies[1]!.iss, renewed.anchor.principal.map(({ kid }) => kid)], [fresh, [fresh, first.anchor.principal[0]!.kid, later.principal.kid]]);
@@ -75,7 +77,7 @@ test('the same keys certified again, whether their certificates have ended or no
     }
     // Before their end, the certificates found stand under the anchor that is written first.
     const between = renewDev(found, { now: NOW_S + 1 }).anchor;
-    for (const [certificate, use] of [[ingress, 'ingress-p256'], [reply, 'reply-sign-p256'], [served[1], 'reply-sign-p256']] as const) {
+    for (const [certificate, use] of [[ingress, 'ingress-p256'], [own, 'ingress-p256'], [reply, 'reply-sign-p256'], [served[1], 'reply-sign-p256']] as const) {
         assert.doesNotThrow(() => verifyCertificate(compileAnchor(between), memoryAnchorState(), certificate!, { env: 'dev', use, now: NOW_S + 2 }));
     }
 });
