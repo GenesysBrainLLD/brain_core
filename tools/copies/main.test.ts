@@ -680,14 +680,14 @@ test('@lesson the sidecar ends by itself once told to, by either signal, and wha
     rmSync(root, { recursive: true, force: true });
 });
 
-test('@lesson the sidecar told to end in the middle of a whole copy to a bucket: its upload aborted; ended all the same where the store does not answer', { timeout: 120_000 }, async (t) => {
+test('@lesson the sidecar told to end in the middle of a whole copy to a bucket: its upload aborted, once the part it sends is answered; ended all the same where the store does not answer', { timeout: 120_000 }, async (t) => {
     // Past the 32 MiB of one part, of bytes gzip does not make fewer.
     const archive = randomBytes(40 << 20);
     const credentials: Credentials = { accessKeyId: 'TESTKEY', secretAccessKey: 'TESTSECRET', sessionToken: null };
-    const cut = async (signal: NodeJS.Signals, silent: boolean, most: number) => {
+    const cut = async (signal: NodeJS.Signals, store: 'quick' | 'slow' | 'silent', most: number) => {
         const { root, env } = world();
         const double = await s3Double({ bucket: 'copies', region: 'test-1', credentials });
-        if (silent) double.holdPuts();
+        if (store !== 'quick') double.holdPuts();
         writeFileSync(join(root, 'ca'), double.ca);
         writeFileSync(join(root, 'credentials'), `[default]\naws_access_key_id = ${credentials.accessKeyId}\naws_secret_access_key = ${credentials.secretAccessKey}\n`, { mode: 0o600 });
         const { copying, handed, told } = onDoubles(t, root, { ...env, GENESYSBRAIN_COPIES_PLACE: 's3://copies/gb', GENESYSBRAIN_COPIES_S3_ENDPOINT: double.endpoint.href,
@@ -695,15 +695,16 @@ test('@lesson the sidecar told to end in the middle of a whole copy to a bucket:
             GENESYSBRAIN_COPIES_S3_CA_FILE: join(root, 'ca') }, archive);
         const parts = () => [...double.uploads.values()].map((upload) => upload.size);
         try {
-            const sidecar = await copying('its first part sent', () => (silent ? parts().join() === '0' : handed() && parts().join() === '1'));
-            await told(sidecar, signal, silent ? 'its first part unanswered' : 'its first part in the store', most);
-            assert.deepEqual([parts(), double.objects.size], [silent ? [0] : [], 0]);
+            const sidecar = await copying('its first part sent', () => (store === 'quick' ? handed() && parts().join() === '1' : parts().join() === '0'));
+            if (store === 'slow') void double.held().then((answer) => { setTimeout(answer, 1_000); });
+            await told(sidecar, signal, `its store ${store}`, most);
+            assert.deepEqual([parts(), double.objects.size], [store === 'silent' ? [0] : [], 0], `its store ${store}`);
         } finally {
             await double.close();
             rmSync(root, { recursive: true, force: true });
         }
     };
-    await Promise.all([cut('SIGTERM', false, 5_000), cut('SIGINT', true, 15_000)]);
+    await Promise.all([cut('SIGTERM', 'quick', 5_000), cut('SIGINT', 'slow', 5_000), cut('SIGTERM', 'silent', 15_000)]);
 });
 
 test('@lesson each command of no argument, given one: the usage and exit 2, nothing done', () => {
