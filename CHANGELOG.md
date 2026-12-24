@@ -52,9 +52,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Fixed
 
 - An answer is no longer written from a value that another has taken the place of as if it still held. Where a later statement moved one
-  value of a fact and left another standing -- a ticket closed, its customer the same --, the model read the older statement as one that
-  held whole: a direct answer could count a closed ticket among the open ones, or give two opening times for one door. Each row now tells
-  the model which of its values no longer hold and what holds now in their place, or the day they ended, by the rule that already decides it
+  value of a fact and left another standing -- a loan returned, its borrower the same --, the model read the older statement as one that
+  held whole: a direct answer could count a returned book among those on loan, or give two prices for one article. Each row now tells the
+  model which of its values no longer hold and what holds now in their place, or the day they ended, by the rule that already decides it
   for the records tool; and so do the agent's own searches and lists of records. If you asked for a reasoned answer, or read the rows
   yourself, only to avoid this, you can ask for an answer again. The rows, the tools' replies and every client are as they were: a program
   that reads the rows takes a field's current value from the records tool, as before ([What holds
