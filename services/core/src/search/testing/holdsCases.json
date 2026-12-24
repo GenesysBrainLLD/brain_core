@@ -2831,7 +2831,7 @@
      [
       "value",
       "[AMOUNT_aa_1]",
-      "now",
+      "not compared",
       [
        "[AMOUNT_bb_1]",
        "m-41",
@@ -3011,7 +3011,7 @@
      [
       "value",
       "4411",
-      "now",
+      "never held, now",
       [
        "4412",
        "t2",
@@ -4545,7 +4545,7 @@
      [
       "value",
       "130",
-      "now",
+      "never held, now",
       [
        "120",
        "d4",
@@ -4684,7 +4684,7 @@
      [
       "value",
       "130",
-      "now",
+      "never held, now",
       [
        "120",
        "d3",
@@ -4826,7 +4826,7 @@
      [
       "value",
       "130",
-      "undecided",
+      "never held, undecided",
       [
        "120",
        "d4",
@@ -5288,7 +5288,7 @@
      [
       "value",
       "room 9",
-      "now",
+      "never held, now",
       [
        "room 4",
        "t3",
@@ -6107,7 +6107,7 @@
      [
       "value",
       "north",
-      "now",
+      "never held, now",
       [
        "east",
        "m2",
@@ -6664,7 +6664,7 @@
      [
       "value",
       "room 9",
-      "now",
+      "never held, now",
       [
        "room 4",
        "t2",

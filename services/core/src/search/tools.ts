@@ -22,8 +22,8 @@ import {
 } from '../repositories/storeReads.ts';
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
-import { creatorOf, dayOf, writtenForModel, writtenOf, type DayFacts, type Writer, type WrittenFacts } from './written.ts';
-import { STATE_ITSELF, noLongerHolds, withRoom } from './rows.ts';
+import { creatorOf, dayBefore, dayOf, writtenForModel, writtenOf, type DayFacts, type Writer, type WrittenFacts } from './written.ts';
+import { STATE_ITSELF, movedFrom, movedVersions, noLongerHolds, withRoom } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
 export const REPLY_CHARACTERS = 12_000;
@@ -192,7 +192,8 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
 /**
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; of the
- * version of each document whose passages or lines a reply shows; and, once the reply is written, of the writer of each fragment it shows.
+ * version of each document whose passages or lines a reply shows, or a statement of which says that a value of a record it shows no longer
+ * holds; and, once the reply is written, of the writer of each fragment it shows.
  */
 export type ToolOptions = {
     readonly now?: () => number;
@@ -216,8 +217,6 @@ function writingOf(facts: WrittenFacts, options: ToolOptions): RowWriting {
 
 /** Whether a list of records says what of each no longer holds: to a model alone; a client's rows say none of it, and nothing is read for it. */
 const movedFor = (options: ToolOptions): { readonly moved?: true } => (options.forModel === true ? { moved: true } : {});
-/** The writers of what holds now in the place of what of a record no longer does, which a reply shows the model beside it. */
-const nowWriters = (row: { readonly moved: ReadonlyArray<{ readonly now: readonly Writer[] }> }): Writer[] => row.moved.flatMap((m) => m.now);
 /** A record's writer: its namespace, and its document's declared speaker; none where its document is no row the reader reads. */
 const recordWriter = (row: { readonly ownerKind: string; readonly ownerId: string; readonly document: { readonly speaker: string | null } | null }): Writer => ({
     ownerKind: row.ownerKind, ownerId: row.ownerId, speaker: row.document?.speaker ?? null,
@@ -971,9 +970,16 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
                 id: idOf(row), document: row.documentId, type: row.memoryType, roles: row.classRoles ?? [], statement: row.statement, ...standingOf(row.standing),
                 ...noLongerHolds(row.moved, 'document'), ...recordWriting(row, options),
             }));
-            return pageOf(rows, page.next !== null, (row) => row.id, after, (some, left, next, part) => ({
+            const built = (some: ReadonlyArray<(typeof rows)[number]>, left: boolean, next?: Cursor, part?: RowPart) => ({
                 tag, list: 'records', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), records: [...some], ...parted(part),
-            }), (n) => options.onWriters?.(page.rows.slice(0, n).flatMap((row) => [recordWriter(row), ...nowWriters(row)])));
+            });
+            // A record is given in parts for its own length alone, never for what of it no longer holds: as much of that as a reply of its own holds.
+            const fitting = rows.map((row) => withRoom([row], (some) => weigh(built(some, true, row.id)) <= REPLY_CHARACTERS)[0] ?? row);
+            return pageOf(fitting, page.next !== null, (row) => row.id, after, built, (n) => {
+                const shown = page.rows.slice(0, n);
+                options.onWriters?.(shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]));
+                options.onVersions?.(movedVersions(shown));
+            });
         }
         if (asked.list === 'passages') {
             const after = cursorOf<PassageKey>(asked.cursor, ['text', 'number']);
@@ -1061,8 +1067,8 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         const formTags = forms.filter((f) => f.startsWith('['));
         const { rows, counts } = await readTraversal(db, { ...read, start, depth: depth as number, forms: formTags, ...filters, cap: GRAPH_CAP, participants: PARTICIPANTS_SHOWN,
             standingsAt: today, ...movedFor(options) });
-        // The writers of each edge's record and of what holds now beside it, by the edge a hop may show.
-        const writers = new Map<Edge, readonly Writer[]>();
+        // The record of each edge a hop may show.
+        const recordsOf = new Map<Edge, (typeof rows)[number]>();
         const edgeOf = (row: (typeof rows)[number]): Edge => {
             const edge: Edge = {
                 record: idOf(row), document: row.documentId, type: row.memoryType, statement: row.statement, ...standingOf(row.standing), ...noLongerHolds(row.moved, 'document'),
@@ -1070,7 +1076,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
                 ...((row.participantsOfRecord ?? 0) > PARTICIPANTS_SHOWN ? { participants_more: row.participantsOfRecord! - PARTICIPANTS_SHOWN } : {}), via: [...row.via],
                 ...recordWriting(row, options),
             };
-            writers.set(edge, [recordWriter(row), ...nowWriters(row)]);
+            recordsOf.set(edge, row);
             return edge;
         };
         // A step of no frontier is never taken: the one before reached no identity.
@@ -1112,13 +1118,15 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         const hops = steps.map((s) => {
             const shown = fitting.splice(0, s.edges.length).flatMap((edge, at) => {
                 if (edge === null) return [];
-                writers.set(edge, writers.get(s.edges[at]!)!);
+                recordsOf.set(edge, recordsOf.get(s.edges[at]!)!);
                 return [edge];
             });
             if (shown.length < s.edges.length) hidden = true;
             return { depth: s.depth, from: s.from, records: s.edges.length, shown, ...(shown.length < s.edges.length ? { not_shown: s.edges.length - shown.length } : {}) };
         });
-        options.onWriters?.([...hops.flatMap((hop) => hop.shown.flatMap((edge) => writers.get(edge)!)), ...wordsWriters(forms.slice(0, FORMS_SHOWN), formWriters)]);
+        const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
+        options.onWriters?.([...shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]), ...wordsWriters(forms.slice(0, FORMS_SHOWN), formWriters)]);
+        options.onVersions?.(movedVersions(shown));
         return envelope(hops, hidden);
     });
 }
@@ -1157,7 +1165,6 @@ function historyCursorOf(value: unknown): Resume<readonly [number, string, numbe
 /** A statement as its history's row shows it: its day, its standing, the days it held, the last the day before it stopped, what closed it. */
 function historyRowOf(s: HistoryStatement & { readonly mine: boolean }, options: ToolOptions): HistoryRow {
     const [standing, from, until, byDocument, byRecord, byDay] = s.standing ?? [null, null, null, null, null, null];
-    const dayBefore = (day: string) => dayOfNumber(dayNumberOf(day) - 1);
     return {
         id: [s.clusterId, s.memoryId], document: s.documentId, statement: s.statement, event_period: spanOf(s.eventPeriod, s.eventPeriodLabel), day: s.day,
         day_is: s.attested ? 'stated' : 'bound', standing, ...(standing !== null && HELD.has(standing) ? { held: { from, to: until === null ? null : dayBefore(until) } } : {}),
@@ -1222,7 +1229,9 @@ export function recordSearch(db: Executor, read: StoreRead & ClassRead, call: Re
         // The nearest that fit, in their order, each with the values of it that no longer hold the reply has room for (withRoom), none past the cap: a
         // record longer than what is left is counted among those not shown.
         const fitting = withRoom(found, (some) => weigh(reply(some)) <= REPLY_CHARACTERS);
-        options.onWriters?.(rows.flatMap((row, at) => (fitting[at] === null ? [] : [row, ...nowWriters(row)])));
+        const shown = rows.filter((_, at) => fitting[at] !== null);
+        options.onWriters?.(shown.flatMap((row) => [row, ...movedFrom(row)]));
+        options.onVersions?.(movedVersions(shown));
         return reply(fitting.filter((record) => record !== null));
     });
 }
