@@ -7,7 +7,7 @@ import type { Secret } from './secret.ts';
 import type { CliCommandView, ClientOperation, ClientProblemEntry, LocalCommandView, McpToolView, ProblemEntry, TableJson } from './table.ts';
 
 /** The release this SDK, the CLI and the local MCP server are of, which each request says and the server's document names as its own. */
-export const RELEASE = "1.0.1";
+export const RELEASE = "1.0.2-dev";
 
 /** The operations the core serves, by their operationId. */
 export type OperationId =

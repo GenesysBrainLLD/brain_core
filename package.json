@@ -1,6 +1,6 @@
 {
   "name": "genesysbrain",
-  "version": "1.0.1",
+  "version": "1.0.2-dev",
   "private": true,
   "type": "module",
   "description": "GenesysBrain — memory and retrieval platform on Postgres + pgvector.",
