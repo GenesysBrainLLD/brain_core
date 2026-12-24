@@ -1221,7 +1221,7 @@
 {"path":"tools/clients/sdkHistory.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":84,"is_test":true}
 {"path":"tools/clients/sdkVectors.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":871,"is_test":true}
 {"path":"tools/clients/secrets.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":499,"is_test":true}
-{"path":"tools/clients/store.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":551,"is_test":true}
+{"path":"tools/clients/store.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":552,"is_test":true}
 {"path":"tools/clients/testing/browser.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":46,"is_test":false}
 {"path":"tools/clients/testing/catalog.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":15,"is_test":false}
 {"path":"tools/clients/testing/documents.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":183,"is_test":false}

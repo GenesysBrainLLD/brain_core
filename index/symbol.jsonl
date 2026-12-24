@@ -19878,7 +19878,7 @@
 {"name":"otherwise","kind":"function","module":"tools/rehearsal/testing/faults/rights.ts","file":"tools/rehearsal/testing/faults/rights.ts","line":17,"exported":false}
 {"name":"out","kind":"const","module":"tools/idp/oracle.ts","file":"tools/idp/oracle.ts","line":282,"exported":false}
 {"name":"outAcl","kind":"function","module":"apps/cli/src/store.ts","file":"apps/cli/src/store.ts","line":420,"exported":false}
-{"name":"outMoved","kind":"function","module":"tools/clients/store.test.ts","file":"tools/clients/store.test.ts","line":508,"exported":false}
+{"name":"outMoved","kind":"function","module":"tools/clients/store.test.ts","file":"tools/clients/store.test.ts","line":509,"exported":false}
 {"name":"outOfContext","kind":"function","module":"services/masker/src/pipeline/spans.ts","file":"services/masker/src/pipeline/spans.ts","line":231,"exported":false}
 {"name":"outOfTime","kind":"function","module":"services/masker/src/calls/turns.ts","file":"services/masker/src/calls/turns.ts","line":221,"exported":true}
 {"name":"outOfTurn","kind":"function","module":"services/core/src/repositories/documentChanges.test.ts","file":"services/core/src/repositories/documentChanges.test.ts","line":90,"exported":false}
