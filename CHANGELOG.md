@@ -90,10 +90,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   make anew, none of which its host holds. They say now which tool to call again, and when; and of `genesysbrain_ingest`, the one tool that
   writes, that the same call within five minutes of the first, with the same arguments, is the same write, and that past them it is to be
   looked for with `genesysbrain_search` before it is sent again ([MCP](docs/guide/mcp.md#the-local-server)).
-- A deletion says in which Space it looks. In a folder whose manifest names several, `gb documents delete`, `gb chat delete` and `gb chat
-  forget` looked in the first and answered `document_not_found` or `conversation_not_found`, with no word of which Space that was. They ask
-  for it now, before any request. [The guide](docs/guide/cli.md#the-working-folders-manifest) said that a deletion takes nothing from the
-  manifest: it takes the project, and the Space where the manifest names one alone.
+- A deletion asks which Space it is of, before any request, where the folder's manifest names several: `gb documents delete`, `gb chat
+  delete` and `gb chat forget` looked in the first, and answered `document_not_found` or `conversation_not_found` with no word of which
+  Space that was. [The guide](docs/guide/cli.md#the-working-folders-manifest) said that a deletion takes nothing from the manifest: it takes
+  the project, and the Space where the manifest names one alone.
 - The masker's two runtimes end within a couple of seconds of being told to, at rest, answering or loading their weights, with status 0. On
   a server the NER's was seen to go on for more than forty seconds, so that the masker's pod took the whole of its grace, 120 s, at each
   upgrade. That pod takes up to its grace now, as long as what its edge is answering asks. The upgrade that leaves 1.0.0 or 1.0.1 still
