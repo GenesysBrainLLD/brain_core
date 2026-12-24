@@ -4,7 +4,7 @@ Every change of brain_core that whoever installs, calls or runs it would notice,
 1.1.0](https://keepachangelog.com/en/1.1.0/)'s, the numbers [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)'s. What a
 release may change, how to upgrade and how to go back is [Releases, compatibility and upgrades](docs/guide/releases.md).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-24
 
 ### Upgrade notes
 
@@ -15,24 +15,27 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **Give each choice on a value a default.** A program that branches on a job's `state`, a row's `writer` or a refusal's `action` may meet,
   from 1.1.0 on, a value it has no branch for. Where you wait for a job until one of four states, wait instead while it is `queued` or
   `running`, and in a state you do not know only while the answer carries `Retry-After`: the two programs of [the SDKs'
-  guide](docs/guide/sdks.md) do.
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/sdks.md) do.
 - **A client you generated from `/v1/openapi.json`** with a generator that refuses what the document does not name: tell the generator to
   ignore it.
-- **On a server, type the guide's block of the node ports again, on each host**, as root: the last of
-  [section 2](deploy/README.md#2-a-single-host). The rules that 1.0.0's guide made there drop some of the answers your pods wait for (below,
-  under Fixed): the block takes them away and leaves the new ones, and the core may go on running.
+- **On a server, type the guide's block of the node ports again, on each host**, as root: the last of [section
+  2](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#2-a-single-host). The rules that 1.0.0's guide made there
+  drop some of the answers your pods wait for (below, under Fixed): the block takes them away and leaves the new ones, and the core may go
+  on running.
 - **The images are tagged by release.** `TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')` gives `v1.0.1` at
   the release's tag, where `git rev-parse` gave the commit's digits. Build under it and set it in your kustomization, as at any upgrade. A
   tag of your own takes no part in it, unless the pattern takes it for a release's -- a `v`, then three parts with a point between them,
   each begun by a digit --: keep such a one out of the clone you build from. Copies of the installation's folder made before keep their
-  names, and [a restore](deploy/README.md#10-the-restore) checks out either; it builds the images under the version its copy names.
+  names, and [a restore](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#10-the-restore) checks out either; it
+  builds the images under the version its copy names.
 - Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
 
 ### Added
 
 - The guide says what a release may change, how to upgrade and go back, and how to learn of a fix: [Releases, compatibility and
-  upgrades](docs/guide/releases.md). [SECURITY.md](SECURITY.md) says how to report a vulnerability, what we answer and when, and until when
-  1.x gets fixes.
+  upgrades](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/releases.md).
+  [SECURITY.md](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/SECURITY.md) says how to report a vulnerability, what we answer
+  and when, and until when 1.x gets fixes.
 
 ### Changed
 
@@ -42,16 +45,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   system, the runtime or the person. It stays in the log of whoever runs the installation; nothing is sent to us.
 - The core's log line of a request, `http_answered`, says in `caller` which of these clients sent it, of which release, and the id of the
   API key it called with. A person's line names no one: it says the client alone, and not even that beside an id that leads to a person,
-  such as the job of a write. [`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment), gives the
+  such as the job of a write. [`deploy/README.md`, section
+  7](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#7-what-the-processes-ask-of-the-deployment), gives the
   command that lists each key by the client and the release its requests named, or alone where they named none, as those of a client of
   1.0.0 do.
-- On a server, [the upgrade](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a copy, with a way to make one by hand,
-  stops at the first command that fails, says what to do then, and how to go back.
-- On a Mac, [the upgrade](docs/guide/install-mac.md#11-upgrading) makes its copy only once no server runs on the data. [Going
-  back](docs/guide/install-mac.md#going-back) is now a block of commands too: it keeps what the newer release left until you remove it, and
-  the page says how to go on, or to give up, wherever it stops. The core's ticket key is then made anew, as on a server: whoever follows the
-  feed is refused once, and reads it again from the start. On a Postgres of yours the page gives the commands that copy the database and put
-  it back, its comment with it, without which the product refuses to start.
+- On a server, [the
+  upgrade](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a
+  copy, with a way to make one by hand, stops at the first command that fails, says what to do then, and how to go back.
+- On a Mac, [the upgrade](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/install-mac.md#11-upgrading) makes its copy
+  only once no server runs on the data. [Going
+  back](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/install-mac.md#going-back) is now a block of commands too: it
+  keeps what the newer release left until you remove it, and the page says how to go on, or to give up, wherever it stops. The core's ticket
+  key is then made anew, as on a server: whoever follows the feed is refused once, and reads it again from the start. On a Postgres of yours
+  the page gives the commands that copy the database and put it back, its comment with it, without which the product refuses to start.
 
 ### Removed
 
@@ -142,5 +148,5 @@ schema, the API, the SDKs and the command line are the same in both.
   authority of your own, [give it that authority
   too](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#11-the-watch-and-its-alerts), or its checks turn red.
 
-[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.0...HEAD
+[1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1
 [1.0.0]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0

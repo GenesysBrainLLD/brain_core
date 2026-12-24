@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from .secret import Secret
 
 # The release this SDK is of, which each request says and the server's document names as its own.
-RELEASE = "1.0.1-dev"
+RELEASE = "1.0.1"
 
 # Each operation, as the clients call it, by its operationId.
 OPERATIONS: dict[str, Any] = {
