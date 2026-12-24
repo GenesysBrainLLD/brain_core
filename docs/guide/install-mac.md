@@ -33,7 +33,7 @@ start or, where a later release has renewed them, after that:
 ```sh
 . "$HOME/genesysbrain/env.sh"
 node -p 'new Date(JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(process.argv[1])).certificates[0].split(".")[0], "base64url")).exp * 1000).toUTCString()' \
-  "$GB/up/material/core/masker-certificates.json"
+  "$GB/up/material/masker/test-secrets.json"
 ```
 
 From then on each start ends with `up: masker ended as it started: exit 1`, the masker's refusal, `masker_key_uncertified`, a few lines
@@ -371,6 +371,15 @@ stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and
 not find, stops the block before `$B` is made. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is
 done: settle what git names, and run that line alone.
 
+Where git names its `index.lock`, here or in a block below, a checkout was cut short, as by the power, and the clone may hold files of both
+releases. With no other git at work there, this puts back the files of the release it was at, a change of yours to them lost; then do what
+the page says of that block:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+rm -f "$GB/genesysbrain/.git/index.lock" && git -C "$GB/genesysbrain" reset --hard
+```
+
 Run again, or run where an earlier upgrade from the same release left its folders, the block stops before it moves anything: `mkdir` says
 that `$B` is there, `ls` names the folder that a way back set aside, or `pg_ctl` is not found. `ls "$GB" "$B"` then tells which it is:
 
@@ -394,13 +403,26 @@ pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
 ```
 
 On a server of yours leave out the lines of this section that name `pg_ctl`, and have that server's `pg_dump` and `pg_restore` on the `PATH`
-beside its `psql`. These two lines take the place of the one that begins with `mkdir`: the copy of the database is a file of `$B` that you
+beside its `psql`. These three lines take the place of the one that begins with `mkdir`: the copy of the database is a file of `$B` that you
 alone can read, read to its end as soon as it is made.
 
 ```sh
-  mkdir "$B" && cp -Rp "$GB/up" "$B/" && (umask 077 && pg_dump -Fc -d "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -f "$B/database") &&
+  DB="$(cat "$GB/up/database")" && [ -n "$DB" ] && mkdir "$B" && cp -Rp "$GB/up" "$B/" &&
+  (umask 077 && pg_dump -Fc -d "${DATABASE_URL%/*}/$DB" -f "$B/database") &&
   pg_restore -f /dev/null "$B/database" && mv "$GB/node" "$B/" &&
 ```
+
+The folder's file `database` names the database to copy. Where it cannot be read or is empty, the block stops before `$B` is made, and
+nothing is copied, moved or checked out: without a name, `pg_dump` would copy the server's default database in its place. Put the name back
+from the address in the file beside it, by this line, and run the block again. Start nothing before: 1.0.0 and 1.0.1 come up on a new and
+empty database where that file is not there.
+
+```sh
+(umask 077 && URL="$(cat "$GB/up/database-url")" && [ -n "$URL" ] && printf '%s\n' "${URL##*/}" > "$GB/up/database")
+```
+
+Where that file is lost too, `psql "$DATABASE_URL" -c '\l'` lists the server's databases: the installation's is named `genesysbrain_up_` and
+sixteen letters or digits, unless you gave it a name of its own. Write that name in `$GB/up/database`.
 
 Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
 step's own block again. Run twice, it would name `$B` after the new release and move the new Postgres there, and `$B` would no longer say
@@ -413,9 +435,13 @@ wrote. On a server of yours leave section 4's block out: note what `SHOW server_
 page names by its own means, both extensions built again for it. Then the server and the packages:
 
 ```sh
-pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
-cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
+{ pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start; } &&
+  cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
 ```
+
+Where the server does not start, `$GB/postgres.log` says why, and the packages are not touched. Where `npm` stops, as without the network,
+what it leaves of them is not whole. Either way the clone, the folder and the database stay as they are: put right what it said, and run
+the block again, to its end, before any start.
 
 And [section 5](#5-the-maskers-two-runtimes)'s block, again as the new release holds it: it puts in place the uv it names, and brings the
 two runtimes to the new release's locks and weights, a file of the weights kept where it is still right.
@@ -429,11 +455,15 @@ restore, no other index; their warning on incremental backups is not for the cop
 older one, read the notes of the releases between too.
 
 ```sh
-psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
+DB="$(cat "$GB/up/database")" && [ -n "$DB" ] && psql "${DATABASE_URL%/*}/$DB" -v ON_ERROR_STOP=1 <<'EOF'
 SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
   JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
 EOF
 ```
+
+It prints `REINDEX` for each index it has rebuilt. Where the folder's file `database` cannot be read or is empty, it prints none and rebuilds
+none: put the name back by the line above that writes it from the address, and run the block again. Run it again, too, wherever it stopped:
+an index it had not ended is as it was.
 
 Then the start, as in [section 8](#8-starting-and-stopping):
 
@@ -472,23 +502,24 @@ documents stay as they are:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/before-<the release before>/up" | sed -n 1p
+cd "$GB/genesysbrain" && SAID="$(./tools/renew-certificates "$GB/before-<the release before>/up")" && printf '%s\n' "$SAID" | sed -n 1p
 ```
 
 It prints until when they now hold. The rest of what the command says, which this block leaves out, is for a folder in use: never start the
-product on a copy where it is, since it names the database in use.
+product on a copy where it is, since it names the database in use. Where it prints no such day, it says why, and the copy holds what it
+held: put that right, and run the block again before you go back.
 
 Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
-data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing while the server runs, and run again
-it goes on from where it stopped:
+data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing unless `pg_ctl status` says that no
+server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
 B="$GB/before-<the release before>"; TAG="${B##*/before-}"; AFTER="$GB/after-$TAG"
 exchange() {
-  "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" status && return 1
+  [ ! -e "$GB/postgres-data" ] || { "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" status; [ $? -eq 3 ]; } || return 1
   for one in up postgres-data node postgres; do
     if [ -e "$1/$one" ]; then
       { [ ! -e "$GB/$one" ] || mv "$GB/$one" "$2/"; } && mv "$1/$one" "$GB/" || return
@@ -508,10 +539,10 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
 
 On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
 use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
-`$DB-part-` and the moment, and puts the copy back anew. It drops none:
+`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line reads the name of the database, `$DB`: where that
+fails, go no further, since `$B/up/database` cannot be read or is empty, and nothing has changed:
 
 ```sh
-DB="$(cat "$B/up/database")"
 restore() {
   [ -e "$AFTER/copy/database" ] || return 0
   psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -v db="$DB" -v after="$DB-after-$TAG" -v part="$DB-part-$(date +%Y%m%d%H%M%S)" <<'EOF' &&
@@ -524,6 +555,7 @@ EOF
     pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
     psql "${DATABASE_URL%/*}/$DB" -X -v ON_ERROR_STOP=1 -c ANALYZE && rm "$AFTER/copy/database"
 }
+DB="$(cat "$B/up/database")" && [ -n "$DB" ]
 ```
 
 Then this block goes back. It reads the copy of the database to its end before it touches anything in use:
@@ -543,11 +575,12 @@ has changed; elsewhere, go forward again by the second way below.
   the block again. On a server of yours, where it said nothing, an earlier way back left a database named `$DB-after-$TAG`: give it another
   name first, `psql "$DATABASE_URL" -c "ALTER DATABASE \"$DB-after-$TAG\" RENAME TO \"$DB-after-$TAG-$(date +%Y%m%d%H%M%S)\""`.
 - **`copy` alone**: nothing has changed, and `copy` is a copy of `$B`, cut short perhaps, as by a full disk. Take the folder away in either
-  case, then make room, or end what keeps the server running, and run the block again. On a server of yours, a copy that `pg_restore` cannot
-  read leads nowhere: start the product as it is.
+  case, then make room, or end what keeps the server running or `pg_ctl` from telling that none runs, and run the block again. On a server
+  of yours, a copy that `pg_restore` cannot read leads nowhere: start the product as it is.
 - **`copy` and more**: the copy was whole, and the exchange had begun. Of the four folders, those beside `copy` are the newer release's, and
   those still in it the older one's, yet to be put in use. Do not start the product. Put right what the block said, as of a file you changed
-  in the clone or, on a server of yours, of who is connected to the database, and run its last line again.
+  in the clone, of git's `index.lock`, by the block above for it, or, on a server of yours, of who is connected to the database, and run its
+  last line again.
 - **No `copy`**: the way back went to its end, and the folder holds all that the newer release left, and may be the only one that does. Do
   not run the block again: go on below.
 
@@ -566,15 +599,18 @@ Then the start, as in section 8. Once the older release answers, and nobody want
 its name; `psql "$DATABASE_URL" -c '\l'` lists them. Until then they go on holding what you delete from the installation.
 
 **Back on 1.0.0 or 1.0.1**, which say no day and have no command, the certificates end all the same. Before that day or after it, with the
-product stopped, this renews them by the newer release's command, then brings the clone and its packages back to the older one's:
+product stopped, this renews them by the newer release's command, run from a clone of that release made for it, `$GB/renewing`, and then
+taken away. The clone in use stays at the older release with its packages, and the database is not asked:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-cd "$GB/genesysbrain" && OLDER=<the older release's tag> && git checkout <the newer release's tag> && npm ci --no-audit --no-fund &&
-  ./tools/renew-certificates "$GB/up"; git checkout "$OLDER" && npm ci --no-audit --no-fund
+rm -rf "${GB:?}/renewing" && git clone --branch <the newer release's tag> "$GB/genesysbrain" "$GB/renewing" &&
+  (cd "$GB/renewing" && npm ci --no-audit --no-fund && ./tools/renew-certificates "$GB/up") && rm -rf "$GB/renewing"
 ```
 
-Cut short, it may leave the clone at the newer release: run it again, to its end, before any start. Then the start, as in section 8.
+Wherever it stops, the installation starts as it did before or, where they were renewed by then, on the new certificates. Put right what the
+block said, and run it again: it takes away first what an earlier run left of `$GB/renewing`, as `rm -rf "$GB/renewing"` does where you
+leave it at that. Then the start, as in section 8.
 
 ### Forward again
 
