@@ -678,9 +678,13 @@ need a cluster of their own. [A local installation on a Mac](../guide/install-ma
 settings, the sign-in.
 
 The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
-`./tools/renew-certificates <folder>` (`tools/product/renew.ts`), with the product stopped, certifies the same keys for 90 days from then
-([anchor.md](formats/anchor.md#the-validities)). The two commands hold the folder one at a time (`tools/product/folder.ts`), and neither
-makes keys for a folder that has lost its own: they alone open what its database holds.
+A start warns of that end from two weeks before, and once a day while it is on. `./tools/renew-certificates <folder>`
+(`tools/product/renew.ts`), with the product stopped, certifies the same keys for 90 days from then
+([anchor.md](formats/anchor.md#the-validities)). The two commands of a tree that has both hold the folder one at a time
+(`tools/product/folder.ts`): by the marks in it, and by the system's list of processes, which says whose run is there still; where that list
+tells nothing, a marked folder is refused. A start of 1.0.0 or 1.0.1 looks at one of those marks alone. Neither command makes keys for a
+folder that has lost its own: they alone open what its database holds. For the same reason a folder that has come up on no database yet
+refuses one that holds what other keys have wrapped (`tools/product/database.ts`).
 
 ### The model calls: `./tools/models`
 
