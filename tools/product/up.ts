@@ -9,12 +9,12 @@
 // came --, or one of them gone, it lets go of their signs of life (Life), and each ends after those that ask it: the core's two, then the
 // masker, then what it asks, the keeper there or not; its exit 0 told, 1 failed.
 
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { accessSync, appendFileSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { CORE_SETTINGS, IDENTITY_SETTINGS, MODEL_NAMES, SETTING_NAMES, StartRefused, ZONE, readEnvironmentFile } from '../../services/core/src/process/names.ts';
@@ -23,6 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, saidDaily, termSaid, uncertifiedSaid } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -31,8 +32,11 @@ const at = (...path: string[]) => join(REPO, ...path);
 const PUBLIC_ORIGIN = 'https://api.genesysbrain.localhost';
 /** The ports of a folder are drawn below the ones a system gives its own connections from. */
 const PORTS = Object.freeze({ least: 20_000, most: 32_000 });
-/** A folder's permissions by which its group or others may put another's file in the place of one of its own. */
-const WRITTEN_BY_OTHERS = 0o022;
+/** The folders of the models' runtimes the command starts. */
+const RUNTIME_NAMES = ['ner', 'judge'] as const;
+type RuntimeName = typeof RUNTIME_NAMES[number];
+/** Where the folder's own runtime of a model listens, the runtime's own lock beside it. */
+const socketOf = (folder: string, name: RuntimeName) => join(folder, name, 's');
 /** The longest path a Unix socket binds on every platform this runs on (services/masker/src/server/compose.ts). */
 const SOCKET_PATH_MAX_BYTES = 103;
 /**
@@ -86,13 +90,7 @@ export type DoublesUp = {
     readonly profile: { readonly issuer: string; readonly clientId: string } | null;
 };
 
-/** What ends the command with a line of its own, and no stack. */
-class UpRefused extends Error {}
-
 type Started = { readonly name: string; readonly child: ChildProcess & { readonly stdout: Readable; readonly stderr: Readable }; readonly ended: Promise<string>; came: boolean; readonly step: boolean };
-
-/** An argument as a shell takes it whole. */
-const inShell = (text: string): string => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
 
 const say = (line: string) => { process.stdout.write(`up: ${line}\n`); };
 
@@ -142,12 +140,18 @@ class Processes {
         return started;
     }
 
-    /** Starts a process and resolves with the first line of its stdout `ready` takes; its lines go out, but for the one `ready` took if it keeps it. */
-    start<T>(name: string, command: readonly string[], env: NodeJS.ProcessEnv, ready: (line: string) => T | undefined, keeps = false, stdio: ReadonlyArray<'pipe' | Socket> = []): Promise<T> {
+    /**
+     * Starts a process and resolves with the first line of its stdout `ready` takes; its lines go out, but for the one `ready` took if it
+     * keeps it. What `asks` reads in one of them that whoever runs the product is to do is said with the process's end.
+     */
+    start<T>(name: string, command: readonly string[], env: NodeJS.ProcessEnv, ready: (line: string) => T | undefined, keeps = false, stdio: ReadonlyArray<'pipe' | Socket> = [],
+        asks: (line: string) => string | null = () => null): Promise<T> {
         const started = this.#spawned(name, command, env, false, stdio);
         started.child.stderr.on('data', (chunk: Buffer) => { process.stderr.write(chunk); });
         return new Promise<T>((resolve, reject) => {
+            let asked: string | null = null;
             createInterface({ input: started.child.stdout }).on('line', (line) => {
+                asked = asks(line) ?? asked;
                 const taken = started.came ? undefined : ready(line);
                 if (taken !== undefined) {
                     started.came = true;
@@ -155,7 +159,8 @@ class Processes {
                 }
                 if (taken === undefined || !keeps) process.stdout.write(`${name} ${line}\n`);
             });
-            void started.ended.then((how) => {
+            void started.ended.then((ending) => {
+                const how = asked === null ? ending : `${ending}; ${asked}`;
                 if (!started.came) reject(new UpRefused(`${name} ended as it started: ${how}`));
                 else if (!this.#ending) this.#gone(`${name} ended: ${how}`);
             });
@@ -247,13 +252,6 @@ async function portsOf(folder: string): Promise<Ports> {
     return ports as Ports;
 }
 
-/** The folders of the models' runtimes the command starts. */
-const RUNTIME_NAMES = ['ner', 'judge'] as const;
-type RuntimeName = typeof RUNTIME_NAMES[number];
-
-/** Where the folder's own runtime of a model listens, the runtime's own lock beside it. */
-const socketOf = (folder: string, name: RuntimeName) => join(folder, name, 's');
-
 /**
  * The models' runtimes the masker asks, each started by the command or taken from the environment: what a line and a refusal call it, its
  * directory, its interpreter's and its weights' variables, the masker's names of its socket and of what it answers under -- the member of its
@@ -319,15 +317,18 @@ async function startRuntime(processes: Processes, folder: string, runtime: Runti
 /** Turns the product on in `folder`. */
 async function up(folder: string, settingsFile: string, processes: Processes): Promise<void> {
     const node = (...argv: string[]) => [process.execPath, ...argv];
-    const material = (...path: string[]) => join(folder, 'material', ...path);
+    const material = (...path: string[]) => materialIn(folder, ...path);
+    const now = () => Math.floor(Date.now() / 1000);
     // Loaded here, where a run that is refused before has not waited for it.
     const { MASKER_ENV } = await import('../../services/masker/src/server/compose.ts');
     const { CHAT_SETTING_NAMES } = await import('../../services/masker/src/model/chat.ts');
     const { RELEASE_SETTING_NAMES } = await import('../../services/masker/src/model/release.ts');
     const runtimes = runtimesOf(MASKER_ENV);
     const given = { ner: runtimeGiven(folder, runtimes.ner), judge: runtimeGiven(folder, runtimes.judge) };
-    // Made at a folder's first run.
-    if (!existsSync(material())) await processes.run('material', node(at('tools', 'product', 'testing', 'material.ts'), folder), environmentOf({}));
+    // Made at a folder's first run, and at no other. Certificates that have ended start nothing: said before what they would stop is started.
+    if (isFirstRun(folder)) await processes.run('material', node(at('tools', 'product', 'testing', 'material.ts'), folder), environmentOf({}));
+    const until = certifiedUntil(certifiedIn(folder));
+    if (now() >= until) throw new UpRefused(termSaid(folder, until, now()));
     const databaseUrlFile = join(folder, 'database-url');
     const server = Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(GENESYSBRAIN_UP_|DATABASE_URL$|PG)/.test(name)));
     const database = JSON.parse(await processes.run('database', node(at('tools', 'product', 'database.ts'), folder, databaseUrlFile), environmentOf({ PGCONNECT_TIMEOUT: '10', ...server }))) as EnsuredDatabase;
@@ -342,6 +343,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
     const releasing = release.length > 0 ? `yours, as ${release.join(', ')} says` : models.length === 0 ? 'its double, at the models\' address and on their key' : 'none, a search\'s mark refused';
     say(`the release's destination: ${releasing}`);
     const order: Order = { identity: identity.length > 0 ? null : { port: ports.provider, frontPort: ports.front }, models: models.length === 0, material: material() };
+    refuseMissing(folder, [...(order.identity === null ? [] : HANDED_FOR.identity), ...(order.models ? HANDED_FOR.models : [])]);
     // The signs of life, each made before the processes that hold it: the masker's, which the core's two hold; the runtimes' and the doubles',
     // which the masker holds, and the core's two the doubles'.
     const lives = {
@@ -392,7 +394,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
         [MASKER_ENV.port]: String(ports.masker), [MASKER_ENV.edgePort]: String(ports.edge),
         [MASKER_ENV.edgeTlsCertFile]: material('localhost', 'edge.pem'), [MASKER_ENV.edgeTlsKeyFile]: material('localhost', 'edge.key'), [MASKER_ENV.edgeOrigin]: edgeOrigin,
         [MASKER_ENV.edgeIssuer]: PUBLIC_ORIGIN, [MASKER_ENV.coreOrigin]: `https://127.0.0.1:${ports.internal}`,
-    }), event('masker_edge_started'), false, [lives.masker.heard, ...holding(lives.ner, lives.judge, lives.doubles)]);
+    }), event('masker_edge_started'), false, [lives.masker.heard, ...holding(lives.ner, lives.judge, lives.doubles)], (line) => uncertifiedSaid(folder, until, line));
     lives.masker.heard.destroy();
     await masker;
     await main('worker');
@@ -405,71 +407,8 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
         '--anchor', material('masker', 'test-anchor.json'), '--connect', `http://127.0.0.1:${ports.public}`].map(inShell).join(' ')}\n`);
     if (doubles.profile !== null) say(`the person who signs in: ${material('provider', 'person.json')}`);
     say(`the edge: ${edgeOrigin}, under the authority ${material('localhost', 'ca.pem')}`);
+    saidDaily(folder, until, say);
     say('Ctrl-C ends all of it; the next run finds it');
-}
-
-/** A path as it is once its links are followed, what of it is not there yet left as it is written. */
-function followed(path: string): string {
-    try {
-        return realpathSync(path);
-    } catch {
-        return dirname(path) === path ? path : join(followed(dirname(path)), basename(path));
-    }
-}
-
-/** What a process that a run starts, or a run itself, is told by in a list of processes, whatever the checkout's path and the locale. */
-const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\//;
-
-/** The processes a folder's mark names that are still there, and ours: a number the system has given another since is not. */
-function stillThere(marked: string): readonly number[] {
-    const pids = new Set(marked.split('\n').map(Number));
-    const { error, stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 << 20 });
-    if (error !== undefined) throw new UpRefused('no ps to tell whether another run holds the folder: remove its file named running if none does');
-    return stdout.split('\n').filter((line) => OURS.test(line)).map((line) => Number.parseInt(line, 10)).filter((pid) => pids.has(pid));
-}
-
-/**
- * The folder, made for its owner alone, held by one run at a time: its mark names the run -- the command's own process, which a person
- * ends it by --, then its keeper, then each process the keeper started.
- */
-function held(path: string): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
-    const within = relative(REPO, followed(resolve(path)));
-    if (within !== '..' && !within.startsWith(`..${sep}`)) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
-    let folder: string;
-    try {
-        mkdirSync(path, { recursive: true, mode: 0o700 });
-        folder = realpathSync(path);
-        accessSync(folder, constants.W_OK | constants.X_OK);
-    } catch (error) {
-        throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
-    }
-    if ((statSync(folder).mode & WRITTEN_BY_OTHERS) !== 0) throw new UpRefused(`others may write in the folder, where its keys are: chmod 700 ${inShell(folder)}`);
-    const mark = join(folder, 'running');
-    // A mark of a run that is gone is taken away, and the folder asked for again; one that comes back each time is none this makes.
-    for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-            writeFileSync(mark, `${process.ppid}\n${process.pid}\n`, { flag: 'wx', mode: 0o600 });
-            return {
-                folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
-                free: () => { for (const each of [...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]) rmSync(each, { force: true }); },
-            };
-        } catch {
-            // there already, or not to be made: read below
-        }
-        let marked = '';
-        try {
-            marked = readFileSync(mark, 'utf8');
-        } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') break;
-        }
-        const there = stillThere(marked);
-        const [run, keeper] = marked.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(run as number)) throw new UpRefused(`the folder is another run's, process ${run}'s`);
-        if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
-        if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
-        rmSync(mark, { force: true });
-    }
-    throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
 }
 
 /** The settings' file read into this process's environment, as the core's processes read it. */
@@ -502,8 +441,12 @@ export async function keep(path: string, settings: string | undefined): Promise<
     let free = () => {};
     let failed: string | null = null;
     try {
-        const own = held(path);
-        ({ free, started } = own);
+        const own = held(path, process.ppid);
+        started = own.started;
+        free = () => {
+            for (const socket of RUNTIME_NAMES.map((name) => socketOf(own.folder, name))) for (const left of [socket, `${socket}.lock`]) rmSync(left, { force: true });
+            own.free();
+        };
         readSettings(settingsFile, settings !== undefined);
         // Told while what it starts is not ready, it waits for none of it: the end takes what there is.
         failed = await Promise.race([whenTold, untold, up(own.folder, settingsFile, processes).then(() => new Promise<never>(() => {}))]);

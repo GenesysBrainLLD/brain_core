@@ -7,19 +7,20 @@
 // Usage: ./tools/node services/masker/src/custody/testing/provision.ts <masker directory> <recovery directory> [env]
 // The masker directory receives test-secrets.json (mode 600), test-backup.jwe (600) and test-anchor.json (644); the recovery directory
 // test-recovery-key.json (600). One directory for both, one inside the other, or a file already there is refused. Every certificate is
-// valid for the provisional 90 days (VALIDITY_DAYS).
+// valid for the provisional 90 days (VALIDITY_DAYS), under a root that signs nothing after them, its private key kept nowhere: renewDev
+// certifies the same keys again under a root of its own, for ./tools/renew-certificates (tools/product/renew.ts).
 
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import { chmod, mkdir, realpath, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
-import { ENVS, type AnchorSpec, type EcPublicJwk, type Env, type Use } from '../../../../../packages/anchor/src/index.ts';
-import { certify, mintTestAnchor, type TestAnchor } from '../../../../../packages/anchor/src/testing/testAnchor.ts';
+import { ENVS, USES, parseCertificate, type AnchorSpec, type EcPublicJwk, type Env, type Use } from '../../../../../packages/anchor/src/index.ts';
+import { mintTestAnchor, signCertificate, type TestAnchor, type TestRoot } from '../../../../../packages/anchor/src/testing/testAnchor.ts';
 import { invokedAsScript } from '../../../../../tools/script.ts';
 import { systemRandom, type Random } from '../../codec/gbc1.ts';
 import { backupOf, sealBackup } from '../backup.ts';
 import { WRAP_KID_LABEL } from '../gbwrap.ts';
 import { CONTINUATION_KID_LABEL, freshSymmetricKey } from '../keyring.ts';
-import { keyEntryOf, parseSecrets, secretsText, type PrivateJwk, type SecretsDocument } from '../secretStore.ts';
+import { keyEntryOf, parseSecrets, secretsText, type KeyEntry, type PrivateJwk, type SecretsDocument } from '../secretStore.ts';
 import { MASKER_SECRETS_FORMAT } from '../types.ts';
 
 const DAY_S = 86_400;
@@ -38,6 +39,11 @@ export type DevProvision = {
     readonly recoveryKey: PrivateJwk;
 };
 
+/** The certificate of a key's public part, valid from `now` for its use's days; its floor 1, so that no client leaves an earlier one behind. */
+const certificateOf = (root: TestRoot, env: Env, use: Use, { kid, jwk: { kty, crv, x, y } }: KeyEntry, ver: number, now: number): string => signCertificate(root, {
+    env, use, kid, pub: { kty, crv, x, y }, ver, min_ver: 1, nbf: now, exp: now + VALIDITY_DAYS[use] * DAY_S, replaces: null,
+});
+
 const ringOf = (key: { readonly kid: string; readonly key: Uint8Array }) => ({ current: key.kid, keys: [{ kid: key.kid, key: Buffer.from(key.key).toString('base64url') }] });
 
 /** Fresh test material for a masker of `env`, certified from `now`, in seconds. */
@@ -52,9 +58,7 @@ export function provisionDev(options: { readonly now: number; readonly env?: Env
         'reply-sign-p256': generateKeyPairSync('ec', { namedCurve: 'P-256' }),
     };
     const entries = Object.fromEntries((Object.keys(pairs) as Use[]).map((use) => [use, [keyEntryOf(pairs[use].privateKey, 'in_service')]])) as unknown as SecretsDocument['keys'];
-    const certificates = (Object.keys(pairs) as Use[]).map((use) => certify(anchor.principal, pairs[use].publicKey, {
-        env, use, ver: 1, minVer: 1, nbf: options.now, exp: options.now + VALIDITY_DAYS[use] * DAY_S,
-    }));
+    const certificates = USES.map((use) => certificateOf(anchor.principal, env, use, entries[use][0], 1, options.now));
     const secrets: SecretsDocument = {
         format: MASKER_SECRETS_FORMAT,
         note: PROVISION_NOTE,
@@ -73,6 +77,31 @@ export function provisionDev(options: { readonly now: number; readonly env?: Env
         anchor: { principal: anchor.spec.principal, recovery: anchor.spec.recovery },
         backup: sealBackup(backupOf(parseSecrets(secretsText(secrets)), options.now), publicHalf, { random }),
         recoveryKey: { kty: 'EC', crv: 'P-256', x: publicHalf.x, y: publicHalf.y, d: recoveryJwk.d as string },
+    };
+}
+
+/** What stands for the masker's keys in test material: its secrets, its anchor's public half, and the certificates the core serves of them. */
+export type DevCertified = Pick<DevProvision, 'secrets' | 'anchor'> & { readonly served: readonly string[] };
+
+/**
+ * Test material's keys certified again from `now`, in seconds, whether their certificates have ended or not: each key in service, and no
+ * other, under a fresh TEST root, the secrets otherwise as they are. A certificate's version is one past the highest of its use, and its
+ * floor stays 1: a client that kept the anchor's state takes it, and takes the ones before it where a copy of theirs is put back. The anchor
+ * pins beside the fresh root those that signed the certificates it finds, as a release after a root's loss does
+ * (docs/architecture/formats/anchor.md): once it is written, what the other two still hold verifies until its end.
+ */
+export function renewDev({ secrets, anchor, served }: DevCertified, options: { readonly now: number; readonly testAnchor?: TestAnchor }): DevCertified {
+    const { principal, spec } = options.testAnchor ?? mintTestAnchor();
+    const found = [...secrets.certificates, ...served].map((certificate) => parseCertificate(certificate).body);
+    const certificates = USES.flatMap((use) => {
+        const ver = 1 + Math.max(0, ...found.filter((body) => body.use === use).map((body) => body.ver));
+        return secrets.keys[use].filter(({ state }) => state === 'in_service').map((key) => certificateOf(principal, secrets.env, use, key, ver, options.now));
+    });
+    const signed = new Set(found.map(({ iss }) => iss));
+    return {
+        secrets: { ...secrets, certificates },
+        anchor: { principal: [...spec.principal, ...anchor.principal.filter(({ kid }) => signed.has(kid))], recovery: spec.recovery },
+        served: certificates,
     };
 }
 

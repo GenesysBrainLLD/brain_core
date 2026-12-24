@@ -40,8 +40,8 @@ header and, once the day is fixed, their `Sunset`.
 
 Go from any 1.x straight to the latest: read the notes of each release between, then follow [the server's
 guide](../../deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [the Mac's](install-mac.md#11-upgrading), as the new release
-holds it. An installation on a Mac [ends 90 days after its first start](install-mac.md#it-stops-90-days-after-its-first-start), and no
-upgrade lengthens it.
+holds it. On a Mac the certificates [last 90 days](install-mac.md#its-certificates-last-90-days), and no upgrade lengthens them: a command
+of their own [renews them](install-mac.md#renewing-its-certificates).
 
 - **First, a copy**, made as that guide says; on a server, keep the images that run too.
 - **The server or its programs first?** Either, but for one case. An SDK, a CLI or a local MCP server of 1.0.0 may stop at an answer that

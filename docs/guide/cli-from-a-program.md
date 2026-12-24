@@ -301,8 +301,8 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   (`$XDG_STATE_HOME/genesysbrain/`).
 - **The certificates.** A call that seals verifies the masker's certificates with the profile's anchor before it seals anything. The CLI
   keeps in its state folder the certificates the anchor admits, and verifies them again at each run. An ingest reads them from the core
-  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back), and on `refresh_certificates`. Two runs at
-  once each keep theirs, and a run seals to the key the core served last.
+  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back, or signed by a root it does not pin), and on
+  `refresh_certificates`. Two runs at once each keep theirs, and a run seals to the key the core served last.
 - **The retries.** They are the CLI's. A safe operation, one with an Idempotency-Key, or a write declared repeatable (`x-gb-repeatable`: a
   key's revocation, an app's removal, the logout among them) is sent again on a retryable refusal or a lost answer at most three more
   times, after the core's Retry-After (60 s at most: a longer one ends the run) or a backoff with jitter from 0.5 s to 10 s, always with the

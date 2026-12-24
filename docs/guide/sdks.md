@@ -33,7 +33,9 @@ UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 
 A client names the installation and the credential it calls with:
 - **the endpoint**, the core's canonical origin, `https://host[:port]`, which every proof names;
 - **the environment**, `prod`, `staging` or `dev`, and **the anchor**, the parsed JSON of the anchor file: before it seals a request the
-  client verifies the masker's certificates with it, and refuses to seal where it has neither;
+  client verifies the masker's certificates with it, and refuses to seal where it has neither. It takes the anchor as it is made, once: a
+  Mac installation's file changes at [each renewal of its certificates](install-mac.md#renewing-its-certificates), after which a program
+  that was running is started again;
 - **connect**, where the core is reached on this machine's loopback while the requests are signed for the endpoint -- a Mac installation's
   case --, `http://127.0.0.1:<port>`;
 - **the credential**: an API key or a session, each with the client key it is bound to. A key comes from `gb --admin keys create --out
