@@ -1964,6 +1964,10 @@
 {"test_file":"services/core/src/repositories/storeReadRuleFilters.test.ts","module":"services/core/src/repositories/storeReads.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/storeReadRuleFilters.test.ts","module":"services/core/src/repositories/testing/readRuleCrossing.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/storeReadRuleFilters.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/storeReadRuleModel.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"spec"}
+{"test_file":"services/core/src/repositories/storeReadRuleModel.test.ts","module":"services/core/src/repositories/storeReadRuleRows.test.ts","kind":"spec"}
+{"test_file":"services/core/src/repositories/storeReadRuleModel.test.ts","module":"services/core/src/repositories/storeReads.ts","kind":"spec"}
+{"test_file":"services/core/src/repositories/storeReadRuleModel.test.ts","module":"services/core/src/repositories/testing/readRuleCrossing.ts","kind":"spec"}
 {"test_file":"services/core/src/repositories/storeReadRulePassages.test.ts","module":"services/core/src/repositories/storeReadRuleRows.test.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/storeReadRuleRows.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"spec"}
 {"test_file":"services/core/src/repositories/storeReadRuleRows.test.ts","module":"services/core/src/catalog/typeContract.ts","kind":"spec"}

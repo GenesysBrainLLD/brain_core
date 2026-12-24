@@ -653,9 +653,10 @@
 {"path":"services/core/src/repositories/storeReadRuleComputation.test.ts","service":"core","layer":"data","owner":"core/data","loc":76,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleCounts.test.ts","service":"core","layer":"data","owner":"core/data","loc":11,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleFilters.test.ts","service":"core","layer":"data","owner":"core/data","loc":139,"is_test":true}
+{"path":"services/core/src/repositories/storeReadRuleModel.test.ts","service":"core","layer":"data","owner":"core/data","loc":43,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRulePassages.test.ts","service":"core","layer":"data","owner":"core/data","loc":11,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleRows.test.ts","service":"core","layer":"data","owner":"core/data","loc":516,"is_test":true}
-{"path":"services/core/src/repositories/storeReadRuleTools.test.ts","service":"core","layer":"data","owner":"core/data","loc":180,"is_test":true}
+{"path":"services/core/src/repositories/storeReadRuleTools.test.ts","service":"core","layer":"data","owner":"core/data","loc":176,"is_test":true}
 {"path":"services/core/src/repositories/storeReadTraversal.test.ts","service":"core","layer":"data","owner":"core/data","loc":302,"is_test":true}
 {"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3410,"is_test":false}
 {"path":"services/core/src/repositories/stringRules.test.ts","service":"core","layer":"data","owner":"core/data","loc":326,"is_test":true}
