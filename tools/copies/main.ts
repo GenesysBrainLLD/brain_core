@@ -291,7 +291,7 @@ export async function turn(place: Place, turned: Turned, take: () => Promise<{ s
 /**
  * The server the environment names as a turn reads it, its series and log file alone; and a whole copy of it, its source started only when
  * one is taken. `begun` is then given what gives the copy up: its source stopped, so that the place takes away what it holds of it as of
- * any copy that fails, and its end waited for; one whose archive has all been read goes on to its record.
+ * any copy that fails, and its end waited for; one whose archive has all been read goes on, to its record where its source ended well.
  */
 export async function wholeNow(place: Place, env: NodeJS.ProcessEnv,
     begun: (giveUp: () => Promise<unknown>) => void = () => undefined): Promise<{ series: string; log: string; copy: () => Promise<{ bytes: number }> }> {
@@ -418,8 +418,9 @@ async function sampled(measure: Unprotected, env: NodeJS.ProcessEnv): Promise<ne
 }
 
 /**
- * How long a sidecar told to end waits for what it gives up first: a prudent bound of our own, fixed in the code, within the half minute
- * Kubernetes gives a pod that names no grace of its own, as the database's.
+ * How long a sidecar told to end waits for what it gives up first, as for a bucket's answer: a prudent bound of our own, fixed in the code,
+ * within the half minute Kubernetes gives a pod that names no grace of its own, as the database's. No bound of ours ends a call on a file
+ * that the system does not return, as on a mounted disk that does not answer: Node waits for it as it exits, up to the pod's grace.
  */
 const GIVEN_UP_MS = 10_000;
 

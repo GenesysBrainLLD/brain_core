@@ -99,9 +99,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   upgrade. That pod takes up to its grace now, as long as what its edge is answering asks. The upgrade that leaves 1.0.0 or 1.0.1 still
   waits for the whole of it: the pod that ends is that release's.
 - On a server that makes copies, their sidecar ends when it is told to: it held the database's pod for the whole of its grace, 30 s, each
-  time that pod ended. Told in the middle of a whole copy, it gives that copy up first: what the place holds of it is taken away, 10 s at
-  most, and another is made at its next start. The upgrade that leaves 1.0.0 or 1.0.1 still waits for the whole of that grace, as it does
-  for the masker's.
+  time that pod ended. Told in the middle of a whole copy, it gives that copy up first, and another is made at its next start; a bucket that
+  does not answer is waited for 10 s at most, and a folder whose disk does not answer still up to that grace ([What it
+  leaves](deploy/README.md#7-what-the-processes-ask-of-the-deployment)). The upgrade that leaves 1.0.0 or 1.0.1 still waits for the whole of
+  that grace, as it does for the masker's.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
