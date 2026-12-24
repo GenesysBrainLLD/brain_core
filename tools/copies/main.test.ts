@@ -7,7 +7,8 @@
 // @lesson -- red where Postgres would take a log file for archived that is not, where a fetch's three exits are confused, where a refusal
 // says a value, where a command given more than it takes does anything, where the status leaves out a part, says an error's words or an
 // old success for a lost outcome, where the measure comes late or hides that it may, stays within on a place too slow, or is not unknown
-// when stale, where the sidecar starts with no recipient or state folder, or the turn takes an orphan for a copy done or leaves it unsaid.
+// when stale, where the sidecar starts with no recipient or state folder, where the turn takes an orphan for a copy done or leaves it
+// unsaid, or where the sidecar told to end goes on, or leaves a part of a copy in the place or a program of its own running.
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcessByStdio } from 'node:child_process';
