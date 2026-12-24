@@ -20420,6 +20420,9 @@ CLIENT_PROBLEMS: dict[str, Any] = {
     "document_plan_invalid": {
         "nextStep": "Read the plan it names, or remove it to send the document as a new one.",
     },
+    "export_incomplete": {
+        "nextStep": "Run the same command again: the export goes on where it stopped.",
+    },
     "file_unreadable": {
         "nextStep": "Name a file that exists and the user may read, by the flag or the setting the refusal names, then run the command again.",
     },

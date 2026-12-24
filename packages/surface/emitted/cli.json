@@ -1885,6 +1885,12 @@
    "usage": "gb account use <account> [--project <project>]"
   },
   {
+   "command": "gb export",
+   "description": "Writes what its caller may read of a project into a folder, as JSON Lines: the Spaces, the types, each document whole, each type's units with their statements, and the caller's own conversations. Masked unless --consent clear is given, which lets out what the project's levels let out. A folder of its own, new or empty; stopped, the same command goes on where it stopped.",
+   "nextStep": "Read manifest.json, written last: it counts and digests each file, and says whether the project stood still at the end.",
+   "usage": "gb export --out <folder> [--project <projectId>] [--consent masked|clear] [--end-user <id>]"
+  },
+  {
    "command": "gb init",
    "description": "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.",
    "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does.",

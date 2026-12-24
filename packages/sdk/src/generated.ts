@@ -20566,6 +20566,7 @@ export type ClientProblemCode =
     | "credential_not_stored"
     | "document_incomplete"
     | "document_plan_invalid"
+    | "export_incomplete"
     | "file_unreadable"
     | "file_unwritable"
     | "interrupted"
@@ -20671,6 +20672,9 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
  },
  "document_plan_invalid": {
   "nextStep": "Read the plan it names, or remove it to send the document as a new one."
+ },
+ "export_incomplete": {
+  "nextStep": "Run the same command again: the export goes on where it stopped."
  },
  "file_unreadable": {
   "nextStep": "Name a file that exists and the user may read, by the flag or the setting the refusal names, then run the command again."
@@ -22316,6 +22320,15 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
   "nextStep": "Run the gb account commands without --account; a deletion still names what it deletes on its own line.",
   "stores": [],
   "usage": "gb account use <account> [--project <project>]",
+  "use": null
+ },
+ {
+  "calls": null,
+  "command": "gb export",
+  "description": "Writes what its caller may read of a project into a folder, as JSON Lines: the Spaces, the types, each document whole, each type's units with their statements, and the caller's own conversations. Masked unless --consent clear is given, which lets out what the project's levels let out. A folder of its own, new or empty; stopped, the same command goes on where it stopped.",
+  "nextStep": "Read manifest.json, written last: it counts and digests each file, and says whether the project stood still at the end.",
+  "stores": [],
+  "usage": "gb export --out <folder> [--project <projectId>] [--consent masked|clear] [--end-user <id>]",
   "use": null
  },
  {

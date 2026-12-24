@@ -106,7 +106,7 @@ export const SESSION_USE_OF: Readonly<Record<string, string>> = {
 export const IDEMPOTENT_CREATIONS = new Set(['ingestMemory', 'edgeIngestMemory', 'createKey', 'createApp', 'adoptKey',
     'createConversation', 'sendMessage', 'createProject', 'createSpace', 'confirmErasure', 'linkIdentities', 'vetoIdentities', 'unmergeIdentities', 'removeUnmerge',
     'createEndUser', 'createClosingGrant']);
-export const LOCAL_COMMANDS = new Set(['gb account', 'gb account status', 'gb account use', 'gb init', 'gb profile add', 'gb mcp serve', 'gb --admin', 'gb shell']);
+export const LOCAL_COMMANDS = new Set(['gb account', 'gb account status', 'gb account use', 'gb export', 'gb init', 'gb profile add', 'gb mcp serve', 'gb --admin', 'gb shell']);
 export const ADMIN_LOCAL = { command: 'gb --admin', calls: 'createSession', use: 'admin', store: { kinds: ['memory'], default: 'memory' } } as const;
 
 /** Each operationId bound to its plane, method and path, closed. */

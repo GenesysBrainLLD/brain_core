@@ -3683,10 +3683,18 @@
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"apps/cli/src/store.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"packages/masker-wire/src/testing/steps.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliExport.test.ts","module":"tools/sealed/testing/worker.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/account.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/chat.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/describe.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/export.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/commands/local.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliFlags.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
@@ -3774,6 +3782,8 @@
 {"test_file":"tools/clients/erasures.test.ts","module":"services/core/src/repositories/erasureInventory.ts","kind":"spec"}
 {"test_file":"tools/clients/erasures.test.ts","module":"tools/clients/testing/person.ts","kind":"spec"}
 {"test_file":"tools/clients/erasures.test.ts","module":"tools/clients/testing/world.ts","kind":"spec"}
+{"test_file":"tools/clients/exportFolder.test.ts","module":"apps/cli/src/commands/export.ts","kind":"lesson"}
+{"test_file":"tools/clients/exportFolder.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/feed.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}
 {"test_file":"tools/clients/feed.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/feed.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
@@ -3848,6 +3858,7 @@
 {"test_file":"tools/clients/mintedIds.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/mintedIds.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/auth/authClient.ts","kind":"lesson"}
+{"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/commands/export.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/commands/local.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/commands/memories.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}

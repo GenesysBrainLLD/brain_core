@@ -16,6 +16,7 @@ import { basename, join } from 'node:path';
 import ts from 'typescript';
 import { SIGN_IN_ERRORS } from '../../apps/cli/src/auth/authClient.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
+import { EXPORT_FLAGS } from '../../apps/cli/src/commands/export.ts';
 import { documentPlanPath } from '../../apps/cli/src/commands/memories.ts';
 import { CredentialNotStored } from '../../apps/cli/src/context.ts';
 import { keysIssued, recordKeyIssued } from '../../apps/cli/src/keysHere.ts';
@@ -146,7 +147,7 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
     const at = await home(t, true);
     const listed = (await gb(at, ['--help'])).json?.localCommands as Array<Record<string, unknown>>;
     const text = lineOf((await gb(at, ['--format', 'text', '--help'])).out, 'localCommands');
-    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb account', 'gb account status', 'gb account use', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
+    assert.deepEqual(LOCAL_COMMANDS.map((c) => c.command).sort(), ['gb --admin', 'gb account', 'gb account status', 'gb account use', 'gb export', 'gb init', 'gb mcp serve', 'gb profile add', 'gb shell']);
     for (const local of LOCAL_COMMANDS) {
         const own = SURFACE.cli.localCommands.find((c) => c.command === local.command)!;
         assert.ok(own.usage.startsWith(local.command) && own.nextStep.length > 0 && !own.description.includes(own.nextStep), `${local.command}: its line and its step, once`);
@@ -161,7 +162,7 @@ test('@lesson each of the CLI\'s own commands says the line it reads and its nex
         }
     }
     const flagsIn = (line: string) => new Set([...line.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1]!));
-    for (const [command, flags] of [['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
+    for (const [command, flags] of [['gb export', EXPORT_FLAGS], ['gb init', INIT_FLAGS], ['gb profile add', PROFILE_FLAGS]] as const) {
         assert.deepEqual([...flagsIn(LOCAL_COMMANDS.find((c) => c.command === command)!.usage)].sort(), [...flags.keys()].sort(), `${command}: its line, its parser's flags`);
     }
     // gb init's usage error sends its user to its help, which says the line.

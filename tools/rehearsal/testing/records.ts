@@ -91,7 +91,7 @@ function unitRow({ project, caller }: Asked, type: Row | undefined, held: readon
     const said = (name: string) => [...new Set(front.map((s) => statedBy(s)[name]).filter((v) => v !== undefined))].map((value) => {
         const by = front.filter((s) => statedBy(s)[name] === value);
         const [first] = by as [Standing];
-        return { value, day: dayOf(first.document), day_is: dayIs(first.document), said_by: by.map((s) => ({ id: idOf(s), ...writingOf(project, caller, s.document) })) };
+        return { value, day: dayOf(first.document), day_is: dayIs(first.document), said_by: by.map((s) => ({ id: idOf(s), document: s.document.documentId, ...writingOf(project, caller, s.document) })) };
     });
     const values = Object.fromEntries(names.map((name) => [name, said(name)]));
     const undecided = names.filter((name) => (values[name]?.length ?? 0) > 1);

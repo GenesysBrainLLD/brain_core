@@ -234,8 +234,8 @@ in](#signing-in-and-the-administrators-session) names, whatever their label.
 | `describe` | `describe` | The surface's description; `gb describe <command>` one command. |
 
 And those of its own: `gb --admin`, above; `gb shell`, a person's shell of the data plane, one command a line; `gb init`, the manifest;
-`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)); and `gb account`, the operations
-of an installation's account service.
+`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)); `gb export`, a project's content written into a
+folder ([Taking a project's data out](export.md)); and `gb account`, the operations of an installation's account service.
 
 A write's text, a question, a turn and a tool's call are read from the file `--file` names, `-` for the standard input; a memory's text may
 also be given by `--content`. What a command line holds, another user of the machine may read in its process list, and a shell's history

@@ -76,12 +76,14 @@ export type RowWriting = {
     readonly written_at: string | null; readonly order: number | null; readonly source: string | null; readonly speaker: string | null; readonly mine: boolean;
     readonly app: string | null; readonly host: string | null; readonly version: number | null;
 } | { readonly written: string };
+/** Who said a value: the record stating it, the document it was read from beside it to a client, never to the model, and its writing. */
+export type SaidBy = { readonly id: Id; readonly document?: string } & Partial<RowWriting>;
 /**
  * A unit's value in front, as a records row shows it: the value, the day its latest statement was stated, whether that day is stated or only
  * a bound (a receipt), and who said it -- the records stating it, the newest first, each with its writing --, the rest counted.
  */
 export type FrontShown = { readonly value: string; readonly day: string | null; readonly day_is: 'stated' | 'bound';
-    readonly said_by: ReadonlyArray<{ readonly id: Id } & Partial<RowWriting>>; readonly said_by_total?: number };
+    readonly said_by: readonly SaidBy[]; readonly said_by_total?: number };
 /** A list behind a unit's front: how many statements it holds, and its newest three. */
 export type ListShown = { readonly count: number; readonly newest: Id[] };
 /** A value that held in the window `held_in` asks, as its statements write it, and a stretch of days of the window it held, the last inclusive. */
@@ -97,7 +99,7 @@ export type UnitRow = {
     readonly held_in?: Readonly<Record<string, HeldShown[]>>;
     readonly ended?: ReadonlyArray<{ readonly fields: string[]; readonly day: string | null; readonly undecided?: true }>;
     readonly occurrence?: { readonly status: string; readonly day: string | null; readonly count: readonly [number, number]; readonly challenged?: true;
-        readonly said_by: ReadonlyArray<{ readonly id: Id } & Partial<RowWriting>>; readonly said_by_total?: number };
+        readonly said_by: readonly SaidBy[]; readonly said_by_total?: number };
     readonly sources: number; readonly next_change: string | null;
     readonly challenged?: ListShown; readonly earlier?: ListShown; readonly corrected?: ListShown; readonly proposed?: ListShown;
     readonly planned?: ListShown; readonly unplaced?: ListShown;
@@ -623,7 +625,7 @@ const recordsOfStatement = (row: HistoryRow): Id[] => [
 ];
 
 /** A unit as a row shows it, its front's records with their writing (`saidBy`), its lists' newest by their ids. */
-function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => { readonly id: Id } & Partial<RowWriting>): UnitRow {
+function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => SaidBy): UnitRow {
     const f = unit.front;
     const front: Record<string, FrontShown[]> = {};
     const undecided: string[] = [];
@@ -750,7 +752,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
                 if (r === undefined) return { id: id as Id };
                 if (!told.has(keyText(id as Id))) own.push({ ownerKind: r.ownerKind, ownerId: r.ownerId, speaker: r.speaker });
                 told.add(keyText(id as Id));
-                return { id: id as Id, ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
+                return { id: id as Id, ...(options.forModel === true ? {} : { document: r.documentId }), ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
                     speaker: r.speaker, source: r.source, host: r.host, ownerKind: r.ownerKind,
                     ownerId: r.ownerId, version: r.version, mine: r.mine }, options) };
             };

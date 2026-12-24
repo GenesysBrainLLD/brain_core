@@ -715,5 +715,8 @@ core, and a key's also by its app's limit of requests a minute where an administ
 - **An administrator's list of identities asked in clear carries its material within one call to the masker, 30 MiB.** Past it, an
   identity shows fewer of its forms. Asked with pairs, a side whose first writing does not fit is shown `not_held`, and a state too large
   gives no pairs: the page says 0, and no count of unsure pairs is given.
+- **An export is as wide as its caller's reach, and as fast as its reads.** `gb export` holds no conversation but the caller's own and no
+  document as first sent, and spends the caller's limit of searches ([Taking a project's data out](export.md)). In a project of more than
+  50 Spaces it reads the units fifty Spaces at a time: a unit whose records stand on both sides of such a group comes as two lines.
 - **Records and a unit's history asked in clear render a name by the writings of the records the reply names.** A name in the words
   of a unit that only another record of it writes stays a tag, `not_held`: the history names that record.

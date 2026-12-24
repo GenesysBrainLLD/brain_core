@@ -1,5 +1,5 @@
 // The CLI `gb`: every command of its view over an operation the core serves, made from the generated table and run through the
-// TypeScript SDK, and commands of its own -- `gb --admin`, `gb shell`, `gb init`, `gb profile add`, `gb mcp serve`, and `gb account`, the account
+// TypeScript SDK, and commands of its own -- `gb --admin`, `gb shell`, `gb init`, `gb profile add`, `gb mcp serve`, `gb export`, and `gb account`, the account
 // service's operations (commands/account.ts). A command that
 // needs more than its inputs -- the sign-in and the credential's store, the key a body binds, the sealed ingest and its document, the
 // job's wait, a question, a turn or a tool's call read off a file, a list of identities in its forms -- has a handler of its own
@@ -22,6 +22,7 @@ import { closeAdminSession, edgeToken, login, logout, openAdminSession, rotateKe
 import { accountCommandOf, accountCommands, accountFlags, describeAccount, runAccount } from './commands/account.ts';
 import { history, remove, send } from './commands/chat.ts';
 import { describe, describeCommand } from './commands/describe.ts';
+import { runExport } from './commands/export.ts';
 import { listIdentities } from './commands/identities.ts';
 import { adoptKey, createKey } from './commands/keys.ts';
 import { init, profileAdd } from './commands/local.ts';
@@ -355,6 +356,7 @@ function localCommandOf(words: readonly string[], admin: boolean): LocalCommandV
     const named = words[0] === 'describe' && words.length === 1 ? (admin ? 'gb --admin' : null)
         : words[0] === 'profile' && words[1] === 'add' ? 'gb profile add'
             : words[0] === 'init' ? 'gb init'
+                : words[0] === 'export' ? 'gb export'
                 : words[0] === 'mcp' && words[1] === 'serve' ? 'gb mcp serve'
                     : words[0] === 'shell' ? 'gb shell'
                         : words[0] === 'account' && (words[1] === 'use' || words[1] === 'status') ? `gb account ${words[1]}`
@@ -457,6 +459,10 @@ export async function main(io: Io): Promise<number> {
             io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null), admin: null, shell: false,
         };
         if (words[0] === 'describe') return await describe(ctx, io, [], format, ownFlags, [], []);
+        if (words[0] === 'export') {
+            if (globals.has('admin')) usage('gb --admin export: an export reads as the data plane does; run gb export outside gb --admin');
+            return await runExport(ctx, tokensFrom(read, 1), CLI_VERSION);
+        }
         if (words[0] === 'mcp' && words[1] === 'serve') {
             if (globals.has('admin')) usage('the local MCP server holds no administrator\'s session');
             // A client a tool call, its anchor, state, certificates and clock read afresh, each file once for the call (callStores); the clients of

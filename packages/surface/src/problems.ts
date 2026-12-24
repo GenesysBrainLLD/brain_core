@@ -311,6 +311,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     restart_login: client(
         "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."),
     interrupted: client('Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.'),
+    export_incomplete: client('Run the same command again: the export goes on where it stopped.'),
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),

@@ -41,6 +41,7 @@ of the catalog the deletion holds, withdraws or leaves without its texts, or who
 
 ## A Space and a project
 
+Whoever wants to keep the content takes it out first, with [`gb export`](export.md): after the deletion nothing reads it.
 An administrator deletes a Space; its owner alone deletes a project. Either is gone for every reader and writer at the commit of its
 deletion, and no operation of the product brings either back: only a restore of the whole installation from its copies, to a point
 before the deletion, does, unless its operator asks the deletion again (What a deletion cannot take back, below).
