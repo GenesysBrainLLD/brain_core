@@ -822,6 +822,10 @@ const SCRIPTS = ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالو
 /** An answer as a host reads it at /mcp: its status, its media, and its JSON-RPC message. */
 type RpcRead = { readonly status: number; readonly fields: Readonly<Record<string, string | string[] | undefined>>; readonly body: unknown };
 
+/** The step of a refusal at /mcp the same request may be sent again after, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
+const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
+const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : PROBLEMS[code].nextStep);
+
 /**
  * A refusal of the edge's at /mcp as a host reads it: JSON-RPC's error of `rpc`, no id unless `id`, the problem's title, and in its data its
  * code, its issues where it has some and its next step; application/json; the masker's line, its last unless given, the problem's, on `route`.
@@ -831,7 +835,7 @@ function refusedAsRpc(world: EdgeWorld, what: string, read: RpcRead, expected: {
     const { status, code, rpc, route, id, issues } = expected;
     const body = read.body as { readonly jsonrpc?: string; readonly id?: unknown; readonly error?: { readonly code?: number; readonly message?: string; readonly data?: unknown } };
     assert.deepEqual([read.status, read.fields['content-type'], body.jsonrpc, Object.hasOwn(body, 'id') ? body.id : 'none', body.error?.code, body.error?.message, body.error?.data],
-        [status, 'application/json; charset=utf-8', '2.0', id ?? 'none', rpc, PROBLEMS[code].title, { code, ...(issues === undefined ? {} : { issues }), nextStep: PROBLEMS[code].nextStep }],
+        [status, 'application/json; charset=utf-8', '2.0', id ?? 'none', rpc, PROBLEMS[code].title, { code, ...(issues === undefined ? {} : { issues }), nextStep: stepAt(code) }],
         `${what}: ${JSON.stringify(read.body)}`);
     assert.deepEqual([line.route, line.status, line.problem], [route, status, code], `${what}: its line`);
 }

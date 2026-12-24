@@ -508,8 +508,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   than 16 persons. Each issue names the record's path. A record a document's third stage extracts past either bound is not written.
 - **Turning the records back on reads no document again**: each third stage reads the records' switch as it runs, so a version whose
   third stage ran while records were off has no extracted records until its document gets a next version.
-- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after
-  a lost answer writes the memory twice.
+- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after a
+  lost answer may write the memory twice. The refusal says where the write may have been made, and how to look for it first ([The
+  MCP](mcp.md#the-hosted-server)).
 - **The feed does not show a closing grant**: a grant given or deleted changes no document, so the next poll holds no item for it and
   its `reread` is false. An agent that follows the feed reads its units again after one ([Agents working together](agents-together.md)).
 

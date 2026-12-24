@@ -24,7 +24,7 @@ import { PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../envelope/payload.t
 import type { EdgeRoute } from '../log/events.ts';
 import type { MaskerLogger } from '../log/maskerLogger.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
+import { DEADLINE_PASSED, EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
 import type { EdgeCore } from './core.ts';
 import { createEdgeLimits, EDGE_LIMITS, type EdgeLimitValues } from './limits.ts';
 import { idempotencyKeyOf, namesEndUser, pageOf, presentedCredential, readEdgeIdentityList, readEdgeIngest, readEdgeSearch, refusedMedia, repeatedField } from './request.ts';
@@ -417,7 +417,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
         let word: EdgeAnswer | null = null;
         const passed = () => {
             abort.abort();
-            respond({ answer: own(word ?? problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) })), route: 'no_route', coreCalls: 0 });
+            respond({ answer: own(word ?? DEADLINE_PASSED), route: 'no_route', coreCalls: 0 });
         };
         let disarm = timer(deadlineMs, passed);
         // Once, to an answer's deadline from the request's arrival: the timer armed again for what is left of it.

@@ -30,11 +30,13 @@ export const CORE_CALL_DEADLINE_MS = 10_000;
 /** The search's call for an answer or its reason: a call's own, and the answer's deadline at the core past it (ANSWER_REQUEST_MS). */
 export const CORE_ANSWER_CALL_DEADLINE_MS = CORE_CALL_DEADLINE_MS + ANSWER_REQUEST_MS;
 
-/** The core could not be asked, or answered nothing of the wire's. */
+/** The core could not be asked, or answered nothing of the wire's; `sent`, whether the call may have reached it, their connection once made. */
 export class CoreUnavailable extends Error {
-    constructor() {
+    readonly sent: boolean;
+    constructor(sent = true) {
         super('the core is unavailable');
         this.name = 'CoreUnavailable';
+        this.sent = sent;
     }
 }
 
@@ -124,12 +126,13 @@ export function createEdgeCore(options: EdgeCoreOptions): EdgeCore {
         const headers = { 'content-type': 'application/json', 'content-length': String(payload.length), ...extra };
         options.observe?.({ path, headers, body: payload });
         let settled = false;
+        let sent = false;
         let request: ClientRequest | null = null;
         const unavailable = () => {
             if (settled) return;
             settled = true;
             disarm();
-            reject(new CoreUnavailable());
+            reject(new CoreUnavailable(sent));
         };
         const disarm = options.timer(ms, () => {
             request?.destroy();
@@ -186,6 +189,8 @@ export function createEdgeCore(options: EdgeCoreOptions): EdgeCore {
             unavailable();
             return;
         }
+        // Nothing of the call leaves before its connection's handshake ends, the core's certificate taken.
+        request.once('socket', (socket) => { socket.once('secureConnect', () => { sent = true; }); });
         request.on('error', unavailable);
         request.end(payload);
     });

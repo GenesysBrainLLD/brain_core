@@ -27,7 +27,7 @@ import { openContinuation } from '../custody/gbcap.ts';
 import { openReleased } from '../custody/requestSealed.ts';
 import type { IngestPayload, QuestionPayload } from '../envelope/payload.ts';
 import { knownOf, sessionOf, vocabularyOfCall, wrapOf } from '../server/readers.ts';
-import { EDGE_RETRY_AFTER_SECONDS, invalidRequest, isProblemCode, markRefused, problem, unavailable, type EdgeAnswer } from './answers.ts';
+import { DEADLINE_PASSED, invalidRequest, isProblemCode, markRefused, problem, unavailable, type EdgeAnswer } from './answers.ts';
 import { CoreUnavailable, type CoreRefusal, type EdgeCore } from './core.ts';
 import type { EdgeLimits, Limited } from './limits.ts';
 import { materialOf, renderAnswer, renderRows, shownAtTheEdge, type QuestionMaterial, type TagValue } from './render.ts';
@@ -40,8 +40,8 @@ const MASKING: Partial<Readonly<Record<MaskerRefusal, EdgeAnswer>>> = {
     ner_refused: problem('body_too_large'),
     masker_busy: unavailable(),
     ner_unavailable: unavailable(),
-    ner_timeout: problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }),
-    deadline_passed: problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) }),
+    ner_timeout: DEADLINE_PASSED,
+    deadline_passed: DEADLINE_PASSED,
     // A tag the payload copies that its subject reads in clear in no writing: the value to write; one whose provenance the masking cannot
     // tell where it stands: to write apart.
     tag_not_readable: problem('tag_not_readable'),
@@ -138,7 +138,10 @@ const refusedBy = (limited: Limited): EdgeAnswer | null => {
 const hostHeld = (work: EdgeWork, caller: EdgeCaller): EdgeAnswer | null =>
     (caller.host === null ? null : refusedBy(work.limits.afterAdmission(caller.subject, caller.limits, caller.host)));
 
-/** The ingest at the edge, its calls in their order. */
+/**
+ * The ingest at the edge, its calls in their order. From its enqueue's sending until the core says it enqueued or refused, no one here knows
+ * whether the write is made: what is answered meanwhile, the deadline's answer among it, is unconfirmed (answers.ts).
+ */
 export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, signal: AbortSignal): Promise<Worked> {
     const { core, deps } = work;
     // The key's SHA-256, as the core digests the header's (services/core/src/http/ingestOperation.ts): the same derivation as a bearer's.
@@ -159,6 +162,7 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
     // Past the most an admission names, the write is refused before any call, its detail the bound.
     const copies = copiedTags(payloadTexts(request.payload));
     if (copies.length > COPIES_MOST) return done(problem('body_too_large', { detail: COPIES_PAST_MOST }));
+    let enqueuing = false;
     try {
         for (let attempt = 0; ; attempt++) {
             coreCalls += 1;
@@ -198,10 +202,16 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
                 ...(admission.copied === undefined ? {} : { copied: admission.copied }),
             }, time === undefined ? deps : { ...deps, time }, signal).finally(() => signal.removeEventListener('abort', atTheEnd));
             coreCalls += 1;
-            const enqueued = await core.enqueue({
-                ticket: admission.ticket, projectId: request.projectId, spaceId: request.spaceId, body: maskedIngestBody(masked.answer),
-            }, signal);
+            const body = maskedIngestBody(masked.answer);
+            enqueuing = true;
+            request.clock?.lastWord({ ...DEADLINE_PASSED, unconfirmed: true });
+            const enqueued = await core.enqueue({ ticket: admission.ticket, projectId: request.projectId, spaceId: request.spaceId, body }, signal);
             if (enqueued.ok) return done(accepted(request.projectId, enqueued.value));
+            // The core's own failure -- its deadline, its way to the database lost, a defect -- does not say whether the write was made
+            // (services/core/src/http/ingestRoute.ts); any other refusal is its decision, nothing written.
+            if (enqueued.refusal.status >= 500) return done({ ...passedOn(enqueued.refusal, work.declared.ingest), unconfirmed: true });
+            enqueuing = false;
+            request.clock?.lastWord(DEADLINE_PASSED);
             // The enqueue's 401 of the channel -- the ticket refused (another core's key, a ticket changed on its way) or the peer -- is
             // never the client's credential: 503, which a retry may answer, and never invalid_token, which tells a client holding a live
             // credential to get another. Its other 401, `unauthorized`, is the credential's: a kill of its subject since the admission,
@@ -213,6 +223,7 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
         }
     } catch (error) {
         if (error instanceof MaskerRefused) return done(maskingRefused(error.code, '/content'));
+        if (error instanceof CoreUnavailable && enqueuing && error.sent) return done({ ...unavailable(), unconfirmed: true });
         if (error instanceof CoreUnavailable || error instanceof MalformedCall) return done(unavailable());
         throw error;
     }

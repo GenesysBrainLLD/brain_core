@@ -383,6 +383,9 @@ the ticket:
   passes it on as 401 with `Bearer error="invalid_token"`.
 - Its `stale_epoch` means the Space's epoch turned between the two calls: the edge admits and masks once more, and a second is 503
   `unavailable`, its line naming `epoch_not_current`.
+- An enqueue sent that has no answer, or one of 5xx, does not say whether the write was made: the edge's refusal is marked so
+  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP, which
+  minted the key and keeps it nowhere, tells its host to look for the write first (`services/masker/src/edge/mcp/server.ts`).
 
 ### The ticket key
 

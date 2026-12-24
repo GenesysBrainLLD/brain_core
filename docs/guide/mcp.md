@@ -206,12 +206,21 @@ whatever its use. Each mint, from a code or a refresh, asks the identity provide
 there renews nothing, `invalid_grant`. A renewal fetches no client document, and the family keeps the client id, redirect, resource and
 scope it was granted with.
 
-The hosted server keeps nothing between its replicas: it mints each write's key and memory id anew at every call, so a host that calls
-`genesysbrain_ingest` again after a lost answer writes the memory twice ([Limits](limits.md)). Its writes are an agent's, said, unless the
-call says otherwise, and carry its person's mandate; it serves no turn of the chat. It counts no write before the masker does: a memory past
-the masker's bound, its body within the edge's 256 KiB, reaches it and is refused, `content_too_long` in the tool's result, without its
-length and the bound ([Limits](limits.md#writes)); a larger body the edge refuses itself, HTTP `413`, a JSON-RPC error whose data names
-`body_too_large`.
+The hosted server keeps nothing between its replicas: it mints each write's key and memory id anew at every call, so a call of
+`genesysbrain_ingest` sent again is another write, never the same one ([Limits](limits.md#types-and-agents)). A write refused with
+`unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the request's deadline
+passed, in a JSON-RPC error, HTTP `503`:
+
+- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Wait a minute,
+  look for it with `genesysbrain_search`, and send it again only where it is not there. A failure of the core's own at its queue,
+  `internal`, says the same, and to report it where it comes again.
+- **Nothing was written**, where it reached no queue: the call may be sent again, after the seconds the step says, since a tool's result has
+  no `Retry-After`.
+
+Its writes are an agent's, said, unless the call says otherwise, and carry its person's mandate; it serves no turn of the chat. It counts no
+write before the masker does: a memory past the masker's bound, its body within the edge's 256 KiB, reaches it and is refused,
+`content_too_long` in the tool's result, without its length and the bound ([Limits](limits.md#writes)); a larger body the edge refuses
+itself, HTTP `413`, a JSON-RPC error whose data names `body_too_large`.
 
 **The edge's limits come first.** Before it reads the path, the credential or the tool of a request, the edge counts it against the address
 it came from, 120 a minute with a burst of 30, and against all addresses together, 6,000 a minute with a burst of 600. Past either, whatever
@@ -227,8 +236,8 @@ one. Its calls that name no project are held to the strictest such limit among t
 to; where the person owns none, or none of them sets a limit, only the edge's own limits apply. Every call of a host that the core admits
 takes a token from a bucket: its app's, at the rate an administrator set, or else the host's own for its person, 120 a minute with a burst
 of 30; one that asks for an answer, or a reasoned one, takes one besides from a second bucket, 12 a minute with a burst of 10. Past either,
-a tool's call is answered HTTP `200`, its result `isError` and its text naming `rate_limited`; every other method and a notification,
-`initialize`, `ping` and `server/discover` among them, HTTP `429`, with `Retry-After` and a JSON-RPC error.
+a tool's call is answered HTTP `200`, its result `isError` and its text naming `rate_limited` and the seconds to wait; every other method
+and a notification, `initialize`, `ping` and `server/discover` among them, HTTP `429`, with `Retry-After` and a JSON-RPC error.
 
 A tool's call that the server could read answers every refusal its work meets before the request's deadline so, in its result -- the edge's
 of its arguments, the masker's, the core's --, but the core's refusal of the credential, the `401` above. An unknown tool, a version or a
