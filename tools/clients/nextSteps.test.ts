@@ -363,13 +363,16 @@ const ANSWER_REFUSED = [...Object.keys(CLIENT_PROBLEMS).filter((code) => code.st
 
 // @lesson -- red with a refused answer's step that has its reader ask again whatever the call was (packages/surface/src/problems.ts,
 // doorSteps): the core has made a write by then, and one asked again under a key the client mints anew is made twice.
-test('@lesson the step of a refused answer, and of a call none answered, says what a read does and what a write: the write sent again under the key and the ids it had, or looked for first; never "ask again" of either alike', () => {
+test('@lesson the step of a refused answer, and of a call none answered, says of a write that it is sent again under the key and the ids it had, or looked for first; and to ask again, where that may cure it, of a read alone', () => {
     assert.ok(ANSWER_REFUSED.length >= 12, `the control: ${ANSWER_REFUSED.join(', ')}`);
-    for (const [cause, step] of [...ANSWER_REFUSED.map((code) => [code, CLIENT_PROBLEMS[code]!.nextStep] as const), ['a front\'s page', (CLIENT_STEPS as Record<string, string>).front_unavailable ?? PROBLEMS.unavailable!.nextStep] as const]) {
+    const steps = [...ANSWER_REFUSED.map((code) => [code, CLIENT_PROBLEMS[code]!.nextStep] as const), ['a front\'s page', (CLIENT_STEPS as Record<string, string>).front_unavailable ?? PROBLEMS.unavailable!.nextStep] as const];
+    for (const [cause, step] of steps) {
         assert.match(step, /\bunder the Idempotency-Key and the (?:ids it had where you hold them|message's id it had)\b/, `${cause}: a write's`);
         assert.match(step, /\blook (?:first )?at what is there\b/, `${cause}: a write's that took no key, or whose key its caller does not hold`);
         assert.doesNotMatch(step, /\b[Aa]sk again\b/, `${cause}: never of a write as of a read`);
     }
+    assert.deepEqual(steps.filter(([, step]) => !/\b[Aa]sk a read again\b/.test(step)).map(([cause]) => cause).sort(),
+        ['output_too_deep', 'projection_invalid', 'reply_alg_unsupported', 'reply_signing_key_unknown', 'response_invalid'], 'those that asking again does not cure');
 });
 
 /** A call of each of two local tools, one that reads and the one that writes. */
