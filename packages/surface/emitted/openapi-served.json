@@ -5951,7 +5951,8 @@
       "enum": [
        "active",
        "inactive",
-       "suspended"
+       "suspended",
+       "read_only"
       ],
       "type": "string"
      }

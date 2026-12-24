@@ -121,7 +121,7 @@ const TYPE_CURSOR = /^(typ_[a-f0-9]{24}):([1-9][0-9]{0,5})$/;
 /** A page of the list, the versions the gate lets the caller read: none admitted, 403; a project absent, 404. */
 function listAnswer(facts: ProjectReadFacts, candidates: readonly NamedCandidate[], caller: SpaceReadCaller, types: readonly ListedVersion[] | null, limit: number): RouteAnswer {
     if (facts.project === null) return refused('project_not_found');
-    if (admittedSpaces(facts, candidates, caller).length === 0) return refused('not_a_member');
+    if (admittedSpaces(facts, candidates, caller, 'search', true).length === 0) return refused('not_a_member');
     const rows = types ?? [];
     const shown = rows.slice(0, limit);
     const last = shown.at(-1);

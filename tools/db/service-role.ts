@@ -82,7 +82,7 @@ import { readProjectCreation, readSpaceCreation, writeProject, writeSpace } from
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
 import { sweepAccounts } from '../../services/core/src/repositories/accountSweep.ts';
 import {
-    claimAccountPort, keepAccountCursor, nextAccountPortDue, readProjectCounts, readProjectsGone, releaseAccountPort, writeStandings,
+    claimAccountPort, keepAccountCursor, nextAccountPortDue, readFollowsDue, readProjectCounts, readProjectStatus, readProjectsGone, releaseAccountPort, writeStandings,
 } from '../../services/core/src/repositories/accountPort.ts';
 import { sweepAuditLogs } from '../../services/core/src/repositories/auditSweep.ts';
 import { sweepSignIns } from '../../services/core/src/repositories/signInSweep.ts';
@@ -285,6 +285,7 @@ const GONE_PROJECT = 'prj-service-role-gone';
 const GONE_SPACE = 'space-service-role-gone';
 /** The project the account port's step suspends, counts and tells gone. */
 const TOLD_PROJECT = 'prj-service-role-told';
+const TOLD_OWNER = 'subject-service-role-told';
 /** A Space of the project with a document, which the worker deletes once it is marked. */
 const TYPED_SPACE = 'space-service-role-typed';
 const TYPED_DOCUMENT = `doc_${'78'.repeat(16)}`;
@@ -1390,6 +1391,12 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const kept = await keepAccountCursor(db, claim.leaseId, 'c-1', at, 60_000);
         const suspended = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'suspended' }]);
         const activated = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'active' }]);
+        const closing = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'read_only' }]);
+        const status = await readProjectStatus(db, { id: TOLD_PROJECT, incarnation: told });
+        const people = [{ project: TOLD_PROJECT, incarnation: told, owner: TOLD_OWNER, leavers: [{ subject: SUBJECT, leftAt: at }] }];
+        const follows = await readFollowsDue(db, people);
+        const followed = await sessions.forSubject(SUBJECT, 'revoke', (tx) => tx.followAccount({ leaseId: claim.leaseId, project: TOLD_PROJECT, incarnation: told, owner: TOLD_OWNER, leftAt: at, at }));
+        const followsAfter = await readFollowsDue(db, people);
         const counts = await readProjectCounts(db, '', 500);
         const deleted = await deleteProjectGone(db, TOLD_PROJECT, told, at);
         const gone = [...await readProjectsGone(db, null, null, 500), ...await readProjectsGone(db, at, randomUUID(), 1)];
@@ -1399,9 +1406,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         await db.execute(sql`DELETE FROM core.account_port`);
         await db.execute(sql`DELETE FROM core.projects WHERE project_id = ${TOLD_PROJECT}`);
         await db.execute(sql`DELETE FROM core.deletion_audits WHERE project_ref = ${TOLD_PROJECT}`);
+        await db.execute(sql`DELETE FROM core.users WHERE subject = ${TOLD_OWNER}`);
         return first(
             another === null && kept && !lost && released && due === at + 1_000 ? undefined : `the port answered ${JSON.stringify([another, kept, lost, released, due])}`,
             suspended?.suspended === 1 && activated?.activated === 1 ? undefined : `the standings answered ${JSON.stringify([suspended, activated])}`,
+            closing?.readOnly === 1 && status === 'read_only' ? undefined : `the read-only standing answered ${JSON.stringify([closing, status])}`,
+            follows.length === 1 && follows[0]!.subject === SUBJECT && follows[0]!.owner === TOLD_OWNER && followed?.owner === true && !followed.grant && followed.memberships === 0 && followsAfter.length === 0
+                ? undefined : `the owner told answered ${JSON.stringify([follows, followed, followsAfter])}`,
             counts.some((each) => each.project === TOLD_PROJECT && each.incarnation === told && each.spaces === 0) && deleted && gone.some((each) => each.project === TOLD_PROJECT) ? undefined
                 : `the counts and the projects gone answered ${JSON.stringify([counts, deleted, gone])}`,
         );
@@ -3124,7 +3135,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             sql`DELETE FROM core.release_audits WHERE project_ref = ${PROJECT}`,
             sql`DELETE FROM core.deletion_audits WHERE project_ref IN (${PROJECT}, ${GONE_PROJECT}, ${TOLD_PROJECT})`,
             sql`DELETE FROM core.users WHERE subject = ${SUBJECT}`,
-            sql`DELETE FROM core.users WHERE subject IN (${SECOND_SUBJECT}, ${PERSON}, ${LEAVER})`,
+            sql`DELETE FROM core.users WHERE subject IN (${SECOND_SUBJECT}, ${PERSON}, ${LEAVER}, ${TOLD_OWNER})`,
             sql`DELETE FROM core.authentication_sessions WHERE subject IN (${SUBJECT}, ${LEAVER})`,
             sql`DELETE FROM core.authentication_barriers WHERE subject = ${SUBJECT}`,
             sql`DELETE FROM core.authentication_sessions WHERE subject = ${EDGE_SUBJECT}`,

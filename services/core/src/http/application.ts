@@ -39,6 +39,7 @@ import { ticketKeyOf } from './admissionTicket.ts';
 import { createFeedRoute } from './feedRoute.ts';
 import { createIngestRoute } from './ingestRoute.ts';
 import { createPolicyRoutes } from './policyRoute.ts';
+import { readProjectStatus } from '../repositories/accountPort.ts';
 import { ProjectNotAdmitted } from './answers.ts';
 import { createProjectSettingsRoute } from './projectSettingsRoute.ts';
 import { createCredentialLimiter, type CredentialLimiter } from './credentialLimits.ts';
@@ -182,8 +183,10 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
             try {
                 return await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) });
             } catch (error) {
-                // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet.
-                throw options.accounts !== null && isCredentialRefused(error) ? new ProjectNotAdmitted({ cause: error }) : error;
+                // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet, or one suspended,
+                // closing or gone, which it learned before this request's gate read it.
+                if (options.accounts === null || !isCredentialRefused(error)) throw error;
+                throw new ProjectNotAdmitted(await readProjectStatus(database.db, project), { cause: error });
             }
         },
         embeddingModel: queryEmbedder.embeddingModel,

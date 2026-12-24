@@ -142,7 +142,7 @@ export const PROBLEMS = Object.freeze({
     accounts_unavailable: spec(503, 'retry', true, 'The account service is unavailable',
         'Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.'),
     project_not_active: spec(403, 'ask_admin', false, 'The project is not active',
-        "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again."),
+        "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone."),
     project_frozen: spec(423, 'ask_admin', false, 'The project is frozen',
         'Read meanwhile, which a frozen project answers, and ask its owner: its writes wait for its operator to make it active again.'),
     space_not_found: spec(404, 'list_spaces', false, 'No such Space', 'Name a Space listSpaces lists, by its spaceId.'),
@@ -252,8 +252,11 @@ export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answe
  */
 export const ANSWER_DOWN = 'The answer cannot be made here: its operator fixes it, and the rows alone ("want": "rows") are answered meanwhile.';
 
-/** The details of an answer's refusals the edge passes on as the core wrote them, and no other text. */
-export const ANSWER_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN]);
+/** What a project its account is closing still answers: project_not_active's detail there, and in no other state. */
+export const PROJECT_READ_ONLY = 'The project is read-only while its account closes: its documents, records and conversations are read and exported, and nothing is written, searched or answered.';
+
+/** The details of a refusal the edge passes on as the core wrote them, and no other text. */
+export const PASSED_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, PROJECT_READ_ONLY]);
 
 /** The line that adds a profile, each flag a profile needs: what gb profile add's usage begins with, and what a missing profile's next step names. */
 export const PROFILE_ADD = 'gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>';

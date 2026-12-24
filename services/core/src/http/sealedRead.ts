@@ -58,6 +58,8 @@ export type SealedReadOf = {
     readonly operationId: string;
     readonly masks: boolean;
     readonly catalog: boolean;
+    /** Whether it calls no model, which a `read_only` project answers. */
+    readonly callsNoModel: boolean;
     /** A turn's: how its first statement reads again the rows its reply showed, the search's, which the turn's route hands it. */
     readonly shown?: TurnColumnsInput['shown'];
 };
@@ -267,7 +269,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
         if (pastApp !== null) return notEntered(pastApp);
         // The gate on the envelope's Space, before the masker's call: a reader of none pays no masking.
         const { carry } = vouched;
-        const of: ReadOf = { facts: vouched.facts, candidates: carry.view, caller: vouched.caller, ...(turns ? { operation: 'chat' as const } : histories ? { operation: 'history' as const } : {}) };
+        const of: ReadOf = { facts: vouched.facts, candidates: carry.view, caller: vouched.caller, callsNoModel: reads.callsNoModel, ...(turns ? { operation: 'chat' as const } : histories ? { operation: 'history' as const } : {}) };
         const entered = decideSpaces(of, header.sp);
         if (!entered.admitted) return notEntered(entered.answer);
         // The reader's view, whatever the request's scope: the masker's call names the envelope's Space alone. A turn its operation wrote

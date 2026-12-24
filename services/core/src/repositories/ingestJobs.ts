@@ -195,12 +195,12 @@ function turnOf(db: Executor, after: string, most: number, firstStages: boolean)
 type Turn = ReturnType<typeof turnOf>;
 
 /**
- * Whether the project `projectId` names is none of those that wait: a live one its operator or its account suspended, whose jobs stay queued,
+ * Whether the project `projectId` names is none of those that wait: a live one its operator or its account suspended or left read-only, whose jobs stay queued,
  * no attempt counted and no call paid, until it is active again. The projects that wait are read once a statement, by their status's index;
  * a project deleted waits no more, its jobs claimed to be ended.
  */
 const notWaiting = (projectId: SQLWrapper): SQL => sql`${projectId} <> ALL (ARRAY(SELECT s.project_id FROM core.projects s
-    WHERE s.status IN ('inactive', 'suspended') AND s.deleted_at IS NULL))`;
+    WHERE s.status IN ('inactive', 'suspended', 'read_only') AND s.deleted_at IS NULL))`;
 
 /**
  * Where the next turn starts, a column of the claim's: the walk's last project the turn locked a job of, `next`'s; where

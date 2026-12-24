@@ -163,8 +163,8 @@
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/served.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"packages/surface/src/zod.ts","kind":"lesson"}
 {"test_file":"packages/surface/src/surface.test.ts","module":"tools/surface/variants/helpers.ts","kind":"lesson"}
-{"test_file":"services/core/src/accounts/client.test.ts","module":"services/core/src/accounts/client.ts","kind":"spec"}
-{"test_file":"services/core/src/accounts/client.test.ts","module":"services/core/src/accounts/testing/service.ts","kind":"spec"}
+{"test_file":"services/core/src/accounts/client.test.ts","module":"services/core/src/accounts/client.ts","kind":"lesson"}
+{"test_file":"services/core/src/accounts/client.test.ts","module":"services/core/src/accounts/testing/service.ts","kind":"lesson"}
 {"test_file":"services/core/src/accounts/registration.test.ts","module":"packages/seal/src/formats.ts","kind":"spec"}
 {"test_file":"services/core/src/accounts/registration.test.ts","module":"services/core/src/accounts/registration.ts","kind":"spec"}
 {"test_file":"services/core/src/answer/agent.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
@@ -679,6 +679,7 @@
 {"test_file":"services/core/src/http/projectSettingsRoute.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/projectSettingsRoute.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/readGate.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/http/readGate.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/readGate.test.ts","module":"services/core/src/http/readGate.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/readGate.test.ts","module":"services/core/src/repositories/spaceReadFacts.ts","kind":"lesson"}
 {"test_file":"services/core/src/http/receiptMark.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
@@ -969,6 +970,8 @@
 {"test_file":"services/core/src/process/settings.test.ts","module":"services/core/src/process/testing/environment.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/settings.test.ts","module":"services/core/src/process/worker.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/accountPort.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/administration.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/authenticationSessions.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/deletions.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/ingestJobs.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/accountPort.test.ts","module":"services/core/src/repositories/stepAsks.ts","kind":"lesson"}
@@ -1013,6 +1016,7 @@
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/keys/apiKeys.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/repositories/accountPort.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/repositories/administration.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/repositories/apiKeys.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/administratorRemoval.test.ts","module":"services/core/src/repositories/authenticationSessions.ts","kind":"lesson"}
@@ -5142,6 +5146,7 @@
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"packages/seal/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
+{"test_file":"tools/sealed/oneEntry.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"services/core/src/embedding/testing/transport.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"services/core/src/http/credentialLimits.ts","kind":"lesson"}
@@ -5207,6 +5212,13 @@
 {"test_file":"tools/sealed/questionNames.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/questionNames.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/questionNames.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"tools/sealed/testing/toolRows.ts","kind":"lesson"}
+{"test_file":"tools/sealed/readOnlyProject.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/sealed/readerView.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/readerView.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/readerView.test.ts","module":"packages/model-client/src/testing/transport.ts","kind":"lesson"}

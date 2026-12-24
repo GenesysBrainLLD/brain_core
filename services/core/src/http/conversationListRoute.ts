@@ -34,7 +34,7 @@ function listAnswer(read: Extract<ConversationRead, { readonly facts: unknown }>
     if (credential.kind === 'api_key' && credential.owner === null) return refused('end_user_not_found');
     if (facts.project === null) return refused('project_not_found');
     const caller: SpaceReadCaller = credential.kind === 'subject' ? { kind: 'subject', subject: credential.session.subject } : keyCallerOf(credential.key, credential.owner!.kind);
-    const admitted = new Set(admittedSpaces(facts, spaces, caller, 'history').map((candidate) => candidate.facts.spaceId));
+    const admitted = new Set(admittedSpaces(facts, spaces, caller, 'history', true).map((candidate) => candidate.facts.spaceId));
     const [first] = spaces;
     if (admitted.size === 0) return (first === undefined ? null : readRefusal(read, first.facts.spaceId, 'history')) ?? refused('not_a_member');
     const rows = read.listed ?? [];

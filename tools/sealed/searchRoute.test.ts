@@ -340,7 +340,7 @@ test('@lesson a sealed search whose vector\'s quota is spent is 503 quota_spent,
         return [answer.status, answer.body.code, answer.body.action, answer.headers.get('retry-after'), world.answers.at(-1)?.outcome];
     };
     assert.deepEqual(await seen(), [503, 'quota_spent', 'ask_admin', null, { failure: 'ModelCallDeferred' }]);
-    refusal = new ProjectNotAdmitted();
+    refusal = new ProjectNotAdmitted('active');
     assert.deepEqual(await seen(), [503, 'unavailable', 'retry', String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }]);
 });
 

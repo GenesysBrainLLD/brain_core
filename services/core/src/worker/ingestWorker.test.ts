@@ -436,7 +436,7 @@ test('a third stage\'s records that cite no passage of their section are dropped
     assert.equal(w.logger.refusals().total, 0, 'a line the logger took whole');
 });
 
-test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project is suspended waits, unclaimed, and runs once it is active again', WAITS, async (t) => {
+test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project is suspended, or read-only, waits, unclaimed, and runs once it is active again', WAITS, async (t) => {
     await emptyQueue();
     const gone = await project();
     const replaced = await project();
@@ -461,6 +461,10 @@ test('a stage whose project is gone, or another incarnation, is abandoned when i
         const row = await jobRow(stages[i]!);
         assert.deepEqual([row.state, row.attempts], [state, attempts], 'the first two never tried again, the third never claimed');
     }
+    await s.sql`UPDATE core.projects SET status = 'read_only' WHERE project_id = ${suspended.projectId}`;
+    assert.deepEqual((await claimIngestJobsCounting(s.db, new Date(T0 + 60_000), 10, new Date(T0 + 120_000))).jobs, [], 'nor claimed once it is read-only');
+    const waits = await jobRow(stages[2]!);
+    assert.deepEqual([waits.state, waits.attempts], ['queued', 0], 'by the running worker neither');
     await s.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${suspended.projectId}`;
     await s.sql`SELECT pg_catalog.pg_notify(${INGEST_JOBS_CHANNEL}, '')`;
     await w.ended(3);

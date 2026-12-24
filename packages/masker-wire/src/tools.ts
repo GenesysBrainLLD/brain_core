@@ -295,6 +295,9 @@ export const AGENT_TOOL_MEMBERS: Readonly<Record<Exclude<OpenedToolName, 'privat
 /** Whether a tool's call can hold a text the masker masks: `read`'s cannot, its every member passing as written once held to its form. */
 export const toolMasks = (name: OpenedToolName): boolean => Object.values(OPENED_TOOLS[name].members as Readonly<Record<string, ToolMember>>).some((member) => MASKED_KINDS.includes(member.kind));
 
+/** Whether a tool's call asks the embedding model for a vector, the one model an opened tool calls: the search by words. */
+export const toolEmbeds = (name: OpenedToolName): boolean => name === 'record_search';
+
 /**
  * Where a tool's call names the catalog, each by its path in the call, in the entry's order: a type's member; a filters' member, whose names
  * other than its filters' are a type's fields; a filter whose object's keys are fields' names. None where the call names no catalog's name.

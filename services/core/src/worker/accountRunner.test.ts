@@ -213,3 +213,21 @@ test('the runner\'s end while the service is silent: the call ended at once, no 
     const kept = (await port())!;
     assert.deepEqual([kept.held, kept.changes, w.lines()], [false, new Date(T0), []]);
 });
+
+test('a page\'s owner and leavers are followed once, whatever the project\'s standing, a subject no row can hold passed over; the same page read again changes nothing', WAITS, async (t) => {
+    const a = await project();
+    const w = runner(t);
+    const told = { ...a, standing: 'read_only', owner: 'TEST-heir', leavers: [{ subject: OWNER, left_at: '2026-12-01T11:00:00.000001Z' }, { subject: 'TEST\u0000', left_at: '2026-12-01T11:00:00Z' }] };
+    double.answer = (asked) => (isChanges(asked) ? { status: 200, body: { cursor: 'c-1', more: false, projects: [told, { ...(told), project: a.project, incarnation: randomUUID() }], people: [] } } : { status: 204 });
+    const state = async () => [await statusOf(a), (await s.sql<{ owner: string }[]>`SELECT owner_id AS owner FROM core.projects WHERE project_id = ${a.project}`)[0]?.owner,
+        (await s.sql`SELECT 1 FROM core.audit_logs WHERE project_id = ${a.project}`).length, (await port())!.cursor];
+    await w.runner.pass();
+    assert.deepEqual([await state(), w.lines()], [['read_only', 'TEST-heir', 1, 'c-1'], []]);
+    w.clock.at += CHANGES_EVERY_MS;
+    await w.runner.pass();
+    assert.deepEqual(await state(), ['read_only', 'TEST-heir', 1, 'c-1']);
+    double.answer = (asked) => (isChanges(asked) ? { status: 200, body: { cursor: 'c-2', more: false, projects: [{ ...a, standing: 'active', owner: 'TEST\u0000' }], people: [] } } : { status: 204 });
+    w.clock.at += CHANGES_EVERY_MS;
+    await w.runner.pass();
+    assert.deepEqual(await state(), ['active', 'TEST-heir', 1, 'c-2']);
+});

@@ -11,6 +11,7 @@
 
 import type { IncomingHttpHeaders } from 'node:http';
 import { ModelCallDeferred } from '../../../../packages/model-client/src/index.ts';
+import { PROJECT_READ_ONLY } from '../../../../packages/surface/src/index.ts';
 import type { AccountsUnavailable } from '../accounts/client.ts';
 import { isApiKeyBearer, type ApiKey } from '../keys/apiKeys.ts';
 import type { UnauthorizedReason } from '../log/events.ts';
@@ -144,18 +145,28 @@ export function quotaSpent(outcome: Readonly<Record<string, unknown>>): ProblemA
     return { ...problem('quota_spent'), outcome };
 }
 
-/** The model's gateway does not take a project's calls yet: it learns of a new project within seconds, and the request is to be asked again. */
+/**
+ * The model's gateway does not take a project's calls: `status` is the project's as it was read then, null where it is gone. Of an active one it
+ * learns within seconds, and the request is to be asked again; of any other it learned before the request's own gate did.
+ */
 export class ProjectNotAdmitted extends Error {
-    constructor(options?: ErrorOptions) {
-        super("the model's gateway does not take the project's calls yet", options);
+    readonly status: string | null;
+    constructor(status: string | null, options?: ErrorOptions) {
+        super("the model's gateway does not take the project's calls", options);
         this.name = 'ProjectNotAdmitted';
+        this.status = status;
     }
 }
 
-/** A question's vector its model refused, as every route that asks one answers it: a quota spent, a project not taken yet, or whatever else by its name. */
+/** A question's vector its model refused, as every route that asks one answers it: a quota spent, a project not taken, as the request's gate answers one that is not active or gone, or whatever else by its name. */
 export function vectorFailure(error: unknown): ProblemAnswer {
     if (error instanceof ModelCallDeferred) return quotaSpent({ failure: error.name });
-    if (error instanceof ProjectNotAdmitted) return unavailable({ failure: error.name });
+    if (error instanceof ProjectNotAdmitted) {
+        const outcome = { failure: error.name };
+        if (error.status === 'active') return unavailable(outcome);
+        if (error.status === null) return refused('project_not_found', {}, outcome);
+        return refused('project_not_active', error.status === 'read_only' ? { detail: PROJECT_READ_ONLY } : {}, outcome);
+    }
     return thrown(error);
 }
 

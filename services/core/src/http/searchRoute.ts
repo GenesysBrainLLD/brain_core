@@ -109,7 +109,7 @@ export function countsOf(served: ServedAnswer, routeCalls: number) {
 export function createSearchRoute(options: SearchRouteOptions): Handler {
     const { masker, limiter } = options;
     const now = options.now ?? Date.now;
-    const entry = createSealedRead(options, { operation: 'search', operationId: 'search', masks: true, catalog: false });
+    const entry = createSealedRead(options, { operation: 'search', operationId: 'search', masks: true, catalog: false, callsNoModel: false });
 
     return Object.freeze({
         ...entry.door,

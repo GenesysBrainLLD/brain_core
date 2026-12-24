@@ -86,7 +86,7 @@ export function readRefusal(read: ConversationRead, spaceId: string, operation: 
         caller = keyCallerOf(key, credential.owner.kind);
     }
     const candidates = { spaces: read.spaces.map(epochless), catalog: null };
-    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation }, [spaceId]);
+    const decided = decideSpaces({ facts: read.facts, candidates, caller, operation, callsNoModel: operation === 'history' }, [spaceId]);
     return decided.admitted ? null : decided.answer;
 }
 

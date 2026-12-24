@@ -32,7 +32,7 @@ import { EDGE_HOST, OTHER, PROJECT, SPACE, SUBJECT, edgeWorld, mcpViewDocument, 
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { releaseDouble } from '../../services/masker/src/model/testing/releaseDouble.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, PROJECT_READ_ONLY, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
 
@@ -524,6 +524,11 @@ test('@lesson a Space its subject may not read is said to the host by its positi
     assert.deepEqual(await searched([SPACE]), [true, true, {
         code: 'project_not_active', title: 'The project is not active', action: 'ask_admin', retryable: false, nextStep: PROBLEMS.project_not_active.nextStep,
     }], 'about no Space');
+    await sql`UPDATE core.projects SET status = 'read_only' WHERE project_id = ${PROJECT}`;
+    const closing = { code: 'project_not_active', title: 'The project is not active', action: 'ask_admin', retryable: false, detail: PROJECT_READ_ONLY, nextStep: PROBLEMS.project_not_active.nextStep };
+    assert.deepEqual(await searched([SPACE]), [true, true, closing], 'a project its account is closing: the core\'s words, passed on');
+    const written = (await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'The depot is shut.' } })).body as { result: { isError?: boolean; content: Array<{ text: string }> } };
+    assert.deepEqual([written.result.isError, JSON.parse(written.result.content[0]!.text)], [true, closing], 'a write, in the same words');
     await sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${PROJECT}`;
     assert.deepEqual((await searched([SPACE])).slice(0, 2), [undefined, false], 'the control');
 });

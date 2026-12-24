@@ -20,7 +20,7 @@ export const ACCOUNTS_CALL_MS = 3_000;
 /** The most of an answer that is read. */
 export const ANSWER_MOST_BYTES = 1024 * 1024;
 
-/** The most changes a page asks for, and the most projects a page of counts names. */
+/** The most changes a page asks for, and the most projects a page of counts names. A page of changes past ANSWER_MOST_BYTES is asked for again half as long, down to one change. */
 export const ACCOUNTS_PAGE = 500;
 
 /** Why the service is taken as not answering: no answer, one past the time a call has, a status the contract does not name, an answer that is none of its. */
@@ -45,6 +45,8 @@ export type AccountProject = { readonly project: string; readonly incarnation: s
 const project = z.string().regex(PROJECT_ID);
 const incarnation = z.string().uuid().transform((id) => id.toLowerCase());
 const subject = z.string().min(1).max(2_000);
+/** An instant with its offset, in epoch milliseconds. */
+const instant = z.string().datetime({ offset: true }).transform((at) => Date.parse(at)).refine((at) => at >= 0);
 
 const Account = z.object({ id: z.string().min(1).max(ACCOUNT_ID_MOST), name: z.string().max(ACCOUNT_NAME_MOST) });
 
@@ -56,7 +58,13 @@ const Refusal = z.object({
 const Changes = z.object({
     cursor: z.string().min(1).max(2_000),
     more: z.boolean(),
-    projects: z.array(z.object({ project, incarnation, standing: z.enum(['active', 'suspended', 'gone']) })),
+    projects: z.array(z.object({
+        project, incarnation, standing: z.enum(['active', 'read_only', 'suspended', 'gone']),
+        /** Who is to own it; none where the service does not say. */
+        owner: subject.nullish(),
+        /** Who left its account, and when: a state, told on every page that tells the project. */
+        leavers: z.array(z.object({ subject, left_at: instant })).optional(),
+    })),
     people: z.array(z.object({ subject, state: z.enum(['barred', 'cleared']) })),
 });
 
@@ -98,7 +106,8 @@ async function bounded(body: ReadableStream<Uint8Array> | null): Promise<Buffer 
     return Buffer.concat(chunks);
 }
 
-function parsed<T>(schema: z.ZodType<T>, bytes: Buffer, status: number): T {
+function parsed<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, bytes: Buffer | null, status: number): T {
+    if (bytes === null) throw new AccountsUnavailable('malformed_answer', status);
     let value: unknown;
     try {
         value = JSON.parse(bytes.toString('utf8'));
@@ -121,8 +130,10 @@ export function createAccountsClient(options: AccountsClientOptions): AccountsCl
     const callMs = options.callMs ?? ACCOUNTS_CALL_MS;
     // Appended, never resolved against the address: the path it was given stays in front of every call's.
     const base = baseUrl.replace(/\/+$/, '');
+    // How many changes the next page asks for: fewer from a page past the bound to the last of its reading, whose pages are as heavy.
+    let asksFor = ACCOUNTS_PAGE;
 
-    async function call(method: 'GET' | 'PUT' | 'POST', path: string, body: unknown, signal: AbortSignal | undefined): Promise<{ readonly status: number; readonly bytes: Buffer }> {
+    async function call(method: 'GET' | 'PUT' | 'POST', path: string, body: unknown, signal: AbortSignal | undefined): Promise<{ readonly status: number; readonly bytes: Buffer | null }> {
         const deadline = AbortSignal.timeout(callMs);
         try {
             const response = await fetch(`${base}/core/v1/${path}`, {
@@ -132,9 +143,7 @@ export function createAccountsClient(options: AccountsClientOptions): AccountsCl
                 ...(body === undefined ? {} : { body: JSON.stringify(body) }),
                 signal: signal === undefined ? deadline : AbortSignal.any([deadline, signal]),
             });
-            const bytes = await bounded(response.body);
-            if (bytes === null) throw new AccountsUnavailable('malformed_answer', response.status);
-            return { status: response.status, bytes };
+            return { status: response.status, bytes: await bounded(response.body) };
         } catch (error) {
             if (error instanceof AccountsUnavailable) throw error;
             // The caller's own end is the caller's, told as it was given; whatever else fetch threw may hold the address.
@@ -160,13 +169,21 @@ export function createAccountsClient(options: AccountsClientOptions): AccountsCl
             return { allowed: false, code, accounts };
         },
         async changes(after, signal) {
-            const { status, bytes } = await call('GET', `changes?after=${encodeURIComponent(after)}&limit=${ACCOUNTS_PAGE}`, undefined, signal);
+            const ask = () => call('GET', `changes?after=${encodeURIComponent(after)}&limit=${asksFor}`, undefined, signal);
+            let { status, bytes } = await ask();
+            // A page is as long as what it tells of each project, the people who left its account among them: refused for its length, it would be
+            // asked for again without end, and every later change with it.
+            while (status === 200 && bytes === null && asksFor > 1) {
+                asksFor = Math.ceil(asksFor / 2);
+                ({ status, bytes } = await ask());
+            }
             // The whole state has no cursor to forget: a 410 to it is no answer, or the reading would start again without end.
             if (status === 410 && after !== '') return null;
             if (status !== 200) throw new AccountsUnavailable('another_status', status);
             const page = parsed(Changes, bytes, status);
             // A page that says there is more and leads nowhere would be read for ever.
             if (page.more && page.cursor === after) throw new AccountsUnavailable('malformed_answer', status);
+            if (!page.more) asksFor = ACCOUNTS_PAGE;
             return page;
         },
         async counts(told, signal) {

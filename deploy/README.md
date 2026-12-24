@@ -896,7 +896,8 @@ nothing of them changed (`schema_refused`).
   operator, no `DATABASE_URL`, or a subject no row can hold. No command lifts a bar; an account service that clears the person does, whoever
   set it ("An account service", below).
 - **An account service.** An installation may answer to a service of its operator's own that knows who pays for what: it says who may
-  create a project, which projects are suspended or gone and which people are barred, and is told what each project holds. The base answers
+  create a project, which projects are suspended, closing or gone, who owns each and who left its account, and which people are barred, and
+  is told what each project holds. The base answers
   to none: `GENESYSBRAIN_ACCOUNTS_URL` and `GENESYSBRAIN_ACCOUNTS_KEY_FILE` are both empty, nothing is called, and a creation that names an
   account is refused. To answer to one, `core.env` gives its base address, `https`, whose path is kept, and
   `GENESYSBRAIN_ACCOUNTS_KEY_FILE=/run/core/own/accounts-key`; and the kustomization's `core` Secret gives `accounts-key`, a file of one line,
@@ -909,16 +910,22 @@ nothing of them changed (`schema_refused`).
     issuer, and the account named, if one is. The service gives it a place, or refuses it, and the creation answers `account_required` with
     the accounts to choose from, `not_an_account_member`, `plan_limit` or `account_suspended`. The same request asked again names the same
     project, so that a lost answer takes no second place.
-  - `GET /core/v1/changes`, by the worker, every 30 s: the projects suspended, active again or gone, and the people barred or cleared,
-    since the cursor the database keeps. A suspended project answers `project_not_active`, and its queued work waits until it is active
-    again; a project its operator made `inactive` is not moved. A project gone is deleted as its owner's deletion deletes it. A person barred
+  - `GET /core/v1/changes`, by the worker, every 30 s: the projects suspended, read-only, active again or gone, and the people barred or
+    cleared, since the cursor the database keeps. A suspended project answers `project_not_active`, and its queued work waits until it is
+    active again; a project its operator made `inactive` is not moved. A project whose account is closing is `read_only`: its documents,
+    records, feed and conversations are read, and so exported, by the people and the keys that read them before, while a write, a search,
+    an answer and a conversation made or deleted are `project_not_active`, whose `detail` says so; its queued work waits too.
+    Administration goes on in either. A project's `owner`, where the service names one, becomes its owner; and each of its `leavers` loses,
+    as of `left_at`, the project's administration and their Spaces, and with them the keys they hold, unless they are the owner, until
+    another administrator adopts those keys. What was granted after `left_at` stays, and a page told again changes nothing. A person named
+    owner again, or granted the administration again, has the keys they still hold back. A project gone is deleted as its owner's deletion deletes it. A person barred
     is barred as by `./tools/bar-subject`, and one cleared may sign in again, also where the operator's own command barred them: an operator
     who bars a person has the account service bar them too.
   - `POST /core/v1/counts`, by the worker, every hour: for each live project its Spaces, its documents and the bytes of their masked text;
     and the projects deleted. No name, person or text is in it.
 
   While the service does not answer, or answers outside its contract, no project is created, 503 `accounts_unavailable`, and everything
-  else goes on as it stood: no project is suspended or made active, and no person barred or cleared. One worker at a time calls it; the lines
+  else goes on as it stood: no project is suspended, closed or made active, no owner changes, and no person is barred or cleared. One worker at a time calls it; the lines
   it writes: section 11, "Work put off".
 - **Their zone and their Node.** The core's processes and the masker refuse to start in any time zone but UTC: the core's line is
   `core_start_refused`, its setting `TZ`, its reason `not_utc`; the masker's names `process_zone`. The images and the manifests set

@@ -151,8 +151,8 @@ test('a DDL emitted from another schema is red: here, one holding a CHECK this o
     // schema as it is with the DDL as committed. The committed DDL here is the emission of a schema
     // that held one more CHECK, as after a CHECK removed from a module and no ./tools/emit-ddl.
     const before = ddl.replace(
-        '    CONSTRAINT "projects_status_enum" CHECK (status IN (\'active\',\'inactive\',\'suspended\')),\n',
-        '    CONSTRAINT "projects_status_enum" CHECK (status IN (\'active\',\'inactive\',\'suspended\')),\n'
+        '    CONSTRAINT "projects_status_enum" CHECK (status IN (\'active\',\'inactive\',\'suspended\',\'read_only\')),\n',
+        '    CONSTRAINT "projects_status_enum" CHECK (status IN (\'active\',\'inactive\',\'suspended\',\'read_only\')),\n'
         + '    CONSTRAINT "projects_probe_chk" CHECK (owner_id <> \'\'),\n',
     );
     assert.notEqual(before, ddl, 'the probe constraint must anchor on a line of the DDL');
@@ -688,7 +688,7 @@ test('the gate, run as a script, is red on what a module or Drizzle would drop, 
             ['the enum option of a text column', NAME, 'projectName: holds(\'written\', text("project_name", { enum: ["a", "b"] })).notNull(),',
                 /core\.projects\.project_name: a text column with Drizzle's enum option, a TypeScript type the DDL does not hold; declare the set as a CHECK/],
             ['an index given no columns', 'check("projects_status_enum",', 'index("probe_idx"), check("projects_status_enum",', /projects: a declaration Drizzle drops/],
-            ['a value interpolated into a CHECK', "sql`status IN ('active','inactive','suspended')`", "sql`status IN ('active','inactive',${'suspended'})`",
+            ['a value interpolated into a CHECK', "sql`status IN ('active','inactive','suspended','read_only')`", "sql`status IN ('active','inactive','suspended',${'read_only'})`",
                 /core\.projects: the CHECK projects_status_enum interpolates a value/],
         ];
         for (const [what, old, replacement, refusal] of edits) {

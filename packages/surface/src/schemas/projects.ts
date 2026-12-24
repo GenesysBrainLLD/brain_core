@@ -59,7 +59,7 @@ export const Project = component('Project', annotate(z.looseObject({
     role: annotate(z.enum(['owner', 'admin', 'member']), {
         description: "The caller's role in it: its owner; an administrator by a live grant; or a member of one of its live Spaces.",
     }),
-    status: z.enum(['active', 'inactive', 'suspended']),
+    status: z.enum(['active', 'inactive', 'suspended', 'read_only']),
     ownerId: annotate(z.string(), { description: "The owner's subject." }),
     administrators: annotate(z.array(z.string()), {
         description: 'Who administers it, rebuilt at each read from the owner and the live grants: the owner first, then the holders of a live grant by their '

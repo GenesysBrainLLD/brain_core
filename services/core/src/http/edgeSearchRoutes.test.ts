@@ -31,7 +31,7 @@ import { countStructure, twice } from './bodyStructure.ts';
 import { CARRIED_ROOTS_MOST, EDGE_SEARCH_LARGEST_STRUCTURE, anchorsOf, createEdgeSearchRoutes } from './edgeSearchRoutes.ts';
 import { RETRY_AFTER_SECONDS } from './server.ts';
 import { maskerWith, rows, startHarness, type Harness, type HarnessOptions } from './testing/harness.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT } from '../../../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT, PROJECT_READ_ONLY } from '../../../../packages/surface/src/index.ts';
 
 const WAITS = { timeout: 30_000 };
 const masker = SERVICE_IDENTITY.masker;
@@ -40,7 +40,10 @@ let h: Harness;
 /** What a question's vector meets, a lesson's own while it runs. */
 let vectorsMeet: EmbeddingOutcome = { embed: true };
 /** The vectors' double the searches embed their questions with, each request it was asked in order. */
-const vectors = embeddingDouble(() => vectorsMeet);
+const asked = embeddingDouble(() => vectorsMeet);
+/** What comes between a request's gate and its vector, where a lesson says. */
+let meanwhile: (() => Promise<unknown>) | null = null;
+const vectors: typeof asked = { ...asked, embeddings: async (request, options) => { await meanwhile?.(); return asked.embeddings(request, options); } };
 /** Every completion the masker was asked, in order; each answered by a lesson's `completing`, and with none of it the masker is unavailable. */
 const completions: CompletionRequest[] = [];
 let completing: ((request: CompletionRequest) => CompletionAnswer | Error) | null = null;
@@ -320,6 +323,18 @@ test('@lesson where the account port is on, a gateway\'s 401 on a question\'s ve
         assert.deepEqual(await seen(), [500, 'internal', null, { failure: 'ModelCallMisconfigured' }], 'the port off');
         h = await started(createAccountsClient({ service: service.service, callMs: 1_000 }));
         assert.deepEqual(await seen(), [503, 'unavailable', String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }], 'the port on');
+        // @lesson -- red with that 401 answered alike whatever the project's standing: a search of a project suspended after its gate read it
+        // was told to ask again, and before that was an internal error.
+        for (const [status, detail] of [['suspended', undefined], ['inactive', undefined], ['read_only', PROJECT_READ_ONLY]] as const) {
+            const { bearer } = await child('member');
+            const { ticket } = (await admitSearch(bearer, ['default'])).body as { ticket: string };
+            meanwhile = async () => h.scratch.sql`UPDATE core.projects SET status = ${status}`;
+            const reply = await search(String(ticket));
+            meanwhile = null;
+            await h.scratch.sql`UPDATE core.projects SET status = 'active'`;
+            const body = reply.body as { code?: unknown; detail?: unknown };
+            assert.deepEqual([reply.status, body.code, body.detail, reply.outcome], [403, 'project_not_active', detail, { failure: 'ProjectNotAdmitted' }], status);
+        }
     } finally {
         vectorsMeet = { embed: true };
         if (h !== off) await h.close();

@@ -74,4 +74,14 @@ CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", 
         sql: `ALTER TABLE "core"."ingest_jobs" ADD COLUMN "waiting_on" text,
     ADD CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission'));`,
     },
+    {
+        // What the account service says besides a suspension: a project its account is closing, read-only, and another owner, whose line the audit takes.
+        from: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
+        to: 'genesysbrain schema a04d2ba7f8d8fee6175994f464265809f846e9b8a85f86998cd4cd10853d21be',
+        at: '826856f7ada0e8193a6b14b1ce4d60ca8325e884',
+        sql: `ALTER TABLE "core"."projects" DROP CONSTRAINT "projects_status_enum",
+    ADD CONSTRAINT "projects_status_enum" CHECK (status IN ('active','inactive','suspended','read_only'));
+ALTER TABLE "core"."audit_logs" DROP CONSTRAINT "audit_logs_action_chk",
+    ADD CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','owner_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','masking_profile_changed','served_in_clear'));`,
+    },
 ]);

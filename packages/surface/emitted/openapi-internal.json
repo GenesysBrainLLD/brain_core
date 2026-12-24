@@ -766,6 +766,9 @@
      "403": {
       "$ref": "#/components/responses/Problem"
      },
+     "404": {
+      "$ref": "#/components/responses/Problem"
+     },
      "503": {
       "$ref": "#/components/responses/Problem"
      },
@@ -795,6 +798,8 @@
      "channel_refused",
      "unauthorized",
      "not_a_member",
+     "project_not_found",
+     "project_not_active",
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",

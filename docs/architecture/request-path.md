@@ -392,7 +392,8 @@ declared elsewhere. Both compare names: a copy under another name passes them.
 
 The request's read gate is `decideRequestRead`, with the scope's normalization, `normalizeReadScope`, at most `MAX_READ_SCOPE_SPACES`
 (50). A refusal is the first that applies of: the scope's; `operation_not_permitted`; `project_not_found`; `not_a_member`;
-`project_not_active`; `space_not_found`. Of a Space's own row the gate reads whether it is live, and nothing more, so that it is open
+`project_not_active`; `space_not_found`. A `read_only` project admits the reads that say they call no model (`callsNoModel`), and refuses
+any other `project_not_active`, marked `readOnly`, whose answer carries `PROJECT_READ_ONLY` as its `detail`. Of a Space's own row the gate reads whether it is live, and nothing more, so that it is open
 through a rekey, a new epoch and an access rotation. Facts read for another request throw `ReadFactsOfAnotherRequest`.
 
 A read's facts come from its first statement, one statement whatever the number of Spaces

@@ -20,7 +20,6 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import { configuredOrigins, envelopeBytesOf, readEnvelope, type EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
 import { READ_CONE_WRITE, unknownMember } from '../../../../packages/surface/src/index.ts';
-import type { IngestRejection } from '../ingest/contract.ts';
 import { typedFieldsOf, typedRecordRead } from '../ingest/document/records.ts';
 import { isApiKeyBearer, proveApiKey, type ApiKey, type ApiKeyProof } from '../keys/apiKeys.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
@@ -331,7 +330,7 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
                 ? decide(facts, { suppliedEpoch })
                 : decide(facts, { suppliedEpoch, caller: read.caller, projectId, spaceId: clusterId });
             if (!decision.allowed && decision.reason === 'not_a_member' && read.caller?.readSpaceIds.includes(clusterId) === true) return refused('not_a_member', { detail: READ_CONE_WRITE });
-            if (!decision.allowed) return refusedWrite({ reason: decision.reason, ...(decision.currentEpoch === undefined ? {} : { currentEpoch: decision.currentEpoch }) } as IngestRejection);
+            if (!decision.allowed) return refusedWrite(decision);
             // An admitted write read a live project, and so its row of the erasure mark: none is a broken database, and no masker is asked.
             if (read.erasureMark === null) return internal({ failure: 'no_erasure_mark' });
             // A typed write's version, before the masker: one the catalog does not hold, one no administrator declared, one closed. A retry

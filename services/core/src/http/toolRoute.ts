@@ -10,7 +10,7 @@
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
-    EXIT_FAMILIES, OPENED_TOOL_NAMES, SEALED_CLEAR, exitsOf, isSource, isWriters, narrowedPolicy, toolComputes, toolMasks, toolNameMembers, toolOperationId, toolReadsCatalog, toolRenders,
+    EXIT_FAMILIES, OPENED_TOOL_NAMES, SEALED_CLEAR, exitsOf, isSource, isWriters, narrowedPolicy, toolComputes, toolEmbeds, toolMasks, toolNameMembers, toolOperationId, toolReadsCatalog, toolRenders,
     toolTagsIn, type OpenedToolName, type ReplyRenderAnswer, type SealedPresentation,
     type ToolMaskAnswer, type ToolOperationId,
 } from '../../../../packages/masker-wire/src/index.ts';
@@ -57,7 +57,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
     const { masker } = options;
     const now = options.now ?? Date.now;
     const names = toolReadsCatalog(tool);
-    const entry = createSealedRead(options, { operation: tool, operationId: toolOperationId(tool), masks: toolMasks(tool), catalog: names });
+    const entry = createSealedRead(options, { operation: tool, operationId: toolOperationId(tool), masks: toolMasks(tool), catalog: names, callsNoModel: !toolEmbeds(tool) });
 
     type Ran = { readonly reply: unknown; readonly maskerCalls?: number; readonly sealed?: PlanSealed } | { readonly answer: RouteAnswer };
     /** What a tool runs beside its masked call: the masker's answer whole, the request's trace, lines and time, the first Space's current epoch, a plan's clear, and who is told the versions and the rows its reply shows. */

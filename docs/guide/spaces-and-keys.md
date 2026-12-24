@@ -10,6 +10,10 @@ A project is created by a person signed in with an administrator's session, who 
 Where the installation answers to an account service, the project belongs to an account, and that service gives it its place first: a person
 who may create in more than one account names it in the creation (`account`), and is answered the accounts to choose from until then
 (`account_required`).
+That service may also name another owner, end the rights of a person who left the account, and close the account: the project is then
+read-only (`status` `read_only`) until it is deleted. Its documents, records, changes and conversations are read by whoever read them
+before; a write, a search, an answer, and a conversation made or deleted are refused, `403 project_not_active`, with a `detail` that says
+so. Its administration goes on: people, keys and deletions are not refused for it.
 Its owner, and each person the owner or another administrator grants the administration, administer it.
 A project's answer names its owner and at most 20 of its administrators, the first by their subject; `gb administrators list`
 (`listAdministrators`) reads them all, page by page.

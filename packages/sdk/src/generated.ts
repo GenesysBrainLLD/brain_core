@@ -16473,7 +16473,8 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "enum": [
      "active",
      "inactive",
-     "suspended"
+     "suspended",
+     "read_only"
     ],
     "type": "string"
    }
@@ -20356,7 +20357,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "project_not_active": {
   "action": "ask_admin",
-  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again.",
+  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone.",
   "retryable": false,
   "status": 403
  },
@@ -33159,7 +33160,7 @@ export type Project = {
     readonly projectId: string;
     readonly recordExtraction: boolean;
     readonly role: "owner" | "admin" | "member";
-    readonly status: "active" | "inactive" | "suspended";
+    readonly status: "active" | "inactive" | "suspended" | "read_only";
     readonly [member: string]: unknown;
 };
 export type ProjectCreate = {

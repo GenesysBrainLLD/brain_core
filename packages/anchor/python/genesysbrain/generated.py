@@ -16398,6 +16398,7 @@ SCHEMAS: dict[str, Any] = {
                     "active",
                     "inactive",
                     "suspended",
+                    "read_only",
                 ],
                 "type": "string",
             },
@@ -20165,7 +20166,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "project_not_active": {
         "action": "ask_admin",
-        "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again.",
+        "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone.",
         "retryable": False,
         "status": 403,
     },
@@ -21161,7 +21162,7 @@ class Project(TypedDict, total=False):
     projectId: Required[str]
     recordExtraction: Required[bool]
     role: Required[Literal["owner", "admin", "member"]]
-    status: Required[Literal["active", "inactive", "suspended"]]
+    status: Required[Literal["active", "inactive", "suspended", "read_only"]]
 
 class ProjectCreate(TypedDict, total=False):
     account: str

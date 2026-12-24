@@ -7,7 +7,7 @@ export { describe, type DeclarationDocument, type Json } from './describe.ts';
 export { canonical, emit, EMISSIONS, EMISSIONS_DIRECTORY, type EmissionName } from './emission.ts';
 export { projectDocument } from './served.ts';
 export {
-    ANSWER_DETAILS, ANSWER_DOWN, ANSWER_MODEL_WAIT,
+    ANSWER_DOWN, ANSWER_MODEL_WAIT, PASSED_DETAILS, PROJECT_READ_ONLY,
     BOUNDARY_CODES, CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, NOT_ON_THE_WIRE, PROBLEMS, PROFILE_ADD, jsonPointer, problemOf, problemType, schemaIssueList, toolArgumentsStep,
     unknownMember, unknownParameter, type Action, type ClientCause, type ClientProblemCode, type ClientProblemSpec, type McpRefusal, type NamedSchemaIssue, type ProblemCode, type ProblemSpec, type SchemaIssueText,
 } from './problems.ts';
