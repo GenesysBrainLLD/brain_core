@@ -156,6 +156,8 @@ export type McpToolView = {
     readonly name: string;
     readonly description: string;
     readonly operationId: string;
+    /** What a key's operations must hold for the core to take the tool's call; null where a live key is enough. */
+    readonly keyOperation: string | null;
     readonly annotations: TableJson;
     readonly inputSchema: TableJson;
     readonly outputSchema: TableJson;

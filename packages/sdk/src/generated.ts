@@ -25074,6 +25074,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "required": [],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_changes",
   "operationId": "readChanges",
   "outputSchema": {
@@ -25328,6 +25329,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_entity",
   "operationId": "toolEntity",
   "outputSchema": {
@@ -26047,6 +26049,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "ingest",
   "name": "genesysbrain_get_job",
   "operationId": "getJob",
   "outputSchema": {
@@ -26628,6 +26631,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "required": [],
    "type": "object"
   },
+  "keyOperation": "ingest",
   "name": "genesysbrain_ingest",
   "operationId": "ingestMemory",
   "outputSchema": {
@@ -28013,6 +28017,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_private",
   "operationId": "toolPrivate",
   "outputSchema": {
@@ -28811,6 +28816,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_read",
   "operationId": "toolRead",
   "outputSchema": {
@@ -29578,6 +29584,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_record_search",
   "operationId": "toolRecordSearch",
   "outputSchema": {
@@ -30616,6 +30623,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_records",
   "operationId": "toolRecords",
   "outputSchema": {
@@ -31442,6 +31450,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_search",
   "operationId": "search",
   "outputSchema": {
@@ -33328,6 +33337,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "required": [],
    "type": "object"
   },
+  "keyOperation": null,
   "name": "genesysbrain_spaces",
   "operationId": "listSpaces",
   "outputSchema": {
@@ -33453,6 +33463,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "required": [],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_types",
   "operationId": "listTypes",
   "outputSchema": {
@@ -33831,6 +33842,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    ],
    "type": "object"
   },
+  "keyOperation": "search",
   "name": "genesysbrain_unit_history",
   "operationId": "toolUnitHistory",
   "outputSchema": {

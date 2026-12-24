@@ -46,8 +46,9 @@ export function keyMayDo(caller: ApiKeyCaller, operation: KeyOperation): boolean
 
 /**
  * What each call of the API a key may make asks of its operations, by the call's operationId (packages/surface); null where a live key is
- * enough. The one place that says it: the core refuses a key by it, and a list of what a key may call -- the local MCP server's tools
- * (apps/cli/src/mcp/server.ts) -- is made by it, so that the two cannot part.
+ * enough. The one place that says it: the core refuses a key by it, and the clients' generator writes it beside each tool of the local MCP
+ * server (tools/clients/generate.ts), whose list of a key's tools is made by that, so that the two cannot part. No client loads this module:
+ * the licence does not name this package among the client software (LICENSE.md, "Client Software").
  */
 export const KEY_OPERATION_OF = Object.freeze({
     getCurrentCredential: null, listSpaces: null, createEndUser: null, askErasure: null, askVeto: null, getPersonRequest: null,
@@ -57,15 +58,6 @@ export const KEY_OPERATION_OF = Object.freeze({
     createConversation: 'chat', sendMessage: 'chat', deleteConversation: 'chat', deleteMessage: 'chat', forgetFacts: 'chat',
     readHistory: 'history', readMaskedHistory: 'history',
 } as const satisfies Readonly<Record<string, KeyOperation | null>>);
-/** A call of the API a key may make. */
-export type KeyCall = keyof typeof KEY_OPERATION_OF;
-
-/** Whether a key of `operations` may make the call `operationId` at all, whatever the Space or the job it names. One no key makes is a fault, thrown. */
-export function keyMayCall(operations: readonly string[], operationId: string): boolean {
-    if (!Object.hasOwn(KEY_OPERATION_OF, operationId)) throw new TypeError(`no call a key makes: ${operationId}`);
-    const asked = KEY_OPERATION_OF[operationId as KeyCall];
-    return asked === null || operations.includes(asked);
-}
 
 /**
  * A key's caller as a request's gate reads it, its cones off its row: both for a request of its app's own; its write cone alone for one in

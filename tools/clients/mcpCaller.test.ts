@@ -1,15 +1,16 @@
 // The local MCP server's list of tools, its caller's own (apps/cli/src/mcp/server.ts, toolsOfCaller): what the core answers of the credential
-// (`gb auth status`) read once a list, and by the one table the core refuses a key by (packages/kernel-authorization, KEY_OPERATION_OF). On the
-// clients' world, the real core behind the SDK, each key a real one; the server in this process, driven as a stdio host drives it. Time is the
-// test's: the wait a list is bound by ends where the lesson ends it.
+// (`gb auth status`) read once a list, and by the one table the core refuses a key by (packages/kernel-authorization, KEY_OPERATION_OF), which the
+// clients' table holds beside each tool. On the clients' world, the real core behind the SDK, each key a real one; the server in this process,
+// driven as a stdio host drives it. Time is the test's: the wait a list is bound by ends where the lesson ends it.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { CALLER_WAIT_MS, toolDefinition } from '../../apps/cli/src/mcp/server.ts';
-import { KEY_OPERATION_OF, keyMayCall } from '../../packages/kernel-authorization/src/index.ts';
+import { KEY_OPERATION_OF } from '../../packages/kernel-authorization/src/index.ts';
 import { GenesysBrainError, MCP_TOOLS, OPERATIONS, generateClientKey, refusedHere, type ApiKeyCreated, type App, type ClientOperation, type Credential, type GenesysBrain, type OperationId, type Secret } from '../../packages/sdk/src/index.ts';
 import { MCP_REVISION } from '../../packages/surface/src/mcp.ts';
 import { closedPort } from '../creation/testing/world.ts';
+import { GenerationRefused, clientTable, readSources } from './generate.ts';
 import { personMakesWorkspace } from './testing/person.ts';
 import { exchanged, type Sent } from './testing/mcpExchange.ts';
 import { PERSON, clientsWorld } from './testing/world.ts';
@@ -164,15 +165,14 @@ test('@lesson the core refuses a key for its right exactly where the table of wh
     }
 });
 
-// @lesson -- red with an operation a key may call, by its declaration, that the kernel's table does not hold, or one there that no key calls: a list
-// that fails for it, or a right no route asks.
-test('@lesson the table of what each call asks of a key holds the operations the API declares for one, and no other: each of the four rights lets its own calls through; a call no key makes is a fault', () => {
+// @lesson -- red with an operation a key may call, by its declaration, that the kernel's table does not hold, or one there that no key calls: a right no
+// route asks; or with a tool of the clients' table written with another right than its call's: a list that parts from what the core refuses.
+test('@lesson the table of what each call asks of a key holds the operations the API declares for one, and no other; the clients\' table says it of each tool of the local server, and a tool whose call no key makes stops the generator', () => {
     const declared = Object.values(OPERATIONS as Readonly<Record<string, ClientOperation>>).filter((operation) => operation.credentials.includes('apiKey')).map(({ operationId }) => operationId);
-    assert.deepEqual(Object.keys(KEY_OPERATION_OF).sort(), [...declared].sort());
-    for (const [operationId, asked] of Object.entries(KEY_OPERATION_OF)) {
-        assert.deepEqual([keyMayCall([], operationId), keyMayCall(['ingest'], operationId), keyMayCall(['search'], operationId), keyMayCall(['chat'], operationId), keyMayCall(['history'], operationId)],
-            [asked === null, ...['ingest', 'search', 'chat', 'history'].map((operation) => asked === null || asked === operation)], operationId);
-    }
-    assert.equal(keyMayCall(['TEST-of-a-later-release'], 'search'), false, 'an operation this release does not know lets nothing through');
-    assert.throws(() => keyMayCall(['ingest', 'search', 'chat', 'history'], 'createProject'), TypeError);
+    const asks: Readonly<Record<string, string | null>> = KEY_OPERATION_OF;
+    assert.deepEqual(Object.keys(asks).sort(), [...declared].sort());
+    assert.deepEqual(MCP_TOOLS.map(({ name, keyOperation }) => [name, keyOperation]), MCP_TOOLS.map(({ name, operationId }) => [name, asks[operationId]]));
+    const { search, ...others } = asks;
+    assert.equal(search, 'search');
+    assert.throws(() => clientTable({ ...readSources(), keyOperations: others }), (error: unknown) => error instanceof GenerationRefused && /genesysbrain_search calls search, which no key may call/u.test(error.message));
 });

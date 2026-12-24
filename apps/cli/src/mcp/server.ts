@@ -12,7 +12,6 @@
 // by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { keyMayCall } from '../../../../packages/kernel-authorization/src/index.ts';
 import { MCP_WRITING, newMemoryId } from '../../../../packages/masker-wire/src/index.ts';
 import { resolverOf, sortedJson, validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, todaysResult } from '../../../../packages/surface/src/mcp.ts';
@@ -163,7 +162,7 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
 
 /**
  * The tools the server's caller may call, as the core answers of its credential (`gb auth status`): each for a person's session, a key's by its
- * operations (packages/kernel-authorization, KEY_OPERATION_OF, which the core refuses by). Null where that cannot be known -- no credential, no
+ * operations (McpToolView, keyOperation: what the core refuses a key by). Null where that cannot be known -- no credential, no
  * answer from the core in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
  */
 async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
@@ -177,7 +176,7 @@ async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readon
     const caller = await Promise.race([asked().catch(() => null), ended]);
     if (caller === null) return null;
     const { kind, operations } = caller;
-    return kind === 'session' ? MCP_TOOLS : operations === undefined ? null : MCP_TOOLS.filter((tool) => keyMayCall(operations, tool.operationId));
+    return kind === 'session' ? MCP_TOOLS : operations === undefined ? null : MCP_TOOLS.filter(({ keyOperation }) => keyOperation === null || operations.some((operation) => operation === keyOperation));
 }
 
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
