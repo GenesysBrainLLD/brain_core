@@ -1,6 +1,6 @@
 // TEST MATERIAL ONLY. The database a lesson turns the product on with, as ./tools/up makes it on a server the suites share: the roles the
 // delivered grants create, held beside the other lessons that turn it on, and taken away by the last, the lesson's database dropped. The
-// product's lesson (tools/product/up.test.ts) and the final proof's (tools/final-proof/run.test.ts) turn it on so.
+// product's lessons (tools/product/) and the final proof's (tools/final-proof/run.test.ts) turn it on so.
 
 import { DELIVERED_ROLES, clusterLock, type ScratchDatabase } from '../../../services/core/src/repositories/testing/scratchDatabase.ts';
 
