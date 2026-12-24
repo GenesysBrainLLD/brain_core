@@ -2,18 +2,19 @@
 // folder held by one run alone; whose keys are made, and which folder is refused for one it lacks; and what a start says of the certificates'
 // term, asked at an instant the lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
 //
-// @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where new keys are made beside a
-// database, or a folder without one of its own is taken for whole; or where a start says nothing, or no command, of an end that is near or
-// past.
+// @lesson -- red where two runs hold one folder, or one that was cut short keeps the next out of it; where a list of processes that tells
+// nothing is read as nobody there; where new keys are made beside a database, or a folder without one of its own is taken for whole; or where
+// a start says nothing, or no command, of an end that is near or past.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs, { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { delimiter, join, sep } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
-import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
+import { CERTIFIED, HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
 import { filesOf, startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -28,17 +29,18 @@ after(() => folders?.close());
 /** The folder of a lesson's own, its marks by their level: the folder's, a file, then each one a run takes the one below under, a link to nothing. */
 function marked(t: TestContext) {
     const folder = folders.startedAt(NOW);
-    // The system's list of processes: one run of ./tools/up's alone is there, process 4194301.
+    // The system's list of processes, as `ps` writes it: this one, which asks for it, and one run of ./tools/up's, process 4194301.
     const bin = join(folders.root, `bin of ${folder.split(sep).at(-1)}`);
     mkdirSync(bin);
-    writeFileSync(join(bin, 'ps'), '#!/bin/sh\necho \'4194301 node tools/product/up.ts\'\n', { mode: 0o755 });
+    const lists = (script: string) => writeFileSync(join(bin, 'ps'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    lists(LISTED);
     const path = process.env.PATH;
     t.after(() => { process.env.PATH = path; });
     process.env.PATH = `${bin}${delimiter}${path}`;
     const { lstatSync: is, readFileSync: read, readlinkSync: readLink, rmSync: remove, symlinkSync: link, writeFileSync: write } = fs;
     const at = (level: number) => join(folder, `running${'.taking'.repeat(level)}`);
     return {
-        folder, at,
+        folder, at, lists,
         /** Whom each mark names, by its level: the fifth is one more than any case here leaves. */
         marks: () => [0, 1, 2, 3, 4].map((level) => (is(at(level), { throwIfNoEntry: false }) === undefined ? null : level === 0 ? read(at(0), 'utf8') : readLink(at(level)))),
         leave: (level: number, named: string | null) => {
@@ -51,10 +53,13 @@ function marked(t: TestContext) {
     };
 }
 
+const LISTED = 'echo "$PPID node"; echo "4194301 node tools/product/up.ts"';
 /** This run's own, those of a run that is gone, and of the one that is there. */
 const [OURS, GONE, THERE] = [`${process.pid}\n${process.pid}\n`, `${process.pid + 1_000_000}\n1\n`, '4194301\n4194302\n'];
-const ANOTHERS = 'the folder is another run\'s, process 4194301\'s';
+const ANOTHERS = 'the folder is another run\'s, process 4194301\'s: stop it, with Ctrl-C in its terminal, and run this again';
 const NONE = [null, null, null, null, null];
+/** What is asked first of whoever is to take a mark away. */
+const byHand = (mark: string) => `make sure that no product runs on the folder, in any terminal, then remove '${mark}', and run this again`;
 
 test('@lesson a folder is held by one run alone, whom its mark names: refused, by its process, where a mark is of a run that is there, whichever it is, and left as it was; and kept from nobody by the marks of runs that are gone, however many, by one cut short as it was made, or by a link to nothing', (t) => {
     const { folder, at, marks, leave, refused } = marked(t);
@@ -72,13 +77,20 @@ test('@lesson a folder is held by one run alone, whom its mark names: refused, b
         free();
         assert.deepEqual(filesOf(folder), folders.files, 'nothing left beside');
     }
-    // What is no mark at all is not taken away: the person is told of it by its path.
+    // What is no mark at all is not taken away: the person is told of it by its path, and what to make sure of before.
     mkdirSync(at(0));
-    refused(`the folder's mark cannot be made or read: remove '${at(0)}'`);
+    refused(`the folder's mark cannot be made or read: ${byHand(at(0))}`);
     fs.rmdirSync(at(0));
     writeFileSync(at(1), GONE);
-    refused(`the folder's mark cannot be made or read: remove '${at(1)}'`);
+    refused(`the folder's mark cannot be made or read: ${byHand(at(1))}`);
     rmSync(at(1));
+    // The run and its keeper gone, processes that a mark names there still, their numbers perhaps another folder's by now: how to tell.
+    for (const level of [0, 1]) {
+        leave(level, `${GONE}4194301\n17\n`);
+        refused('a run of the folder was killed, and processes it named are there still: 4194301. ps eww 4194301 prints this folder\'s path beside each that is its own: kill those, and run this again; '
+            + `where it prints it beside none, other runs took their numbers: ${byHand(at(level))}`);
+        leave(level, null);
+    }
 
     // What a renewal cut short was writing goes once the folder is held, by a start as by a renewal; a file of its person's own stays.
     for (const file of Object.values(CERTIFIED)) writeFileSync(`${materialIn(folder, file)}.renewing`, 'TEST');
@@ -88,13 +100,27 @@ test('@lesson a folder is held by one run alone, whom its mark names: refused, b
     assert.deepEqual([filesOf(folder), marks()[0]], [[...folders.files, 'running', 'running.log'].sort(), `4194301\n${process.pid}\n17\n`]);
     free();
     assert.ok(!existsSync(at(0)));
+});
 
-    // Where the system lists no processes, a folder that has no mark is held all the same.
-    process.env.PATH = join(folders.root, 'nowhere');
-    held(folder, process.pid).free();
-    leave(0, GONE);
-    refused('no ps to tell whether another run holds the folder: remove its file named running if none does');
-    assert.deepEqual(marks(), [GONE, null, null, null, null]);
+test('@lesson a list of processes that tells nothing says of nobody that they are gone: one that fails, whatever it has listed, one that lists nothing, one that lacks the process that asks for it, and no ps at all; each mark is left as it was, and a folder that has none is held all the same', (t) => {
+    const { folder, at, marks, leave, lists, refused } = marked(t);
+    const untold = (level: number) => `ps does not list what runs on this machine, so nothing tells whether a product runs on the folder: once it does, run this again; or ${byHand(at(level))}`;
+    const there = process.env.PATH;
+    for (const [what, script] of [['one that fails', `${LISTED}; exit 1`], ['one that is killed', `${LISTED}; kill -9 $$`], ['one that lists nothing', 'exit 0'], ['one that lists others alone', 'echo "4194301 node tools/product/up.ts"; echo "1$PPID node"'], ['none', null]] as const) {
+        if (script === null) process.env.PATH = join(folders.root, 'nowhere');
+        else lists(script);
+        for (const [level, named] of [[0, THERE], [0, GONE], [1, THERE], [1, GONE]] as const) {
+            leave(level, named);
+            refused(untold(level), `${what}, ${JSON.stringify(named)} at ${level}`);
+            assert.deepEqual(marks(), NONE.map((_, index) => (index === level ? named : null)), what);
+            leave(level, null);
+        }
+        const { free } = held(folder, process.pid);
+        assert.deepEqual(marks(), [OURS, null, null, null, null], what);
+        free();
+        assert.deepEqual(filesOf(folder), folders.files, what);
+        process.env.PATH = there;
+    }
 });
 
 test('@lesson whatever another run does between two steps of this one\'s, the folder\'s mark is made under this run\'s own second mark, or not at all; no second mark that another has made since is taken away, nor is the folder\'s written over where a run of 1.0.0 or 1.0.1, which asks for no second, has made it since; and a full disk leaves no more at each try, and nothing once there is room', (t) => {
@@ -109,7 +135,7 @@ test('@lesson whatever another run does between two steps of this one\'s, the fo
     };
     t.after(() => syncBuiltinESMExports());
     const COMING = 'other runs take the folder and leave it, one after the other: run again once they have ended';
-    const FULL = 'the folder cannot be made, or written in: ENOSPC';
+    const FULL = 'the disk is full, and nothing can be written in the folder: make room, then run this again';
     const full = () => { throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' }); };
     const passes = (what: string) => {
         const under: unknown[] = [];
@@ -168,6 +194,10 @@ test('@lesson whatever another run does between two steps of this one\'s, the fo
     none.end();
     assert.deepEqual(marks(), ['', null, null, null, null]);
     passes('once there is room');
+    const { mock: noFolder } = t.mock.method(fs, 'mkdirSync', full);
+    syncBuiltinESMExports();
+    assert.throws(() => held(join(folders.root, 'not there yet'), process.pid), (error) => error instanceof UpRefused && error.message === FULL);
+    noFolder.restore();
 });
 
 test('@lesson keys are made for a folder that has none and names no database, and for no other; a folder that lacks one is refused by its name, those of a double where the double stands', () => {
@@ -216,9 +246,18 @@ test('@lesson until when the certificates hold is the first end of a key in serv
     assert.equal(certifiedUntil({ ...second, secrets: retired }), late, 'a retired key\'s asks nothing');
 });
 
+test('@lesson a path is printed as a shell takes it back, whatever it holds', () => {
+    for (const text of ['/a/plain-path_1.0,x', '/a home/up', '/it\'s/up', '\'', '/a "$HOME" `id` \\/up', '/un café/up', '-n', '']) {
+        assert.equal(execFileSync('sh', ['-c', `printf '%s' ${inShell(text)}`], { encoding: 'utf8' }), text);
+    }
+});
+
+/** The command that renews the folder of the lessons on the term, wherever the repository is. */
+const RENEWAL = `${inShell(join(REPO, 'tools', 'renew-certificates'))} '/a home/up'`;
+
 test('@lesson what a start says of the term, at an instant: until when, and the command that renews; a warning from two weeks before; past the end, that nothing starts and that nothing is lost. And what it adds to the masker\'s own refusal, by its reason', () => {
     const until = Date.UTC(2027, 2, 22, 9, 5, 7) / 1000;
-    const renewal = `${join(REPO, 'tools', 'renew-certificates')} '/a home/up'`;
+    const renewal = RENEWAL;
     const says = (now: number) => termSaid('/a home/up', until, now);
     const holding = `the masker's certificates hold until 2027-03-22 at 09:05:07 UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run ${renewal}`;
     const warning = `WARNING: the masker's certificates end on 2027-03-22 at 09:05:07 UTC, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`;

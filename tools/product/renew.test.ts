@@ -11,8 +11,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { USES, compileAnchor, memoryAnchorState, parseCertificate, verifyCertificate, type AnchorState } from '../../packages/anchor/src/index.ts';
 import { parseSecrets, secretsText, type SecretsDocument } from '../../services/masker/src/custody/secretStore.ts';
 import { checkCertified } from '../../services/masker/src/custody/start.ts';
@@ -61,6 +61,16 @@ function startOf(path: string, at: number): 'started' | 'ended' {
     }
 }
 
+/** The places a start gives the two models' runtimes in a folder, taken: a renewal is none of theirs. */
+const SOCKETS = ['judge/s', 'judge/s.lock', 'ner/s', 'ner/s.lock'];
+const withSockets = (folder: string): string => {
+    for (const file of SOCKETS) {
+        mkdirSync(join(folder, dirname(file)), { recursive: true, mode: 0o700 });
+        writeFileSync(join(folder, file), '');
+    }
+    return folder;
+};
+
 type Ran = { readonly status: unknown; readonly stdout: string; readonly stderr: string };
 /** A program run to its end: its exit code, or the signal that ended it, and what it wrote. */
 const ran = (program: string, argv: readonly string[], env: Readonly<Record<string, string>> = {}): Promise<Ran> => new Promise((resolve) => {
@@ -71,9 +81,9 @@ const ran = (program: string, argv: readonly string[], env: Readonly<Record<stri
 /** The command, as a person types it, from another folder. */
 const renewed = (...argv: readonly string[]) => ran(join(REPO, 'tools', 'renew-certificates'), argv);
 
-test('@lesson the command certifies the same keys again for their whole term, before their end and after it, and twice in a row: three files changed and no other, no key among them, each with its permissions; a client that kept the anchor\'s state takes it, and takes a copy of the folder put back; it says the day, what each client does and the line that starts the product', async () => {
+test('@lesson the command certifies the same keys again for their whole term, before their end and after it, and twice in a row: three files changed and no other, no key among them, each with its permissions; a client that kept the anchor\'s state takes it, and takes a copy of the folder put back; it says the day, what each client does, a program on an SDK too, and to start the product', async () => {
     for (const [what, first] of [['they hold', NOW - 60 * DAY_S], ['they have ended', NOW - 400 * DAY_S]] as const) {
-        const folder = folders.startedAt(first);
+        const folder = withSockets(folders.startedAt(first));
         const state = memoryAnchorState();
         clientTakes(folder, first, state);
         assert.equal(startOf(folder, NOW), what === 'they hold' ? 'started' : 'ended', what);
@@ -95,78 +105,124 @@ test('@lesson the command certifies the same keys again for their whole term, be
             assert.equal(is.anchor.principal.length, 2, 'the new root and the one before, and no older');
             assert.deepEqual([startOf(folder, until - 1), startOf(folder, until)], ['started', 'ended']);
             clientTakes(folder, now(), state);
-            const [day, anchor, start, ...more] = run.stdout.trimEnd().split('\n');
             const at = new Date(until * 1000).toISOString();
-            assert.match(day!, new RegExp(`^renew-certificates: the masker's certificates now hold until ${at.slice(0, 10)} at ${at.slice(11, 19)} UTC: `));
-            assert.ok(anchor!.includes(materialIn(folder, CERTIFIED.anchor)) && more.length === 0, run.stdout);
-            assert.equal(start, `renew-certificates: start the product as you do, on the settings' file you start it on: ${join(REPO, 'tools', 'up')} '${folder}' --settings <its settings' file>`);
+            assert.deepEqual(run.stdout.trimEnd().split('\n'), [
+                `renew-certificates: the masker's certificates now hold until ${at.slice(0, 10)} at ${at.slice(11, 19)} UTC: its keys are the same, and of the folder the certificates and their anchor alone have changed`,
+                `renew-certificates: their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; `
+                    + 'a program that has read the one before is to be started again, and a copy of the one before replaced with this file',
+                'renew-certificates: now start the product as you always do, from its own clone, on this folder and with its settings\' file',
+            ]);
         }
         // The copy back in its place, whose certificates are the first ones: taken on the state the renewals' left.
         clientTakes(copy, first, state);
-        assert.deepEqual(filesOf(folder), folders.files, 'nothing left beside');
+        assert.deepEqual(filesOf(folder), [...folders.files, ...SOCKETS].sort(), 'nothing left beside, nor taken away');
     }
 });
 
-test('@lesson cut short at any change it makes to the disk, killed or the disk full, on a folder whose last run was killed, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk, and read back, before it takes its place, the anchor\'s first, and each place before the next', { timeout: 120_000 }, async () => {
-    const cut = (folder: string, given: CutShort) => ran(process.execPath, ['--import', join(import.meta.dirname, 'testing', 'cutShort.ts'), join(import.meta.dirname, 'renew.ts'), folder],
-        { [CUT_SHORT]: JSON.stringify(given) });
-    const changesOf = (log: string, folder: string) => readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => line.replace(`${folder}/`, ''));
-    /** A folder first started at an instant, whose last run was killed: its mark is there still, to be taken away. */
-    const leftAt = (first: number) => {
-        const folder = folders.startedAt(first);
-        writeFileSync(join(folder, 'running'), `${process.pid + 1_000_000}\n1\n`);
-        return folder;
-    };
-    const whole = leftAt(NOW - 60 * DAY_S);
-    const log = join(folders.root, 'whole.log');
-    assert.equal((await cut(whole, { at: 0, how: 'killed', log })).status, 0);
-    const changes = changesOf(log, whole);
-    const [anchor, served, secrets] = RENEWED.map((file) => `material/${file}`);
-    assert.deepEqual(changes, [
-        'link running.taking', 'remove running', 'write running', 'remove running.taking',
-        ...[anchor, served, secrets].flatMap((file) => ['make', 'permit', 'write', 'settle'].map((what) => `${what} ${file}.renewing`)),
-        `move ${anchor}`, 'settle material/masker', `move ${served}`, 'settle material/core', `move ${secrets}`, 'settle material/masker',
-        'remove running',
-    ]);
-    const cases = (['killed', 'full'] as const).flatMap((how) => [NOW - 60 * DAY_S, NOW - 400 * DAY_S].flatMap((first) => changes.map((change, index) => ({ how, first, change, at: index + 1 }))));
-    const seen = new Set<string>();
-    const one = async ({ how, first, change, at }: typeof cases[number]) => {
-        const what = `${how} at ${at}, ${change}`;
-        const folder = leftAt(first);
-        const [was, before] = [holds(folder), first + TERM_S > NOW ? 'started' : 'ended'];
-        const { status, stderr } = await cut(folder, { at, how, log: join(folders.root, `${how}-${first}-${at}.log`) });
-        // What a full disk refuses is said, with what to do; nothing of it is left. Taking away needs no room: the run's own mark, last.
-        const refused = how === 'full' && at < changes.length;
-        if (refused) assert.match(stderr, at <= 1 + changes.indexOf('write running') ? /^renew-certificates: the folder cannot be made, or written in: ENOSPC\n$/ : /^renew-certificates: ENOSPC: no space left on device, write: the folder holds all it held; put that right, and run this again\n$/, what);
-        assert.equal(status, how === 'killed' ? 'SIGKILL' : refused ? 1 : 0, what);
-        const left = changed(was, holds(folder)).filter((file) => RENEWED.some((renewed) => file === join('material', renewed)));
-        seen.add(left.join(' '));
-        const starts = startOf(folder, now());
-        assert.equal(starts, left.length === RENEWED.length ? 'started' : before, what);
-        assert.deepEqual(filesOf(folder), folders.files, `${what}: nothing left beside once a run has held it`);
-        assert.deepEqual([(await renewed(folder)).status, startOf(folder, NOW + TERM_S - 1)], [0, 'started'], what);
-    };
-    const queue = [...cases];
-    await Promise.all(Array.from({ length: 4 }, async () => { for (let next = queue.shift(); next !== undefined; next = queue.shift()) await one(next); }));
-    assert.deepEqual([...seen].sort(), ['', anchor, `${served} ${anchor}`, `${served} ${anchor} ${secrets}`].sort(), 'every state a cut leaves, seen');
-    // A disk that holds another text than the one it took, and says nothing: found as the file is read back, before any takes its place.
-    await Promise.all([anchor, served, secrets].map(async (file) => {
-        const folder = leftAt(NOW - 60 * DAY_S);
+/** The command's own program, cut short as the lesson says. */
+const cut = (folder: string, given: CutShort) => ran(process.execPath, ['--import', join(import.meta.dirname, 'testing', 'cutShort.ts'), join(import.meta.dirname, 'renew.ts'), folder],
+    { [CUT_SHORT]: JSON.stringify(given) });
+/** The files a renewal puts in their places, by their path in the folder, in that order. */
+const [ANCHOR, SERVED, SECRETS] = RENEWED.map((file) => `material/${file}`) as [string, string, string];
+/** Every change a renewal makes to the disk once it holds the folder, in their order. */
+const CERTIFYING = [
+    ...[ANCHOR, SERVED, SECRETS].flatMap((file) => ['make', 'permit', 'write', 'settle'].map((what) => `${what} ${file}.renewing`)),
+    `move ${ANCHOR}`, 'settle material/masker', `move ${SERVED}`, 'settle material/core', `move ${SECRETS}`, 'settle material/masker',
+    'remove running',
+];
+const DEAD = `${process.pid + 1_000_000}\n1\n`;
+/** What an earlier run left of its own on the folder a renewal is asked on, and the changes by which the renewal takes it away as it takes the folder. */
+const LEFT = {
+    'the mark of a run that was killed': {
+        leave: (folder: string) => writeFileSync(join(folder, 'running'), DEAD),
+        taking: ['link running.taking', 'remove running', 'write running', 'remove running.taking'],
+    },
+    'the marks and the files of a renewal that was killed': {
+        leave: (folder: string) => {
+            writeFileSync(join(folder, 'running'), DEAD);
+            symlinkSync(DEAD, join(folder, 'running.taking'));
+            for (const file of [ANCHOR, SERVED, SECRETS]) writeFileSync(join(folder, `${file}.renewing`), 'TEST half a text');
+        },
+        taking: [
+            'link running.taking.taking', 'move running.taking', 'remove running', 'write running', 'remove running.taking',
+            ...[SECRETS, ANCHOR, SERVED].map((file) => `remove ${file}.renewing`),
+        ],
+    },
+    'an empty mark, of a run cut short as it made it': {
+        leave: (folder: string) => writeFileSync(join(folder, 'running'), ''),
+        taking: ['link running.taking', 'remove running', 'write running', 'remove running.taking'],
+    },
+};
+type Left = keyof typeof LEFT;
+/** A folder first started at an instant, on which an earlier run left this. */
+const leftAt = (first: number, left: Left) => {
+    const folder = folders.startedAt(first);
+    LEFT[left].leave(folder);
+    return folder;
+};
+const [HOLD, ENDED] = [NOW - 60 * DAY_S, NOW - 400 * DAY_S];
+
+for (const [how, cases] of [
+    ['killed', [['the mark of a run that was killed', HOLD], ['the marks and the files of a renewal that was killed', ENDED], ['an empty mark, of a run cut short as it made it', HOLD]]],
+    ['full', [['the mark of a run that was killed', ENDED], ['the marks and the files of a renewal that was killed', HOLD], ['an empty mark, of a run cut short as it made it', ENDED]]],
+] as const) {
+    test(`@lesson ${how === 'killed' ? 'killed' : 'the disk full from there on'} at any change it makes to the disk, on a folder with what an earlier run left of its own, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk before it takes its place, the anchor's first, and each place before the next`, { timeout: 120_000 }, async () => {
+        const seen = new Set<string>();
+        const one = async (left: Left, first: number, changes: readonly string[], at: number) => {
+            const what = `on ${left}, ${how} at ${at}, ${changes[at - 1]}`;
+            const folder = leftAt(first, left);
+            const [was, before] = [holds(folder), first + TERM_S > NOW ? 'started' : 'ended'];
+            const { status, stderr } = await cut(folder, { at, how, log: join(folders.root, `${first}-${at}-${how}.log`) });
+            // What a full disk refuses is said, with what to do; nothing of it is left. Taking away needs no room: the run's own mark, last.
+            const refused = how === 'full' && changes.slice(at - 1).some((change) => !/^(remove|permit) /.test(change));
+            if (refused) {
+                assert.equal(stderr, `renew-certificates: ${at <= 1 + changes.indexOf('write running') ? 'the disk is full, and nothing can be written in the folder: make room, then run this again'
+                    : 'ENOSPC: no space left on device, write: the folder holds all it held; put that right, and run this again'}\n`, what);
+            }
+            assert.equal(status, how === 'killed' ? 'SIGKILL' : refused ? 1 : 0, what);
+            const renewedOf = changed(was, holds(folder)).filter((file) => [ANCHOR, SERVED, SECRETS].includes(file));
+            seen.add(renewedOf.join(' '));
+            assert.equal(startOf(folder, now()), renewedOf.length === RENEWED.length ? 'started' : before, what);
+            assert.deepEqual(filesOf(folder), folders.files, `${what}: nothing left beside once a run has held it`);
+            assert.deepEqual([(await renewed(folder)).status, startOf(folder, NOW + TERM_S - 1)], [0, 'started'], what);
+        };
+        const queue: Array<() => Promise<void>> = [];
+        for (const [left, first] of cases) {
+            const whole = leftAt(first, left);
+            const log = join(folders.root, `${first}-whole-${how}-${queue.length}.log`);
+            assert.equal((await cut(whole, { at: 0, how, log })).status, 0, left);
+            const changes = readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => line.replace(`${whole}/`, ''));
+            assert.deepEqual(changes, [...LEFT[left].taking, ...CERTIFYING], left);
+            queue.push(...changes.map((_, index) => () => one(left, first, changes, index + 1)));
+        }
+        await Promise.all(Array.from({ length: 4 }, async () => { for (let next = queue.shift(); next !== undefined; next = queue.shift()) await next(); }));
+        assert.deepEqual([...seen].sort(), ['', ANCHOR, `${SERVED} ${ANCHOR}`, `${SERVED} ${ANCHOR} ${SECRETS}`].sort(), 'every state a cut leaves, seen');
+    });
+}
+
+test('@lesson on a disk that holds another text than the one it took, and says nothing, a renewal finds it as it reads the file back, before any takes its place', async () => {
+    const { taking } = LEFT['the mark of a run that was killed'];
+    await Promise.all([ANCHOR, SERVED, SECRETS].map(async (file) => {
+        const folder = leftAt(HOLD, 'the mark of a run that was killed');
         const was = holds(folder);
-        const { status, stderr } = await cut(folder, { at: 1 + changes.indexOf(`write ${file}.renewing`), how: 'lost', log: join(folders.root, `lost-${file!.replaceAll('/', '-')}.log`) });
-        assert.deepEqual([status, stderr], [1, `renew-certificates: ${join(folder, file!)}.renewing does not read back as it was written: the folder holds all it held; put that right, and run this again\n`]);
+        const { status, stderr } = await cut(folder, { at: 1 + taking.length + CERTIFYING.indexOf(`write ${file}.renewing`), how: 'lost', log: join(folders.root, `lost-${file.replaceAll('/', '-')}.log`) });
+        assert.deepEqual([status, stderr], [1, `renew-certificates: ${join(folder, file)}.renewing does not read back as it was written: the folder holds all it held; put that right, and run this again\n`]);
         assert.deepEqual(changed(was, holds(folder)), ['running'], 'nothing changed, and nothing left beside');
     }));
 });
 
 test('@lesson what the command refuses, saying why and what to do, the folder left as it is: none, one of no start, one in use, one others may write in, one in the repository; material that lacks a file a start hands its processes, or holds one that is none; keys of another environment, or of another maker; a certificate of a key that is not there; keys the masker does not start on', async () => {
-    const usage = await Promise.all([[], [''], ['--help'], ['a folder', 'another']].map((argv) => renewed(...argv)));
-    assert.deepEqual(usage.map(({ status, stdout, stderr }) => [status, stdout, /^usage: tools\/renew-certificates <folder>, /.test(stderr)]), usage.map(() => [2, '', true]));
+    for (const argv of [[], [''], ['--help'], ['-x'], ['a folder', 'another']]) {
+        assert.deepEqual(await renewed(...argv), { status: 2, stdout: '', stderr: 'usage: tools/renew-certificates <folder>, the folder tools/up is given, with the product stopped\n' }, argv.join(' '));
+    }
     const none = join(folders.root, 'none');
-    const others = join(folders.root, 'others');
-    mkdirSync(join(others, 'kept'), { recursive: true, mode: 0o700 });
-    for (const path of [none, others]) assert.deepEqual(await renewed(path), { status: 1, stdout: '', stderr: `renew-certificates: no keys to certify in ${path}: give it the folder ./tools/up is given, once it has started there\n` });
-    assert.deepEqual([existsSync(none), readdirSync(others)], [false, ['kept']], 'none is made, and nothing in another\'s');
+    const mistaken = join(folders.root, 'others');
+    // One given by mistake, with files of its own by the names a run's have.
+    mkdirSync(join(mistaken, 'kept'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(mistaken, 'running'), DEAD);
+    const kept = holds(mistaken);
+    for (const path of [none, mistaken]) assert.deepEqual(await renewed(path), { status: 1, stdout: '', stderr: `renew-certificates: no keys to certify in ${path}: give it the folder ./tools/up is given, once it has started there\n` });
+    assert.deepEqual([existsSync(none), readdirSync(mistaken), changed(kept, holds(mistaken))], [false, ['kept', 'running'], []], 'none is made, and nothing in another\'s');
 
     const start = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)', 'tools/product/up.ts']);
     try {
@@ -184,15 +240,19 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
             + 'under the root they hold (deploy/README.md, section 4)';
         const files = folders.files.map((file) => file.replace('material/', '')).filter((file) => !/^(database|provider\/|recovery\/|localhost\/(ca|provider))|test-backup|identity-client-secret|models-key/.test(file));
         assert.equal(files.length, 12);
-        const cases: ReadonlyArray<readonly [string, (folder: string) => void, (folder: string) => string]> = [
-            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), () => `the folder is another run's, process ${start.pid}'s: stop it, with Ctrl-C in its terminal, and run this again`],
-            ['others may write in it', (folder) => chmodSync(folder, 0o770), (folder) => `others may write in the folder, where its keys are: chmod 700 '${folder}'`],
+        type Refusal = readonly [string, (folder: string) => void, (folder: string) => string];
+        // By what the folder lacks, looked at before it is held: what an earlier run left in it stays too.
+        const lacking: readonly Refusal[] = [
             ['no material, and a database named', (folder) => rmSync(materialIn(folder), { recursive: true }), notWhole('masker/test-secrets.json', 'is not there')],
             ...files.map((file) => [`no ${file}`, (folder: string) => rmSync(materialIn(folder, file)), notWhole(file, 'is not there')] as const),
             ...[CERTIFIED.secrets, CERTIFIED.anchor, CERTIFIED.served].map((file) => [`${file} cut`, rewrite(file, (text) => text.slice(0, text.length / 2)), notWhole(file, 'cannot be read as what it is')] as const),
             ['an anchor of no roots', rewrite(CERTIFIED.anchor, () => '{}'), notWhole(CERTIFIED.anchor, 'cannot be read as what it is')],
             ['no certificate served', rewrite(CERTIFIED.served, () => '{"certificates":[]}'), notWhole(CERTIFIED.served, 'cannot be read as what it is')],
             ['another text served', rewrite(CERTIFIED.served, () => '{"certificates":["TEST"]}'), notWhole(CERTIFIED.served, 'cannot be read as what it is')],
+        ];
+        const others: readonly Refusal[] = [
+            ['in use', (folder) => writeFileSync(join(folder, 'running'), `${start.pid}\n1\n`), () => `the folder is another run's, process ${start.pid}'s: stop it, with Ctrl-C in its terminal, and run this again`],
+            ['others may write in it', (folder) => chmodSync(folder, 0o770), (folder) => `others may write in the folder, where its keys are: chmod 700 '${folder}'`],
             ['another environment', secretsWith(() => ({ env: 'staging' })), otherKeys],
             ['another maker', secretsWith(() => ({ note: 'the keys of a ceremony' })), otherKeys],
             ['a certificate of a key not there', secretsWith(({ certificates }) => ({ certificates: [...certificates, another.certificates[1]!] })), notWhole(CERTIFIED.secrets, `certifies a key that ${CERTIFIED.secrets} does not hold, ${kidOf(1)}`)],
@@ -200,11 +260,12 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
             ['no key in service', secretsWith(({ keys }) => ({ keys: { ...keys, 'reply-sign-p256': keys['reply-sign-p256'].map((key) => ({ ...key, state: 'retired' as const })) } })),
                 notWhole(CERTIFIED.secrets, 'holds keys the masker does not start on, masker_key_uncertified: reply-sign-p256 (no key in service): no_key_in_service')],
         ];
-        await Promise.all(cases.map(async ([what, change, said]) => {
-            const folder = folders.startedAt(NOW - 60 * DAY_S);
+        await Promise.all([...lacking, ...others].map(async ([what, change, said], index) => {
+            const folder = withSockets(folders.startedAt(HOLD));
+            if (index < lacking.length) LEFT['the marks and the files of a renewal that was killed'].leave(folder);
             change(folder);
             const was = holds(folder);
-            assert.deepEqual(await renewed(folder), { status: 1, stdout: '', stderr: `renew-certificates: ${said(folder)}\n` }, what);
+            assert.deepEqual(await renewed(relative(folders.root, folder)), { status: 1, stdout: '', stderr: `renew-certificates: ${said(folder)}\n` }, what);
             assert.deepEqual(changed(was, holds(folder)), [], what);
         }));
         const inside = await renewed(join(REPO, 'material'));

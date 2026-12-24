@@ -23,7 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, socketOf, termSaid, uncertifiedSaid, type RuntimeName } from './folder.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -32,6 +32,11 @@ const at = (...path: string[]) => join(REPO, ...path);
 const PUBLIC_ORIGIN = 'https://api.genesysbrain.localhost';
 /** The ports of a folder are drawn below the ones a system gives its own connections from. */
 const PORTS = Object.freeze({ least: 20_000, most: 32_000 });
+/** The folders of the models' runtimes the command starts. */
+const RUNTIME_NAMES = ['ner', 'judge'] as const;
+type RuntimeName = typeof RUNTIME_NAMES[number];
+/** Where the folder's own runtime of a model listens, the runtime's own lock beside it. */
+const socketOf = (folder: string, name: RuntimeName) => join(folder, name, 's');
 /** The longest path a Unix socket binds on every platform this runs on (services/masker/src/server/compose.ts). */
 const SOCKET_PATH_MAX_BYTES = 103;
 /**
@@ -437,7 +442,11 @@ export async function keep(path: string, settings: string | undefined): Promise<
     let failed: string | null = null;
     try {
         const own = held(path, process.ppid);
-        ({ free, started } = own);
+        started = own.started;
+        free = () => {
+            for (const socket of RUNTIME_NAMES.map((name) => socketOf(own.folder, name))) for (const left of [socket, `${socket}.lock`]) rmSync(left, { force: true });
+            own.free();
+        };
         readSettings(settingsFile, settings !== undefined);
         // Told while what it starts is not ready, it waits for none of it: the end takes what there is.
         failed = await Promise.race([whenTold, untold, up(own.folder, settingsFile, processes).then(() => new Promise<never>(() => {}))]);

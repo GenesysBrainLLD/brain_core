@@ -19,17 +19,10 @@ export class UpRefused extends Error {}
 /** An argument as a shell takes it whole. */
 export const inShell = (text: string): string => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll('\'', '\'\\\'\'')}'`);
 
-/** A command of the repository's on a folder, as a shell of any directory takes it. */
-export const commandOn = (name: 'up' | 'renew-certificates', folder: string): string => `${inShell(join(REPO, 'tools', name))} ${inShell(folder)}`;
+/** The command that renews a folder's certificates, as a shell of any directory takes it. */
+const renewalOf = (folder: string): string => `${inShell(join(REPO, 'tools', 'renew-certificates'))} ${inShell(folder)}`;
 
 // ---------------------------------------------------------------- held
-
-/** The folders of the models' runtimes the command starts. */
-const RUNTIME_NAMES = ['ner', 'judge'] as const;
-export type RuntimeName = typeof RUNTIME_NAMES[number];
-
-/** Where the folder's own runtime of a model listens, the runtime's own lock beside it. */
-export const socketOf = (folder: string, name: RuntimeName) => join(folder, name, 's');
 
 /** A folder's permissions by which its group or others may put another's file in the place of one of its own. */
 const WRITTEN_BY_OTHERS = 0o022;
@@ -46,12 +39,20 @@ function followed(path: string): string {
 /** What a process that a run starts, or a run itself, is told by in a list of processes, whatever the checkout's path and the locale. */
 const OURS = /tools\/product\/|services\/core\/src\/process\/|services\/masker\//;
 
-/** The processes a folder's mark names that are still there, and ours: a number the system has given another since is not. */
-function stillThere(named: string): readonly number[] {
+/** What a person is told where nothing but a mark in the way says that a run holds the folder, and only they can tell. */
+const byHand = (mark: string): string => `make sure that no product runs on the folder, in any terminal, then remove ${inShell(mark)}, and run this again`;
+
+/**
+ * The processes `mark` names, as it holds them, that the system lists among ours: a number it has given since to a process of another command
+ * is none of them, one given to another folder's run is. Refused where its list tells nothing: no ps, one that fails, or whose list lacks
+ * this very process.
+ */
+function stillThere(mark: string, named: string): readonly number[] {
+    const { status, stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const listed = status === 0 ? stdout.split('\n').map((line) => ({ pid: Number.parseInt(line, 10), ours: OURS.test(line) })) : [];
+    if (!listed.some(({ pid }) => pid === process.pid)) throw new UpRefused(`ps does not list what runs on this machine, so nothing tells whether a product runs on the folder: once it does, run this again; or ${byHand(mark)}`);
     const pids = new Set(named.split('\n').map(Number));
-    const { error, stdout } = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,command='], { encoding: 'utf8', maxBuffer: 64 << 20 });
-    if (error !== undefined) throw new UpRefused('no ps to tell whether another run holds the folder: remove its file named running if none does');
-    return stdout.split('\n').filter((line) => OURS.test(line)).map((line) => Number.parseInt(line, 10)).filter((pid) => pids.has(pid));
+    return listed.filter(({ pid, ours }) => ours && pids.has(pid)).map(({ pid }) => pid);
 }
 
 /** Whom a mark names, by `read`, as it holds them; '' where it names nobody, a link to nothing among them; null where there is none. */
@@ -59,9 +60,15 @@ function namedIn(mark: string, read: (mark: string) => string): string | null {
     try {
         return read(mark);
     } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new UpRefused(`the folder's mark cannot be made or read: remove ${inShell(mark)}`);
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new UpRefused(`the folder's mark cannot be made or read: ${byHand(mark)}`);
         return lstatSync(mark, { throwIfNoEntry: false }) === undefined ? null : '';
     }
+}
+
+/** The refusal of a folder that cannot be made, or in which nothing can be written, by the system's code; of a full disk, in words. */
+function unwritable(error: unknown): UpRefused {
+    const { code } = error as NodeJS.ErrnoException;
+    return new UpRefused(code === 'ENOSPC' ? 'the disk is full, and nothing can be written in the folder: make room, then run this again' : `the folder cannot be made, or written in: ${code}`);
 }
 
 /** How often a run tries a mark that others make and take away as it does. */
@@ -70,10 +77,9 @@ const TRIES = 5;
 /**
  * The folder, made for its owner alone, held by one run at a time: its mark, `running`, names `run` -- the command's own process, which a
  * person ends it by --, then this process, a start's keeper or that command itself, then each process it started. What a run cut short left
- * of a mark, or of what a renewal was writing, is taken away. `todo` ends what is said of a folder another run holds: a start says whose it
- * is alone, a line the last release's suites, run on this tree's start before each release (./tools/release-clients), compare whole.
+ * of a mark, or of what a renewal was writing, is taken away.
  */
-export function held(path: string, run: number, todo: string = ''): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
+export function held(path: string, run: number): { readonly folder: string; readonly started: (pid: number) => void; free(): void } {
     const within = relative(REPO, followed(resolve(path)));
     if (within !== '..' && !within.startsWith(`..${sep}`)) throw new UpRefused('the folder is in the repository, whose gates and commits would take its TEST keys: give one elsewhere');
     let folder: string;
@@ -82,7 +88,7 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
         folder = realpathSync(path);
         accessSync(folder, constants.W_OK | constants.X_OK);
     } catch (error) {
-        throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
+        throw unwritable(error);
     }
     if ((statSync(folder).mode & WRITTEN_BY_OTHERS) !== 0) throw new UpRefused(`others may write in the folder, where its keys are: chmod 700 ${inShell(folder)}`);
     const mark = join(folder, 'running');
@@ -95,22 +101,27 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
             return true;
         } catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
-            throw new UpRefused(`the folder cannot be made, or written in: ${(error as NodeJS.ErrnoException).code}`);
+            throw unwritable(error);
         }
     };
-    /** Refuses the folder where one of those a mark names is there still. */
-    const refuseThere = (named: string): void => {
-        const there = stillThere(named);
+    /** Refuses the folder where one of those a mark names, as it holds them, is there still. */
+    const refuseThere = (of: string, named: string): void => {
+        const there = stillThere(of, named);
         const [holder, keeper] = named.split('\n').map((line) => Number.parseInt(line, 10));
-        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s${todo}`);
+        if (there.includes(holder as number)) throw new UpRefused(`the folder is another run's, process ${holder}'s: stop it, with Ctrl-C in its terminal, and run this again`);
         if (there.includes(keeper as number)) throw new UpRefused(`the folder's run is ending, its keeper process ${keeper}'s: run again once it has`);
-        if (there.length > 0) throw new UpRefused(`a run of the folder was killed, and left its processes: kill ${there.join(' ')}`);
+        const left = there.join(' ');
+        if (there.length > 0) {
+            throw new UpRefused(`a run of the folder was killed, and processes it named are there still: ${left}. ps eww ${left} prints this folder's path beside each that is its own: kill those, and run this again; `
+                + `where it prints it beside none, other runs took their numbers: ${byHand(of)}`);
+        }
     };
     const others = () => new UpRefused('other runs take the folder and leave it, one after the other: run again once they have ended');
     /**
      * Makes `taking` this run's own: a link to nothing whose text names the run, there whole or not at all. One whose run is gone gives its
-     * place, by a move, to that of the run that has made `<taking>.taking` its own in the same way, which one run at a time has: so the mark of
-     * a run that is there is taken away by no other, whichever is stopped or cut short, and one cut short keeps no other out.
+     * place, by a move, to that of the run that has made `<taking>.taking` its own in the same way, which one run at a time has: so, as far as
+     * the system's list tells who is there, the mark of a run that is there is taken away by no other, whichever is stopped or cut short, and
+     * one cut short keeps no other out.
      */
     const take = (taking: string): void => {
         const next = `${taking}.taking`;
@@ -118,7 +129,7 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
             if (made(() => symlinkSync(names, taking))) return;
             const named = namedIn(taking, readlinkSync);
             if (named === null) continue;
-            refuseThere(named);
+            refuseThere(taking, named);
             take(next);
             if (namedIn(taking, readlinkSync) === named && made(() => renameSync(next, taking))) return;
             remove([next]);
@@ -132,7 +143,7 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
     try {
         const named = namedIn(mark, (path) => readFileSync(path, 'utf8'));
         if (named !== null) {
-            refuseThere(named);
+            refuseThere(mark, named);
             remove([mark]);
         }
         if (!made(() => writeFileSync(mark, names, { flag: 'wx', mode: 0o600 }))) throw others();
@@ -140,10 +151,7 @@ export function held(path: string, run: number, todo: string = ''): { readonly f
         remove([taking]);
     }
     remove(Object.values(CERTIFIED).map((file) => renewingOf(folder, file)));
-    return {
-        folder, started: (pid) => appendFileSync(mark, `${pid}\n`),
-        free: () => remove([...RUNTIME_NAMES.flatMap((name) => [socketOf(folder, name), `${socketOf(folder, name)}.lock`]), mark]),
-    };
+    return { folder, started: (pid) => appendFileSync(mark, `${pid}\n`), free: () => remove([mark]) };
 }
 
 // ---------------------------------------------------------------- its keys
@@ -238,7 +246,7 @@ export const said = (instant: number): string => new Date(instant * 1000).toISOS
 
 /** What a start of `folder` says at `now` of certificates that hold until `until`, both in seconds since the Unix epoch. */
 export function termSaid(folder: string, until: number, now: number): string {
-    const renewal = commandOn('renew-certificates', folder);
+    const renewal = renewalOf(folder);
     if (now >= until) return `the masker's certificates ended on ${said(until)}, and nothing starts on them; all that the folder and its database hold is there: run ${renewal}, then start it again`;
     if (until - now <= WARNED_S) return `WARNING: the masker's certificates end on ${said(until)}, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`;
     return `the masker's certificates hold until ${said(until)}, and the product stops then: before that day, stop it, with Ctrl-C, and run ${renewal}`;
@@ -252,7 +260,7 @@ export function uncertifiedSaid(folder: string, until: number, line: string): st
     if (!/"message":"masker_certificates_failed"|"refusal":"masker_key_uncertified"/.test(line)) return null;
     const { reason = 'unsaid' } = JSON.parse(line) as { readonly reason?: string };
     if (reason === 'anchor_expired') return termSaid(folder, until, until);
-    const renewal = commandOn('renew-certificates', folder);
+    const renewal = renewalOf(folder);
     if (reason === 'anchor_not_yet_valid') return `the masker's certificates begin on a later day than this machine's clock says: set the clock right or, where it is right, run ${renewal}; then start it again`;
     return `the masker's certificates are not those of its keys and its anchor (${reason}): run ${renewal}, then start it again`;
 }
