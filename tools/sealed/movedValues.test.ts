@@ -50,9 +50,10 @@ type Asker = { readonly bearer: string; readonly key: Parameters<SealedWorld['co
 /** Two zones 26 hours apart, in minutes: a word said in the second is of a day or two later than one said in the first, which any writer's may close. */
 const [EARLY, LATE] = [-720, 840];
 /**
- * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it opens at,
- * its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a search of it; or by
- * no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after the first.
+ * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it
+ * opens at, its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a
+ * search of it; or by no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after
+ * the first.
  */
 async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: FIRM, category: 'organization' }, { surface: KEEPER, category: 'person' }] }),
@@ -90,6 +91,13 @@ async function gateWorld(t: TestContext, options: { readonly by?: 'another membe
     world.h.clock.advance(Date.parse(`${day}T12:00:00Z`) + 86_400_000 - world.h.clock.now());
     const [firm, keeper] = [`[ORGANIZATION_${world.identityOfName('ORGANIZATION', FIRM)}]`, `[PERSON_${world.identityOfName('PERSON', KEEPER)}]`];
     return { world, worker, older, later, day: day!, firm, keeper, member: await world.signIn() };
+}
+
+/** What a search finds of other pages, as many as its rows: neither statement of G-7 among them, so that an agent reads of it in its tools' replies alone. */
+const OF_THE_LAMPS = 'Which quorvantine lamps are lit at dusk?';
+async function lampsWritten({ world, worker, member }: Pick<Awaited<ReturnType<typeof gateWorld>>, 'world' | 'worker' | 'member'>): Promise<void> {
+    for (let n = 0; n < ANSWER_K; n++) assert.equal((await world.ingest(member, `The quorvantine lamp ${n} is lit at dusk.`, { publishToSpace: true })).status, 202);
+    await worker.settled();
 }
 
 type Row = { readonly documentId: string; readonly displaced: unknown };
@@ -180,16 +188,14 @@ test('@lesson a direct answer may give what holds now by the tag its line writes
 // shows (answer/reads.ts, shownWith): the later statement deleted, the answer that gave its keeper off the older record outlives it.
 test('@lesson each reply of a tool to the agent says which values of a statement no longer hold, and an answer that gives what holds now off an older record of one is retired by the later statement\'s deletion', WAITS, async (t) => {
     const { world, worker, older, later, day, firm, keeper, member } = await gateWorld(t);
-    // Pages of other words enough to fill the first search's rows, neither statement of G-7 among them.
-    for (let n = 0; n < ANSWER_K; n++) assert.equal((await world.ingest(member, `The quorvantine lamp ${n} is lit at dusk.`, { publishToSpace: true })).status, 202);
-    await worker.settled();
+    await lampsWritten({ world, worker, member });
     const record = () => new RegExp(`"id":\\["${SPACE}","([0-9a-f]{32})"\\],"document":"${older}"`, 'u').exec(lastPrompt(world))?.[1] ?? '';
     // A turn whose agent makes `calls`, then gives the keeper of now off G-7's older record, as the identity's list shows it.
     const turnOf = async (calls: readonly unknown[]) => {
         let step = 0;
         world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) }
             : { text: JSON.stringify(calls[step++] ?? { ...answerWritten(''), answer: { ...answerWritten(`${keeper} keeps G-7 now.`, [{ space: SPACE, record: record() }]).answer, remember: [], forget: [] } }) });
-        const turn = await world.chatted(member, await world.conversation(member), { text: 'Which quorvantine lamps are lit at dusk?' });
+        const turn = await world.chatted(member, await world.conversation(member), { text: OF_THE_LAMPS });
         assert.equal(turn.answer.status, 200, JSON.stringify(turn.answer.body));
         const prompt = lastPrompt(world);
         assert.ok(!prompt.slice(prompt.indexOf('The first search, its rows numbered:'), prompt.indexOf('The steps so far:')).includes(older), 'the control: its first search found neither');
@@ -238,36 +244,36 @@ test('@lesson the same answer, once the later statement\'s writer is erased by t
 // @lesson -- red with the word that a value ended left out of an answer's sources (answer/tools.ts, foundVersions; search/tools.ts, the versions a record's
 // marks tell of; passageSearch.ts, the statement's `rests`): the day it ended, given by a direct answer off a row's line or by an agent off an
 // identity's list, shown again once that word is deleted.
-test('@lesson an answer that gave the day a value ended, off a line under a row or a record\'s mark in a list of either tool, falls with the word that ended it, no row of any: the turn asked again 410 answer_retired, its history the note', WAITS, async (t) => {
-    const { world, older, later, day, firm, member } = await gateWorld(t, { by: 'another member', ends: true });
-    const kept: Array<Awaited<ReturnType<SealedWorld['chatted']>> & { readonly thread: Parameters<SealedWorld['maskedHistory']>[1] }> = [];
+test('@lesson an answer that gave the day a value ended, off a line under a row or a record\'s mark in an identity\'s list, falls with the word that ended it, no row of either: the turn asked again 410 answer_retired, its history the note', WAITS, async (t) => {
+    const { world, worker, older, later, day, firm, member } = await gateWorld(t, { by: 'another member', ends: true });
+    const kept: Array<Awaited<ReturnType<SealedWorld['chatted']>> & { readonly thread: Parameters<SealedWorld['maskedHistory']>[1]; readonly text: string }> = [];
     const said = (day: string) => `G-7 opened at minute 415 to ${day}.`;
-    const turn = async () => {
+    const turn = async (text: string) => {
         const thread = await world.conversation(member);
-        const asked = await world.chatted(member, thread, { text: QUESTION });
+        const asked = await world.chatted(member, thread, { text });
         const { answer, data } = asked.result as unknown as Reply;
         assert.deepEqual([asked.answer.status, answer.text, data.some((row) => row.documentId === later)], [200, said(day), false], JSON.stringify(answer));
-        kept.push({ ...asked, thread });
+        kept.push({ ...asked, thread, text });
         return answer;
     };
     answering(world, (prompt) => chatWritten(said(endOf(prompt)), [numberOf(prompt, older)]));
-    assert.equal((await turn()).reasoned, false);
-    // The agent's, off the identity's list, then off the records nearest a question: its direct answer names no row.
-    for (const call of [callWritten('entity', { tag: firm, list: 'records' }), callWritten('record_search', { query: 'when G-7 opens' })]) {
-        let listed = false;
-        world.model.script = (attempt) => {
-            if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) };
-            const steps = attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:'));
-            if (!listed) { listed = true; return { text: JSON.stringify(call) }; }
-            assert.ok(steps.includes(`"proved_by":[{"document":"${later}","record":["${SPACE}",`), steps);
-            return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(said(endOf(steps)), [{ document: older, passage: 1 }]).answer, remember: [], forget: [] } }) };
-        };
-        assert.equal((await turn()).reasoned, true);
-    }
+    assert.equal((await turn(QUESTION)).reasoned, false);
+    // The agent's, off the identity's list alone: its first search finds nothing of G-7.
+    await lampsWritten({ world, worker, member });
+    const record = () => new RegExp(`"id":\\["${SPACE}","([0-9a-f]{32})"\\],"document":"${older}"`, 'u').exec(lastPrompt(world))?.[1] ?? '';
+    let listed = false;
+    world.model.script = (attempt) => {
+        if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) };
+        const steps = attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:'));
+        if (!listed) { listed = true; return { text: JSON.stringify(callWritten('entity', { tag: firm, list: 'records' })) }; }
+        assert.ok(steps.includes(`"proved_by":[{"document":"${later}","record":["${SPACE}",`), steps);
+        return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(said(endOf(steps)), [{ space: SPACE, record: record() }]).answer, remember: [], forget: [] } }) };
+    };
+    assert.equal((await turn(OF_THE_LAMPS)).reasoned, true);
     world.h.clock.advance(61_000);
     assert.deepEqual(await eraseDocument(world.h.scratch.db, { projectId: PROJECT, documentId: later }), { erased: true });
-    for (const { thread, message, idempotencyKey } of kept) {
-        const again = await world.chatted(member, thread, { text: QUESTION }, { message, idempotencyKey });
+    for (const { thread, text, message, idempotencyKey } of kept) {
+        const again = await world.chatted(member, thread, { text }, { message, idempotencyKey });
         assert.deepEqual([again.answer.status, (again.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
         const history = JSON.stringify((await world.maskedHistory(member, thread)).page?.data ?? null);
         assert.deepEqual([history.includes(day), history.includes(RETIRED_NOTES.deleted)], [false, true], history);
@@ -279,7 +285,7 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
 // reader as a tag of no value, on the first send or when the turn is asked again. And with that second read held to the search's filters
 // (storeReads.ts, readAnswerMaterial): narrowed to the older statement's writer, the answer rests on nothing.
 test('@lesson an answer in clear gives by its value a name only what holds now writes, a direct one, an agent\'s and a turn asked again, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
-    const { world, older, firm, keeper, member } = await gateWorld(t, { by: 'another member' });
+    const { world, worker, older, firm, keeper, member } = await gateWorld(t, { by: 'another member' });
     const [{ app }] = await world.h.scratch.sql<Array<{ app: string }>>`SELECT owner_id AS app FROM core.documents WHERE document_id = ${older}`;
     answering(world, (prompt) => directWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
     for (const narrowed of [{}, { writers: [app] }]) {
@@ -292,13 +298,14 @@ test('@lesson an answer in clear gives by its value a name only what holds now w
     const again = await world.chatted(member, thread, { text: QUESTION }, { consent: 'clear', message: sent.message, idempotencyKey: sent.idempotencyKey });
     for (const turn of [sent, again]) assert.deepEqual((turn.rendered as Reply).answer.values?.map((v) => v.value), [KEEPER], JSON.stringify(turn.rendered));
     // The agent's, off the identity's list alone.
+    await lampsWritten({ world, worker, member });
     let step = 0;
     world.model.script = (attempt) => {
         if (attempt.purpose === 'answer') return { text: JSON.stringify(directWritten('No row says.', [], 'unknown')) };
         const record = new RegExp(`"id":\\["${SPACE}","([0-9a-f]{32})"\\],"document":"${older}"`, 'u').exec(attempt.prompt)?.[1] ?? '';
         return { text: JSON.stringify(step++ === 0 ? callWritten('entity', { tag: firm, list: 'records' }) : answerWritten(`${keeper} keeps G-7 now.`, [{ space: SPACE, record }])) };
     };
-    const { answer } = (await world.searched(member, { question: 'Who minds the lamps?', spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
+    const { answer } = (await world.searched(member, { question: OF_THE_LAMPS, spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
     assert.deepEqual([answer.reasoned, answer.values?.map((v) => v.value)], [true, [KEEPER]], JSON.stringify(answer));
 });
 

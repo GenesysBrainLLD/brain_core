@@ -2195,7 +2195,7 @@ function movedOf(read: StoreRead & HoldsAt, record: MovedAsk): SQL {
         CROSS JOIN LATERAL (SELECT f.now -> 'values' AS now, f.now ->> 'since' AS since, (f.now ->> 'notCompared')::pg_catalog.bool AS not_compared
             FROM (SELECT a.unit -> 'now' -> v.field AS now) AS f) AS n
         CROSS JOIN LATERAL (SELECT a.unit -> 'stand' -> v.field AS field, a.unit -> 'stand' -> v.field -> a.name AS own) AS s
-        WHERE pg_catalog.jsonb_typeof(a.unit) = 'object' AND a.standing ->> 0 NOT IN ('proposed', 'unplaced', 'proof') AND a.unit -> 'now' -> v.field IS DISTINCT FROM 'true'
+        WHERE pg_catalog.jsonb_typeof(a.unit) = 'object' AND a.standing ->> 0 <> 'proposed' AND a.unit -> 'now' -> v.field IS DISTINCT FROM 'true'
             AND (NOT a.unit ? 'stand' OR s.own ->> 0 IN ('earlier', 'corrected'))
             AND NOT EXISTS (SELECT 1 FROM pg_catalog.jsonb_array_elements(n.now) AS w(held)
                 WHERE ${mine} = ${its} OR CASE WHEN ${mine} ~ ${tag} AND ${words(mine)} = ${words(its)} THEN ${roots} ELSE false END))`;

@@ -1200,6 +1200,11 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: a value said again since: what holds now told by its first statement', ...base, memories: [...days, at('m4', '05', 4)],
             records: [berth('found', 'm4', { finding: 'a crack' }), berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', closed)],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] }, proved: { s1: { status: [] } } } },
+        // @lesson -- red with the first statement of what holds now taken though a later one dates it back (frontOfUnit, `now`): a berth said on the 8th to
+        // have been closed since the 3rd, told as closed since the 5th, or as closed since the 3rd by one who said the 5th.
+        { name: 'moved: a value a later word dated back: what holds now told by the word that dates it', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', { status: 'closed' }, { ...changes, period: ['2040-03-03', null] })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm3', '2040-03-08']]] } } },
         { name: 'moved: a field moved twice: each statement it left told what holds now, never the step between', ...base, memories: days,
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', reopened, changes)],
             expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
@@ -1228,6 +1233,12 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: by another writer, of a type that keeps a common order', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with a field's statements read under less than the unit's rule (frontOfUnit, `stand`'s flow, common order or reference): another
+        // writer's change, which closes it by the type's common order, told as nothing where someone ended another field.
+        { name: 'moved: by another writer, of a type that keeps a common order, another field ended by its own', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['finding'] })],
+            expect: { units: { [ONE]: { front: { status: ['closed'] }, ended: ['finding'], earlier: ['s1'] } },
+                moved: { s1: [['finding', 'a crack', 'ended', '2040-03-08'], ['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] }, proved: { s1: { finding: ['m3'], status: [] } } } },
         { name: 'moved: by another writer a closing grant names', ...base, granted: true, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
             records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes })],
             expect: { units: { [NOTE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
@@ -1252,6 +1263,18 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: by a correction of one field', ...base, memories: days.slice(0, 2),
             records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } })],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'never held, now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with what a correction says told by one who only said it again (frontOfUnit, `now`): the crew that repeats a status given as who set it
+        // right, and the day of that as the day it was.
+        { name: 'moved: by a correction, its value said again since by another: told by the correction, no day said since which it holds', ...base,
+            memories: [at('m1', '01', 1), at('m2', '05', 2), at('m3', '08', 3, QUILL)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } }), berth('s3', 'm3', { status: 'closed' })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'never held, now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with a value that held no whole day told with the day it ended (movedOf's ended): a finding said and taken back the same day said to have
+        // held to the day before it was found.
+        { name: 'moved: a value of a memory replaced the day it was said, which the other leaves out: it held, no day of an end said', ...base,
+            memories: [at('m1', '05', 1), at('m2', '05', 2, HARBOUR, { replaces: { memory: 'm1', because: 'changed' } })], records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' })],
+            expect: { units: { [ONE]: { front: { status: ['closed'] } } }, moved: { s1: [['finding', 'a crack', 'ended', null], ['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] },
+                proved: { s1: { finding: ['m2'] } } } },
         // @lesson -- red with what ended a value looked for by its day, not read off the rule (movedOf, `link`): a value another's word brought back for some
         // days, that word its end; one that a month's report closed; a plan overtaken among others' words; a writer's change that she then ended
         // beside another's value. Each end told by an answer that outlives the word that said it.
@@ -1728,8 +1751,8 @@ function toldBy(entries: unknown, docs: ReadonlyMap<string, { readonly id: strin
 
 /**
  * What a case's model is told that no statement it follows says (Entry): a value held since another day than its unit's front has, or since one no
- * statement followed is dated by, or since no day where one of those in front that state it is; an end, or that a value never held, by no
- * statement followed, where its own is not what ends it.
+ * statement followed is dated by, or since no day where one of those in front that state it is; a receipt as a statement's day; an end, or that
+ * a value never held, by no statement followed, where its own is not what ends it.
  */
 function unproved(c: HoldsCase, units: readonly UnitRow[], entries: ReadonlyMap<string, readonly Entry[]>, docs: ReadonlyMap<string, { readonly id: string }>, recordOf: ReadonlyMap<string, string>): string[] {
     const memoryOf = memoriesOf(docs);
@@ -1743,7 +1766,11 @@ function unproved(c: HoldsCase, units: readonly UnitRow[], entries: ReadonlyMap<
         const front = unit?.since?.[m.field] ?? null;
         const stating = (unit?.front[m.field] ?? []).flatMap((v) => v.said_by).map((x) => c.records.find((r) => r.id === recordOf.get(x.id[1]))!.memory);
         const ends = c.memories.find((x) => x.id === own.memory)!.covers?.[1];
+        // A day its document does not state, by itself or as the one day it covers, is its receipt's, and said so.
+        const stated = (memory: Memory) => memory.statedAttested || (memory.covers !== undefined && Date.parse(memory.covers[1]) - Date.parse(memory.covers[0]) === 86_400_000);
+        const bound = (m.now ?? []).filter((v) => v.day.startsWith('received ') === stated(c.memories.find((x) => x.id === memoryOf.get(v.document!))!));
         return [
+            ...bound.map((v) => `${id} ${m.field}: ${v.day} for the day of ${memoryOf.get(v.document!)}`),
             ...(since === front || (since === null && !stating.some((memory) => datesOf(memory).includes(front!))) ? [] : [`${id} ${m.field}: since ${String(since)} for ${String(front)}`]),
             ...(since === null || followed.some((memory) => datesOf(memory).includes(since)) ? [] : [`${id} ${m.field}: since ${since}, a day of none of ${followed.join(', ')}`]),
             ...((m.now !== undefined && m.never_held !== true) || (m.proved_by ?? []).length > 0 || (m.ended !== null && [own.period?.[1], ends].includes(m.ended)) ? [] : [`${id} ${m.field}: ended by none`]),
@@ -2863,8 +2890,12 @@ test('@lesson a reply to the model shows every row, record and edge it would sho
     const now = () => Date.parse(`${c.day}T12:00:00Z`);
     const weigh = (reply: unknown) => JSON.stringify(reply).length;
     const more = (shown: ReadonlyArray<Record<string, unknown>>) => shown.filter((one) => ((one.no_longer_holds_more as string[] | undefined) ?? []).length > 0).length;
+    const versions = new Set<string>();
     const agent = agentTools({ db: s.db, read, vectors: { embed: async () => NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, project: { id: project, incarnation: 'i' }, registryGeneration: 0 },
-        computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day });
+        computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day, onVersions: (told) => { for (const [documentId] of told) versions.add(documentId); } });
+    // The version of each document that says so is told of the agent's records nearest a question too, by which a kept answer falls with it.
+    await agent.call('record_search', { query: 'the desks of the quays' }, []);
+    assert.deepEqual([...versions], [docs.get('later')!.id], 'record_search, by the agent');
     const found = (await agent.call('search', { query: 'the desks of the quays' }, [])).reply as { readonly rows: Array<Record<string, unknown>>; readonly not_shown?: number };
     const olds = found.rows.filter((row) => row.documentId !== docs.get('later')!.id);
     assert.deepEqual([olds.length, found.not_shown, more(olds) > 0, weigh(found) <= REPLY_CHARACTERS], [2, undefined, true, true], 'a search: both passages of nine facts moved');
