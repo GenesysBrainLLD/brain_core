@@ -2,7 +2,7 @@
 // stops at their end. The masker's same keys are certified again from now, before that end or after it (testing/material.ts,
 // renewMaterial), the product stopped and the folder held as a start holds it (folder.ts); its database is not asked, its server on or off.
 // It says, to a person and to a program that runs it, until when they hold, which clients go on by themselves and which read the anchor
-// again, and the command that starts the product, exit 0; or why it did not and what to do, exit 1, the folder starting as it did.
+// again, and the command that starts the product, exit 0; or why it did not and what to do, exit 1, all that the folder held still there.
 
 import { invokedAsScript } from '../script.ts';
 import { CERTIFIED, UpRefused, commandOn, held, isFirstRun, materialIn, said } from './folder.ts';
@@ -29,7 +29,7 @@ if (invokedAsScript(import.meta.filename)) {
     try {
         renew(String(process.argv[2]));
     } catch (error) {
-        const why = error instanceof UpRefused ? error.message : `${(error as Error).message}: the folder starts as it did; put that right, and run this again`;
+        const why = error instanceof UpRefused ? error.message : `${(error as Error).message}: the folder holds all it held; put that right, and run this again`;
         process.stderr.write(`renew-certificates: ${why}\n`);
         process.exitCode = 1;
     }

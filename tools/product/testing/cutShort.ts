@@ -1,14 +1,14 @@
 // TEST MATERIAL ONLY. Preloaded by the lesson of the certificates' renewal (tools/product/renew.test.ts) into its command: each change that
 // command makes to a file is noted, in its order, and at the one the lesson names it is cut short -- KILLED, by a signal nothing answers,
-// a text half written, any other change not made; or the disk FULL from there on, where a text is half written and nothing new is made,
-// linked, moved or brought to the disk, while what is there may still be taken away.
+// a text half written, any other change not made; the disk FULL from there on, where a text is half written and nothing new is made,
+// linked, moved or brought to the disk, while what is there may still be taken away; or a text LOST in part, half of it held, and nothing said.
 
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 
 /** What the preload reads of the environment: the change to cut at, from 1, 0 for none; how; and the file the changes are noted in. */
 export const CUT_SHORT = 'GB_TEST_CUT_SHORT';
-export type CutShort = { readonly at: number; readonly how: 'killed' | 'full'; readonly log: string };
+export type CutShort = { readonly at: number; readonly how: 'killed' | 'full' | 'lost'; readonly log: string };
 
 const given = process.env[CUT_SHORT];
 if (given !== undefined) {
@@ -27,12 +27,13 @@ if (given !== undefined) {
             writing = false;
         }
     };
-    /** Notes a change, and cuts it short where it is its turn: `half` leaves the half of it, and a full disk takes what needs no `room`. */
-    const change = (what: string, path: string | number, room: boolean, half: () => void = () => {}): void => {
+    /** Notes a change, and cuts it short where it is its turn: `half` leaves the half of it, and a full disk takes what needs no `room`. Whether it is still to be made. */
+    const change = (what: string, path: string | number, room: boolean, half: () => void = () => {}): boolean => {
         changes += 1;
         fs.writeSync(notes, `${what} ${typeof path === 'number' ? opened.get(path) : path}\n`);
-        if (at === 0 || changes < at || (how === 'full' && !room)) return;
+        if (at === 0 || changes < at || (how === 'full' && !room) || (how === 'lost' && changes > at)) return true;
         half();
+        if (how === 'lost') return false;
         if (how === 'killed') process.kill(process.pid, 'SIGKILL');
         throw Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' });
     };
@@ -43,8 +44,7 @@ if (given !== undefined) {
         return file;
     }) as typeof openSync;
     fs.writeFileSync = ((file: string | number, text: string, options?: fs.WriteFileOptions) => {
-        change('write', file, true, () => written(file, text.slice(0, text.length / 2), options));
-        written(file, text, options);
+        if (change('write', file, true, () => written(file, text.slice(0, text.length / 2), options))) written(file, text, options);
     }) as typeof writeFileSync;
     fs.renameSync = ((from: string, to: string) => { change('move', to, true); renameSync(from, to); }) as typeof renameSync;
     fs.linkSync = ((from: string, to: string) => { change('link', to, true); linkSync(from, to); }) as typeof linkSync;

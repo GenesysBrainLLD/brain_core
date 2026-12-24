@@ -6,7 +6,7 @@
 //
 // @lesson -- red where a renewal changes a key, or any file but three; leaves a client's kept state refused, or a copy put back; lets a cut
 // leave a folder that does not start as it did, or that the same command does not bring to its end; puts a file in its place before it is on
-// the disk, or another before the anchor; or certifies what is no folder's TEST material.
+// the disk as it was written, or another before the anchor; or certifies what is no folder's TEST material.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -106,7 +106,7 @@ test('@lesson the command certifies the same keys again for their whole term, be
     }
 });
 
-test('@lesson cut short at any change it makes to the disk, killed or the disk full, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk before it takes its place, the anchor\'s first, and each place before the next', { timeout: 120_000 }, async () => {
+test('@lesson cut short at any change it makes to the disk, killed or the disk full, a renewal leaves a folder that starts as it did, and the same command brings it to its end; each file is on the disk, and read back, before it takes its place, the anchor\'s first, and each place before the next', { timeout: 120_000 }, async () => {
     const cut = (folder: string, given: CutShort) => ran(process.execPath, ['--import', join(import.meta.dirname, 'testing', 'cutShort.ts'), join(import.meta.dirname, 'renew.ts'), folder],
         { [CUT_SHORT]: JSON.stringify(given) });
     const changesOf = (log: string, folder: string) => readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => line.replace(`${folder}/`, ''));
@@ -130,7 +130,7 @@ test('@lesson cut short at any change it makes to the disk, killed or the disk f
         const { status, stderr } = await cut(folder, { at, how, log: join(folders.root, `${how}-${first}-${at}.log`) });
         // What a full disk refuses is said, with what to do; nothing of it is left. Taking away needs no room.
         const refused = how === 'full' && !change.startsWith('remove');
-        if (refused) assert.match(stderr, at === 1 ? /^renew-certificates: the folder cannot be made, or written in: ENOSPC\n$/ : /^renew-certificates: ENOSPC: no space left on device, write: the folder starts as it did; put that right, and run this again\n$/, what);
+        if (refused) assert.match(stderr, at === 1 ? /^renew-certificates: the folder cannot be made, or written in: ENOSPC\n$/ : /^renew-certificates: ENOSPC: no space left on device, write: the folder holds all it held; put that right, and run this again\n$/, what);
         assert.equal(status, how === 'killed' ? 'SIGKILL' : refused ? 1 : 0, what);
         const left = changed(was, holds(folder)).filter((file) => RENEWED.some((renewed) => file === join('material', renewed)));
         seen.add(left.join(' '));
@@ -142,6 +142,14 @@ test('@lesson cut short at any change it makes to the disk, killed or the disk f
     const queue = [...cases];
     await Promise.all(Array.from({ length: 4 }, async () => { for (let next = queue.shift(); next !== undefined; next = queue.shift()) await one(next); }));
     assert.deepEqual([...seen].sort(), ['', anchor, `${served} ${anchor}`, `${served} ${anchor} ${secrets}`].sort(), 'every state a cut leaves, seen');
+    // A disk that holds another text than the one it took, and says nothing: found as the file is read back, before any takes its place.
+    await Promise.all([anchor, served, secrets].map(async (file) => {
+        const folder = folders.startedAt(NOW - 60 * DAY_S);
+        const was = holds(folder);
+        const { status, stderr } = await cut(folder, { at: 1 + changes.indexOf(`write ${file}.renewing`), how: 'lost', log: join(folders.root, `lost-${file!.replaceAll('/', '-')}.log`) });
+        assert.deepEqual([status, stderr], [1, `renew-certificates: ${join(folder, file!)}.renewing does not read back as it was written: the folder holds all it held; put that right, and run this again\n`]);
+        assert.deepEqual(changed(was, holds(folder)), [], 'nothing changed, and nothing left beside');
+    }));
 });
 
 test('@lesson what the command refuses, saying why and what to do, the folder left as it is: none, one of no start, one in use, one others may write in, one in the repository; material that lacks a file a start hands its processes, or holds one that is none; keys of another environment, or of another maker; a certificate of a key that is not there; keys the masker does not start on', async () => {
@@ -175,6 +183,7 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
             ['no material, and a database named', (folder) => rmSync(materialIn(folder), { recursive: true }), notWhole('masker/test-secrets.json', 'is not there')],
             ...files.map((file) => [`no ${file}`, (folder: string) => rmSync(materialIn(folder, file)), notWhole(file, 'is not there')] as const),
             ...[CERTIFIED.secrets, CERTIFIED.anchor, CERTIFIED.served].map((file) => [`${file} cut`, rewrite(file, (text) => text.slice(0, text.length / 2)), notWhole(file, 'cannot be read as what it is')] as const),
+            ['an anchor of no roots', rewrite(CERTIFIED.anchor, () => '{}'), notWhole(CERTIFIED.anchor, 'cannot be read as what it is')],
             ['no certificate served', rewrite(CERTIFIED.served, () => '{"certificates":[]}'), notWhole(CERTIFIED.served, 'cannot be read as what it is')],
             ['another text served', rewrite(CERTIFIED.served, () => '{"certificates":["TEST"]}'), notWhole(CERTIFIED.served, 'cannot be read as what it is')],
             ['another environment', secretsWith(() => ({ env: 'staging' })), otherKeys],
