@@ -302,11 +302,17 @@ After a renewal, by who reads the anchor:
   each call of a tool.
 - **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
   then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
-  `anchor_root_unknown`; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read them goes on until
-  they end; its replies in clear are then refused, `reply_signing_key_unknown`, though the core has done what each call asked. A program
-  that starts after the renewal goes on by itself, with the stores it keeps.
+  `anchor_root_unknown`, before it is sent; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read
+  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts after the renewal
+  goes on by itself, with the stores it keeps.
 - **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused, by
   the same codes: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+
+**Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
+written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
+there, as the conversation's messages for a turn; then send again only the same request, under the Idempotency-Key and the message's id it
+had, which answers its first outcome and writes nothing more. A call that gave neither cannot be sent again so, since the client mints new
+ones for each ([The two SDKs](sdks.md#what-a-call-does)): what is there says whether anything is left to ask.
 
 ## 9. Signing in
 
