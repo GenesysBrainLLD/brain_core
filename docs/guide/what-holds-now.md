@@ -103,17 +103,18 @@ that record still holds, is displaced by nothing. A row, and a record's mark, te
 field's current value reads the unit with the records tool.
 
 The model that writes an answer is told more. Under each row it reads each value of it that no longer holds, and of which fact, by its type
-and its key: with what holds now in its place -- one value and since when, or several where no source orders them or where they are never
-compared --, each with its document, the day of its latest statement and its writer; or with the day the value ended. A value that a
-correction or a replacement found wrong, and a plan that another word overtook before its day, are said to have never held. The words that
-displace a row are told of in the same way, and what they give as what holds is not said again of the row.
+and its key: with what holds now in its place -- one value, by the statement that first gave it, and since when where that statement says
+so, or several where no source orders them or where they are never compared --, each with its document, that statement's day and its writer;
+or with the day the value ended. A value that a correction or a replacement found wrong, and a plan that another word overtook before its
+day, are said to have never held, where no other statement of the value did. The words that displace a row are told of in the same way, and
+what they give as what holds is not said again of the row.
 The rule above decides it, field by field, for the reader and on the day of the request. Nothing is said where nothing was closed: of two
 sources that disagree, of a challenge without the mandate, of a value planned for a day to come, of another name of the same identity. Of
 an occurrence nothing is said either, not even that it was called off: the records tool says it.
 An amount, an address or a date of birth that its writer states again in another write takes the place of the earlier one, equal to it or
 not: the model is told that nobody compared the two.
 What no longer holds takes a bounded part of a prompt, or of a tool's reply: past it the rows stay, each with the names of the fields whose
-value no longer holds and without what does.
+value no longer holds, which are not to be given off it, and without what does.
 Both prompts tell the model that what holds now is the answer, and that what no longer holds is given only where the question asks what was
 or what was said, as the past. The agent of a reasoned answer is told the same by its own searches and by the lists of records it reads. A
 unit's history marks each statement whole, for the model as for a client.
