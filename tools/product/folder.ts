@@ -66,7 +66,7 @@ function namedIn(mark: string, read: (mark: string) => string): string | null {
 }
 
 /** The refusal of a folder that cannot be made, or in which nothing can be written, by the system's code; of a full disk, in words. */
-function unwritable(error: unknown): UpRefused {
+export function unwritable(error: unknown): UpRefused {
     const { code } = error as NodeJS.ErrnoException;
     return new UpRefused(code === 'ENOSPC' ? 'the disk is full, and nothing can be written in the folder: make room, then run this again' : `the folder cannot be made, or written in: ${code}`);
 }

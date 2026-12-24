@@ -1,18 +1,22 @@
 // Which database a start opens for its folder, and what it refuses of the server's (database.ts), asked as the command asks it, on folders as a
-// start leaves them (testing/startedFolder.ts), but for what each says of a database. The command itself is up.test.ts's. Needs a server:
-// DATABASE_URL, or the pinned one (tools/db-up). TEST MATERIAL ONLY.
+// start leaves them (testing/startedFolder.ts), but for what each says of a database; and by its own program, its disk full or itself killed
+// at each file it writes (testing/cutShort.ts). The command is other suites' (up.test.ts, up.refused.test.ts). Needs a server: DATABASE_URL,
+// or the pinned one (tools/db-up). TEST MATERIAL ONLY.
 //
 // @lesson -- red where a folder that has come up on no database comes up on one that holds what other keys than its own have wrapped, or is
-// kept from its own; where one whose database's name or address is lost comes up on another; or where what is refused is left changed.
+// kept from its own; where one whose database's name or address is lost comes up on another; where what is refused is left changed; or where
+// a full disk is told as another's refusal, or a run cut short keeps the next one from its end.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
 import { DATABASE_NAME_VARIABLE, DatabaseRefused, ensureDatabase, type EnsuredDatabase } from './database.ts';
 import { certifiedIn } from './folder.ts';
+import { CUT_SHORT, type CutShort } from './testing/cutShort.ts';
 import { takeDown } from './testing/productDatabase.ts';
 import { filesOf, startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
@@ -118,7 +122,7 @@ test('after a first run cut short: its database not made yet, or its schema made
     assert.equal(await ensured(folder, { [DATABASE_NAME_VARIABLE]: elsewhere }), 'found');
 });
 
-test('a folder that has come up finds the database it came up on: by its address where the file that names it is lost, whatever the environment names; and by its keys where the address is, or both are and the environment names it, those of others beside them or not', WAITS, async (t) => {
+test('a folder that has come up finds the database it came up on: by its address where the file that names it is lost or empty, whatever the environment names; and by its keys where the address is, or both are and the environment names it, those of others beside them or not', WAITS, async (t) => {
     t.after(dropElsewhere);
     const folder = folderWith({});
     await wrappedBy();
@@ -127,9 +131,11 @@ test('a folder that has come up finds the database it came up on: by its address
     // It holds the folder's own, another's beside them, and at last another's alone: whatever it holds, an address in the folder is of the one it came up on.
     for (const kids of [[kidOf(folder)], [kidOf(folder), ANOTHERS], [ANOTHERS]]) {
         await wrappedBy(...kids);
-        rmSync(join(folder, 'database'));
-        assert.equal(await ensured(folder, { [DATABASE_NAME_VARIABLE]: elsewhere }), 'found');
-        assert.deepEqual(saysOf(folder), said);
+        for (const lose of [rmSync, (file: string) => writeFileSync(file, '\n')]) {
+            lose(join(folder, 'database'));
+            assert.equal(await ensured(folder, { [DATABASE_NAME_VARIABLE]: elsewhere }), 'found');
+            assert.deepEqual(saysOf(folder), said);
+        }
         if (!kids.includes(kidOf(folder))) continue;
         for (const lost of [['database-url'], ['database-url', 'database']]) {
             for (const name of lost) rmSync(join(folder, name));
@@ -141,7 +147,7 @@ test('a folder that has come up finds the database it came up on: by its address
 
 test('refused by the name it is given, by what gives it, no secret said: the folder\'s file, an address that names no database or is none, and the environment, whose name the folder does not keep', WAITS, async () => {
     const is = (by: string, name: string) => `the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}`;
-    for (const name of ['No-Name', '', '1st', 'x'.repeat(64)]) {
+    for (const name of ['No-Name', '1st', 'x'.repeat(64)]) {
         const folder = folderWith({ database: `${name}\n` });
         await refused(folder, is(join(folder, 'database'), name));
     }
@@ -150,6 +156,28 @@ test('refused by the name it is given, by what gives it, no secret said: the fol
         await refused(folder, is(join(folder, 'database-url'), name));
     }
     await refused(folderWith({}), is(DATABASE_NAME_VARIABLE, 'No-Name'), { [DATABASE_NAME_VARIABLE]: 'No-Name' });
+});
+
+test('its disk full, or itself killed, at any file it writes, a run leaves of each file what was there or the whole of its line, a full disk said as that; and the next run goes on to its end', WAITS, async () => {
+    await wrappedBy();
+    const at = (folder: string, given: Omit<CutShort, 'log'>) => {
+        const log = join(folders.root, `${basename(folder)}-${given.how}-${given.at}.log`);
+        const { status, signal, stderr } = spawnSync(process.execPath, ['--import', join(import.meta.dirname, 'testing', 'cutShort.ts'), join(import.meta.dirname, 'database.ts'), folder, join(folder, 'database-url')],
+            { encoding: 'utf8', env: { ...process.env, DATABASE_URL: maintenanceUrl(), [DATABASE_NAME_VARIABLE]: scratch.name, [CUT_SHORT]: JSON.stringify({ ...given, log }) } });
+        return { ended: status ?? signal, stderr, changes: readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => line.replace(`${folder}/`, '')) };
+    };
+    const whole = at(folderWith({}), { at: 0, how: 'full' });
+    assert.deepEqual([whole.ended, whole.stderr, whole.changes], [0, '', ['write database.making', 'move database', 'write database-url.making', 'move database-url']]);
+    for (const [index, change] of whole.changes.entries()) {
+        for (const [how, ended, said] of [['full', 1, 'the disk is full, and nothing can be written in the folder: make room, then run this again\n'], ['killed', 'SIGKILL', '']] as const) {
+            const folder = folderWith({});
+            const cut = at(folder, { at: index + 1, how });
+            assert.deepEqual([cut.ended, cut.stderr], [ended, said], `${how}, ${change}`);
+            const files = Object.fromEntries(Object.entries(saysOf(folder)).filter(([file]) => how === 'full' || !file.endsWith('.making')));
+            assert.deepEqual(files, index < 2 ? {} : { database: [`${scratch.name}\n`, 0o600] }, `${how}, ${change}`);
+            assert.equal(await ensured(folder), 'found', `${how}, ${change}: the next run`);
+        }
+    }
 });
 
 test('refused by the server: its address, its password, which the service\'s role\'s is derived from, a role that takes another password, left as it is, and another schema; a folder whose database is gone is given one again', WAITS, async (t) => {

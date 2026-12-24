@@ -1,23 +1,23 @@
 // The product's own database, on the server DATABASE_URL names, as ./tools/up turns it on: made at the first run, its schema made, kept or
 // brought to the tree's by the core's own step (services/core/src/process/schema.ts), the one the deploy runs. WHOSE IT IS: a folder that has
-// come up keeps the one it names; one that never did takes one that is there where no key but its own has wrapped anything of it, since it
-// would write under its own beside what it cannot open (services/masker/src/custody/gbwrap.ts). THE ROLE the core connects as,
-// svc_core, is the server's, one for every database of it: made once, its password derived from the server's own, so that every folder on
-// one server knows it and no file but the core's holds it; one that is there and takes another password is another's, and is left alone. The
-// server is sent a password's verifier, never a password. Run by path too, `database.ts <folder> <the address's file>`, so that the command
-// hears a signal while it waits: what it made or found, as JSON, or why not.
+// come up keeps the one it names; one that never did takes one that is there only where it holds nothing wrapped, or something its own keys
+// wrapped, since in any other it would write under them beside what they cannot open (services/masker/src/custody/gbwrap.ts). THE ROLE the
+// core connects as, svc_core, is the server's, one for every database of it: made once, its password derived from the server's own, so that
+// every folder on one server knows it and no file but the core's holds it; one that is there and takes another password is another's, and is
+// left alone. The server is sent a password's verifier, never a password. Run by path too, `database.ts <folder> <the address's file>`, so
+// that the command hears a signal while it waits: what it made or found, as JSON, or why not.
 
 import { createHmac, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { connectInstaller, scramVerifier } from '../../packages/db/src/installer.ts';
 import { SERVICE_ROLE } from '../../services/core/src/process/names.ts';
 import { AnotherSchema, ensureSchema } from '../../services/core/src/process/schema.ts';
 import { maintenanceUrl } from '../db/check.ts';
 import { invokedAsScript } from '../script.ts';
-import { certifiedIn, inShell } from './folder.ts';
+import { UpRefused, certifiedIn, inShell, unwritable } from './folder.ts';
 
-/** Names the database a first run makes, where it is not to be drawn: one already there is taken where it is empty, or where no key but the folder's own has wrapped anything of it. */
+/** Names the database a first run makes, where it is not to be drawn: one already there is taken where it is empty, or holds nothing wrapped, or something the folder's own keys wrapped. */
 export const DATABASE_NAME_VARIABLE = 'GENESYSBRAIN_UP_DATABASE';
 
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -26,7 +26,7 @@ const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
 const INSTALLS = 3;
 
 /** What a step of the database's is refused with: the command's own words, which hold no secret. */
-export class DatabaseRefused extends Error {}
+export class DatabaseRefused extends UpRefused {}
 
 /** What the command is told of the folder's database: its name, its server, and whether it was found, made, or made where the folder had one. */
 export type EnsuredDatabase = { readonly name: string; readonly server: string; readonly how: 'found' | 'made' | 'gone' };
@@ -61,10 +61,26 @@ function rolePassword({ password }: URL): string {
 /** The database an address names, '' where it is none: the address holds a password, and is said nowhere. */
 const namedBy = (address: string): string => (URL.canParse(address) ? new URL(address).pathname.slice(1) : '');
 
-/** The folder's database's name: its file's; where that is lost, the one in the address of the database it came up on; and before it has either, the environment's or one drawn. */
+/** The line a file of the folder's holds, '' where it is empty or not there. */
+const lineOf = (file: string): string => (existsSync(file) ? readFileSync(file, 'utf8').trim() : '');
+
+/** Keeps a line in a file of the folder's, its owner's alone: a run cut short, or a full disk, leaves the one that was there. */
+function keepIn(file: string, line: string): void {
+    const making = `${file}.making`;
+    try {
+        writeFileSync(making, `${line}\n`, { mode: 0o600 });
+        renameSync(making, file);
+    } catch (error) {
+        rmSync(making, { force: true });
+        throw unwritable(error);
+    }
+}
+
+/** The folder's database's name: its file's; where that is lost or empty, the one in the address of the database it came up on; and before it has either, the environment's or one drawn. */
 function nameOf(file: string, urlFile: string): string {
-    const [name, by] = existsSync(file) ? [readFileSync(file, 'utf8').trim(), file]
-        : existsSync(urlFile) ? [namedBy(readFileSync(urlFile, 'utf8').trim()), urlFile]
+    const kept = lineOf(file);
+    const [name, by] = kept !== '' ? [kept, file]
+        : existsSync(urlFile) ? [namedBy(lineOf(urlFile)), urlFile]
         : [process.env[DATABASE_NAME_VARIABLE] || `genesysbrain_up_${randomBytes(8).toString('hex')}`, DATABASE_NAME_VARIABLE];
     if (!DATABASE_NAME.test(name)) throw new DatabaseRefused(`the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}`);
     return name;
@@ -108,18 +124,15 @@ export async function ensureDatabase(folder: string, urlFile: string): Promise<E
     try {
         const [found] = await maintenance.rows<{ readonly n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_database WHERE datname = $1', [name]);
         if (!had && found?.n === 1 && await isAnothers(on(name).toString(), kids)) {
-            throw new DatabaseRefused(`the database ${name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. ${existsSync(file)
+            throw new DatabaseRefused(`the database ${name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. ${lineOf(file) === name
                 ? `Where this folder came up on it before, put its material back from its latest copy; where it never did, remove ${inShell(file)}, which names it, and run this again: one is made`
                 : `Its own folder starts it. For this one, give ${DATABASE_NAME_VARIABLE} the name of an empty one, or none, and one is made`}`);
         }
         // Kept before the database is made, so that a run cut short is found by the next.
-        if (!existsSync(file)) {
-            writeFileSync(`${file}.making`, `${name}\n`, { mode: 0o600 });
-            renameSync(`${file}.making`, file);
-        }
+        if (lineOf(file) !== name) keepIn(file, name);
         if (found?.n === 0) await maintenance.run(`CREATE DATABASE ${quoted(name)}`);
     } catch (error) {
-        throw error instanceof DatabaseRefused ? error : new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
+        throw error instanceof UpRefused ? error : new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
     } finally {
         await maintenance.close();
     }
@@ -146,7 +159,7 @@ export async function ensureDatabase(folder: string, urlFile: string): Promise<E
     } finally {
         await login.close();
     }
-    writeFileSync(urlFile, `${url.toString()}\n`, { mode: 0o600 });
+    keepIn(urlFile, url.toString());
     return { name, server: url.host, how };
 }
 
@@ -154,7 +167,7 @@ if (invokedAsScript(import.meta.filename)) {
     try {
         process.stdout.write(`${JSON.stringify(await ensureDatabase(String(process.argv[2]), String(process.argv[3])))}\n`);
     } catch (error) {
-        process.stderr.write(`${error instanceof DatabaseRefused ? error.message : (error as Error).stack}\n`);
+        process.stderr.write(`${error instanceof UpRefused ? error.message : (error as Error).stack}\n`);
         process.exitCode = 1;
     }
 }

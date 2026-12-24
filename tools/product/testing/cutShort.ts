@@ -1,8 +1,9 @@
-// TEST MATERIAL ONLY. Preloaded by the lesson of the certificates' renewal (tools/product/renew.test.ts) into its command: each change that
-// command makes to a file is noted, in its order, and at the one the lesson names it is cut short -- KILLED, by a signal nothing answers,
-// a text half written, any other change not made; the disk FULL from there on, where a text is half written and nothing new is made, linked,
-// moved or brought to the disk, while what is there may still be taken away; or a text LOST in part, half of it held, and nothing said. What a
-// call refuses of itself is no change: a file or a link to be made where there is one, or taken away where there is none.
+// TEST MATERIAL ONLY. Preloaded by the lessons of the certificates' renewal (tools/product/renew.test.ts) and of a start's database
+// (tools/product/database.test.ts) into the program of each: each change that program makes to a file is noted, in its order, and at the one
+// the lesson names it is cut short -- KILLED, by a signal nothing answers, a text half written, any other change not made; the disk FULL from
+// there on, where a text is half written and nothing new is made, linked, moved or brought to the disk, while what is there may still be taken
+// away; or a text LOST in part, half of it held, and nothing said. What a call refuses of itself is no change: a file or a link to be made
+// where there is one, or taken away where there is none.
 
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
