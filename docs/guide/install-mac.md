@@ -371,13 +371,14 @@ stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and
 not find, stops the block before `$B` is made. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is
 done: settle what git names, and run that line alone.
 
-Where git names its `index.lock`, here or in a block below, a checkout was cut short, as by the power, and the clone may hold files of both
-releases. With no other git at work there, this puts back the files of the release it was at, a change of yours to them lost; then do what
-the page says of that block:
+Where git names a file of its own that ends in `.lock`, or files of the clone that you never changed, here or in a block below, a checkout
+was cut short, as by the power or by a full disk, and the clone may hold files of both releases. With no other git at work there, this
+takes git's locks away and puts back the files of the release the clone is at; what differed, a change of yours too, git keeps in its stash.
+Then do what the page says of that block:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-rm -f "$GB/genesysbrain/.git/index.lock" && git -C "$GB/genesysbrain" reset --hard
+find "$GB/genesysbrain/.git" -name '*.lock' -delete && git -C "$GB/genesysbrain" stash push --include-untracked
 ```
 
 Run again, or run where an earlier upgrade from the same release left its folders, the block stops before it moves anything: `mkdir` says
@@ -387,7 +388,7 @@ that `$B` is there, `ls` names the folder that a way back set aside, or `pg_ctl`
   room, and run the block again.
 - **`node` in `$B`, and none in `$GB`**: this upgrade's own copy, and whole. Do not run the block again, nor give `$B` another name:
   `mv "$GB/postgres" "$B/"` where that one is still in `$GB`, then settle what git names and run
-  `git -C "$GB/genesysbrain" checkout "$NEW"` alone.
+  `git -C "$GB/genesysbrain" checkout <the new release's tag>` alone.
 - **`node` in both**: an earlier upgrade's copy. Give it another name, one that says when, `mv "$B" "$B-$(date +%Y%m%d%H%M%S)"`; and one to
   the folder set aside too, where there is one, `mv "$AFTER" "$AFTER-$(date +%Y%m%d%H%M%S)"`. Then run the block again.
 
@@ -579,8 +580,8 @@ has changed; elsewhere, go forward again by the second way below.
   of yours, a copy that `pg_restore` cannot read leads nowhere: start the product as it is.
 - **`copy` and more**: the copy was whole, and the exchange had begun. Of the four folders, those beside `copy` are the newer release's, and
   those still in it the older one's, yet to be put in use. Do not start the product. Put right what the block said, as of a file you changed
-  in the clone, of git's `index.lock`, by the block above for it, or, on a server of yours, of who is connected to the database, and run its
-  last line again.
+  in the clone, of what a checkout cut short left, by the block above for it, or, on a server of yours, of who is connected to the database,
+  and run its last line again.
 - **No `copy`**: the way back went to its end, and the folder holds all that the newer release left, and may be the only one that does. Do
   not run the block again: go on below.
 
