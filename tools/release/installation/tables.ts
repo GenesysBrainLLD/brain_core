@@ -11,6 +11,7 @@ export const TABLES: readonly string[] = Object.freeze([...readFileSync(join(REP
 
 /** The tables the program leaves empty, each with why: no public door writes them, or none at a caller's will. */
 export const NOT_WRITTEN: Readonly<Record<string, string>> = Object.freeze({
+    account_port: "how far the worker has read what an operator's account service tells, where the installation answers to one: the program's answers to none",
     authentication_barriers: "a person barred, by the operator's command alone (tools/bar-subject), which no public door reaches",
     overtaken_versions: 'a version of a document whose first page was taken in before that of a newer one and admitted after it: two writers at once, in an order no caller can ask for',
 });

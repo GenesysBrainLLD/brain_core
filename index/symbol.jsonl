@@ -9999,7 +9999,7 @@
 {"name":"SOCKET_PATH_MAX_BYTES","kind":"const","module":"tools/product/up.ts","file":"tools/product/up.ts","line":41,"exported":false}
 {"name":"SOFT","kind":"const","module":"services/masker/src/tags/vetoes.test.ts","file":"services/masker/src/tags/vetoes.test.ts","line":214,"exported":false}
 {"name":"SOFT_HYPHEN","kind":"const","module":"services/masker/src/tags/normalize.ts","file":"services/masker/src/tags/normalize.ts","line":20,"exported":false}
-{"name":"SOON_GONE","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":19,"exported":true}
+{"name":"SOON_GONE","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":20,"exported":true}
 {"name":"SORTED","kind":"const","module":"services/masker/src/pipeline/spans.ts","file":"services/masker/src/pipeline/spans.ts","line":712,"exported":false}
 {"name":"SORT_CODE","kind":"const","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":158,"exported":false}
 {"name":"SORT_CODE_TRIGGERS","kind":"const","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":94,"exported":false}
@@ -11648,7 +11648,7 @@
 {"name":"UNDECLARED","kind":"const","module":"tools/masking-benchmark/documents.ts","file":"tools/masking-benchmark/documents.ts","line":42,"exported":false}
 {"name":"UNDER_A_THOUSAND","kind":"const","module":"services/masker/src/detectors/amount.ts","file":"services/masker/src/detectors/amount.ts","line":272,"exported":false}
 {"name":"UNDER_WAY","kind":"const","module":"tools/release/installation/material.ts","file":"tools/release/installation/material.ts","line":128,"exported":true}
-{"name":"UNDER_WAY","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":56,"exported":false}
+{"name":"UNDER_WAY","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":57,"exported":false}
 {"name":"UNGRANTED_AFTER","kind":"const","module":"tools/census/waitReadings.test.ts","file":"tools/census/waitReadings.test.ts","line":24,"exported":false}
 {"name":"UNHELD","kind":"const","module":"packages/kernel-authorization/src/spaceReadRequest.test.ts","file":"packages/kernel-authorization/src/spaceReadRequest.test.ts","line":81,"exported":false}
 {"name":"UNICODE_QUOTED","kind":"const","module":"tools/census/writerCensus.test.ts","file":"tools/census/writerCensus.test.ts","line":304,"exported":false}
@@ -11710,7 +11710,7 @@
 {"name":"UNSEEN","kind":"const","module":"services/core/src/answer/agent.test.ts","file":"services/core/src/answer/agent.test.ts","line":898,"exported":false}
 {"name":"UNSEEN","kind":"const","module":"services/masker/src/tags/vetoes.ts","file":"services/masker/src/tags/vetoes.ts","line":143,"exported":false}
 {"name":"UNSEEN","kind":"const","module":"tools/rehearsal/testing/faults/clear.ts","file":"tools/rehearsal/testing/faults/clear.ts","line":47,"exported":false}
-{"name":"UNSEEN","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":28,"exported":true}
+{"name":"UNSEEN","kind":"const","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":29,"exported":true}
 {"name":"UNSET_PROFILE","kind":"const","module":"packages/masker-wire/src/profile.ts","file":"packages/masker-wire/src/profile.ts","line":36,"exported":true}
 {"name":"UNSPACED","kind":"const","module":"packages/masker-wire/src/erasureText.ts","file":"packages/masker-wire/src/erasureText.ts","line":46,"exported":false}
 {"name":"UNSPACED","kind":"const","module":"services/masker/src/calls/erasure.test.ts","file":"services/masker/src/calls/erasure.test.ts","line":849,"exported":false}
@@ -21657,7 +21657,7 @@
 {"name":"quoted","kind":"function","module":"tools/copies/restore.ts","file":"tools/copies/restore.ts","line":386,"exported":false}
 {"name":"quoted","kind":"function","module":"tools/db/ownPath.test.ts","file":"tools/db/ownPath.test.ts","line":176,"exported":false}
 {"name":"quoted","kind":"function","module":"tools/product/database.ts","file":"tools/product/database.ts","line":34,"exported":false}
-{"name":"quoted","kind":"function","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":63,"exported":false}
+{"name":"quoted","kind":"function","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":64,"exported":false}
 {"name":"quoted","kind":"function","module":"tools/sealed/sharedValues.test.ts","file":"tools/sealed/sharedValues.test.ts","line":50,"exported":false}
 {"name":"quoted","kind":"function","module":"tools/sealed/typeClasses.test.ts","file":"tools/sealed/typeClasses.test.ts","line":21,"exported":false}
 {"name":"quoted","kind":"function","module":"tools/tests/testing/confinedStarts.ts","file":"tools/tests/testing/confinedStarts.ts","line":22,"exported":false}
@@ -24852,7 +24852,7 @@
 {"name":"tablesOf","kind":"function","module":"services/core/src/schema/listColumns.test.ts","file":"services/core/src/schema/listColumns.test.ts","line":53,"exported":false}
 {"name":"tablesOf","kind":"function","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":366,"exported":false}
 {"name":"tablesOfType","kind":"function","module":"tools/census/killers.ts","file":"tools/census/killers.ts","line":382,"exported":false}
-{"name":"tablesQuery","kind":"function","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":72,"exported":true}
+{"name":"tablesQuery","kind":"function","module":"tools/release/installation/tables.ts","file":"tools/release/installation/tables.ts","line":73,"exported":true}
 {"name":"tablesSummary","kind":"function","module":"tools/masking-benchmark/tables.ts","file":"tools/masking-benchmark/tables.ts","line":200,"exported":true}
 {"name":"tag","kind":"function","module":"services/core/src/repositories/identityRetirement.test.ts","file":"services/core/src/repositories/identityRetirement.test.ts","line":607,"exported":false}
 {"name":"tag","kind":"function","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":51,"exported":false}
