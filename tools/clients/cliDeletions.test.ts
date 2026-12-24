@@ -129,7 +129,7 @@ function under(spaces: readonly string[] | undefined | null, command: string, ar
 
 // @lesson -- red with the Space left to the manifest's first (apps/cli/src/context.ts, spaceNamed; profile.ts, withManifest): each of the four
 // took it with no word of it; or with the rule held to every command, `gb chat new` and `gb members remove` refused the first.
-test('@lesson a line that takes a thing away from a Space and names none has the manifest\'s Space only where the manifest names one alone, once or twice; of several, a usage error that says how many and the flag; of none, the refusal of a missing input, with the flag; by either flag, the line\'s; every other command of a Space goes on taking the first', () => {
+test('@lesson a line that takes a thing away from a Space and names none has the manifest\'s Space only where the manifest names one alone, once or twice; of several, a usage error that says how many and the flag; of none, the refusal of a missing input, with the flag; by either flag, the line\'s; every other command of a Space goes on taking the first, and no other deletion is asked for one', () => {
     const [first, second] = [spaceIdOf('first'), spaceIdOf('second')];
     const ofASpace = PATTERNS.filter((p) => (OPERATIONS[p.view.operationId as OperationId] as ClientOperation).path.includes('/{spaceId}/')).map((p) => p.view.command);
     const taking = IN_A_SPACE.map(([command]) => command);
@@ -150,6 +150,18 @@ test('@lesson a line that takes a thing away from a Space and names none has the
     const others = ofASpace.filter((command) => !taking.includes(command));
     assert.ok(others.includes('gb chat new') && others.includes('gb members remove <subject>'), others.join(', '));
     for (const command of others) assert.equal((under([first, second], command, []) as Record<string, unknown>).spaceId, first, `${command}: the first`);
+    // Of every command over an operation, the four alone are asked one: a project, an app, a key or a Space itself is deleted with none said.
+    const askedOne = PATTERNS.filter((pattern) => {
+        const operation = OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation;
+        const ctx = { manifest: { format: 'gb-manifest/1', project: projectIdOf('manifest'), spaces: [first, second] } } as unknown as Context;
+        try {
+            spaceNamed(ctx, { pattern, operation, parsed: parseFlags([], flagsOf(operation, {})) });
+            return false;
+        } catch (error) {
+            return (error as GenesysBrainError).code === 'usage';
+        }
+    });
+    assert.deepEqual(askedOne.map((pattern) => pattern.view.command).sort(), [...taking].sort());
 });
 
 // @lesson -- red with the Space left to the manifest's first: `gb --admin documents delete` opened a session, asked the first Space and said
