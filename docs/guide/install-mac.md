@@ -328,9 +328,9 @@ gb auth login
 
 The CLI keeps the session in the login keychain, or in a keychain of its own where `--keychain <file>` is added to the line the start
 printed; and its profiles and its state in the folders [The CLI](cli.md#profiles) names. It gives each run of the keychain's tool 5 seconds,
-too few for a dialog that asks to unlock the keychain: unlock a locked keychain before the command (`security unlock-keychain`, its file
-named for a keychain of its own). What a command past them answers, and how a sign-in so refused recovers, [The
-CLI](cli.md#signing-in-and-the-administrators-session) says.
+or two where the local MCP server's list of tools reads a key, too few for a dialog that asks to unlock the keychain: unlock a locked
+keychain before the command (`security unlock-keychain`, its file named for a keychain of its own). What a command past them answers, and
+how a sign-in so refused recovers, [The CLI](cli.md#signing-in-and-the-administrators-session) says.
 
 Where the settings name an identity provider of yours, the line the start prints holds `<the CLI's client at the provider>` for
 `--client-id`: put the id of the CLI's client at your provider in its place before you run it. `gb profile add` takes any text there, and
