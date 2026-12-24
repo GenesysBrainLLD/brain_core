@@ -300,12 +300,12 @@ After a renewal, by who reads the anchor:
 - **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at each
   call of a tool.
 - **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
-  then, a client that has not read the masker's certificates yet is refused, `anchor_root_unknown`, at its first call that needs them: a
-  sealed one, or one whose reply comes in clear. One that has read them goes on until they end; its replies in clear are then refused,
-  `reply_signing_key_unknown`, though the core has done what each call asked. A program that starts after the renewal goes on by itself,
-  with the stores it keeps.
-- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused,
-  `anchor_root_unknown`: at once, or, where it keeps the certificates in a store, once those have ended.
+  then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
+  `anchor_root_unknown`; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read them goes on until
+  they end; its replies in clear are then refused, `reply_signing_key_unknown`, though the core has done what each call asked. A program
+  that starts after the renewal goes on by itself, with the stores it keeps.
+- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused, by
+  the same codes: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
 
 ## 9. Signing in
 
