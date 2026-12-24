@@ -6,6 +6,7 @@
 
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { AGENT_TOOL_NAMES, type AgentToolName } from '../../../../packages/masker-wire/src/index.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused } from '../masker/channel.ts';
@@ -79,7 +80,7 @@ const refusal = (error: string): ToolRefusal => ({ error });
 
 /** What an agent's search reads its masked words with: the vectors' model, in the embedding space the passages are stored in, and the registry's generation. */
 export type SearchVectors = {
-    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<readonly number[] | null>;
+    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<QuestionVector>;
     readonly embeddingModel: string;
     readonly project: { readonly id: string; readonly incarnation: string };
     /** The registry's generation of the request: what its searches expand by, the one its first statement read. */
@@ -120,7 +121,7 @@ export function agentTools(deps: ToolDeps) {
         if (holdsUnstorableCharacter(words)) return refusal('these words hold a character no store holds');
         deps.counted?.vector();
         const vector = await deps.vectors.embed(words, deps.vectors.project, deps.signal, deps.lines);
-        return vector === null ? refusal('the search could not read these words') : vector;
+        return isVector(vector) ? vector : refusal('the search could not read these words');
     }
 
     /** A call's one key, `query`, the agent's words its completion masked as their source, every other held back there (AGENT_TOOL_MEMBERS). */

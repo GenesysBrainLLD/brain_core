@@ -1,5 +1,6 @@
 // The local MCP server, `gb mcp serve`, end to end (MCP 2026-07-28, basic/index,
-// basic/transports/stdio, server/discover, server/tools): the CLI as a process of its own on the clients' world
+// basic/transports/stdio, basic/versioning, server/discover, server/tools; the older revisions, 2024-11-05 to 2025-11-25,
+// basic/lifecycle): the CLI as a process of its own on the clients' world
 // (tools/clients/testing/world.ts), driven on its stdin one JSON-RPC message a line and read on its stdout as a host drives a stdio
 // server, with nothing but what an agent's host gives it -- the environment and the keychain, or the credentials file where the
 // suite has no keychain -- so that what passes here is what a host runs. A tool's refusal is the tool's result, where the model
@@ -18,6 +19,7 @@ import { OPENED_TOOL_NAMES } from '../../packages/masker-wire/src/tools.ts';
 import { GenesysBrainError, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, PROBLEMS, RELEASE, refusedHere, type GenesysBrain } from '../../packages/sdk/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
+import { MCP_OLDER_REVISIONS, MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { MCP_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { NerTimedOut, type NerPort } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
@@ -60,7 +62,7 @@ test('@lesson a numeric id JSON reads as no finite number -- 1e400, Infinity -- 
 
 // @lesson -- red with the local MCP saying back what a host wrote (apps/cli/src/mcp/server.ts): a tool's name it does not hold, whole, any
 // JSON value; a method it does not answer; the version a host asked, unbounded, in an error's data.
-test('@lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument\'s refusal with its cause\'s next step; a version it does not speak by the one it does; neither its stdout nor its stderr keeps what was written', async () => {
+test('@lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument\'s refusal with its cause\'s next step; a version it does not speak by those it does, an initialize\'s by the one it answers; neither its stdout nor its stderr keeps what was written', async () => {
     const meta = { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
     const scripts = ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالورن'];
     const message = (id: string, method: string, params: Record<string, unknown>) => JSON.stringify({ jsonrpc: '2.0', id, method, params: { _meta: meta, ...params } });
@@ -85,9 +87,8 @@ test('@lesson the local MCP names a tool it does not hold, an argument a tool do
         assert.deepEqual([argument?.isError, said.code, said.detail, said.nextStep],
             [true, 'invalid_request', '$: the member at place 2, from 0, is not allowed', 'Call genesysbrain_get_job again with arguments its input schema holds, as tools/list gives it.'], name);
         assert.deepEqual(answers.get(`method-${n}`)?.error, { code: -32601, message: MCP_REFUSALS.method.message, data: { nextStep: MCP_REFUSALS.method.nextStep } }, name);
-        for (const asked of ['version', 'initialize'] as const) {
-            assert.deepEqual((answers.get(`${asked}-${n}`)?.error as { data?: unknown } | undefined)?.data, { supported: [MCP_PROTOCOL_VERSION], requested: '', nextStep: MCP_REFUSALS[asked].nextStep }, `${asked}: ${name}`);
-        }
+        assert.deepEqual((answers.get(`version-${n}`)?.error as { data?: unknown } | undefined)?.data, { supported: MCP_REVISIONS, requested: '', nextStep: MCP_REFUSALS.version.nextStep }, name);
+        assert.equal((answers.get(`initialize-${n}`)?.result as { protocolVersion?: unknown } | undefined)?.protocolVersion, MCP_OLDER_REVISIONS[0], name);
     }
     assert.equal(answers.size, lines.length, 'one answer a request');
     const written = [...out, ...err].join('');
@@ -95,17 +96,18 @@ test('@lesson the local MCP names a tool it does not hold, an argument a tool do
 });
 
 // @lesson -- red with a -32022 of the local MCP whose data names not the version the request named (apps/cli/src/mcp/server.ts, the _meta's and
-// an initialize's), which the revision's schema requires and a client reads its error by, or whose message names not the revision the server
-// speaks (packages/surface/src/problems.ts, MCP_REFUSALS), the one thing an old client shows.
-test('@lesson every -32022 of the local MCP names the version it speaks and the one the request named, of a version\'s form, "" where it named none; its message names 2026-07-28, an initialize\'s that a client of that revision is needed; a _meta naming no version is told the one it speaks', async () => {
+// an initialize's), which the revision's schema requires and a client reads its error by, or whose message names not every revision the server
+// speaks (packages/surface/src/problems.ts, MCP_REFUSALS), the one thing some clients show.
+test('@lesson every -32022 of the local MCP lists the versions it speaks, the newest first, and the one the request named, of a version\'s form, "" where it named none, in its message too where a version is refused; an older version belongs in an initialize, never in a _meta, and an initialize never beside a _meta that names 2026-07-28; a _meta naming no version is told the one it names here', async () => {
     const meta = (version: unknown) => ({ _meta: { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} } });
+    const today = meta(MCP_PROTOCOL_VERSION);
     const asked: ReadonlyArray<readonly [string, string, Record<string, unknown>, string]> = [
         ['an older version', 'tools/list', meta('2025-11-25'), '2025-11-25'],
         ['a later version', 'server/discover', meta('2027-01-01'), '2027-01-01'],
         ['a text of no version\'s form', 'tools/list', meta('TEST-velmorande'), ''],
-        ['an initialize of an older version', 'initialize', { protocolVersion: '2025-11-25', capabilities: {} }, '2025-11-25'],
-        ['an initialize naming no version', 'initialize', { capabilities: {} }, ''],
-        ['an initialize naming a number', 'initialize', { protocolVersion: 20251125, capabilities: {} }, ''],
+        ['an initialize of an older version', 'initialize', { ...today, protocolVersion: '2025-11-25', capabilities: {} }, '2025-11-25'],
+        ['an initialize naming no version', 'initialize', { ...today, capabilities: {} }, ''],
+        ['an initialize naming a number', 'initialize', { ...today, protocolVersion: 20251125, capabilities: {} }, ''],
     ];
     const out: string[] = [];
     const noVersion = JSON.stringify({ jsonrpc: '2.0', id: 'no-version', method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/clientCapabilities': {} } } });
@@ -117,28 +119,27 @@ test('@lesson every -32022 of the local MCP names the version it speaks and the 
     const errors = new Map(out.map((line) => JSON.parse(line) as { id: number | string; error: { code: number; message: string; data: Record<string, unknown> } }).map((a) => [a.id, a.error]));
     for (const [n, [what, method, , requested]] of asked.entries()) {
         const refusal = method === 'initialize' ? MCP_REFUSALS.initialize : MCP_REFUSALS.version;
-        assert.deepEqual(errors.get(n), { code: -32022, message: refusal.message, data: { supported: [MCP_PROTOCOL_VERSION], requested, nextStep: refusal.nextStep } }, what);
+        assert.deepEqual(errors.get(n), { code: -32022, message: refusal.message, data: { supported: MCP_REVISIONS, requested, nextStep: refusal.nextStep } }, what);
         assert.ok(errors.get(n)?.message.includes('2026-07-28'), `${what}: its message names the revision`);
     }
-    assert.ok(MCP_REFUSALS.initialize.message.includes('a client of revision 2026-07-28'), 'an initialize\'s message says what client is needed');
+    assert.deepEqual(MCP_REVISIONS, ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], 'the newest first, which a client takes the first it speaks of');
+    for (const revision of MCP_REVISIONS) assert.ok(MCP_REFUSALS.version.message.includes(revision), `a version\'s refusal names ${revision}`);
     const named = errors.get('no-version');
-    assert.deepEqual(named, { code: -32602, message: MCP_REFUSALS.meta.message, data: { supported: [MCP_PROTOCOL_VERSION], nextStep: MCP_REFUSALS.meta.nextStep } }, 'a _meta naming no version');
+    assert.deepEqual(named, { code: -32602, message: MCP_REFUSALS.meta.message, data: { supported: MCP_REVISIONS, nextStep: MCP_REFUSALS.meta.nextStep } }, 'a _meta naming no version');
     assert.ok(named?.message.includes('2026-07-28'), 'its message names the revision');
 });
 
 // @lesson -- red with a condition of versionRequested taken out (packages/surface/src/problems.ts) -- its type guard, the form's start
 // or end anchor, its "" for anything else --: a -32022 saying back an array, a text of the host's or no member at all, where the
-// revision's schema needs a string; or with the local MCP's own reads (apps/cli/src/mcp/server.ts), an initialize's past params absent
-// or null, unanswered, and the _meta's past its check of a string, an array there told a -32022 as a version it does not speak.
-test('@lesson the local MCP says back "", a string, for a request naming no string of a version\'s form: an initialize with no params, params null or params naming no version, or naming an array of one version, which RegExp.test reads as that version; a version\'s form among other characters -- the array\'s JSON text, a character leading it, one trailing it --, by an initialize and by the _meta; 2025-06-18 said back as named by each; a _meta naming the array refused as naming no version', async () => {
+// revision's schema needs a string; or with the local MCP's read of a _meta past its check of a string (apps/cli/src/mcp/server.ts), an
+// array there told a -32022 as a version it does not speak.
+test('@lesson the local MCP says back "", a string, for a request of today\'s naming no string of a version\'s form: an initialize naming no version, or an array of one, which RegExp.test reads as that version; a version\'s form among other characters -- the array\'s JSON text, a character leading it, one trailing it --, by an initialize and by the _meta; 2025-06-18 said back as named by each; a _meta naming the array refused as naming no version', async () => {
     const meta = (version: unknown) => ({ _meta: { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} } });
-    const named = (version: unknown) => ({ protocolVersion: version, capabilities: {} });
-    // In this order, a defect of one condition is red first at its own case: params absent, the type, the form inside a text, its
+    const named = (version: unknown) => ({ ...meta(MCP_PROTOCOL_VERSION), protocolVersion: version, capabilities: {} });
+    // In this order, a defect of one condition is red first at its own case: the member absent, its type, the form inside a text, its
     // start, its end.
     const asked: ReadonlyArray<readonly [string, string, unknown, string]> = [
-        ['an initialize with no params', 'initialize', undefined, ''],
-        ['an initialize with params null', 'initialize', null, ''],
-        ['an initialize whose params name no version', 'initialize', { capabilities: {} }, ''],
+        ['an initialize whose params name no version', 'initialize', { ...meta(MCP_PROTOCOL_VERSION), capabilities: {} }, ''],
         ['an initialize naming an array of one version', 'initialize', named(['2026-07-28']), ''],
         ...['["2026-07-28"]', 'x2026-07-28', '2026-07-28x'].flatMap((text) => [
             [`an initialize naming ${text}`, 'initialize', named(text), ''],
@@ -157,10 +158,10 @@ test('@lesson the local MCP says back "", a string, for a request naming no stri
     const errors = new Map(out.map((line) => JSON.parse(line) as { id: number | string; error: unknown }).map((a) => [a.id, a.error]));
     for (const [n, [what, method, , requested]] of asked.entries()) {
         const refusal = method === 'initialize' ? MCP_REFUSALS.initialize : MCP_REFUSALS.version;
-        assert.deepEqual(errors.get(n), { code: -32022, message: refusal.message, data: { supported: [MCP_PROTOCOL_VERSION], requested, nextStep: refusal.nextStep } }, `${what}: ${JSON.stringify(errors.get(n))}`);
+        assert.deepEqual(errors.get(n), { code: -32022, message: refusal.message, data: { supported: MCP_REVISIONS, requested, nextStep: refusal.nextStep } }, `${what}: ${JSON.stringify(errors.get(n))}`);
     }
     const refused = errors.get('array');
-    assert.deepEqual(refused, { code: -32602, message: MCP_REFUSALS.meta.message, data: { supported: [MCP_PROTOCOL_VERSION], nextStep: MCP_REFUSALS.meta.nextStep } }, `a _meta naming an array of one version: ${JSON.stringify(refused)}`);
+    assert.deepEqual(refused, { code: -32602, message: MCP_REFUSALS.meta.message, data: { supported: MCP_REVISIONS, nextStep: MCP_REFUSALS.meta.nextStep } }, `a _meta naming an array of one version: ${JSON.stringify(refused)}`);
 });
 
 // @lesson -- red with `self` in the search's schema (packages/surface/src/schemas/content.ts): the local MCP's tool takes a name the asker
@@ -401,14 +402,14 @@ test('@lesson a finite numeric id a double cannot hold -- past 2^53, below the s
         const written: string[] = [];
         await serveMcp({
             version: 'TEST', out: (s) => written.push(s), err: () => {}, signal: new AbortController().signal,
-            lines: async function* () { yield* ids.map((id) => request(id)); }, client: async () => { throw new Error('TEST: tools/list calls no operation'); },
+            lines: async function* () { yield* ids.map((id) => request(id)); }, client: async () => { throw new Error('TEST: no credential'); },
         });
         assert.equal(written.length, ids.length, 'one answer a request');
         return written.map(rawIdOf);
     };
-    // The controls: ids a double holds, answered with their own; 1e400, no finite number, refused with none.
+    // The controls: ids a double holds, answered with their own; 1e400, no finite number, refused with none, in whatever order they are answered.
     const controls = ['12', '-7', '0.5', '"TEST-id"'];
-    assert.deepEqual(await answered([...controls, '1e400']), [...controls, null]);
+    assert.deepEqual(new Set(await answered([...controls, '1e400'])), new Set([...controls, null]));
     // A double holds none of these as written: JSON-RPC answers with the request's own id, the same value, as the host wrote it.
     const ids = ['9007199254740993', '18446744073709551615', '1e-400', '-0', '1.0', '1E2'];
     const own = await answered(ids);
@@ -458,7 +459,7 @@ test('@lesson every error answer names its request by the id as it was sent -- n
     const lines = [
         `{"id":${id},"method":"tools/list","params":${JSON.stringify({ _meta: META })}}`,
         `{"jsonrpc":"2.0","id":${id}}`,
-        tools('initialize', { protocolVersion: '2025-06-18' }),
+        tools('initialize', {}),
         tools('tools/list', {}),
         tools('TEST/unknown'),
         tools('tools/call', { _meta: META, name: 'genesysbrain_get_job', arguments: { projectId: projectIdOf('demo'), jobId: `job_${'1'.repeat(32)}` } }),
@@ -635,13 +636,13 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
     const worker = await world.worker(t);
     const mcp = mcpProcess(t, world, file === null ? {} : { GB_CREDENTIALS: file });
 
-    await t.test('server/discover: the stateless revision alone, the tools capability, the server named', async () => {
+    await t.test('server/discover: every revision it speaks, the newest first, the tools capability, the server named', async () => {
         const discovered = await mcp.request('discover', 'server/discover');
         assert.equal(discovered.jsonrpc, '2.0');
         assert.equal(discovered.error, undefined, JSON.stringify(discovered));
         const result = discovered.result!;
         assert.equal(result.resultType, 'complete');
-        assert.deepEqual(result.supportedVersions, [MCP_PROTOCOL_VERSION]);
+        assert.deepEqual(result.supportedVersions, MCP_REVISIONS);
         assert.deepEqual(result.capabilities, { tools: {} });
         assert.equal(typeof result.ttlMs, 'number');
         assert.ok(result.cacheScope === 'public' || result.cacheScope === 'private');
@@ -901,10 +902,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         assert.equal((await mcp.answer('no-params')).error?.code, -32602);
         const older = await mcp.request('older', 'tools/list', { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': '2025-11-25' } });
         assert.equal(older.error?.code, -32022, JSON.stringify(older));
-        assert.deepEqual((older.error?.data as { supported?: unknown } | undefined)?.supported, [MCP_PROTOCOL_VERSION], 'the version it speaks, never the one asked');
-        const initialize = await mcp.request('initialize', 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'TEST-legacy', version: '1' } });
-        assert.equal(initialize.error?.code, -32022, JSON.stringify(initialize));
-        assert.deepEqual((initialize.error?.data as { supported?: unknown }).supported, [MCP_PROTOCOL_VERSION]);
+        assert.deepEqual((older.error?.data as { supported?: unknown } | undefined)?.supported, MCP_REVISIONS, 'the versions it speaks, an older one opened with initialize');
         const unknownMethod = await mcp.request('unknown-method', 'resources/list');
         assert.equal(unknownMethod.error?.code, -32601, JSON.stringify(unknownMethod));
         mcp.write('this line is not JSON');

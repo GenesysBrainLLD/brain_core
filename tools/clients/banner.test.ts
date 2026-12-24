@@ -55,7 +55,10 @@ async function home(t: TestContext): Promise<Home> {
         format: 'gb-config/1', default: 'TEST',
         profiles: { TEST: { endpoint: 'https://test.example', environment: 'dev', issuer: `http://127.0.0.1:${port}`, clientId: 'TEST', anchor: join(dir, 'unused.json') } },
     }));
-    return { dir, work, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), PATH: '/usr/bin:/bin', TZ: 'UTC' } };
+    // A file that holds none: a list of tools asks for a credential, and never the keychain here.
+    const credentials = join(dir, 'none.env');
+    writeFileSync(credentials, '', { mode: 0o600 });
+    return { dir, work, env: { HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_STATE_HOME: join(dir, 'state'), GB_CREDENTIALS: credentials, PATH: '/usr/bin:/bin', TZ: 'UTC' } };
 }
 
 const META = { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };

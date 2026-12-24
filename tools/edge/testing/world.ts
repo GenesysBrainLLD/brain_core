@@ -42,7 +42,7 @@ import type { DeadlineTimer } from '../../../services/masker/src/server/schedule
 import { startMaskerServer, type StartedMasker } from '../../../services/masker/src/server/server.ts';
 import { chatOn } from '../../../services/masker/src/model/chat.ts';
 import type {
-    CompletionRequest, ComputeRequest, EdgeAdmitAnswer, EdgeAdmitRequest, EdgeSearchAdmitAnswer, EdgeSearchAdmitRequest, EdgeSearchAnswer, EdgeSearchRequest,
+    CompletionRequest, ComputeRequest, EdgeAdmitAnswer, EdgeAdmitRequest, EdgeEnqueued, EdgeSearchAdmitAnswer, EdgeSearchAdmitRequest, EdgeSearchAnswer, EdgeSearchRequest,
 } from '../../../packages/masker-wire/src/index.ts';
 import type { EmbeddingTransport } from '../../../services/core/src/embedding/transport.ts';
 import type { Random } from '../../../services/masker/src/codec/gbc1.ts';
@@ -124,10 +124,11 @@ function worldTimer(): WorldTimer {
     return timer;
 }
 
-/** What a suite does to the masker's calls on their way: an admission's answer changed, a rotation before the enqueue, a ticket, a search or its answer changed. */
+/** What a suite does to the masker's calls on their way: an admission's answer changed, a rotation before the enqueue, its answer changed or lost, a ticket, a search or its answer changed. */
 export type EdgeHooks = {
     afterAdmit?: (answer: CoreAnswer<EdgeAdmitAnswer>, request: EdgeAdmitRequest) => Promise<CoreAnswer<EdgeAdmitAnswer>> | CoreAnswer<EdgeAdmitAnswer>;
     beforeEnqueue?: (request: EdgeEnqueue) => Promise<EdgeEnqueue> | EdgeEnqueue;
+    afterEnqueue?: (answer: CoreAnswer<EdgeEnqueued>) => Promise<CoreAnswer<EdgeEnqueued>> | CoreAnswer<EdgeEnqueued>;
     afterAdmitSearch?: (answer: CoreAnswer<EdgeSearchAdmitAnswer>, request: EdgeSearchAdmitRequest) => Promise<CoreAnswer<EdgeSearchAdmitAnswer>> | CoreAnswer<EdgeSearchAdmitAnswer>;
     beforeSearch?: (request: { readonly ticket: string; readonly body: EdgeSearchRequest }) => { readonly ticket: string; readonly body: EdgeSearchRequest };
     afterSearch?: (answer: CoreAnswer<EdgeSearchAnswer>) => Promise<CoreAnswer<EdgeSearchAnswer>> | CoreAnswer<EdgeSearchAnswer>;
@@ -346,7 +347,8 @@ export async function edgeWorld(t: TestContext, options: {
         },
         readJob: (request, signal) => real.readJob(request, signal),
         async enqueue(request, signal) {
-            return real.enqueue(hooks.beforeEnqueue === undefined ? request : await hooks.beforeEnqueue(request), signal);
+            const answer = await real.enqueue(hooks.beforeEnqueue === undefined ? request : await hooks.beforeEnqueue(request), signal);
+            return hooks.afterEnqueue === undefined ? answer : hooks.afterEnqueue(answer);
         },
         checkCredential: (request, signal) => real.checkCredential(request, signal),
         listSpaces: (request, signal) => real.listSpaces(request, signal),

@@ -1,4 +1,4 @@
-// The edge's three internal operations at the core (edgeRoutes.ts), through the real boundary on the internal plane's mTLS, the
+// The edge's internal operations at the core (edgeRoutes.ts), through the real boundary on the internal plane's mTLS, the
 // composition's internal listener (application.ts), over a live Postgres: the admission, the job's read and the credential's read
 // alone, each one statement counted on the server's log and its round trips on the relay; the credential by its digest, through its
 // mother or its family, for its audience alone; the bound credential's digest refused by its own code; the write gate's refusals; the
@@ -12,7 +12,9 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
 import { decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
-import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY, isEdgeSpacesAnswer, type EdgeAdmitAnswer, type EdgeCredentialAnswer, type EdgeJobAnswer } from '../../../../packages/masker-wire/src/index.ts';
+import {
+    ADMISSION_TICKET_HEADER, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, isEdgeAdmitRequest, isEdgeSpacesAnswer, type EdgeAdmitAnswer, type EdgeCredentialAnswer, type EdgeJobAnswer,
+} from '../../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
 import { bearerSecretHash } from '../bearer/bearerSecret.ts';
@@ -24,13 +26,14 @@ import { receiptTicketOf, sealedFor } from '../repositories/testing/maskedJob.ts
 import { createScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { mintTicket, verifyTicket, type AdmissionTicket } from './admissionTicket.ts';
 import { createCoreListeners } from './application.ts';
-import { createEdgeRoutes } from './edgeRoutes.ts';
+import { EDGE_CALL_BODY_LIMIT_BYTES, LARGEST_EDGE_ADMISSION, createEdgeRoutes } from './edgeRoutes.ts';
 import { embeddingDouble } from '../embedding/testing/transport.ts';
 import { enqueueAdmitted } from './ingestWrite.ts';
 import type { RouteRequest } from './server.ts';
 import { CONFIGURED_ORIGINS, TEST_ADMISSION_TICKET_KEY, refusal, rows, startHarness, type Harness } from './testing/harness.ts';
 import { idempotencyKeyDigest } from './ingestOperation.ts';
 import { TEST_OWNER_KEY } from '../repositories/testing/changeOwners.ts';
+import { SUBJECT_MAX_BYTES } from '../session/sessions.ts';
 
 const WAITS = { timeout: 30_000 };
 const PERSON = '[PERSON_0123456789abcdef]';
@@ -133,6 +136,31 @@ async function hostApp(projectId: string, clientId: string, requestsPerMinute: n
 }
 
 // ------------------------------------------------------------------------------------------------- the admission
+
+// @lesson -- red with an admission's body bounded by a number of its own (edgeRoutes.ts), under what the masker sends: a write that copies 57 tags, or
+// one whose first ticket comes back, refused as too large by a route its writer never called; or with a ticket the core mints longer than the
+// grammar hands back (packages/masker-wire, MAX_TICKET_CHARACTERS): a write refused where the Space's epoch turned while it was open.
+test('@lesson the largest admission the masker sends is read, each member with room for its longest: its credential answers it, never a bound; one byte more, which the grammar alone would take, is 413; the longest ticket the core mints, a subject at its bound and 64 tags in it, is one the grammar takes back; the other calls keep a bound of their own', WAITS, async () => {
+    assert.equal(isEdgeAdmitRequest(LARGEST_EDGE_ADMISSION), true, 'the control: within the grammar');
+    assert.equal(isEdgeAdmitRequest({ ...LARGEST_EDGE_ADMISSION, copies: [...LARGEST_EDGE_ADMISSION.copies!, '[PERSON_0123456789abcdef]'] }), false, 'one tag more is not');
+    const read = await admit(LARGEST_EDGE_ADMISSION);
+    assert.deepEqual([read.status, (read.body as { code?: string }).code, read.statements.length], [401, 'unauthorized', 1], JSON.stringify(read.body));
+    const larger = { ...LARGEST_EDGE_ADMISSION, projectId: `${LARGEST_EDGE_ADMISSION.projectId}p` };
+    const past = await admit(larger);
+    assert.deepEqual([isEdgeAdmitRequest(larger), past.status, (past.body as { code?: string }).code, past.statements.length], [true, 413, 'body_too_large', 0]);
+    const { bearer } = await child('member');
+    const admitted = await admit(admission(bearer));
+    const verified = verifyTicket(h.ticketKey, (admitted.body as EdgeAdmitAnswer).ticket, h.clock.now());
+    assert.ok(verified.ok);
+    const most = Number.MAX_SAFE_INTEGER;
+    const longest = mintTicket(h.ticketKey, {
+        ...verified.ticket as AdmissionTicket, sub: 's'.repeat(SUBJECT_MAX_BYTES), ws: LARGEST_EDGE_ADMISSION.projectId, sp: LARGEST_EDGE_ADMISSION.spaceId, rs: LARGEST_EDGE_ADMISSION.spaceId,
+        rd: `doc_${'f'.repeat(32)}`, hc: 'f'.repeat(64), lo: most, em: most, rg: most, rt: most, cp: LARGEST_EDGE_ADMISSION.copies!,
+    });
+    assert.ok(longest.length <= MAX_TICKET_CHARACTERS && isEdgeAdmitRequest({ ...LARGEST_EDGE_ADMISSION, priorTicket: longest }), `${longest.length} of ${MAX_TICKET_CHARACTERS}`);
+    const wide = await readCredential({ credentialDigest: 'f'.repeat(EDGE_CALL_BODY_LIMIT_BYTES), audience: 'edge-mcp' });
+    assert.deepEqual([wide.status, (wide.body as { code?: string }).code], [413, 'body_too_large'], 'a call that names no tag');
+});
 
 test('a live child of a bound session admitted: its subject, a ticket of the core\'s key for its scope and the logout clock, the wraps, the epoch, no job; one statement, no row lock, its one write the subject\'s logout epoch\'s row at its first admission and none after; the gate decided once', WAITS, async () => {
     const { bearer } = await child('member');

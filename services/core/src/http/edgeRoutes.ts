@@ -12,8 +12,8 @@
 import { administersProject, decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
-    SERVICE_IDENTITY, documentPageText, isEdgeAdmitRequest, isEdgeCredentialRequest, isEdgeJobRequest, isEdgeSpacesRequest, readDocumentPage, type EdgeAdmitAnswer,
-    type EdgeCaller, type EdgeCredentialAnswer, type EdgeJobAnswer,
+    COPIES_MOST, MAX_PAGE_NUMBER, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, documentPageText, isEdgeAdmitRequest, isEdgeCredentialRequest, isEdgeJobRequest, isEdgeSpacesRequest,
+    readDocumentPage, type EdgeAdmitAnswer, type EdgeAdmitRequest, type EdgeCaller, type EdgeCredentialAnswer, type EdgeJobAnswer,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { presentedDigest } from '../bearer/bearerSecret.ts';
 import type { IngestRejection } from '../ingest/contract.ts';
@@ -25,18 +25,32 @@ import { hostDigestOf, hostDigestRootOf, mintTicket, ticketHolds, verifyTicket, 
 import { readFactsOfWrite, replacedSpaces } from '../search/readerView.ts';
 import { copiedOf } from '../repositories/copiedMaterial.ts';
 import { internal, statementFailure, thrown, unauthorized } from './answers.ts';
-import type { StructureBudget } from './bodyStructure.ts';
+import { countStructure, twice, type StructureBudget } from './bodyStructure.ts';
 import { documentLine, documentNamed, refusedWrite } from './ingestRoute.ts';
 import { JOB_RETRY_AFTER_SECONDS, jobAnswer } from './jobRoute.ts';
 import { invalidRequest, refused } from './problem.ts';
 import { TICKET_LIFETIME_SECONDS, type Handler, type RouteAnswer } from './server.ts';
 import { readableAnswer } from './spacesRoute.ts';
 
-/** The most bytes of either call's body: two digests, an audience, a scope and a field list. */
+/** The most bytes of the body of a job's read, a credential's or the Spaces': a digest, an audience, a scope and a field list. */
 export const EDGE_CALL_BODY_LIMIT_BYTES = 2048;
 
-/** Twice the structure of the largest body either call takes: one object, the job read's list of fields. */
+/** Twice the structure of the largest body those calls take: one object, the job read's list of fields. */
 const EDGE_CALL_STRUCTURE: StructureBudget = Object.freeze({ depth: 4, values: 64, keys: 16 });
+
+/**
+ * The largest admission the masker sends (services/masker/src/edge/work.ts, edgeIngest), each member with room for its longest there: the first
+ * admission's ticket handed back, a page of a version, which takes more room than the memory a write replaces, never beside it, and
+ * COPIES_MOST tags, each of the longest type and counter. What an admission's body is bounded by, its bytes and, twice over, its structure; the
+ * channel's grammar (packages/masker-wire, isEdgeAdmitRequest) holds no id and no page's name to a length, and would take a larger one.
+ */
+export const LARGEST_EDGE_ADMISSION: EdgeAdmitRequest = Object.freeze({
+    credentialDigest: 'f'.repeat(64), audience: 'edge-rest', projectId: 'p'.repeat(115), spaceId: 's'.repeat(128), operation: 'ingest', idempotencyKeyDigest: 'f'.repeat(64),
+    priorTicket: 't'.repeat(MAX_TICKET_CHARACTERS), page: { sourceDoc: `pdf_${'f'.repeat(16)}`, pageNumber: MAX_PAGE_NUMBER, version: 'f'.repeat(32) },
+    copies: Array.from({ length: COPIES_MOST }, (_, n) => `[ADDRESS_${String(n).padStart(16, '0')}_999999]`),
+});
+const LARGEST_EDGE_ADMISSION_BYTES = Buffer.from(JSON.stringify(LARGEST_EDGE_ADMISSION), 'utf8');
+const EDGE_ADMISSION_STRUCTURE = twice(countStructure(LARGEST_EDGE_ADMISSION_BYTES).count);
 
 export type EdgeRoutesOptions = {
     /** The product's client: each request reads through its own, ended with the request. */
@@ -66,7 +80,7 @@ export const callerOf = (subject: string, host: string | null, app: { readonly a
     host,
 });
 
-/** The edge's three internal operations, by operationId. */
+/** The edge's internal operations of an ingest, a job, a credential and the Spaces, by operationId. */
 export function createEdgeRoutes(options: EdgeRoutesOptions): {
     readonly internalEdgeAdmit: Handler; readonly internalEdgeGetJob: Handler; readonly internalEdgeCredential: Handler; readonly internalEdgeListSpaces: Handler;
 } {
@@ -77,8 +91,8 @@ export function createEdgeRoutes(options: EdgeRoutesOptions): {
     const hostRoot = hostDigestRootOf(ticketKey);
 
     const internalEdgeAdmit: Handler = Object.freeze({
-        bodyLimitBytes: EDGE_CALL_BODY_LIMIT_BYTES,
-        bodyStructure: EDGE_CALL_STRUCTURE,
+        bodyLimitBytes: LARGEST_EDGE_ADMISSION_BYTES.length,
+        bodyStructure: EDGE_ADMISSION_STRUCTURE,
         refuseUnread: (_headers, peer) => notTheMasker(peer),
         async handle({ body, peer, signal }): Promise<RouteAnswer> {
             const stranger = notTheMasker(peer);

@@ -18,6 +18,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
 import { FORGET_LEFT_OUT_STEP, FORGET_MOST, SPEAKER_OF_A_KEY } from '../../../../packages/surface/src/index.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import { blobEpochOf, holdsUnstorableCharacter, spacePublicationFor } from '../ingest/contract.ts';
 import { erasableLength } from '../ingest/document/derived.ts';
 import { writtenAttribution } from '../ingest/document/subjects.ts';
@@ -37,7 +38,7 @@ import { SeenVersions, namedBy, serveAnswer, type ServedAnswer } from '../answer
 import type { RestedOn } from '../answer/reads.ts';
 import type { ThreadSource } from '../answer/source.ts';
 import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundPassage } from '../search/rows.ts';
-import { internal, maskerDeadline, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { internal, maskerDeadline, noVector, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
 import { answerMemberOf, answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { readIngestBody } from './ingestBody.ts';
 import { mintIngestJobId, refusedWrite } from './ingestRoute.ts';
@@ -346,13 +347,13 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             // The answer's id, minted before its model answers: what a released answer the thread keeps is sealed under.
             const answerId = mintAnswer();
             const memory = gate(masked.epoch);
-            let vector: readonly number[] | null;
+            let vector: QuestionVector;
             try {
                 vector = await options.embed(question.masked, project, signal, lines);
             } catch (error) {
                 return thrown(error);
             }
-            if (vector === null) return unavailable({ failure: 'no_vector' });
+            if (!isVector(vector)) return noVector(vector);
             const { presentation } = masked;
             const clear = presentation.effective === SEALED_CLEAR ? {
                 subject: read.recipient.subject, recipient: read.recipient.via, want, clear: EXIT_FAMILIES.filter((family) => presentation.families[family].exit === 'on_request'),

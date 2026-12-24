@@ -1,6 +1,7 @@
 // The answers the routes share, each a problem of the table (services/core/src/http/problem.ts): the 401s of a
-// credential, one 503 for every failure a retry may answer, one 500 for every other. Each carries its reasons in its
-// outcome, which never reaches the wire (services/core/src/http/server.ts, `RouteAnswer.outcome`).
+// credential, one 503 for every failure a retry may answer, one for the model provider's refusal of the installation, which no retry
+// ends, one 500 for every other. Each carries its reasons in its outcome, which never reaches the wire
+// (services/core/src/http/server.ts, `RouteAnswer.outcome`).
 //
 // THE 401s (packages/surface/src/problems.ts says the rule). A refusal decided from the request alone is a code of its
 // own: an edge credential, `gbe_`, presented to the core is unbound_credential_edge_only, which says where it holds. One
@@ -10,6 +11,9 @@
 // is one the central logger lists (services/core/src/log/events.ts, UNAUTHORIZED_REASONS): another does not compile.
 
 import type { IncomingHttpHeaders } from 'node:http';
+import { ModelCallFailure } from '../../../../packages/model-client/src/index.ts';
+import { QUESTION_REFUSED } from '../../../../packages/surface/src/index.ts';
+import type { Unread } from '../embedding/queryEmbedder.ts';
 import { isApiKeyBearer, type ApiKey } from '../keys/apiKeys.ts';
 import type { UnauthorizedReason } from '../log/events.ts';
 import type { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
@@ -132,7 +136,23 @@ export function statementFailure(name: string, code: string | null, retryAfterSe
     return isTransientStatementFailure(code) ? unavailable(outcome, retryAfterSeconds) : internal(outcome);
 }
 
-/** Whatever else a route met, by its name alone. */
+/**
+ * A question with no vector to search by. Where its model may yet give one -- a rate, an overload, a timeout, a quota spent, an answer that held
+ * none --, 503 to be asked again. Where the provider refuses the installation's key, its scope, its address or its account, which no wait ends,
+ * model_provider_refused: whoever runs the installation puts it right. Another lasting refusal keeps the wait's code, as 1.x promises for a
+ * case that has one, its detail saying who may end it. Why is the line's alone, the provider's status and code (log/events.ts, `provider`).
+ */
+export function noVector(unread: Unread | null, failure = 'no_vector'): ProblemAnswer {
+    if (unread === null) return unavailable({ failure });
+    const { outcome, status, code } = unread;
+    const why = { failure, provider: { outcome, ...(status === null ? {} : { status }), ...(code === null ? {} : { code }) } };
+    if (outcome === 'configuration' || outcome === 'stop') return { ...problem('model_provider_refused'), outcome: why };
+    const answer = unavailable(why);
+    return outcome === 'refused' ? { ...answer, body: { ...answer.body, detail: QUESTION_REFUSED } } : answer;
+}
+
+/** Whatever else a route met, by its name alone; a model's refusal that ends the request -- a question's, or its answer's own searches' -- as noVector answers it. */
 export function thrown(error: unknown): ProblemAnswer {
+    if (error instanceof ModelCallFailure) return noVector(error, error.name);
     return internal({ failure: (error as Error | null)?.name ?? typeof error });
 }
