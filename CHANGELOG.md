@@ -8,6 +8,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
+- **`gb documents delete`, `gb chat delete` and `gb chat forget` ask for the Space where the folder's manifest names several**: write
+  `--space <spaceId>` in a line that names none, the Space the document or the conversation is in. Such a line looked in the manifest's
+  first Space alone; it is refused now, `usage`, exit status 2, before anything is asked. Where the manifest names one Space, nothing
+  changes.
 - **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
   renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
   it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
@@ -38,6 +42,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
   installation for 90 days from the day it is run, before their certificates end or after it, as many times as you like. The keys, the
   documents and all that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
+- [The Mac's guide](docs/guide/install-mac.md#7-the-model-providers-key) says what a model key that the provider refuses looks like on a
+  Mac: what a search answers, where the start's terminal says why, what to put right, and that the product reads it at its next start.
 
 ### Changed
 
@@ -48,6 +54,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The next step of three refusals the clients make themselves says what cures each. For `anchor_root_unknown` and `anchor_root_revoked` it
   is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
   says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
+- The next step of every other refusal the clients make of an answer that came, or of none, says what to do of a read and what of a write:
+  to ask a read again; and that a write may have been made, to be sent again under the Idempotency-Key and the ids it had, or looked for
+  first. Most said to ask again whatever the call was, and a write sent again under another Idempotency-Key is made twice. They are
+  `reply_malformed`, `reply_not_for_request`, `reply_unauthentic`, `reply_not_for_result`, `reply_signature_invalid`,
+  `reply_alg_unsupported`, `response_invalid`, `unexpected_answer` and `transport_failed`; `unavailable`, where a proxy's page came in the
+  place of the core's answer; and the CLI's `output_too_deep` and `projection_invalid`. The codes and their actions are the same ([The two
+  SDKs](docs/guide/sdks.md#what-a-call-does)).
 
 ### Fixed
 
@@ -73,6 +86,22 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   the queue, it says that nothing was written. A call to make again, one past its rate among them, says after how many seconds, since a
   tool's result has no `Retry-After`, or once the Space's rekeying ends. The codes and their actions are the same
   ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- The local MCP server says its next steps in its own terms. They named an Idempotency-Key, a message's id, `Retry-After` or a client to
+  make anew, none of which its host holds. They say now which tool to call again, and when; and of `genesysbrain_ingest`, the one tool that
+  writes, that the same call within five minutes of the first, with the same arguments, is the same write, and that past them it is to be
+  looked for with `genesysbrain_search` before it is sent again ([MCP](docs/guide/mcp.md#the-local-server)).
+- A deletion says in which Space it looks. In a folder whose manifest names several, `gb documents delete`, `gb chat delete` and `gb chat
+  forget` looked in the first and answered `document_not_found` or `conversation_not_found`, with no word of which Space that was. They ask
+  for it now, before any request. [The guide](docs/guide/cli.md#the-working-folders-manifest) said that a deletion takes nothing from the
+  manifest: it takes the project, and the Space where the manifest names one alone.
+- The masker's two runtimes end within a couple of seconds of being told to, at rest, answering or loading their weights, with status 0. On
+  a server the NER's was seen to go on for more than forty seconds, so that the masker's pod took the whole of its grace, 120 s, at each
+  upgrade. That pod takes up to its grace now, as long as what its edge is answering asks. The upgrade that leaves 1.0.0 or 1.0.1 still
+  waits for the whole of it: the pod that ends is that release's.
+- On a server that makes copies, their sidecar ends when it is told to: it held the database's pod for the whole of its grace, 30 s, each
+  time that pod ended. Told in the middle of a whole copy, it gives it up, as one that is killed does: that copy is never listed, and
+  another is made at its next start. The upgrade that leaves 1.0.0 or 1.0.1 still waits for the whole of that grace, as it does for the
+  masker's.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
   may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
