@@ -5,8 +5,8 @@
 // statement read (readGate.ts): one the reader may not read refuses the call, by its position. A call naming what the catalog does not hold
 // is answered the tool's refusal, from that statement; else the tool runs under the request's read, its caps and cursors its own. The reply
 // goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, and says each family's exit as the masker answered
-// it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them; a page's tags (toolRenders) in a call
-// more, by what one statement more still reads of the rows it shows, its audit line written there; another tool's masked all the same.
+// it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them; a page's,
+// records' and a history's tags (toolRenders) in a call more, by what one statement more still reads of the rows the reply shows, its audit line written there; another tool's masked all the same.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
@@ -22,7 +22,7 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
-import { TOOLS, recordSearch, unknownNames, type PageReply } from '../search/tools.ts';
+import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
 import { readAnswerMaterial, type CitedRow, type ClassRead, type StoreRead } from '../repositories/storeReads.ts';
 import { maskerDeadline, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
 import { CredentialWithdrawn, materialFor } from '../repositories/clearMaterial.ts';
@@ -42,12 +42,6 @@ export type ToolRouteOptions = SealedReadOptions & {
     readonly embeddingModel: string;
 };
 
-/** The rows a page read shows, as an answer cites the rows it rests on: each passage, whole or in parts, and its document where its brief is shown, whole or in parts. */
-function pageRows(reply: PageReply): CitedRow[] {
-    const ordinals = [...reply.passages.map((p) => p.passage), ...(reply.part === undefined ? [] : [Number(reply.part.row[0])])];
-    return [...('brief' in reply || ordinals.includes(0) ? [{ documentId: reply.document }] : []), ...ordinals.filter((ordinal) => ordinal > 0).map((ordinal) => ({ documentId: reply.document, ordinal }))];
-}
-
 /** A tool's statement that failed, by its code; anything else by its name. */
 function toolFailure(error: unknown): RouteAnswer {
     const code = failureCode(error);
@@ -66,10 +60,10 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
     const entry = createSealedRead(options, { operation: tool, operationId: toolOperationId(tool), masks: toolMasks(tool), catalog: names });
 
     type Ran = { readonly reply: unknown; readonly maskerCalls?: number; readonly sealed?: PlanSealed } | { readonly answer: RouteAnswer };
-    /** What a tool runs beside its masked call: the masker's answer whole, the request's trace, lines and time, the first Space's current epoch, a plan's clear. */
+    /** What a tool runs beside its masked call: the masker's answer whole, the request's trace, lines and time, the first Space's current epoch, a plan's clear, and who is told the versions and the rows its reply shows. */
     type Beside = {
         readonly masked: ToolMaskAnswer; readonly traceId?: string; readonly lines?: RequestLines; readonly timeLeft: () => number; readonly currentEpoch: number;
-        readonly clear?: PlanClear; readonly onReleased?: (id: string) => void; readonly seen: SeenVersions;
+        readonly clear?: PlanClear; readonly onReleased?: (id: string) => void; readonly seen: SeenVersions; readonly onShown: (rows: readonly CitedRow[]) => void;
     };
     type Run = (call: ToolMaskAnswer['call'], read: StoreRead & ClassRead, db: ReturnType<DatabaseHandle['forRequest']>, project: { readonly id: string; readonly incarnation: string },
         signal: AbortSignal, beside: Beside) => Promise<Ran>;
@@ -78,10 +72,10 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
      * route's own answer --: `record_search` on the vector of the masked words. A tool the table does not open has none.
      */
     const runs: { readonly [K in OpenedToolName]: Run } = {
-        records: async (call, read, db) => ({ reply: await TOOLS.records(db, read, call, { now }) }),
-        unit_history: async (call, read, db) => ({ reply: await TOOLS.unit_history(db, read, call, { now }) }),
+        records: async (call, read, db, _project, _signal, { seen, onShown }) => ({ reply: await TOOLS.records(db, read, call, { now, onVersions: seen.saw, onShown }) }),
+        unit_history: async (call, read, db, _project, _signal, { onShown }) => ({ reply: await TOOLS.unit_history(db, read, call, { now, onShown }) }),
         entity: async (call, read, db) => ({ reply: await TOOLS.entity(db, read, call, { now }) }),
-        read: async (call, read, db, _project, _signal, beside) => ({ reply: await TOOLS.read(db, read, call, { onVersions: beside.seen.saw }) }),
+        read: async (call, read, db, _project, _signal, { seen, onShown }) => ({ reply: await TOOLS.read(db, read, call, { onVersions: seen.saw, onShown }) }),
         record_search: async (call, read, db, project, signal, beside) => {
             const query = call.query;
             if (typeof query !== 'string' || query.trim() === '') return { reply: { error: 'record_search takes "query", the words to search for' } };
@@ -139,6 +133,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             // The audit line a plan in clear wrote, which names it where its computation fails after it.
             let released: string | undefined;
             const seen = new SeenVersions();
+            let rows: readonly CitedRow[] = [];
             const store: StoreRead & ClassRead = { reader: read.reader, scope, filters, generation: call.registryGeneration };
             if (masked.unknown.length > 0) {
                 // A name the catalog does not hold, marked by its member: the tool's refusal from the catalog the first statement read, and
@@ -148,7 +143,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             } else {
                 try {
                     ran = await run(asked, store, read.db, read.project, signal, {
-                        masked, seen, traceId, lines, timeLeft, currentEpoch: call.context.currentEpoch,
+                        masked, seen, onShown: (shown) => { rows = shown; }, traceId, lines, timeLeft, currentEpoch: call.context.currentEpoch,
                         ...(clear === undefined ? {} : { clear, onReleased: (id: string) => { released = id; } }),
                     });
                 } catch (error) {
@@ -157,17 +152,16 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
                 }
             }
             if ('answer' in ran) return ran.answer;
-            // A page asked in clear and let out, holding a tag: what its rows' rendering reads read again under its own read, the levels and the
+            // A rendered tool's reply asked in clear and let out, holding a tag: what its rows' rendering reads read again under its own read, the levels and the
             // credential with it, its audit line written; then its tags rendered under its envelope. One that holds none is served as it is.
             const tags = toolRenders(tool) ? toolTagsIn(ran.reply) : [];
-            if (tags.length > 0 && presentation.effective === SEALED_CLEAR) {
-                const rows = pageRows(ran.reply as PageReply);
+            if (toolRenders(tool) && tags.length > 0 && presentation.effective === SEALED_CLEAR) {
                 try {
                     const second = await readAnswerMaterial(read.db, store, {
                         shown: rows.flatMap((row) => ('ordinal' in row ? [row] : [])), restsOn: rows, ...namedBy(tags.join(' '), null), results: [], documents: [], versions: seen.stable,
                         served: rows.length,
                     }, {
-                        subject: read.recipient.subject, recipient: read.recipient.via, want: 'read', at: now(),
+                        subject: read.recipient.subject, recipient: read.recipient.via, want: tool, at: now(),
                         clear: EXIT_FAMILIES.filter((family) => presentation.families[family].exit === 'on_request'),
                     });
                     const { material } = second;

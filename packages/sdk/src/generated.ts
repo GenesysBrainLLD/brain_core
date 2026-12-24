@@ -9926,13 +9926,14 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -10166,13 +10167,14 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -11695,7 +11697,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "type": "object"
  },
  "ClearPresentation": {
-  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
   "oneOf": [
    {
     "additionalProperties": false,
@@ -18748,7 +18750,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
       "type": "array"
      },
      "values": {
-      "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+      "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
       "items": {
        "$ref": "#/components/schemas/TagValue"
       },
@@ -22497,7 +22499,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -23228,7 +23230,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },
@@ -25167,7 +25169,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -25898,7 +25900,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },
@@ -26097,7 +26099,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -26828,7 +26830,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },
@@ -26996,7 +26998,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -27727,7 +27729,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },
@@ -27818,7 +27820,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "The units of a type of the catalog that pass the filters, a page at a time, one row a unit: its front -- what holds of it by its sources --, its past and its rivals behind it, and the day its front next changes; or, of the type \\"table_line\\", the lines of every table. A page that filters on what holds may hold fewer than 25 units, or none, and still continue: read on until a reply says \\"complete\\". The names and words written in clear are masked before the core reads them, and a type's, a field's or a filter's name reaches it only where the catalog holds it: a call naming any other is refused naming the member it stands in, never the name. The reply is masked. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
+  "description": "The units of a type of the catalog that pass the filters, a page at a time, one row a unit: its front -- what holds of it by its sources --, its past and its rivals behind it, and the day its front next changes; or, of the type \\"table_line\\", the lines of every table. A page that filters on what holds may hold fewer than 25 units, or none, and still continue: read on until a reply says \\"complete\\". The names and words written in clear are masked before the core reads them, and a type's, a field's or a filter's name reaches it only where the catalog holds it: a call naming any other is refused naming the member it stands in, never the name. The reply is masked, and asked in clear each of its tags comes once, beside its value or why it stays a tag (values): answer with the values, and call the tools with the tags. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
   "inputSchema": {
    "$defs": {
     "Consent": {
@@ -28166,7 +28168,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -28897,7 +28899,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },
@@ -29124,7 +29126,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -31096,7 +31098,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "The statements of one unit, a row each, the latest stated first: what each says, its day, where it stands in the unit today, the days it held a value there and what closed it. The names and words written in clear are masked before the core reads them; the reply is masked. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
+  "description": "The statements of one unit, a row each, the latest stated first: what each says, its day, where it stands in the unit today, the days it held a value there and what closed it. The call holds no text in clear; the reply is masked, and asked in clear each of its tags comes once, beside its value or why it stays a tag (values): answer with the values, and call the tools with the tags. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
   "inputSchema": {
    "$defs": {
     "Consent": {
@@ -31203,7 +31205,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -31934,7 +31936,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "type": "array"
         },
         "values": {
-         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
          "items": {
           "$ref": "#/$defs/TagValue"
          },

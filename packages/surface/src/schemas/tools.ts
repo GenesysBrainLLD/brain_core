@@ -118,7 +118,7 @@ export const ToolResult = component('ToolResult', annotate(z.looseObject({
             description: 'Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.',
         }).optional(),
         values: annotate(z.array(TagValue), {
-            description: "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+            description: "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
         }).optional(),
     }), {
         description: "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read "

@@ -809,7 +809,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                     ? undefined : `the line taken with every key read ${JSON.stringify(every)}`,
                 JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'])], counts: counts(1, 0, null) })
                     ? undefined : `the lines taken with no key read ${JSON.stringify(bare)}`,
-                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], ownerId: SUBJECT, speaker: 'person', ownerKind: 'subject' }]) })
+                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], ownerId: SUBJECT, speaker: 'person', tableNo: 1, version: 1, ownerKind: 'subject', documentId: COMPUTE_DOCUMENT }]) })
                     ? undefined : `a column no table names read ${JSON.stringify(nameless)}`,
                 JSON.stringify(named) === JSON.stringify({
                     writes: [{ memoryId: MEMORY_ID, namespace: COMPUTE_NS, space: SPACE, dictionary: [COMPUTE_PIECE.toString('base64url')] }],

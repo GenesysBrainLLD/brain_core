@@ -9851,13 +9851,14 @@ OPERATIONS: dict[str, Any] = {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -10091,13 +10092,14 @@ OPERATIONS: dict[str, Any] = {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -11620,7 +11622,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "ClearPresentation": {
-        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
         "oneOf": [
             {
                 "additionalProperties": False,
@@ -18673,7 +18675,7 @@ SCHEMAS: dict[str, Any] = {
                         "type": "array",
                     },
                     "values": {
-                        "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+                        "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
                         "items": {
                             "$ref": "#/components/schemas/TagValue",
                         },

@@ -133,8 +133,9 @@ then gives nothing in clear: a row whose document was deleted, whose page a new 
 answer's reads saw at two versions. What of the answer depends on such a row stays a tag, `not_held`, even where a page holds the value.
 Asked again, the answer reads the version that stands.
 An operation that cannot render answers masked, even where the clear is asked and allowed, and says so: of the tools opened to agents
-outside the product, the computation renders its result in clear and `read` a page of a document, its brief with its first page; the
-others answer masked. A page replaced, deleted or unpublished while it is read keeps its tags, `not_held`.
+outside the product, the computation renders its result in clear, `read` a page of a document, its brief with its first page,
+`records` the records of a type or the lines of the tables, and `unit_history` a unit's statements; `entity` and `record_search`
+answer masked. A row replaced, deleted or unpublished while it is read keeps its tags, `not_held`.
 
 The masker renders the values: at the edge, in its own TLS; on the sealed path, encrypted for the client's reply key, which the core relays
 and cannot open.

@@ -49,8 +49,8 @@ export function presentedTo({ project, caller, input }: Asked, rendered = true):
     return why === null ? { presentation: { requested, effective: requested, families }, families } : { presentation: { requested, effective: 'masked', degradedReason: why, families }, families: null };
 }
 
-/** A tool's reply that renders no value: what it read, masked whatever was asked, and how it is presented. */
-export const replied = (asked: Asked, data: Json): Json => ({ data, presentation: presentedTo(asked, false).presentation });
+/** A tool's reply that renders no value: what it read, masked whatever was asked, and how it is presented; `renders` where the tool renders others, as one that refused. */
+export const replied = (asked: Asked, data: Json, renders = false): Json => ({ data, presentation: presentedTo(asked, renders).presentation });
 
 /** The line a reading in clear leaves in the audits: whose, of what, and how many rows, writes and results it gave. */
 export function served({ state, project, caller }: Asked, collection: string, want: string, rows: number, writings: number, results = 0): Row {

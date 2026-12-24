@@ -11,9 +11,8 @@ import { envelopeProof, generateReplyKey, openReply, type KeyHeld } from '../../
 import { rendered as besideTags } from '../../packages/client/src/rendering.ts';
 import { slotTagsIn, type ReplyRenderAnswer, type ToolRenderRequest } from '../../packages/masker-wire/src/index.ts';
 import { ORIGIN, rows } from '../../services/core/src/http/testing/harness.ts';
-import { reachedBy } from '../../services/core/src/repositories/testing/stageWorld.ts';
-import { heldWaitsReach } from '../../services/core/src/repositories/testing/waits.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
+import { betweenItsReads } from './testing/clearReads.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
@@ -73,28 +72,9 @@ async function keyPage(world: SealedWorld, worker: Awaited<ReturnType<SealedWorl
     return (taken.body as { readonly documentId: string }).documentId;
 }
 
-/** A page read in clear, `meanwhile` run once its tool's statements read it and before the statement that reads its rows again: held behind the audit's table, where that one writes its line. */
-async function readAround(t: TestContext, world: SealedWorld, asker: Asker, call: Record<string, unknown>, meanwhile: () => Promise<unknown>) {
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => { release = resolve; });
-    let taken!: () => void;
-    const held = new Promise<void>((resolve) => { taken = resolve; });
-    const barrier = world.h.scratch.sql.begin(async (tx) => {
-        await tx`LOCK TABLE core.audit_logs IN SHARE MODE`;
-        taken();
-        await released;
-    });
-    await reachedBy(held, barrier, 'the barrier on the audit\'s table');
-    const reading = read(world, asker, call);
-    try {
-        await heldWaitsReach(t, world.h.scratch.sql, world.h.scratch.name, 1, 'its second statement, behind the audit\'s table', reading);
-        await meanwhile();
-    } finally {
-        release();
-    }
-    await barrier;
-    return await reading;
-}
+/** A page read in clear, `meanwhile` run once its tool's statements read it and before the statement that reads its rows again. */
+const readAround = (t: TestContext, world: SealedWorld, asker: Asker, call: Record<string, unknown>, meanwhile: () => Promise<unknown>) =>
+    betweenItsReads(t, world, () => read(world, asker, call), meanwhile);
 
 const statements = (world: SealedWorld) => world.h.log.statements().filter((text) => !text.includes('pg_catalog.pg_type'));
 const servedLines = async (world: SealedWorld) => [...await world.h.scratch.sql<Array<{ id: string; actor_id: string; target_collection: string; target_doc_path: string; after_state: string }>>`

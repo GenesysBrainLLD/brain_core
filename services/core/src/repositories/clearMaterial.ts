@@ -7,7 +7,7 @@
 
 import { and, eq, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import type { ClearLevel, ClearWriting, EdgeWrap, ExitFamily, ExitPolicy, HostApproval } from '../../../../packages/masker-wire/src/index.ts';
+import type { ClearLevel, ClearWriting, EdgeWrap, ExitFamily, ExitPolicy, HostApproval, RenderedToolName } from '../../../../packages/masker-wire/src/index.ts';
 import { blobEpochOf } from '../ingest/contract.ts';
 import { clusterMembers } from '../schema/index.ts';
 import { administersLiveProject, heldKeyLevels } from './apiKeys.ts';
@@ -28,12 +28,12 @@ export type ClearRecipient =
 
 /**
  * Who a request in clear is served to and what its audit line names: the subject -- a key's lineage --, the recipient, what it wants: a
- * plan's handles `private`, a document's page `read`, an administrator's list of identities `identities`, a conversation's page `history`.
+ * plan's handles `private`, a rendered tool's reply its name, an administrator's list of identities `identities`, a conversation's page `history`.
  */
 export type ClearRead = {
     readonly subject: string;
     readonly recipient: ClearRecipient;
-    readonly want: 'rows' | 'answer' | 'reason' | 'private' | 'read' | 'identities' | 'history';
+    readonly want: 'rows' | 'answer' | 'reason' | 'private' | RenderedToolName | 'identities' | 'history';
     /** The families the first statement's levels let out, which the levels read again may only narrow. */
     readonly clear: readonly ExitFamily[];
     /** The instant the levels are read again, in epoch milliseconds: the credential holds at it, or nothing is let out. */
@@ -67,9 +67,9 @@ const hostClientOf = (recipient: ClearRecipient): string | null => (recipient.ki
  */
 export const SERVED_IN_CLEAR = 'served_in_clear';
 
-/** The collection an audit line in clear names, by what was served: a search's rows and answers, a plan's and a page's tools, a list's identities, a history's page. */
+/** The collection an audit line in clear names, by what was served: a search's rows and answers, a plan's and a rendered tool's calls, a list's identities, a history's page. */
 const SERVED_TARGET: Readonly<Record<ClearRead['want'], string>> = {
-    rows: 'search', answer: 'search', reason: 'search', private: 'tools', read: 'tools', identities: 'identities', history: 'history',
+    rows: 'search', answer: 'search', reason: 'search', private: 'tools', records: 'tools', unit_history: 'tools', read: 'tools', identities: 'identities', history: 'history',
 };
 
 /** The counts an audit line in clear keeps, in its after_state: the rows, the writings read, the results an answer hands on. */

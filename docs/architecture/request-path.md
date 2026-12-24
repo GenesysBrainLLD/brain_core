@@ -781,7 +781,10 @@ A page of a document asked in clear (`toolRead`, `createToolRoute`, `services/co
 tool's own statements, then one `readAnswerMaterial` of the passages and the brief it shows, then one `reply.render`, whose one section
 holds each distinct tag of the reply once. A page that holds no tag takes neither, and writes no audit line. A row whose document was
 read at two versions gives nothing in clear, and a row given in parts is cut inside no tag (`beforeTag`, `services/core/src/search/tools.ts`), so each part's
-values cover its own tags (`tools/sealed/pageClear.test.ts`).
+values cover its own tags (`tools/sealed/pageClear.test.ts`). The records of a type, the lines of the tables and a unit's history are read
+the same way (`toolRecords`, `toolUnitHistory`): each tool says the rows its reply shows (`ToolOptions.onShown`), and the one
+`readAnswerMaterial` names the records it shows for their own write, the lines for their passage's
+(`tools/sealed/recordsClear.test.ts`).
 
 A search's marked names leave the masker only for the release's destination, in the one prompt of the answer's last step
 (`services/masker/src/calls/releaseCall.ts`, `services/masker/src/model/release.ts`). `release.admit` ties the marked names to the

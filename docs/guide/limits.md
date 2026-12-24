@@ -715,3 +715,5 @@ core, and a key's also by its app's limit of requests a minute where an administ
 - **An administrator's list of identities asked in clear carries its material within one call to the masker, 30 MiB.** Past it, an
   identity shows fewer of its forms. Asked with pairs, a side whose first writing does not fit is shown `not_held`, and a state too large
   gives no pairs: the page says 0, and no count of unsure pairs is given.
+- **Records and a unit's history asked in clear render a name by the writings of the records the reply names.** A name in the words
+  of a unit that only another record of it writes stays a tag, `not_held`: the history names that record.

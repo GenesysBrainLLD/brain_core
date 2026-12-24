@@ -92,6 +92,10 @@ const GATE = "counted with the reader's view's summary kept, whatever the Spaces
     + 'masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate\'s refusal, '
     + "the masker not called where it is the envelope's own";
 
+/** What a reply asked in clear costs more, of a tool that renders it. */
+const RENDERED_COST = '; asked in clear, where the reply holds a tag, 1 statement and 2 round trips more, which read the levels again and write its release, and 1 more '
+    + 'call to the masker (reply.render)';
+
 /** A value frozen whole, every object and list it holds: no module of either process can change what the masker masks of a call. */
 const frozen = <T>(value: T): T => {
     if (value !== null && typeof value === 'object') for (const held of Object.values(value)) frozen(held);
@@ -127,7 +131,8 @@ export const OPENED_TOOLS = frozen({
         roundTrips: `${GATE}, the catalog's names among what it carries; a page of a type's units 3 statements and 6 round trips, the tool's 2 `
             + 'among them, and 1 masking where "where" holds a name or words in clear; a page of table lines found by a cell\'s text 2 statements and 4 '
             + 'round trips, and 2 maskings, the column\'s name and its text; a call naming a type, a field or a filter the catalog does not hold 1 '
-            + 'statement and 2 round trips, the tool\'s refusal, no masking; no model\'s call',
+            + 'statement and 2 round trips, the tool\'s refusal, no masking; no model\'s call'
+            + RENDERED_COST,
         members: {
             type: { kind: 'type', required: true, description: 'A type of the catalog, its name in snake case, or "table_line" for the lines of every table the documents write.' },
             where: {
@@ -159,6 +164,7 @@ export const OPENED_TOOLS = frozen({
             cursor: CURSOR,
             ...READ_FILTERS,
         },
+        renders: true,
     },
     unit_history: {
         summary: 'The statements of one unit, a row each, the latest stated first: what each says, its day, where it stands in the unit today, the days it held '
@@ -166,12 +172,13 @@ export const OPENED_TOOLS = frozen({
         description: 'The unit is named by one of its records, by its id as a reply gives it, [its Space, its id]. A reply says how many statements the unit '
             + 'holds ("total"), whether it is "complete", and "next_cursor", where the next page starts: 25 statements a page at most, a reply 12,000 '
             + 'characters at most, a statement longer than a reply in parts. Its call holds no text in clear: the masker opens it and masks nothing.',
-        roundTrips: `${GATE}; a page 2 statements and 4 round trips, the tool's 1 among them; no masking and no summary read; no model's call`,
+        roundTrips: `${GATE}; a page 2 statements and 4 round trips, the tool's 1 among them; no masking and no summary read; no model's call${RENDERED_COST}`,
         members: {
             record: { kind: 'record', required: true, description: 'A record of the unit, by its id as a reply gives it: [its Space, its id].' },
             cursor: CURSOR,
             ...READ_FILTERS,
         },
+        renders: true,
     },
     entity: {
         summary: "Where the memory holds one identity, or one of its class at the answer's generation: its passages and records by document, its roles, the forms written as one with it, the persons whose names share a word with it.",
@@ -249,6 +256,8 @@ export const OPENED_TOOLS = frozen({
 export const TOOL_MOST_TEXTS = 16;
 
 export type OpenedToolName = keyof typeof OPENED_TOOLS;
+/** The tools whose reply asked in clear is rendered whole once they ran, by their entries' mark (`renders`). */
+export type RenderedToolName = { [N in OpenedToolName]: (typeof OPENED_TOOLS)[N] extends { readonly renders: true } ? N : never }[OpenedToolName];
 export const OPENED_TOOL_NAMES: readonly OpenedToolName[] = Object.freeze(Object.keys(OPENED_TOOLS) as OpenedToolName[]);
 
 /** A tool the search's agent alone calls, marked so by its table: no envelope, route, SDK, CLI or MCP reads it; the masker's completion does. */
@@ -298,7 +307,7 @@ export const toolNameMembers = (name: OpenedToolName): readonly string[] => Obje
 export const toolComputes = (name: OpenedToolName): boolean => Object.values(OPENED_TOOLS[name].members as Readonly<Record<string, ToolMember>>).some((member) => member.kind === 'plan');
 
 /** Whether a tool's reply asked in clear is rendered whole after it ran, its masked reply under its envelope admitted again: by its entry's mark. */
-export const toolRenders = (name: OpenedToolName): boolean => (OPENED_TOOLS[name] as OpenedTool).renders === true;
+export const toolRenders = (name: OpenedToolName): name is RenderedToolName => (OPENED_TOOLS[name] as OpenedTool).renders === true;
 
 /** Whether a tool's call names the catalog, which the core then reads for it and hands the masker: `records`'s alone. */
 export const toolReadsCatalog = (name: OpenedToolName): boolean => toolNameMembers(name).length > 0;

@@ -47,7 +47,7 @@ async function mcpCall(world: ClientsWorld, person: Workspace['person'], name: s
 // holdsRendering; packages/sdk/src/client.ts, #accepted): a value the core wrote beside a tag reached what the SDK returned, what the CLI
 // printed and what the local MCP answered. And red with the local MCP's clients each rereading for itself (packages/sdk/src/client.ts,
 // sharedRereads): a run of forged heads through one server cost a read of the certificates a tool call.
-test('@lesson a client shows a value beside a tag only where the masker\'s frame proves it: a search\'s masked result holding values, told masked; one rendered, a row of no brief holding briefValues, rd its digest; a frame without a row\'s place; an opened tool no rendering answers, its data, a row of it or its answer holding values; a search\'s top holding values; a search declared rendered that found no row, no frame beside it; a plan declared rendered whose step holds a handle with neither kind nor size, no frame beside it; a plan whose handle a step writes with neither kind nor size, before or after the step that writes its form, a frame beside it -- each refused through the SDK, the CLI and the local MCP with its code, the value written beside the tag nowhere; the controls, a search in clear of a Space that holds nothing, its frame of no section, and a plan whose step\'s result is a tag of no handle, taken with none; a run of forged heads, one read of the certificates through the SDK and through one local MCP server', async (t) => {
+test('@lesson a client shows a value beside a tag only where the masker\'s frame proves it: a search\'s masked result holding values, told masked; one rendered, a row of no brief holding briefValues, rd its digest; a frame without a row\'s place; an opened tool\'s reply told masked, its data, a row of it or its answer holding values; a search\'s top holding values; a search declared rendered that found no row, no frame beside it; a plan declared rendered whose step holds a handle with neither kind nor size, no frame beside it; a plan whose handle a step writes with neither kind nor size, before or after the step that writes its form, a frame beside it -- each refused through the SDK, the CLI and the local MCP with its code, the value written beside the tag nowhere; the controls, a search in clear of a Space that holds nothing, its frame of no section, and a plan whose step\'s result is a tag of no handle, taken with none; a run of forged heads, one read of the certificates through the SDK and through one local MCP server', async (t) => {
     const world = await clientsWorld(t, { double: { names: [{ surface: NAME, category: 'person' }] } });
     const relay = await relayOf(t, world.connect);
     const cli: ClientsWorld = { ...world, profileArgs: (name) => world.profileArgs(name).map((arg) => (arg === world.connect ? relay.url : arg)) };
@@ -157,4 +157,41 @@ test('@lesson a list of identities a core lies of, on its JSON body\'s reply key
         assert.ok(printed.status !== 0 && printed.stderr.includes(code), `the CLI: ${what}: ${printed.status} ${printed.stderr}`);
         assert.ok(!`${printed.stdout}${printed.stderr}`.includes(INJECTED), `the CLI shows nothing of it: ${what}`);
     }
+});
+
+// @lesson -- red with either tool's reply opened without its rendering (packages/client/src/rendering.ts, TOOLS_RENDERED; packages/masker-wire/src/tools.ts,
+// renders), or gb's text leaving a value out of its tag's place (apps/cli/src/output.ts, inPlace): an export in clear holds tags for names.
+test('@lesson the records of a type and a unit\'s history asked in clear on the real core, alike through the SDK, `gb tools` and the local MCP: masked as they are, each tag once beside its value; in gb\'s text the value in its tag\'s place', async (t) => {
+    const world = await clientsWorld(t, { double: { names: [{ surface: NAME, category: 'person' }] } });
+    // The records' day is the database's: the core's clock, which stands at the suite's, brought to it, or their unit is of a day to come.
+    world.h.clock.advance(Date.now() - world.h.clock.now());
+    const { projectId, spaceId, person } = await personMakesWorkspace(world);
+    const [admin, data] = [await world.h.signIn(PERSON, { use: 'admin' }), await world.h.signIn(PERSON, { use: 'data' })];
+    const text = (name: string) => ({ name, type: 'string', description: `The lease's ${name}.`, required: true });
+    const declared = await world.sdk({ kind: 'session', bearer: admin.bearer, clientKey: admin.key, use: 'admin' }).declareType({
+        projectId, name: 'lease_test', description: 'Who holds a lease.', fields: [text('depot'), text('holder')], unitKey: ['depot'], subject: [['depot']], succession: 'state' } as never) as { typeId: string };
+    const sdk = world.sdk({ kind: 'session', bearer: data.bearer, clientKey: data.key, use: 'data' });
+    const worker = await world.worker(t);
+    await sdk.ingestMemory({ projectId, spaceId, type: { id: declared.typeId, version: 1 }, records: [{ depot: 'TEST depot', holder: NAME }] } as never);
+    await worker.ended(3);
+    type Read = { readonly data: Record<string, unknown> & { values?: Array<{ tag: string; value?: string }> }; readonly presentation: { effective: string } };
+    const consent = { mode: 'clear' } as const;
+    const alike = async (command: string, tool: string, call: Record<string, unknown>, read: (consent: { mode: 'masked' | 'clear' }) => Promise<unknown>) => {
+        const [masked, clear] = [await read({ mode: 'masked' }) as Read, await read(consent) as Read];
+        const { values, ...shown } = clear.data;
+        assert.deepEqual([clear.presentation.effective, shown], ['app_encrypted.v1', masked.data], `${tool}: masked as it is asked masked`);
+        assert.deepEqual(values?.map((v) => v.value), [NAME], JSON.stringify(clear));
+        assert.ok(JSON.stringify(shown).includes(values![0]!.tag) && !JSON.stringify(shown).includes(NAME), `${tool}: the tag in its rows, its value beside them`);
+        const asked = { ...person, stdin: JSON.stringify(call) };
+        assert.deepEqual(ok<Read>(await world.gb(['tools', command, '--file', '-', '--consent', 'clear'], asked), command), clear, `gb tools ${command}`);
+        const printed = await world.gb(['--format', 'text', 'tools', command, '--file', '-', '--consent', 'clear'], asked);
+        assert.ok(printed.status === 0 && printed.stdout.includes(NAME) && !printed.stdout.includes('[PERSON_'), `gb tools ${command}, text: ${printed.stdout}${printed.stderr}`);
+        const answered = await mcpCall(world, person, tool, { ...call, consent });
+        assert.deepEqual([answered.isError ?? false, answered.structuredContent], [false, clear], tool);
+        return clear;
+    };
+    const records = await alike('records', 'genesysbrain_records', { type: 'lease_test' }, (as) => sdk.toolRecords({ projectId, spaces: [spaceId], type: 'lease_test', consent: as }));
+    const [unit] = records.data.rows as Array<{ front: { holder: Array<{ said_by: Array<{ id: [string, string] }> }> } }>;
+    const record = unit!.front.holder[0]!.said_by[0]!.id;
+    await alike('unit-history', 'genesysbrain_unit_history', { record }, (as) => sdk.toolUnitHistory({ projectId, spaces: [spaceId], record, consent: as }));
 });

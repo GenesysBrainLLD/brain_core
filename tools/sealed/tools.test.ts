@@ -329,7 +329,7 @@ test('@lesson an opened tool\'s call whose computation the masker refuses as a d
     assert.match(String((computed.steps as Array<{ result?: unknown }>)[0]?.result), /^\[RESULT_[0-9a-f]{16}_1\]$/, JSON.stringify(computed));
 });
 
-test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker; a page in clear, a statement and a call more', WAITS, async (t) => {
+test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker; a page, records and a history in clear, a statement and a call more', WAITS, async (t) => {
     const { world, session, lease } = await withTheRows(t);
     const relay = world.h.relay!;
     const counted = async (tool: OpenedToolName, payload: Record<string, unknown>, mode: 'masked' | 'clear' = 'masked') => {
@@ -358,6 +358,8 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         readInClear: await counted('read', { doc: DOC, page: 1 }, 'clear'),
         recordSearch: await counted('record_search', { query: NAME }),
         unitHistory: await counted('unit_history', { record: [SPACE, lease] }),
+        recordsInClear: await counted('records', { type: 'agreement' }, 'clear'),
+        historyInClear: await counted('unit_history', { record: [SPACE, lease] }, 'clear'),
     };
     t.diagnostic(JSON.stringify(cost));
     // As each operation declares them (x-gb-round-trips): the facts' statement, then the tool's own.
@@ -374,6 +376,8 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         readInClear: { status: 200, statements: 5, roundTrips: 10, maskerCalls: 2, maskings: 0 },
         recordSearch: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 1 },
         unitHistory: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 0 },
+        recordsInClear: { status: 200, statements: 4, roundTrips: 8, maskerCalls: 2, maskings: 0 },
+        historyInClear: { status: 200, statements: 3, roundTrips: 6, maskerCalls: 2, maskings: 0 },
     });
     // Where no summary is kept for the view, a call that may hold words in clear reads it, a statement more; read never does; a Space past the first, none more.
     const viewless = await world.signIn('TEST-second-reader');

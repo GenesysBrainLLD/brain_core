@@ -177,7 +177,7 @@ export const ClearPresentation = component('ClearPresentation', annotate(exclusi
     description: `What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge ${TLS_CLEAR}, `
         + 'its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path '
         + `${SEALED_CLEAR}, its values sealed for the reply key beside the reply (rendered) --; masked and why `
-        + "(degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every "
+        + "(degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every "
         + "family's exit, which it always names.",
 }));
 

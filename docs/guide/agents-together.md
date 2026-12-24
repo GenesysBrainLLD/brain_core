@@ -226,11 +226,12 @@ The front: customer `[PERSON_1c5069b36343016c]`, severity `high`, status `answer
 
 A reply asked in clear is in clear only where every level allows it ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
 And only some operations render one: the search, a chat's turn, a conversation's history read in clear, an administrator's list of
-identities, a page of a document (`gb tools read`) and the computation (`gb tools private`). The other tools -- `records`,
-`record-search`, `entity`, `unit-history` -- answer masked, and say so:
+identities, and of the tools a page of a document (`gb tools read`), the records of a type and the lines of the tables
+(`gb tools records`), a unit's history (`gb tools unit-history`) and the computation (`gb tools private`). The other two --
+`record-search`, `entity` -- answer masked, and say so:
 
 ```sh
-echo '{"type":"ticket"}' | GB_CREDENTIALS=resolver-clear.env gb tools records --spaces $TICKETS --file - --consent clear
+echo '{"query":"ticket LB-1042"}' | GB_CREDENTIALS=resolver-clear.env gb tools record-search --spaces $TICKETS --file - --consent clear
 ```
 
 ```json

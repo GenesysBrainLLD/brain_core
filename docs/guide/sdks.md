@@ -295,14 +295,14 @@ An account service may post its events to an address of the program's, each sign
 
 ## A reply in clear
 
-A search, a chat's turn, a conversation's history, an administrator's list of identities, a page of a document and a computation can
-be asked in clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
+A search, a chat's turn, a conversation's history, an administrator's list of identities, a page of a document, the records of a
+type, a unit's history and a computation can be asked in clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
-A page's `values` stand once for the whole reply, beside its passages. The other tools answer masked, even asked in clear.
+A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` and `toolRecordSearch` answer masked, even asked in clear.
 
 - `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
   (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
-- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value the records tool answered masked, or a text
+- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value a tool answered masked, or a text
   it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
   first reason one of them gives, else `not_held`.
 

@@ -1,7 +1,7 @@
 // The agent's tools opened to outside agents, one operation a tool of the table (packages/masker-wire/src/tools.ts): sealed on the
 // core as the search is, its call the tool's as the agent writes it but for the names and words written in clear, which the masker masks as
-// a question's; its reply masked and encrypted for the envelope's reply key, asked in clear a plan's or a page's values sealed beside it. Each its SDKs' method, its CLI command `gb tools <tool>` and
-// its local MCP tool `genesysbrain_<tool>`; never at the edge, which serves the search alone.
+// a question's; its reply masked and encrypted for the envelope's reply key, asked in clear a plan's, a page's, records' or a history's
+// values sealed beside it. Each its SDKs' method, its CLI command `gb tools <tool>` and its local MCP tool `genesysbrain_<tool>`; never at the edge, which serves the search alone.
 
 import { OPENED_TOOLS, OPENED_TOOL_NAMES, toolComputes, toolOperationId, toolReadsCatalog, toolRenders, type OpenedToolName } from '../../../masker-wire/src/index.ts';
 import type { Operation } from '../model.ts';
@@ -15,7 +15,7 @@ import { KEY_CONES_READ, REQUEST_PROOF_CODES, boundaryProblem, json, noStore, pr
 export const toolCommand = (name: OpenedToolName): string => `gb tools ${name.replaceAll('_', '-')}`;
 export const toolMcpName = (name: OpenedToolName): string => `genesysbrain_${name}`;
 
-/** What a tool's reply asked in clear is: a plan's handles or a page's tags rendered beside it, another tool's reply masked all the same. */
+/** What a tool's reply asked in clear is: a plan's handles, or a page's, records' or a history's tags, rendered beside it, another tool's reply masked all the same. */
 const inClear = (name: OpenedToolName): string => (toolComputes(name)
     ? "asked in clear, the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the "
         + "first statement and again in the writes', with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile "
@@ -26,7 +26,7 @@ const inClear = (name: OpenedToolName): string => (toolComputes(name)
         + "first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 "
         + "unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the "
         + "masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row "
-        + 'replaced between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason)'
+        + 'replaced or taken from its reader between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason)'
     : "asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app");
 
 const description = (name: OpenedToolName): string => 'Safe and repeatable within the envelope\'s life, though a POST. The call is sealed for the masker as a search\'s question is, '
@@ -96,17 +96,17 @@ export const TOOL_OPERATIONS: readonly Operation[] = Object.freeze(OPENED_TOOL_N
  * What a local MCP tool says of its call: the clear words masked; where the call names the catalog, the names held to it before the core
  * reads them; a Space the reader may not read refused by its position.
  */
+const IN_CLEAR = 'asked in clear each of its tags comes once, beside its value or why it stays a tag (values): answer with the values, and call the tools with the tags.';
 const promised = (name: OpenedToolName): string => `${toolReadsCatalog(name)
     ? 'The names and words written in clear are masked before the core reads them, and a type\'s, a field\'s or a filter\'s name reaches it only where '
-        + 'the catalog holds it: a call naming any other is refused naming the member it stands in, never the name. The reply is masked.'
+        + 'the catalog holds it: a call naming any other is refused naming the member it stands in, never the name. The reply is masked' + (toolRenders(name) ? `, and ${IN_CLEAR}` : '.')
     : toolComputes(name) ? 'The names and words written in clear are masked before the core reads them; the reply is masked, and asked in clear its '
         + 'handles come with, beside each, its value or why it stays a handle (values): answer with the values, and call the tools with the handles.'
-    : toolRenders(name) ? 'The call holds no text in clear; the reply is masked, and asked in clear each of its tags comes once, beside its value or why it stays a tag (values): '
-        + 'answer with the values, and call the tools with the tags.'
+    : toolRenders(name) ? `The call holds no text in clear; the reply is masked, and ${IN_CLEAR}`
     : 'The names and words written in clear are masked before the core reads them; the reply is masked.'} A call naming a Space the reader may not `
     + 'read is refused naming its position among the call\'s Spaces, never the Space.';
 
-/** Each opened tool's MCP tool on the local server: its summary, and the consent a search takes; a plan's handles and a page's tags rendered in clear, another's reply masked. */
+/** Each opened tool's MCP tool on the local server: its summary, and the consent a search takes; a plan's handles and a page's, records' and a history's tags rendered in clear, another's reply masked. */
 export const TOOL_MCP_TOOLS = Object.freeze(Object.fromEntries(OPENED_TOOL_NAMES.map((name) => [toolMcpName(name), {
     description: `${OPENED_TOOLS[name].summary} ${promised(name)}`,
     consent: ['masked', 'clear'] as ('masked' | 'clear')[],

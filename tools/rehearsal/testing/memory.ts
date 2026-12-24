@@ -174,7 +174,7 @@ export const MEMORY: Answers = {
     toolRead(asked) {
         const { project, caller, input } = asked;
         const document = documentsRead(project, caller, texts(input.spaces)).find((d) => d.documentId === input.doc);
-        if (document === undefined) return replied(asked, { error: '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it' });
+        if (document === undefined) return replied(asked, { error: '"doc" names no document this reader may read: give a document\'s id as a search\'s row or a tool\'s reply names it' }, true);
         const passages = document.passages.filter((p) => (input.passage === undefined ? p.page === input.page : p.ordinal === input.passage)).map((p) => ({ passage: p.ordinal, text: p.text }));
         const starts = passages[0]?.passage === 1;
         const data = {

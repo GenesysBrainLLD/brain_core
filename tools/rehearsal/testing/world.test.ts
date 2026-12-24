@@ -111,3 +111,21 @@ test("a change of a project's that names no masking leaves its profile as it was
     const { masking } = await administrator('updateProject', { masking: { off: ['email'] } });
     assert.deepEqual([(await administrator('updateProject', { recordExtraction: true })).masking, masking], [masking, { version: 1, off: ['email'] }]);
 });
+
+test('a page, the records of a type and a unit\'s history asked in clear: masked as they are, each tag once beside its value for its writer, each held back from another\'s key; a release each; the records nearest a question stay masked', async () => {
+    const memory = await written(writer, 'Meridale Foods', { publishToSpace: true });
+    const { recordId } = state.projects[0]!.documents.find((d) => d.documentId === memory.documentId)!.records[0]!;
+    const calls: ReadonlyArray<readonly [string, Json]> = [['toolRead', { doc: memory.documentId, page: 1 }], ['toolRecords', { type: 'parcel', where: { doc: memory.documentId } }], ['toolUnitHistory', { record: [alpha, recordId] }]];
+    const inClear = async (reads: Ask, tool: string, call: Json) => asJson(await reads(tool, { spaces: [alpha], ...call, consent: { mode: 'clear' } }));
+    const releases = () => state.projects[0]!.audits.filter((line) => line.action === 'served_in_clear').map((line) => String(line.target_doc_path).split(':').at(-1));
+    const before = releases().length;
+    for (const [tool, call] of calls) {
+        const { values, ...shown } = asJson((await inClear(writer, tool, call)).data);
+        assert.deepEqual(shown, await told(writer, tool, call), `${tool}: masked as it is asked masked`);
+        assert.deepEqual(listOf(values).map((v) => v.value), ['Meridale Foods'], tool);
+        assert.deepEqual(listOf(asJson((await inClear(another, tool, call)).data).values).map((v) => v.reason), ['not_held'], `${tool}: another's key`);
+    }
+    assert.deepEqual(releases().slice(before), ['read', 'read', 'records', 'records', 'unit_history', 'unit_history']);
+    const nearest = await inClear(writer, 'toolRecordSearch', { query: 'Meridale Foods' });
+    assert.deepEqual([asJson(nearest.presentation).degradedReason, asJson(nearest.data).values], ['MODE_UNSUPPORTED', undefined]);
+});

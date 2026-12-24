@@ -2057,6 +2057,29 @@ test('@lesson the forms a step on are reached through a pair the reader may read
     assert.deepEqual(await pairs({ ...AS_QUILL, reader: subject(WREN) }), [[hidden, near], [near, 'NR']], 'the control: its writer reads both, a step on');
 });
 
+// @lesson -- red with a row a reply shows left out of the rows it rests on, or one it leaves out told (tools.ts, ToolOptions.onShown): a tag of a
+// row untold stays a tag where its reader asked it in clear (services/core/src/http/toolRoute.ts).
+test('@lesson each tool rendered in clear tells the rows its reply shows, each once, and none a page leaves out: a page its brief and passages, records those its row names by their ids, lines each with its table\'s first', async () => {
+    const shownBy = async <R>(run: (options: ToolOptions) => Promise<unknown>) => {
+        const rows: unknown[] = [];
+        const reply = await answered<R>(run({ onShown: (some) => { rows.push(...some); } }));
+        return { reply, rows };
+    };
+    const page = await shownBy<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 1 }, options));
+    assert.deepEqual(page.rows, [{ documentId: D1 }, ...page.reply.passages.map((p) => ({ documentId: D1, ordinal: p.passage }))], 'a first page: its brief, then its passages');
+    const past = await shownBy<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 2, cursor: [99] }, options));
+    assert.deepEqual(past.rows, [], 'a page past its last passage: none');
+    const units = await shownBy<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'agreement' }, options));
+    const named = new Set([...JSON.stringify(units.reply.rows).matchAll(/\["space-tools","([0-9a-f]{32})"\]/gu)].map((m) => m[1]!));
+    assert.ok(named.size > 0, 'the control: the rows name records');
+    assert.deepEqual((units.rows as Array<{ recordId: string }>).map((r) => r.recordId).sort(), [...named].sort(), 'records: each one its rows name by its id, once');
+    const lines = await shownBy<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: 'AMOUNT' } } }, options));
+    const keys = (lines.rows as Array<{ documentId: string; table: number; line: number }>).map((r) => `${r.documentId} ${r.table} ${r.line}`);
+    assert.equal(new Set(keys).size, keys.length, 'each line once');
+    assert.ok(lines.reply.rows.every((r) => keys.includes(`${r.document} ${r.table} ${r.line}`) && keys.includes(`${r.document} ${r.table} 1`)), 'each line shown, and its table\'s first');
+    assert.equal(keys.length, new Set([...lines.reply.rows.flatMap((r) => [`${r.document} ${r.table} ${r.line}`, `${r.document} ${r.table} 1`])]).size + lines.reply.their_first_lines!.length, 'and the first line of the table that names no such column');
+});
+
 // @lesson -- red with a reply's writers told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onWriters and
 // pageOf's `shown`): a page cut by its characters, the nearest records that fit, a role, a form written as one, a table's first line or a
 // type a refusal names, each told otherwise than shown -- which a chat's turn reads to say whether its model was shown an agent's text.

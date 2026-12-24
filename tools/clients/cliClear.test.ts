@@ -42,7 +42,7 @@ function consentOf(pattern: Pattern, format: Format, out: boolean, shell: boolea
 const renders = (operation: ClientOperation) => operation.responses.some((response) => response.reply?.rendered === 'gbreply/1');
 
 /** The commands a shell's text at a terminal reads in clear by default: their operation takes a consent, and the masker renders its reply. */
-const CLEAR_BY_DEFAULT = ['gb chat history --clear', 'gb chat send', 'gb identities list', 'gb search', 'gb tools private', 'gb tools read'];
+const CLEAR_BY_DEFAULT = ['gb chat history --clear', 'gb chat send', 'gb identities list', 'gb search', 'gb tools private', 'gb tools read', 'gb tools records', 'gb tools unit-history'];
 
 /** Each way a command is read that asks no clear by default: its format, its stdout a terminal or not, in a shell or alone. */
 const MASKED_DOORS = [['text', true, false], ['json', true, true], ['ndjson', true, true], ['text', false, true], ['json', false, false]] as const;
