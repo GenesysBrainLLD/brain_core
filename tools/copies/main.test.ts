@@ -623,7 +623,7 @@ test('@lesson the sidecar\'s own turn archives the timeline\'s history PGDATA ho
  * sample; pg_basebackup hands `archive`, then waits for its stop, or ends well. `t` stops what a lesson that fails leaves on.
  */
 function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive: Buffer) {
-    const [bin, pids] = [join(root, 'bin'), join(root, 'pids')];
+    const [bin, pids, starts] = ['bin', 'pids', 'starts'].map((name) => join(root, name)) as [string, string, string];
     mkdirSync(bin);
     const double = (role: string) => `exec "${process.execPath}" "${join(import.meta.dirname, 'testing', 'serverDouble.ts')}" ${role} "$@"`;
     writeFileSync(join(bin, 'psql'), `#!/bin/sh\necho $$ >> "${pids}"\ncase "$*" in *pg_control_system*) ${double('psql')};; esac\nexec sleep 60\n`, { mode: 0o700 });
@@ -637,7 +637,7 @@ function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive
     };
     const sidecar = async (backupExit: '0' | 'stopped') => {
         const child = spawn(process.execPath, [MAIN, 'run'], { env: { ...env, PATH: `${bin}:${env['PATH'] ?? ''}`, GENESYSBRAIN_COPIES_STATUS_PORT: String(await freePort()),
-            [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupExit]: backupExit },
+            [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupStarts]: starts, [DOUBLE.backupExit]: backupExit },
         stdio: ['ignore', 'pipe', 'pipe'] });
         t.after(() => { child.kill('SIGKILL'); });
         const said: string[] = [];
@@ -656,18 +656,18 @@ function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive
         assert.ok(!said.includes('copies_whole_failed'), `${when}, ${signal}: told to end, it says no failure`);
         await reached(`${when}, ${signal}: what it started ended with it`, () => goingOn().length === 0);
     };
-    return { sidecar, copying, told, anew: () => { rmSync(pids); } };
+    return { sidecar, copying, handed: () => read(starts) === 'started\nwaiting\n', told, anew: () => { for (const made of [pids, starts]) rmSync(made); } };
 }
 
 // The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
 // The database's image names SIGINT, as Postgres's own does, and SIGTERM is what any other is told by.
 test('@lesson the sidecar ends by itself once told to, by either signal, and what it started with it: in the middle of a whole copy, nothing of it left and no failure said; between two turns, the one its next start took done', { timeout: 120_000 }, async (t) => {
     const { root, env } = world();
-    const { sidecar, copying, told, anew } = onDoubles(t, root, env, Buffer.concat([Buffer.from(`START WAL LOCATION: 0/2A000028 (file ${LOG})\n`), Buffer.alloc(1 << 20, 5)]));
+    const { sidecar, copying, handed, told, anew } = onDoubles(t, root, env, Buffer.concat([Buffer.from(`START WAL LOCATION: 0/2A000028 (file ${LOG})\n`), Buffer.alloc(1 << 20, 5)]));
     const place = join(root, 'place');
     const files = () => (existsSync(place) ? readdirSync(place, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => entry.name) : []);
     for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-        const cut = await copying('its archive written beside its name', () => /^data\.[0-9a-f]{12}\.part$/.test(files().join()));
+        const cut = await copying('its archive handed, written beside its name', () => handed() && /^data\.[0-9a-f]{12}\.part$/.test(files().join()));
         await told(cut, signal, 'in the middle of a whole copy');
         assert.deepEqual(files(), [], 'nothing of it left');
         const next = await sidecar('0');
@@ -690,12 +690,12 @@ test('@lesson the sidecar told to end in the middle of a whole copy to a bucket:
         if (silent) double.holdPuts();
         writeFileSync(join(root, 'ca'), double.ca);
         writeFileSync(join(root, 'credentials'), `[default]\naws_access_key_id = ${credentials.accessKeyId}\naws_secret_access_key = ${credentials.secretAccessKey}\n`, { mode: 0o600 });
-        const { copying, told } = onDoubles(t, root, { ...env, GENESYSBRAIN_COPIES_PLACE: 's3://copies/gb', GENESYSBRAIN_COPIES_S3_ENDPOINT: double.endpoint.href,
+        const { copying, handed, told } = onDoubles(t, root, { ...env, GENESYSBRAIN_COPIES_PLACE: 's3://copies/gb', GENESYSBRAIN_COPIES_S3_ENDPOINT: double.endpoint.href,
             GENESYSBRAIN_COPIES_S3_REGION: 'test-1', GENESYSBRAIN_COPIES_S3_PATH_STYLE: 'true', GENESYSBRAIN_COPIES_S3_CREDENTIALS_FILE: join(root, 'credentials'),
             GENESYSBRAIN_COPIES_S3_CA_FILE: join(root, 'ca') }, archive);
         const parts = () => [...double.uploads.values()].map((upload) => upload.size);
         try {
-            const sidecar = await copying('its upload begun', () => parts().join() === (silent ? '0' : '1'));
+            const sidecar = await copying('its first part sent', () => (silent ? parts().join() === '0' : handed() && parts().join() === '1'));
             await told(sidecar, signal, silent ? 'its first part unanswered' : 'its first part in the store', most);
             assert.deepEqual([parts(), double.objects.size], [silent ? [0] : [], 0]);
         } finally {
