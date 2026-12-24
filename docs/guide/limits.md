@@ -515,8 +515,24 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 
 ## Access
 
-- **A search admitted at the edge runs on the Spaces its admission named, for its ticket's life of 300 seconds**: a membership removed
-  meanwhile is not read again for its masked rows, though a reply in clear reads it again, and is refused.
+- **A search already admitted is answered on what its admission read; a new one is decided again, whole.** The admission reads once the
+  credential, the project's state and what its reader may read. The search that follows it decides none of that again: it comes within the
+  same request, and at the edge in a second call to the core, under a ticket that names the credential, the Spaces and the project's
+  incarnation, and holds 300 seconds at the most. A masked reply reads nothing of it again. A reply in clear reads again, in the statement
+  that reads its values, whether the credential still holds, whether its person is still a member of each Space or administers the project,
+  and the levels of the clear, which only narrow it; not whether the project is active, whether it or a Space was deleted, or whether it is
+  of the ticket's incarnation. So, for what changes between the admission and the reply:
+
+  | What changes | A masked reply | A reply in clear | A search sent after it |
+  |---|---|---|---|
+  | The credential ends | given | refused, `401 unauthorized` | `401 unauthorized` |
+  | The person's membership, or their administration, is removed | given | refused, `403 not_a_member` | `403 not_a_member` |
+  | The project is suspended | given | given | `403 project_not_active` |
+  | The Space is deleted | given | given | `404 space_not_found`, or `403 not_a_member` to who was its member |
+  | The project is deleted | given | given to a member of the Space; refused to the owner and an administrator, `403 not_a_member` | `404 project_not_found` |
+
+  What is given is read while it is stored: a deletion's rows go two minutes after its commit
+  ([Deletion](deletion.md#a-space-and-a-project)).
 - **A write admitted before its writer was barred, or signed out everywhere, is still written**: each stage decides again the writer's
   right to write -- membership or grant, and whether the project and the Space still stand --, not the session. Its mandate, and the
   Space where a memory it replaces is read, stay those its admission read, at the edge for its ticket's 300 seconds.

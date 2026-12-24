@@ -17,6 +17,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before. `server/discover` and the refusal of a version list the five. Two
   things an older revision alone has are not served: a list of requests in one message, of `2025-03-26`, and the HTTP+SSE transport of
   `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
+  before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
+  whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
 
 ### Fixed
 

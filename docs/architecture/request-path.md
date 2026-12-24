@@ -161,7 +161,7 @@ Before the body, in this order (`services/masker/src/edge/server.ts`):
 4. The credential's form (`presentedCredential`), then any `GB-End-User`, 400 `invalid_request`, its issue `end_user_of_a_key`: an end
    user is an API key's, and no key's request gets past the credential's form.
 5. The media type.
-6. The operation's idempotency key.
+6. The operation's idempotency key; at the hosted MCP, an `MCP-Protocol-Version` that names none of the protocol's revisions it speaks.
 
 Then the body, its structure counted, and the work (`services/masker/src/edge/work.ts`), where the core decides whether the credential
 is live. A client that sends `Expect: 100-continue` is invited there and no sooner.
@@ -178,6 +178,27 @@ A request past its deadline is 503. A 401 carries its challenge; at `/mcp` a ref
 no bearer, address or content. What the core refused passes on as its code where the operation declares it; a ticket the core refused,
 or the peer at a call that reads one (`channel_refused`), and the channel's own failure, are 503 `unavailable`. An answer, or its
 reason, takes a bucket of its own -- a subject's and a host's -- before its question is masked (`services/masker/src/edge/limits.ts`).
+
+### The two eras of the MCP
+
+Both MCP servers take a host of `2026-07-28`, whose every request names its revision in its `_meta`, and one of an older revision, which
+opens with `initialize` (`packages/surface/src/mcp.ts`, the revisions and how a message says which it is of). The revision chooses how a
+message is read and how its answer is dressed, in each server's one handler; nothing below it is told, and each tool has one path. The
+local server (`apps/cli/src/mcp/server.ts`) is an older host's from its `initialize` to its process's end, and answers a request of
+`2026-07-28` as such all the same. The hosted one keeps nothing between two requests, no session minted: each says its revision by its
+header, or by none where an older revision has none.
+
+Every request the hosted server answers is admitted by its credential, which the core reads once for each:
+
+| A host's request | Calls to the core |
+| --- | --- |
+| `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
+| A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
+| A call of `genesysbrain_ingest` or `genesysbrain_search` | 2, its admission, then the enqueue or the search |
+| A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema | none |
+
+So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
+tool's call makes the same for both.
 
 ## Credentials and keys
 
@@ -316,7 +337,9 @@ signature again, with the key the core brings it.
 An API key's caller (`ApiKeyCaller`, `keyCallerOf` in `packages/kernel-authorization/src/spaceRead.ts`) carries two cones: the Spaces
 it reads and the Spaces it writes. A request in an end user's name (`GB-End-User`) reads its write cone alone: her rows, and nothing
 published. A key's operations are its own (`KEY_OPERATIONS`, `keyMayDo`), decided before anything about the project it names, so a key
-refused an operation learns nothing else.
+refused an operation learns nothing else. What each call of the API asks of them is one table (`KEY_OPERATION_OF`, beside them): the
+routes refuse a key by it, and the local MCP server lists by it the tools its key may call (`toolsOfCaller`,
+`apps/cli/src/mcp/server.ts`), so that the list and the refusals cannot part (`tools/clients/mcpCaller.test.ts`).
 
 ### The edge's credential and its ticket
 
