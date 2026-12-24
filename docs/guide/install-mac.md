@@ -282,9 +282,10 @@ The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts ag
 
 Each start prints until when the masker's certificates hold, `up: the masker's certificates hold until …`. From two weeks before, it prints
 a warning instead, `up: WARNING: the masker's certificates end on …`, and a product that is on prints it again once a day. Within a minute
-of that moment the product begins to stop, `up: masker ended: …`, what is in flight given its time as by Ctrl-C, and each start after is
-refused, `up: the masker's certificates ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server running,
-as for any start, this certifies the masker's keys for 90 days from now, then starts the product:
+of that moment the masker stops, what it is answering given its time, and the rest of the product after it, as by Ctrl-C; a request that had
+still to ask the masker is refused. The last line is `up: masker ended: …`, and each start after is refused, `up: the masker's certificates
+ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server running, as for any start, this certifies the
+masker's keys for 90 days from now, then starts the product:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -488,8 +489,9 @@ Going back puts the copy in the place of what the newer release left, and the cl
 
 - **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
   each again, from your own record of them. Whoever signed in after the copy signs in again.
-- **A renewal made after the copy**: the masker's certificates, and their anchor, are again those of the copy, for as long as they hold.
-  Each program on an SDK that was running is started again, as after [a renewal](#renewing-its-certificates).
+- **A renewal made after the copy, or in the copy itself**: the masker's certificates, and their anchor, are those of the copy, for as long
+  as they hold. Each program on an SDK that was running is started again, and each copy of the anchor replaced, as after [a
+  renewal](#renewing-its-certificates).
 - **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
   start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would miss, in silence, what is
   written next. The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's,
@@ -507,9 +509,9 @@ documents stay as they are:
 cd "$GB/genesysbrain" && SAID="$(./tools/renew-certificates "$GB/before-<the release before>/up")" && printf '%s\n' "$SAID" | sed -n 1p
 ```
 
-It prints until when they now hold. The rest of what the command says, which this block leaves out, is for a folder in use: never start the
-product on a copy where it is, since it names the database in use. Where it prints no such day, it says why, and the copy holds what it
-held: put that right, and run the block again before you go back.
+It prints until when they now hold, and leaves out the rest of what the command says: what it says of the anchor holds once you have gone
+back, as above; and never start the product on a copy where it is, since it names the database in use. Where it prints no such day,
+it says why, and the copy holds what it held: put that right, and run the block again before you go back.
 
 Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
@@ -567,9 +569,9 @@ line `dbname:` it prints:
 ```sh
 mkdir "$AFTER" && [ "$(psql "$DATABASE_URL" -XAtc "SELECT count(*) FROM pg_database WHERE datname = '${DB:?}-after-$TAG'")" = 0 ] &&
   cp -Rp "$B" "$AFTER/copy" && pg_restore -f /dev/null "$AFTER/copy/database" &&
+  pg_restore -l "$AFTER/copy/database" | grep -x ";  *dbname: $DB" &&
   exchange "$AFTER/copy" "$AFTER" && restore && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
 ```
-  pg_restore -l "$AFTER/copy/database" | grep -x ";  *dbname: $DB" &&
 
 Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. This takes the folder away:
 `rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"`. The copy goes with it, and what the Finder may have left there; it stops where
@@ -661,8 +663,9 @@ EOF
 
 Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
 key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each program on an SDK
-that was running is started again. Where the upgrade had stopped before its own Node or Postgres was in place, the older
-release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts it in place.
+that was running is started again, and each copy of the anchor replaced. Where the upgrade had stopped before its own Node or Postgres was
+in place, the older release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts
+it in place.
 
 ## 12. Removing it
 
