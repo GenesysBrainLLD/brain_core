@@ -20,7 +20,7 @@ import { KINDS, align, type Kind, type Mention, type PageRead, type Row, type Sp
 export function firstShown(found: Parameters<typeof showFound>[0], context: readonly string[]): ShownRows {
     const shown = new ShownRows();
     // A recorded run's row that names nothing displacing it is displaced by none, and one that names no copy or value beside it holds none.
-    showFound(found.map((row) => ({ ...row, displaced: row.displaced ?? null, alsoSaid: row.alsoSaid ?? [], beside: row.beside ?? [] })), shown);
+    showFound(found.map((row) => ({ ...row, displaced: row.displaced ?? null, alsoSaid: row.alsoSaid ?? [], beside: row.beside ?? [], moved: row.moved ?? [] })), shown);
     for (const documentId of context) shown.list({ kind: 'brief', documentId });
     return shown;
 }

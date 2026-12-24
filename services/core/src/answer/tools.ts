@@ -12,39 +12,49 @@ import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { ANSWER_K, searchPassages } from '../repositories/passageSearch.ts';
 import type { StoreRead } from '../repositories/storeReads.ts';
-import { modelRowOf, type FoundPassage } from '../search/rows.ts';
+import { modelRowOf, withRoom, type FoundPassage } from '../search/rows.ts';
 import type { Writer } from '../search/written.ts';
 import { REPLY_CHARACTERS, TOOLS, recordSearch, type ReadSet, type ToolCall, type ToolOptions } from '../search/tools.ts';
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import type { OnLines } from './private.ts';
 import { ShownRows, keepShown, type ReadSets, type ShownRow } from './reads.ts';
 
+/** What holds now in the place of what of a found row no longer does, each value with its record. */
+const holdingNow = (row: FoundPassage) => row.moved.flatMap((m) => m.now);
+
 /**
  * What a found row's showing rests on: each link of what displaces it, its passage and the record that closed the link before it where one
- * did, the copies of its writer's same words folded into it, and the records of what stands beside its statement.
+ * did, the copies of its writer's same words folded into it, the records of what stands beside its statement and those of what holds now in
+ * the place of what of it no longer does.
  */
 export const supportOfFound = (row: FoundPassage): ShownRow[] => [
     ...(row.displaced === null ? [] : row.displaced.links.flatMap((link) => [{ kind: 'passage' as const, documentId: link.by, ordinal: link.nowOrdinal },
         ...recordOf(link.record)])),
     ...row.alsoSaid.map((copy) => ({ kind: 'passage' as const, documentId: copy.documentId, ordinal: copy.ordinal })),
-    ...row.beside.flatMap((b) => (b.record === null ? [] : [{ kind: 'record' as const, clusterId: b.clusterId, memoryId: b.record }]))];
+    ...row.beside.flatMap((b) => (b.record === null ? [] : [{ kind: 'record' as const, clusterId: b.clusterId, memoryId: b.record }])),
+    ...holdingNow(row).map((n) => ({ kind: 'record' as const, clusterId: n.clusterId, memoryId: n.record }))];
 const recordOf = (record: readonly [string, string] | null): ShownRow[] => (record === null ? [] : [{ kind: 'record', clusterId: record[0], memoryId: record[1] }]);
 
 /**
  * The rows a search's statement found, as an agent's search and the first search show them: each passage, with what its showing rests on --
- * its passages and records, and the documents of what stands beside its statement --, its document's brief, and the passage a displaced row
- * shows beside it.
+ * its passages and records, and the documents of what stands beside its statement or holds now in its place --, its document's brief, the
+ * passage a displaced row shows beside it, and each that states what holds now in the place of what of the row no longer does.
  */
 export function showFound(found: readonly FoundPassage[], shown: ShownRows): void {
     for (const row of found) {
         shown.add({ kind: 'passage', documentId: row.documentId, ordinal: row.ordinal }, supportOfFound(row), besideDocuments(row));
         if (row.brief !== null && row.brief !== undefined) shown.add({ kind: 'brief', documentId: row.documentId });
         if (row.displaced !== null) shown.add({ kind: 'passage', documentId: row.displaced.by, ordinal: row.displaced.nowOrdinal });
+        for (const n of holdingNow(row)) shown.add({ kind: 'passage', documentId: n.by, ordinal: n.ordinal });
     }
 }
 
-/** The documents of what stands beside a found row's statement, each at the version read. */
-export const besideDocuments = (row: FoundPassage): Array<readonly [documentId: string, version: number | null]> => row.beside.map((b) => [b.by, b.version] as const);
+/**
+ * The documents of what stands beside a found row's statement and of what holds now in the place of what of it no longer does, each at the
+ * version read.
+ */
+export const besideDocuments = (row: FoundPassage): Array<readonly [documentId: string, version: number | null]> =>
+    [...row.beside, ...holdingNow(row)].map((b) => [b.by, b.version] as const);
 /** The records of what stands beside rows found, by Space and id: what a read in clear reads again for the write each value is rendered by. */
 export const besideRecords = (found: readonly FoundPassage[]): Array<{ readonly spaceId: string; readonly recordId: string }> => found.flatMap((row) => row.beside
     .flatMap((b) => (b.record === null ? [] : [{ spaceId: b.clusterId, recordId: b.record }])));
@@ -57,22 +67,26 @@ export const shownPassages = (found: readonly FoundPassage[]): Array<{ readonly 
     { documentId: row.documentId, ordinal: row.ordinal }, ...(row.displaced?.links ?? []).map((link) => ({ documentId: link.by, ordinal: link.nowOrdinal })),
     ...row.alsoSaid.map((copy) => ({ documentId: copy.documentId, ordinal: copy.ordinal }))]);
 
-/** The records rows found rest on: the one that closed each link of what displaces a row, where one did, and those of what stands beside a row. */
+/**
+ * The records rows found rest on: the one that closed each link of what displaces a row, where one did, those of what stands beside a row and
+ * those of what holds now in the place of what of it no longer does.
+ */
 export const foundRecords = (found: readonly FoundPassage[]): Array<readonly [space: string, record: string]> => found.flatMap((row) => [
     ...(row.displaced?.links ?? []).flatMap((link) => (link.record === null ? [] : [link.record])),
-    ...row.beside.flatMap((b) => (b.record === null ? [] : [[b.clusterId, b.record] as const]))]);
+    ...row.beside.flatMap((b) => (b.record === null ? [] : [[b.clusterId, b.record] as const])), ...holdingNow(row).map((n) => [n.clusterId, n.record] as const)]);
 
 /**
- * The versions of the documents rows found show: each row's, each link's of what displaces it, each copy's folded into a row and each
- * document's of what stands beside a row.
+ * The versions of the documents rows found show: each row's, each link's of what displaces it, each copy's folded into a row, each document's
+ * of what stands beside a row and of what holds now in the place of what of it no longer does.
  */
 export const foundVersions = (found: readonly FoundPassage[]): Array<readonly [documentId: string, version: number]> => found.flatMap((row) => [
     [row.documentId, row.version] as const, ...(row.displaced?.links ?? []).map((link) => [link.by, link.version] as const),
     ...row.alsoSaid.map((copy) => [copy.documentId, copy.version] as const),
-    ...row.beside.flatMap((b) => (b.version === null ? [] : [[b.by, b.version] as const]))]);
+    ...row.beside.flatMap((b) => (b.version === null ? [] : [[b.by, b.version] as const])), ...holdingNow(row).flatMap((n) => (n.version === null ? [] : [[n.by, n.version] as const]))]);
 
-/** The writers of the fragments rows found show: each row's, the writer of each displacing passage and of each value beside a row. */
-export const foundWriters = (found: readonly FoundPassage[]): Writer[] => found.flatMap((row) => [row, ...(row.displaced === null ? [] : [row.displaced]), ...row.beside]);
+/** The writers of the fragments rows found show: each row's, each displacing passage's, each value's beside a row and each's that holds now. */
+export const foundWriters = (found: readonly FoundPassage[]): Writer[] => found.flatMap((row) => [row, ...(row.displaced === null ? [] : [row.displaced]), ...row.beside,
+    ...holdingNow(row)]);
 
 /** A refusal of a tool's, which the model reads and the step counts: never an answer. */
 export type ToolRefusal = { readonly error: string };
@@ -135,17 +149,17 @@ export function agentTools(deps: ToolDeps) {
         const vector = await vectorOf(words);
         if (!Array.isArray(vector)) return vector;
         const found = await searchPassages(deps.db, { ...deps.read, question: words, vector, embeddingModel: deps.vectors.embeddingModel,
-            generation: deps.vectors.registryGeneration, nameKeys, day: deps.day });
-        // The rows that fit a reply, best first; those left out counted, and never shown.
-        const rows: FoundPassage[] = [];
-        const reply = (some: readonly FoundPassage[]) => ({
-            rows: some.map(modelRowOf), ...(some.length < Math.min(found.length, ANSWER_K) ? { not_shown: Math.min(found.length, ANSWER_K) - some.length } : {}),
-        });
-        for (const row of found.slice(0, ANSWER_K)) if (JSON.stringify(reply([...rows, row])).length <= REPLY_CHARACTERS) rows.push(row);
+            generation: deps.vectors.registryGeneration, nameKeys, day: deps.day, forModel: true });
+        // The rows that fit a reply, best first, each with the values of it that no longer hold the reply has room for (withRoom); those left out
+        // counted, and never shown.
+        const best = found.slice(0, ANSWER_K);
+        const reply = (some: ReadonlyArray<Record<string, unknown>>) => ({ rows: some, ...(some.length < best.length ? { not_shown: best.length - some.length } : {}) });
+        const fitting = withRoom(best.map(modelRowOf), (some) => JSON.stringify(reply(some)).length <= REPLY_CHARACTERS);
+        const rows = best.filter((_, at) => fitting[at] !== null);
         deps.onVersions?.(foundVersions(rows));
         deps.onWriters?.(foundWriters(rows));
         showFound(rows, shown);
-        return reply(rows);
+        return reply(fitting.filter((row) => row !== null));
     }
 
     async function nearestRecords(call: ToolCall) {

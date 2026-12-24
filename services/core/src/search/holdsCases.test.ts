@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import { delegatedNamespace, spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
 import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { failureCode } from '../repositories/postgresError.ts';
@@ -17,8 +17,8 @@ import type { StoreRead } from '../repositories/storeReads.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
-import { recordSearch, records, unitHistory, type HistoryReply, type RecordSearchReply, type RecordsReply, type UnitRow } from './tools.ts';
-import { modelRowOf, promptRowOf, rowOf } from './rows.ts';
+import { REPLY_CHARACTERS, entity, graph, recordSearch, records, unitHistory, type GraphReply, type HistoryReply, type RecordSearchReply, type RecordsReply, type UnitRow } from './tools.ts';
+import { modelRowOf, promptRowOf, rowOf, type FoundPassage } from './rows.ts';
 import { contextText, directPrompt } from '../answer/prompts.ts';
 import { lexicalText } from './lexical.ts';
 import { allowedFound, searchPassages, searchPassagesAnswering } from '../repositories/passageSearch.ts';
@@ -32,7 +32,7 @@ import { memoriesRead } from '../repositories/testing/memoriesRead.ts';
 import { keptRowOf } from '../repositories/conversationTurns.ts';
 import { sessionProof } from '../repositories/testing/classesWorld.ts';
 import { searchWorld } from '../repositories/testing/searchWorld.ts';
-import { besideDocuments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
+import { agentTools, besideDocuments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
 import { stillRead } from '../http/clearRendering.ts';
 
 type Kind = 'states' | 'changes' | 'ends' | 'corrects' | 'proposes';
@@ -42,6 +42,8 @@ type Memory = {
     readonly mandate?: boolean; readonly provenance?: string;
     /** The words of its second passage, the body a record placed there rests on: its first's where none. */
     readonly body?: string;
+    /** Whether its first passage is a table, each record on it a line's. */
+    readonly table?: true;
     readonly replaces?: { readonly memory: string; readonly because: 'changed' | 'wrong'; readonly version?: number };
 };
 type Rec = {
@@ -64,6 +66,12 @@ type UnitExpect = {
     readonly saidBy?: Readonly<Record<string, readonly [readonly string[], number | undefined]>>;
 };
 type EntryExpect = { readonly status: string; readonly min: number; readonly max: number; readonly challenged?: boolean };
+/**
+ * A field of a record that no longer holds, as a case says it: the value the record gives; what holds in its place, `now` or several,
+ * `undecided` or `not compared` -- each value, the memory that states it, its day --; else the day it `ended`, none where it never held.
+ */
+type Told = readonly [field: string, value: string | null, how: 'now' | 'undecided' | 'not compared', ...held: ReadonlyArray<readonly [value: string, memory: string, day: string | null]>]
+    | readonly [field: string, value: string | null, how: 'ended', day: string | null];
 type HoldsCase = {
     readonly name: string; readonly memories: readonly Memory[]; readonly records: readonly Rec[]; readonly reader: string; readonly day: string;
     readonly window?: readonly [string, string]; readonly authority?: 'own' | 'any';
@@ -72,6 +80,8 @@ type HoldsCase = {
         readonly heldIn?: readonly string[]; readonly eventIn?: readonly string[]; readonly since?: Readonly<Record<string, string>>;
         readonly attestedUntil?: Readonly<Record<string, string>>; readonly startOf?: Readonly<Record<string, string | null>>;
         readonly search?: SearchExpect;
+        /** What of each record no longer holds, as a model is told it beside the record and the row it stands in (Told); a record of none, unnamed. */
+        readonly moved?: Readonly<Record<string, readonly Told[]>>;
         /** What stands beside each memory's row of the search, sorted: why, the memory of its document, the value; and the writers' a search reads. */
         readonly beside?: Readonly<Record<string, ReadonlyArray<readonly [why: string, memory: string, value: string | null]>>>;
         readonly besideWriters?: readonly string[];
@@ -95,6 +105,9 @@ type HoldsCase = {
 };
 
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
+/** A value with every object's keys in order, so that two written alike compare alike. */
+const sortedKeys = (value: unknown): unknown => (Array.isArray(value) ? value.map(sortedKeys) : value === null || typeof value !== 'object' ? value
+    : Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, sortedKeys(v)])));
 const tagOf = (type: string, name: string) => `[${type}_${md5(`${type}/${name}`).slice(0, 16)}]`;
 /** An identity's tag wherever it stands in a text, as the schema's checks find one. */
 const TAGS = new RegExp(IDENTITY_TAG_ANYWHERE, 'g');
@@ -1147,6 +1160,191 @@ function lessonCases(): HoldsCase[] {
                 'organization_fact:Quay/ferry': { front: { value: ['dawn'] }, ended: ['value'], endUndecided: ['value'] } },
                 beside: { m1: [['undecided', 'm-notice', null], ['undecided', 'm2', 'room 9']], m2: [['undecided', 'm1', 'room 4']],
                     m3: [['undecided', 'm-notice', null]], 'm-notice': [] } } },
+        ...movedCases(),
+    ];
+}
+
+/**
+ * What a model is told of a statement of two fields -- a berth's status and what was found there -- of which one moved and the other stays, so
+ * that the statement stands in front and displaces nothing: one way of moving a case, then the ways nothing was closed.
+ */
+function movedCases(): HoldsCase[] {
+    const HARBOUR = 'ns-harbour/person';
+    const [TALLOW, QUILL] = ['ns-tallow/agent', 'ns-quill/agent'];
+    const at = (id: string, day: string, ticket: number, writer = HARBOUR, more: Partial<Memory> = {}): Memory =>
+        ({ id, writer, said: true, stated: `2040-03-${day}`, statedAttested: true, ticket, ...more });
+    const berth = (id: string, memory: string, values: Readonly<Record<string, string>>, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'survey_item', key: { berth: 'quay one' }, values, ...more });
+    const [open, closed, reopened] = [{ status: 'open', finding: 'a crack' }, { status: 'closed', finding: 'a crack' }, { status: 'reopened', finding: 'a crack' }];
+    const changes = { kind: 'changes' as const };
+    const note = { type: 'survey_note' };
+    const days = [at('m1', '01', 1), at('m2', '05', 2), at('m3', '08', 3)];
+    const [ONE, NOTE] = ['survey_item:quay one', 'survey_note:quay one'];
+    const base = { reader: 'r', day: '2040-03-10' };
+    const [ltd, limited, other] = ['Arrowmill Ltd', 'Arrowmill Limited', 'Saltmarsh'].map((name) => tagOf('ORGANIZATION', name)) as [string, string, string];
+    const keeper = (id: string, memory: string, value: string, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'organization_fact', key: { organization: 'Bellcrest', attribute: 'keeper' }, values: { value }, ...more });
+    const amount = (id: string, memory: string, value: string, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'organization_fact', key: { organization: 'Bellcrest', attribute: 'fee' }, values: { value }, ...more });
+    return [
+        // @lesson -- red with a row judged whole (storeReads.ts, movedOf): the older statement in front for what was found, its status said to
+        // no one gone.
+        { name: 'moved: a field moved once, the other stated again', ...base, memories: days.slice(0, 2), records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved: a field moved twice: each statement it left told what holds now, never the step between', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', reopened, changes)],
+            expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
+                s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with a value told gone where the one in front is written the same (movedOf's values in front): a status that came back
+        // said no longer to hold.
+        { name: 'moved: a field that moved away and back to the same value: told of the value between alone', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', open, changes)],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] } } }, moved: { s2: [['status', 'closed', 'now', ['open', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with an ended field's day taken off the field's last value, not each value's own (frontOfUnit's `held`): a status that
+        // had moved before it ended said to have held until the end.
+        { name: 'moved: a field moved then ended: each value with the day it ended itself', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] })],
+            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
+                moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-08']] } } },
+        { name: 'moved: by the same source\'s later word of the same day', ...base, memories: [at('m1', '01', 1), at('m2', '01', 2)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-01']]] } } },
+        { name: 'moved: by another writer, of a type that keeps a common order', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved: by another writer a closing grant names', ...base, granted: true, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes })],
+            expect: { units: { [NOTE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved: by another writer who administers the project', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, 'ns-quill/person', { mandate: true })],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes })],
+            expect: { units: { [NOTE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with a value in front beside others told gone (movedOf's values in front, the first alone read): a challenge without the
+        // mandate said to close what it challenges.
+        { name: 'moved, never: another writer\'s change without the mandate closes nothing, and nothing is told', ...base,
+            memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)], records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes })],
+            expect: { units: { [NOTE]: { front: { status: ['closed', 'open'], finding: ['a crack'] }, challenged: ['s1'] } }, moved: {} } },
+        { name: 'moved, never: two writers who disagree, neither proved over the other', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, note)],
+            expect: { units: { [NOTE]: { front: { status: ['closed', 'open'], finding: ['a crack'] } } }, moved: {} } },
+        // @lesson -- red with one of several values in front told as what holds (movedOf's `now`): the writer's own later word given alone, its
+        // rival nowhere.
+        { name: 'moved: a writer\'s own later word beside another writer\'s: what stands now told whole, undecided', ...base,
+            memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', reopened, note), berth('s3', 'm3', closed, { ...note, ...changes })],
+            expect: { units: { [NOTE]: { front: { status: ['closed', 'reopened'], finding: ['a crack'] }, challenged: ['s2'] } },
+                moved: { s1: [['status', 'open', 'undecided', ['closed', 'm3', '2040-03-08'], ['reopened', 'm2', '2040-03-05']]] } } },
+        { name: 'moved: by a correction of one field', ...base, memories: days.slice(0, 2),
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved: by a replacement of its memory, which states the one field alone: the other ended with the memory', ...base,
+            memories: [at('m1', '01', 1), at('m2', '05', 2, HARBOUR, { replaces: { memory: 'm1', because: 'changed' } })],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' })],
+            expect: { units: { [ONE]: { front: { status: ['closed'] }, ended: ['finding'], earlier: ['s1'] } },
+                moved: { s1: [['finding', 'a crack', 'ended', '2040-03-05'], ['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved, never: a later statement that does not state the field leaves it standing', ...base, memories: days.slice(0, 2),
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { finding: 'a crack' }, changes)],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] } } }, moved: {} } },
+        // @lesson -- red with a value told gone before the day it starts (movedOf, the window's first day), or with the window never asked of a
+        // unit that speaks of a day to come (frontOfUnit's heldFrom): a plan said no longer to hold.
+        { name: 'moved, never: a change planned, before its day', ...base, memories: days.slice(0, 2),
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] })],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] }, planned: ['s2'] } }, moved: {} } },
+        { name: 'moved: a change planned, from its day', ...base, day: '2040-04-05', memories: days.slice(0, 2),
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with a planned value read by the first day it ever held (movedOf, a planned record's last stretch): a status planned to
+        // come back said no longer to hold, since it held once.
+        { name: 'moved, never: a value planned to come back, though it held once and does not now', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', { status: 'open' }, { ...changes, period: ['2040-04-01', null] })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] }, planned: ['s3'] } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        { name: 'moved, never: a proposal, whose value never held', ...base, memories: days.slice(0, 2), records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { kind: 'proposes' })],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] }, proposed: ['s2'] } }, moved: {} } },
+        // @lesson -- red with what an end says of the thing it ends told as a value that held (movedOf, a statement of no value): an end said to have
+        // stated a finding that no longer holds.
+        { name: 'moved, never: what an end says of what it ends', ...base, memories: days.slice(0, 2),
+            records: [berth('s1', 'm1', open), berth('off', 'm2', { finding: 'mended' }, { kind: 'ends', ended: ['status'] })],
+            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } }, moved: { s1: [['status', 'open', 'ended', '2040-03-05']] } } },
+        // @lesson -- red with the day a value ended read off a stretch still to come (frontOfUnit, `held`): a status ended in March said to end with the
+        // one planned for April.
+        { name: 'moved: a value ended and planned to come back: the day it ended', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('off', 'm2', {}, { kind: 'ends', ended: ['status'] }), berth('s3', 'm3', { status: 'open' }, { ...changes, period: ['2040-04-01', '2040-05-01'] })],
+            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'], planned: ['s3'] } }, moved: { s1: [['status', 'open', 'ended', '2040-03-05']] } } },
+        { name: 'moved, never: amounts of two writes, which no one compared', ...base, memories: [at('m1', '01', 1, HARBOUR, { said: false }), at('m2', '05', 2, HARBOUR, { said: false })],
+            records: [amount('a1', 'm1', '[AMOUNT_a1_1]'), amount('a2', 'm2', '[AMOUNT_b2_1]')],
+            expect: { units: { 'organization_fact:Bellcrest/fee': { front: { value: ['[AMOUNT_b2_1]', '[AMOUNT_a1_1]'] }, notCompared: true } }, moved: {} } },
+        // @lesson -- red with two writes' amounts that stand now told as undecided (movedOf's `not_compared`): no source disagrees, and none says
+        // they are equal.
+        { name: 'moved: an amount its writer changed, beside another write\'s: what stands now told as never compared', ...base,
+            memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
+            records: [amount('a1', 'm1', '[AMOUNT_a1_1]'), amount('a2', 'm2', '[AMOUNT_b2_1]'), amount('a3', 'm3', '[AMOUNT_c3_1]', changes)],
+            expect: { units: { 'organization_fact:Bellcrest/fee': { front: { value: ['[AMOUNT_c3_1]', '[AMOUNT_b2_1]'] }, notCompared: true, earlier: ['a1'], challenged: ['a2'] } },
+                moved: { a1: [['value', '[AMOUNT_a1_1]', 'not compared', ['[AMOUNT_c3_1]', 'm3', '2040-03-08'], ['[AMOUNT_b2_1]', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with values compared as they are written alone (movedOf, the identities' roots): one keeper said to have taken another's
+        // place, both names one organization's.
+        { name: 'moved, never: another name of the same identity, in a value and in its words', ...base, classes: [['Arrowmill Ltd', 'Arrowmill Limited']], memories: days.slice(0, 2),
+            records: [keeper('k1', 'm1', ltd), keeper('k2', 'm2', limited, changes), { ...keeper('w1', 'm1', `${ltd} and its crew`), key: { organization: 'Bellcrest', attribute: 'watch' } },
+                { ...keeper('w2', 'm2', `${limited} and its crew`, changes), key: { organization: 'Bellcrest', attribute: 'watch' } }],
+            expect: { units: { 'organization_fact:Bellcrest/keeper': { front: { value: [limited] }, earlier: ['k1'] },
+                'organization_fact:Bellcrest/watch': { front: { value: [`${limited} and its crew`] }, earlier: ['w1'] } }, moved: {} } },
+        // @lesson -- red with two values of one form taken for one identity's whatever their roots, or whatever their words (movedOf's words and
+        // roots): a new keeper, or a new role of the same one, told to no one.
+        { name: 'moved: another identity, and other words of the same one', ...base, classes: [['Arrowmill Ltd', 'Arrowmill Limited']], memories: days.slice(0, 2),
+            records: [keeper('k1', 'm1', ltd), keeper('k2', 'm2', other, changes), { ...keeper('w1', 'm1', `${ltd} and its crew`), key: { organization: 'Bellcrest', attribute: 'watch' } },
+                { ...keeper('w2', 'm2', `${limited} and no crew`, changes), key: { organization: 'Bellcrest', attribute: 'watch' } }],
+            expect: { units: { 'organization_fact:Bellcrest/keeper': { front: { value: [other] }, earlier: ['k1'] },
+                'organization_fact:Bellcrest/watch': { front: { value: [`${limited} and no crew`] }, earlier: ['w1'] } },
+                moved: { k1: [['value', ltd, 'now', [other, 'm2', '2040-03-05']]], w1: [['value', `${ltd} and its crew`, 'now', [`${limited} and no crew`, 'm2', '2040-03-05']]] } } },
+        { name: 'moved, never: an occurrence called off, whose statements follow no other', ...base, memories: days.slice(0, 2),
+            records: [{ id: 'meet', memory: 'm1', type: 'event', key: { name: 'survey', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: { outcome: 'none yet' } },
+                { id: 'off', memory: 'm2', type: 'event', key: { name: 'survey', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: {}, kind: 'ends' }],
+            expect: { entries: { 'event:survey/2040-07-01/west room/crew': { status: 'ended', min: 1, max: 1 } }, moved: {} } },
+        // @lesson -- red with a passage of more than one fact saying of none which its line is about (displacementsOf, `fact`).
+        { name: 'moved: a line of a table whose other lines stand: the row told which line it is', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { said: false, table: true, text: 'berth | status\nquay one | open\nquay two | open\nquay three | open' }),
+                at('m2', '05', 2, HARBOUR, { said: false, text: 'Quay two is closed since today.' })],
+            records: ['quay one', 'quay two', 'quay three'].map((name, i) => berth(`l${i + 1}`, 'm1', { status: 'open' }, { key: { berth: name } }))
+                .concat(berth('c2', 'm2', { status: 'closed' }, { ...changes, key: { berth: 'quay two' } })),
+            expect: { units: { 'survey_item:quay two': { front: { status: ['closed'] }, earlier: ['l2'] }, 'survey_item:quay one': { front: { status: ['open'] } } },
+                moved: { l2: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with what a reader may not read telling them what no longer holds (movedOf, by the reader's own units): a private word's
+        // value, its writer and its document handed to another.
+        { name: 'moved, never: a later statement the reader may not read', ...base, memories: [at('m1', '01', 1), at('m2', '05', 2, HARBOUR, { readers: [HARBOUR] })],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] } } }, moved: {} } },
+        // @lesson -- red with the words that displace a row told of nothing that moved since (displacementsOf, the displacing passage's records), or
+        // with what they say as what holds told again as the row's own.
+        { name: 'moved: a row displaced by words of which one value moved since: told of those words too', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { text: 'Quay one is open, with a crack.' }), at('m2', '05', 2, HARBOUR, { text: 'Quay one is closed, and was patched.' }),
+                at('m3', '08', 3, HARBOUR, { text: 'Quay one opened again.' })],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed', finding: 'patched' }, changes), berth('s3', 'm3', { status: 'reopened' }, changes)],
+            expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['patched'] }, earlier: ['s1'] } },
+                search: { m1: { displacedBy: 'm2', now: 'Quay one is closed, and was patched.' }, m2: { displacedBy: null, now: null } },
+                moved: { s1: [['finding', 'a crack', 'now', ['patched', 'm2', '2040-03-05']], ['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
+                    s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with what another passage of a replacing memory states told of the words that displace a row (displacementsOf, the passage of
+        // the words): a value those words never gave said no longer to hold in them.
+        { name: 'moved: a row displaced by the first words of a memory that replaced it, whose body states a value moved since: told of its own alone', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { said: false, text: 'Quay one is open.' }), at('m2', '05', 2, HARBOUR, { replaces: { memory: 'm1', because: 'changed' }, text: 'A note of the quays.', body: 'One is closed, and mended.' }),
+                at('m3', '08', 3, HARBOUR, { text: 'Quay one opened again.' })],
+            records: [berth('s1', 'm1', { status: 'open' }), berth('s2', 'm2', { status: 'closed', finding: 'mended' }, { place: 'body' }), berth('s3', 'm3', { status: 'reopened' }, changes)],
+            expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['mended'] }, earlier: ['s1'] } },
+                search: { m1: { displacedBy: 'm2', now: 'A note of the quays.' }, m3: { displacedBy: null, now: null } },
+                moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]], s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with a value held to what the words that displace its row say of another fact (displacementsOf, the unit of each): one berth's
+        // status taken for the other's, and told to no one gone.
+        { name: 'moved: a row of two facts displaced by words of one of them, which say of it what holds of the other: told of the other by its own statement', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { text: 'Quay one is open, and so is quay two.' }), at('m2', '05', 2, HARBOUR, { text: 'Quay one is closed.' }),
+                at('m3', '08', 3, HARBOUR, { text: 'Quay two is closed.' })],
+            records: [berth('one', 'm1', { status: 'open' }), berth('two', 'm1', { status: 'open' }, { key: { berth: 'quay two' } }), berth('one-shut', 'm2', { status: 'closed' }, changes),
+                berth('two-shut', 'm3', { status: 'closed' }, { ...changes, key: { berth: 'quay two' } })],
+            expect: { units: { [ONE]: { front: { status: ['closed'] }, earlier: ['one'] }, 'survey_item:quay two': { front: { status: ['closed'] }, earlier: ['two'] } },
+                search: { m1: { displacedBy: 'm3', now: 'Quay two is closed.' }, m2: { displacedBy: null, now: null }, m3: { displacedBy: null, now: null } },
+                moved: { one: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]], two: [['status', 'open', 'now', ['closed', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with a statement of no value told nothing where its state ended (movedOf, the state itself).
+        { name: 'moved: a state of no value, ended', ...base, memories: days.slice(0, 2),
+            records: [{ id: 'warden', memory: 'm1', type: 'person_role', key: { holder: 'Lena Ortiz', role: 'warden', organization: 'Bellcrest' }, values: {} },
+                { id: 'left', memory: 'm2', type: 'person_role', key: { holder: 'Lena Ortiz', role: 'warden', organization: 'Bellcrest' }, values: {}, kind: 'ends', ended: [] }],
+            expect: { units: { 'person_role:Lena Ortiz/warden/Bellcrest': { ended: ['_state'], earlier: ['warden'] } }, moved: { warden: [['_state', null, 'ended', '2040-03-05']] } } },
     ];
 }
 /** What a case expects of the search: by memory, the memory displacing its row and `now`, that memory's text; none for a row displaced by none. */
@@ -1305,7 +1503,7 @@ async function worldOf(c: HoldsCase, n: number) {
             for (const ordinal of [1, 2]) {
                 const text = (ordinal === 2 ? m.body : undefined) ?? m.text ?? `The memory ${m.id}.`;
                 await tx`INSERT INTO core.passages ${tx({ project_id: project, document_id: d.id, version: d.version, ordinal, page: 1,
-                    text, is_table: false, tags: [], mention_lookup: tx.json([]), space_key: md5(`${project}/${SPACE}`) })}`;
+                    text, is_table: m.table === true && ordinal === 1, tags: [], mention_lookup: tx.json([]), space_key: md5(`${project}/${SPACE}`) })}`;
                 await tx`INSERT INTO core.passage_lexicon ${tx({ space_key: md5(`${project}/${SPACE}`), project_id: project, cluster_id: SPACE, document_id: d.id, ordinal,
                     owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId, space_publication: publication === null ? null : tx.json(publication),
                     lexicon: lexicalText(text), source: said ? 'said' : 'document' })}`;
@@ -1428,6 +1626,80 @@ const valueBack = (value: string) => value.replace(/\[(AMOUNT|ADDRESS|DOB)_([0-9
     return m;
 });
 
+/** What of a record or of a row no longer holds as the model is told it (rows.ts, noLongerHolds), in a case's names, by its fields. */
+function toldBy(entries: unknown, docs: ReadonlyMap<string, { readonly id: string }>): Told[] {
+    const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    type Now = { readonly value: string; readonly document?: string; readonly by?: string; readonly day: string | null };
+    type Entry = { readonly field: string; readonly value: string | null; readonly now?: readonly Now[]; readonly ended?: string | null; readonly undecided?: true; readonly not_compared?: true };
+    return ((entries ?? []) as Entry[]).map((m): Told => {
+        const value = m.value === null ? null : valueBack(m.value);
+        return m.now === undefined ? [m.field, value, 'ended', m.ended ?? null] : [m.field, value, m.undecided === true ? 'undecided' : m.not_compared === true ? 'not compared' : 'now',
+            ...m.now.map((v) => [valueBack(v.value), memoryOf.get(v.document ?? v.by!) ?? v.document ?? v.by!, v.day] as const)];
+    }).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+}
+
+/** What a row's or a record's entry says beside its field's own (Told): whether it is of the words that displace the row, and what fact it is of. */
+type ToldOf = { readonly of?: 'displaced'; readonly fact?: unknown };
+type Docs = ReadonlyMap<string, { readonly id: string }>;
+
+/**
+ * What a case's reader is told no longer holds: by record, as record_search marks each for the model, `marked` the rest of its mark, for the model and
+ * for a client; and its rows, as a search for the model finds them and as a client's does.
+ */
+async function toldIn(c: HoldsCase, project: string, recordOf: ReadonlyMap<string, string>, docs: Docs) {
+    const read = readOf(c, project);
+    const search = { ...read, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day };
+    const records = (forModel: { readonly forModel?: true }) => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP },
+        { now: () => Date.parse(`${c.day}T12:00:00Z`), ...forModel }) as Promise<RecordSearchReply>;
+    const [found, client, rows, clients] = await Promise.all([records({ forModel: true }), records({}), searchPassages(s.db, { ...search, forModel: true }), searchPassages(s.db, search)]);
+    const marked = [found, client].map((reply) => reply.records.map((r) => [r.id, r.standing, r.closed_by, r.undecided, r.not_compared, r.challenged, r.challenges]));
+    const marks: Record<string, readonly Told[]> = Object.fromEntries(found.records.flatMap((r) => {
+        const told = toldBy(r.no_longer_holds, docs);
+        return told.length === 0 ? [] : [[recordOf.get(r.id[1])!, told] as const];
+    }));
+    return { marks, marked, rows, clients };
+}
+
+/** A text with each organization's tag its class's first name's: two names of one identity the same. */
+const rootedIn = (c: HoldsCase) => (text: string): string => (c.classes ?? []).reduce((all, names) =>
+    names.reduce((t, name) => t.replaceAll(tagOf('ORGANIZATION', name), tagOf('ORGANIZATION', names[0]!)), all), text);
+
+/**
+ * What the units' fronts, as the records tool reads them, say a case's model is told wrong of the records they name: a value in front told as
+ * one that no longer holds, or one of no value in front not told -- but of an occurrence, of an end, of a proposal, of a value still to come
+ * and of a correction placed nowhere, told never.
+ */
+function offTheFronts(c: HoldsCase, units: readonly UnitRow[], marks: Readonly<Record<string, readonly Told[]>>, recordOf: ReadonlyMap<string, string>): string[] {
+    const rooted = rootedIn(c);
+    const ids = (list: { readonly newest: ReadonlyArray<readonly [string, string]> } | undefined) => (list?.newest ?? []).map((id) => recordOf.get(id[1]));
+    return units.flatMap((unit) => {
+        const quiet = new Set([unit.proposed, unit.planned, unit.unplaced].flatMap((list) => ids(list as never)));
+        const named = new Set([...Object.values(unit.front).flat().flatMap((v) => v.said_by.map((x) => recordOf.get(x.id[1]))), ...unit.occurrence?.said_by.map((x) => recordOf.get(x.id[1])) ?? [],
+            ...[unit.challenged, unit.earlier, unit.corrected].flatMap((list) => ids(list as never)), ...quiet]);
+        return c.records.filter((r) => named.has(r.id)).flatMap((r) => {
+            const told = new Set((marks[r.id] ?? []).map(([field]) => field));
+            const gone = unit.occurrence !== undefined || quiet.has(r.id) || r.kind === 'ends' || r.kind === 'proposes' ? []
+                : Object.entries(r.values).filter(([field, value]) => !(unit.front[field] ?? []).some((v) => rooted(v.value) === rooted(amountOf(value)))).map(([field]) => field);
+            return Object.keys(r.values).filter((field) => told.has(field) !== gone.includes(field)).map((field) => `${r.id} ${field}: ${told.has(field) ? 'told' : 'not told'}`);
+        });
+    });
+}
+
+/**
+ * What a row tells the model no longer holds, by its records' marks: its own records' but a value the words that displace it give as what
+ * holds now, then those words' own; each with its fact, its unit's words, where its passage states more than one.
+ */
+function toldOfRow(c: HoldsCase, marks: Readonly<Record<string, readonly Told[]>>, row: FoundPassage, docs: Docs): Array<ToldOf & { readonly told: Told }> {
+    const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
+    const on = (document: string, ordinal: number) => c.records.filter((r) => r.memory === memoryOf.get(document) && (r.place === 'body' ? 2 : 1) === ordinal);
+    const words = row.displaced === null ? [] : on(row.displaced.by, row.displaced.nowOrdinal);
+    const unit = (r: Rec) => rootedIn(c)(JSON.stringify(unitKeyOf(r, fieldsOf(r)) ?? r.id));
+    const given = (r: Rec, told: Told) => told[2] === 'now' && words.some((w) => unit(w) === unit(r) && w.values[told[0]] === told[3]![0]);
+    const of = (records: readonly Rec[], displacing: boolean) => records.flatMap((r) => (marks[r.id] ?? []).filter((told) => displacing || !given(r, told)).map((told) => ({
+        ...(displacing ? { of: 'displaced' as const } : {}), ...(records.length > 1 ? { fact: unitKeyOf(r, fieldsOf(r))?.[2] } : {}), told })));
+    return [...of(on(row.documentId, row.ordinal), false), ...of(words, true)];
+}
+
 before(async () => {
     s = await createScratchDatabase();
     for (const user of [OWNER, READER]) await s.sql`INSERT INTO core.users (subject) VALUES (${user})`;
@@ -1436,7 +1708,7 @@ after(async () => { await s?.drop(); });
 
 CASES.forEach((c, n) => {
     test(`${WITHDRAWN.has(c.name) ? 'withdrawn: ' : ''}${c.name}`, async () => {
-        const { project, recordOf } = await worldOf(c, n);
+        const { project, recordOf, docs } = await worldOf(c, n);
         const types = [...new Set(c.records.map((r) => r.type))];
         const named = new Map<string, UnitRow>();
         const all: UnitRow[] = [];
@@ -1513,6 +1785,17 @@ CASES.forEach((c, n) => {
             }
         } else if (WITHDRAWN.has(c.name)) assert.notDeepEqual(why, [], `${c.name}: the rule reads the covered period as attesting, as the case does`);
         else assert.deepEqual(why, [], why.join('\n'));
+        // What the model is told no longer holds: of each record as the case says it and as its unit's front has it, and in each row by its records'
+        // marks; a client's rows the same rows, byte for byte, and nothing of it said there.
+        const { marks, marked, rows, clients } = await toldIn(c, project, recordOf, docs);
+        assert.deepEqual(marked[0], marked[1], 'where each stands, the same to the model and to a client');
+        if (c.expect.moved !== undefined) assert.deepEqual(marks, c.expect.moved, 'what no longer holds, by record');
+        assert.deepEqual(offTheFronts(c, all, marks, recordOf), [], 'as the units\' fronts have it');
+        const sorted = (entries: readonly unknown[]) => entries.map((e) => JSON.stringify(sortedKeys(e))).sort();
+        assert.deepEqual(rows.map((row) => sorted(((modelRowOf(row).no_longer_holds ?? []) as Array<ToldOf>).map(({ of, fact, ...entry }) =>
+            ({ ...(of === undefined ? {} : { of }), ...(fact === undefined ? {} : { fact }), told: toldBy([entry], docs)[0] })))), rows.map((row) => sorted(toldOfRow(c, marks, row, docs))), 'in each row');
+        assert.deepEqual(clients.map((row) => JSON.stringify(rowOf(row, null))), rows.map((row) => JSON.stringify(rowOf(row, null))), 'a client\'s rows');
+        assert.deepEqual(clients.flatMap((row) => row.moved), [], 'nothing of it read for a client');
     });
 });
 
@@ -2352,12 +2635,13 @@ test('@lesson two types whose keys say the same words are two units, each its ow
 });
 
 // @lesson -- red with the memory of a document a search shows beside its rows left out (passageSearch.ts, searchPassagesAnswering's
-// `memories`; storeReads.ts, the client's id of what displaces a row and of what stands beside it): a fact its thread lists shown by its
-// document's id where it displaces a row or stands beside one, one memory under two ids.
-test('@lesson the search for an answer names the memory of every document it shows -- a row\'s, the one that displaces it, the one beside it --, neither of the two a row of the reader\'s own rows read', async () => {
+// `memories`; storeReads.ts, the client's id of what displaces a row, of what stands beside it and of what holds now in its place): a fact its
+// thread lists shown by its document's id where it displaces a row, stands beside one or states what holds now, one memory under two ids.
+test('@lesson the search for an answer names the memory of every document it shows -- a row\'s, the one that displaces it, the one beside it, the one that states what holds now in the place of a value of it --, none of the three a row of the reader\'s own rows read', async () => {
     const quay = { organization: 'Quay', attribute: 'office' };
     const office = (id: string, memory: string, value: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'organization_fact', key: quay, values: { value }, ...more });
-    const cases: Array<readonly [HoldsCase, 'displaced' | 'beside']> = [
+    const berth = (id: string, memory: string, status: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_item', key: { berth: 'quay one' }, values: { status, finding: 'a crack' }, ...more });
+    const cases: Array<readonly [HoldsCase, 'displaced' | 'beside' | 'moved']> = [
         [{ name: 'memories: a row displaced by an administrator\'s memory', reader: 'r', day: '2040-04-01', expect: {},
             memories: [said('row', `${READER}/person`, '2040-03-01', 1, 'The Quay office is in the west wing.'),
                 said('by', 'admin/person', '2040-03-05', 2, 'The Quay office moved to the east wing.', { mandate: true })],
@@ -2366,15 +2650,19 @@ test('@lesson the search for an answer names the memory of every document it sho
             memories: [said('row', `${READER}/person`, '2040-03-01', 1, 'The Quay office is in the west wing.'),
                 said('by', 'ns-pier/person', '2040-03-05', 2, 'The Quay office is in the east wing.')],
             records: [office('w', 'row', 'west wing'), office('e', 'by', 'east wing')] }, 'beside'],
+        [{ name: 'memories: a row one value of which moved by another writer\'s memory', reader: 'r', day: '2040-04-01', expect: {},
+            memories: [said('row', `${READER}/person`, '2040-03-01', 1, 'The Quay office is open, with a crack.'),
+                said('by', 'ns-pier/person', '2040-03-05', 2, 'The Quay office is closed, the crack still there.')],
+            records: [berth('o', 'row', 'open'), berth('c', 'by', 'closed', { kind: 'changes' })] }, 'moved'],
     ];
     for (const [n, [c, how]] of cases.entries()) {
-        const { project, docs } = await worldOf(c, 5 * CASES.length + 7 + n);
+        const { project, docs } = await worldOf(c, 9 * CASES.length + 1 + n);
         const [row, by] = [docs.get('row')!.id, docs.get('by')!.id];
         const read = { reader: { kind: 'subject', subject: READER } as const, scope: { projectId: project, clusterIds: [SPACE] },
             filters: { writers: ['mine'] } };
         const found = await searchPassagesAnswering(s.db, { ...read, question: 'The Quay office west east wing', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP,
             generation: 0, day: c.day });
-        const shown = how === 'displaced' ? found.rows[0]?.displaced?.by : found.rows[0]?.beside[0]?.by;
+        const shown = how === 'displaced' ? found.rows[0]?.displaced?.by : how === 'beside' ? found.rows[0]?.beside[0]?.by : found.rows[0]?.moved[0]?.now[0]?.by;
         assert.deepEqual([found.rows.map((r) => r.documentId), shown], [[row], by], `${how}: the control, its row alone, the other document ${how}`);
         assert.deepEqual([...found.memories.keys()].sort(), [row, by].sort(), `${how}: the memory of each`);
     }
@@ -2398,4 +2686,73 @@ test('@lesson a unit\'s front fills the places of its own statements alone: one 
         assert.ok(!probes.includes((read.rows + 1) * 8 * tags), `${type}: never once a statement of the type the members find: ${JSON.stringify(probes)}`);
         assert.equal((await readUnitPage(s.db, read)).units.length, read.rows, `${type}: the page`);
     }
+});
+
+// @lesson -- red with a read of the model's telling what holds now from a statement its reader may not read (storeReads.ts, frontOfUnit's records under
+// the reader's rule in displacementsOf and marksOf; `moved_in`'s documents), or with its passage read as one its reader reads in clear where they read
+// it masked alone (passageSearch.ts, searchPassagesAnswering's `clear`): a private word's value, its writer or its document told to another.
+test('@lesson the reader first: a later statement its reader may not read moves nothing the model is told for them, by any read of the model\'s -- a search\'s rows, an answer\'s rows and their source, record_search, an identity\'s records, its graph --; its writer\'s own reads tell it, its passage among the answer\'s source, in clear where its reader reads it so', async () => {
+    const desk = (id: string, memory: string, phone: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'contact_point', key: { entity: 'Quay', purpose: 'desk' }, values: { phone, office: 'room 4' }, ...more });
+    const c: HoldsCase = { name: 'the reader first: a private word', reader: 'r', day: '2040-04-01', expect: {},
+        memories: [said('open', 'ns-harbour/person', '2040-03-01', 1, 'The Quay desk answers.'),
+            said('private', 'ns-harbour/person', '2040-03-05', 2, 'Between us, another number.', { readers: ['ns-harbour/person'] })],
+        records: [desk('a', 'open', '555-1'), desk('b', 'private', '555-2', { kind: 'changes' })] };
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 4);
+    const later = docs.get('private')!.id;
+    const tag = tagOf('ORGANIZATION', 'Quay');
+    const now = () => Date.parse(`${c.day}T12:00:00Z`);
+    const toldTo = async (reader: MemoryReader) => {
+        const read = { ...readOf(c, project), reader };
+        const writers = new Set<string>();
+        const options = { now, forModel: true as const, onWriters: (shown: ReadonlyArray<{ readonly ownerId: string }>) => { for (const w of shown) writers.add(w.ownerId); } };
+        const search = { ...read, question: 'Which Quay desk answers?', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day };
+        const { rows, source } = await searchPassagesAnswering(s.db, search);
+        const replies = [(await searchPassages(s.db, { ...search, forModel: true })).filter((row) => row.documentId !== later).map(modelRowOf), rows.filter((row) => row.documentId !== later).map(promptRowOf),
+            await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options), await entity(s.db, read, { tag, list: 'records' }, options), await graph(s.db, read, { start: tag }, options)];
+        // A client's replies of the same tools, which say nothing of it to its writer either.
+        const clients = [await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now }), await entity(s.db, read, { tag, list: 'records' }, { now }), await graph(s.db, read, { start: tag }, { now })];
+        assert.ok(!JSON.stringify(clients).includes('no_longer_holds'), 'a client told none of it');
+        return { told: replies.map((reply) => JSON.stringify(reply).includes('555-2')), named: JSON.stringify([replies, source]).includes(later),
+            clear: source.passages.filter((p) => p.documentId === later).map((p) => p.clear) };
+    };
+    assert.deepEqual(await toldTo({ kind: 'subject', subject: READER }), { told: [false, false, false, false, false], named: false, clear: [] }, 'another member: nothing of it, by any read');
+    assert.deepEqual(await toldTo({ kind: 'subject', subject: 'ns-harbour' }), { told: [true, true, true, true, true], named: true, clear: [true] }, 'its writer: told by each');
+    // Published since, to a key whose cone reads the Space masked alone: told it, its passage no source a release ties a name by.
+    await s.sql`UPDATE core.documents SET space_publication = ${s.sql.json(spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: 'ns-harbour', memoryId: later, sourceDigest: 'c'.repeat(64) }) as never)} WHERE document_id = ${later}`;
+    const record = md5(`${c.name}/b`);
+    await s.sql`UPDATE core.memories SET space_publication = ${s.sql.json(spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: 'ns-harbour', memoryId: record, sourceDigest: 'c'.repeat(64) }) as never)} WHERE project_id = ${project} AND memory_id = ${record}`;
+    const key = delegatedNamespace({ kind: 'app', id: writerOf('ns-pier/agent').ownerId }, { spaceIds: [SPACE], readSpaceIds: [SPACE], readClear: 'forbidden' });
+    assert.deepEqual(await toldTo(key), { told: [true, true, true, true, true], named: true, clear: [false] }, 'a key that reads masked alone');
+});
+
+// @lesson -- red with a row, a record or a graph's edge left out of the model's reply for what it says no longer holds (answer/tools.ts, a search's rows;
+// search/tools.ts, record_search's and the graph's; rows.ts, withRoom): shown to a client, and to a model that asks nothing of it, never to this one.
+test('@lesson a reply to the model shows every row, record and edge it would show without what no longer holds, each with as much of that as fits and how much more there is, within its bound', async () => {
+    const long = (word: string, n: number) => `${word} ${'seen at low water by the crew of the pilot boat '.repeat(8)}${n}`;
+    const names = Array.from({ length: 6 }, (_, n) => `Quay ${n + 1}`);
+    const point = (id: string, memory: string, entity: string, office: string, more: Partial<Rec> = {}): Rec =>
+        ({ id, memory, type: 'contact_point', key: { entity, purpose: 'desk' }, values: { office, phone: '555-1' }, ...more });
+    const c: HoldsCase = { name: 'a reply with no room', reader: 'r', day: '2040-04-01', expect: {},
+        memories: [said('one', 'ns-harbour/person', '2040-03-01', 1, 'The desks of the first quays.'), said('two', 'ns-harbour/person', '2040-03-01', 2, 'The desks of the last quays.'),
+            said('later', 'ns-harbour/person', '2040-03-05', 3, 'Where they moved.')],
+        records: names.flatMap((name, n) => [0, 1, 2].flatMap((k) => [
+            { ...point(`o${n}${k}`, n < 3 ? 'one' : 'two', 'Arrowmill', long('room', n * 3 + k)), key: { entity: 'Arrowmill', purpose: `${name} ${k}` } },
+            { ...point(`l${n}${k}`, 'later', 'Arrowmill', long('hall', n * 3 + k), { kind: 'changes' }), key: { entity: 'Arrowmill', purpose: `${name} ${k}` } }])) };
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 5);
+    const read = readOf(c, project);
+    const now = () => Date.parse(`${c.day}T12:00:00Z`);
+    const weigh = (reply: unknown) => JSON.stringify(reply).length;
+    const more = (shown: ReadonlyArray<Record<string, unknown>>) => shown.filter((one) => ((one.no_longer_holds_more as number | undefined) ?? 0) > 0).length;
+    const agent = agentTools({ db: s.db, read, vectors: { embed: async () => NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, project: { id: project, incarnation: 'i' }, registryGeneration: 0 },
+        computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day });
+    const found = (await agent.call('search', { query: 'the desks of the quays' }, [])).reply as { readonly rows: Array<Record<string, unknown>>; readonly not_shown?: number };
+    const olds = found.rows.filter((row) => row.documentId !== docs.get('later')!.id);
+    assert.deepEqual([olds.length, found.not_shown, more(olds) > 0, weigh(found) <= REPLY_CHARACTERS], [2, undefined, true, true], 'a search: both passages of nine facts moved');
+    const nearest = async (forModel: { readonly forModel?: true }) => await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now, ...forModel }) as RecordSearchReply;
+    const [client, model] = [await nearest({}), await nearest({ forModel: true })];
+    assert.deepEqual([model.returned >= client.returned, more(model.records) > 0, weigh(model) <= REPLY_CHARACTERS], [true, true, true], `record_search: ${model.returned} for ${client.returned}`);
+    const edges = async (forModel: { readonly forModel?: true }) => ((await graph(s.db, read, { start: tagOf('ORGANIZATION', 'Arrowmill') }, { now, ...forModel })) as GraphReply);
+    const [asked, told] = [await edges({}), await edges({ forModel: true })];
+    assert.deepEqual([told.hops[0]!.shown.length >= asked.hops[0]!.shown.length, more(told.hops[0]!.shown) > 0, weigh(told) <= REPLY_CHARACTERS], [true, true, true],
+        `the graph: ${told.hops[0]!.shown.length} for ${asked.hops[0]!.shown.length}`);
 });

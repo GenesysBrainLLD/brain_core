@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { SOURCES, SPEAKERS } from '../../../../packages/masker-wire/src/index.ts';
 import { DOCUMENT_SOURCES, DOCUMENT_SPEAKERS } from '../schema/core-hierarchy.ts';
 import { creatorClassOf, creatorForModel, writtenForModel, writtenOf, type WrittenFacts } from './written.ts';
-import { modelRowOf, rowOf, type FoundPassage } from './rows.ts';
+import { modelRowOf, rowOf, withRoom, type FoundPassage } from './rows.ts';
 
 const APP = `app_${'0'.repeat(18)}a1b2c3`;
 const HOST = `${'d4e5f6'}${'7'.repeat(58)}`;
@@ -90,7 +90,7 @@ test('@lesson a row carries its day, what displaces it and the other days its wr
         documentPeriodLabel: null, day: '2026-11-30', dayStated: false,
         alsoSaid: [{ ...page, documentId: `doc_${'2'.repeat(32)}`, sourceDoc: `mem_${'2'.repeat(32)}`, ordinal: 1, version: 1, day: '2026-10-02', dayStated: true, mine: false }],
         displaced: { ...moved, links: [moved] },
-        beside: [],
+        beside: [], moved: [],
     };
     const client = rowOf(found, ['documentId']);
     assert.deepEqual([client.day, client.dayIs, client.displaced, client.alsoSaid], ['2026-11-30', 'bound',
@@ -116,7 +116,7 @@ test('@lesson a row carries what stands beside its statement in its unit, each b
         ...facts({}), ...page, version: 3, dayOrder: 2, ordinal: 2, page: 1, text: 'TEST The office is room 4.', isTable: false, score: 0.5, brief: null, documentPeriod: null,
         documentPeriodLabel: null, day: '2026-11-30', dayStated: true, alsoSaid: [], displaced: null,
         beside: [beside('undecided', `doc_${'4'.repeat(32)}`, 'room 9', 'value'), beside('challenged', `doc_${'5'.repeat(32)}`, null, ''),
-            beside('challenges', `doc_${'6'.repeat(32)}`, 'open', 'status')],
+            beside('challenges', `doc_${'6'.repeat(32)}`, 'open', 'status')], moved: [],
     };
     const client = rowOf(found, ['documentId']);
     assert.deepEqual([client.undecided, client.challenged, client.challenges, client.not_compared], [
@@ -129,4 +129,43 @@ test('@lesson a row carries what stands beside its statement in its unit, each b
     const alone = { ...found, beside: [] };
     assert.deepEqual([Object.keys(rowOf(alone, null)).filter((k) => ['undecided', 'challenged', 'challenges', 'not_compared'].includes(k)),
         Object.keys(modelRowOf(alone)).filter((k) => ['undecided', 'challenged', 'challenges', 'not_compared'].includes(k))], [[], []], 'none where nothing stands beside it');
+});
+
+// @lesson -- red with what of a row no longer holds left out of the model's row, given its client, or said in another form than its members' (search/
+// rows.ts, noLongerHolds in modelRowOf): several values that hold now said as one, an end as a value, the state itself by its empty field, the
+// words that displace a row as the row's own, or a writer other than as a row's is.
+test('@lesson the model\'s row says what of it no longer holds -- the field, the value given, what holds now with its document, record, day and writer, or the day it ended --, a client\'s none of it', () => {
+    const page = { projectId: 'prj', clusterId: 'space', documentId: `doc_${'1'.repeat(32)}`, ownerKind: 'subject', ownerId: 'subject-wren', spacePublication: null };
+    const now = (by: string, value: string, more: Partial<FoundPassage['moved'][number]['now'][number]> = {}) => ({ ...page, value, by, sourceDoc: null, version: 1, record: 'rec-9', ordinal: 1, day: '2026-11-21',
+        ownerKind: 'app', ownerId: APP, speaker: 'agent', host: null, mine: false, ...more });
+    const [second, third] = [`doc_${'2'.repeat(32)}`, `doc_${'3'.repeat(32)}`];
+    const own = { displacing: false, fact: null, notCompared: false, ended: null };
+    const found: FoundPassage = {
+        ...facts({}), ...page, version: 3, dayOrder: 2, ordinal: 2, page: 1, text: 'TEST The office is room 4.', isTable: false, score: 0.5, brief: null, documentPeriod: null,
+        documentPeriodLabel: null, day: '2026-11-30', dayStated: true, alsoSaid: [], displaced: null, beside: [],
+        moved: [{ ...own, field: 'room', value: 'room 4', now: [now(second, 'room 9', { ownerKind: 'subject', ownerId: 'subject-wren', speaker: 'person', mine: true })] },
+            { ...own, field: 'floor', value: '1', now: [now(second, '2'), now(third, '3')] }, { ...own, field: 'fee', value: 'a', now: [now(second, 'b'), now(third, 'c')], notCompared: true },
+            { ...own, field: '', value: '', now: [], ended: '2026-11-25', displacing: true, fact: { room: 'annex' } }],
+    };
+    const held = (by: string, value: string, writer: string) => ({ value, by, record: ['space', 'rec-9'], day: '2026-11-21', writer });
+    assert.deepEqual(modelRowOf(found).no_longer_holds, [
+        { field: 'room', value: 'room 4', now: [held(second, 'room 9', 'yours')] },
+        { field: 'floor', value: '1', now: [held(second, '2', 'agent a1b2c3'), held(third, '3', 'agent a1b2c3')], undecided: true },
+        { field: 'fee', value: 'a', now: [held(second, 'b', 'agent a1b2c3'), held(third, 'c', 'agent a1b2c3')], not_compared: true },
+        { of: 'displaced', fact: { room: 'annex' }, field: '_state', value: null, ended: '2026-11-25' }]);
+    assert.deepEqual([Object.hasOwn(modelRowOf({ ...found, moved: [] }), 'no_longer_holds'), JSON.stringify(rowOf(found, null)) === JSON.stringify(rowOf({ ...found, moved: [] }, null))],
+        [false, true], 'nothing of a row that holds; and of either, nothing to a client');
+});
+
+// @lesson -- red with a row left out of a reply for the values it, or a row before it, says no longer hold (search/rows.ts, withRoom), or cut with
+// nothing said of those left out: a row of many lines, most of them moved, shown by no reply of the model's, or shown as if the rest held.
+test('@lesson a reply shows every row it holds without the values its rows say no longer hold; then as many of those as fit, the first rows\' first, and how many more each has', () => {
+    const told = ['one', 'two', 'three'].map((word) => `${word} `.repeat(20));
+    const rows: Array<Record<string, unknown>> = [{ row: 1, no_longer_holds: told }, { row: 2 }, { row: 3, no_longer_holds: told.slice(0, 1) }];
+    const weigh = (some: unknown) => JSON.stringify(some).length;
+    const shown = (characters: number) => withRoom(rows, (some) => weigh(some) <= characters);
+    const bare = [{ row: 1, no_longer_holds_more: 3 }, { row: 2 }, { row: 3, no_longer_holds_more: 1 }];
+    const first = [{ row: 1, no_longer_holds: told.slice(0, 2), no_longer_holds_more: 1 }, ...bare.slice(1)];
+    assert.deepEqual([shown(weigh(rows)), shown(weigh(first)), shown(weigh(bare)), shown(weigh(bare) - 1)], [rows, first, bare, [bare[0], bare[1], null]]);
+    assert.deepEqual(withRoom([{ row: 1 }, { row: 22 }, { row: 3 }], (some) => weigh(some) <= weigh([{ row: 1 }, { row: 3 }])), [{ row: 1 }, null, { row: 3 }], 'rows that say nothing: one too long left out, not the rest with it');
 });

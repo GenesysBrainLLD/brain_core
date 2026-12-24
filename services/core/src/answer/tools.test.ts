@@ -436,15 +436,19 @@ test('@lesson a chat turn\'s source holds its conversation\'s last turns first, 
     assert.deepEqual([request.source.texts, request.source.writes.map((w) => w.namespace)], [['An earlier turn.'], [own]], 'the thread\'s turn in every completion\'s source');
 });
 
-// @lesson -- red with what stands beside a row left out of the versions an answer's reads saw (tools.ts, foundVersions: its sources, whose
-// deletion retires it) or of the writers whose words its prompt showed (foundWriters): a rival's value read, never counted as read.
-test('@lesson an answer\'s reads hold what stands beside each row: the document of each value beside it at the version read, and its writer among those shown', () => {
+// @lesson -- red with what stands beside a row, or what holds now in its place, left out of the versions an answer's reads saw (tools.ts, foundVersions:
+// its sources, whose deletion retires it) or of the writers whose words its prompt showed (foundWriters): a rival's value read, never counted as read.
+test('@lesson an answer\'s reads hold what stands beside each row, and what holds now in its place: the document of each value at the version read, and its writer among those shown', () => {
     const [ROW, RIVAL] = [`doc_${'1'.repeat(32)}`, `doc_${'2'.repeat(32)}`];
     const page = { projectId: 'prj', clusterId: 'space', ownerKind: 'subject', ownerId: 'subject-wren', spacePublication: null, speaker: 'person', host: null };
     const row = { ...page, documentId: ROW, version: 2, ordinal: 1, alsoSaid: [], displaced: null, mine: true,
         beside: [{ ...page, why: 'undecided', field: 'office', value: 'east hut', by: RIVAL, sourceDoc: null, record: 'rec-9', day: '2026-03-05', version: 3,
-            ownerKind: 'app', ownerId: 'app_0a1b2c3d4e5f60718293a4b5', speaker: 'agent', mine: false }] } as unknown as FoundPassage;
+            ownerKind: 'app', ownerId: 'app_0a1b2c3d4e5f60718293a4b5', speaker: 'agent', mine: false }], moved: [] } as unknown as FoundPassage;
     assert.deepEqual(foundVersions([row]), [[ROW, 2], [RIVAL, 3]], 'the rival\'s document at the version read');
     assert.deepEqual(foundWriters([row]).map((w) => [w.ownerKind, w.ownerId, w.speaker]), [['subject', 'subject-wren', 'person'], ['app', 'app_0a1b2c3d4e5f60718293a4b5', 'agent']],
         'its writer among those shown');
+    // The same of what holds now in the place of what of the row no longer does.
+    const { beside: [rival], ...alone } = row as unknown as { readonly beside: readonly unknown[] };
+    const moved = { ...alone, beside: [], moved: [{ field: 'office', value: 'west hut', now: [rival] }] } as unknown as FoundPassage;
+    assert.deepEqual([foundVersions([moved]), foundWriters([moved]).map((w) => w.speaker)], [[[ROW, 2], [RIVAL, 3]], ['person', 'agent']], 'of what holds now');
 });
