@@ -90,7 +90,7 @@ const rpcError = (status: number, id: unknown, code: number, refusal: McpRefusal
 
 /** The refusals of the protocol the hosted MCP makes of a request's transport, beside those both servers make (MCP_REFUSALS). */
 const HOSTED_REFUSALS = Object.freeze({
-    origin: { message: 'an Origin this server does not take', nextStep: "Send the request with no Origin, as a host that is no browser does, or from one the edge's operator allows." },
+    origin: { message: 'an Origin this server does not take', nextStep: 'Send the request with no Origin, as a host that is no browser does.' },
     endUser: { message: "GB-End-User is an API key's alone, never a host's", nextStep: "Send the request without GB-End-User: an end user is named by an API key's request alone." },
     media: { message: 'a request is application/json', nextStep: 'Send the request as application/json.' },
     versionHeader: { message: `MCP-Protocol-Version is required of a request whose _meta names its version, ${MCP_REVISION} here`,

@@ -255,9 +255,8 @@ export const QUESTION_REFUSED = 'The model provider refused to read this questio
 /** The details of the core's refusals the edge passes on as the core wrote them, and no other text. */
 export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED]);
 
-/** What a writer does at the edge with a write that copies more tags than one takes, its bound: the detail of its `body_too_large`. */
-export const COPIES_PAST_MOST = `A write copies ${COPIES_MOST} tags of masked reads at the most, its content and its records together: write the value itself in place of the `
-    + 'others, or copy them into another write.';
+/** What a writer does at the edge, whose writes hold a content and no records, with one that copies more tags than a write takes: the detail of its `body_too_large`. */
+export const COPIES_PAST_MOST = `A write's content copies ${COPIES_MOST} different tags of masked reads at the most: write the value itself in place of the others, or copy them into another write.`;
 
 /** Every detail a refusal of the edge's may hold, the core's and its own: what the hosted MCP says of one in its tool's result. */
 export const EDGE_DETAILS: readonly string[] = Object.freeze([...CORE_DETAILS, COPIES_PAST_MOST]);

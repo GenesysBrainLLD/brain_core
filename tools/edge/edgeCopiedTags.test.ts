@@ -131,7 +131,7 @@ test('@lesson at the edge a write that copies tags costs a write\'s statements: 
     assert.doesNotMatch(plain.sent[0]!, /"core"\."passages"/, 'the control: none read where none is copied');
 });
 
-// @lesson -- red with the core's admission bounded under what its grammar takes (services/core/src/http/edgeRoutes.ts; packages/masker-wire/src/edge.ts,
+// @lesson -- red with the core's admission bounded under what the masker sends (services/core/src/http/edgeRoutes.ts; packages/masker-wire/src/edge.ts,
 // MAX_TICKET_CHARACTERS): a write that copies 57 tags, or 40 where the Space's epoch turned while it was open, refused; or with the 65th sent to the core
 // (services/masker/src/edge/work.ts, edgeIngest), its refusal saying neither the bound nor what to do.
 test('@lesson at the edge a write copies 64 tags, from the REST route and the hosted MCP: alone, on a connector\'s page, where the Space\'s epoch turns while the request is open, and by a subject of the longest name; one tag more is refused before any call to the core, 413 body_too_large, its detail the bound and what to do with the others', WAITS, async (t) => {
@@ -186,6 +186,6 @@ test('@lesson at the edge a write copies 64 tags, from the REST route and the ho
         const told = JSON.parse(refused.content[0]!.text) as { code?: string; detail?: string; nextStep?: string };
         assert.deepEqual([refused.isError, told.code, told.detail, told.nextStep], [true, 'body_too_large', COPIES_PAST_MOST, PROBLEMS.body_too_large.nextStep], JSON.stringify(refused));
         assert.equal(world.calls.length, 0, `${mark}: no call to the core`);
-        assert.ok(COPIES_PAST_MOST.includes(`copies ${COPIES_MOST} tags`), 'the bound itself');
+        assert.ok(COPIES_PAST_MOST.includes(`copies ${COPIES_MOST} different tags`), 'the bound itself');
     }
 });
