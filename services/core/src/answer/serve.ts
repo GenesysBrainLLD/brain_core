@@ -273,10 +273,13 @@ export const recordsAgain = (found: readonly FoundPassage[], restsOn: readonly R
 /** The documents the second read reads again of what stands beside a row: the first search's rows', and those of the rows an answer rests on. */
 export const documentsAgain = (found: readonly FoundPassage[], restsOn: readonly RestingRow[], shown: Pick<ShownRows, 'documentsOf'>): ReadDocument[] => [
     ...found.flatMap(besideDocuments), ...restsOn.flatMap((row) => { const at = restingShown(row); return at === null ? [] : shown.documentsOf(at); })];
-/** What the second read reads again of the first search's rows and of what the rows an answer rests on rested on, and the records beside its rows. */
+/**
+ * What the second read reads again of the first search's rows and of what the rows an answer rests on rested on; and the records beside its rows,
+ * and those it rested on, for the write each value of theirs is rendered by.
+ */
 const namesAgain = (found: readonly FoundPassage[], restsOn: readonly RestingRow[], shown: Pick<ShownRows, 'supportOf' | 'documentsOf'>) => ({
     shown: readAgain(found, restsOn, shown), supports: recordsAgain(found, restsOn, shown), documents: documentsAgain(found, restsOn, shown),
-    beside: besideRecords(found) });
+    beside: [...besideRecords(found), ...supportsOf(restsOn, shown, 'record').map((s) => ({ spaceId: s.clusterId, recordId: s.memoryId }))] });
 
 /**
  * An answer's member as its second read still reads it, its documents by the version its computations read (`versions`): the rows it rests on

@@ -394,7 +394,7 @@ test('@lesson both prompts say under a row each value of it that no longer holds
         `[2] document ${DOC}, page 1, passage 2: Three lots and what they cost.`,
         `    no longer holds, of lot {"lot":"4"}: fee "[AMOUNT_0a1b2c3d4e5f6a7b_1]"; now not compared: "${FEE_NOW}", document ${OTHER}, its day 2026-11-05, by person; `
             + `"[AMOUNT_1b2c3d4e5f6a7b8c_1]", document ${THIRD}, its day 2026-11-07, by person`,
-        `    no longer holds, of lot {"lot":"5"}: fee "[AMOUNT_0a1b2c3d4e5f6a7b_2]"; now "${FEE_NOW}" since 2026-11-05, document ${OTHER}, received 2026-11-05, by person, not compared with it`,
+        `    no longer holds, of lot {"lot":"5"}: fee "[AMOUNT_0a1b2c3d4e5f6a7b_2]"; now "${FEE_NOW}" since 2026-11-05, document ${OTHER}, received 2026-11-05, by person; nobody compared the two, which may be equal`,
         '    never held, of lot, its key not stated: buyer "the crew"; nothing holds in its place',
         '    no longer holds, of lot {"lot":"5"}: the state itself; ended 2026-11-01, its last day 2026-10-31',
     ].join('\n');
@@ -421,8 +421,8 @@ test('@lesson the lines of what no longer holds take a bounded part of a prompt,
     const [first, second] = [said.slice(0, said.indexOf('[2] ')), said.slice(said.indexOf('[2] '))];
     const told = first.split('\n').filter((line) => line.startsWith('    no longer holds, of lot')).length;
     assert.ok(told > 40, `${told} told whole`);
-    assert.match(first, new RegExp(`\\n    more of its values no longer hold \\(${200 - told}\\), what does left out for want of room: (fee, buyer|buyer, fee)\\n$`, 'u'));
-    assert.equal(second.split('\n').slice(1).join('\n'), '    more of its values no longer hold (6), what does left out for want of room: fee, buyer');
+    assert.match(first, new RegExp(`\\n    ${200 - told} more of its values no longer hold, left out for want of room: give no (fee, nor buyer|buyer, nor fee) off this row but one said above\\n$`, 'u'));
+    assert.equal(second.split('\n').slice(1).join('\n'), '    6 more of its values no longer hold, left out for want of room: give no fee, nor buyer off this row but one said above');
     assert.equal(numberedRows([row(1, lots(3))]).split('\n').filter((line) => line.startsWith('    no longer holds, of lot')).length, 6, 'all of them, where they fit');
 });
 

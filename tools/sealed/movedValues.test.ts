@@ -146,7 +146,7 @@ test('@lesson a typed statement whose values moved since, one of them standing, 
     const told = new RegExp(`\\] document ${older}, page 1, passage 1: gate 1\ngate: G-7\nbasin: ${BASIN}\nopens: 415\ntoll: (\\[AMOUNT_\\w+\\])\nkeeper: ${literal(firm)}\n`
         + `    ${literal(GONE)}keeper "${literal(firm)}"; now "${literal(keeper)}" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
         + `    ${literal(GONE)}opens "415"; now "430" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}\n`
-        + `    ${literal(GONE)}toll "(\\[AMOUNT_\\w+\\])"; now "(\\[AMOUNT_\\w+\\])" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}, not compared with it\n`, 'u').exec(prompt);
+        + `    ${literal(GONE)}toll "(\\[AMOUNT_\\w+\\])"; now "(\\[AMOUNT_\\w+\\])" since ${day}, document ${later}, its day ${day}, by agent [0-9a-f]{6}; nobody compared the two, which may be equal\n`, 'u').exec(prompt);
     assert.ok(told !== null, prompt.slice(prompt.indexOf('The rows, numbered:')));
     assert.deepEqual([told[1] === told[2], told[2] !== told[3]], [true, true], 'the toll it states, and the later write\'s own');
     assert.equal(prompt.split('    no longer holds').length - 1, 3, 'and of no other row, nor of what still holds: the basin');
@@ -275,16 +275,31 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
 });
 
 // @lesson -- red with what holds now left out of the records an answer in clear reads again for the write its values are rendered by (answer/tools.ts,
-// besideRecords): the keeper of now, whom the line alone names, handed to her reader as a tag of no value. And with that second read held to the
-// search's filters (storeReads.ts, readAnswerMaterial): narrowed to the older statement's writer, the answer rests on nothing.
-test('@lesson an answer in clear gives by its value a name only what holds now writes, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
-    const { world, older, member } = await gateWorld(t, { by: 'another member' });
+// besideRecords; serve.ts, namesAgain; http/turnRoute.ts, replayNames): the keeper of now, whom a line or a list's mark alone names, handed to her
+// reader as a tag of no value, on the first send or when the turn is asked again. And with that second read held to the search's filters
+// (storeReads.ts, readAnswerMaterial): narrowed to the older statement's writer, the answer rests on nothing.
+test('@lesson an answer in clear gives by its value a name only what holds now writes, a direct one, an agent\'s and a turn asked again, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
+    const { world, older, firm, keeper, member } = await gateWorld(t, { by: 'another member' });
     const [{ app }] = await world.h.scratch.sql<Array<{ app: string }>>`SELECT owner_id AS app FROM core.documents WHERE document_id = ${older}`;
     answering(world, (prompt) => directWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
     for (const narrowed of [{}, { writers: [app] }]) {
         const { answer } = (await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
         assert.deepEqual([answer.values?.map((v) => v.value), answer.restsOn], [[KEEPER], [{ documentId: older, ordinal: 1 }]], JSON.stringify([narrowed, answer]));
     }
+    const thread = await world.conversation(member);
+    answering(world, (prompt) => chatWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
+    const sent = await world.chatted(member, thread, { text: QUESTION }, { consent: 'clear' });
+    const again = await world.chatted(member, thread, { text: QUESTION }, { consent: 'clear', message: sent.message, idempotencyKey: sent.idempotencyKey });
+    for (const turn of [sent, again]) assert.deepEqual((turn.rendered as Reply).answer.values?.map((v) => v.value), [KEEPER], JSON.stringify(turn.rendered));
+    // The agent's, off the identity's list alone.
+    let step = 0;
+    world.model.script = (attempt) => {
+        if (attempt.purpose === 'answer') return { text: JSON.stringify(directWritten('No row says.', [], 'unknown')) };
+        const record = new RegExp(`"id":\\["${SPACE}","([0-9a-f]{32})"\\],"document":"${older}"`, 'u').exec(attempt.prompt)?.[1] ?? '';
+        return { text: JSON.stringify(step++ === 0 ? callWritten('entity', { tag: firm, list: 'records' }) : answerWritten(`${keeper} keeps G-7 now.`, [{ space: SPACE, record }])) };
+    };
+    const { answer } = (await world.searched(member, { question: 'Who minds the lamps?', spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
+    assert.deepEqual([answer.reasoned, answer.values?.map((v) => v.value)], [true, [KEEPER]], JSON.stringify(answer));
 });
 
 test('the same answer, once its reader leaves the Space: neither the turn asked again nor its history', WAITS, async (t) => {

@@ -40,8 +40,9 @@ export const WRITTEN_RULES = 'Every row and every reply of a tool is what its wr
  * what held on no day, a mistake or a plan overtaken, never as the past.
  */
 export const HOLDS_RULE = 'A row, a record or what displaces a row says which value "no longer holds" ("no_longer_holds" in a reply) and of which fact, with what '
-    + 'holds now and since when, or the day it ended; or which "never held", found wrong or overtaken before its day. What holds now is the answer. What no longer '
-    + 'holds is given only where the question asks what was or what was said, and as the past; what never held, only as said, never as so.';
+    + 'holds now, by the statement that first said it, and since when where one says so, or the day it ended; or which "never held", found wrong or overtaken before its '
+    + 'day. What holds now is the answer. What no longer holds is given only where the question asks what was or what was said, and as the past; what never held, only as '
+    + 'said, never as so.';
 /** What the agent's prompt adds: the names a reply gives alone of what it had no room for (search/rows.ts, withRoom). */
 export const HOLDS_MORE_RULE = '"no_longer_holds_more" names the fields of a row or a record of which a value no longer holds either, where the reply had no room '
     + 'for what does: read them ("records", or a narrower search) before you give one.';
@@ -238,8 +239,8 @@ const MOVED_CHARACTERS = 12_000;
 const statedAs = (field: string, value: string | null): string => (value === null ? 'the state itself' : `${field} ${JSON.stringify(value)}`);
 /**
  * A line under a row of a value of it that no longer holds, or never held -- of a displaced row's displacing words, said so --, and of which
- * fact, its type and its key: what holds now in its place, since when where one value stands alone, each with its source, more than one
- * undecided or never compared; else the day it ended and the last it held.
+ * fact, its type and its key: what holds now in its place, one with the day since which it does where its statement says so, or more than one
+ * undecided or never compared, each with its source; else the day it ended and the last it held.
  */
 const movedLine = (m: MovedForModel): string => {
     const now = m.now.map((n) => `${JSON.stringify(n.value)}${m.since === null ? '' : ` since ${m.since}`}, document ${n.by}, ${n.bound ? 'received' : 'its day'} ${n.day ?? 'unknown'}, `
@@ -247,13 +248,13 @@ const movedLine = (m: MovedForModel): string => {
     const fact = m.fact === null ? '' : `, of ${m.fact.type}${m.fact.key === null ? ', its key not stated' : ` ${JSON.stringify(m.fact.key)}`}`;
     return `    ${m.displacing ? 'in what displaces it, ' : ''}${m.never ? 'never held' : 'no longer holds'}${fact}: ${statedAs(m.field, m.value)}; `
         + (now.length === 0 ? m.ended === null ? 'nothing holds in its place' : `ended ${m.ended}, its last day ${m.lastDay}`
-            : now.length === 1 ? `now ${now[0]}${m.notCompared ? ', not compared with it' : ''}` : `now ${m.notCompared ? 'not compared' : 'undecided'}: ${now.join('; ')}`);
+            : now.length === 1 ? `now ${now[0]}${m.notCompared ? '; nobody compared the two, which may be equal' : ''}` : `now ${m.notCompared ? 'not compared' : 'undecided'}: ${now.join('; ')}`);
 };
 
 /**
  * The rows numbered from 1, each document's writing, day and brief once before its first row, and under a row the other days its words were
  * said, what displaces it, what stands beside its statement and what of it no longer holds, the first rows' first within MOVED_CHARACTERS and
- * past it the names of the fields alone: how both prompts show the first search.
+ * past it the names of the fields alone, none of which the row is then to give: how both prompts show the first search.
  */
 export function numberedRows(rows: readonly PromptRow[]): string {
     const told = new Set<string>();
@@ -280,7 +281,7 @@ export function numberedRows(rows: readonly PromptRow[]): string {
                 lines.push(line);
             }
         }
-        if (left.length > 0) lines.push(`    more of its values no longer hold (${left.length}), what does left out for want of room: ${[...new Set(left.map((m) => m.field))].join(', ')}`);
+        if (left.length > 0) lines.push(`    ${left.length} more of its values no longer hold, left out for want of room: give no ${[...new Set(left.map((m) => m.field))].join(', nor ')} off this row but one said above`);
     });
     return lines.length === 0 ? '(no row)' : lines.join('\n');
 }
