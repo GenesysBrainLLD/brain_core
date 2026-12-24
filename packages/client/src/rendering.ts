@@ -6,9 +6,9 @@
 // gbtag/1's strict grammar, a pending one none, each once.
 
 import { parseTags } from '../../gbtag/src/grammar.ts';
-import { RESULT_TAG, slotTagsIn, type ReleasedAnswerMember } from '../../masker-wire/src/answer.ts';
+import { RESULT_TAG, slotTagsIn, stringsOf, toolTagsIn, type ReleasedAnswerMember } from '../../masker-wire/src/answer.ts';
 import { RENDERED_OPERATIONS, besideValuesOf } from '../../masker-wire/src/index.ts';
-import { OPENED_TOOL_NAMES, toolOperationId } from '../../masker-wire/src/tools.ts';
+import { OPENED_TOOL_NAMES, toolOperationId, toolRenders } from '../../masker-wire/src/tools.ts';
 import { SEALED_CLEAR, holdsRendered, type FrameCode, type ReplyRefusal } from '../../seal/src/formats.ts';
 import {
     handleShown, releasedMember as sealedReleasedMember, type FramePair, type FramePlace, type FrameSection, type FrameSlot, type HandleResult, type PairSide, type ReleasedTail,
@@ -46,22 +46,6 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 export const tagsIn = slotTagsIn;
 
 /**
- * Every string a member holds, in the order a walk of its values finds them: a string, an array's items, an object's members' values;
- * read off a stack of what is still to read, its next on top, so that no depth runs out.
- */
-function stringsOf(member: unknown): string[] {
-    const found: string[] = [];
-    const held: unknown[] = [member];
-    while (held.length > 0) {
-        const value = held.pop();
-        const inner = typeof value === 'string' ? null : Array.isArray(value) ? value : isObject(value) ? Object.values(value) : [];
-        if (inner === null) found.push(value as string);
-        else for (let at = inner.length - 1; at >= 0; at -= 1) held.push(inner[at]);
-    }
-    return found;
-}
-
-/**
  * A place a frame renders: where, its tags and handles; for a plan's steps each handle's kind and size as its step writes them; for a
  * released answer how many candidates of each list its frame picks among.
  */
@@ -84,6 +68,9 @@ const ROWS_RENDERED: ReadonlySet<string> = new Set(RENDERED_OPERATIONS);
 
 /** The administrator's list of identities, whose rendering holds each identity's forms and the pairs the judge is unsure of. */
 const LIST = 'listIdentities';
+
+/** The opened tools whose reply a frame renders whole, one section of the distinct tags its data holds, by their operations (tools.ts, toolRenders). */
+const TOOLS_RENDERED: ReadonlySet<string> = new Set(OPENED_TOOL_NAMES.filter(toolRenders).map((name) => toolOperationId(name)));
 
 /** A conversation's history in clear, whose rendering holds each message's text and each released answer it opens, at the message's place. */
 const HISTORY = 'readHistory';
@@ -162,6 +149,10 @@ export function placesOf(operationId: string, result: unknown): RenderedPlace[] 
             handles.set(step.result, seen === undefined || (seen.kind === step.kind && seen.of === step.of) ? { kind: step.kind, of: step.of } : { kind: undefined, of: undefined });
         }
         return handles.size === 0 ? [] : [{ place: 'steps', index: 0, tags: [...handles.keys()], handles }];
+    }
+    if (TOOLS_RENDERED.has(operationId)) {
+        const tags = toolTagsIn(result.data);
+        return tags.length === 0 ? [] : [{ place: 'text', index: 0, tags }];
     }
     return [];
 }
@@ -249,6 +240,8 @@ export function rendered(operationId: string, result: unknown, frame: readonly F
         const data = isObject(r.data) ? r.data : {};
         return { ok: true, result: { ...r, data: { ...data, values: values('steps', 0) ?? [] } } };
     }
+    // A tool's reply its one section renders, its values beside its rows as a plan's are beside its steps.
+    if (TOOLS_RENDERED.has(operationId)) return { ok: true, result: { ...r, data: { ...(isObject(r.data) ? r.data : {}), values: values('text', 0) ?? [] } } };
     const data = (Array.isArray(r.data) ? r.data : []).map((row: unknown, index) => {
         if (!isObject(row)) return row;
         const text = values('text', index);

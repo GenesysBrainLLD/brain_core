@@ -368,6 +368,11 @@ test('@lesson the Python SDK chats and reads a conversation again as the TypeScr
     assert.deepEqual([followed.items.map((item) => item.documentId), followed.fromStart], [[passage!.document_id], true], 'the Python SDK follows its Space');
     const followedOn = (await run(agent, { step: 'call', calls: [['readChanges', { spaces: [spaceId], cursor: followed.cursor }]] })).results?.[0] as unknown as Followed;
     assert.deepEqual([followedOn.items, followedOn.fromStart], [[], false], 'on from its cursor');
+    // Its page read in clear through the Python SDK: each tag once beside its value, the same as the TypeScript SDK gives it.
+    const asked = { spaces: [spaceId], doc: passage!.document_id, page: 1, consent: CLEAR };
+    const pageRead = (await run(agent, { step: 'call', calls: [['toolRead', asked]] })).results?.[0] as unknown as { data: { values?: Array<{ tag: string; value?: string }> } };
+    assert.deepEqual(pageRead, await ts.toolRead({ projectId, ...asked }), 'a page in clear, as the TypeScript SDK reads it');
+    assert.equal(pageRead.data.values?.find((v) => v.tag === tags.org)?.value, HISTORY_ORG, JSON.stringify(pageRead));
     const made = await run(agent, { step: 'call', calls: [['createConversation', { space_id: spaceId }]] });
     const conversationId = String(made.results?.[0]?.conversationId);
     assert.match(conversationId, /^conv_[0-9a-f]{24}$/u, JSON.stringify(made));

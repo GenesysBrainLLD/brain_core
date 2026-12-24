@@ -777,6 +777,12 @@ then what each message names, with the levels and the audit line (`readAnswerMat
 second statement's, so a change that narrows them between the two narrows what the page shows (`tools/sealed/historyClear.test.ts`). One
 statement reading both would read the page's names by a second path in SQL.
 
+A page of a document asked in clear (`toolRead`, `createToolRoute`, `services/core/src/http/toolRoute.ts`) is read the same way: the
+tool's own statements, then one `readAnswerMaterial` of the passages and the brief it shows, then one `reply.render`, whose one section
+holds each distinct tag of the reply once. A page that holds no tag takes neither, and writes no audit line. A row whose document was
+read at two versions gives nothing in clear, and a row given in parts is cut inside no tag (`beforeTag`, `services/core/src/search/tools.ts`), so each part's
+values cover its own tags (`tools/sealed/pageClear.test.ts`).
+
 A search's marked names leave the masker only for the release's destination, in the one prompt of the answer's last step
 (`services/masker/src/calls/releaseCall.ts`, `services/masker/src/model/release.ts`). `release.admit` ties the marked names to the
 request's tags with no model called, and holds the request's one release (`ReleaseLedger`). `release`, once the core wrote its audit

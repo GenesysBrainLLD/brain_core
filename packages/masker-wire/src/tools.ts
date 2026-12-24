@@ -70,6 +70,8 @@ export type OpenedTool = {
     readonly members: Readonly<Record<string, ToolMember>>;
     /** The texts its call holds in clear at most, where it is not TOOL_MOST_TEXTS. */
     readonly mostTexts?: number;
+    /** Its reply, asked in clear, rendered whole once the tool ran, each tag of it beside its value (reply.render); a plan's handles are its computation's. */
+    readonly renders?: true;
 };
 
 /** The texts a plan's call holds in clear at most, all together within one question's length. Provisional, to the final benchmark. */
@@ -187,10 +189,12 @@ export const OPENED_TOOLS = frozen({
         },
     },
     read: {
-        summary: 'A page of a document whole, in its order: its passages, and a table line by line.',
-        description: 'A page longer than a reply comes in parts, the cursor naming where the next resumes. Its call holds no text in clear: the masker '
+        summary: 'A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers.',
+        description: 'The page that starts the document opens with its brief, null before one is written, and its period, the days it says it covers. A page longer '
+            + 'than a reply comes in parts, none ending inside a tag, the cursor naming where the next resumes. Its call holds no text in clear: the masker '
             + 'opens it and masks nothing.',
-        roundTrips: `${GATE}; a page 4 statements and 8 round trips, the tool's 3 among them; no masking and no summary read; no model's call`,
+        roundTrips: `${GATE}; a page 4 statements and 8 round trips, the tool's 3 among them, and, asked in clear where it holds a tag, 1 statement and 2 round trips more, `
+            + 'which read the levels again and write its release, and 1 more call to the masker (reply.render); no masking and no summary read; no model\'s call',
         members: {
             doc: { kind: 'document', required: true, description: "A document's id, as a reply names it." },
             page: { kind: 'whole', least: 1, description: "A page's number; or \"passage\" in its place." },
@@ -198,6 +202,7 @@ export const OPENED_TOOLS = frozen({
             cursor: CURSOR,
             ...READ_FILTERS,
         },
+        renders: true,
     },
     record_search: {
         summary: 'The records of any type nearest a question by meaning: the best 12 only, never a complete set.',
@@ -291,6 +296,9 @@ export const toolNameMembers = (name: OpenedToolName): readonly string[] => Obje
 
 /** Whether a tool's call is a plan the masker computes, the call's continuation minted at its opening: `private`'s alone. */
 export const toolComputes = (name: OpenedToolName): boolean => Object.values(OPENED_TOOLS[name].members as Readonly<Record<string, ToolMember>>).some((member) => member.kind === 'plan');
+
+/** Whether a tool's reply asked in clear is rendered whole after it ran, its masked reply under its envelope admitted again: by its entry's mark. */
+export const toolRenders = (name: OpenedToolName): boolean => (OPENED_TOOLS[name] as OpenedTool).renders === true;
 
 /** Whether a tool's call names the catalog, which the core then reads for it and hands the masker: `records`'s alone. */
 export const toolReadsCatalog = (name: OpenedToolName): boolean => toolNameMembers(name).length > 0;

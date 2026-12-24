@@ -839,6 +839,12 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
         assert.match(refused, /^"type" names no type of the catalog: its types are /u);
         assert.ok(!refused.includes('no_such_type'), 'the name written is no word of the refusal');
         assert.equal(world.calls.tool, opened + 2, 'each call opened by the masker');
+        const inClear = (await mcp.request('read-clear', 'tools/call', call('genesysbrain_read', { projectId, spaces: [spaceId], doc: passage!.document_id, passage: passage!.ordinal, consent: { mode: 'clear' } }))).result!;
+        const rendered = inClear.structuredContent as { data: { values?: Array<{ tag: string; value?: string }> }; presentation: { effective: string } };
+        const { values, ...masked } = rendered.data;
+        // The page holds no tag, so that no value comes beside it; one that does is read below, where who asks reads.
+        assert.deepEqual([rendered.presentation.effective, masked, values], ['app_encrypted.v1', page.data, undefined], JSON.stringify(inClear));
+        assert.deepEqual(validate(rendered as Json, tool.outputSchema as Json, resolverOf(tool.outputSchema as Json)), [], 'in clear: it holds the tool\'s output schema');
     });
 
     // @lesson -- red with the refusal naming the Space, or no position (services/core/src/http/readGate.ts): it holds that the local MCP
@@ -982,7 +988,7 @@ test('the local MCP server: its tools the view\'s, an ingest sealed and its job 
 
 // @lesson -- red with the local MCP handing back a reply in clear without its values (packages/sdk/src/client.ts, the rendering opened beside
 // the reply): a model on MCP would read the tags alone where its reader asked for the clear, and could not answer with the values.
-test('@lesson who asks reads through the local MCP: a question with a name and an amount asked in clear, its rows, its answer and its reason, and a plan\'s handles, each tag beside its value in the structured content and its text, held by the tools\' output schemas', { timeout: 120_000 }, async (t) => {
+test('@lesson who asks reads through the local MCP: a question with a name and an amount asked in clear, its rows, its answer and its reason, the page read, and a plan\'s handles, each tag beside its value in the structured content and its text, held by the tools\' output schemas', { timeout: 120_000 }, async (t) => {
     const world = await clientsWorld(t, { double: { names: [{ surface: 'Orsolya Thrennick', category: 'person' }] } });
     const gb = async (args: readonly string[]) => {
         const run = await world.gb(args);
@@ -1020,6 +1026,13 @@ test('@lesson who asks reads through the local MCP: a question with a name and a
         assert.deepEqual([found.data[0]?.values, found.answer?.text, found.answer?.values, found.presentation], [values, want === 'rows' ? undefined : text, want === 'rows' ? undefined : values, CLEAR_RENDERED], want);
         held('genesysbrain_search', result, found);
     }
+    const [{ document_id: doc }] = await world.h.scratch.sql<[{ document_id: string }]>`SELECT document_id FROM core.passages`;
+    const readBack = (await mcp.request('read', 'tools/call', call('genesysbrain_read', { projectId, spaces: [spaceId], doc, page: 1, consent: { mode: 'clear' } }))).result!;
+    assert.notEqual(readBack.isError, true, JSON.stringify(readBack));
+    const page = readBack.structuredContent as { data: { passages: Array<{ text: string }>; values?: Array<{ tag: string }> }; presentation: unknown };
+    const byTag = (a: { tag: string }, b: { tag: string }) => (a.tag < b.tag ? -1 : 1);
+    assert.deepEqual([page.data.passages.map((p) => p.text), [...page.data.values ?? []].sort(byTag), page.presentation], [[passage!.text], [...values].sort(byTag), CLEAR_RENDERED], 'the page read');
+    held('genesysbrain_read', readBack, page);
     const planned = await mcp.request('private', 'tools/call', call('genesysbrain_private', {
         projectId, spaces: [spaceId], consent: { mode: 'clear' },
         steps: [{ op: 'filter', rows: [{ id: 'lease', label: 'the lease', value: amount }], cmp: 'gt', threshold: '1' }, { op: 'max', rows: { step: 1 } }],

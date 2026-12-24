@@ -260,7 +260,7 @@ texts --, and both SDKs and the local MCP host hold a call to it, refusing one o
 sealed; the masker holds a cursor's Space closer, to one the call names, and the tool refuses any other text in its place. At most 16 texts in clear, all together within one question's
 length, or 413 `content_too_long`. The reply is `ToolResult` (`gbcrep/1`, below): `data`, the tool's reply masked as stored -- or
 `{ error }`, the call refused by the tool by the name of what it cannot read --, and `presentation`; asked in clear, masked all the
-same (`MODE_UNSUPPORTED`), but a plan's.
+same (`MODE_UNSUPPORTED`), but a plan's and a page's.
 
 `private`'s payload is `{ spaces, steps }`: 1 to 16 steps (`PLAN_MOST_STEPS`), each the agent's computation by its form
 (`packages/masker-wire/src/plan.ts`, `planHolds`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or

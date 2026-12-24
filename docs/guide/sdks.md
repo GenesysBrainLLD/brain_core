@@ -295,10 +295,10 @@ An account service may post its events to an address of the program's, each sign
 
 ## A reply in clear
 
-A search, a chat's turn, a conversation's history, an administrator's list of identities and a computation can be asked in
-clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
+A search, a chat's turn, a conversation's history, an administrator's list of identities, a page of a document and a computation can
+be asked in clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
-The other tools answer masked, even asked in clear.
+A page's `values` stand once for the whole reply, beside its passages. The other tools answer masked, even asked in clear.
 
 - `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
   (`not_held`) followed by "(not available in this search)", and every other tag as it stands.

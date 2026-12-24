@@ -832,6 +832,64 @@ test('@lesson read: a page past one reply comes in parts, each within its charac
     }
 });
 
+// @lesson -- red with the brief left off a document's first passages, put on a page past them or told to the answer's own agent (tools.ts,
+// readPage), its version untold beside the passages', or a cursor past it giving it again.
+test('@lesson read: a document\'s first passages come with its brief and the days it covers, null where it has none; a page past them, a cursor past the brief and the answer\'s own agent get neither; the brief\'s version told beside its passages\'', async () => {
+    const doc = documentId(22);
+    await writeDocument({ id: doc, owner: WREN, published: true, period: ['2023-01-01', '2023-12-31', 'the year 2023'], records: [],
+        passages: [{ page: 1, text: 'An opening.' }, { page: 1, text: 'A second passage.' }, { page: 2, text: 'A close.' }] });
+    const told = async (call: Record<string, unknown>, options: ToolOptions = {}) => {
+        const versions: unknown[] = [];
+        const reply = await answered<PageReply>(readPage(s.db, AS_QUILL, { doc, ...call }, { ...options, onVersions: (some) => { versions.push(some); } }));
+        return [reply.passages.map((p) => p.passage), 'brief' in reply ? [reply.brief, reply.period] : null, versions];
+    };
+    const brief = [{ title: 'A register', kind: 'register' }, { from: '2023-01-01', to: '2023-12-31', label: 'the year 2023' }];
+    try {
+        const passages = [[doc, 1], [doc, 1]];
+        assert.deepEqual(await told({ page: 1 }), [[1, 2], brief, [passages, [[doc, 1]]]], 'the first page');
+        for (const passage of [1, 2]) assert.deepEqual(await told({ passage }), [[1, 2], brief, [[[doc, 1]], passages, [[doc, 1]]]], 'by a passage, whose page is read first');
+        assert.deepEqual(await told({ page: 2 }), [[3], null, [[[doc, 1]]]], 'a page past the first');
+        assert.deepEqual(await told({ page: 1, cursor: [0] }), [[1, 2], null, [passages]], 'past the brief');
+        assert.deepEqual(await told({ page: 1, cursor: [1] }), [[2], null, [passages]], 'past the first passage');
+        assert.deepEqual(await told({ page: 1 }, { forModel: true }), [[1, 2], null, [passages]], 'the answer\'s own agent');
+        const bare = await answered<PageReply>(readPage(s.db, AS_QUILL, { doc: D3, page: 1 }));
+        assert.deepEqual([bare.brief, bare.period], [null, null], 'a document of no brief says so');
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
+// @lesson -- red with a brief no reply holds cut or refused, not given in parts as a row is (tools.ts, readPage's BriefRow), or lost to the cursor that resumes inside it.
+test('@lesson read: a brief longer than a reply comes in parts before the document\'s passages; joined, the brief and its period as stored, then every passage once', async () => {
+    const doc = documentId(23);
+    await writeDocument({ id: doc, owner: WREN, published: true, period: ['2023-01-01', '2023-12-31', 'the year 2023'], records: [], passages: [{ page: 1, text: 'An opening.' }, { page: 1, text: 'A close.' }] });
+    const brief = { title: 'A register', kind: 'register', summary: prose(15_000) };
+    await s.sql`UPDATE core.documents SET brief = ${s.sql.json(brief)} WHERE project_id = ${PROJECT} AND document_id = ${doc}`;
+    try {
+        const { replies, rows } = await readWhole<PageReply>((cursor) => readPage(s.db, AS_QUILL, { doc, page: 1, ...withCursor(cursor) }), (reply) => reply.passages);
+        assert.deepEqual(replies.map((r) => r.part?.row), [[0], [0], undefined], 'two parts, then the passages');
+        assert.deepEqual(rows, [{ brief, period: { from: '2023-01-01', to: '2023-12-31', label: 'the year 2023' } }, { passage: 1, text: 'An opening.' }, { passage: 2, text: 'A close.' }]);
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
+// @lesson -- red with a row's part cut wherever its characters end (tools.ts, beforeTag): a tag cut in two is in neither part a tag, and a reader in clear gets no value for it.
+test('@lesson read: a passage in parts is cut in no tag and no handle: each part holds its own whole, joined the passage as written', async () => {
+    const doc = documentId(24);
+    const text = Array.from({ length: 700 }, (_, k) => (k % 2 === 0 ? PERSON(0xa24) : AMOUNT(k))).join(' ');
+    await writeDocument({ id: doc, owner: WREN, published: true, records: [], passages: [{ page: 1, text }] });
+    try {
+        const { replies, rows } = await readWhole<PageReply>((cursor) => readPage(s.db, AS_QUILL, { doc, page: 1, ...withCursor(cursor) }), (reply) => reply.passages);
+        const parts = replies.flatMap((r) => (r.part === undefined ? [] : [r.part.text]));
+        assert.ok(parts.length > 1, 'the control: more than one part');
+        for (const part of parts) assert.doesNotMatch(part.replace(/\[(?:PERSON|AMOUNT)_[0-9a-f_]+\]/g, ''), /PERSON|AMOUNT|_/, 'a tag cut');
+        assert.deepEqual((rows as PageReply['passages']).filter((r) => 'passage' in r).map((p) => p.text), [text]);
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
 // ------------------------------------------------------------------------------------------------------------- entity
 
 test('@lesson entity: where the memory holds a tag, at no generation that one alone -- its passages and records by document -- and its roles', async () => {

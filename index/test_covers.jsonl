@@ -5134,6 +5134,14 @@
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"services/core/src/schema/columns.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/oneEntry.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"packages/client/src/rendering.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageRule.test.ts","module":"services/core/src/ingest/contract.ts","kind":"spec"}
 {"test_file":"tools/sealed/pageRule.test.ts","module":"services/masker/src/calls/refusal.ts","kind":"spec"}
 {"test_file":"tools/sealed/pageRule.test.ts","module":"services/masker/src/envelope/payload.ts","kind":"spec"}

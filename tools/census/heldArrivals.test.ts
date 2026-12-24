@@ -120,6 +120,7 @@ const DECLARED: Readonly<Record<string, readonly [waits: readonly string[], why:
     'tools/sealed/identityList.test.ts': [['value listing'], 'a listing'],
     'tools/sealed/identityStep.test.ts': [['value stepping', 'value stepping'], 'the step, let go'],
     'tools/sealed/identityView.test.ts': [['value done', 'value opened', 'value published'], 'a transaction\'s door, the work\'s side, and the transaction and its generation'],
+    'tools/sealed/pageClear.test.ts': [['value barrier', 'value reading', 'value released'], 'the barrier\'s door, the barrier and the page\'s read, let go'],
     'tools/sealed/private.test.ts': [['gathered Promise.all'], 'the values its amounts read, gathered'],
     'tools/sealed/profileWithholding.test.ts': [['value change', 'value change', 'value change', 'value waited', 'value waited'],
         'a wait that races its change already (lockWaits), and the change\'s and the wait\'s ends'],

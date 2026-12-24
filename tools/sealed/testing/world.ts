@@ -18,7 +18,7 @@ import {
     SERVICE_IDENTITY, copiedTags, inClientForm, payloadTexts, type CompletionAnswer, type CompletionRequest, type ComputeAnswer, type ComputeRequest, type EpochResealRequest, type IngestFingerprintRequest,
     type IngestMaskAnswer, type IngestMaskRequest, type PlanComputeAnswer, type PlanComputeRequest, type QuestionMaskAnswer, type QuestionMaskRequest, type ReplyRenderAnswer,
     type TurnMaskAnswer, type TurnMaskRequest,
-    HISTORY_RENDERED, type HistoryRenderRequest, type ReplyRenderRequest, type ToolMaskAnswer, type ToolMaskRequest, type IdentityStepAnswer, type IdentityStepRequest, type ReleaseAdmitAnswer, type ReleaseAdmitRequest,
+    HISTORY_RENDERED, type HistoryRenderRequest, type ReplyRenderRequest, type ToolRenderRequest, type ToolMaskAnswer, type ToolMaskRequest, type IdentityStepAnswer, type IdentityStepRequest, type ReleaseAdmitAnswer, type ReleaseAdmitRequest,
     type ReleaseAnswer, type ReleaseRequest,
     type IdentityStageRequest, type IdentityArchivesRequest, type ErasureResealRequest, type ErasureForgetRequest,
 } from '../../../packages/masker-wire/src/index.ts';
@@ -198,6 +198,10 @@ export type MaskerHooks = {
     beforeHistoryRender?: (request: HistoryRenderRequest) => HistoryRenderRequest;
     /** A history's page as the core asked it rendered and the masker sealed it. */
     onHistoryRendered?: (request: HistoryRenderRequest, answer: ReplyRenderAnswer) => void;
+    /** An opened tool's reply's rendering, as the core sends it: what is given goes in its place. */
+    beforeToolRender?: (request: ToolRenderRequest) => ToolRenderRequest;
+    /** An opened tool's reply rendered, with its answer. */
+    onToolRendered?: (request: ToolRenderRequest, answer: ReplyRenderAnswer) => void;
     /** A release's admission as the core asked it and the masker answered it: the tags the core writes its audit line of. */
     onAdmitted?: (request: ReleaseAdmitRequest, answer: ReleaseAdmitAnswer) => void | Promise<void>;
     /** Before a release goes to the masker: the request as it will go, what a core in error would change. */
@@ -626,7 +630,13 @@ export async function sealedWorld(t: TestContext, options: {
                 hooks.onHistoryRendered?.(page, rendered);
                 return rendered;
             }
-            const sent = hooks.beforeRender?.(request) ?? request;
+            if (request.operationId !== 'search' && request.operationId !== 'sendMessage') {
+                const reply = hooks.beforeToolRender?.(request as ToolRenderRequest) ?? request as ToolRenderRequest;
+                const rendered = await real.replyRender(reply, signal, traceId, budgetMs);
+                hooks.onToolRendered?.(reply, rendered);
+                return rendered;
+            }
+            const sent = hooks.beforeRender?.(request as ReplyRenderRequest) ?? request as ReplyRenderRequest;
             const answer = await real.replyRender(sent, signal, traceId, budgetMs);
             hooks.onRendered?.(sent, answer);
             return answer;

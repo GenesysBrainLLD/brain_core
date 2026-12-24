@@ -9234,13 +9234,14 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -9248,7 +9249,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": true,
   "sessionUse": "data",
-  "summary": "A page of a document whole, in its order: its passages, and a table line by line."
+  "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers."
  },
  "toolRecordSearch": {
   "body": "sealed",
@@ -11694,7 +11695,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "type": "object"
  },
  "ClearPresentation": {
-  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
   "oneOf": [
    {
     "additionalProperties": false,
@@ -18638,6 +18639,13 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
+     "brief": {
+      "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+      "type": [
+       "object",
+       "null"
+      ]
+     },
      "host": {
       "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
       "pattern": "^[a-f0-9]{6}$",
@@ -18663,6 +18671,39 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "$ref": "#/components/schemas/RowWriting"
       },
       "type": "array"
+     },
+     "period": {
+      "additionalProperties": false,
+      "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+      "properties": {
+       "from": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "from",
+       "to",
+       "label"
+      ],
+      "type": [
+       "object",
+       "null"
+      ]
      },
      "records": {
       "items": {
@@ -18703,6 +18744,13 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "tables": {
       "items": {
        "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "values": {
+      "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+      "items": {
+       "$ref": "#/components/schemas/TagValue"
       },
       "type": "array"
      },
@@ -22449,7 +22497,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -22736,6 +22784,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -22840,6 +23052,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -22851,6 +23116,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -22879,6 +23151,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -22922,6 +23227,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -22948,6 +23260,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "required": [
       "data",
       "presentation"
+     ],
+     "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
      ],
      "type": "object"
     }
@@ -24813,7 +25167,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -25100,6 +25454,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -25204,6 +25722,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -25215,6 +25786,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -25243,6 +25821,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -25286,6 +25897,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -25314,6 +25932,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
       "presentation"
      ],
      "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
+     ],
+     "type": "object"
     }
    },
    "allOf": [
@@ -25329,7 +25989,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "destructiveHint": false,
    "readOnlyHint": true
   },
-  "description": "A page of a document whole, in its order: its passages, and a table line by line. The names and words written in clear are masked before the core reads them; the reply is masked. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
+  "description": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers. The call holds no text in clear; the reply is masked, and asked in clear each of its tags comes once, beside its value or why it stays a tag (values): answer with the values, and call the tools with the tags. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
   "inputSchema": {
    "$defs": {
     "Consent": {
@@ -25437,7 +26097,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -25724,6 +26384,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -25828,6 +26652,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -25839,6 +26716,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -25867,6 +26751,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -25910,6 +26827,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -25936,6 +26860,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "required": [
       "data",
       "presentation"
+     ],
+     "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
      ],
      "type": "object"
     }
@@ -26030,7 +26996,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -26317,6 +27283,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -26421,6 +27551,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -26432,6 +27615,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -26460,6 +27650,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -26503,6 +27726,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -26529,6 +27759,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "required": [
       "data",
       "presentation"
+     ],
+     "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
      ],
      "type": "object"
     }
@@ -26894,7 +28166,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -27181,6 +28453,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -27285,6 +28721,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -27296,6 +28785,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -27324,6 +28820,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -27367,6 +28896,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -27393,6 +28929,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "required": [
       "data",
       "presentation"
+     ],
+     "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
      ],
      "type": "object"
     }
@@ -27546,7 +29124,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -29625,7 +31203,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
   "outputSchema": {
    "$defs": {
     "ClearPresentation": {
-     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+     "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
      "oneOf": [
       {
        "additionalProperties": false,
@@ -29912,6 +31490,170 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      ],
      "type": "object"
     },
+    "HandleResult": {
+     "anyOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "number",
+         "type": "string"
+        },
+        "unit": {
+         "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "value": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "value",
+        "unit",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "answer": {
+         "enum": [
+          "yes",
+          "no"
+         ],
+         "type": "string"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "boolean",
+         "type": "string"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "answer",
+        "branch"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "all": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "branch": {
+         "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+         "enum": [
+          "yes",
+          "no",
+          null
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "kind": {
+         "const": "rows",
+         "type": "string"
+        },
+        "rows": {
+         "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "rank": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+           },
+           "unit": {
+            "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+            "type": "string"
+           },
+           "value": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rank",
+           "value",
+           "unit"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "unread": {
+         "maximum": 4294967295,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "unread",
+        "all",
+        "rows",
+        "branch"
+       ],
+       "type": "object"
+      }
+     ],
+     "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+    },
     "MaskedPresentation": {
      "additionalProperties": false,
      "description": "What a reply asked masked says of its consent: masked.",
@@ -30016,6 +31758,59 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      },
      "type": "object"
     },
+    "TagValue": {
+     "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+     "oneOf": [
+      {
+       "additionalProperties": false,
+       "properties": {
+        "result": {
+         "$ref": "#/$defs/HandleResult",
+         "description": "A handle's result on the sealed path, its value the text it shows."
+        },
+        "tag": {
+         "type": "string"
+        },
+        "value": {
+         "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "value"
+       ],
+       "type": "object"
+      },
+      {
+       "additionalProperties": false,
+       "properties": {
+        "reason": {
+         "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+         "enum": [
+          "not_output",
+          "not_held",
+          "undefined",
+          "too_long"
+         ],
+         "type": "string"
+        },
+        "result": {
+         "$ref": "#/$defs/UndefinedResult",
+         "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+        },
+        "tag": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "tag",
+        "reason"
+       ],
+       "type": "object"
+      }
+     ]
+    },
     "ToolResult": {
      "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
      "properties": {
@@ -30027,6 +31822,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          "pattern": "^app_[a-f0-9]{24}$",
          "type": [
           "string",
+          "null"
+         ]
+        },
+        "brief": {
+         "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+         "type": [
+          "object",
           "null"
          ]
         },
@@ -30055,6 +31857,39 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
           "$ref": "#/$defs/RowWriting"
          },
          "type": "array"
+        },
+        "period": {
+         "additionalProperties": false,
+         "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+         "properties": {
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "label": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "to": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "required": [
+          "from",
+          "to",
+          "label"
+         ],
+         "type": [
+          "object",
+          "null"
+         ]
         },
         "records": {
          "items": {
@@ -30098,6 +31933,13 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
          },
          "type": "array"
         },
+        "values": {
+         "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+         "items": {
+          "$ref": "#/$defs/TagValue"
+         },
+         "type": "array"
+        },
         "version": {
          "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
          "minimum": 1,
@@ -30124,6 +31966,48 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "required": [
       "data",
       "presentation"
+     ],
+     "type": "object"
+    },
+    "UndefinedResult": {
+     "additionalProperties": false,
+     "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+     "properties": {
+      "all": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "branch": {
+       "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+       "enum": [
+        "yes",
+        "no",
+        null
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "kind": {
+       "enum": [
+        "number",
+        "boolean"
+       ],
+       "type": "string"
+      },
+      "unread": {
+       "maximum": 4294967295,
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "kind",
+      "unread",
+      "all",
+      "branch"
      ],
      "type": "object"
     }
@@ -31400,15 +33284,24 @@ export type TokenResponse = {
 export type ToolResult = {
     readonly data: {
         readonly app?: string | null;
+        readonly brief?: {
+            readonly [member: string]: unknown;
+        } | null;
         readonly host?: string | null;
         readonly mine?: boolean;
         readonly order?: number | null;
         readonly passages?: readonly RowWriting[];
+        readonly period?: {
+            readonly from: string | null;
+            readonly label: string | null;
+            readonly to: string | null;
+        } | null;
         readonly records?: readonly RowWriting[];
         readonly rows?: readonly RowWriting[];
         readonly source?: "document" | "said" | null;
         readonly speaker?: "person" | "agent" | null;
         readonly tables?: readonly RowWriting[];
+        readonly values?: readonly TagValue[];
         readonly version?: number | null;
         readonly written_at?: string | null;
         readonly [member: string]: unknown;
@@ -32658,7 +34551,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly toolPrivate: (input: Inputs["toolPrivate"], options?: Options) => Promise<Outputs["toolPrivate"]>;
     /**
-     * A page of a document whole, in its order: its passages, and a table line by line. (toolRead: POST /v1/projects/{projectId}/tools/read)
+     * A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers. (toolRead: POST /v1/projects/{projectId}/tools/read)
      *
      * Next step: A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.
      */

@@ -796,8 +796,18 @@ const isMaterial = (value: Readonly<Record<string, unknown>>): boolean => Array.
     && new Set(value.writings.map((w) => (w as ClearWriting).namespace)).size === value.writings.length && Array.isArray(value.wraps) && value.wraps.every(isWrap)
     && (value.released === null || (isText(value.released) && AUDIT_ID.test(value.released)));
 
+/**
+ * An opened tool's rendering as the masker reads it (index.ts, ToolToRender), of the reply whose tags `tags` lists: the levels, the material,
+ * no row of its own, and the rows its reply shows cited as an answer's are, as many as the core named; no result, and the cards its tags hold.
+ */
+export function isToolRendering(value: unknown, tags: readonly string[]): value is ClearRendering & { readonly answer: ClearAnswerRendering } {
+    return isRecord(value) && holdsExactly(value, ['policy', 'rows', 'writings', 'wraps', 'released', 'answer']) && isExitPolicy(value.policy)
+        && Array.isArray(value.rows) && value.rows.length === 0 && isMaterial(value) && isRecord(value.answer) && Array.isArray(value.answer.cited)
+        && isAnswerRendering(value.answer, { restsOn: value.answer.cited, handles: [], text: tags.join(' ') });
+}
+
 /** An answer's rendering, of `answer`'s: a row cited for each row it rests on, its handles' results, the card tags its text holds, each once. */
-function isAnswerRendering(value: unknown, answer: SearchAnswerMember): value is ClearAnswerRendering {
+function isAnswerRendering(value: unknown, answer: { readonly restsOn: readonly unknown[]; readonly handles: readonly string[]; readonly text: string }): value is ClearAnswerRendering {
     return isRecord(value) && holdsExactly(value, ['cited', 'results', 'cards'], ['roots']) && Array.isArray(value.cited) && value.cited.length === answer.restsOn.length
         && (value.roots === undefined || (Array.isArray(value.roots) && value.roots.length > 0 && value.roots.every(isWrap)))
         && value.cited.every(isCited) && Array.isArray(value.results) && value.results.every(isResult)

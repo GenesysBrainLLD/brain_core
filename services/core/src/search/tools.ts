@@ -9,7 +9,7 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
+import { LINES_TYPE, LINE_FILTERS, TYPE_ID, slotTagsIn, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import {
@@ -122,6 +122,8 @@ export type TableLinesReply = {
 };
 export type PageReply = {
     readonly document: string; readonly page: number; readonly last_page: number | null; readonly complete: boolean; readonly next_cursor?: Cursor;
+    /** Before the document's first passages alone: its brief, none before it is written, and the days it covers, none where it states none. */
+    readonly brief?: unknown; readonly period?: Span | null;
     readonly passages: Array<{ readonly passage: number; readonly text?: string; readonly table?: number; readonly lines?: string[] }>;
     readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 } & RowWriting;
@@ -404,13 +406,19 @@ const GONE_NOTE = '"part_gone" names the row the cursor resumed inside, which th
 const digestOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const sameKey = (a: readonly unknown[], b: readonly unknown[]) => JSON.stringify(a) === JSON.stringify(b);
 const isHighSurrogate = (unit: number) => unit >= 0xd800 && unit <= 0xdbff;
+/** Where a cut of a row's text at `at` falls inside a tag or a handle, the place it opens at, so that a part ends before it; else `at`. */
+function beforeTag(text: string, at: number): number {
+    const open = text.lastIndexOf('[', at - 1);
+    const close = open < 0 ? -1 : text.indexOf(']', open);
+    return close >= at && slotTagsIn(text.slice(open, close + 1))[0] === text.slice(open, close + 1) ? open : at;
+}
 
 /** A page's reply as a tool builds it: the rows it shows whole, whether any is left, where the next call starts, and a row's part. */
 type Build<T, R> = (shown: readonly T[], left: boolean, cursor: Cursor | undefined, part?: RowPart) => R;
 
 /**
  * A page's reply within REPLY_CHARACTERS: the most rows that fit whole, the next the first of the next page, `shown` told how many; a row no
- * reply holds alone, or one a cursor resumes inside, in parts, each the most of its text that fits, ending on a whole character, the cursor
+ * reply holds alone, or one a cursor resumes inside, in parts, each the most of its text that fits, ending on a whole character and in no tag, the cursor
  * naming the row, where its text resumes and a digest of the whole, by which a row changed between two parts is given again from its first.
  */
 function pageOf<T, R extends object>(rows: readonly T[], more: boolean, keyOf: (row: T) => Cursor, resume: Resume<Cursor> | undefined, built: Build<T, R>,
@@ -447,6 +455,8 @@ function pageOf<T, R extends object>(rows: readonly T[], more: boolean, keyOf: (
             if (weigh(reply(mid)) <= REPLY_CHARACTERS) fit = mid; else over = mid;
         }
         if (fit - from > 1 && isHighSurrogate(text.charCodeAt(fit - 1))) fit -= 1;
+        const whole = beforeTag(text, fit);
+        if (whole > from) fit = whole;
         // The lists of context leave a part room by contextRoom: a reply that holds no character of the row is a defect, never a loop.
         if (fit === from) throw new Error('a reply holds no character of a row given in parts');
         return reply(fit);
@@ -817,7 +827,14 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
 
 // ------------------------------------------------------------------------------------------------------------- read a page
 
-/** A page of a document whole, in its order: a table line by line, each line with its number in its table; a long page in parts. */
+/** The document's brief and the days it covers, as a page read shows them before its first passages: a row of its own, its place 0. */
+type BriefRow = { readonly brief: unknown; readonly period: Span | null };
+const isBriefRow = (row: object): row is BriefRow => 'brief' in row;
+
+/**
+ * A page of a document whole, in its order: a table line by line, each line with its number in its table; a long page in parts. Before the
+ * document's first passages, its brief and its period, never to the answer's own agent, whose first context lists its documents' briefs.
+ */
 export function readPage(db: Executor, read: StoreRead, call: ToolCall, options: ToolOptions = {}): Promise<PageReply | ToolError> {
     return answer(async () => {
         const asked = onlyKeys(call, ['doc', 'page', 'passage', 'cursor'], 'a read of a page');
@@ -841,16 +858,20 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         if (passages.length === 0) refuse(`"page" takes a page of the document "doc" names that holds a passage: give one from 1 to ${row.lastPage ?? 0}`);
         const lines = await everyRow((at) => readTableLines(db, { ...read, documentIds: [document], pages: page!, take: { after: at, rows: WHOLE } }));
         options.onVersions?.([...passages.map((p) => [p.documentId, p.version] as const), ...lines.map((line) => [line.documentId, line.version] as const)]);
-        const shown = from.map((p) => {
+        // The brief's version told beside the passages': one replaced between the two statements is seen at two, and renders nothing in clear.
+        const briefed = options.forModel !== true && passages[0]!.ordinal === 1 && (after === undefined || (after.part !== undefined && after.key[0] === 0));
+        if (briefed) options.onVersions?.([[row.documentId, row.version]]);
+        const pagePassages = from.map((p) => {
             if (!p.isTable) return { passage: p.ordinal, text: p.text };
             const own = lines.filter((line) => line.ordinal === p.ordinal);
             return { passage: p.ordinal, table: own[0]?.tableNo ?? 0, lines: own.map((line) => `${line.lineNo}: ${line.cells.join(' | ')}`) };
         });
         // The document's writing, of the version its passages were read at: one version the read holds, first of its day.
         const writing = writingOf({ ...passages[0]!, dayOrder: 1 }, options);
-        return pageOf(shown, false, (p) => [p.passage], after, (some, left, next, part): PageReply => ({
+        const shown: Array<BriefRow | (typeof pagePassages)[number]> = [...(briefed ? [{ brief: row.brief, period: spanOf(row.documentPeriod, row.documentPeriodLabel) }] : []), ...pagePassages];
+        return pageOf(shown, false, (p) => [isBriefRow(p) ? 0 : p.passage], after, (some, left, next, part): PageReply => ({
             document, page: page![0]!, last_page: row.lastPage, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
-            passages: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
+            ...some.find(isBriefRow), passages: some.filter((p): p is (typeof pagePassages)[number] => !isBriefRow(p)), ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
         }), (n) => { if (n > 0) options.onWriters?.([passages[0]!]); });
     });
 }

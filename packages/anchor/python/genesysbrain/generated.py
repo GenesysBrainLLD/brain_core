@@ -9159,13 +9159,14 @@ OPERATIONS: dict[str, Any] = {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -9173,7 +9174,7 @@ OPERATIONS: dict[str, Any] = {
         ],
         "safe": True,
         "sessionUse": "data",
-        "summary": "A page of a document whole, in its order: its passages, and a table line by line.",
+        "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers.",
     },
     "toolRecordSearch": {
         "body": "sealed",
@@ -11619,7 +11620,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "ClearPresentation": {
-        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
         "oneOf": [
             {
                 "additionalProperties": False,
@@ -18563,6 +18564,13 @@ SCHEMAS: dict[str, Any] = {
                             "null",
                         ],
                     },
+                    "brief": {
+                        "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+                        "type": [
+                            "object",
+                            "null",
+                        ],
+                    },
                     "host": {
                         "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
                         "pattern": "^[a-f0-9]{6}$",
@@ -18588,6 +18596,39 @@ SCHEMAS: dict[str, Any] = {
                             "$ref": "#/components/schemas/RowWriting",
                         },
                         "type": "array",
+                    },
+                    "period": {
+                        "additionalProperties": False,
+                        "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+                        "properties": {
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "label": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "to": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "label",
+                        ],
+                        "type": [
+                            "object",
+                            "null",
+                        ],
                     },
                     "records": {
                         "items": {
@@ -18628,6 +18669,13 @@ SCHEMAS: dict[str, Any] = {
                     "tables": {
                         "items": {
                             "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "values": {
+                        "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+                        "items": {
+                            "$ref": "#/components/schemas/TagValue",
                         },
                         "type": "array",
                     },

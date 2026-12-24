@@ -14,7 +14,7 @@ import {
     fieldsOf, isSource, isWriters, isZone, SEARCH_FIELDS, SEARCH_MOST_FIELDS, SEARCH_MOST_ROWS, SEARCH_MOST_SPACES, SOURCES, SPACE_ID, SPEAKERS, type ClearRendering,
     type HistoryRendering, type KeptReleased, type Source, type Speaker,
 } from './edge.ts';
-import type { OpenedToolName, ToolCatalog } from './tools.ts';
+import type { OpenedToolName, ToolCatalog, ToolOperationId } from './tools.ts';
 import { DOCUMENT_ID, MODEL_REFUSALS, RELEASED_TAG, RELEASED_TAGS_MOST, RELEASE_DESTINATION, isRememberedFact, isReplaces, type CompletionModelCall, type RememberedFact, type Replaces } from './completion.ts';
 import type { LedgerSummary } from './ledger.ts';
 import type { TextInPlace } from './erasureText.ts';
@@ -1019,6 +1019,22 @@ export type ReplyRenderRequest = ReplyToRender & ({ readonly continuation: strin
 
 /** A history's page's rendering call (reply.render's too): its envelope, which the masker admits in place of a continuation, and its context. */
 export type HistoryRenderRequest = HistoryToRender & { readonly envelope: string; readonly context: ReadCallContext };
+
+/**
+ * An opened tool's reply asked in clear, to render and seal for its reader once the tool ran (tools.ts, toolRenders): its reply key, the
+ * proof's value, the tool's operation, the masked reply's text, whose digest the head binds, and what its rendering reads (edge.ts,
+ * isToolRendering): the rows its reply shows cited by their writings, no handle's result. Its values one section, a slot each of its tags.
+ */
+export type ToolToRender = {
+    readonly replyKey: ReplyToRender['replyKey'];
+    readonly proof: string;
+    readonly operationId: ToolOperationId;
+    readonly result: string;
+    readonly rendering: ClearRendering;
+};
+
+/** An opened tool's rendering call (reply.render's too): its envelope, which the masker admits again in place of a continuation, and its context. */
+export type ToolRenderRequest = ToolToRender & { readonly envelope: string; readonly context: ReadCallContext };
 
 /** The rendering sealed for the reply key: its head and its piece, which the core relays beside the reply it encrypts, and cannot open. */
 export type ReplyRenderAnswer = { readonly head: string; readonly piece: string };

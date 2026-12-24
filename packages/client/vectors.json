@@ -5049,6 +5049,144 @@
     }
    },
    {
+    "name": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "replyKey": "reply",
+    "signer": "replySign",
+    "plaintext": "{\"data\":{\"document\":\"doc_00000000000000000000000000000000\",\"page\":1,\"last_page\":3,\"complete\":true,\"brief\":{\"summary\":\"TEST: [PERSON_1a2b3c4d5e6f7081] of [ORGANIZATION_2b3c4d5e6f708192].\"},\"period\":{\"from\":\"2026-01-01\",\"to\":\"2026-03-31\",\"label\":\"TEST first quarter\"},\"passages\":[{\"passage\":1,\"text\":\"TEST: [PERSON_1a2b3c4d5e6f7081] paid [AMOUNT_a1b2c3d4e5f60718_1], written to [EMAIL_4d5e6f708192a3b4].\"},{\"passage\":2,\"table\":1,\"lines\":[\"1: TEST payer | paid\",\"2: [ORGANIZATION_2b3c4d5e6f708192] | [AMOUNT_a1b2c3d4e5f60718_1] with [CARD_*4242]\"]}]},\"presentation\":{\"requested\":\"app_encrypted.v1\",\"effective\":\"app_encrypted.v1\",\"families\":{\"PERSON\":{\"exit\":\"on_request\"},\"ORGANIZATION\":{\"exit\":\"on_request\"},\"LOCATION\":{\"exit\":\"on_request\"},\"EMAIL\":{\"exit\":\"forbidden\",\"by\":[\"project\"]},\"PHONE\":{\"exit\":\"on_request\"},\"IDENTIFIER\":{\"exit\":\"on_request\"},\"DOMAIN\":{\"exit\":\"on_request\"},\"AMOUNT\":{\"exit\":\"on_request\"},\"ADDRESS\":{\"exit\":\"on_request\"},\"DOB\":{\"exit\":\"on_request\"},\"CARD\":{\"exit\":\"on_request\"}}}}",
+    "reply": "eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w",
+    "frame": "0100000005195b504552534f4e5f316132623363346435653666373038315d00000e5a6f726162656c204e757676696b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f5b4f5247414e495a4154494f4e5f326233633464356536663730383139325d0000114b656c6d6172736820486f6c64696e67730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b5b414d4f554e545f613162326333643465356636303731385f315d00000924312c3235302e373500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000185b454d41494c5f346435653666373038313932613362345d010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c5b434152445f2a343234325d0000092a2a2a2a2034323432",
+    "sections": [
+     {
+      "place": "text",
+      "index": 0,
+      "slots": [
+       {
+        "tag": "[PERSON_1a2b3c4d5e6f7081]",
+        "value": "Zorabel Nuvvik"
+       },
+       {
+        "tag": "[ORGANIZATION_2b3c4d5e6f708192]",
+        "value": "Kelmarsh Holdings"
+       },
+       {
+        "tag": "[AMOUNT_a1b2c3d4e5f60718_1]",
+        "value": "$1,250.75"
+       },
+       {
+        "tag": "[EMAIL_4d5e6f708192a3b4]",
+        "reason": "not_output"
+       },
+       {
+        "tag": "[CARD_*4242]",
+        "value": "**** 4242"
+       }
+      ]
+     }
+    ],
+    "iv": "wMHCw8TFxsfIycrL",
+    "shared": "0d9b0b8cd6a9675bbddebe5035189ab6f9fafaafdd1cc955bc445f94e81030db",
+    "contentKey": "fb0bd939713d01c841197848b0a715186ec6373fa362e5f71db5b87b2d6e73ba",
+    "head": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZ2JXUGdRY0duYnQ5bHEtNHdmaWI5eG5IYnk2Z1JCRjBoZ2pYaDloRi1IdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.zfmzEhciokgLDyipd9ayAZ3aCitbWuXVfPxxPDPXxMhl8rDS0usVMB0QDAuCcAVdRA7KU3kuwkQOn1_knB6FJg",
+    "piece": "wMHCw8TFxsfIycrL.4Zd7muXKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGidGeJpU4PENwf3__T10TyxGAJtbX7_tXYCJr1Ex1ysJz9R-ZE5tNpF8vHW3Asx80AU_SVRq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfYjExRHhE2QHU4Eo2l4qVLDdhyortgJioDmwdFiz73fso2M56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bINBZlPcIyotGZa843C7DUF82UFsQA-3MixJuTC22yVSxKkHkDdIx7iZW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHzmlPdSQdHmWWzzsdiieYurGIT4lBWbU21yCABMimWigkZMejYsQknj6MUK3NwWXLKGowYdrCwaBqo1VXBgF6S8HdMpfJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAxMpdgmL6_v0m1LzpBREt6HxZqvl28a-naS53DvFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXcQdKwJmvTfg53-jcQH-I5j9NTdw8iAp8DnQ0OUoYezRInKxtMdlGSQ3wx86cSTeiZYwNpqTKLZRdIM8_ck0iyKMl21GNx89N0gHktItSoLakyGLnyKyb-ruM0AG0.C6YL6CZZeN3oCTOA4u7c6w",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZ2JXUGdRY0duYnQ5bHEtNHdmaWI5eG5IYnk2Z1JCRjBoZ2pYaDloRi1IdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.zfmzEhciokgLDyipd9ayAZ3aCitbWuXVfPxxPDPXxMhl8rDS0usVMB0QDAuCcAVdRA7KU3kuwkQOn1_knB6FJg\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muXKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGidGeJpU4PENwf3__T10TyxGAJtbX7_tXYCJr1Ex1ysJz9R-ZE5tNpF8vHW3Asx80AU_SVRq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfYjExRHhE2QHU4Eo2l4qVLDdhyortgJioDmwdFiz73fso2M56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bINBZlPcIyotGZa843C7DUF82UFsQA-3MixJuTC22yVSxKkHkDdIx7iZW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHzmlPdSQdHmWWzzsdiieYurGIT4lBWbU21yCABMimWigkZMejYsQknj6MUK3NwWXLKGowYdrCwaBqo1VXBgF6S8HdMpfJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAxMpdgmL6_v0m1LzpBREt6HxZqvl28a-naS53DvFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXcQdKwJmvTfg53-jcQH-I5j9NTdw8iAp8DnQ0OUoYezRInKxtMdlGSQ3wx86cSTeiZYwNpqTKLZRdIM8_ck0iyKMl21GNx89N0gHktItSoLakyGLnyKyb-ruM0AG0.C6YL6CZZeN3oCTOA4u7c6w\"}}",
+    "rendered": {
+     "data": {
+      "document": "doc_00000000000000000000000000000000",
+      "page": 1,
+      "last_page": 3,
+      "complete": true,
+      "brief": {
+       "summary": "TEST: [PERSON_1a2b3c4d5e6f7081] of [ORGANIZATION_2b3c4d5e6f708192]."
+      },
+      "period": {
+       "from": "2026-01-01",
+       "to": "2026-03-31",
+       "label": "TEST first quarter"
+      },
+      "passages": [
+       {
+        "passage": 1,
+        "text": "TEST: [PERSON_1a2b3c4d5e6f7081] paid [AMOUNT_a1b2c3d4e5f60718_1], written to [EMAIL_4d5e6f708192a3b4]."
+       },
+       {
+        "passage": 2,
+        "table": 1,
+        "lines": [
+         "1: TEST payer | paid",
+         "2: [ORGANIZATION_2b3c4d5e6f708192] | [AMOUNT_a1b2c3d4e5f60718_1] with [CARD_*4242]"
+        ]
+       }
+      ],
+      "values": [
+       {
+        "tag": "[PERSON_1a2b3c4d5e6f7081]",
+        "value": "Zorabel Nuvvik"
+       },
+       {
+        "tag": "[ORGANIZATION_2b3c4d5e6f708192]",
+        "value": "Kelmarsh Holdings"
+       },
+       {
+        "tag": "[AMOUNT_a1b2c3d4e5f60718_1]",
+        "value": "$1,250.75"
+       },
+       {
+        "tag": "[EMAIL_4d5e6f708192a3b4]",
+        "reason": "not_output"
+       },
+       {
+        "tag": "[CARD_*4242]",
+        "value": "**** 4242"
+       }
+      ]
+     },
+     "presentation": {
+      "requested": "app_encrypted.v1",
+      "effective": "app_encrypted.v1",
+      "families": {
+       "PERSON": {
+        "exit": "on_request"
+       },
+       "ORGANIZATION": {
+        "exit": "on_request"
+       },
+       "LOCATION": {
+        "exit": "on_request"
+       },
+       "EMAIL": {
+        "exit": "forbidden",
+        "by": [
+         "project"
+        ]
+       },
+       "PHONE": {
+        "exit": "on_request"
+       },
+       "IDENTIFIER": {
+        "exit": "on_request"
+       },
+       "DOMAIN": {
+        "exit": "on_request"
+       },
+       "AMOUNT": {
+        "exit": "on_request"
+       },
+       "ADDRESS": {
+        "exit": "on_request"
+       },
+       "DOB": {
+        "exit": "on_request"
+       },
+       "CARD": {
+        "exit": "on_request"
+       }
+      }
+     }
+    }
+   },
+   {
     "name": "a history's page: a turn by its write, an answer by what it rests on and its handle's result, a turn whose name is not held, a released answer opened at its message's place",
     "operationId": "readHistory",
     "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
@@ -6258,6 +6396,26 @@
    },
    {
     "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a masked page holding values beside its passages",
+    "check": "masked",
+    "code": "reply_malformed",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDykHHF8B9r226riPDXzJzKzi8_QP1TZYNhL-Ghi0H0ZsyPqnGqae_IH2_q1bKyfD3BYaFpthYLgWrWqGHMkAcnj6zoZgZvr_oAerqvlN9OQy4eramr5RGvz80gP6SPyntWVKFcr02oIri3MQBzi2p9S-205_P1B_nP6lzzY-FxOH44JcErGA.BoNZhdjCdg9jslCVsOCzww\"}"
+   },
+   {
+    "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a rendered page holding values beside its passages, rd its digest",
+    "check": "masked",
+    "code": "reply_malformed",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDykHHF8B9r226riPDXzJzKzi8_QP1TZYNhL-Ghi0H0ZsyPqnGqae_IH2_q1bKyfD3BYaFpthYLgWrWqGHMkAcnj6zoZgZvr_oAerqvlN9OQy4eramr5RGvz80gP6SPyntWVKFcr02oIrSmMjRzgSsjEPim5PK4BaGbo1ysJ-p1KGE0N4Z0X6UvRIoeJDXEyRf9Uw2w-R4T1tcDEZfvC6V5nCO9KIYOx1EJudPw0Ju-jYic6fm5WiVldSrBkbsmE7u75ugbxXUEX3fEC86eLF_HuuC8yLkw5DaWvwqwW-8orAtqlpD8aKbc-2hCPo-dlXhuSAHzuyCAOZJxm_E7BJ_J8_ih3NrnsOf1lD245BN0cyvgCXy5jT2eVH-MIDWxWFHnDFvKiAjHofEBv3V-O_HTixS--0hk5S6B_hLe5oz8tgbw9-m64yct5nSapLPrChmOb_1gfrwcvULSnibUonvBYveO6jN_JTL_95Wt2-Uew8osOnAsrnGzZ-J5WEh_2LUnv0Qk6IPaZQ9QuVgN8h6A03acXLaiOTUcoPyF7YxwiVLlAwjaeZWSvUfFrDDC9dJOeD38KZB0ix9iy8ggdSCsEGhCw6ToRSBHyjM4sinASaaRhAxoohvvEJarKARKGKdp-0yA7xafWCQ5LsIyDQk3kVKXFNSF5FU31QEr8iBGqxnC3saRv8yh3ICfavPOCLF1Aw.MTn9E91eMOKvwo2sOz5jtg\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZGUwOHZTc0NuanpTSWcwT0QzbHBHQlgtbVA5ajM5cmN1ZmhCdl9uR29uTSIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.1ILAHGp1UJ6wJfuRylWfNVfHXVqz0PKB9ucRdOtzkTXb6GSjZk75SziJfcwpMchOxnubnSp9h2HAXu1p1YUz6A\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muXKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGidGeJpU4PENwf3__T10TyxGAJtbX7_tXYCJr1Ex1ysJz9R-ZE5tNpF8vHW3Asx80AU_SVRq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfYjExRHhE2QHU4Eo2l4qVLDdhyortgJioDmwdFiz73fso2M56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bINBZlPcIyotGZa843C7DUF82UFsQA-3MixJuTC22yVSxKkHkDdIx7iZW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHzmlPdSQdHmWWzzsdiieYurGIT4lBWbU21yCABMimWigkZMejYsQknj6MUK3NwWXLKGowYdrCwaBqo1VXBgF6S8HdMpfJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAxMpdgmL6_v0m1LzpBREt6HxZqvl28a-naS53DvFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXcQdKwJmvTfg53-jcQH-I5j9NTdw8iAp8DnQ0OUoYezRInKxtMdlGSQ3wx86cSTeiZYwNpqTKLZRdIM8_ck0iyKMl21GNx89N0gHktItSoLakyGLnyKyb-ruM0AG0.BKu5rrjumKGTf9r4D56vzQ\"}}"
+   },
+   {
+    "replyKey": "reply",
     "operationId": "toolRecords",
     "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
     "base": "a plan's steps: a number rendered, a public step past 2^53, a yes or no not defined",
@@ -6495,6 +6653,16 @@
     "check": "presentation",
     "code": "reply_malformed",
     "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJsaXN0SWRlbnRpdGllcyIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDmBzdUkQL9xsYQb072AHcx30yfCgP81KohrxkW1zWV6448gzTEqqprfaE3j_3X2V3fk_2hyhbvKJAl9b7oF2nbmHk_a_bFYmOEYGLzcKTKGqQAq7dGbjnwwaMIbhdFMqrgTYVaZgkTUAfKyXrYRJQIyAmf46Yb-O5gGlwwirA2GGKPxw_bUV1kE2fPqoJqn7toZPELNNeF44nDJ1u3_9b1EwFH--3-UdZKYPkzxWLhF0ioiLeSr2GKPDGhjdf0Z6KeGc5yI9T_BwDFvhuUI1GrXSOBRbhR5KO_cIik7OyoVQZ06xnTz-3ViZaDLzfBem4ddKAZlMwBsJMT8QLMx83uJJMY0yz9_v8k9LjRm_2ViviKvZSdlMFypZ1DcNt7pQYZelBwzo4uRbSLl6aGNvUXTDwzklI5QIanQrVLe4I9nxM7gzOovrALH_oxcfcyJt2xRpJnuUxoIh0Eqm0Ueg7inNH5xR8wLDZ8F8r6Q-yhu3_cVIQ5uXk-dRvkSlIrtpPNTK8ELhHu-TyLOZ-mXmUetPVMSn7fnZ0tpWgMAyBijhqzZFLfioJYG9eX-faW_ox5KVQjANtwiWyL_4dixNl2JOxSzVar8YGhnASWUt3Ji4u7hBuEbru9zx3q_aDKPMUO1rQfEoGaylQB2Q.vS2nzkTNJfqtrkKF04_Bqw\"}"
+   },
+   {
+    "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a page in clear with no rendering beside it",
+    "check": "presentation",
+    "code": "reply_malformed",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w\"}"
    },
    {
     "replyKey": "reply",
@@ -6745,6 +6913,36 @@
     "check": "places",
     "code": "reply_not_for_result",
     "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJyZWFkSGlzdG9yeSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnS1IsOIgevWDw60BrEGRWF--lvpF5UgQKV65Nx3TSNtLpmeuhn3aac20uP2qLjykq_OpEp777sDUHA1GEnIuSFMT_ANzy2JZTYGbxS6v0pO3mjg-pIKkJ7PvDzG8wAd01PFzD781iHRspDzVm07IYnyNNXNRk03PxzSnTH0AyMWgM4QjPhqMhwxMt2d-8LL7vrx8qXPQCg7ojjGVp-v7i4FYtmJYZxyz2CPi2ZqY2hmlysHV25hYD0cLWbCM5yI9r_KwXFvUzdclL7SXvXbJlT0dXMHfS25KGnAUwwrgu93buB5dbcbnKKOSoPObwLi6Ns26tUsw3MmJfTFeJ2y2PI8cgT1oL6t7jWxbabjui27-Fm-dFRLZJP8VRCMVs-yr0Ge5SgsI3FersHZksS6GNFYPnSJ6ZJX5EFy1oU80zZhJIAMq8mNfdzNsyvXtIWlzcQXGt5oUsWdhiriZ-vyVJyUSV3Fcj6Qrq5vXGJdKcCzg1INk_sH1Ih_cvNAugTNGymvhm7D7joXENi0-ZbQWLF_689_SBNUjw-nw7vcQ2J5K0dGsOb7qLvwu0UOFU1fYA6yTuQpZd0m85_fIMXmR-Bpa_5niLoNc3dlZvGjgaXbvGwiFzkvfrFVY5cn55LPNXR2QkdyAJ4wa9mEPl4BnTeB6TwZTMLGyhG4An-_24yVlcWeIrwhzwOoeX6qJ-x2PZ70HAHYKhHZCaNzyfW4VEkjjGrxsTDgsqRi35gA9RgSPMeQtiWwwL8Jo2N8H76aPvTdXPwlorxI3DZZak-6VJQz0Pc9iLdgQ53svukIEMm_-Iuc-XCio8RazBSvae8-ROkg4MSefTQmWpcRIoJ-1-iMOXmclsm33hhWbjisaamQ6CJv075cbwgeyVtccF6R-g8UJMvIDeFgV_wekT2vwlMkJdEBNS4OetLqxXMR7F4yCQ92_mMlpKmm4_R4buiVz9VKiiRqeZxELqgqbcNxVczdVn4O7aiVDTlka_pweJ3piTA8lb0UfMSukwhl4f6eaiDpS9jFKG-pENEYgHzm1-YPNd-m7t2GJji6PK-i4Wn6Of613OYi2gfS3yoHHzw1yeaEyTFIyjhABrzDUzXxUrH76pU90coP-bSoAX_tUgLqDCVg2ujhfju2E3rqKLgrTUn6ivEy_G-SzbJMKs2ZuhK1jy1hDfOsAikR73bsWJzOjXusY_p2_lh6uAPCFQRkwmPH4lyWVoM88hmsVsz6M3VJh1Sqg5R8FPH3y-CDbLvN3BKiN6kmvgQh0rsTgHHMtuS5gvZtQrCso8Zajzhf5k9xx9SraBHFEO8HD5RlPGwAVZN0WZl2WGVCP3Ex0h67weXdvXLfltJTuArsGznhmDKFhola9IpGw0mwQ_cX-Gh2DFihg5htyxHuhuWncSak56wxZDaePSHEL4oE1rdvQRgymgY-VNflfrA3fzvgobi4-UrzgTYwer3ciUjAyO9oJHeQ01KN5Kcyj6xA1rez0XoeRwQGv5e3UxQkoPHBY1DhXWR1N8mORhFnK8nVhgcXkR-GmP3Q_0CrIXL-sNkX3bNcWk-g0DBCHbAA1BviKblZGOG9KDq30fKwgoI3lHCtoEL_tJv12frxNVO_sxQP0vkbErCfKwGlSuYsZa6oBNVJqEjKW-nF4VAoYxj2dnqffF9M1MyLBXwhbGGdQkYLLEME6nRClbaTcoU06vHscEH5kdNqPxr1RtIrOVsyrtUsS-_n9uCtMnXzXkc3wH3DAaA4QLhrr34U_qy7I0KiqlPVfdHH25go-94DkPGCKQd2WLQsDHgZvpC2q7JGnZuCADRLOx6la9zb2irnAArD7-ALvXxk4g7m2U1hYUYIrF1qVhjdn6deJhaAn5IyRTxKn9IN4dZAn-mXdKHGiv7dJ3faWfQBZs1HRAkb85mdIWKfZIPILF8KH0UgFt566iLHD3oFOHYRkUz-32VQGu818E626KCVL1aizXJ6zPsHWd23BcDLlTH5thm5XKxIWR-R2ZM_M4EJRPRhSyP84kyaoOh43Xv7Mcv3lqN2OFtXXeAyAih29wsTnkYpH6qtqwyTpg6EcsDjErG1cQxPVTFWzGn_c_Kb_CbN2BRsmeBzw6OoTw22AOCXT0CSClc4HfhanSW1mB1CB8Rs-IfKrlSdHG3YvYxswnuWIqvJjkc3YGFn5URDPBS0hLtq6IdpsDUSmFYbHdMwgtzexLo_8RAw_lHc2zOVKuuiplkFTrPk12VME-J-jSHv2q5lFaPz47_pkYNg7K8VlaWeq4-yK02LCkwmgqZU1drf49_ucgwT9dt0-t6bdYoxuSXJ3L4XjFRyOvmT7bcZrtQMxF4W-x_fFCBY4ZCZsc-2VPN5PTAz7M4qxVNeATFXGrbLN8LHg4_n8marqClm6pMQoT0zDdyvF0PCjcj9uNLURDTuLtTFL6rZQNoPXnv38XNJsc.nbEdc5mSxP9gTo4QtKxavA\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJyZWFkSGlzdG9yeSIsInJkIjoiNnlENFZlUUxiTlJvdWFjVGNxSTBhRUNMYW9falY2XzNMTng0VEtQNnVMdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.l5ThhifUKj8o90bQIiizF3-DkgQqvFJBGX9HKJP2q-d96S0xXRe-OZkJ1gpgne-2Azm8MfBrFl6ZaUdRZ7zwwQ\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muTKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGiZGex2W5fEKgLXmt-I_FDnTlQ7Pyz653FcTrwh9mWXXg592u9s9oARgIK-_ENenyR9k0Iiq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfZefikOmUipOCcB8kxFkC4K_tEkf0jcHll-HRGCC1kWxoWM56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bIL00kcI1n7IXGCv9VOdPnc_nxI6I2y0QT_MSiVm2yXAh7vEs2RKJMvJW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHnmlXRWgpU7GXlz5AJ79EXvnkA-hFRPU3ayCAAMiqP0VlcY7uX_1YW7pF2GBBEPUevLOovRoiBNRqo3A_voBDnhgElzvJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAqadsv2__r9gb7cAkicC9PeiAMiW2EWtDoKq6euFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXcQcrrYyaSN0IozlMletRfuONrRjYQY6xhqVAPUoYezRInKxtMdlGSQ3wx86cSTeiZYwNpqTKLZRdIM8_ck0iyKMl21G8qsJImxCYHFuacH_QyGLDYAQzUjtcGNF9zbP02K1KRAOtGkzSYTdKoZh5oq7N-3jolCw8z54iqZVyc7WwC3ukaUf60HFgvBI-8YoRECV-exvlX_jTVg1m0K5ORBxCGd5y2QgZihgC-sg_v1SZjSUrVFF0EBYfPQQuKa-59KxfAP1Xs6iR8TDDgx9qG5bzB2eiLYx2pP5Qk4WDJVUTuXYE4OOAPazEyQnzzftWbU-ekFwW_aYT3sD5U1dwNL5VYvhM9z0qwQgqX9Cx7k_AgCWZc4IBAtjrui0k6Ii2xoQiA-w5zSfLICRDR_aO1OKdpJ15cmFHMfM35tIfKI_2hgNFzdHAywH2oBb_MUrsSH0t-ffaOSN0_3dYxv0Zdbrl-jjyDRmn1dpxY-6bp55efsjzwRwZCRypYuNJjUmXDuY2urfZR-ni9tXwSG8E6P8IjapsGsD43dGdpzcw9EGd8KBdbh9abdNqlFfs-u9s9sTcZBhaeOUkn5AenzVvfG__Y2IDvreDBs2CQKAoKXjDS5X6gogMWBPtaUrLyy_PWPknyj8CR3NgVy4kaL7PHBYw7-sFWKyugVT0U27OMl0jTrs8QDY0idTZa8DsKyALvQLxksNaoKEJlPzVFFaq6.j1MTVnyywPfvUAreMCm2Dg\"}}"
+   },
+   {
+    "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a page's frame without a tag of its brief",
+    "check": "places",
+    "code": "reply_not_for_result",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZ2JXUGdRY0duYnQ5bHEtNHdmaWI5eG5IYnk2Z1JCRjBoZ2pYaDloRi1IdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.uI60ESOKhWYhIpN7RV39EzxYBktdASa8wRcIZXcM1foFCO9CL7vFLhQ2ldw06CMWjQtDFJOWPJxeEsGfsaDp5A\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muTKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGiZGex2W5fEKgLXmt-I_FDnTlQ7Pyz653FcTrwh9mWXXg592u9s9oARgIK-_ENenyR9k0Iiq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfZCfgFygWihYZ-Udv2hMY4DlthMZ1zEAlGSxdFiz73fso2M56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bIL00kcI1n7IXGCv9VOdPnc_nxI6I2y0QT_MSiVm2yXAh7vEs2RKJMvJW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHrwRaQCE4LxlHX-6JU79EelFMq0DFlD3noySABMimWigkZMejYsQknj6MUK3NwWXLKGowYdrCwaBqo1VXBgF6S8HdMpfJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weG2tyc8Ukx5SLjX2HcjpBTWFQNTxKim-IWQ.hqhs0ghKenTxeXKg9I2PVw\"}}"
+   },
+   {
+    "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a page's frame of a tag its reply does not hold",
+    "check": "places",
+    "code": "reply_not_for_result",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZ2JXUGdRY0duYnQ5bHEtNHdmaWI5eG5IYnk2Z1JCRjBoZ2pYaDloRi1IdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.nT8TPP04cfmo9MXA1Ir7cmdXqVb9BWzLWVLBIMQ99X1n1eawCSTaubuFTIiN6mHqhUaY2KNz-1ucHUhozsU6Wg\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muXKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGiZGeF0V4PeNxL49I7Zqwe2Hwdobiry4XlWcL4h9mWZOE04m64ztLckgIK-_ENenyR9k0Iiq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfZOfhFyuRipTDOAZuGxJZ9Tp4h9NgDJVkQHvRQWz737Ikk8L3tTYLg57GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bIL00kcI1n7IXGCv9VOdPnc_nxI6I2y0QT_MSiTjb3EUky8BQCIJcpivOJ44exrpBkyYCZRIUuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHrwRaQCE4LxlHX-6JU79EelFMq0DFlD3noySABMimWigkZMejYsQknj6MUK3NwWXLKGowYdrCwaBqo1VXBgF6S8HdMpfJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAxMpdgmL6_v0m1LzpBREt6HxZqvl28a-naS53DvFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXQGpHxdC-MVDpFzgVNH-Iwpfl5XS8WMKsx.abN1jNpvuTTTagWIglgIXg\"}}"
+   },
+   {
+    "replyKey": "reply",
+    "operationId": "toolRead",
+    "proof": "eyJhbGciOiJFUzI1NiIsImh0dSI6Imh0dHBzOi8vYXBpLmV1LmV4YW1wbGUudGVzdC92MS9wcm9qZWN0cy9wcmpfNjQ2NTZkNmYwMDAwMDAwMDAwMDAwMDAwL3NlYXJjaCIsImtpZCI6IkNqdzNobjNuc20wdUQ1Rm9WTFFlOHFKTUN5N2JhMGtDNklfbWRRX0tJLTgiLCJ0eXAiOiJnYmVudi1wcm9vZitqd3MifQ..pKNP7u2dV78OEKWhnWV5dT3KLa_BRRAGHLpzWi3DP1tbJLf1UA9xp--1Y7Tew_hru0yRXLGaGZ3OBLI4tqIX2Q",
+    "base": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+    "name": "a page's frame of a search's places",
+    "check": "places",
+    "code": "reply_not_for_result",
+    "body": "{\"reply\":\"eyJhbGciOiJFQ0RILUVTIiwiY3R5IjoiYXBwbGljYXRpb24vanNvbiIsImVuYyI6IkEyNTZHQ00iLCJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJBQ1VweHJTVDlPMjU2SHFhTTlSbHI1bVNKVHRTU0czdWF2TkdGZHh3WWNBIiwieSI6IlVjZjRHdXFUbzEySHhveEliQ3EycHJsSUZqX1AyZTNxUkNtUWQ4RWhNLXcifSwiZ2JyIjoiZ2JjcmVwLzEiLCJraWQiOiJKSVdCNXlUcWpDR0lqbUQ5amRrVDlpRHE5U2hwZlVKNnpGM2xUYTR6NnNBIiwib3AiOiJ0b29sUmVhZCIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgiLCJ0eXAiOiJnYmNyZXArandlIn0..sLGys7S1tre4ubq7.NcDlAy1QwVnyjc0RLgGrSTshnALcTFbE1rYz8Uxek0bQqc1jwSbO9O83Ib0lz6yOmx7Nmf292Fatb89i66vuBiKOx3cnfLXEc02BZHbiN_rbDKQCtKppZzLn1vhCbgBUefDzDdsRZglXDx-c03nQC89Y0FvVnpcwyMgjSnMFq8wTZg781AiIXgdrTmaJ7Y53itsVB_9kFZOfw-T0GHONlLaWKCZXx9e9RoBaIL97jHbIcj_R98f6sxvhDlOhx8mka7WTT9YzI93jNx-C9UzDYBe_DT-SJMcjh9vUS6mk7LW4AEwrsgvawLGK9MjEMiPGbHYdM65vlNIU2blYuQqagsTyMcNWlDGx3KFj9azHm-jQkqeK14ep-PQx7JUAcsYw6xUPekt76YhpDuO6oYHwcfluVT0kj0k-Wf6DIvVCY5Q80h95xz666e8JTe8hbfZhCb6BJeVtol5IWjEU8yVSKxO-jsXz0EFmLHVESp_oQvH3sjaQNb0ZzGwvGmDWJGhnu9KKQOtccHatpX-fb47mITYQ65hzLFz7vb1u-HYMXGon2EzoJFHU98oMRoCe4-zR8IJhNjlQGMFf7lqntoMhh55ras8A2Ea38ND5nEuAUMXHi4jY8Cn8Sped9HGP7a2XAIMPkqRMB8KIjxhFljN2n6MfIsBWJ1_uev-1dXQNBG4R6lHopTtxAk1zL7a8gzBW67XAmaqK_cUDgSNXIddfYiDywX-R4QF7zXjnxsrYh4fFizd-QNRmUaRXE9ub3gL8Jp6c7kr6YrrcUS-mgYu-Ji6VLO95tVJUwETQrGWMz0lmsanBdQFn__4tc_PpytsaEmdSv6my5RKoiIR5J63I60thdJp36VXpIrCuKx801Wo-B9eg5OfjFuPNrQPlY8NCDFQTCLkXMc4Beth7OnnCwwf5BVL2uAZ9hp5QApPxFutt1XLTXb5tw10UpL6EiYOg14SQore5D2lVaRDCga8gAuqy6LdyqnsfVBSwOba6AH_81vik1fQn_jaG-VX8Fq1VvBc52a6tbPbOvS9tBe6BvB0DVmuGjkfHe4An3LNwH9Oso_K-9s3xtbDty2vf1H4fdk2fPAqVsx2vJGeUPXimQlH3SgSGxUq6se1S8EsvP6HBzVOZwCd40UyBlCGzzbG3-F_osP69yHdytW6RiLWsBkDJXcQNVt5q1jzs8hfljUamCvfb_05oOCr-sNz7lvZtk-4ZC0caiQDscbsfcn1X5dk_p1Bo0onWYFgP6ENB0EDH5ky7Dfj7ZnxGiMXoguBLxTfsRBzXdZLEpRiG4CzxwucZJzWqbpUx3XwcrfULeQHrW2YF1aijTH8AlQ.Rp0fJlnyMH6UKiC_TDgo-w\",\"rendered\":{\"head\":\"eyJhbGciOiJFUzI1NiIsImtpZCI6Im1pa2U4MUVQYzgyc0JweTA4aFFRT3F3OFV1Qnhqd0pySHNOUmpSR19YczgiLCJ0eXAiOiJnYnJlcGx5K2p3cyJ9.eyJlcGsiOnsiY3J2IjoiUC0yNTYiLCJrdHkiOiJFQyIsIngiOiJDaWVOUXBXQmxhNlB3SndYZm41NlRrOGgtdTBodHZIVkw3UDZId3l4bzBNIiwieSI6ImV3RUFwd0JwRkdfUVNRbHEzX1hZVWxQR2JCMUtxR09vcDR1MHhJZTFHbE0ifSwiZ2JyIjoiZ2JyZXBseS8xIiwib3AiOiJ0b29sUmVhZCIsInJkIjoiZ2JXUGdRY0duYnQ5bHEtNHdmaWI5eG5IYnk2Z1JCRjBoZ2pYaDloRi1IdyIsInJrIjoiSklXQjV5VHFqQ0dJam1EOWpka1Q5aURxOVNocGZVSjZ6RjNsVGE0ejZzQSIsInJxaCI6ImNaMVBqWmxuUllMVVIwSTlROHZzOC1kT1dzbDRFeG1WRjVwQmRVMkVOazgifQ.TqanyFTxaNJWyYpSM5Cmd9i3XA9Asz0MccCDeUP7g53wgQYi3JffDW8Vc-UuDUfCqMiqkqHen2laaBu_XdHIzg\",\"piece\":\"wMHCw8TFxsfIycrL.4Zd7muTKiUgXGL2vwMFZy-yinIMKORROLmN-s8VGsp1mG_dG9lCeVPrKRKgtmREFZH761HtVxJFkwF9sVLP__DGuQ9NEB4KhGmOvUnnxiI42OWyNLeErIE4RO46Slbi4yGiZGex2W5fEKgLXmt-I_FDnTlQ7Pyz653FcTrwh9mWXXg592u9s9oARgIK-_ENenyR9k0Iiq-OiRfwsfOBXQxcsi0KKcoW1uewvqPzYrIsdNHXKSqeMpS9FzpYUSo3KfZefikOmUipOCcB8kxFkC4K_tEkf0jcHll-HRGCC1kWxoWM56-T2GTt7GirJu-g9ANP42bH7oeHpi4WniURW41rxk4bIL00kcI1n7IXGCv9VOdPnc_nxI6I2y0QT_MSiVm2yXAh7vEs2RKJMvJW-07-Al6IF-uKtGYQuCyvBy3atWkAUQFTz3XhWzt0w2qMeAHfeOxEzaKT7qb3FyrwKPixMsGHnmlXRWgpU7GXlz5AJ79EXvnkA-hFRPU3ayCAAMiqP0VlcY7uX_1YW7pF2GBBEPUevLOovRoiBNRqo3A_voBDnhgElzvJKPTt2jC4uiCoXzyhRx4oxlRMXcwb2VNjT6RegKew6de-In74g7ltIQQwAHz0M3vwjw3weFzAqadsv2__r9gb7cAkicC9PeiAMiW2EWtDoKq6euFxgdTpcJ0a9zmBihYCnf-B0uaMLT4AsoHaoVYlntm24aWZdNfgiUMQoqD8R0wUaCcQW3uOge9bthYMFJJsSISXcQcrrYyaSN0IozlMletRfuONrRjYQY6xhqVAPUoYezRInKxtMdlGSQ3wx86cSTeiZYwNpqTKLZRdIM8_ck0iyKMl21G8qsJImxCYHFuacH_QyGLDYAQzUjtcGNF9zbP02K1KRAOtGkzSYTdKoZh5oq7N-3jolCw8z54iqZVyc7WwC3ukaUf60HFgvBI-8YoRECV-exvlX_jTVg1m0K5ORBxCGd5y2QgZihgC-sg_v1SZjSUrVFF0EBYfPQQuKa-59KxfAP1Xs6iR8TDDgx9qG5bzB2eiLYx2pP5Qk4WDJVUTuXYE4OOAPazEyQnzzftWbU-ekFwW_aYT3sD5U1dwNL5VYvhM9z0qwQgqX9Cx7k_AgCWZc4IBAtjrui0k6Ii2xoQiA-w5zSfLICRDR_aO1OKdpJ15cmFHMfM35tIfKI_2hgNFzdHAywH2oBb_MUrsSH0t-ffaOSN0_3dYxv0Zdbrl-jjyDRmn1dpxY-6bp55efsjzwRwZCRypYuNJjUmXDuY2urfZR-ni9tXwSG8E6P8IjapsGsD43dGdpzcw9EGd8KBdbh9abdNqlFfs-u9s9sTcZBhaeOUkn5AenzVvfG__Y2IDvreDBs2CQKAoKXjDS5X6gogMWBPtaUrLyy_PWPknyj8CR3NgVy4kaL7PHBYw7-sFWKyugVT0U27OMl0jTrs8QDY0idTZa8DsKyALvQLxksNaoKEJlPzVFFaq6.Knu_6OOJXPZc4877Che-Gw\"}}"
    },
    {
     "replyKey": "reply",
@@ -8127,6 +8325,38 @@
          "value": "Zora Nuvvik"
         }
        }
+      }
+     ]
+    },
+    {
+     "name": "a page of a document whole: its brief, its passages and a table's lines one section, each tag once, one held back",
+     "hex": "0100000005195b504552534f4e5f316132623363346435653666373038315d00000e5a6f726162656c204e757676696b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001f5b4f5247414e495a4154494f4e5f326233633464356536663730383139325d0000114b656c6d6172736820486f6c64696e67730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b5b414d4f554e545f613162326333643465356636303731385f315d00000924312c3235302e373500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000185b454d41494c5f346435653666373038313932613362345d010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c5b434152445f2a343234325d0000092a2a2a2a2034323432",
+     "sections": [
+      {
+       "place": "text",
+       "index": 0,
+       "slots": [
+        {
+         "tag": "[PERSON_1a2b3c4d5e6f7081]",
+         "value": "Zorabel Nuvvik"
+        },
+        {
+         "tag": "[ORGANIZATION_2b3c4d5e6f708192]",
+         "value": "Kelmarsh Holdings"
+        },
+        {
+         "tag": "[AMOUNT_a1b2c3d4e5f60718_1]",
+         "value": "$1,250.75"
+        },
+        {
+         "tag": "[EMAIL_4d5e6f708192a3b4]",
+         "reason": "not_output"
+        },
+        {
+         "tag": "[CARD_*4242]",
+         "value": "**** 4242"
+        }
+       ]
       }
      ]
     },
@@ -10808,6 +11038,236 @@
     "holds": true
    },
    {
+    "name": "values beside a page's passages",
+    "operationId": "toolRead",
+    "result": {
+     "data": {
+      "document": "doc_00000000000000000000000000000000",
+      "page": 1,
+      "last_page": 3,
+      "complete": true,
+      "brief": {
+       "summary": "TEST: [PERSON_1a2b3c4d5e6f7081] of [ORGANIZATION_2b3c4d5e6f708192]."
+      },
+      "period": {
+       "from": "2026-01-01",
+       "to": "2026-03-31",
+       "label": "TEST first quarter"
+      },
+      "passages": [
+       {
+        "passage": 1,
+        "text": "TEST: [PERSON_1a2b3c4d5e6f7081] paid [AMOUNT_a1b2c3d4e5f60718_1], written to [EMAIL_4d5e6f708192a3b4]."
+       },
+       {
+        "passage": 2,
+        "table": 1,
+        "lines": [
+         "1: TEST payer | paid",
+         "2: [ORGANIZATION_2b3c4d5e6f708192] | [AMOUNT_a1b2c3d4e5f60718_1] with [CARD_*4242]"
+        ]
+       }
+      ],
+      "values": [
+       {
+        "tag": "[PERSON_1a2b3c4d5e6f7081]",
+        "value": "Zorabel Nuvvik"
+       }
+      ]
+     },
+     "presentation": {
+      "requested": "masked",
+      "effective": "masked"
+     }
+    },
+    "holds": true
+   },
+   {
+    "name": "values in a page's passage",
+    "operationId": "toolRead",
+    "result": {
+     "data": {
+      "document": "doc_00000000000000000000000000000000",
+      "page": 1,
+      "last_page": 3,
+      "complete": true,
+      "brief": {
+       "summary": "TEST: [PERSON_1a2b3c4d5e6f7081] of [ORGANIZATION_2b3c4d5e6f708192]."
+      },
+      "period": {
+       "from": "2026-01-01",
+       "to": "2026-03-31",
+       "label": "TEST first quarter"
+      },
+      "passages": [
+       {
+        "passage": 1,
+        "text": "TEST: [PERSON_1a2b3c4d5e6f7081].",
+        "values": [
+         {
+          "tag": "[PERSON_1a2b3c4d5e6f7081]",
+          "value": "Zorabel Nuvvik"
+         }
+        ]
+       }
+      ]
+     },
+     "presentation": {
+      "requested": "masked",
+      "effective": "masked"
+     }
+    },
+    "holds": true
+   },
+   {
+    "name": "a page as the core writes it, masked",
+    "operationId": "toolRead",
+    "result": {
+     "data": {
+      "document": "doc_00000000000000000000000000000000",
+      "page": 1,
+      "last_page": 3,
+      "complete": true,
+      "brief": {
+       "summary": "TEST: [PERSON_1a2b3c4d5e6f7081] of [ORGANIZATION_2b3c4d5e6f708192]."
+      },
+      "period": {
+       "from": "2026-01-01",
+       "to": "2026-03-31",
+       "label": "TEST first quarter"
+      },
+      "passages": [
+       {
+        "passage": 1,
+        "text": "TEST: [PERSON_1a2b3c4d5e6f7081] paid [AMOUNT_a1b2c3d4e5f60718_1], written to [EMAIL_4d5e6f708192a3b4]."
+       },
+       {
+        "passage": 2,
+        "table": 1,
+        "lines": [
+         "1: TEST payer | paid",
+         "2: [ORGANIZATION_2b3c4d5e6f708192] | [AMOUNT_a1b2c3d4e5f60718_1] with [CARD_*4242]"
+        ]
+       }
+      ]
+     },
+     "presentation": {
+      "requested": "masked",
+      "effective": "masked"
+     }
+    },
+    "holds": false
+   },
+   {
+    "name": "a page of no tag asked in clear, which no rendering is beside",
+    "operationId": "toolRead",
+    "result": {
+     "data": {
+      "document": "doc_00000000000000000000000000000000",
+      "page": 1,
+      "last_page": 3,
+      "complete": true,
+      "brief": null,
+      "period": null,
+      "passages": [
+       {
+        "passage": 1,
+        "text": "TEST: no tag here."
+       }
+      ]
+     },
+     "presentation": {
+      "requested": "app_encrypted.v1",
+      "effective": "app_encrypted.v1",
+      "families": {
+       "PERSON": {
+        "exit": "on_request"
+       },
+       "ORGANIZATION": {
+        "exit": "on_request"
+       },
+       "LOCATION": {
+        "exit": "on_request"
+       },
+       "EMAIL": {
+        "exit": "on_request"
+       },
+       "PHONE": {
+        "exit": "on_request"
+       },
+       "IDENTIFIER": {
+        "exit": "on_request"
+       },
+       "DOMAIN": {
+        "exit": "on_request"
+       },
+       "AMOUNT": {
+        "exit": "on_request"
+       },
+       "ADDRESS": {
+        "exit": "on_request"
+       },
+       "DOB": {
+        "exit": "on_request"
+       },
+       "CARD": {
+        "exit": "on_request"
+       }
+      }
+     }
+    },
+    "holds": false
+   },
+   {
+    "name": "a page the tool refused, asked in clear, a tag in what it says",
+    "operationId": "toolRead",
+    "result": {
+     "data": {
+      "error": "TEST: [PERSON_1a2b3c4d5e6f7081]"
+     },
+     "presentation": {
+      "requested": "app_encrypted.v1",
+      "effective": "app_encrypted.v1",
+      "families": {
+       "PERSON": {
+        "exit": "on_request"
+       },
+       "ORGANIZATION": {
+        "exit": "on_request"
+       },
+       "LOCATION": {
+        "exit": "on_request"
+       },
+       "EMAIL": {
+        "exit": "on_request"
+       },
+       "PHONE": {
+        "exit": "on_request"
+       },
+       "IDENTIFIER": {
+        "exit": "on_request"
+       },
+       "DOMAIN": {
+        "exit": "on_request"
+       },
+       "AMOUNT": {
+        "exit": "on_request"
+       },
+       "ADDRESS": {
+        "exit": "on_request"
+       },
+       "DOB": {
+        "exit": "on_request"
+       },
+       "CARD": {
+        "exit": "on_request"
+       }
+      }
+     }
+    },
+    "holds": false
+   },
+   {
     "name": "values beside a record's participant",
     "operationId": "toolRecords",
     "result": {
@@ -12076,7 +12536,7 @@
      "code": "idempotency_key_reused",
      "action": "use_new_idempotency_key",
      "retryable": false,
-     "nextStep": "Send this request under a new Idempotency-Key: that one named another request, or what it made is gone."
+     "nextStep": "Send the key's first request again with every input it was sent with, its consent among them, or this one under a new Idempotency-Key: that one named another request, or what it made is gone."
     }
    },
    "409 memory_id_taken": {

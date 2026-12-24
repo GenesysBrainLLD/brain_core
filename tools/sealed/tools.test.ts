@@ -49,7 +49,7 @@ async function called(world: SealedWorld, session: Session, tool: OpenedToolName
     const proof = await envelopeProof(session.key, envelope, { origin: ORIGIN, target });
     const answer = await world.post({ bearer: session.bearer, envelope, proof, target, idempotencyKey: null });
     if (answer.status !== 200) return { answer, result: null };
-    const reply = await openReply(JSON.stringify(answer.body), { replyKey, operationId: toolOperationId(tool), proof });
+    const reply = await openReply(JSON.stringify(answer.body), { replyKey, operationId: toolOperationId(tool), proof, rendering: { signingKey: world.signingKey } });
     assert.ok(reply.ok, JSON.stringify(reply));
     return { answer, result: JSON.parse(new TextDecoder().decode(reply.plaintext)) as Result };
 }
@@ -329,16 +329,16 @@ test('@lesson an opened tool\'s call whose computation the masker refuses as a d
     assert.match(String((computed.steps as Array<{ result?: unknown }>)[0]?.result), /^\[RESULT_[0-9a-f]{16}_1\]$/, JSON.stringify(computed));
 });
 
-test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker', WAITS, async (t) => {
+test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summary kept: its statements and round trips, its maskings, one call of the masker; a page in clear, a statement and a call more', WAITS, async (t) => {
     const { world, session, lease } = await withTheRows(t);
     const relay = world.h.relay!;
-    const counted = async (tool: OpenedToolName, payload: Record<string, unknown>) => {
+    const counted = async (tool: OpenedToolName, payload: Record<string, unknown>, mode: 'masked' | 'clear' = 'masked') => {
         const before = relay.counts();
         world.h.log.clear();
-        const calls = world.calls.tool;
-        const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload });
+        const [calls, renders] = [world.calls.tool, world.calls.render];
+        const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload }, { consent: { mode } });
         const after = relay.counts();
-        return { status: answer.status, statements: statements(world).length, roundTrips: after.roundTrips - before.roundTrips, maskerCalls: world.calls.tool - calls, maskings: answer.outcome?.maskings };
+        return { status: answer.status, statements: statements(world).length, roundTrips: after.roundTrips - before.roundTrips, maskerCalls: world.calls.tool - calls + world.calls.render - renders, maskings: answer.outcome?.maskings };
     };
     // A first call of each opens the connections the pool keeps, and keeps the reader's view's summary; the ones after are counted on them.
     for (const tool of OPENED_TOOL_NAMES) {
@@ -355,6 +355,7 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         entity: await counted('entity', { tag: NAME }),
         entityPassages: await counted('entity', { tag: NAME, list: 'passages' }),
         read: await counted('read', { doc: DOC, page: 1 }),
+        readInClear: await counted('read', { doc: DOC, page: 1 }, 'clear'),
         recordSearch: await counted('record_search', { query: NAME }),
         unitHistory: await counted('unit_history', { record: [SPACE, lease] }),
     };
@@ -370,6 +371,7 @@ test('@lesson each opened tool\'s cost on the socket, the reader\'s view\'s summ
         entity: { status: 200, statements: 6, roundTrips: 12, maskerCalls: 1, maskings: 1 },
         entityPassages: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 1 },
         read: { status: 200, statements: 4, roundTrips: 8, maskerCalls: 1, maskings: 0 },
+        readInClear: { status: 200, statements: 5, roundTrips: 10, maskerCalls: 2, maskings: 0 },
         recordSearch: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 1 },
         unitHistory: { status: 200, statements: 2, roundTrips: 4, maskerCalls: 1, maskings: 0 },
     });

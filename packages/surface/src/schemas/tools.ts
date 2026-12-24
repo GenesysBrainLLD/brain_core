@@ -8,7 +8,7 @@ import {
 } from '../../../masker-wire/src/index.ts';
 import { MINTED_SPACE_ID } from '../../../seal/src/formats.ts';
 import { z, annotate, component, exclusive } from '../zod.ts';
-import { Presentation } from './common.ts';
+import { Presentation, TagValue } from './common.ts';
 import { writtenMembers } from './content.ts';
 
 /**
@@ -113,6 +113,13 @@ export const ToolResult = component('ToolResult', annotate(z.looseObject({
     data: annotate(z.looseObject({
         ...writingMembers(),
         rows: z.array(RowWriting).optional(), tables: z.array(RowWriting).optional(), passages: z.array(RowWriting).optional(), records: z.array(RowWriting).optional(),
+        brief: annotate(z.looseObject({}).nullable(), { description: "Of the page that starts a document: the document's brief, masked as stored; null before it is written." }).optional(),
+        period: annotate(z.strictObject({ from: z.string().nullable(), to: z.string().nullable(), label: z.string().nullable() }).nullable(), {
+            description: 'Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.',
+        }).optional(),
+        values: annotate(z.array(TagValue), {
+            description: "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+        }).optional(),
     }), {
         description: "The tool's reply, masked as the memory holds it, as the agent reads it: its rows, each with its writing (RowWriting), a page read "
             + 'with its page\'s, its counts, whether it is complete and where the next page starts; or { error }, the call refused by the name of what '

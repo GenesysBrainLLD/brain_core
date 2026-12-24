@@ -2274,7 +2274,9 @@
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/answer/private.ts","kind":"import"}
+{"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/answer/serve.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/answers.ts","kind":"import"}
+{"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/clearRendering.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/problem.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/sealedRead.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/searchRoute.ts","kind":"import"}
@@ -2285,7 +2287,7 @@
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/repositories/clearMaterial.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/repositories/readRule.ts","kind":"import"}
-{"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
+{"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
@@ -5710,6 +5712,7 @@
 {"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"packages/anchor/src/index.ts","kind":"import-type"}
 {"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import-type"}
 {"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"services/masker/src/calls/completion.ts","kind":"import-type"}
+{"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"services/masker/src/calls/toolMask.ts","kind":"import-type"}
 {"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"services/masker/src/calls/turnMask.ts","kind":"import-type"}
 {"from_module":"services/masker/src/calls/replyRenderCall.ts","to_module":"services/masker/src/custody/types.ts","kind":"import-type"}
 {"from_module":"services/masker/src/calls/said.test.ts","to_module":"services/masker/src/calls/said.ts","kind":"import"}
@@ -10163,6 +10166,14 @@
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"services/masker/src/ner/testing/nerDouble.ts","kind":"import"}
 {"from_module":"tools/sealed/oneEntry.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"packages/client/src/index.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"packages/client/src/rendering.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"services/masker/src/ner/testing/nerDouble.ts","kind":"import"}
+{"from_module":"tools/sealed/pageClear.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
 {"from_module":"tools/sealed/pageRule.test.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
 {"from_module":"tools/sealed/pageRule.test.ts","to_module":"services/masker/src/calls/refusal.ts","kind":"import"}
 {"from_module":"tools/sealed/pageRule.test.ts","to_module":"services/masker/src/envelope/payload.ts","kind":"import"}

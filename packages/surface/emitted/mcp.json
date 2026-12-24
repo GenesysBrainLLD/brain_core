@@ -827,7 +827,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -2862,7 +2862,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -3149,6 +3149,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -3253,6 +3417,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -3264,6 +3481,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -3292,6 +3516,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -3335,6 +3592,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -3361,6 +3625,48 @@
       "required": [
        "data",
        "presentation"
+      ],
+      "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
       ],
       "type": "object"
      }
@@ -5250,7 +5556,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -5537,6 +5843,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -5641,6 +6111,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -5652,6 +6175,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -5680,6 +6210,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -5723,6 +6286,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -5751,6 +6321,48 @@
        "presentation"
       ],
       "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
+      ],
+      "type": "object"
      }
     },
     "allOf": [
@@ -5767,7 +6379,7 @@
     "destructiveHint": false,
     "readOnlyHint": true
    },
-   "description": "A page of a document whole, in its order: its passages, and a table line by line. The names and words written in clear are masked before the core reads them; the reply is masked. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
+   "description": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers. The call holds no text in clear; the reply is masked, and asked in clear each of its tags comes once, beside its value or why it stays a tag (values): answer with the values, and call the tools with the tags. A call naming a Space the reader may not read is refused naming its position among the call's Spaces, never the Space. A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
    "inputSchema": {
     "$defs": {
      "Consent": {
@@ -5882,7 +6494,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -6169,6 +6781,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -6273,6 +7049,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -6284,6 +7113,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -6312,6 +7148,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -6355,6 +7224,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -6381,6 +7257,48 @@
       "required": [
        "data",
        "presentation"
+      ],
+      "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
       ],
       "type": "object"
      }
@@ -6483,7 +7401,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -6770,6 +7688,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -6874,6 +7956,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -6885,6 +8020,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -6913,6 +8055,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -6956,6 +8131,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -6982,6 +8164,48 @@
       "required": [
        "data",
        "presentation"
+      ],
+      "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
       ],
       "type": "object"
      }
@@ -7355,7 +8579,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -7642,6 +8866,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -7746,6 +9134,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -7757,6 +9198,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -7785,6 +9233,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -7828,6 +9309,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -7854,6 +9342,48 @@
       "required": [
        "data",
        "presentation"
+      ],
+      "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
       ],
       "type": "object"
      }
@@ -8015,7 +9545,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -10118,7 +11648,7 @@
    "outputSchema": {
     "$defs": {
      "ClearPresentation": {
-      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+      "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
       "oneOf": [
        {
         "additionalProperties": false,
@@ -10405,6 +11935,170 @@
       ],
       "type": "object"
      },
+     "HandleResult": {
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "number",
+          "type": "string"
+         },
+         "unit": {
+          "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "value": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "value",
+         "unit",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "answer": {
+          "enum": [
+           "yes",
+           "no"
+          ],
+          "type": "string"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "boolean",
+          "type": "string"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "answer",
+         "branch"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "all": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "branch": {
+          "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+          "enum": [
+           "yes",
+           "no",
+           null
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "const": "rows",
+          "type": "string"
+         },
+         "rows": {
+          "description": "Each row of its public input in its place: its rank among the rows it chose, from 1, or 0 where it chose none; a row chosen, its value and unit.",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "rank": {
+             "maximum": 4294967295,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "unit": {
+             "description": "The value's unit, of 8 bytes of UTF-8 at most: none, %, a currency's code or sign.",
+             "type": "string"
+            },
+            "value": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "rank",
+            "value",
+            "unit"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "unread": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "unread",
+         "all",
+         "rows",
+         "branch"
+        ],
+        "type": "object"
+       }
+      ],
+      "description": "A computed value rendered on the sealed path, defined, in typed fields: the operands or rows it rests on (all) and those it could not read (unread); a number and its unit, a yes or a no, or the rows it chose; and a choice's branch. Its text is the value beside its handle."
+     },
      "MaskedPresentation": {
       "additionalProperties": false,
       "description": "What a reply asked masked says of its consent: masked.",
@@ -10509,6 +12203,59 @@
       },
       "type": "object"
      },
+     "TagValue": {
+      "description": "A tag of a rendered reply, beside it its value or why it stays a tag: a model answers with the values and calls the tools with the tags.",
+      "oneOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "result": {
+          "$ref": "#/$defs/HandleResult",
+          "description": "A handle's result on the sealed path, its value the text it shows."
+         },
+         "tag": {
+          "type": "string"
+         },
+         "value": {
+          "description": "The tag's value as its writing holds it: a name's form, an amount as written, a card's last four digits; a handle's result as a person reads it.",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "value"
+        ],
+        "type": "object"
+       },
+       {
+        "additionalProperties": false,
+        "properties": {
+         "reason": {
+          "description": "Why it stays a tag: not_output, its family's exit is off; not_held, not available in this search: no writing the search may read holds it, a value only another Space of the reader holds among them; undefined, a computed value that is not defined; too_long, on the sealed path, a value past its family's cap.",
+          "enum": [
+           "not_output",
+           "not_held",
+           "undefined",
+           "too_long"
+          ],
+          "type": "string"
+         },
+         "result": {
+          "$ref": "#/$defs/UndefinedResult",
+          "description": "Beside undefined, and only there: what the handle's computation read, and a choice's branch."
+         },
+         "tag": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tag",
+         "reason"
+        ],
+        "type": "object"
+       }
+      ]
+     },
      "ToolResult": {
       "description": "An opened tool's answer: the plaintext of the encrypted reply (gbcrep/1), the tool's data and its presentation.",
       "properties": {
@@ -10520,6 +12267,13 @@
           "pattern": "^app_[a-f0-9]{24}$",
           "type": [
            "string",
+           "null"
+          ]
+         },
+         "brief": {
+          "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+          "type": [
+           "object",
            "null"
           ]
          },
@@ -10548,6 +12302,39 @@
            "$ref": "#/$defs/RowWriting"
           },
           "type": "array"
+         },
+         "period": {
+          "additionalProperties": false,
+          "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+          "properties": {
+           "from": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "label": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "to": {
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "required": [
+           "from",
+           "to",
+           "label"
+          ],
+          "type": [
+           "object",
+           "null"
+          ]
          },
          "records": {
           "items": {
@@ -10591,6 +12378,13 @@
           },
           "type": "array"
          },
+         "values": {
+          "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+          "items": {
+           "$ref": "#/$defs/TagValue"
+          },
+          "type": "array"
+         },
          "version": {
           "description": "Its document's version the row is of; null for a record whose document the reader does not read.",
           "minimum": 1,
@@ -10617,6 +12411,48 @@
       "required": [
        "data",
        "presentation"
+      ],
+      "type": "object"
+     },
+     "UndefinedResult": {
+      "additionalProperties": false,
+      "description": "A computed value that is not defined, a number or a yes or no: the operands it rests on (all), those it could not read (unread), and a choice's branch. A rows result is always defined.",
+      "properties": {
+       "all": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       },
+       "branch": {
+        "description": "The branch a choice took, its condition's yes or no; null for any other result, and for a choice whose condition is not defined.",
+        "enum": [
+         "yes",
+         "no",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "enum": [
+         "number",
+         "boolean"
+        ],
+        "type": "string"
+       },
+       "unread": {
+        "maximum": 4294967295,
+        "minimum": 0,
+        "type": "integer"
+       }
+      },
+      "required": [
+       "kind",
+       "unread",
+       "all",
+       "branch"
       ],
       "type": "object"
      }

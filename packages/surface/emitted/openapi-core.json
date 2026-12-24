@@ -1296,7 +1296,7 @@
     "type": "object"
    },
    "ClearPresentation": {
-    "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+    "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's and a page's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
     "oneOf": [
      {
       "additionalProperties": false,
@@ -8240,6 +8240,13 @@
          "null"
         ]
        },
+       "brief": {
+        "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+        "type": [
+         "object",
+         "null"
+        ]
+       },
        "host": {
         "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
         "pattern": "^[a-f0-9]{6}$",
@@ -8265,6 +8272,39 @@
          "$ref": "#/components/schemas/RowWriting"
         },
         "type": "array"
+       },
+       "period": {
+        "additionalProperties": false,
+        "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+        "properties": {
+         "from": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "label": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "to": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "from",
+         "to",
+         "label"
+        ],
+        "type": [
+         "object",
+         "null"
+        ]
        },
        "records": {
         "items": {
@@ -8305,6 +8345,13 @@
        "tables": {
         "items": {
          "$ref": "#/components/schemas/RowWriting"
+        },
+        "type": "array"
+       },
+       "values": {
+        "description": "Of a page or a plan rendered in clear: each distinct tag of the page, or each handle of the plan's steps, beside its value or why it stays a tag.",
+        "items": {
+         "$ref": "#/components/schemas/TagValue"
         },
         "type": "array"
        },
@@ -16460,7 +16507,7 @@
   },
   "/v1/projects/{projectId}/tools/read": {
    "post": {
-    "description": "A page longer than a reply comes in parts, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, masked all the same (MODE_UNSUPPORTED), the presentation naming each family's exit by the project's switch, the key and its app. A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
+    "description": "The page that starts the document opens with its brief, null before one is written, and its period, the days it says it covers. A page longer than a reply comes in parts, none ending inside a tag, the cursor naming where the next resumes. Its call holds no text in clear: the masker opens it and masks nothing. Safe and repeatable within the envelope's life, though a POST. The call is sealed for the masker as a search's question is, op the tool's name, rpk required; the masker opens it and masks the names and words written in clear as it masks a question, against the reader's view of the memory, and the core runs the tool on the masked call under the read the gate admitted: the envelope's Space and the Spaces past it the payload names. A call naming one the reader may not read is refused, 403 not_a_member -- 404 space_not_found for the project's owner or an administrator, who read every Space the project holds, and for a key's own Space that is gone --, naming its position in the payload's spaces (spacePositions), never the Space. The reply is the tool's, masked as stored, encrypted by the core for rpk (gbcrep/1); asked in clear, the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row replaced between the two reads keeps its tags; a reply that holds no tag has no rendering and no release; no family let out, the reply is masked and says why (degradedReason). A call the tool cannot read is refused by the tool by name, { error } in the reply's data. Under a key, the key's search operation; the search's limit.",
     "operationId": "toolRead",
     "parameters": [
      {
@@ -16488,11 +16535,11 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/EncryptedReply"
+         "$ref": "#/components/schemas/RenderedReply"
         }
        }
       },
-      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1).",
+      "description": "The tool's reply, masked, encrypted by the core for rpk (gbcrep/1); its tags rendered in clear, the masker's rendering beside it (gbreply/1).",
       "headers": {
        "Cache-Control": {
         "schema": {
@@ -16506,6 +16553,7 @@
         "$ref": "#/components/schemas/ToolResult"
        },
        "profile": "gbcrep/1",
+       "rendered": "gbreply/1",
        "replyKey": {
         "in": "envelope",
         "member": "rpk"
@@ -16556,7 +16604,7 @@
       }
      }
     ],
-    "summary": "A page of a document whole, in its order: its passages, and a table line by line.",
+    "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers.",
     "tags": [
      "tools"
     ],
@@ -16597,7 +16645,7 @@
     "x-gb-next-step": "A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.",
     "x-gb-plane": "core",
     "x-gb-proof": "envelope",
-    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 4 statements and 8 round trips, the tool's 3 among them; no masking and no summary read; no model's call",
+    "x-gb-round-trips": "counted with the reader's view's summary kept, whatever the Spaces the payload names: the credential, the project, the reader's candidates and what the masker's call carries in 1 statement, the view's summary in 1 more where none is kept and the call may hold words in clear; 1 call to the masker (tool.mask), which opens the call; a call naming a Space the reader may not read 1 statement and 2 round trips, the gate's refusal, the masker not called where it is the envelope's own; a page 4 statements and 8 round trips, the tool's 3 among them, and, asked in clear where it holds a tag, 1 statement and 2 round trips more, which read the levels again and write its release, and 1 more call to the masker (reply.render); no masking and no summary read; no model's call",
     "x-gb-safe": true,
     "x-gb-sealed": true,
     "x-gb-sealed-payload": "#/components/schemas/ReadPayload",
