@@ -1507,8 +1507,8 @@
 {"path":"tools/pointers/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":195,"is_test":false}
 {"path":"tools/privateDatasets.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":81,"is_test":true}
 {"path":"tools/privateDatasets.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":64,"is_test":false}
-{"path":"tools/product/database.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":213,"is_test":true}
-{"path":"tools/product/database.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":173,"is_test":false}
+{"path":"tools/product/database.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":237,"is_test":true}
+{"path":"tools/product/database.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":177,"is_test":false}
 {"path":"tools/product/folder.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":306,"is_test":true}
 {"path":"tools/product/folder.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":288,"is_test":false}
 {"path":"tools/product/keeper.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":9,"is_test":false}
