@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
 import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, todaysResult } from '../../../../../packages/surface/src/mcp.ts';
-import { CORE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
+import { EDGE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import type { EdgeAnswer, EdgeExtras } from '../answers.ts';
 import { MCP_WRITING, newMemoryId } from '../../../../../packages/masker-wire/src/index.ts';
@@ -155,13 +155,13 @@ export function createHostedMcp(options: HostedMcpOptions) {
     };
     /**
      * A tool's answer as its result: a refusal, the edge's reader's, the masker's or the core's, with its cause's next step -- `nextStep`
-     * where the reader refused the arguments, else its code's --; a refusal of a model's with what to do next as the core wrote it
-     * (CORE_DETAILS), and no other text.
+     * where the reader refused the arguments, else its code's --; what to do next as the core or the edge wrote it, where one did
+     * (EDGE_DETAILS), and no other text.
      */
     const answeredResult = (answer: EdgeAnswer, nextStep?: string) => {
         if (answer.status >= 400) {
             const written = (answer.body as { readonly detail?: unknown } | undefined)?.detail;
-            const detail = placesOf(answer.body) ?? (typeof written === 'string' && CORE_DETAILS.includes(written) ? written : undefined);
+            const detail = placesOf(answer.body) ?? (typeof written === 'string' && EDGE_DETAILS.includes(written) ? written : undefined);
             const code = (answer.problem ?? 'internal') as ProblemCode;
             return refusedResult(code, { ...(detail === undefined ? {} : { detail }), spacePositions: (answer.body as EdgeExtras | undefined)?.spacePositions, ...(nextStep === undefined ? {} : { nextStep }) });
         }

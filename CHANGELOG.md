@@ -27,6 +27,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   stays `503 unavailable`, and its `detail` now says that asking again may not end it.
 - The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
   own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
+  on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
+  still `413 body_too_large`, and its `detail` now says the bound and what to do with the others.
 - The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
   refuses it, and a key of `ingest` alone nine tools that read. A person's session is given them all, and so is a host whose core does not
   say who calls: that list may be asked again at once.

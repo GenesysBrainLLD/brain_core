@@ -344,10 +344,11 @@ erasure mark and the logout clock; a search's, the Spaces the read gate admitted
 after the admission reads the ticket and no credential, checked before a byte of its payload is parsed (`no_ticket`, `ticket_forged`,
 `ticket_expired`, `ticket_scope`).
 
-An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared
-with the job its key holds, or the masking and the enqueue. The masking is `maskWithoutEnvelope`
-(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue
-reads the ticket:
+An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared with
+the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest its grammar takes, 64 copied tags and
+the first admission's ticket in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`). The masking is `maskWithoutEnvelope`
+(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue reads
+the ticket:
 - Its 401 `channel_refused` belongs to the channel: the peer, or a ticket absent, forged, expired or another request's. The edge answers
   503 `unavailable`, never `invalid_token`, which would tell a client holding a live credential to get another; its line names
   `enqueue_unauthorized`.

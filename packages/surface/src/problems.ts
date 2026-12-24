@@ -9,6 +9,7 @@
 // channel -- is a code of its own; one that depends on what the store holds is the one `unauthorized`, which says nothing of it, its reason the
 // answer's outcome, never the wire. NOT_ON_THE_WIRE holds the codes that do not travel, each with what answers in its place, refused in a declaration.
 
+import { COPIES_MOST } from '../../masker-wire/src/copies.ts';
 import type { ExitLevel } from '../../masker-wire/src/index.ts';
 import type { ACTIONS } from './actions.ts';
 import { atPlace } from './jsonSchema.ts';
@@ -253,6 +254,13 @@ export const QUESTION_REFUSED = 'The model provider refused to read this questio
 
 /** The details of the core's refusals the edge passes on as the core wrote them, and no other text. */
 export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED]);
+
+/** What a writer does at the edge with a write that copies more tags than one takes, its bound: the detail of its `body_too_large`. */
+export const COPIES_PAST_MOST = `A write copies ${COPIES_MOST} tags of masked reads at the most, its content and its records together: write the value itself in place of the `
+    + 'others, or copy them into another write.';
+
+/** Every detail a refusal of the edge's may hold, the core's and its own: what the hosted MCP says of one in its tool's result. */
+export const EDGE_DETAILS: readonly string[] = Object.freeze([...CORE_DETAILS, COPIES_PAST_MOST]);
 
 /** The line that adds a profile, each flag a profile needs: what gb profile add's usage begins with, and what a missing profile's next step names. */
 export const PROFILE_ADD = 'gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>';

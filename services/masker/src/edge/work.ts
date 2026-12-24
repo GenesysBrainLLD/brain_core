@@ -10,9 +10,10 @@
 // refused at the enqueue or the search, the channel's failure, 503 unavailable; else 503 or 500.
 
 import {
-    MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, type EdgeAudience, type EdgeCaller, type ExitFamily, type MarkRefusal, type MaskerRefusal,
-    type ReleasedAnswerMember, type SearchAnswerMember,
+    COPIES_MOST, MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, type EdgeAudience, type EdgeCaller, type ExitFamily, type MarkRefusal,
+    type MaskerRefusal, type ReleasedAnswerMember, type SearchAnswerMember,
 } from '../../../../packages/masker-wire/src/index.ts';
+import { COPIES_PAST_MOST } from '../../../../packages/surface/src/problems.ts';
 import { boundConsent, exitsOf } from '../calls/exit.ts';
 import { identityForms, listedFamilies, namedPairs, sideForm, type NamedPairs } from '../calls/identityList.ts';
 import { fingerprintWithoutEnvelope } from '../calls/ingestFingerprint.ts';
@@ -155,7 +156,9 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
     // writer's candidate of its Space by it.
     const replaces = request.payload.replaces?.document;
     // The tags the payload holds, read in clear here as the sealed route's client declares them: the core reads a writing its subject reads in clear of each.
+    // Past the most an admission names, the write is refused before any call, its detail the bound.
     const copies = copiedTags(payloadTexts(request.payload));
+    if (copies.length > COPIES_MOST) return done(problem('body_too_large', { detail: COPIES_PAST_MOST }));
     try {
         for (let attempt = 0; ; attempt++) {
             coreCalls += 1;
