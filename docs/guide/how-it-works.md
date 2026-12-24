@@ -90,8 +90,9 @@ are fused by reciprocal rank into at most 10 rows, a writer's passages of the sa
 the latest stated, the others listed beside it.
 The question is masked by the masker before the core reads it, so that it searches the masked text with the masked question.
 A vector is made from a text's first 8,192 bytes ([Limits](limits.md#search-answers-and-days)); where the embeddings model gives the
-question no vector, the search is refused `503 unavailable`, to be asked again, and never answered from the question's words alone
-([What an operation promises](promises.md#a-503-to-be-sent-again)).
+question no vector, the search is refused, and never answered from the question's words alone: `503 unavailable`, to be asked again, or
+`503 model_provider_refused` where the provider refuses the installation's calls, which whoever runs it puts right ([What an operation
+promises](promises.md#a-503-to-be-sent-again)).
 
 A search asks for rows, for an answer, or for an answer reasoned step by step.
 An answer is first a direct one, written in one completion from the rows found; it is kept only where its model says it comes from

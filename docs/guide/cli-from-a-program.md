@@ -103,6 +103,10 @@ output it reads to no secret's form.
 - An answer whose model is not configured or is stopped, or that a check between the core and the masker refuses, is `answer_unavailable`,
   503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a quota
   or a failure another attempt may pass is `unavailable`, 503, retryable once its wait passes.
+- Whatever a search, a turn or `gb tools record-search` asks for, the rows alone among it, it needs the vector of its question. Where the
+  model provider refuses the installation's calls -- its key, its address, its account --, it is `model_provider_refused`, 503, its action
+  `ask_admin` and not retryable, exit 4: the program stops, and tells its person that whoever runs the installation has something to put
+  right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
 - `gb search --clear <name>` marks a name for the answer's model: a person's, an organization's or a place's, as the documents write it, a
   flag a name, each whole, never split on its commas. [The release](masking.md#the-release-names-shown-to-a-model) says what the masker
   then shows and to whom. It holds for `--want answer` and `--want reason` asked in clear, where the installation configures the model it is
@@ -219,7 +223,7 @@ among them (128 and the signal's number).
 | 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`. | `memory_id_taken`: a memory id the family of another write holds. |
 | 2 | The command line is not one the CLI reads, or the action is `fix_request`. | A flag the command does not take (`usage`). |
 | 3 | `reauthenticate`, `restart_login`, `sign_request`, `seal_request`, `use_edge`, `use_admin_session`, `use_data_session`. | No credential (`credential_missing`); a revoked key (`unauthorized`); a sign-in that does not finish (`restart_login`). |
-| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). |
+| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). The model provider refusing the installation's calls (`model_provider_refused`): whoever runs it is told. |
 | 5 | Not found. | A job that does not exist (`job_not_found`). |
 | 6 | `use_new_idempotency_key`; `reseal` or `refresh_certificates` left after the retries. | One `--idempotency-key` for two different requests (`idempotency_key_reused`). |
 | 7 | A retryable refusal left after the retries, or `gb profile add` beside another that writes the configuration (`config_busy`). | The masker down, with `--no-retry` (`masker_unavailable`). |

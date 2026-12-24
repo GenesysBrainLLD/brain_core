@@ -173,7 +173,7 @@ status says what to do:
 | 1 | Any other failure. |
 | 2 | The request is to be fixed (`fix_request`), or the line is not one the CLI reads (`usage`). |
 | 3 | The credential, its proof or its session's use: sign in again, or use the session the command takes. |
-| 4 | An administrator is to act (`ask_admin`). |
+| 4 | An administrator, or whoever runs the installation, is to act (`ask_admin`). |
 | 5 | Not found (404). |
 | 6 | A conflict a retry does not answer: a new Idempotency-Key, sealing again, or the certificates read again. |
 | 7 | To be asked again later (`retry`): what was left after the CLI's own retries. |

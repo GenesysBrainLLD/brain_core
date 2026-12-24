@@ -118,6 +118,9 @@ export const PROBLEMS = Object.freeze({
     masker_unavailable: spec(503, 'retry', true, 'The masker is unavailable', 'Ask again after Retry-After: nothing was written.'),
     answer_unavailable: spec(503, 'ask_rows', false, 'The answer cannot be made here: the rows alone are answered',
         "Ask for the rows alone (\"want\": \"rows\") meanwhile: the answer is its operator's to bring back."),
+    model_provider_refused: spec(503, 'ask_admin', false, "The model provider refuses this installation's calls",
+        "Stop here, since the same request meets the same refusal, and tell whoever runs the installation that its model provider refuses "
+        + "its key, its address or its account: the core's log says why."),
     content_too_long: spec(413, 'fix_request', false, "The content is past the masker's bound: a document is sent a page at a time",
         'Send less in one request: a shorter question, a document a page at a time.'),
     clear_refused: spec(400, 'fix_request', false, "A marked name is refused, its issue says why: a person's, an organization's or a place's name, marked alone, "
@@ -240,8 +243,15 @@ export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answe
  */
 export const ANSWER_DOWN = 'The answer cannot be made here: its operator fixes it, and the rows alone ("want": "rows") are answered meanwhile.';
 
-/** The details of an answer's refusals the edge passes on as the core wrote them, and no other text. */
-export const ANSWER_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN]);
+/**
+ * What a person or an agent does where the model provider refused the very call that reads a question and no wait is known to end it -- a model
+ * it does not serve, a path, a question it does not take --: the detail of an `unavailable`, the code the case keeps for the whole of 1.x.
+ */
+export const QUESTION_REFUSED = 'The model provider refused to read this question, and a wait may not end it: where asking again meets this once more, '
+    + "stop, and tell whoever runs the installation, whose core's log says why.";
+
+/** The details of the core's refusals the edge passes on as the core wrote them, and no other text. */
+export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED]);
 
 /** The line that adds a profile, each flag a profile needs: what gb profile add's usage begins with, and what a missing profile's next step names. */
 export const PROFILE_ADD = 'gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>';

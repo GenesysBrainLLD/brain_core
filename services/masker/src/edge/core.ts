@@ -18,7 +18,7 @@ import {
     type EdgeJobRequest, type EdgeSearchAdmitAnswer, type EdgeSearchAdmitRequest, type EdgeSearchAnswer, type EdgeSearchRequest, type EdgeSpacesAnswer, type EdgeSpacesRequest,
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { ANSWER_DETAILS } from '../../../../packages/surface/src/problems.ts';
+import { CORE_DETAILS } from '../../../../packages/surface/src/problems.ts';
 
 /**
  * The most bytes of a core's answer the edge reads: a search's in clear is the largest, its rows' writings each at its pieces' bound, over
@@ -41,7 +41,7 @@ export class CoreUnavailable extends Error {
 /** What the core refused: its status, its problem's code, and the extras the edge passes on: a version open, the positions of the Spaces a read gate refused. */
 export type CoreRefusal = {
     readonly status: number; readonly code: string; readonly openVersion?: string; readonly spacePositions?: readonly number[]; readonly issues?: readonly CoreIssue[];
-    /** What to do next where an answer's model did not answer, as the core wrote it: one of the surface's texts (ANSWER_DETAILS), never another. */
+    /** What to do next where a model did not answer or was refused, as the core wrote it: one of the surface's texts (CORE_DETAILS), never another. */
     readonly detail?: string;
 };
 
@@ -110,7 +110,7 @@ function refusalOf(status: number, parsed: unknown): CoreRefusal | null {
     const passed = code === 'invalid_request' ? issuesOf(issues) : null;
     return {
         status, code, ...(typeof openVersion === 'string' && VERSION_ID.test(openVersion) ? { openVersion } : {}), ...(positions === null ? {} : { spacePositions: positions }),
-        ...(passed === null ? {} : { issues: passed }), ...(typeof detail === 'string' && ANSWER_DETAILS.includes(detail) ? { detail } : {}),
+        ...(passed === null ? {} : { issues: passed }), ...(typeof detail === 'string' && CORE_DETAILS.includes(detail) ? { detail } : {}),
     };
 }
 

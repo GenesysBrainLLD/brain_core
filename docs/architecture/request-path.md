@@ -860,6 +860,11 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
   gateway receives the call's project, purpose, idempotency key and attempt's budget in headers; OpenAI receives none.
 - A call that does not answer comes to one of five outcomes, each a class of its own (`packages/model-client/src/outcomes.ts`): retry,
   deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+- A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
+  route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
+  `QUESTION_REFUSED` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
+  ends the request the same way; at any other outcome the agent is told that the search read nothing, and goes on. The outcome, the
+  provider's status and its code, one of `PROVIDER_CODES`, go to the request's line alone, as `outcome.provider`.
 - Its settings are refused at the start by their names (`packages/model-client/src/settings.ts`), and the root's `.env.example` names
   each. No model is written in the code; each process reads the models of its own purposes alone. The release's destination has settings
   of its own and no default (`RELEASE_SETTINGS`).

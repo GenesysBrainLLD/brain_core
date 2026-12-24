@@ -6,6 +6,21 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
+  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
+
+### Fixed
+
+- Where the model provider refuses the installation's key, its address or its account, a search, a chat's turn and the agents'
+  `record_search` tool say so. They were answered `500 internal`, to be asked again later, and they are refused
+  `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again, and its next step is to stop and tell
+  whoever runs the installation. `gb` exits with 4. A refusal that lasts for another reason, a model the provider does not serve among them,
+  stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+- The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
+  own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+
 ## [1.0.1] - 2026-12-24
 
 ### Upgrade notes

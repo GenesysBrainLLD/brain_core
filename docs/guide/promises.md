@@ -66,7 +66,7 @@ sealing again.
 | `reseal` | Seal the request again, now, or to the epoch the answer names. | `envelope_expired`, `envelope_not_yet_valid`, `stale_epoch` |
 | `refresh_certificates` | Read the masker's certificates again, and seal to its current key. | `ingress_key_rotated` |
 | `ask_rows` | Ask for the rows alone (`"want": "rows"`) meanwhile. | `answer_unavailable` |
-| `ask_admin` | Ask an administrator of the project. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted` |
+| `ask_admin` | Ask an administrator of the project; whoever runs the installation where it is `model_provider_refused`. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted`, `model_provider_refused` 503 |
 | `list_spaces` | Name a Space `listSpaces` lists. | `space_not_found` |
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
@@ -83,14 +83,19 @@ alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any othe
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
 nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired
 answer met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which
-makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. One 503
-is not: `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are
-answered meanwhile.
+makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. Two 503s are
+not. `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
+meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
+address, its account --: no wait ends that, so a program stops there and tells its person, and whoever runs the installation puts it right.
 
-A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask. Where the embeddings model gives no
-vector, the request is refused `503 unavailable` with its `Retry-After`, to be asked again: it is never answered from the question's words
-alone. Where the provider refuses the key or the address, they are answered `500 internal`. A write's job waits while the provider's quota
-is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
+A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
+the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
+quota --, the request is refused `503 unavailable` with its `Retry-After`, to be asked again; where the provider refuses the installation's
+calls, `503 model_provider_refused`. Where it refuses this one call for another reason, a model it does not serve among them, the code is
+`unavailable` still, and its `detail` says that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs
+the installation. A refusal never says what the provider wrote, its address or a model's name; [the core's
+line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does say the cause, under "The model provider's answers" there. A
+write's job waits while the provider's quota is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 

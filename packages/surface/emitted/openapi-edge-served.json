@@ -3333,6 +3333,7 @@
      "rate_limited",
      "unavailable",
      "answer_unavailable",
+     "model_provider_refused",
      "deadline_exceeded",
      "clear_refused"
     ],

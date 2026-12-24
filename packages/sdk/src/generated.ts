@@ -6826,6 +6826,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "malformed_body",
    "masker_unavailable",
    "method_not_allowed",
+   "model_provider_refused",
    "not_a_member",
    "not_found",
    "operation_not_permitted",
@@ -7166,6 +7167,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "memory_id_taken",
    "message_deleted",
    "method_not_allowed",
+   "model_provider_refused",
    "not_a_member",
    "not_found",
    "operation_not_permitted",
@@ -9266,6 +9268,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "malformed_body",
    "masker_unavailable",
    "method_not_allowed",
+   "model_provider_refused",
    "not_a_member",
    "not_found",
    "operation_not_permitted",
@@ -22570,6 +22573,7 @@ export type ProblemCode =
     | "message_deleted"
     | "message_not_found"
     | "method_not_allowed"
+    | "model_provider_refused"
     | "not_a_member"
     | "not_found"
     | "not_one_class"
@@ -22993,6 +22997,12 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
   "nextStep": "Call the route with a method its Allow header lists.",
   "retryable": false,
   "status": 405
+ },
+ "model_provider_refused": {
+  "action": "ask_admin",
+  "nextStep": "Stop here, since the same request meets the same refusal, and tell whoever runs the installation that its model provider refuses its key, its address or its account: the core's log says why.",
+  "retryable": false,
+  "status": 503
  },
  "not_a_member": {
   "action": "ask_admin",

@@ -977,6 +977,7 @@
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/answer/private.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/answer/reads.ts","kind":"import"}
+{"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/log/coreLogger.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/masker/channel.ts","kind":"import"}
@@ -1038,6 +1039,9 @@
 {"from_module":"services/core/src/http/administrationRoute.ts","to_module":"services/core/src/session/ports.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/administrationRoute.ts","to_module":"services/core/src/session/sessions.ts","kind":"import"}
 {"from_module":"services/core/src/http/admissionTicket.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/http/answers.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/http/answers.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/http/answers.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/answers.ts","to_module":"services/core/src/http/credentialLimits.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/answers.ts","to_module":"services/core/src/http/problem.ts","kind":"import"}
 {"from_module":"services/core/src/http/answers.ts","to_module":"services/core/src/http/requestHeaders.ts","kind":"import"}
@@ -1078,6 +1082,7 @@
 {"from_module":"services/core/src/http/application.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/application.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/application.ts","to_module":"services/core/src/embedding/factEmbedder.ts","kind":"import"}
+{"from_module":"services/core/src/http/application.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/application.ts","to_module":"services/core/src/embedding/transport.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/application.ts","to_module":"services/core/src/http/admissionTicket.ts","kind":"import"}
 {"from_module":"services/core/src/http/application.ts","to_module":"services/core/src/http/appRoutes.ts","kind":"import"}
@@ -1366,6 +1371,7 @@
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/answer/serve.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
+{"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/http/admissionTicket.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/http/answers.ts","kind":"import"}
 {"from_module":"services/core/src/http/edgeSearchRoutes.ts","to_module":"services/core/src/http/bodyStructure.ts","kind":"import"}
@@ -2044,6 +2050,7 @@
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import"}
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/answer/serve.ts","kind":"import"}
+{"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/http/answers.ts","kind":"import"}
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/http/clearRendering.ts","kind":"import"}
 {"from_module":"services/core/src/http/searchRoute.ts","to_module":"services/core/src/http/problem.ts","kind":"import"}
@@ -2239,6 +2246,7 @@
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/answer/private.ts","kind":"import"}
+{"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/answers.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/problem.ts","kind":"import"}
 {"from_module":"services/core/src/http/toolRoute.ts","to_module":"services/core/src/http/sealedRead.ts","kind":"import"}
@@ -2260,6 +2268,7 @@
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/answer/reads.ts","kind":"import-type"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/answer/serve.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/answer/source.ts","kind":"import-type"}
+{"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/embedding/queryEmbedder.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/http/answers.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/http/clearRendering.ts","kind":"import"}
 {"from_module":"services/core/src/http/turnRoute.ts","to_module":"services/core/src/http/historyRoutes.ts","kind":"import"}
@@ -2542,6 +2551,7 @@
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/kernel-contract/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/log/events.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/surface/src/schemas/common.ts","kind":"import"}
 {"from_module":"services/core/src/log/events.ts","to_module":"packages/surface/src/userAgent.ts","kind":"import"}
@@ -7715,6 +7725,21 @@
 {"from_module":"tools/clients/problems.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
 {"from_module":"tools/clients/problems.test.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
 {"from_module":"tools/clients/problems.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"apps/cli/src/mcp/server.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/model-client/src/testing/gatewayDouble.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/model-client/src/testing/models.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/model-client/src/testing/openaiDouble.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/model-client/src/testing/server.ts","kind":"import-type"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"services/core/src/embedding/testing/transport.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"services/core/src/repositories/testing/edgeCredentials.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
+{"from_module":"tools/clients/providerRefused.test.ts","to_module":"tools/edge/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/pythonSdk.test.ts","to_module":"packages/anchor/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/pythonSdk.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
 {"from_module":"tools/clients/pythonSdk.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}

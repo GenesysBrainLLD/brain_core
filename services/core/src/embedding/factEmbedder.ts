@@ -8,7 +8,7 @@
 // wires (services/core/src/log/embedderLines.ts).
 
 import { ModelCallFailure, type ProjectRef } from '../../../../packages/model-client/src/index.ts';
-import type { QueryCallOptions, QueryEmbedder } from './queryEmbedder.ts';
+import type { QueryCallOptions, QueryEmbedder, Unread } from './queryEmbedder.ts';
 import { vectorFault } from '../ingest/contract.ts';
 import { WorkCalls, type CallsOfWork } from '../model/workCalls.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
@@ -229,11 +229,12 @@ export class FactEmbedder implements QueryEmbedder {
     /**
      * The vector of `text` as it is, or null. `projectId` labels the request. A vector of a text that was cut is told
      * to the call's `onTruncated` when it is handed one, the embedder's otherwise. Its request is its work's (options.calls, one of its
-     * own otherwise): a stop or a configuration rejects with it and ends the work's other calls (WorkCalls); any other failure is none.
+     * own otherwise): a stop or a configuration rejects with it and ends the work's other calls (WorkCalls); any other failure is none. Either
+     * is told to the call's `onUnread`.
      */
     async embedQuery(text: string, projectId: string, options?: QueryCallOptions): Promise<readonly number[] | null> {
         const calls = options?.calls ?? new WorkCalls('search', { signal: options?.signal });
-        const vector = await this.#embedOne(text, `QueryEmbedding_${projectId}`, calls, options?.project, options?.onTruncated ?? this.#onTruncated);
+        const vector = await this.#embedOne(text, `QueryEmbedding_${projectId}`, calls, options?.project, options?.onTruncated ?? this.#onTruncated, options?.onUnread);
         if (calls.failure !== null) throw calls.failure;
         return vector;
     }
@@ -253,18 +254,19 @@ export class FactEmbedder implements QueryEmbedder {
 
     /** The vector of one text, from a request of its own, or null: a request its work can do without (#embedMany). Never rejects. */
     async #embedOne(text: string, caller: string, calls: CallsOfWork, project?: ProjectRef,
-        onTruncated: () => void | Promise<void> = this.#onTruncated): Promise<readonly number[] | null> {
-        const [vector] = await this.#embedMany([text], caller, calls, project, false, onTruncated);
+        onTruncated: () => void | Promise<void> = this.#onTruncated, onUnread?: (why: Unread) => void): Promise<readonly number[] | null> {
+        const [vector] = await this.#embedMany([text], caller, calls, project, false, onTruncated, onUnread);
         return vector ?? null;
     }
 
     /**
      * The vectors of `texts`, in order, each cut to EMBEDDING_INPUT_BYTES, from as few requests as the batches allow, each in a slot of the
      * queue: null where a request failed, its answer held none, or the index cannot compare it. A client's outcome is told to the work
-     * (WorkCalls.fail) when the work needs every vector (`needed`) or the outcome binds it (WorkCalls.absorbs). Never rejects.
+     * (WorkCalls.fail) when the work needs every vector (`needed`) or the outcome binds it (WorkCalls.absorbs), and to `onUnread` whatever it
+     * does to the work. Never rejects.
      */
     async #embedMany(texts: readonly string[], caller: string, calls: CallsOfWork, project: ProjectRef | undefined, needed: boolean,
-        onTruncated: () => void | Promise<void> = this.#onTruncated): Promise<Array<readonly number[] | null>> {
+        onTruncated: () => void | Promise<void> = this.#onTruncated, onUnread?: (why: Unread) => void): Promise<Array<readonly number[] | null>> {
         const cut = texts.map((text) => cutToBytes(text, EMBEDDING_INPUT_BYTES));
         const vectors: Array<readonly number[] | null> = texts.map(() => null);
         const { signal, closed } = calls;
@@ -279,7 +281,10 @@ export class FactEmbedder implements QueryEmbedder {
                     return readVectors((await untilAborted(sent, signal)).vectors, input.length);
                 } catch (error) {
                     // Told in its slot, before the slot goes to the next request queued: none of a work its failure closed starts.
-                    if (error instanceof ModelCallFailure && (needed || !calls.absorbs(error))) calls.fail(error);
+                    if (error instanceof ModelCallFailure) {
+                        if (onUnread !== undefined) tell(() => onUnread(error));
+                        if (needed || !calls.absorbs(error)) calls.fail(error);
+                    }
                     throw error;
                 }
             }, closed).catch(() => input.map(() => null));

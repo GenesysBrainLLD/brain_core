@@ -770,7 +770,8 @@
      "not_a_member",
      "masker_unavailable",
      "unavailable",
-     "answer_unavailable"
+     "answer_unavailable",
+     "model_provider_refused"
     ],
     "x-gb-idempotency": "none",
     "x-gb-masked-input": true,

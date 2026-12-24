@@ -15,13 +15,14 @@ import {
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import type { PlanClear } from '../answer/contract.ts';
 import { planTool, type PlanSealed } from '../answer/private.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
 import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
 import type { ClassRead, StoreRead } from '../repositories/storeReads.ts';
-import { statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { noVector, statementFailure, thrown, withdrawn } from './answers.ts';
 import { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
 import { refused } from './problem.ts';
 import { createSealedRead, type SealedReadOptions } from './sealedRead.ts';
@@ -33,8 +34,8 @@ export const AFTER_THE_PLAN_MS = 500;
 
 export type ToolRouteOptions = SealedReadOptions & {
     readonly masker: Pick<MaskerChannel, 'toolMask' | 'planCompute'>;
-    /** The masked words' vector in the space the records' vectors are stored in, for `record_search`, told the request's lines; null where none came back. */
-    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<readonly number[] | null>;
+    /** The masked words' vector in the space the records' vectors are stored in, for `record_search`, told the request's lines; or why none came back. */
+    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<QuestionVector>;
     readonly embeddingModel: string;
 };
 
@@ -78,7 +79,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             // The masked words no row could hold, a NUL or a lone surrogate, refused as a search's question is.
             if (holdsUnstorableCharacter(query)) return { answer: refused('unstorable_text') };
             const vector = await options.embed(query, project, signal, beside.lines);
-            if (vector === null) return { answer: unavailable({ failure: 'no_vector' }) };
+            if (!isVector(vector)) return { answer: noVector(vector) };
             return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, { now }) };
         },
         // A plan, its steps that depend on a value computed in one call under the continuation its opening minted, none of its results kept.

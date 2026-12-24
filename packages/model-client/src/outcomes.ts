@@ -10,7 +10,8 @@
 // `sk-` and its capitals, never a run of its other characters, which an answer can put in a code as anywhere else.
 
 /** The five outcomes of a call that did not answer. */
-export type Outcome = 'retry' | 'deferred' | 'refused' | 'configuration' | 'stop';
+export const OUTCOMES = Object.freeze(['retry', 'deferred', 'refused', 'configuration', 'stop'] as const);
+export type Outcome = typeof OUTCOMES[number];
 
 /**
  * How much a failure binds the work it fails -- a job's attempt, a search --, the work taking the most binding of all its calls': a stop,
@@ -161,6 +162,15 @@ const RETRY_STATUSES: ReadonlySet<number> = new Set([408, 429, 500, 502, 503, 50
 /** The codes and types the reading below acts on: the client's own words, which no answer's echo of the key is. */
 const READ_CODES: ReadonlySet<string> = new Set([
     ...DEFERRED_CODES, ...REFUSED_CODES, 'tenant_offboarded', 'model_not_found', 'idempotency_key_replayed', 'rate_limit_exceeded',
+]);
+
+/**
+ * The provider's own codes a log's line may hold, a closed set, since a code is the provider's text: those the reading acts on, and OpenAI's
+ * for a key, a scope, an account, a region, a parameter or a value it refuses. Another is written unlisted, its status and outcome beside it.
+ */
+export const PROVIDER_CODES: readonly string[] = Object.freeze([
+    ...READ_CODES, 'invalid_api_key', 'missing_scope', 'account_deactivated', 'billing_not_active', 'unsupported_country_region_territory',
+    'unknown_parameter', 'unsupported_value', 'invalid_value',
 ]);
 
 /**
