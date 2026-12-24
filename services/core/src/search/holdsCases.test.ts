@@ -1195,11 +1195,11 @@ function movedCases(): HoldsCase[] {
         // no one gone.
         { name: 'moved: a field moved once, the other stated again', ...base, memories: days.slice(0, 2), records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
-        // @lesson -- red with the day a value was last said told as the one it holds since (frontOfUnit's `since`), or with the statement that day is of
-        // followed by nothing (`sinceBy`): a berth closed on the 5th said closed since the 8th, or an answer that says the 5th outliving who said it.
-        { name: 'moved: a value said again since: what holds now told since its first statement, which is followed too', ...base, memories: days,
-            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', closed)],
-            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm3', '2040-03-08']]] }, proved: { s1: { status: ['m2'] } } } },
+        // @lesson -- red with a value that holds now told by its latest statement (frontOfUnit, `now`), or by another of the day it holds since: a berth
+        // closed on the 5th by one, said closed again on the 8th by another, told as closed by the second, or since the 8th.
+        { name: 'moved: a value said again since: what holds now told by its first statement', ...base, memories: [...days, at('m4', '05', 4)],
+            records: [berth('found', 'm4', { finding: 'a crack' }), berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', closed)],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] }, proved: { s1: { status: [] } } } },
         { name: 'moved: a field moved twice: each statement it left told what holds now, never the step between', ...base, memories: days,
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', reopened, changes)],
             expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
@@ -1252,7 +1252,32 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: by a correction of one field', ...base, memories: days.slice(0, 2),
             records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } })],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'never held, now', ['closed', 'm2', '2040-03-05']]] } } },
-        // @lesson -- red with a value found wrong told as one that held (frontOfUnit, `gone`'s never), or with what found it wrong followed by nothing: a
+        // @lesson -- red with what ended a value looked for by its day, not read off the rule (movedOf, `link`): a value another's word brought back for some
+        // days, that word its end; one that a month's report closed; a plan overtaken among others' words; a writer's change that she then ended
+        // beside another's value. Each end told by an answer that outlives the word that said it.
+        { name: 'moved: a value another\'s word brought back for three days: its first statement ended by what closed it, the field emptied by that word', ...base, day: '2040-03-20',
+            memories: [at('m1', '01', 1), at('m2', '05', 2), at('m3', '06', 3)], records: [berth('s1', 'm1', { status: 'open' }), berth('s2', 'm2', { status: 'closed' }, changes),
+                berth('s3', 'm3', { status: 'open' }, { ...changes, period: ['2040-03-10', '2040-03-13'] })],
+            expect: { units: { [ONE]: { ended: ['status'] } }, moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-10']], s3: [['status', 'open', 'ended', '2040-03-13']] },
+                proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] }, s3: { status: [] } } } },
+        { name: 'moved: a value a report of a month closed, the field ended since: both followed', ...base, day: '2040-03-20',
+            memories: [at('m1', '01', 1, HARBOUR, { said: false }), at('m2', '05', 2, HARBOUR, { said: false, covers: ['2040-02-01', '2040-03-04'] }), at('m3', '10', 3, HARBOUR, { said: false })],
+            records: [berth('s1', 'm1', { status: 'open' }, { period: ['2040-01-01', null] }), berth('s2', 'm2', { status: 'closed' }), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] })],
+            expect: { units: { [ONE]: { ended: ['status'] } }, moved: { s1: [['status', 'open', 'ended', '2040-03-04']], s2: [['status', 'closed', 'ended', '2040-03-10']] },
+                proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] } } } },
+        { name: 'moved: a plan overtaken by one of several words said since: that one followed', ...base, day: '2040-03-20',
+            memories: [at('m1', '01', 1), at('m2', '02', 2), at('m3', '03', 3, QUILL), at('m4', '04', 4), at('m5', '05', 5, QUILL), at('m6', '06', 6)],
+            records: [berth('s1', 'm1', { status: 'open' }, note), berth('s2', 'm2', { status: 'closed' }, { ...note, ...changes, period: ['2040-05-01', null] }), berth('s3', 'm3', { status: 'parked' }, note),
+                berth('s4', 'm4', { status: 'mended' }, { ...note, ...changes }), berth('s5', 'm5', { status: 'moored' }, { ...note, ...changes }), berth('s6', 'm6', { status: 'done' }, { ...note, ...changes })],
+            expect: { units: { [NOTE]: { front: { status: ['done', 'moored'] }, challenged: ['s5'] } }, moved: { s2: [['status', 'closed', 'never held, undecided', ['done', 'm6', '2040-03-06'], ['moored', 'm5', '2040-03-05']]],
+                ...Object.fromEntries([['s1', 'open'], ['s3', 'parked'], ['s4', 'mended']].map(([id, value]) => [id, [['status', value, 'undecided', ['done', 'm6', '2040-03-06'], ['moored', 'm5', '2040-03-05']]]])) },
+                proved: { s2: { status: ['m4'] }, s1: { status: [] } } } },
+        { name: 'moved: a writer\'s change that she then ended, beside another\'s value: her end followed under her first statement too', ...base, day: '2040-03-20',
+            memories: [at('m1', '01', 1, TALLOW), at('m2', '03', 2, TALLOW), at('m3', '05', 3, QUILL), at('m4', '08', 4, TALLOW)],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes }), berth('s3', 'm3', reopened, note), berth('off', 'm4', {}, { ...note, kind: 'ends', ended: ['status'] })],
+            expect: { units: { [NOTE]: { front: { status: ['reopened'], finding: ['a crack'] }, challenged: ['s3'] } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-05']]],
+                s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-05']]] }, proved: { s1: { status: ['m4'] }, s2: { status: ['m4'] } } } },
+        // @lesson -- red with a value found wrong told as one that held (frontOfUnit, `stand`'s never), or with what found it wrong followed by nothing: a
         // finding taken back given as what was, by an answer that outlives who took it back.
         { name: 'moved: a value of a memory replaced as wrong, which nothing takes the place of: never held', ...base,
             memories: [at('m1', '01', 1), at('m2', '05', 2, HARBOUR, { replaces: { memory: 'm1', because: 'wrong' } })], records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'open' })],
@@ -1261,7 +1286,21 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: a plan another word of its writer overtook before its day: never held', ...base, day: '2040-04-05', memories: days,
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] }), berth('s3', 'm3', reopened, { ...changes, period: ['2040-04-01', null] })],
             expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
-                s2: [['status', 'closed', 'never held, now', ['reopened', 'm3', '2040-03-08']]] }, proved: { s2: { status: ['m3'] } } } },
+                s2: [['status', 'closed', 'never held, now', ['reopened', 'm3', '2040-03-08']]] }, proved: { s2: { status: [] } } } },
+        // @lesson -- red with a value that held a part of a day told as one that never held (frontOfUnit, `given`'s never): a plan another word overtook on
+        // its own day, a word that had been announced for later, or one an unmandated correction names wrong, closed by its writer the same day.
+        { name: 'moved: a plan overtaken on its own day: it held, if for less than a day', ...base, day: '2040-04-05', memories: [at('m1', '01', 1), at('m2', '05', 2), { ...at('m3', '08', 3), stated: '2040-04-01' }],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] }), berth('s3', 'm3', reopened, changes)],
+            expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-04-01']]],
+                s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-04-01']]] } } },
+        { name: 'moved: a value announced for later, stated, then left the same day: it held, if for less than a day', ...base, memories: [at('m1', '01', 1), at('m2', '05', 2), at('m3', '05', 3)],
+            records: [berth('s1', 'm1', { status: 'open' }, { ...changes, period: ['2040-05-01', null] }), berth('s2', 'm2', { status: 'open' }, changes), berth('s3', 'm3', closed, changes)],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] }, earlier: ['s1', 's2'] } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm3', '2040-03-05']]],
+                s2: [['status', 'open', 'now', ['closed', 'm3', '2040-03-05']]] } } },
+        { name: 'moved: a value left the same day, which another writer\'s correction without the mandate names wrong: it held, if for less than a day', ...base,
+            memories: [at('m1', '05', 1, TALLOW), at('m2', '05', 2, TALLOW), at('m3', '08', 3, QUILL)],
+            records: [berth('s1', 'm1', open, note), berth('s2', 'm2', closed, { ...note, ...changes }), berth('s3', 'm3', { status: 'parked' }, { ...note, kind: 'corrects', wrong: { status: 'open' } })],
+            expect: { units: { [NOTE]: { front: { status: ['closed'], finding: ['a crack'] }, unplaced: ['s3'] } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
         { name: 'moved: a plan a correction found wrong before its day: never held, and what held before stands', ...base, memories: days,
             records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, { ...changes, period: ['2040-04-01', null] }),
                 berth('s3', 'm3', { status: 'reopened' }, { kind: 'corrects', wrong: { status: 'closed' }, period: ['2040-04-01', null] })],

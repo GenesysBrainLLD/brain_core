@@ -1816,18 +1816,18 @@ const grantsOf = (db: Executor, read: StoreRead) => db.select({ grantId: closing
  * (document_id, version, writer) at the version seen, or a replacer, with its mandate -- the replaced memory's writer, its document administered,
  * the type's common order, a closing grant naming both writers of the type or of its Space --, from the earlier of its stated day and its receipt's.
  */
-const replacementsOf = (docs: SQLWrapper, grants: SQLWrapper, of: SQL, typeId: SQL, commonOrder: SQL, facts = sql``) => sql`chain AS (
+const replacementsOf = (docs: SQLWrapper, grants: SQLWrapper, of: SQL, typeId: SQL, commonOrder: SQL) => sql`chain AS (
         SELECT w.document_id AS by_document, w.replaces_document AS of_document, w.replaces_because AS because,
             LEAST(w.stated_day, (w.version_at AT TIME ZONE 'UTC')::pg_catalog.date) AS day,
             w.owner_kind || ':' || w.owner_id AS writer, w.administered, w.writer_key, w.owner_kind AS by_kind, w.owner_id AS by_id, w.cluster_id AS by_space,
             w.version AS by_version, o.writer AS of_writer, CASE WHEN od.owner_kind = 'app' THEN od.owner_id END AS of_app, od.writer_key AS of_key,
-            od.cluster_id AS of_space${facts}
+            od.cluster_id AS of_space
         FROM (${docs}) AS w JOIN ${of} AS o ON o.document_id = w.replaces_document AND o.version = w.replaces_version
             JOIN (${docs}) AS od ON od.document_id = o.document_id
         UNION
         SELECT w.document_id, w.replaces_document, w.replaces_because, LEAST(w.stated_day, (w.version_at AT TIME ZONE 'UTC')::pg_catalog.date),
             w.owner_kind || ':' || w.owner_id, w.administered, w.writer_key,
-            w.owner_kind, w.owner_id, w.cluster_id, w.version, c.writer, CASE WHEN c.by_kind = 'app' THEN c.by_id END, c.writer_key, c.by_space${facts}
+            w.owner_kind, w.owner_id, w.cluster_id, w.version, c.writer, CASE WHEN c.by_kind = 'app' THEN c.by_id END, c.writer_key, c.by_space
         FROM (${docs}) AS w JOIN chain AS c ON w.replaces_document = c.by_document AND w.replaces_version = c.by_version),
     replaced AS (
         SELECT r.of_document, r.by_document, r.because, r.day, r.writer, r.mandated FROM pg_catalog.jsonb_to_recordset(
@@ -1863,14 +1863,9 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     // Of `moved`, whether the project holds a grant at all is asked once, before each statement's own: one that holds none, as most, asks no more.
     const granted = (list: SQL) => (moved ? sql`(CASE WHEN EXISTS (${grants}) THEN ${list} ELSE '{}'::pg_catalog.text[] END)` : list);
     const day = sql`${read.day}::pg_catalog.date`;
-    // Of `moved`, the window of every day, asked where a statement of the unit speaks of an end, of a day to come when it was made or still, or
-    // of a value found wrong: the days each value held say when a field ended, which value is still to come and which never held; in any other
-    // unit what stands in front says it all, and none is asked.
-    const from = moved ? sql`(CASE WHEN pg_catalog.bool_or(r.kind IN ('ends', 'corrects') OR pg_catalog.upper(r.period) IS NOT NULL OR r.replaced_because IS NOT NULL
-                OR GREATEST(pg_catalog.lower(r.period), r.day, pg_catalog.lower(r.covers)) > LEAST(r.day, ${day})) THEN '-infinity'::pg_catalog.date END)`
-        : read.heldIn === undefined ? sql`NULL::pg_catalog.date` : sql`${read.heldIn.from}::pg_catalog.date`;
+    const from = read.heldIn === undefined ? sql`NULL::pg_catalog.date` : sql`${read.heldIn.from}::pg_catalog.date`;
     // A window's last day is in it: the kernel reads a window to its day after.
-    const to = moved ? sql`'infinity'::pg_catalog.date` : read.heldIn === undefined ? sql`NULL::pg_catalog.date` : sql`(${read.heldIn.to}::pg_catalog.date + 1)`;
+    const to = read.heldIn === undefined ? sql`NULL::pg_catalog.date` : sql`(${read.heldIn.to}::pg_catalog.date + 1)`;
     // The records the answer carries with their facts: with standings, every statement, which a history lists; else those the front names.
     const named = standings ? sql`` : sql`WHERE pg_catalog.jsonb_build_array(s.space, s.record) IN (
             SELECT e FROM pg_catalog.jsonb_path_query(f.front, 'lax $.front[*].values[*].records[*]') AS e
@@ -1892,71 +1887,62 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     const byMembers = sql`(SELECT * FROM (${records}) AS r WHERE ${foundBy('r', u('members'))} OFFSET 0)`;
     const ofKey = sql`m.type_id = ${u('type_id')} AND m.unit_key IS NOT NULL AND ${unitFormOf(sql`m.unit_key`, read)} = ARRAY[${u('words_md5')}, ${u('roots')}]
             AND ${scopeOf(sql`m.unit_key`, sql`m.owner_kind`, sql`m.owner_id`, sql`d.speaker`)} = ${u('scope')}`;
-    // A statement that says a value holds, or holds no more, as a told line follows it (MovedFrom): a record's, else a replacing memory's document,
-    // whose facts the read of the replacements carries (`chain`).
-    const fromOf = (of: 's' | 'w', record: string) => sql`pg_catalog.jsonb_build_object('projectId', ${project}, ${sql.raw(`${record}, 'by', ${of}.document_id, 'sourceDoc', ${of}.source_doc, 'version', ${of}.version, `
-        + `'ownerKind', ${of}.owner_kind, 'ownerId', ${of}.owner_id, 'spacePublication', ${of}.space_publication, 'speaker', ${of}.speaker, 'host', ${of}.host`)})`;
-    const ofRecord = fromOf('s', `'record', s.record, 'ordinal', s.passage_ordinal, 'clusterId', s.space`);
-    const replacing = moved ? sql`, ${fromOf('w', `'record', NULL, 'ordinal', NULL, 'clusterId', w.cluster_id`)} AS by_facts` : sql``;
-    // Whether a statement of the unit is dated by a day: its own start, its document's day or the first its document covers.
-    const datedBy = (day: string, of: 'a' | 's') => sql.raw(`COALESCE(${day} IN (${of === 'a' ? 'a.start, a.day, pg_catalog.lower(a.covers)'
-        : 's.day, pg_catalog.lower(s.event_period), pg_catalog.lower(s.document_period)'}), false)`);
-    const byField = sql`r.field NULLS FIRST, CASE WHEN r.each THEN r.document END, CASE WHEN r.each THEN r.passage_ordinal END, r.start NULLS LAST, r.stated`;
-    // Of a unit whose window is read, by field and value: the days it held (`stretch`): the first it held or is to hold, the first of its last
-    // stretch, the day it ended; and, of each value a statement gives that is not in front (`given`), whether it never held for a reason a source
-    // gives -- found wrong, by a correction or by a replacement with the mandate, or a plan that another word overtook before its day --, and the
-    // statements that say it holds no more (`proof`): what found it wrong or overtook it; an end at whose day it stopped; and, where nothing
-    // stands in the field, whatever took its place that day and what emptied the field. The items are read off the arrays the kernel was handed
-    // (`front`), so that no unit reads its statements twice, and the many no one says an end or a mistake of pay nothing.
-    const again = ['stated', 'field', 'value', 'wrong', 'kind', 'space', 'record', 'day', 'attested', 'covers', 'period', 'replaced_by', 'replaced_because', 'replaced_day', 'replaced_mandated'] as const;
-    const gone = sql`(WITH item AS MATERIALIZED (
-            SELECT u.*, CASE WHEN u.period IS NOT NULL THEN pg_catalog.lower(u.period) WHEN u.kind IN ('changes', 'ends') AND u.attested THEN u.day END AS start
-            FROM ROWS FROM (${sql.raw(again.map((name) => `pg_catalog.unnest(f."${name}")`).join(', '))}) AS u(${sql.raw(again.map((name) => `"${name}"`).join(', '))})),
-        stretch AS (
-            SELECT w ->> 0 AS field, w ->> 1 AS value, pg_catalog.min((w ->> 2)::pg_catalog.date) AS first, pg_catalog.max((w ->> 2)::pg_catalog.date) AS last,
-                pg_catalog.max((w ->> 3)::pg_catalog.date) FILTER (WHERE (w ->> 2)::pg_catalog.date <= ${day}) + 1 AS ended
-            FROM pg_catalog.jsonb_array_elements(f.front -> 'window') AS w GROUP BY w ->> 0, w ->> 1),
-        given AS (
-            SELECT i.field, i.value, pg_catalog.min(i.stated) AS stated, COALESCE(pg_catalog.bool_or(i.start > i.day), false) AS planned,
-                COALESCE(pg_catalog.bool_or(i.replaced_because = 'wrong' AND i.replaced_mandated), false)
-                    OR EXISTS (SELECT 1 FROM item AS c WHERE c.kind = 'corrects' AND c.field = i.field AND c.wrong = i.value) AS mistaken,
-                f.front -> 'front' @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('field', i.field)) AS stands
-            FROM item AS i WHERE i.value IS NOT NULL AND i.kind <> 'proposes' AND NOT f.front -> 'front' @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
-                'field', i.field, 'values', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('value', i.value))))
-            GROUP BY i.field, i.value)
-        SELECT pg_catalog.jsonb_build_object('held', pg_catalog.jsonb_object_agg(x.field, x.held)) FROM (
-            SELECT COALESCE(g.field, h.field) AS field, pg_catalog.jsonb_object_agg(COALESCE(g.value, h.value), pg_catalog.jsonb_build_object(
-                'days', CASE WHEN h.field IS NOT NULL THEN pg_catalog.jsonb_build_array(h.first, h.last, h.ended) END,
-                'never', h.field IS NULL AND (g.planned OR g.mistaken), 'proof', CASE WHEN g.field IS NOT NULL THEN (
-                    SELECT pg_catalog.jsonb_agg(CASE WHEN p.document IS NULL THEN (SELECT ${ofRecord} FROM st AS s WHERE s.space = p.space AND s.record = p.record)
-                        ELSE (SELECT c.by_facts FROM chain AS c WHERE c.by_document = p.document LIMIT 1) END ORDER BY p.space, p.record, p.document)
-                    FROM (SELECT DISTINCT q.space, q.record, q.document
-                        FROM (SELECT pg_catalog.max(y.ended) AS day FROM stretch AS y WHERE y.field = g.field) AS emptied CROSS JOIN item AS a CROSS JOIN LATERAL (VALUES
-                            (a.space, a.record, NULL, (a.field = g.field OR (a.field IS NULL AND a.kind = 'ends')) AND a.kind <> 'proposes' AND a.value IS DISTINCT FROM g.value AND (a.wrong = g.value
-                                OR (h.field IS NULL AND g.planned AND NOT g.mistaken AND a.stated IN (1, g.stated - 1)) OR ((a.kind = 'ends' OR NOT g.stands) AND ${datedBy('h.ended', 'a')})
-                                OR (NOT g.stands AND ${datedBy('emptied.day', 'a')}))),
-                            (NULL, NULL, a.replaced_by, a.field = g.field AND a.replaced_mandated AND ((a.value = g.value AND (a.replaced_because = 'wrong' OR (h.field IS NULL AND g.planned)))
-                                OR (NOT g.stands AND a.replaced_day IN (h.ended, emptied.day))))) AS q(space, record, document, says)
-                        WHERE q.says) AS p) END)) AS held
-            FROM stretch AS h FULL JOIN given AS g ON g.field = h.field AND g.value = h.value GROUP BY COALESCE(g.field, h.field)) AS x)`;
-    // What a field's statements are read against (`now`): what stands in front, each value as its reader is told it (MovedNow), of the latest record
-    // that states it, and, where one stands alone, since when, with the record that says so: that one, or another of the same value; of a day no
-    // statement of the value gives, as one a correction takes over, nothing is said.
-    const now = sql`(SELECT pg_catalog.jsonb_build_object('notCompared', e -> 'not_compared', 'values', pg_catalog.jsonb_agg(${ofRecord}
-                || pg_catalog.jsonb_build_object('value', v.value ->> 'value', 'day', v.value -> 'day', 'bound', v.value -> 'bound') ORDER BY v.n),
-            'sinceBy', CASE WHEN pg_catalog.count(*) = 1 THEN pg_catalog.jsonb_agg(CASE WHEN ${datedBy("(e ->> 'since')::pg_catalog.date", 's')} THEN 'true' ELSE (
-                SELECT ${ofRecord} FROM st AS s WHERE ${datedBy("(e ->> 'since')::pg_catalog.date", 's')} AND v.value -> 'records' @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_array(s.space, s.record))
-                LIMIT 1) END) -> 0 END, 'since', e -> 'since')
-        FROM pg_catalog.jsonb_array_elements(e -> 'values') WITH ORDINALITY AS v(value, n) JOIN st AS s ON s.space = v.value -> 'records' -> 0 ->> 0 AND s.record = v.value -> 'records' -> 0 ->> 1)`;
+    // A statement of the unit as a told line gives what it says (MovedNow), its value aside.
+    const saidBy = (of: 's' | 'o') => sql`pg_catalog.jsonb_build_object('projectId', ${project}, ${sql.raw(`'record', ${of}.record, 'ordinal', ${of}.passage_ordinal, 'clusterId', ${of}.space, 'by', ${of}.document_id, `
+        + `'sourceDoc', ${of}.source_doc, 'version', ${of}.version, 'ownerKind', ${of}.owner_kind, 'ownerId', ${of}.owner_id, 'spacePublication', ${of}.space_publication, 'speaker', ${of}.speaker, `
+        + `'host', ${of}.host, 'day', ${of}.day, 'bound', NOT ${of}.attested`)})`;
+    // What a field's statements are read against (`now`): what stands in front, each value as its reader is told it (MovedNow): one alone by the
+    // statement that first gave it, that the day since which it holds, who said so and where be one statement's -- the first of those that state
+    // it, else another dated so; of a day none of them gives, as one a correction takes over, by the first, and nothing said of since when --;
+    // several, each by its latest, as beside a row.
+    const dated = (of: 's' | 'o') => sql.raw(`COALESCE((e ->> 'since')::pg_catalog.date IN (${of}.day, pg_catalog.lower(${of}.event_period), pg_catalog.lower(${of}.document_period)), false)`);
+    const now = sql`(SELECT pg_catalog.jsonb_build_object('notCompared', e -> 'not_compared', 'since', CASE WHEN pg_catalog.count(*) = 1 AND pg_catalog.bool_and(p.dated) THEN e -> 'since' END,
+            'values', pg_catalog.jsonb_agg(p.said || pg_catalog.jsonb_build_object('value', v.value ->> 'value') ORDER BY v.n))
+        FROM pg_catalog.jsonb_array_elements(e -> 'values') WITH ORDINALITY AS v(value, n)
+            CROSS JOIN LATERAL (SELECT pg_catalog.jsonb_array_length(e -> 'values') > 1 AS several, v.value -> 'records' -> CASE WHEN pg_catalog.jsonb_array_length(e -> 'values') > 1 THEN 0 ELSE -1 END AS of
+                OFFSET 0) AS first
+            JOIN st AS s ON s.space = first.of ->> 0 AND s.record = first.of ->> 1
+            CROSS JOIN LATERAL (SELECT ${saidBy('s')} AS said, ${dated('s')} AS dated WHERE first.several OR ${dated('s')}
+                UNION ALL SELECT ${saidBy('o')}, true FROM st AS o WHERE NOT first.several AND NOT ${dated('s')} AND ${dated('o')}
+                    AND v.value -> 'records' @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_array(o.space, o.record))
+                UNION ALL SELECT ${saidBy('s')}, false WHERE NOT first.several AND NOT ${dated('s')} LIMIT 1) AS p)`;
+    // Of a unit someone said an end, a day to come or a mistake of (`spoken`), where each statement of a field stands there and what closed it: the
+    // kernel's own answer, asked of the field's statements alone, since a statement stands in the unit while any one of its fields does. By field,
+    // {"<document> <record>": [standing, from, until, the closer's document, the closer, its day, never]}; `never`, that no statement of its value
+    // held, each found wrong or closed, by a word said before the day it was to hold from. The items are the arrays the kernel was handed, of each
+    // the ends of the whole, which come first, and the field's, which stand together, their values and days beside (`said`): no unit reads its
+    // statements twice, and the many no one says so of pay nothing.
+    const slice = (name: string) => (name === 'record' ? sql.raw(`ARRAY(SELECT u.d || ' ' || u.r FROM ROWS FROM (pg_catalog.unnest(f."document"[1:g.whole] || f."document"[g.first:g.last]), `
+            + `pg_catalog.unnest(f."record"[1:g.whole] || f."record"[g.first:g.last])) WITH ORDINALITY AS u(d, r, n) ORDER BY u.n)`) : sql.raw(`f."${name}"[1:g.whole] || f."${name}"[g.first:g.last]`));
+    const stand = sql`(SELECT pg_catalog.jsonb_object_agg(g.field, (
+            SELECT pg_catalog.jsonb_object_agg(w.record, w.stood || pg_catalog.to_jsonb(w.never)) FROM (
+                SELECT e ->> 1 AS record, e - 9 - 8 - 1 - 0 AS stood, i.value IS NOT NULL AND pg_catalog.bool_and(e ->> 2 = 'corrected' OR COALESCE(e ->> 4 <= e ->> 3
+                    AND COALESCE(c.day::pg_catalog.text, e ->> 7) < e ->> 3, false)) OVER (PARTITION BY i.value) AS never
+                FROM pg_catalog.jsonb_array_elements(core.unit_front(${sql.join(FRONT_ITEMS.map(slice), sql`, `)}, ${day}, NULL, NULL, false, (SELECT x.flow FROM shape AS x), (SELECT x.common_order FROM shape AS x),
+                        (SELECT x.referenced FROM shape AS x), true) -> 'standings') AS e
+                    LEFT JOIN said AS i ON i.record = e ->> 1 AND (i.field = g.field OR i.field IS NULL) LEFT JOIN said AS c ON c.record = e ->> 6 AND (c.field = g.field OR c.field IS NULL)) AS w))
+        FROM (SELECT i.field, pg_catalog.min(i.n)::pg_catalog.int4 AS first, pg_catalog.max(i.n)::pg_catalog.int4 AS last, pg_catalog.cardinality(pg_catalog.array_positions(f.field, NULL)) AS whole
+                FROM said AS i WHERE i.field IS NOT NULL GROUP BY i.field
+                HAVING pg_catalog.count(i.value) > COALESCE((SELECT pg_catalog.sum(pg_catalog.jsonb_array_length(v -> 'records')) FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e
+                    CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(e -> 'values') AS v WHERE e ->> 'field' = i.field), 0)) AS g)`;
+    const said = sql`(WITH said AS MATERIALIZED (SELECT u.field, u.value, u.day, u.document || ' ' || u.record AS record, u.n
+            FROM ROWS FROM (pg_catalog.unnest(f.field), pg_catalog.unnest(f.value), pg_catalog.unnest(f.day), pg_catalog.unnest(f.document), pg_catalog.unnest(f.record)) WITH ORDINALITY
+                AS u(field, value, day, document, record, n))
+        SELECT ${stand})`;
     // What a statement's fields are read against: the fields that say what the unit is of or when, no value of it (`apart`); of each field, what
-    // stands in front, or that each statement of it does (`now`, true); by value, the days it held and what says it holds no more (`held`). None
-    // of a unit of one statement that holds, nor of an occurrence, whose statements state no field that follows another.
-    const against = moved ? sql`, CASE WHEN f.front ? 'front' AND (f.front ? 'window' OR EXISTS (SELECT 1 FROM st OFFSET 1)) THEN (
+    // stands in front, or that each statement of it does (`now`, true); and where each statement of a field stands (`stand`). None of a unit of
+    // one statement that holds, nor of an occurrence, whose statements state no field that follows another.
+    const against = moved ? sql`, CASE WHEN f.front ? 'front' AND (f.spoken OR EXISTS (SELECT 1 FROM st OFFSET 1)) THEN (
             SELECT pg_catalog.jsonb_build_object('apart', (SELECT pg_catalog.to_jsonb(x.excluded) FROM shape AS x), 'now', pg_catalog.jsonb_object_agg(n.field, COALESCE(n.now, 'true')))
             FROM (SELECT e ->> 'field' AS field, CASE WHEN (SELECT pg_catalog.sum(pg_catalog.jsonb_array_length(x -> 'records')) FROM pg_catalog.jsonb_array_elements(e -> 'values') AS x)
                         < pg_catalog.cardinality(pg_catalog.array_positions(f.field, e ->> 'field')) THEN ${now} END AS now
                 FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e) AS n)
-            || CASE WHEN f.front ? 'window' THEN ${gone} ELSE '{}'::pg_catalog.jsonb END END AS against` : sql``;
+            || CASE WHEN f.spoken THEN pg_catalog.jsonb_build_object('stand', ${said}) ELSE '{}'::pg_catalog.jsonb END END AS against` : sql``;
+    const byField = sql`r.field NULLS FIRST, CASE WHEN r.each THEN r.document END, CASE WHEN r.each THEN r.passage_ordinal END, r.start NULLS LAST, r.stated`;
+    // Whether a statement of the unit speaks of an end, of a day to come when it was made or still, or of a value found wrong.
+    const spoken = moved ? sql`, pg_catalog.bool_or(r.kind IN ('ends', 'corrects') OR pg_catalog.upper(r.period) IS NOT NULL OR r.replaced_because IS NOT NULL
+                OR GREATEST(pg_catalog.lower(r.period), r.day, pg_catalog.lower(r.covers)) > LEAST(r.day, ${day})) AS spoken,
+            ${sql.join(FRONT_ITEMS.map((name) => sql`${itemsOf('r', byField, name)} AS ${sql.identifier(name)}`), sql`, `)}` : sql``;
     // The tags its statements are found by: its records' own handles, and every identity its participants' classes hold, each root's class by
     // a probe of its own (a list of roots compared at once is read by no index); none for a key that names no identity. And its words
     // outside its lists, which a statement those tags find is held to before its places are filled: one naming the identity under other
@@ -1985,7 +1971,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
         SELECT ${columnsOf(sql`(${records})`, byKey)} WHERE ${u('alone_space')} IS NOT NULL AND m.cluster_id IS NOT DISTINCT FROM ${u('alone_space')}
             AND m.memory_id = ${u('alone_record')}),`}
     ${replacementsOf(docs, grants, sql`(SELECT DISTINCT s.document_id, s.version, s.document_owner_kind || ':' || s.document_owner_id AS writer
-        FROM st AS s)`, u('type_id'), sql`(SELECT c.common_order FROM contract AS c)`, replacing)},
+        FROM st AS s)`, u('type_id'), sql`(SELECT c.common_order FROM contract AS c)`)},
     contract AS (
         SELECT t.unit_key AS key_fields, t.period, t.succession, t.common_order, t.reference
         FROM core.record_types AS t WHERE t.project_id = ${read.scope.projectId}::pg_catalog.text AND t.type_id = ${u('type_id')}
@@ -2047,7 +2033,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
         SELECT ${unitFront('r', byField, {
             day, heldFrom: from, heldTo: to, each: sql`(SELECT x.each FROM shape AS x)`, flow: sql`(SELECT x.flow FROM shape AS x)`,
             commonOrder: sql`(SELECT x.common_order FROM shape AS x)`, referenced: sql`(SELECT x.referenced FROM shape AS x)`, standings,
-        })} AS front${moved ? sql`, ${sql.join(again.map((name) => sql`${itemsOf('r', byField, name)} AS ${sql.identifier(name)}`), sql`, `)}` : sql``}
+        })} AS front${spoken}
         FROM ranked AS r)
     SELECT f.front, (SELECT pg_catalog.jsonb_object_agg(s.space || ' ' || s.record, pg_catalog.jsonb_build_object('projectId', ${read.scope.projectId}::pg_catalog.text,
             'clusterId', s.space, 'memoryId', s.record, 'ownerKind', s.owner_kind, 'ownerId', s.owner_id, 'deletedAt', s.deleted_at, 'deletionClaim', s.deletion_claim,
@@ -2166,17 +2152,17 @@ function standingsAgainst(db: Executor, read: StoreRead & HoldsAt, condition: SQ
             UNION ALL SELECT 'u', g.n, g.against) AS x`;
 }
 
-/** A record as a read of what of it no longer holds reads it: its fields, its standing, and what its unit's front and window say (frontOfUnit). */
-type MovedAsk = { readonly fields: SQL; readonly standing: SQL; readonly unit: SQL };
+/** A record as a read of what of it no longer holds reads it: its name, "<document> <record>", its fields, its standing, and what its unit says of them (frontOfUnit). */
+type MovedAsk = { readonly name: SQL; readonly fields: SQL; readonly standing: SQL; readonly unit: SQL };
+/** The statements a told line is followed through at most, each closed by the next: a guard of a chain no unit holds, two that would close each other. */
+const CLOSERS_MOST = 100_000;
 /**
- * The fields of a record that no longer stand in its unit, by the front and the window of the one rule: rows of `field`, `value` as the record
- * states it, `now`, what stands in front in its place, a list of MovedNow, none where nothing does, `since`, the day from which one that
- * stands alone holds, `not_compared`, `never`, whether the value never held (frontOfUnit, `gone`), `ended`, where nothing stands in the field,
- * the day its value ended, none where it held no whole day, and `rests`, the statements beside those of `now` that say so, a list of
- * MovedFrom. No row where nothing was closed: its value is one of those in front,
- * as written or by another name of its identity at the read's generation; or is still to come, as a planned record's is where its value's last
- * stretch is, whatever held before; or proposed; or a correction placed nowhere; or what a statement of no value, an end's or a correction's,
- * says of another's.
+ * The fields of a record that no longer stand in its unit, by the one rule: rows of `field`, `value` as the record states it, `now`, what stands
+ * in front in its place, a list of MovedNow, none where nothing does, `since`, the day from which one that stands alone holds, `not_compared`,
+ * `never`, whether no statement of the value held, `ended`, where nothing stands in the field, the first day its own did not hold on, none
+ * where it held no whole day, and `rests`, the statements that say it ended or never held, a list of MovedFrom. No row where nothing was closed:
+ * its value is one of those in front, as written or by another name of its identity at the read's generation; or the statement is proposed,
+ * still to come in the field, a correction placed nowhere, or one of no value, as an end's or a correction's word of another's.
  */
 function movedOf(read: StoreRead & HoldsAt, record: MovedAsk): SQL {
     const tag = sql.raw(`'${IDENTITY_TAG_ANYWHERE}'`);
@@ -2185,17 +2171,32 @@ function movedOf(read: StoreRead & HoldsAt, record: MovedAsk): SQL {
     // Two values of the same words name the same identities where the roots of the one, then the other's, are one list twice.
     const roots = sql`(SELECT r.ids[1:pg_catalog.cardinality(r.ids) / 2] = r.ids[pg_catalog.cardinality(r.ids) / 2 + 1:]
         FROM (SELECT pg_catalog.string_to_array(${rootsIn(sql`(${mine} || ' ' || ${its})`, read)}, ' ') AS ids) AS r)`;
-    return sql`(SELECT v.field, v.value, n.now, n.since, COALESCE(n.not_compared, false) AS not_compared, COALESCE((h.held ->> 'never')::pg_catalog.bool, false) AS never,
-            CASE WHEN n.now IS NULL THEN h.held -> 'days' ->> 2 END AS ended,
-            COALESCE(NULLIF(h.held -> 'proof', 'null'), '[]'::pg_catalog.jsonb) || CASE WHEN pg_catalog.jsonb_typeof(n.since_by) = 'object' THEN n.since_by ELSE '[]' END AS rests
-        FROM (SELECT ${record.unit} AS unit, ${record.standing} AS standing, ${record.fields} AS fields OFFSET 0) AS a
+    // Where the record stands in the field, `own`: [standing, from, until, the closer's document, the closer, its day, never]. What closed it, and
+    // what closed that, to the last (`link`): the first is what a day told, or that it never held, comes of; the last, where it does not stand
+    // in front, is what left the field as it is. Each is read by its keys: a record, else a replacing memory's document.
+    const never = sql`COALESCE((s.own ->> 6)::pg_catalog.bool, false)`;
+    const rests = sql`(WITH RECURSIVE link AS (
+            SELECT 1 AS n, s.own ->> 3 AS document, s.own ->> 4 AS record WHERE s.own ->> 3 IS NOT NULL
+            UNION ALL SELECT l.n + 1, s.field -> l.record ->> 3, s.field -> l.record ->> 4 FROM link AS l
+            WHERE s.field -> l.record ->> 0 IN ('earlier', 'corrected') AND s.field -> l.record ->> 3 IS NOT NULL AND l.n < ${sql.raw(String(CLOSERS_MOST))})
+        SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('by', l.document, 'sourceDoc', w.source_doc, 'version', w.version, 'record', m.memory_id, 'ordinal', m.passage_ordinal,
+                'projectId', COALESCE(m.project_id, w.project_id), 'clusterId', COALESCE(m.cluster_id, w.cluster_id), 'ownerKind', COALESCE(m.owner_kind, w.owner_kind),
+                'ownerId', COALESCE(m.owner_id, w.owner_id), 'spacePublication', CASE WHEN m.memory_id IS NULL THEN w.space_publication ELSE m.space_publication END,
+                'speaker', w.speaker, 'host', w.host) ORDER BY l.n)
+        FROM link AS l LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.records}) AS k WHERE k.document_id = l.document AND k.memory_id = pg_catalog.split_part(l.record, ' ', 2) OFFSET 0) AS m ON true
+            LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.docs}) AS k WHERE k.document_id = l.document OFFSET 0) AS w ON true
+        WHERE (l.n = (SELECT pg_catalog.max(n) FROM link) AND COALESCE(s.field -> l.record ->> 0 NOT IN ('front', 'challenged'), true))
+            OR (l.n = 1 AND (n.now IS NULL OR ${never}) AND n.now @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('by', l.document, 'record', m.memory_id)) IS NOT TRUE))`;
+    return sql`(SELECT v.field, v.value, n.now, n.since, COALESCE(n.not_compared, false) AS not_compared, ${never} AS never,
+            CASE WHEN n.now IS NULL AND COALESCE(s.own ->> 2 > s.own ->> 1, true) THEN s.own ->> 2 END AS ended, COALESCE(${rests}, '[]'::pg_catalog.jsonb) AS rests
+        FROM (SELECT ${record.name} AS name, ${record.unit} AS unit, ${record.standing} AS standing, ${record.fields} AS fields OFFSET 0) AS a
         CROSS JOIN LATERAL (SELECT COALESCE(k.key, '') AS field, COALESCE(k.value, '') AS value FROM (SELECT 1) AS one LEFT JOIN pg_catalog.jsonb_each_text(
             a.fields OPERATOR(pg_catalog.-) ARRAY(SELECT pg_catalog.jsonb_array_elements_text(a.unit -> 'apart'))) AS k ON k.value IS NOT NULL) AS v
-        CROSS JOIN LATERAL (SELECT f.now -> 'values' AS now, CASE WHEN f.now -> 'sinceBy' <> 'null' THEN f.now ->> 'since' END AS since, f.now -> 'sinceBy' AS since_by,
-            (f.now ->> 'notCompared')::pg_catalog.bool AS not_compared FROM (SELECT a.unit -> 'now' -> v.field AS now) AS f) AS n
-        CROSS JOIN LATERAL (SELECT a.unit -> 'held' -> v.field -> v.value AS held) AS h
+        CROSS JOIN LATERAL (SELECT f.now -> 'values' AS now, f.now ->> 'since' AS since, (f.now ->> 'notCompared')::pg_catalog.bool AS not_compared
+            FROM (SELECT a.unit -> 'now' -> v.field AS now) AS f) AS n
+        CROSS JOIN LATERAL (SELECT a.unit -> 'stand' -> v.field AS field, a.unit -> 'stand' -> v.field -> a.name AS own) AS s
         WHERE pg_catalog.jsonb_typeof(a.unit) = 'object' AND a.standing ->> 0 NOT IN ('proposed', 'unplaced', 'proof') AND a.unit -> 'now' -> v.field IS DISTINCT FROM 'true'
-            AND COALESCE((h.held -> 'days' ->> CASE WHEN a.standing ->> 0 = 'planned' THEN 1 ELSE 0 END)::pg_catalog.date <= ${read.day}::pg_catalog.date, true)
+            AND (NOT a.unit ? 'stand' OR s.own ->> 0 IN ('earlier', 'corrected'))
             AND NOT EXISTS (SELECT 1 FROM pg_catalog.jsonb_array_elements(n.now) AS w(held)
                 WHERE ${mine} = ${its} OR CASE WHEN ${mine} ~ ${tag} AND ${words(mine)} = ${words(its)} THEN ${roots} ELSE false END))`;
 }
@@ -2207,18 +2208,18 @@ type Marks = { readonly standings: Record<string, Standing> | null; readonly mov
  */
 function marksOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL) {
     const units = unitsQuery(db, candidatesQuery(db, read, condition).as('listed')).as('u');
-    const asked = db.select({ clusterId: memories.clusterId, memoryId: memories.memoryId,
+    const asked = db.select({ clusterId: memories.clusterId, memoryId: memories.memoryId, documentId: memories.documentId,
         extractedFields: jsonbAsStored(memories.extractedFields).as('extracted_fields') }).from(memories)
         .where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), isNotNull(memories.typeId), condition));
     return sql<Marks>`(WITH ${readableOnce(db, read)}, asked AS MATERIALIZED (${asked}),
-        marked AS MATERIALIZED (SELECT a.cluster_id || ' ' || a.memory_id AS name, a.extracted_fields, e.e - 0 - 0 AS standing, f.against
+        marked AS MATERIALIZED (SELECT a.cluster_id || ' ' || a.memory_id AS name, a.document_id || ' ' || a.memory_id AS stated, a.extracted_fields, e.e - 0 - 0 AS standing, f.against
             FROM ${units} CROSS JOIN LATERAL ${frontOfUnit(db, read, true, false, true)} AS f CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(f.front -> 'standings') AS e(e)
                 JOIN asked AS a ON a.cluster_id = e.e ->> 0 AND a.memory_id = e.e ->> 1)
         SELECT pg_catalog.jsonb_build_object('standings', pg_catalog.jsonb_object_agg(m.name, m.standing), 'moved', pg_catalog.jsonb_object_agg(m.name, q.moved) FILTER (WHERE q.moved IS NOT NULL))
         FROM marked AS m CROSS JOIN LATERAL (SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('displacing', false, 'fact', NULL, 'field', v.field, 'value', v.value,
                 'now', COALESCE(v.now, '[]'::pg_catalog.jsonb), 'since', v.since, 'notCompared', v.not_compared, 'never', v.never, 'ended', v.ended, 'rests', v.rests)
                 ORDER BY v.field) AS moved
-            FROM ${movedOf(read, { fields: sql`m.extracted_fields`, standing: sql`m.standing`, unit: sql`m.against` })} AS v) AS q)`;
+            FROM ${movedOf(read, { name: sql`m.stated`, fields: sql`m.extracted_fields`, standing: sql`m.standing`, unit: sql`m.against` })} AS v) AS q)`;
 }
 /** A statement a line of what no longer holds rests on, as the kernel reads it: its record's facts, else its document's. */
 const movedFacts = (from: MovedFrom) => documentReadFacts({ ...from, documentId: from.record ?? from.by });
@@ -2287,15 +2288,15 @@ export type MovedFrom = {
     readonly projectId: string; readonly clusterId: string; readonly ownerKind: string; readonly ownerId: string; readonly spacePublication: unknown;
     readonly speaker: string | null; readonly host: string | null;
 };
-/** A value that holds now in the place of one a record gives: the value as stored, the day of its latest statement, `bound` where only a receipt bounds it, and that statement. */
+/** A value that holds now in the place of one a record gives: the value as stored, the statement told of it (frontOfUnit, `now`) and its day, `bound` where only a receipt bounds it. */
 export type MovedNow = MovedFrom & { readonly value: string; readonly day: string | null; readonly bound: boolean; readonly record: string; readonly ordinal: number };
 /**
  * A field of a record that no longer stands in its unit (movedOf): the field, '' the state itself, and the value the record gives, `never` where
  * it held on no day, found wrong or overtaken before its own; what holds now in its place, with the day `since` which it does, more than one,
  * of no such day, where no source proved one over another, `notCompared` where they are two writes' values; else the day that value ended, the
- * first it did not hold on, none where it held no whole day; and `rests`, the other statements that say so: since when a value holds, where its
- * latest does not, and that this one ended or never held. Of a row's: whether the record is of the words that displace the row, and what fact
- * it states, its type and its key's words, none stated of a key it leaves out.
+ * first it did not hold on, none where it held no whole day; and `rests`, the other statements that say so: that it ended, or never held. Of a
+ * row's: whether the record is of the words that displace the row, and what fact it states, its type and its key's words, none stated of a key
+ * it leaves out.
  */
 export type Moved = {
     readonly field: string; readonly value: string; readonly now: readonly MovedNow[]; readonly since: string | null; readonly notCompared: boolean;
@@ -2357,7 +2358,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                             AND ${unitFormOf(sql`r.unit_key`, rule)} = ${unitFormOf(sql`h.unit_key`, rule)})`;
     // The records of what holds now, each with where it stands: of a closing record its passage's, whose words displace the row; a replacing memory's.
     const displacingRecords = !moved ? sql`` : sql`displacing_records AS MATERIALIZED (
-        SELECT c.document_id, c.ordinal, c.by_record, c.words, h.memory_id, h.passage_ordinal, h.type_id, h.memory_type, h.unit_key, h.extracted_fields,
+        SELECT c.document_id, c.ordinal, c.by_document, c.by_record, c.words, h.memory_id, h.passage_ordinal, h.type_id, h.memory_type, h.unit_key, h.extracted_fields,
             y.s -> (h.cluster_id || ' ' || h.memory_id) AS standing
         FROM current AS c CROSS JOIN LATERAL (SELECT * FROM (${records}) AS k WHERE k.document_id = c.by_document AND (c.by_record IS NULL OR k.passage_ordinal = c.words) OFFSET 0) AS h
             CROSS JOIN standing AS y),
@@ -2368,15 +2369,15 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
     const factOf = (r: 'o' | 'h') => sql.raw(`pg_catalog.jsonb_build_object('type', ${r}.memory_type, 'key', ${r}.unit_key -> 2)`);
     const movedRows = !moved ? sql`` : sql`,
     given AS (
-        SELECT o.document_id, o.ordinal, false AS displacing, o.record, o.extracted_fields, o.standing, ${factOf('o')} AS fact
+        SELECT o.document_id, o.ordinal, false AS displacing, o.record, o.document_id || ' ' || o.record AS stated, o.extracted_fields, o.standing, ${factOf('o')} AS fact
         FROM own AS o WHERE o.standing IS NOT NULL
         UNION ALL
-        SELECT h.document_id, h.ordinal, true, h.memory_id, h.extracted_fields, h.standing, ${factOf('h')}
+        SELECT h.document_id, h.ordinal, true, h.memory_id, h.by_document || ' ' || h.memory_id, h.extracted_fields, h.standing, ${factOf('h')}
         FROM displacing_records AS h WHERE h.passage_ordinal = h.words AND h.type_id IS NOT NULL AND h.standing IS NOT NULL),
     told AS MATERIALIZED (
         SELECT pg_catalog.row_number() OVER (ORDER BY g.displacing, g.fact::pg_catalog.text, g.record, e.field) AS place, g.document_id, g.ordinal, g.displacing, g.fact, e.*
         FROM given AS g CROSS JOIN standing AS x
-            CROSS JOIN LATERAL ${movedOf(rule, { fields: sql`g.extracted_fields`, standing: sql`g.standing`, unit: sql`x.u -> (g.standing ->> 8)` })} AS e
+            CROSS JOIN LATERAL ${movedOf(rule, { name: sql`g.stated`, fields: sql`g.extracted_fields`, standing: sql`g.standing`, unit: sql`x.u -> (g.standing ->> 8)` })} AS e
         WHERE g.displacing OR COALESCE(pg_catalog.jsonb_array_length(e.now), 0) <> 1 OR NOT EXISTS (SELECT 1 FROM given AS w WHERE w.displacing
             AND w.document_id = g.document_id AND w.ordinal = g.ordinal AND w.standing ->> 8 = g.standing ->> 8 AND w.extracted_fields ->> e.field = e.now -> 0 ->> 'value')),
     moved AS (
