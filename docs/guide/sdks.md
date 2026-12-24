@@ -26,8 +26,8 @@ UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 
 (`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
 
 A program that keeps no clone takes each as a package, made from the clone of that same commit; none is on a public registry yet. With npm
-and uv, the first command writes three files, `@genesysbrain/sdk`, `@genesysbrain/cli` ([The CLI](cli.md)) and the wheel `genesysbrain`,
-into a folder that is empty or not there:
+and uv, the first command writes three packages, `@genesysbrain/sdk`, `@genesysbrain/cli` ([The CLI](cli.md)) and the wheel `genesysbrain`,
+into a folder that is empty or not there, each beside its bill of materials: a CycloneDX 1.6 file, `.cdx.json`, of what it brings in.
 
 ```sh
 ./tools/build-packages ../packages

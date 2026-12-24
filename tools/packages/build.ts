@@ -2,7 +2,8 @@
 // from this checkout alone, into a folder outside it, and nothing is published here. The two for npm are the compiler's JavaScript of an
 // entry and of what it imports, since Node strips no types under node_modules; the wheel is the three Python packages as they stand.
 // WHAT A PACKAGE HOLDS IS READ OFF ITS ENTRY'S IMPORTS, never listed by hand, and what it depends on off the bare specifiers left in what
-// was compiled, each at the version package.json pins: a new import is in the package, or refused here. tools/packages/check.ts installs them.
+// was compiled, each at the version package.json pins: a new import is in the package, or refused here. Beside each stands its bill of
+// materials (sbom.ts). tools/packages/check.ts installs them.
 
 import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { builtinModules } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
+import { writeSbom } from './sbom.ts';
 
 export const REPO = resolve(import.meta.dirname, '..', '..');
 const PYTHON = join(REPO, 'packages', 'anchor', 'python');
@@ -22,6 +24,9 @@ export const NPM_PACKAGES: readonly NpmPackage[] = [
     { name: '@genesysbrain/sdk', entry: 'packages/sdk/src/index.ts', description: 'The TypeScript SDK of GenesysBrain', readme: 'packages/sdk/README.md' },
     { name: '@genesysbrain/cli', entry: 'apps/cli/src/gb.ts', description: 'gb, the command line of GenesysBrain', readme: 'apps/cli/README.md', bin: 'gb' },
 ];
+
+/** A package built: its file, and its bill of materials beside it. */
+type Made = { readonly file: string; readonly sbom: string };
 
 const pinned = (JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly dependencies: Readonly<Record<string, string>> }).dependencies;
 
@@ -53,7 +58,7 @@ function dependenciesOf(dist: string): Record<string, string> {
     }));
 }
 
-function buildNpm({ name, entry, description, readme, bin }: NpmPackage, out: string): string {
+function buildNpm({ name, entry, description, readme, bin }: NpmPackage, out: string): Made {
     const stage = join(out, 'stage', name);
     compile(entry, join(stage, 'dist'), bin === undefined);
     const compiled = `./dist/${entry.replace(/\.ts$/u, '')}`;
@@ -72,13 +77,15 @@ function buildNpm({ name, entry, description, readme, bin }: NpmPackage, out: st
         chmodSync(join(stage, 'bin', `${bin}.js`), 0o755);
     }
     const [packed] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', out], { cwd: stage, encoding: 'utf8' })) as readonly { readonly filename: string }[];
-    return join(out, packed!.filename);
+    const file = join(out, packed!.filename);
+    return { file, sbom: writeSbom({ ecosystem: 'npm', name, version: CLI_VERSION, description, program: bin !== undefined, dependencies: Object.keys(dependencies), file }, file.replace(/\.tgz$/u, '.cdx.json')) };
 }
 
 /** The dependency the Python packages are locked with, as the lowest version a program may hold: the lock itself is this repository's own. */
 const pythonDependency = (): string => /"cryptography==([0-9.]+)"/u.exec(readFileSync(join(PYTHON, 'pyproject.toml'), 'utf8'))![1]!;
 
-function buildPython(out: string): string {
+function buildPython(out: string): Made {
+    const description = 'The Python SDK of GenesysBrain';
     const stage = join(out, 'stage', 'python');
     for (const module of PYTHON_MODULES) cpSync(join(PYTHON, module), join(stage, 'src', module), { recursive: true, filter: (path) => !path.endsWith('__pycache__') });
     for (const notice of NOTICES) cpSync(join(REPO, notice), join(stage, notice));
@@ -86,7 +93,7 @@ function buildPython(out: string): string {
     writeFileSync(join(stage, 'pyproject.toml'), `[project]
 name = "genesysbrain"
 version = "${CLI_VERSION}"
-description = "The Python SDK of GenesysBrain"
+description = "${description}"
 readme = "README.md"
 license = "LicenseRef-brain-core-1.0"
 license-files = [${NOTICES.map((notice) => `"${notice}"`).join(', ')}]
@@ -106,10 +113,11 @@ module-name = [${PYTHON_MODULES.map((module) => `"${module}"`).join(', ')}]
 `);
     // uv holds its own backend, so that a build of this range of versions fetches none.
     execFileSync('uv', ['build', '--wheel', '--offline', '--no-config', '--out-dir', out, stage], { stdio: ['ignore', 'ignore', 'inherit'] });
-    return join(out, `genesysbrain-${CLI_VERSION}-py3-none-any.whl`);
+    const file = join(out, `genesysbrain-${CLI_VERSION}-py3-none-any.whl`);
+    return { file, sbom: writeSbom({ ecosystem: 'pypi', name: 'genesysbrain', version: CLI_VERSION, description, program: false, dependencies: ['cryptography'], file }, join(out, `genesysbrain-${CLI_VERSION}.cdx.json`)) };
 }
 
-export type Built = { readonly npm: Readonly<Record<string, string>>; readonly wheel: string };
+export type Built = { readonly npm: Readonly<Record<string, Made>>; readonly wheel: Made };
 
 /** The three packages, made in `out`, a folder that is empty or not there. */
 export function buildPackages(out: string): Built {
@@ -125,5 +133,5 @@ if (import.meta.main) {
         process.exit(2);
     }
     const { npm, wheel } = buildPackages(resolve(out));
-    for (const path of [...Object.values(npm), wheel]) console.log(path);
+    for (const { file, sbom } of [...Object.values(npm), wheel]) console.log(`${file}\n${sbom}`);
 }

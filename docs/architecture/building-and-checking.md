@@ -144,7 +144,7 @@ in the module's header: a process of another language than Python, a native addo
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
-| 17 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone (`tools/packages/check.ts`) |
+| 17 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone, and its bill of materials names what was installed with it (`tools/packages/check.ts`) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
 (`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
@@ -497,7 +497,7 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does. A newer push to a ref cancels the run before it:
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does; a version's tag starts [the release](#a-versions-release) alone. A newer push to a ref cancels the run before it:
 the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
 letter's case share one group, and a push to either cancels the other's run.
 
@@ -614,6 +614,20 @@ holds the list to those files and refuses the variable's name in the code of any
 interpreter, so it skips them with that reason. `python-sdk` makes the anchor's environment as the gates' job does, and runs
 `GENESYSBRAIN_CI_SHARD=python ./tools/ci`, which refuses to run where `GENESYSBRAIN_PYTHON` names no interpreter. `summary` is red
 unless that part ran every suite green, none skipped.
+
+### A version's release
+
+A version's tag, `vX.Y.Z`, starts `.github/workflows/release.yml` and no run of the CI: its commit had its own on `main`, and a tag on a
+commit `main` does not hold is refused. Its three jobs follow one another:
+
+- `packages` builds the packages with `./tools/build-packages`, each beside its bill of materials (CycloneDX 1.6, `tools/packages/sbom.ts`),
+  and refuses a tag that is not their version, `CLI_VERSION` (`apps/cli/src/main.ts`). It alone runs the repository's code and its
+  dependencies', and it may only read.
+- `provenance` signs, for each file, where and from which commit it was built. Whoever has a file checks it:
+  `gh attestation verify FILE --repo GenesysBrainLLD/brain_core`.
+- `release` puts the files in the version's release on GitHub, which it makes where nobody has. It gives no registry anything.
+
+`tools/tests/summary.test.ts` holds the trigger, the order and which job may write.
 
 ## Checks run by hand
 

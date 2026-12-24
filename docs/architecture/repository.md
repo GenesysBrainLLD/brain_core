@@ -18,7 +18,7 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `deploy/` | The images, the Kubernetes base, an installation's example folder, the components an installation adds, and [the deploy's guide](../../deploy/README.md) |
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
-| `.github/workflows/ci.yml` | The CI's jobs |
+| `.github/workflows/ci.yml`, `.github/workflows/release.yml` | The CI's jobs; a version's packages, with their provenance |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |
@@ -206,7 +206,7 @@ executable a command, each run from the repository's root:
 | Kind | Commands |
 | --- | --- |
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
-| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate`; `build-packages`, the packages of the SDKs and of `gb`, into a folder outside the repository |
+| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate`; `build-packages`, the packages of the SDKs and of `gb`, each with its bill of materials, into a folder outside the repository |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation |

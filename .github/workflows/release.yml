@@ -1,0 +1,96 @@
+# The packages of a version, built where their making can be proven: on a version's tag, the SDKs' and gb's packages and the bill of
+# materials of each (tools/packages/), a signed provenance of every one of those files, and the version's release on GitHub, which
+# holds them beside the source at the tag. `gh attestation verify FILE --repo GenesysBrainLLD/brain_core` checks a file. No package
+# registry is given anything here.
+#
+# Only a job that runs none of the repository's code, nor its dependencies', holds a token that writes: `packages` runs them and only
+# reads; the two after it take its files as they are. A run started again puts the same version's files back in place. Held by
+# tools/tests/summary.test.ts.
+
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Every commit of main had its whole CI; a tag on another commit is no release.
+      - name: the tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.24.0'
+      - run: npm ci --no-audit --no-fund
+      # As the CI takes it (ci.yml), its archive checked against the release's sha256.
+      - name: uv 0.13.5
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/uv.tar.gz" https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-unknown-linux-gnu.tar.gz
+          echo "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - name: the packages, each beside its bill of materials
+        run: ./tools/build-packages "$RUNNER_TEMP/packages"
+      - name: the tag names the packages' version
+        run: test -f "$RUNNER_TEMP/packages/genesysbrain-cli-${GITHUB_REF_NAME#v}.tgz"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: packages
+          path: |
+            ${{ runner.temp }}/packages/*.tgz
+            ${{ runner.temp }}/packages/*.whl
+            ${{ runner.temp }}/packages/*.cdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+  provenance:
+    needs: [packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: packages
+      - uses: actions/attest@v4
+        with:
+          subject-path: packages/*
+
+  release:
+    needs: [provenance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: packages
+          path: packages
+      # The release's notes are the tag's own message, until someone writes others there.
+      - name: the version's release, with its packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --notes-from-tag --title "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" packages/* --clobber
