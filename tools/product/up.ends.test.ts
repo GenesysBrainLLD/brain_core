@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { DOUBLES_STOPPED, ENDS_WITHIN_MS, KEPT, WAITS, alive, end, endedInTheirOrder, goneAt, keeperOf, under, upWorld, type Up, type UpWorld } from './testing/upWorld.ts';
 
 const AT_REST = /^up: Ctrl-C ends all of it; the next run finds it$/m;
@@ -37,7 +38,7 @@ async function atRest(t: TestContext, given: Readonly<Record<string, string>> = 
 }
 
 test('on for the whole term of its certificates, a product says it once as it comes up, and warns of its end each day of the last two weeks, with the command that renews them, and no more past it', WAITS, async (t) => {
-    const { run } = await atRest(t, { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${join(import.meta.dirname, 'testing', 'hoursPass.ts')}`.trim() });
+    const { run } = await atRest(t, { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(join(import.meta.dirname, 'testing', 'hoursPass.ts')).href}`.trim() });
     const warnings = () => run.text().match(/^up: WARNING: .+$/gm) ?? [];
     while (warnings().length < 14 && !t.signal.aborted) await new Promise((resolve) => { setTimeout(resolve, 20); });
     // The hours go on past the end, by this clock alone: the masker's own is the machine's, and it stops nothing here.

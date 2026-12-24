@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { CHAT_PURPOSES, MODEL_SETTINGS, RELEASE_SETTINGS } from '../../packages/model-client/src/index.ts';
 import { EVERY_MODEL } from '../../packages/model-client/src/testing/models.ts';
 import { chatAnswer, embeddingsAnswer, openaiDouble } from '../../packages/model-client/src/testing/openaiDouble.ts';
@@ -124,7 +125,7 @@ before(async () => {
     world = await upWorld(ner());
     hosts = await metadataWorld();
     const web: PublicWeb = { host: HOST, address: GLOBAL_ADDRESS, port: hosts.port, authority: hosts.authority };
-    environment = { ...world.environment, [PUBLIC_WEB]: JSON.stringify(web), NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import ${join(import.meta.dirname, 'testing', 'publicWeb.ts')}`.trim() };
+    environment = { ...world.environment, [PUBLIC_WEB]: JSON.stringify(web), NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${pathToFileURL(join(import.meta.dirname, 'testing', 'publicWeb.ts')).href}`.trim() };
 });
 after(async () => {
     await hosts?.close();
