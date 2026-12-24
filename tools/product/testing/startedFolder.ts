@@ -1,5 +1,5 @@
-// TEST MATERIAL ONLY. Folders as ./tools/up leaves them once it has started there, for the lessons of the two commands that take one
-// (tools/product/folder.test.ts, tools/product/renew.test.ts): the material the start's own maker makes (material.ts), once a suite and
+// TEST MATERIAL ONLY. Folders as ./tools/up leaves them once it has started there, for the lessons of what takes one
+// (tools/product/folder.test.ts, renew.test.ts, database.test.ts): the material the start's own maker makes (material.ts), once a suite and
 // copied into each, and the name of a database that is nowhere. Its certificates are of the instant a lesson gives, as a first run at that
 // instant leaves them: the same keys certified once.
 

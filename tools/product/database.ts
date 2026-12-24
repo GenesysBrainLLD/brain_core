@@ -1,5 +1,7 @@
 // The product's own database, on the server DATABASE_URL names, as ./tools/up turns it on: made at the first run, its schema made, kept or
-// brought to the tree's by the core's own step (services/core/src/process/schema.ts), the one the deploy runs. THE ROLE the core connects as,
+// brought to the tree's by the core's own step (services/core/src/process/schema.ts), the one the deploy runs. WHOSE IT IS: a folder that has
+// come up keeps the one it names; one that never did takes one that is there where no key but its own has wrapped anything of it, since it
+// would write under its own beside what it cannot open (services/masker/src/custody/gbwrap.ts). THE ROLE the core connects as,
 // svc_core, is the server's, one for every database of it: made once, its password derived from the server's own, so that every folder on
 // one server knows it and no file but the core's holds it; one that is there and takes another password is another's, and is left alone. The
 // server is sent a password's verifier, never a password. Run by path too, `database.ts <folder> <the address's file>`, so that the command
@@ -13,8 +15,9 @@ import { SERVICE_ROLE } from '../../services/core/src/process/names.ts';
 import { AnotherSchema, ensureSchema } from '../../services/core/src/process/schema.ts';
 import { maintenanceUrl } from '../db/check.ts';
 import { invokedAsScript } from '../script.ts';
+import { certifiedIn, inShell } from './folder.ts';
 
-/** Names the database a first run makes, where it is not to be drawn: an empty one already there is taken. */
+/** Names the database a first run makes, where it is not to be drawn: one already there is taken where it is empty, or where no key but the folder's own has wrapped anything of it. */
 export const DATABASE_NAME_VARIABLE = 'GENESYSBRAIN_UP_DATABASE';
 
 const DATABASE_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
@@ -55,27 +58,47 @@ function rolePassword({ password }: URL): string {
     return createHmac('sha256', read).update(`genesysbrain up ${SERVICE_ROLE}`).digest('hex');
 }
 
-/** The folder's database's name, kept in the folder before the database is made, so that a run cut short is found by the next. */
-function nameOf(folder: string): string {
-    const file = join(folder, 'database');
-    if (!existsSync(file)) {
-        writeFileSync(`${file}.making`, `${process.env[DATABASE_NAME_VARIABLE] || `genesysbrain_up_${randomBytes(8).toString('hex')}`}\n`, { mode: 0o600 });
-        renameSync(`${file}.making`, file);
-    }
-    const name = readFileSync(file, 'utf8').trim();
-    if (!DATABASE_NAME.test(name)) throw new DatabaseRefused(`the database's name is lower case letters, digits and _, 63 at most: ${JSON.stringify(name)}`);
+/** The database an address names, '' where it is none: the address holds a password, and is said nowhere. */
+const namedBy = (address: string): string => (URL.canParse(address) ? new URL(address).pathname.slice(1) : '');
+
+/** The folder's database's name: its file's; where that is lost, the one in the address of the database it came up on; and before it has either, the environment's or one drawn. */
+function nameOf(file: string, urlFile: string): string {
+    const [name, by] = existsSync(file) ? [readFileSync(file, 'utf8').trim(), file]
+        : existsSync(urlFile) ? [namedBy(readFileSync(urlFile, 'utf8').trim()), urlFile]
+        : [process.env[DATABASE_NAME_VARIABLE] || `genesysbrain_up_${randomBytes(8).toString('hex')}`, DATABASE_NAME_VARIABLE];
+    if (!DATABASE_NAME.test(name)) throw new DatabaseRefused(`the database's name is lower case letters, digits and _, 63 at most, and ${by} gives ${JSON.stringify(name)}`);
     return name;
+}
+
+/** Whether the database at `address` holds what keys have wrapped, none of them one of these kids' (services/masker/src/custody/keyring.ts). */
+async function isAnothers(address: string, kids: readonly string[]): Promise<boolean> {
+    const installer = connectInstaller(address);
+    try {
+        const [table] = await installer.rows<{ readonly there: boolean }>("SELECT pg_catalog.to_regclass('core.enclave_wraps') IS NOT NULL AS there");
+        if (table?.there !== true) return false;
+        // Null where it holds nothing wrapped: nobody's yet.
+        const [wraps] = await installer.rows<{ readonly own: boolean | null }>("SELECT pg_catalog.bool_or(key_id = ANY (pg_catalog.string_to_array($1, ' '))) AS own FROM core.enclave_wraps", [kids.join(' ')]);
+        return wraps?.own === false;
+    } finally {
+        await installer.close();
+    }
 }
 
 /** What a failure says, its message alone: the server's words, which hold no secret of the command's. */
 const said = (error: unknown): string => (error instanceof Error ? error.message : String(error)).split('\n')[0]!;
 
-/** The folder's database, made or found, its schema the tree's, and the address the core connects to it with, written to `urlFile` for its owner alone. */
+/**
+ * The folder's database, made or found, its schema the tree's, and the address the core connects to it with, written to `urlFile` for its
+ * owner alone, last: a folder without it has come up on none.
+ */
 export async function ensureDatabase(folder: string, urlFile: string): Promise<EnsuredDatabase> {
-    const name = nameOf(folder);
+    const file = join(folder, 'database');
+    const had = existsSync(urlFile);
+    // What opens what a database holds wrapped: asked of a folder that has come up on none.
+    const kids = had ? [] : certifiedIn(folder).secrets.wrapKeys.keys.map(({ kid }) => kid);
+    const name = nameOf(file, urlFile);
     const server = serverUrl();
     const password = rolePassword(server);
-    const had = existsSync(urlFile);
     const on = (database: string, user = server.username, secret = decodeURIComponent(server.password)) => {
         const url = new URL(server);
         Object.assign(url, { pathname: `/${database}`, search: '', username: user, password: encodeURIComponent(secret) });
@@ -84,9 +107,19 @@ export async function ensureDatabase(folder: string, urlFile: string): Promise<E
     const maintenance = connectInstaller(server.toString());
     try {
         const [found] = await maintenance.rows<{ readonly n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_database WHERE datname = $1', [name]);
+        if (!had && found?.n === 1 && await isAnothers(on(name).toString(), kids)) {
+            throw new DatabaseRefused(`the database ${name} holds what the keys of another folder have wrapped, and this one's open none of it; nothing of it is changed. ${existsSync(file)
+                ? `Where this folder came up on it before, put its material back from its latest copy; where it never did, remove ${inShell(file)}, which names it, and run this again: one is made`
+                : `Its own folder starts it. For this one, give ${DATABASE_NAME_VARIABLE} the name of an empty one, or none, and one is made`}`);
+        }
+        // Kept before the database is made, so that a run cut short is found by the next.
+        if (!existsSync(file)) {
+            writeFileSync(`${file}.making`, `${name}\n`, { mode: 0o600 });
+            renameSync(`${file}.making`, file);
+        }
         if (found?.n === 0) await maintenance.run(`CREATE DATABASE ${quoted(name)}`);
     } catch (error) {
-        throw new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
+        throw error instanceof DatabaseRefused ? error : new DatabaseRefused(`the server refused a step of the database's: ${said(error)}`);
     } finally {
         await maintenance.close();
     }
