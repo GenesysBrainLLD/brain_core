@@ -419,7 +419,8 @@ from the address in the file beside it, by this line, and run the block again. S
 empty database where that file is not there.
 
 ```sh
-(umask 077 && URL="$(cat "$GB/up/database-url")" && [ -n "$URL" ] && printf '%s\n' "${URL##*/}" > "$GB/up/database")
+(umask 077 && URL="$(cat "$GB/up/database-url")" && [ -n "$URL" ] && printf '%s\n' "${URL##*/}" > "$GB/up/database.making" &&
+  mv -f "$GB/up/database.making" "$GB/up/database")
 ```
 
 Where that file is lost too, `psql "$DATABASE_URL" -c '\l'` lists the server's databases: the installation's is named `genesysbrain_up_` and
@@ -540,8 +541,9 @@ It copies `$B`, which you keep for as long as `$AFTER` is there, before it touch
 
 On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
 use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
-`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line reads the name of the database, `$DB`: where that
-fails, go no further, since `$B/up/database` cannot be read or is empty, and nothing has changed:
+`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it
+prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up`
+in the place of `$GB/up`, and run this again before you go on:
 
 ```sh
 restore() {
@@ -556,16 +558,18 @@ EOF
     pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
     psql "${DATABASE_URL%/*}/$DB" -X -v ON_ERROR_STOP=1 -c ANALYZE && rm "$AFTER/copy/database"
 }
-DB="$(cat "$B/up/database")" && [ -n "$DB" ]
+DB="$(cat "$B/up/database")" && [ -n "$DB" ] && printf '%s\n' "$DB"
 ```
 
-Then this block goes back. It reads the copy of the database to its end before it touches anything in use:
+Then this block goes back. Before it touches anything in use it reads the copy of the database to its end, and that it is of `$DB`, on the
+line `dbname:` it prints:
 
 ```sh
 mkdir "$AFTER" && [ "$(psql "$DATABASE_URL" -XAtc "SELECT count(*) FROM pg_database WHERE datname = '${DB:?}-after-$TAG'")" = 0 ] &&
   cp -Rp "$B" "$AFTER/copy" && pg_restore -f /dev/null "$AFTER/copy/database" &&
   exchange "$AFTER/copy" "$AFTER" && restore && git -C "$GB/genesysbrain" checkout "$TAG" && rm -rf "$AFTER/copy"
 ```
+  pg_restore -l "$AFTER/copy/database" | grep -x ";  *dbname: $DB" &&
 
 Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. This takes the folder away:
 `rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"`. The copy goes with it, and what the Finder may have left there; it stops where
@@ -577,7 +581,8 @@ has changed; elsewhere, go forward again by the second way below.
   name first, `psql "$DATABASE_URL" -c "ALTER DATABASE \"$DB-after-$TAG\" RENAME TO \"$DB-after-$TAG-$(date +%Y%m%d%H%M%S)\""`.
 - **`copy` alone**: nothing has changed, and `copy` is a copy of `$B`, cut short perhaps, as by a full disk. Take the folder away in either
   case, then make room, or end what keeps the server running or `pg_ctl` from telling that none runs, and run the block again. On a server
-  of yours, a copy that `pg_restore` cannot read leads nowhere: start the product as it is.
+  of yours, a copy that `pg_restore` cannot read, or that is of another database, as 1.0.1's upgrade made it where it could not read the
+  name, leads nowhere: start the product as it is.
 - **`copy` and more**: the copy was whole, and the exchange had begun. Of the four folders, those beside `copy` are the newer release's, and
   those still in it the older one's, yet to be put in use. Do not start the product. Put right what the block said, as of a file you changed
   in the clone, of what a checkout cut short left, by the block above for it, or, on a server of yours, of who is connected to the database,
