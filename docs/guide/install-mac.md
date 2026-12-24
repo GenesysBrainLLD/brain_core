@@ -41,10 +41,12 @@ From then on each start ends with `up: masker ended as it started: exit 1`, the 
 has a block at the end of [Going back](#going-back).
 
 Never remove the folder's `material`, nor give its database another folder's: those keys alone open what the database holds wrapped
-(`services/masker/src/custody/gbwrap.ts`), and a start makes none in the place of those it does not find: it refuses, naming what it lacks.
-Put `material` back then from the latest copy of the folder; where you have gone back to an earlier release since that copy was made, make the
-core's ticket key anew too, by the block [Going back](#going-back) has for it. A new folder is a new installation, with new keys and a
-database of its own, and nothing of the old one's. What personal use and evaluation allow is [`LICENSE.md`](../../LICENSE.md)'s.
+(`services/masker/src/custody/gbwrap.ts`). A start that does not find one it needs refuses, naming it, and makes none in its place: put
+`material` back from the latest copy of the folder, then make the core's ticket key anew, by the block [Going back](#going-back) has for it,
+which costs whoever follows the feed one refusal. **On 1.0.0 and 1.0.1, a start that finds no `material` makes new keys and comes up**: they
+open nothing of what was there, and what is written then opens under them alone. There, put `material` back before any start. A new folder
+is a new installation, with new keys and a database of its own, and nothing of the old one's. What personal use and evaluation allow is
+[`LICENSE.md`](../../LICENSE.md)'s.
 
 ## What the Mac needs
 

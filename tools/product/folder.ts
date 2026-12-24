@@ -175,8 +175,7 @@ function listed(certificates: readonly string[]): readonly string[] {
 
 /** The refusal of a folder whose material is not what its first run made, by the file that shows it, and what to do. */
 export const notWhole = (folder: string, file: string, why: string) => new UpRefused(`the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} ${why}. Its keys alone open what the folder's `
-    + `database holds, so none are made anew: put ${materialIn(folder)} back from the latest copy of the folder and, where you have gone back to an earlier release since that copy, make its core/ticket-key anew, `
-    + 'as docs/guide/install-mac.md says; a new installation takes another folder');
+    + `database holds, so none are made anew: put ${materialIn(folder)} back from the latest copy of the folder, then make its core/ticket-key anew, as docs/guide/install-mac.md says; a new installation takes another folder`);
 
 /** Refuses a folder whose material lacks one of these files. */
 export function refuseMissing(folder: string, files: readonly string[] = HANDED): void {

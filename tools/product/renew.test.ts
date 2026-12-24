@@ -169,8 +169,8 @@ test('@lesson what the command refuses, saying why and what to do, the folder le
 
     const start = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)', 'tools/product/up.ts']);
     try {
-        const copyBack = (folder: string) => `Its keys alone open what the folder's database holds, so none are made anew: put ${materialIn(folder)} back from the latest copy of the folder and, where you have gone back to an earlier `
-            + 'release since that copy, make its core/ticket-key anew, as docs/guide/install-mac.md says; a new installation takes another folder';
+        const copyBack = (folder: string) => `Its keys alone open what the folder's database holds, so none are made anew: put ${materialIn(folder)} back from the latest copy of the folder, then `
+            + 'make its core/ticket-key anew, as docs/guide/install-mac.md says; a new installation takes another folder';
         const notWhole = (file: string, why: string) => (folder: string) => `the folder's material is not as ./tools/up made it: ${materialIn(folder, file)} ${why}. ${copyBack(folder)}`;
         const rewrite = (file: string, change: (text: string) => string) => (folder: string) => writeFileSync(materialIn(folder, file), change(readFileSync(materialIn(folder, file), 'utf8')));
         const secretsWith = (change: (secrets: SecretsDocument) => Partial<SecretsDocument>) => rewrite(CERTIFIED.secrets, (text) => {

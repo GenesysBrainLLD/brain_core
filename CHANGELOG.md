@@ -39,7 +39,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 - `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
   nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
-  of the folder; so it does where a file of it is missing, naming the file.
+  of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
 - Two `./tools/up` started at once on a folder whose last run was killed no longer both take it.
 
 ## [1.0.1] - 2026-12-24
