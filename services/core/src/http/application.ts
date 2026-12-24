@@ -27,6 +27,7 @@ import { createDeletionRoutes } from './deletionRoutes.ts';
 import { createChatDeletionRoutes } from './chatDeletionRoutes.ts';
 import { createAuthenticationExchange } from './authenticationExchange.ts';
 import { createMaskerCertificatesRoute, servedIngressKids } from './certificatesRoute.ts';
+import { isCredentialRefused } from '../../../../packages/model-client/src/index.ts';
 import type { AccountsClient } from '../accounts/client.ts';
 import { createProjectRegistrar } from '../accounts/registration.ts';
 import { createProjectRoute, createSpaceRoute } from './creationRoutes.ts';
@@ -38,6 +39,7 @@ import { ticketKeyOf } from './admissionTicket.ts';
 import { createFeedRoute } from './feedRoute.ts';
 import { createIngestRoute } from './ingestRoute.ts';
 import { createPolicyRoutes } from './policyRoute.ts';
+import { ProjectNotAdmitted } from './answers.ts';
 import { createProjectSettingsRoute } from './projectSettingsRoute.ts';
 import { createCredentialLimiter, type CredentialLimiter } from './credentialLimits.ts';
 import { createCredentialRoute } from './credentialRoute.ts';
@@ -176,7 +178,14 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const edgeList = createEdgeIdentityListRoute({ database, now });
     // A question's vector, its text cut told on a line of the request it is for.
     const queryEmbedding = {
-        embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) }),
+        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => {
+            try {
+                return await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) });
+            } catch (error) {
+                // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet.
+                throw options.accounts !== null && isCredentialRefused(error) ? new ProjectNotAdmitted({ cause: error }) : error;
+            }
+        },
         embeddingModel: queryEmbedder.embeddingModel,
     };
     // One cache of the readers' views for both search routes and the opened tools': a view's summary is the same whichever route asks it.

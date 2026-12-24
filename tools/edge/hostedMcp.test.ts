@@ -473,14 +473,14 @@ test('@lesson at the edge a released part opens beside the candidates it picked 
 
 // @lesson -- red with the detail of an answer's refusal left out of the hosted MCP's result (services/masker/src/edge/mcp/server.ts,
 // answeredResult): a host's model reads that its answer is down or must wait, and no word of what to do next.
-test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT', WAITS, async (t) => {
+test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT; its quota spent, isError quota_spent and ask_admin', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const { bearer: child } = await world.child();
     const asked = { question: `What did ${CANARY} sign?`, spaces: [SPACE], want: 'answer' };
     const cases = [
         [{ misconfigured: 'invalid_api_key' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN], [{ stop: 'tenant_erased' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN],
-        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT],
+        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT], [{ defer: null }, 'quota_spent', 'ask_admin', undefined],
     ] as const;
     for (const [outcome, code, action, detail] of cases) {
         world.model.script = (attempt) => (attempt.purpose === 'answer' ? outcome : undefined);

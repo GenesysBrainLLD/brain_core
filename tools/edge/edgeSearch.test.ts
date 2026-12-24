@@ -252,9 +252,9 @@ test('@lesson an answer at the edge: the same two calls to the core, the second 
 // and with a step's call read before the masker masks it (services/masker/src/calls/completion.ts): a name the model wrote, in clear.
 // @lesson -- red with the core's next step dropped at the edge (services/masker/src/edge/work.ts, passedOn): an answer whose model does not
 // answer, or cannot, reaches an agent at the edge as a bare 503 or 500, nothing saying to ask again or to ask for the rows alone.
-test('@lesson an answer whose model did not answer is 503 unavailable at the edge, one whose model cannot answer 503 answer_unavailable, each with the core\'s next step as the core wrote it, in its action and its text: ask again after the wait, or ask for the rows alone', WAITS, async (t) => {
+test('@lesson an answer whose model did not answer is 503 unavailable at the edge, one whose model\'s quota is spent 503 quota_spent, one whose model cannot answer 503 answer_unavailable, each with the core\'s next step as the core wrote it, in its action and its text: ask again after the wait, or ask for the rows alone', WAITS, async (t) => {
     const { world, bearer } = await withThePage(t);
-    for (const [outcome, code, detail, action] of [[{ fail: 'server_error' }, 'unavailable', ANSWER_MODEL_WAIT, 'retry'], [{ misconfigured: 'invalid_api_key' }, 'answer_unavailable', ANSWER_DOWN, 'ask_rows']] as const) {
+    for (const [outcome, code, detail, action] of [[{ fail: 'server_error' }, 'unavailable', ANSWER_MODEL_WAIT, 'retry'], [{ defer: null }, 'quota_spent', undefined, 'ask_admin'], [{ misconfigured: 'invalid_api_key' }, 'answer_unavailable', ANSWER_DOWN, 'ask_rows']] as const) {
         world.model.script = (attempt) => (attempt.purpose === 'answer' ? outcome : undefined);
         const answered = await search(world, bearer, { question: QUESTION, spaces: [SPACE], want: 'answer' });
         const body = answered.body as { code?: unknown; detail?: unknown; action?: unknown };

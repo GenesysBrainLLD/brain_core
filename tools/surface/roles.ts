@@ -35,7 +35,7 @@ export const NEVER_FIELDS_OF_A_JOB = new Set(['body', 'request', 'content', 'pay
  * The job status's fields, closed, as ROLE_TABLE holds the routes: what the job's route answers and selects from. Held to
  * its x-gb-fields alone, both the declaration's, the status's properties would pass a synonym of the job's body declared in both.
  */
-export const JOB_FIELDS = new Set(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version']);
+export const JOB_FIELDS = new Set(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'waitingOn', 'documentId', 'version']);
 
 /** The proofs, by the names the gate reads them under: the request proof and the sealed envelope's. */
 export const PROOF_HEADERS = ['GB-Request-Proof', 'GB-Envelope-Proof'] as const;

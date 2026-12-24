@@ -28,7 +28,7 @@ import { PassageSearchFailure, VocabularySummaryFailure } from '../repositories/
 import { readerViewOf, type ViewVocabularyCache, type ViewVocabularyHanded } from '../search/readerView.ts';
 import { rowOf } from '../search/rows.ts';
 import { mintTicket, searchTicketHolds, verifySearchTicket, type SearchTicket, type TicketKey } from './admissionTicket.ts';
-import { channelRefused, internal, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { channelRefused, internal, statementFailure, thrown, unavailable, vectorFailure, withdrawn } from './answers.ts';
 import { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
 import { twice } from './bodyStructure.ts';
 import { callerOf, noCredential, notTheMasker } from './edgeRoutes.ts';
@@ -175,7 +175,7 @@ export function createEdgeSearchRoutes(options: EdgeSearchRoutesOptions): { read
             try {
                 vector = await options.embed(body.question, project, signal, lines);
             } catch (error) {
-                return thrown(error);
+                return vectorFailure(error);
             }
             if (vector === null) return unavailable({ failure: 'no_vector' });
             const db = database.forRequest(signal, timeLeft);

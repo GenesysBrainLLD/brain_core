@@ -37,6 +37,7 @@ export async function startWorker(settings: CoreSettings, logger: CoreLogger): P
             models: { transport: models, lineup: lineupOf(settings.models), requests: requestsOf(settings.models) },
             embeddings: { transport: models, embeddingModelName: settings.models.embedding.model },
             changeOwners,
+            admitsProjects: settings.accounts !== null,
             logger,
         });
         const erasures = createErasureRunner({ database, masker, changeOwners, logger });

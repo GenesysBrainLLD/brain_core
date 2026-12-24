@@ -23,7 +23,7 @@ import { PassageSearchFailure } from '../repositories/statementFailures.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { serveAnswer, type ComputationTool, type ServedAnswer } from '../answer/serve.ts';
 import { rowOf, type FoundPassage } from '../search/rows.ts';
-import { internal, maskerDeadline, maskerUnavailable, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { internal, maskerDeadline, maskerUnavailable, quotaSpent, rateLimited, statementFailure, thrown, unavailable, vectorFailure, withdrawn } from './answers.ts';
 import { problem, refused } from './problem.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
@@ -72,16 +72,17 @@ export function readFailure(error: unknown, now: () => number): RouteAnswer {
     if (error instanceof MaskerUnavailable || error instanceof MaskerRefused) return maskerFailure(error, now);
     if (error instanceof PassageSearchFailure) return statementFailure(error.name, error.code);
     const code = failureCode(error);
-    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('AnswerReadFailure', code) : thrown(error);
+    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('AnswerReadFailure', code) : vectorFailure(error);
 }
 
 /**
  * A failure of a search's answer as the route answers it: its chat model's wait, as the masker's completion met it, 503 with its wait; its
- * model not configured or stopped, or a check of the masker's between it and the core refused -- the continuation's among them, its reason
+ * quota spent, quota_spent; its model not configured or stopped, or a check of the masker's between it and the core refused -- the continuation's among them, its reason
  * on the line alone --, answer_unavailable, the rows alone the next step; any other as readFailure. The edge's search answers its own so.
  */
 export function answerFailure(error: unknown, now: () => number): RouteAnswer {
-    if (error instanceof MaskerRefused && (error.refusal === 'model_unavailable' || error.refusal === 'model_deferred')) {
+    if (error instanceof MaskerRefused && error.refusal === 'model_deferred') return quotaSpent({ refusal: error.refusal });
+    if (error instanceof MaskerRefused && error.refusal === 'model_unavailable') {
         return { ...problem('unavailable', { detail: ANSWER_MODEL_WAIT }, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: error.refusal } };
     }
     if (error instanceof MaskerRefused && ((MODEL_REFUSALS as readonly string[]).includes(error.refusal) || refusalAnswer(error.refusal).kind === 'defect')) {
@@ -144,7 +145,7 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
             try {
                 vector = await options.embed(asked.masked, project, signal, lines);
             } catch (error) {
-                return thrown(error);
+                return vectorFailure(error);
             }
             if (vector === null) return unavailable({ failure: 'no_vector' });
             // Asked in clear and let out: rows, the search's one statement reads what their rendering reads too, the levels again, and writes the

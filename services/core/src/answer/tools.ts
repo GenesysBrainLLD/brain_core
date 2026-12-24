@@ -5,6 +5,7 @@
 // source (source.ts). A tool reaches neither the answer nor an agent (.dependency-cruiser.cjs, answer-tools-reach-no-answer).
 
 import type { Executor } from '../../../../packages/db/src/index.ts';
+import { ModelCallDeferred } from '../../../../packages/model-client/src/index.ts';
 import { AGENT_TOOL_NAMES, type AgentToolName } from '../../../../packages/masker-wire/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
@@ -119,7 +120,11 @@ export function agentTools(deps: ToolDeps) {
     async function vectorOf(words: string): Promise<readonly number[] | ToolRefusal> {
         if (holdsUnstorableCharacter(words)) return refusal('these words hold a character no store holds');
         deps.counted?.vector();
-        const vector = await deps.vectors.embed(words, deps.vectors.project, deps.signal, deps.lines);
+        // The vectors' quota spent as the agent works: a search it goes on without, as any other its model gave no vector for.
+        const vector = await deps.vectors.embed(words, deps.vectors.project, deps.signal, deps.lines).catch((error: unknown) => {
+            if (error instanceof ModelCallDeferred) return null;
+            throw error;
+        });
         return vector === null ? refusal('the search could not read these words') : vector;
     }
 

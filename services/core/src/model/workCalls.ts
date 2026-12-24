@@ -3,21 +3,17 @@
 // both read); a stop or a configuration aborts those in flight (`signal`); the others finish within their attempt, and the work ends
 // with the most binding failure of all (packages/model-client, BINDING); and none outlives the work, whose end aborts the signal it
 // was handed. A call the work cannot do without -- a stage's generation and embeddings -- ends it at any failure; one with a fallback
-// -- every call of a search -- only at a failure that binds it (`absorbs`): a stop or a configuration always, a deferral on a job
-// alone. A call the signal the work was handed ended (a request's end, a job's deadline) is the fallback's, that signal what ends the
+// -- every call of a search -- only at a failure that binds it (`absorbs`): a stop, a configuration or a deferral, a quota spent being
+// what its caller is told, never a search that merely did not answer. A call the signal the work was handed ended (a request's end, a job's deadline) is the fallback's, that signal what ends the
 // work; one the work's own end ended (a stop, a configuration) is that end (services/core/src/embedding/factEmbedder.test.ts,
 // worker/ingestWorker.test.ts).
 
 import { ModelCallFailure, bindsMore } from '../../../../packages/model-client/src/index.ts';
 
-/** What a work is: a job's attempt, whose queue defers a quota, or a search, which answers now or not at all. */
-export type WorkKind = 'job' | 'search';
-
 /** What a call site reads of its work's calls and tells them: the shape a module that imports nothing can write as its own. */
 export type CallsOfWork = Pick<WorkCalls, 'signal' | 'closed' | 'absorbs' | 'fail' | 'failure'>;
 
 export class WorkCalls {
-    readonly kind: WorkKind;
     /** Aborted at a stop or a configuration, with it, and with the signal the work was handed, which the work's end aborts. */
     readonly signal: AbortSignal;
     /** Aborted at the work's first failure, with it, and with `signal`: no call of the work starts after it. */
@@ -28,9 +24,8 @@ export class WorkCalls {
     #other: { readonly error: unknown } | null = null;
     #unsaid = false;
 
-    /** The calls of a work of `kind`, ended too when `signal` aborts: a job's own deadline and its worker's close, a request's end. */
-    constructor(kind: WorkKind, options: { readonly signal?: AbortSignal | undefined } = {}) {
-        this.kind = kind;
+    /** The calls of one work, ended too when `signal` aborts: a job's own deadline and its worker's close, a request's end. */
+    constructor(options: { readonly signal?: AbortSignal | undefined } = {}) {
         this.signal = options.signal === undefined ? this.#ended.signal : AbortSignal.any([options.signal, this.#ended.signal]);
         this.closed = AbortSignal.any([this.signal, this.#closing.signal]);
     }
@@ -39,7 +34,7 @@ export class WorkCalls {
     absorbs(error: unknown): boolean {
         if (this.#ended.signal.aborted) return false;
         if (!(error instanceof ModelCallFailure)) return true;
-        return error.outcome === 'retry' || error.outcome === 'refused' || (error.outcome === 'deferred' && this.kind === 'search');
+        return error.outcome === 'retry' || error.outcome === 'refused';
     }
 
     /**

@@ -11,7 +11,7 @@ export type QueryCallOptions = {
     readonly signal?: AbortSignal;
     /**
      * The calls of the work the call is for, held to one rule (model/workCalls.ts, `CallsOfWork`, its shape written here): a stop or
-     * a configuration of any of them ends the work, its other calls aborted; any other failure is the call's fallback.
+     * a configuration of any of them ends the work, its other calls aborted, and a deferral ends it too; any other failure is the call's fallback.
      */
     readonly calls?: {
         readonly signal: AbortSignal;
@@ -31,7 +31,7 @@ export interface QueryEmbedder {
     readonly embeddingModel: string;
     /**
      * The vector of `text` as it is, or null when there is none to give. `projectId` labels the request for the
-     * transport's quotas; it reaches no provider. Rejects only with a stop or a configuration, its work's end (`calls`).
+     * transport's quotas; it reaches no provider. Rejects only with a stop, a configuration or a deferral, a quota spent, its work's end (`calls`).
      */
     embedQuery(text: string, projectId: string, options?: QueryCallOptions): Promise<readonly number[] | null>;
 }

@@ -143,9 +143,10 @@ gb account members list
 gb account usage totals --by project
 ```
 
-A project is made at the installation, `gb --admin projects create`, and the service lists it once it is. `gb account use` keeps, under
-the profile, the account and the project the other commands act on where their line names none; a deletion names what it deletes on its
-own line. `--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
+A project is made at the installation, `gb --admin projects create`; a person of several accounts names its account there, `--account
+<account>`. The account service lists the project once it is made, and holds what it spends. `gb account use` keeps, under the profile,
+the account and the project the other commands act on where their line names none; a deletion names what it deletes on its own line.
+`--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
 `--credential -`, never off the line; and a key the service mints goes to a new file, `--out <path>`, which such a command requires, and
 is never printed.
 

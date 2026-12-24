@@ -236,7 +236,7 @@ model settings").
 keeps the address's path and does not repeat a final `/v1` (`packages/model-client/src/client.ts`). It passes a model's name through as
 given, and answers errors in OpenAI's shape: the client reads `error.code` and `error.type` before the status. Beyond OpenAI's own
 codes, the client acts on five (`packages/model-client/src/outcomes.ts`): `tenant_offboarded` stops the work and the calls in flight;
-`budget_exhausted` is a spent quota, the job deferred; `idempotency_key_replayed` with a `retry-after` is a request still running, asked
+`budget_exhausted` is a spent quota, the job deferred and a search answered `503 quota_spent`; `idempotency_key_replayed` with a `retry-after` is a request still running, asked
 again under the same key after the wait, and without one a request that ended, whose answer is not given twice, so the call ends and the
 job's next attempt is a new call under a new key, run and paid again; `all_providers_rejected` and `upstream_content_filtered` are
 refusals that last, on any status. An embeddings answer names the model asked, or the part of `provider/model` after the slash: one that
@@ -758,9 +758,12 @@ nothing of them changed (`schema_refused`).
   near the threshold may link on one machine and not on the other, so a project's classes can move with the machine.
 - **The model provider's answers.** The client follows no redirect. A 401, a 403 or a redirect is the configuration's fault
   (`ModelCallMisconfigured`): every write's job that meets it ends failed at its first attempt, and every search, chat turn and record
-  search answers `500 internal`, until the key or the address is put right. A spent quota -- a 402, OpenAI's `insufficient_quota` or a
+  search answers `500 internal`, until the key or the address is put right. With the account port on, the gateway admits each project by
+  itself, so that a 401 is taken for a project it has not learned of yet: each job goes back without counting its attempt, after 10 s and
+  then twice as long to an hour, for a week at most, its `job_attempt_ended` line a WARNING, and each search answers `503 unavailable`; the
+  same line on every project is a wrong key. A spent quota -- a 402, OpenAI's `insufficient_quota` or a
   gateway's `budget_exhausted` -- puts each job back without counting its attempt, for a week at most from the job's first wait, and
-  each search answers `503 unavailable` meanwhile. Another 4xx is a refusal, never tried again. A timeout, a dropped connection, an
+  each search answers `503 quota_spent` meanwhile. Another 4xx is a refusal, never tried again. A timeout, a dropped connection, an
   answer the client cannot read, a 408, a 429 or a 5xx, 529 among them, is tried again within the call, `GENESYSBRAIN_MODEL_ATTEMPTS`
   times in all: the next attempt waits for the answer's `retry-after` where it says 30 s or less, else a random pause under a ceiling
   that starts at 100 ms and doubles up to 2 s. A `retry-after` past 30 s ends the call, and the job comes back after that wait, its

@@ -222,7 +222,8 @@ makes at most `GENESYSBRAIN_MODEL_ATTEMPTS` attempts, 2 unless set, from 1 to 5.
 that is not a whole number, or is past its bounds, refuses the start and names the setting (`not_a_whole_number`, `out_of_range`). A call
 is tried again only after a timeout, a dropped connection, an answer it cannot read, or a `408`, a `429` or a `5xx`, once the answer's
 `retry-after` or a backoff under 2 seconds has passed; a `retry-after` past 30 seconds ends the call. A `401`, a `403` or a redirect is a
-fault of the configuration, a `402` or a spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again.
+fault of the configuration, a `402` or a spent quota puts a write's work off and refuses a search `503 quota_spent`, and another `4xx` is a refusal: none
+of them is tried again.
 Node's fetch ends any call whose answer has not begun within 300 seconds, whatever its budget, and the call goes again as its next
 attempt: a provider or a gateway slower than that to begin an answer may be paid for answers the product never reads.
 

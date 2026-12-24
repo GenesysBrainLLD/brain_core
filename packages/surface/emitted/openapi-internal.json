@@ -797,7 +797,8 @@
      "not_a_member",
      "masker_unavailable",
      "unavailable",
-     "answer_unavailable"
+     "answer_unavailable",
+     "quota_spent"
     ],
     "x-gb-idempotency": "none",
     "x-gb-masked-input": true,

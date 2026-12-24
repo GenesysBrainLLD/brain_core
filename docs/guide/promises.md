@@ -54,7 +54,7 @@ sealing again.
 | `reseal` | Seal the request again, now, or to the epoch the answer names. | `envelope_expired`, `envelope_not_yet_valid`, `stale_epoch` |
 | `refresh_certificates` | Read the masker's certificates again, and seal to its current key. | `ingress_key_rotated` |
 | `ask_rows` | Ask for the rows alone (`"want": "rows"`) meanwhile. | `answer_unavailable` |
-| `ask_admin` | Ask an administrator of the project. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted` |
+| `ask_admin` | Ask an administrator of the project. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted`, `quota_spent` 503 |
 | `list_spaces` | Name a Space `listSpaces` lists. | `space_not_found` |
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
@@ -71,14 +71,18 @@ no JSON where its operation declares one is `response_invalid`, or `reply_malfor
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
 nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired
 answer met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which
-makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. One 503
-is not: `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are
-answered meanwhile.
+makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. Two
+are not: `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are
+answered meanwhile; and `quota_spent` says that the model provider's quota or budget is spent, which no wait of seconds renews, so that it
+sends no `Retry-After`: whoever pays for the provider's calls renews or raises it.
 
 A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask. Where the embeddings model gives no
 vector, the request is refused `503 unavailable` with its `Retry-After`, to be asked again: it is never answered from the question's words
-alone. Where the provider refuses the key or the address, they are answered `500 internal`. A write's job waits while the provider's quota
-is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
+alone. Where the provider's quota is spent, they are refused `503 quota_spent`. Where the provider refuses the key or the address, they are
+answered `500 internal`; but where the installation answers to an account service, whose gateway admits each project by itself, a refused
+key is a project the gateway has not learned of yet, and they are refused `503 unavailable`, to be asked again. A write's job waits
+meanwhile, in both cases, says which in its `waitingOn` (`provider_quota`, `provider_admission`), and fails where that wait passes a week
+([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 

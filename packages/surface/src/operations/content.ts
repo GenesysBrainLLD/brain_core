@@ -158,7 +158,7 @@ export const search: Operation = {
     'x-gb-errors': [
         'invalid_request', 'reply_key_required', 'reply_key_invalid', ...ENVELOPE_CODES, ...REQUEST_PROOF_CODES,
         'unbound_credential_edge_only', 'unauthorized', 'not_a_member', 'operation_not_permitted', 'project_not_found', 'project_not_active',
-        'space_not_found', 'content_too_long', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'rate_limited', 'deadline_exceeded',
+        'space_not_found', 'content_too_long', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'quota_spent', 'rate_limited', 'deadline_exceeded',
         'end_user_mismatch', 'end_user_not_found', 'data_session_required', 'unstorable_text', 'clear_refused',
     ],
     'x-gb-session-use': 'data',
@@ -270,7 +270,7 @@ export const edgeSearch: Operation = {
     'x-gb-next-step': MEMBER_READ,
     'x-gb-errors': [
         'invalid_request', 'unstorable_text', 'bound_credential_requires_request_proof', 'unauthorized', 'not_a_member', 'project_not_found',
-        'project_not_active', 'space_not_found', 'content_too_long', 'rate_limited', 'unavailable', 'answer_unavailable', 'deadline_exceeded',
+        'project_not_active', 'space_not_found', 'content_too_long', 'rate_limited', 'unavailable', 'answer_unavailable', 'quota_spent', 'deadline_exceeded',
         'clear_refused',
     ],
 };
@@ -423,7 +423,7 @@ export const sendMessage: Operation = {
         'invalid_request', 'idempotency_key_required', 'malformed_idempotency_key', ...ENVELOPE_CODES, ...REQUEST_PROOF_CODES,
         'reply_key_required', 'reply_key_invalid', 'unbound_credential_edge_only', 'unauthorized', 'not_a_member',
         'operation_not_permitted', 'project_not_found', 'project_not_active', 'project_frozen', 'space_not_found', 'space_rekeying', 'stale_epoch',
-        'conversation_not_found', 'content_too_long', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'idempotency_key_mismatch', 'idempotency_key_reused', 'memory_id_taken',
+        'conversation_not_found', 'content_too_long', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'quota_spent', 'idempotency_key_mismatch', 'idempotency_key_reused', 'memory_id_taken',
         'entity_collision', 'rate_limited', 'deadline_exceeded', 'end_user_mismatch', 'end_user_not_found', 'data_session_required',
         'unstorable_text', 'clear_refused', 'zone_invalid', 'message_deleted', 'answer_retired',
     ],

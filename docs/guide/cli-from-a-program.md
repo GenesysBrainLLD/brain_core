@@ -92,8 +92,9 @@ output it reads to no secret's form.
   memory and nothing the search showed held it up; `unheld_forms`, its answer wrote a tag or a handle nothing it read or computed holds;
   each of these four with the action `retry`. The rows the search found stand beside it, and the command exits 0.
 - An answer whose model is not configured or is stopped, or that a check between the core and the masker refuses, is `answer_unavailable`,
-  503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a quota
-  or a failure another attempt may pass is `unavailable`, 503, retryable once its wait passes.
+  503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a
+  failure another attempt may pass is `unavailable`, 503, retryable once its wait passes; one whose provider's quota is spent is
+  `quota_spent`, 503, its action `ask_admin` and not retryable.
 - `gb search --clear <name>` marks a name for the answer's model: a person's, an organization's or a place's, as the documents write it, a
   flag a name, each whole, never split on its commas. [The release](masking.md#the-release-names-shown-to-a-model) says what the masker
   then shows and to whom. It holds for `--want answer` and `--want reason` asked in clear, where the installation configures the model it is

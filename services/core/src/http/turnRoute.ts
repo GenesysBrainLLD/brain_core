@@ -37,7 +37,7 @@ import { SeenVersions, namedBy, serveAnswer, type ServedAnswer } from '../answer
 import type { RestedOn } from '../answer/reads.ts';
 import type { ThreadSource } from '../answer/source.ts';
 import { STATE_ITSELF, rowOf, type FoundBeside, type FoundDisplacement, type FoundPassage } from '../search/rows.ts';
-import { internal, maskerDeadline, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { internal, maskerDeadline, rateLimited, statementFailure, thrown, unavailable, vectorFailure, withdrawn } from './answers.ts';
 import { answerMemberOf, answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
 import { readIngestBody } from './ingestBody.ts';
 import { mintIngestJobId, refusedWrite } from './ingestRoute.ts';
@@ -350,7 +350,7 @@ export function createTurnRoute(options: TurnRouteOptions): Handler {
             try {
                 vector = await options.embed(question.masked, project, signal, lines);
             } catch (error) {
-                return thrown(error);
+                return vectorFailure(error);
             }
             if (vector === null) return unavailable({ failure: 'no_vector' });
             const { presentation } = masked;

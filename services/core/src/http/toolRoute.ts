@@ -24,7 +24,7 @@ import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
 import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
 import { readAnswerMaterial, type CitedRow, type ClassRead, type StoreRead } from '../repositories/storeReads.ts';
-import { maskerDeadline, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { maskerDeadline, statementFailure, unavailable, vectorFailure, withdrawn } from './answers.ts';
 import { CredentialWithdrawn, materialFor } from '../repositories/clearMaterial.ts';
 import { answerMemberOf } from './clearRendering.ts';
 import { refused } from './problem.ts';
@@ -45,7 +45,7 @@ export type ToolRouteOptions = SealedReadOptions & {
 /** A tool's statement that failed, by its code; anything else by its name. */
 function toolFailure(error: unknown): RouteAnswer {
     const code = failureCode(error);
-    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('ToolReadFailure', code) : thrown(error);
+    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('ToolReadFailure', code) : vectorFailure(error);
 }
 
 /** The opened tools' routes, by their operations' ids: one a tool of the table, and none else; the composition binds each by its name. */

@@ -229,10 +229,10 @@ export class FactEmbedder implements QueryEmbedder {
     /**
      * The vector of `text` as it is, or null. `projectId` labels the request. A vector of a text that was cut is told
      * to the call's `onTruncated` when it is handed one, the embedder's otherwise. Its request is its work's (options.calls, one of its
-     * own otherwise): a stop or a configuration rejects with it and ends the work's other calls (WorkCalls); any other failure is none.
+     * own otherwise): a stop, a configuration or a deferral rejects with it, the first two ending the work's other calls (WorkCalls); any other failure is none.
      */
     async embedQuery(text: string, projectId: string, options?: QueryCallOptions): Promise<readonly number[] | null> {
-        const calls = options?.calls ?? new WorkCalls('search', { signal: options?.signal });
+        const calls = options?.calls ?? new WorkCalls({ signal: options?.signal });
         const vector = await this.#embedOne(text, `QueryEmbedding_${projectId}`, calls, options?.project, options?.onTruncated ?? this.#onTruncated);
         if (calls.failure !== null) throw calls.failure;
         return vector;
@@ -244,7 +244,7 @@ export class FactEmbedder implements QueryEmbedder {
      * vector missing for any other reason fails the work (TextEmbeddingFailed), so that no row is written without its vector.
      */
     async embedTexts(texts: readonly string[], projectId: string, caller: string, options?: TextCallOptions): Promise<ReadonlyArray<readonly number[]>> {
-        const calls = options?.calls ?? new WorkCalls('job', { signal: options?.signal });
+        const calls = options?.calls ?? new WorkCalls({ signal: options?.signal });
         const vectors = await this.#embedMany(texts, `${caller}_${projectId}`, calls, options?.project, true);
         if (calls.failure !== null) throw calls.failure;
         if (vectors.some((vector) => vector === null)) throw new TextEmbeddingFailed();

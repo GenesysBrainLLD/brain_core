@@ -591,7 +591,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
-  hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
+  hour at a time. Its state's read says so, `waitingOn` `provider_quota`. Where the installation answers to an account service, a job whose
+  project the model's gateway has not learned of yet waits too, `provider_admission`: 10 seconds, then twice as long each time, to an hour.
+  A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
   it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
   the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the

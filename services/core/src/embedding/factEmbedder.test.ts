@@ -133,10 +133,11 @@ test('a request that did not answer rejects a document\'s texts with the failure
     for (const [what, outcome, handedOn] of handed) {
         const { embedder } = over(embeddingDouble(() => outcome));
         await assert.rejects(embedTexts(embedder, ['abcd', 'efgh']), handedOn, what);
-        // A query's request binds its search at a stop or a configuration alone (services/core/src/model/workCalls.ts,
+        // A query's request binds its search at a stop, a configuration or a quota spent (services/core/src/model/workCalls.ts,
         // WorkCalls.absorbs): any other failure is no vector.
-        // @lesson -- a stop or a configuration read as no vector: the search goes on past a tenant being erased.
-        if ('stop' in outcome || 'misconfigured' in outcome) await assert.rejects(embedder.embedQuery('abcd', 'prj_a'), handedOn, `${what}: a query's request ends its search`);
+        // @lesson -- a stop or a configuration read as no vector: the search goes on past a tenant being erased; a quota read so, and the
+        // search says to ask again within seconds.
+        if ('stop' in outcome || 'misconfigured' in outcome || 'defer' in outcome) await assert.rejects(embedder.embedQuery('abcd', 'prj_a'), handedOn, `${what}: a query's request ends its search`);
         else assert.equal(await embedder.embedQuery('abcd', 'prj_a'), null, `${what}: a query's vector, none`);
     }
     // As handed: the very failure the seam rejected with.
@@ -567,8 +568,8 @@ test('no request of a document\'s texts starts after their first failure: the on
 });
 
 test('a document\'s texts\' requests and a query\'s are handed their work\'s `closed`, so that the client makes the attempt in flight at the work\'s first failure its last', async () => {
-    const job = new WorkCalls('job');
-    const search = new WorkCalls('search');
+    const job = new WorkCalls();
+    const search = new WorkCalls();
     const { embedder, transport } = over();
     await embedTexts(embedder, ['Role: CTO of the company'], { calls: job });
     await embedder.embedQuery('a query of the search', 'prj_a', { calls: search });

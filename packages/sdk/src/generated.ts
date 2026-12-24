@@ -3627,6 +3627,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "enqueuedAt",
     "finishedAt",
     "outcome",
+    "waitingOn",
     "documentId",
     "version"
    ],
@@ -3664,7 +3665,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "required": false,
     "schema": {
      "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-     "maxLength": 74,
+     "maxLength": 84,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -6958,6 +6959,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -7299,6 +7301,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "project_frozen",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -7575,6 +7578,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -7820,6 +7824,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -9143,6 +9148,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -9399,6 +9405,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -9602,6 +9609,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -10091,6 +10099,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_active",
    "project_not_found",
+   "quota_spent",
    "rate_limited",
    "reply_key_invalid",
    "reply_key_required",
@@ -13680,7 +13689,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "Job": {
   "additionalProperties": false,
-  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
   "properties": {
    "attempts": {
     "maximum": 3,
@@ -13726,6 +13735,14 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
     "minimum": 0,
     "type": "integer"
+   },
+   "waitingOn": {
+    "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+    "enum": [
+     "provider_quota",
+     "provider_admission"
+    ],
+    "type": "string"
    }
   },
   "required": [
@@ -19839,6 +19856,7 @@ export type ProblemCode =
     | "project_frozen"
     | "project_not_active"
     | "project_not_found"
+    | "quota_spent"
     | "rate_limited"
     | "records_invalid"
     | "replaces_itself"
@@ -20347,6 +20365,12 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
   "nextStep": "Name a project listProjects lists, by its projectId.",
   "retryable": false,
   "status": 404
+ },
+ "quota_spent": {
+  "action": "ask_admin",
+  "nextStep": "Have whoever pays for the model provider's calls renew or raise the quota, then ask again: no wait of seconds renews it, and what was written is kept.",
+  "retryable": false,
+  "status": 503
  },
  "rate_limited": {
   "action": "retry",
@@ -23522,7 +23546,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "additionalProperties": false,
    "properties": {
     "fields": {
-     "maxLength": 74,
+     "maxLength": 84,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     },
@@ -23587,7 +23611,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
     },
     "Job": {
      "additionalProperties": false,
-     "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+     "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
      "properties": {
       "attempts": {
        "maximum": 3,
@@ -23633,6 +23657,14 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
        "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
        "minimum": 0,
        "type": "integer"
+      },
+      "waitingOn": {
+       "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+       "enum": [
+        "provider_quota",
+        "provider_admission"
+       ],
+       "type": "string"
       }
      },
      "required": [
@@ -32763,6 +32795,7 @@ export type Job = {
     readonly outcome?: JobOutcome;
     readonly state: "queued" | "running" | "succeeded" | "refused" | "failed" | "abandoned";
     readonly version?: number;
+    readonly waitingOn?: "provider_quota" | "provider_admission";
 };
 export type JobAccepted = {
     readonly documentId: string;
@@ -33646,7 +33679,7 @@ export type VetoRequest = {
 };
 
 /** The members the fields select of Job. */
-export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "documentId" | "version";
+export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "waitingOn" | "documentId" | "version";
 /** A Job with the members `F` and those always there. */
 export type JobOf<F extends JobField> = Pick<Job, F | "jobId" | "state">;
 /** The members the fields select of SearchRow. */

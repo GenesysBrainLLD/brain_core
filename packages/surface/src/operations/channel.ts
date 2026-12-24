@@ -266,5 +266,5 @@ export const internalEdgeSearch: Operation = {
     'x-gb-round-trips': "1 statement, 2 round trips, the search's, and 1 call to the vectors' model; none for the ticket. An answer or its "
         + "reason: past them, its own as the sealed search counts them (search), each completion 1 call of the core to the masker",
     'x-gb-next-step': "The masker renders the rows asked in clear for the edge's caller, or answers them masked as stored.",
-    'x-gb-errors': ['invalid_request', 'channel_refused', 'unauthorized', 'not_a_member', 'masker_unavailable', 'unavailable', 'answer_unavailable'],
+    'x-gb-errors': ['invalid_request', 'channel_refused', 'unauthorized', 'not_a_member', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'quota_spent'],
 };

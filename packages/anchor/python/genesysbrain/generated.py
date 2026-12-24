@@ -3551,6 +3551,7 @@ OPERATIONS: dict[str, Any] = {
                 "enqueuedAt",
                 "finishedAt",
                 "outcome",
+                "waitingOn",
                 "documentId",
                 "version",
             ],
@@ -3588,7 +3589,7 @@ OPERATIONS: dict[str, Any] = {
                 "required": False,
                 "schema": {
                     "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-                    "maxLength": 74,
+                    "maxLength": 84,
                     "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
                     "type": "string",
                 },
@@ -6882,6 +6883,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -7223,6 +7225,7 @@ OPERATIONS: dict[str, Any] = {
             "project_frozen",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -7499,6 +7502,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -7744,6 +7748,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -9067,6 +9072,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -9323,6 +9329,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -9526,6 +9533,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -10015,6 +10023,7 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_active",
             "project_not_found",
+            "quota_spent",
             "rate_limited",
             "reply_key_invalid",
             "reply_key_required",
@@ -13604,7 +13613,7 @@ SCHEMAS: dict[str, Any] = {
     },
     "Job": {
         "additionalProperties": False,
-        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
         "properties": {
             "attempts": {
                 "maximum": 3,
@@ -13650,6 +13659,14 @@ SCHEMAS: dict[str, Any] = {
                 "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
                 "minimum": 0,
                 "type": "integer",
+            },
+            "waitingOn": {
+                "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+                "enum": [
+                    "provider_quota",
+                    "provider_admission",
+                ],
+                "type": "string",
             },
         },
         "required": [
@@ -20158,6 +20175,12 @@ PROBLEMS: dict[str, Any] = {
         "retryable": False,
         "status": 404,
     },
+    "quota_spent": {
+        "action": "ask_admin",
+        "nextStep": "Have whoever pays for the model provider's calls renew or raise the quota, then ask again: no wait of seconds renews it, and what was written is kept.",
+        "retryable": False,
+        "status": 503,
+    },
     "rate_limited": {
         "action": "retry",
         "nextStep": "Ask again after Retry-After.",
@@ -20967,6 +20990,7 @@ class Job(TypedDict, total=False):
     outcome: "JobOutcome"
     state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
     version: int
+    waitingOn: Literal["provider_quota", "provider_admission"]
 
 class KeyAdopted(TypedDict, total=False):
     apiKey: Required[Optional["Secret"]]

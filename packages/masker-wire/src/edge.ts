@@ -70,7 +70,7 @@ export const besideValuesOf = (row: Readonly<Record<string, unknown>>): Array<st
     return Array.isArray(list) ? list.map((entry: unknown) => (entry !== null && typeof entry === 'object' && typeof (entry as { value?: unknown }).value === 'string'
         ? (entry as { value: string }).value : null)) : [];
 });
-export const JOB_FIELDS = Object.freeze(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'documentId', 'version'] as const);
+export const JOB_FIELDS = Object.freeze(['jobId', 'kind', 'state', 'attempts', 'enqueuedAt', 'finishedAt', 'outcome', 'waitingOn', 'documentId', 'version'] as const);
 
 /** The most characters a job's fields hold as `?fields=` writes them, comma separated, each once: what reads the list holds it to before it splits it. */
 export const JOB_FIELDS_MAX_CHARACTERS = JOB_FIELDS.join(',').length;

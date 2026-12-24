@@ -14,12 +14,12 @@ import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { connectDatabase, type DatabaseHandle, type Transaction } from '../../../../packages/db/src/index.ts';
 import { stageJobOf } from '../ingest/contract.ts';
-import { INGEST_JOB_ATTEMPTS } from '../schema/index.ts';
+import { INGEST_JOB_ATTEMPTS, INGEST_JOB_WAITS } from '../schema/index.ts';
 import { StageTransaction, stagedJob } from './documentStages.ts';
 import { TEST_CHANGE_OWNERS } from './testing/changeOwners.ts';
 import {
     CLAIM_WALK_LEAST, INGEST_JOBS_CHANNEL, IngestJobFenced, LEASE_EXPIRED, SuccessOutsideTheFence, UndeclaredJobOutcome, claimIngestJobsCounting,
-    deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, recoverIngestJobStages, releaseIngestJobs, retryIngestJob, succeedInTransaction,
+    deferBusyIngestJob, deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, recoverIngestJobStages, releaseIngestJobs, retryIngestJob, succeedInTransaction,
     sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured,
 } from './ingestJobs.ts';
 import { enqueueIngestJob, firstStageOf, type NewIngestJob } from './testing/maskedJob.ts';
@@ -875,6 +875,39 @@ test('a deferral is counted whatever the count before it, twelve and more: the h
         await assert.rejects(s.sql`UPDATE core.ingest_jobs SET busy_deferrals = ${busy} WHERE job_id = ${j.jobId}`,
             (error: { code?: string; constraint_name?: string }) => error.code === '23514' && error.constraint_name === 'ingest_jobs_deferrals_chk', `${busy} busy of 13`);
     }
+});
+
+// @lesson -- red with the column left by the claim, or written by a wait that names none: a job that runs, or waits for a busy masker, says
+// that its provider's quota is spent.
+test('@lesson what a job waits on at the model provider is written by the wait that names it alone, and cleared by the claim, by a wait of another kind and at the horizon; another word is refused by its CHECK', WAITS, async () => {
+    await emptyQueue();
+    const p = await project();
+    const w = job(p, 94);
+    await enqueueIngestJob(product.db, w, at(0));
+    const jobId = await stageOf(w);
+    const waitsOn = async () => (await s.sql<Array<{ state: string; waiting_on: string | null }>>`SELECT state, waiting_on FROM core.ingest_jobs WHERE job_id = ${jobId}`)[0]!;
+    let minute = 0;
+    const claimed = async () => {
+        const [taken] = (await claimIngestJobsCounting(product.db, at(minute * MINUTE_MS), 1, lease(minute * MINUTE_MS))).jobs;
+        assert.equal(taken?.jobId, jobId);
+        assert.deepEqual({ ...(await waitsOn()) }, { state: 'running', waiting_on: null }, `minute ${minute}: taken, it waits on nothing`);
+        minute += 1;
+        return taken!;
+    };
+    const wait = () => waitOf((minute - 1) * MINUTE_MS, MINUTE_MS);
+    for (const waitingOn of INGEST_JOB_WAITS) {
+        assert.equal(await deferIngestJob(product.db, await claimed(), { ...wait(), waitingOn }), 'queued');
+        assert.deepEqual({ ...(await waitsOn()) }, { state: 'queued', waiting_on: waitingOn });
+    }
+    for (const put of [retryIngestJob, deferBusyIngestJob]) {
+        assert.equal(await put(product.db, await claimed(), wait()), 'queued');
+        assert.deepEqual({ ...(await waitsOn()) }, { state: 'queued', waiting_on: null }, `${put.name}: no word of the provider`);
+    }
+    await assert.rejects(s.sql`UPDATE core.ingest_jobs SET waiting_on = 'masker' WHERE job_id = ${jobId}`,
+        (error: { code?: string; constraint_name?: string }) => error.code === '23514' && error.constraint_name === 'ingest_jobs_waiting_on_chk');
+    const last = await claimed();
+    assert.equal(await deferIngestJob(product.db, last, { ...waitOf((minute - 1) * MINUTE_MS, HORIZON_MS + MINUTE_MS), waitingOn: 'provider_quota' }), 'failed');
+    assert.deepEqual({ ...(await waitsOn()) }, { state: 'failed', waiting_on: null }, 'past its horizon it waits no more');
 });
 
 test('a wait whose end past the horizon its schema refuses is never sent: UndeclaredJobOutcome, before any statement, the job still held by its lease', WAITS, async (t) => {

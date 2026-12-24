@@ -118,6 +118,8 @@ export const PROBLEMS = Object.freeze({
     masker_unavailable: spec(503, 'retry', true, 'The masker is unavailable', 'Ask again after Retry-After: nothing was written.'),
     answer_unavailable: spec(503, 'ask_rows', false, 'The answer cannot be made here: the rows alone are answered',
         "Ask for the rows alone (\"want\": \"rows\") meanwhile: the answer is its operator's to bring back."),
+    quota_spent: spec(503, 'ask_admin', false, "The model provider's quota is spent: no search and no answer until it is renewed or raised",
+        "Have whoever pays for the model provider's calls renew or raise the quota, then ask again: no wait of seconds renews it, and what was written is kept."),
     content_too_long: spec(413, 'fix_request', false, "The content is past the masker's bound: a document is sent a page at a time",
         'Send less in one request: a shorter question, a document a page at a time.'),
     clear_refused: spec(400, 'fix_request', false, "A marked name is refused, its issue says why: a person's, an organization's or a place's name, marked alone, "

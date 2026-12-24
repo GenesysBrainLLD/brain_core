@@ -29,7 +29,7 @@ export { CONFIRMED_MOST, ErasureConfirmationRequest, ErasureProposalBodyRead } f
 export { ErasureRequest, PersonRequestClosure, VetoRequest } from './schemas/personRequests.ts';
 export { ClientKeyRotationRead, Credential, SessionExchangeBound, SessionExchangeRead } from './schemas/sessions.ts';
 export {
-    ABANDON_REASONS, FINISHED_JOB_STATES, JOB_STATES, UNCHANGED_REASONS, AbandonedOutcome, FailedOutcome, Job, JobOutcome,
-    RefusedOutcome, SucceededOutcome, type FinishedJob, type JobState, type UnchangedReason,
+    ABANDON_REASONS, FINISHED_JOB_STATES, JOB_STATES, JOB_WAITS, UNCHANGED_REASONS, AbandonedOutcome, FailedOutcome, Job, JobOutcome,
+    RefusedOutcome, SucceededOutcome, type FinishedJob, type JobState, type JobWait, type UnchangedReason,
 } from './schemas/jobs.ts';
 export { UNITS, type Plane, type Unit } from './model.ts';

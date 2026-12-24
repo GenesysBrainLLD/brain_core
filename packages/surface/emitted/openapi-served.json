@@ -110,7 +110,7 @@
     "name": "fields",
     "required": false,
     "schema": {
-     "maxLength": 74,
+     "maxLength": 84,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -3167,7 +3167,7 @@
    },
    "Job": {
     "additionalProperties": false,
-    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+    "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
     "properties": {
      "attempts": {
       "maximum": 3,
@@ -3213,6 +3213,14 @@
       "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
       "minimum": 0,
       "type": "integer"
+     },
+     "waitingOn": {
+      "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+      "enum": [
+       "provider_quota",
+       "provider_admission"
+      ],
+      "type": "string"
      }
     },
     "required": [
@@ -13219,6 +13227,7 @@
      "enqueuedAt",
      "finishedAt",
      "outcome",
+     "waitingOn",
      "documentId",
      "version"
     ],
@@ -14515,6 +14524,7 @@
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -15547,6 +15557,7 @@
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",
+     "quota_spent",
      "idempotency_key_mismatch",
      "idempotency_key_reused",
      "memory_id_taken",
@@ -16510,6 +16521,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -16659,6 +16671,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -16808,6 +16821,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -16956,6 +16970,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -17105,6 +17120,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",
@@ -17254,6 +17270,7 @@
      "content_too_long",
      "masker_unavailable",
      "unavailable",
+     "quota_spent",
      "rate_limited",
      "deadline_exceeded",
      "end_user_mismatch",

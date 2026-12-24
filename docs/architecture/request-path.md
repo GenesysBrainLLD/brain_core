@@ -739,8 +739,8 @@ Every completion the core asks for an answer carries the request's continuation,
 (`services/masker/src/calls/completion.ts`). The masker opens it for the phase `answer` before any key is used, and refuses another
 workspace or first Space (`capability_scope_mismatch`), a source write or key of a Space it does not bind (`material_scope_mismatch`),
 and a question other than the one it bound by its digest (`source_unauthentic`). The core classes each as a defect, and the search
-answers 503 `answer_unavailable` (`answerFailure`, `services/core/src/http/searchRoute.ts`); a model unavailable or deferred is 503
-`unavailable`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
+answers 503 `answer_unavailable` (`answerFailure`, `services/core/src/http/searchRoute.ts`); a model unavailable is 503
+`unavailable`, and one deferred, its provider's quota spent, 503 `quota_spent`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
 the chat model, and masks what the model wrote before the core reads any of it. A completion stores nothing.
 
 ## Where the clear is given
@@ -863,7 +863,10 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
 - It calls OpenAI's address with a key, or a gateway compatible with OpenAI's API. With `GENESYSBRAIN_MODEL_GATEWAY_HEADERS` on, a
   gateway receives the call's project, purpose, idempotency key and attempt's budget in headers; OpenAI receives none.
 - A call that does not answer comes to one of five outcomes, each a class of its own (`packages/model-client/src/outcomes.ts`): retry,
-  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+  deferred, refused, configuration, stop. A 401 is the configuration's (`isCredentialRefused` tells it from the rest); where the account
+  port is on, the worker puts its job back (`admitsProjects`, `services/core/src/worker/ingestWorker.ts`) and a search is refused
+  `unavailable` (`ProjectNotAdmitted`, `services/core/src/http/answers.ts`), since the gateway may not have learned of the project yet. An
+  answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
 - Its settings are refused at the start by their names (`packages/model-client/src/settings.ts`), and the root's `.env.example` names
   each. No model is written in the code; each process reads the models of its own purposes alone. The release's destination has settings
   of its own and no default (`RELEASE_SETTINGS`).

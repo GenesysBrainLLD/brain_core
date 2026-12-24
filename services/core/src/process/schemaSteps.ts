@@ -66,4 +66,12 @@ ALTER TABLE "core"."deletion_audits" DROP CONSTRAINT "deletion_audits_actor_kind
         sql: `DROP INDEX "core"."conversations_owner_idx";
 CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");`,
     },
+    {
+        // What a job put back waits on at the model provider, which its state says.
+        from: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
+        to: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
+        at: '0d12357234d0efb0eea9a2588fd4d4e5ffb6bea2',
+        sql: `ALTER TABLE "core"."ingest_jobs" ADD COLUMN "waiting_on" text,
+    ADD CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission'));`,
+    },
 ]);
