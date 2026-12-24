@@ -722,7 +722,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }, { documentId: DOCUMENT_ID, table: 1, line: 1 }, { spaceId: SPACE, recordId: MEMORY_ID },
                 { documentId: DOCUMENT_ID }],
             namespaces: ['0123456789abcdef'], results: [{ handle: '[RESULT_0123456789abcdef_1]', writes: ['0123456789abcdef'], documents: [[DOCUMENT_ID, 1]] }], cards: ['[CARD_*1111]'],
-            documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
+            identities: [], documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000 });
         const lines = await db.execute(sql`SELECT pg_catalog.count(*)::pg_catalog.int4 AS n FROM core.audit_logs WHERE action = 'served_in_clear' AND target_doc_path = ${`key:${KEY_ID}:answer`}`) as unknown as Array<{ n: number }>;
         // The same read by a key's read cone under its forbidden level, the form whose every arm takes the clear's predicate: another
@@ -732,7 +732,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [project] = await db.execute(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`) as unknown as Array<{ incarnation: string }>;
         const held = await readAnswerMaterial(db, { reader: coned, scope }, {
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }], namespaces: [], results: [], cards: ['[CARD_*1111]'],
-            documents: [], versions: [[DOCUMENT_ID, 1]],
+            identities: [], documents: [], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
             release: { tags: ['[ORGANIZATION_0123456789abcdef]'], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation } });
         // The release's line, its own beside the request's: its tags and destination, kept exactly its destination's days and an access request's time.
@@ -1699,7 +1699,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const rowsAgain = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, keyDigest: 'da'.repeat(32), message: '4e'.repeat(16), thread: false } });
         const at = SESSION_AT.getTime() + 1_000;
         const inClear = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
+            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at });
         // A turn's gesture naming a fact its conversation does not hold: its column read, and none.
         const gestured = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, publish: 'd8'.repeat(16) } });
@@ -1715,7 +1715,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const clearKeyed = await readSearchFactsUnderApiKey(db, { projectId: PROJECT }, keyProof, { history: { ...history, clear: true } });
         const clearPage = clearRead.session === null ? null : clearRead.history;
         const named = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [], restsOn: [], namespaces: [], cards: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
+            shown: [], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'history', clear: EXIT_FAMILIES, at });
         const historyLines = await db.execute(sql`SELECT after_state AS counts FROM core.audit_logs
             WHERE action = 'served_in_clear' AND target_collection = 'history' AND target_doc_path = ${`key:${KEY_ID}:history`}`) as unknown as Array<{ counts: string }>;

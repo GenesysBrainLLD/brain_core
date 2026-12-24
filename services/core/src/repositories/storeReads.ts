@@ -1127,6 +1127,8 @@ export type AnswerNames = {
     readonly namespaces: readonly string[];
     readonly results: readonly CitedResult[];
     readonly cards: readonly string[];
+    /** The identities its text names, each by its tag: a record of `supports` that names one is read again, as `beside` is, for the write it is rendered by. */
+    readonly identities: readonly string[];
     readonly documents: readonly ReadDocument[];
     /**
      * The records the rows it shows or rests on rested on -- a link of what displaced a row, what stood beside a row or a record, what closed a
@@ -1145,8 +1147,9 @@ export type AnswerNames = {
 
 /**
  * What an answer's rendering read of the rows it names, each a row the reader still reads: by `<document> <place>`, `<document> <table> <line>`,
- * `<Space> <record>`, a document by its id, the records beside its rows apart; the handles whose every write a row it reads names as its own and
- * every document of lines it still reads at the version read; the card tags such a row holds; the documents it names still read, by version.
+ * `<Space> <record>`, a document by its id, the records beside its rows, and those its rows rested on that name an identity it does, apart
+ * (`beside`); the handles whose every write a row it reads names as its own and every document of lines it still reads at the version read; the
+ * card tags such a row holds; the documents it names still read, by version.
  */
 export type AnswerRows = {
     readonly passages: ReadonlyMap<string, { readonly space: string; readonly text: string | null; readonly brief: string | null; readonly clear: boolean; readonly version: number }>;
@@ -1160,7 +1163,7 @@ export type AnswerRows = {
     /** Each card tag held, by the rows that hold it, a passage at its version or a record: what a history's answer holds to its own rows. */
     readonly cardRows: ReadonlyMap<string, readonly CardEvidence[]>;
     readonly documents: ReadonlyMap<string, number>;
-    /** Each record of its names' `supports` the reader still reads, `<Space> <record>`: no writing of it read. */
+    /** Each record of its names' `supports` the reader still reads, `<Space> <record>`: that it is read, and nothing of it. */
     readonly supports: ReadonlySet<string>;
 };
 
@@ -1194,7 +1197,7 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
     const documentIds = [...new Set([...names.documents.map(([documentId]) => documentId), ...resultDocuments.map(([, documentId]) => documentId)])];
     checkRead(read, [...passageKeys.map((p) => p.documentId), ...lineKeys.map((l) => l.documentId), ...recordKeys.flatMap((r) => [r.spaceId, r.recordId]), ...briefKeys,
         ...besideKeys.flatMap((r) => [r.spaceId, r.recordId]), ...supportKeys.flat(), ...names.namespaces,
-        ...names.results.map((r) => r.handle), ...resultWrites.map(([, ns]) => ns), ...names.cards, ...documentIds, ...names.versions.map(([documentId]) => documentId),
+        ...names.results.map((r) => r.handle), ...resultWrites.map(([, ns]) => ns), ...names.cards, ...names.identities, ...documentIds, ...names.versions.map(([documentId]) => documentId),
         ...(names.own ?? [])]);
     const projectId = read.scope.projectId;
     const texts = (values: readonly string[]) => sql`${sql.param([...values])}::pg_catalog.text[]`;
@@ -1230,14 +1233,17 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
         clear: clearColumn(MEMORY_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),
     }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters),
         sql`(${memories.clusterId}, ${memories.memoryId}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts(recordKeys.map((r) => r.spaceId))}), pg_catalog.unnest(${texts(recordKeys.map((r) => r.recordId))})))`)));
-    // The records of what stands beside the rows shown, or holds now in the place of a value of theirs, for the writes each value is rendered by,
-    // its own and its page's: no row an answer rests on, no card's evidence. Read, as the documents and the records beneath, whatever the
-    // search's filters, which narrow the rows found and never what is told beside them.
+    // The records of what stands beside the rows shown, and those a row rested on that name an identity the answer does, as what holds now in the
+    // place of a value of the row: for the writes each value is rendered by, its own and its page's; no row an answer rests on, no card's
+    // evidence. Read, as the documents and the records beneath, whatever the search's filters, which narrow the rows found and never what is
+    // told beside them.
     const besideRead = db.$with('answer_beside').as(db.select({
         ...memoryReadFactColumns, spacePublication: jsonbAsStored(memories.spacePublication).as('space_publication'), writing: memories.tier3Ns,
         pageWriting: sql<string | null>`(${pageWritingOf(db)})`.as('page_writing'), clear: clearColumn(MEMORY_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),
     }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope),
-        sql`(${memories.clusterId}, ${memories.memoryId}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts(besideKeys.map((r) => r.spaceId))}), pg_catalog.unnest(${texts(besideKeys.map((r) => r.recordId))})))`)));
+        sql`(${memories.clusterId}, ${memories.memoryId}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts([...besideKeys.map((r) => r.spaceId), ...supportKeys.map(([space]) => space)])}),
+            pg_catalog.unnest(${texts([...besideKeys.map((r) => r.recordId), ...supportKeys.map(([, record]) => record)])})))`,
+        sql`(${memories.clusterId} || ' ' || ${memories.memoryId} = ANY(${texts(besideKeys.map((r) => `${r.spaceId} ${r.recordId}`))}) OR ${holdsOne(memories.tags, texts(names.identities))})`)));
     const documentsRead = db.$with('answer_documents').as(db.select({ ...documentFactsAs, version: documents.version }).from(documents)
         .where(and(eq(documents.projectId, projectId), ...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope), anyOf(documents.documentId, documentIds))));
     // The records what it shows or rests on rested on, under the rule: whether each is read alone, none of their writings or texts.

@@ -280,23 +280,35 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
     }
 });
 
-// @lesson -- red with what holds now left out of the records an answer in clear reads again for the write its values are rendered by (answer/tools.ts,
-// besideRecords; serve.ts, namesAgain; http/turnRoute.ts, replayNames): the keeper of now, whom a line or a list's mark alone names, handed to her
-// reader as a tag of no value, on the first send or when the turn is asked again. And with that second read held to the search's filters
-// (storeReads.ts, readAnswerMaterial): narrowed to the older statement's writer, the answer rests on nothing.
-test('@lesson an answer in clear gives by its value a name only what holds now writes, a direct one, an agent\'s and a turn asked again, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
-    const { world, worker, older, firm, keeper, member } = await gateWorld(t, { by: 'another member' });
+// @lesson -- red with the records an answer's rows rested on read again for no name its text gives (storeReads.ts, readAnswerMaterial's
+// `identities`; serve.ts, namedBy; http/turnRoute.ts, a history's names): the keeper of now, whom a line or a list's mark alone names, handed to
+// her reader as a tag of no value, on the first send, when the turn is asked again or in its history; or read whatever it gives: the masker
+// handed the write of a statement the answer names no one of. And with that second read held to the search's filters: narrowed to the older
+// statement's writer, the answer rests on nothing.
+test('@lesson an answer in clear gives by its value a name only what holds now writes, a direct one, an agent\'s, a turn asked again and its history, the write of what holds now handed for that name alone, and rests on its row whatever the writers its search was narrowed to', WAITS, async (t) => {
+    const { world, worker, older, later, firm, keeper, member } = await gateWorld(t, { by: 'another member' });
     const [{ app }] = await world.h.scratch.sql<Array<{ app: string }>>`SELECT owner_id AS app FROM core.documents WHERE document_id = ${older}`;
+    const [{ write }] = await world.h.scratch.sql<Array<{ write: string }>>`SELECT tier3_ns AS write FROM core.memories WHERE document_id = ${later}`;
+    const handed: boolean[] = [];
+    world.hooks.onRendered = (request) => { handed.push(request.rendering.writings.some((w) => w.namespace === write)); };
+    const asked = async (narrowed: Readonly<Record<string, unknown>> = {}) =>
+        ((await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply).answer;
     answering(world, (prompt) => directWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
     for (const narrowed of [{}, { writers: [app] }]) {
-        const { answer } = (await world.searched(member, { question: QUESTION, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
+        const answer = await asked(narrowed);
         assert.deepEqual([answer.values?.map((v) => v.value), answer.restsOn], [[KEEPER], [{ documentId: older, ordinal: 1 }]], JSON.stringify([narrowed, answer]));
     }
+    answering(world, (prompt) => directWritten('G-7 has another keeper now.', [numberOf(prompt, older)]));
+    assert.deepEqual((await asked()).restsOn, [{ documentId: older, ordinal: 1 }]);
+    assert.deepEqual(handed, [true, true, false], 'the write of what holds now, handed where the answer names whom it names');
+    world.hooks.onRendered = undefined;
     const thread = await world.conversation(member);
     answering(world, (prompt) => chatWritten(`G-7 is kept by ${nowIn(prompt, older, 'keeper')}.`, [numberOf(prompt, older)]));
     const sent = await world.chatted(member, thread, { text: QUESTION }, { consent: 'clear' });
     const again = await world.chatted(member, thread, { text: QUESTION }, { consent: 'clear', message: sent.message, idempotencyKey: sent.idempotencyKey });
     for (const turn of [sent, again]) assert.deepEqual((turn.rendered as Reply).answer.values?.map((v) => v.value), [KEEPER], JSON.stringify(turn.rendered));
+    const kept = (await world.history(member, thread)).rendered?.data.at(-1) as Pick<Answer, 'values'> | undefined;
+    assert.deepEqual(kept?.values?.map((v) => v.value), [KEEPER], JSON.stringify(kept));
     // The agent's, off the identity's list alone.
     await lampsWritten({ world, worker, member });
     let step = 0;

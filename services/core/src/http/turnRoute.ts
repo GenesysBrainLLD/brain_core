@@ -737,7 +737,7 @@ function dayOrdersAmong<T extends { readonly versionAt: string | null; readonly 
 export function replayNames(again: OperationRow, member: ServedAnswer['member'] | null): AnswerNames {
     // Each row shown, the copies its fold kept and the passage of each link of what displaced it, each at the version shown; the documents
     // of what stood beside its statement, each at the version shown; the records that closed a link or stood beside it; and those beside
-    // it again, with those an answer's rows rested on, for the write each value is rendered by.
+    // it again, for the write each value is rendered by.
     const shownAt = again.shown.flatMap(([documentId, ordinal, version, , alsoSaid, displaced]) => [[documentId, ordinal, version] as const,
         ...(alsoSaid ?? []).map(([copy, at, of]) => [copy, at, of] as const),
         ...keptLinks(displaced ?? null).map(([by, of, at]) => [by, at, of] as const)]);
@@ -749,7 +749,7 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
     const seen = new SeenVersions();
     if (member === null) {
         seen.saw(shownAt.map(([documentId, , version]) => [documentId, version] as const));
-        return { shown, restsOn: [], namespaces: [], cards: [], results: [], documents: beside, supports, versions: seen.stable, beside: records };
+        return { shown, restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: beside, supports, versions: seen.stable, beside: records };
     }
     seen.saw((again.versions ?? []).map((at) => [at.slice(0, at.lastIndexOf(':')), Number(at.slice(at.lastIndexOf(':') + 1))] as const));
     const [restsOn, text] = 'released' in member ? [member.released.restsOn, member.released.tags.join(' ')] : [member.restsOn, member.text];
@@ -760,8 +760,7 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
         ...namedBy(text, again.namespace), own: [again.namespace],
         results: (again.results ?? []).map(({ handle, writes, documents }) => ({ handle, writes, documents })),
         documents: [...beside, ...restedOnOfRow(again.answer).flatMap(([, , documents]) => documents)],
-        supports: [...supports, ...rested.flatMap((s) => (s.kind === 'record' ? [[s.clusterId, s.memoryId] as const] : []))], versions: seen.stable,
-        beside: [...records, ...rested.flatMap((s) => (s.kind === 'record' ? [{ spaceId: s.clusterId, recordId: s.memoryId }] : []))],
+        supports: [...supports, ...rested.flatMap((s) => (s.kind === 'record' ? [[s.clusterId, s.memoryId] as const] : []))], versions: seen.stable, beside: records,
     };
 }
 
@@ -844,12 +843,13 @@ function historyAnswer(row: HistoryRow, names: AnswerNames, read: Awaited<Return
     // A card its text names, held by a row of its own: a record it rests on, or a passage at the version it saw, never another answer's.
     const cards = names.cards.filter((tag) => (read.cardRows.get(tag) ?? []).some((held) => own.has(held.key)
         && (held.kind === 'record' || saw.get(held.key.slice(0, held.key.indexOf(' '))) === held.version)));
-    // Its writings: its rows' of the versions it saw, its records' and the briefs' of the documents it rests on, those its text names a row
-    // witnesses -- no other turn's write the page reads, on its page or before it, which no row witnesses, as a turn asked again reads it
-    // alone -- and its turn's, each one the statement read.
+    // Its writings: its rows' of the versions it saw, its records' and the briefs' of the documents it rests on, those of the records its rows
+    // rested on whose names it gives, those its text names a row witnesses -- no other turn's write the page reads, on its page or before it,
+    // which no row witnesses, as a turn asked again reads it alone -- and its turn's, each one the statement read.
     const rested = names.restsOn.flatMap((r) => ('recordId' in r ? [read.records.get(`${r.spaceId} ${r.recordId}`)?.writing ?? null]
         : 'ordinal' in r || 'line' in r || 'step' in r || 'typeId' in r ? [] : [briefs.get(r.documentId)?.writing ?? null]));
-    const writings = new Set([...[...own].flatMap((key) => { const p = passages.get(key); return p === undefined ? [] : [p.text, p.brief]; }), ...rested,
+    const beneath = (names.supports ?? []).map(([space, record]) => read.beside.get(`${space} ${record}`)?.writing ?? null);
+    const writings = new Set([...[...own].flatMap((key) => { const p = passages.get(key); return p === undefined ? [] : [p.text, p.brief]; }), ...rested, ...beneath,
         ...names.namespaces.filter((ns) => !pageOwn.has(ns)), ...(names.own ?? [])].filter((ns): ns is string => ns !== null && read.material.writings.some((w) => w.namespace === ns)));
     const kept = row.results ?? [];
     const results = kept.flatMap(({ writes: _w, documents: _d, ...result }) => (read.handed.has(result.handle) ? [result] : []));
@@ -906,6 +906,7 @@ export function createHistoryRoute(options: HistoryRouteOptions): Handler {
             const shown = [...new Map(all.flatMap((n) => n.shown).map((r) => [`${r.documentId} ${r.ordinal}`, r])).values()];
             const names: AnswerNames = {
                 shown, restsOn: all.flatMap((n) => n.restsOn), namespaces: [...new Set(all.flatMap((n) => n.namespaces))], cards: [...new Set(all.flatMap((n) => n.cards))],
+                identities: [...new Set(all.flatMap((n) => n.identities))],
                 results: all.flatMap((n) => n.results), documents: all.flatMap((n) => n.documents), supports: all.flatMap((n) => n.supports ?? []),
                 versions: all.flatMap((n) => n.versions), own: ownWords ? [...pageOwn] : [], served: page.messages.length,
             };

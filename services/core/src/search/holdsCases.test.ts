@@ -2163,7 +2163,7 @@ test('@lesson the second read hands on a displaced row only with every link of i
     const [{ session_id }] = await s.sql<Array<{ session_id: string }>>`SELECT session_id FROM core.authentication_sessions WHERE token_hash = ${session.tokenHash}`;
     const clear = { subject: READER, recipient: { kind: 'session' as const, session: session_id! }, want: 'answer' as const, clear: [], at: session.at };
     const handed = async () => {
-        const again = await readAnswerMaterial(s.db, read, { shown: shownPassages(found), restsOn: [], namespaces: [], results: [], cards: [], documents: found.flatMap(besideDocuments),
+        const again = await readAnswerMaterial(s.db, read, { shown: shownPassages(found), restsOn: [], namespaces: [], results: [], cards: [], identities: [], documents: found.flatMap(besideDocuments),
             supports: foundRecords(found), versions: foundVersions(found) }, clear).then((v) => v, (e: unknown) => (e instanceof Error ? e : new Error(String(e))));
         assert.ok(!(again instanceof Error), `the second read answers, under the reader's rule: ${String(again)}`);
         const [left] = stillRead([row], again);

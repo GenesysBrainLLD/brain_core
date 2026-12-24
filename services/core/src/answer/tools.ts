@@ -52,12 +52,9 @@ export function showFound(found: readonly FoundPassage[], shown: ShownRows): voi
 /** The documents of what stands beside a found row's statement and of what says that a value of it no longer holds, each at the version read. */
 export const besideDocuments = (row: FoundPassage): Array<readonly [documentId: string, version: number | null]> =>
     [...row.beside, ...movedFrom(row)].map((b) => [b.by, b.version] as const);
-/**
- * The records of what stands beside rows found, and of what holds now in the place of a value of theirs, by Space and id: what a read in clear
- * reads again for the write each value is rendered by.
- */
-export const besideRecords = (found: readonly FoundPassage[]): Array<{ readonly spaceId: string; readonly recordId: string }> => found.flatMap((row) =>
-    [...row.beside, ...holdingNow(row)].flatMap((b) => (b.record === null ? [] : [{ spaceId: b.clusterId, recordId: b.record }])));
+/** The records of what stands beside rows found, by Space and id: what a read in clear reads again for the write each value is rendered by. */
+export const besideRecords = (found: readonly FoundPassage[]): Array<{ readonly spaceId: string; readonly recordId: string }> => found.flatMap((row) => row.beside
+    .flatMap((b) => (b.record === null ? [] : [{ spaceId: b.clusterId, recordId: b.record }])));
 
 /**
  * The passages rows found show or may show: each row's, the copies folded into it, and the passage of each link of what displaces it, the

@@ -22,7 +22,7 @@ import { DICTIONARY_BLOB_MAX_BYTES, DICTIONARY_PIECES_MAX, GBC_FIXED_BYTES, GBC_
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import { ShownRows, keepShown, shownKey, type ShownRow } from './reads.ts';
 import { RequestSource, SOURCE_BOUNDS, sourceWithin, type CompletionBinding, type SourceBounds, type SourceText } from './source.ts';
-import { agentTools, besideDocuments, besideRecords, foundRecords, foundVersions, foundWriters, supportOfFound, type SearchVectors } from './tools.ts';
+import { agentTools, besideDocuments, foundRecords, foundVersions, foundWriters, supportOfFound, type SearchVectors } from './tools.ts';
 import type { FoundPassage } from '../search/rows.ts';
 import { todayOf } from '../search/tools.ts';
 
@@ -458,5 +458,4 @@ test('@lesson an answer\'s reads hold what stands beside each row, what holds no
         { ...page, by: RIVAL, version: 3, record: null, ordinal: null }] }] } as unknown as FoundPassage;
     assert.deepEqual([foundVersions([ended]), foundWriters([ended]).length, foundRecords([ended]), besideDocuments(ended), supportOfFound(ended)],
         [[[ROW, 2], [ENDING, 1], [RIVAL, 3]], 3, [['space', 'rec-end']], [[ENDING, 1], [RIVAL, 3]], [{ kind: 'record', clusterId: 'space', memoryId: 'rec-end' }]], 'of what ended it');
-    assert.deepEqual([besideRecords([moved]), besideRecords([ended])], [[{ spaceId: 'space', recordId: 'rec-9' }], []], 'read for the write its value is rendered by: what holds now, a value; an end, none');
 });
