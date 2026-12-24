@@ -9,6 +9,7 @@ in any of its threads, ended at once, its model's process with it. The real mode
   python -I tools/tests/confinement.py services/masker/judge-runtime/server_test.py
 """
 import contextlib
+import errno
 import hashlib
 import http.client
 import importlib.metadata
@@ -1049,9 +1050,14 @@ class StartTest(unittest.TestCase):
         self.assertEqual(self.models(), [])
 
     def told_at(self, state, sigint=signal.SIG_DFL):
-        """The runtime, at what it is to be told at: idle; in a pass; or loading, its model's process hashing a file too long to end. And
-        the pipe that tells its thread a signal. `sigint` is what its start has it do with a SIGINT, whatever this one's start has it do."""
-        path, model_dir = ChildTest.manifest(self, 16 << 30)
+        """The runtime, at what it is to be told at: idle; in a pass; or loading, its model's process at its file, a named pipe that never
+        ends. And the pipe that tells its thread a signal. `sigint` is what its start has it do with a SIGINT, whatever this one's start has
+        it do."""
+        path, model_dir = ChildTest.manifest(self, 16)
+        weights = os.path.join(model_dir, "model.safetensors")
+        if state == "loading":
+            os.unlink(weights)
+            os.mkfifo(weights)
         model = os.path.join(self.dir, "model.py")
         with open(model, "w", encoding="utf-8") as f:
             f.write(MODEL)
@@ -1064,6 +1070,8 @@ class StartTest(unittest.TestCase):
         os.close(told)
         self.addCleanup(lambda: proc.poll() is None and proc.kill())
         self.wait(proc, lambda: self.health() == (503 if state == "loading" else 200) and len(self.models()) == 1)
+        if state == "loading":
+            self.wait(proc, lambda: self.read_by_its_process(weights))
         if state == "in a pass":
             def leave():
                 with contextlib.suppress(OSError, http.client.HTTPException):
@@ -1072,6 +1080,18 @@ class StartTest(unittest.TestCase):
             self.wait(proc, lambda: os.path.exists(model + ".begun"))
             os.unlink(model + ".begun")
         return proc, tell
+
+    def read_by_its_process(self, weights):
+        """Whether the model's process has come to its file, the named pipe: opened to be written, it is refused until something reads it.
+        Held open then, to the test's end, and its name free for another start's."""
+        try:
+            held = os.open(weights, os.O_WRONLY | os.O_NONBLOCK)
+        except OSError as error:
+            self.assertEqual(error.errno, errno.ENXIO)
+            return False
+        self.addCleanup(os.close, held)
+        os.unlink(weights)
+        return True
 
     def health(self):
         try:
