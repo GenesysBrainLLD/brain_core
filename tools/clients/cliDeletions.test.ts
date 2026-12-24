@@ -2,11 +2,13 @@
 // never by the working folder's manifest, which names what the folder works in (apps/cli/src/context.ts, inputsOf). Every command of the
 // view whose operation is a DELETE, with nothing named, is refused as a usage error before any request -- under `gb --admin` no session
 // is opened, in its shell the line sends nothing of its own --, and the project, the Space and the app the manifest names stay live;
-// named on the line, each is deleted, one DELETE. The containers -- a project, a Space -- still come from the manifest.
+// named on the line, each is deleted, one DELETE. Of its containers the project still comes from the manifest, and the Space only where the
+// manifest names one alone: a document, a conversation, a turn or a fact is looked for in no Space of several that its line does not say.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFlags } from '../../apps/cli/src/args.ts';
+import { remove } from '../../apps/cli/src/commands/chat.ts';
 import { PATTERNS, flagsOf, inputsOf, type Context } from '../../apps/cli/src/context.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { GenesysBrainError, OPERATIONS, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
@@ -99,4 +101,85 @@ test('@lesson in a folder whose manifest names a project, a Space and an app, ea
         assert.deepEqual(reached(world, before), [FRAME[0], route, FRAME[1]], args.join(' '));
     }
     assert.deepEqual(await live(), { project: false, space: false, app: false }, 'the controls: each deleted');
+});
+
+/** The commands that take a thing away from a Space, each with a line that names all it takes but the Space, and whether it is the administration's. */
+const IN_A_SPACE: ReadonlyArray<readonly [command: string, line: readonly string[], admin: boolean, route: string]> = [
+    ['gb chat delete', ['chat', 'delete', `conv_${'0'.repeat(24)}`], false, 'DELETE /conversations/{id}'],
+    ['gb chat delete --message <messageId>', ['chat', 'delete', `conv_${'0'.repeat(24)}`, '--message', '0'.repeat(32)], false, 'DELETE /conversations/{id}/messages/{id}'],
+    ['gb chat forget', ['chat', 'forget', `conv_${'0'.repeat(24)}`, '0'.repeat(32), '--ids', '1'.repeat(32)], false, 'POST /conversations/{id}/messages/{id}/forget'],
+    ['gb documents delete', ['documents', 'delete', `doc_${'0'.repeat(32)}`], true, 'DELETE /documents/{id}'],
+];
+
+/** What a line gives a command of the table under a manifest of `spaces`, null for no manifest, or the refusal it meets. */
+function under(spaces: readonly string[] | undefined | null, command: string, args: readonly string[]): Record<string, unknown> | GenesysBrainError {
+    const pattern = PATTERNS.find((p) => p.view.command === command)!;
+    const operation = OPERATIONS[pattern.view.operationId as OperationId] as ClientOperation;
+    const manifest = spaces === null ? null : { format: 'gb-manifest/1', project: projectIdOf('manifest'), ...(spaces === undefined ? {} : { spaces }) };
+    try {
+        return inputsOf({ manifest } as unknown as Context, pattern, operation, parseFlags(args, flagsOf(operation, command.startsWith('gb chat delete') ? remove.flags : {})));
+    } catch (error) {
+        if (error instanceof GenesysBrainError) return error;
+        throw error;
+    }
+}
+
+// @lesson -- red with the Space left to the manifest's first (apps/cli/src/context.ts, inputsOf; profile.ts, withManifest): each of the four
+// took it with no word of it; or with the rule held to every command, `gb chat new` and `gb members remove` refused the first.
+test('@lesson a line that takes a thing away from a Space and names none has the manifest\'s Space only where the manifest names one alone, once or twice; of several, a usage error that says how many and the flag; of none, the refusal of a missing input, with the flag; by either flag, the line\'s; every other command of a Space goes on taking the first', () => {
+    const [first, second] = [spaceIdOf('first'), spaceIdOf('second')];
+    const ofASpace = PATTERNS.filter((p) => (OPERATIONS[p.view.operationId as OperationId] as ClientOperation).path.includes('/{spaceId}/')).map((p) => p.view.command);
+    const taking = IN_A_SPACE.map(([command]) => command);
+    assert.deepEqual(taking.filter((command) => !ofASpace.includes(command)), [], 'each a command of the table');
+    for (const [command, line] of IN_A_SPACE) {
+        const args = line.slice(2);
+        for (const alone of [[first], [first, first]]) assert.equal((under(alone, command, args) as Record<string, unknown>).spaceId, first, `${command}, the one Space`);
+        const said = under([first, second, first], command, args) as GenesysBrainError;
+        assert.deepEqual([said.code, said.detail], ['usage', `${command} names no Space, and this folder's manifest names 2: say which with --space <spaceId>`]);
+        for (const none of [null, undefined, []]) {
+            const missing = under(none, command, args) as GenesysBrainError;
+            assert.deepEqual([missing.code, missing.action, missing.detail], ['invalid_request', 'fix_request', `${command} names no Space, and no manifest of this folder names one: say which with --space <spaceId>`]);
+        }
+        for (const flag of ['--space', '--space-id']) for (const spaces of [null, [first], [first, second]]) {
+            assert.equal((under(spaces, command, [...args, flag, second]) as Record<string, unknown>).spaceId, second, `${command} ${flag}`);
+        }
+    }
+    const others = ofASpace.filter((command) => !taking.includes(command));
+    assert.ok(others.includes('gb chat new') && others.includes('gb members remove <subject>'), others.join(', '));
+    for (const command of others) assert.equal((under([first, second], command, []) as Record<string, unknown>).spaceId, first, `${command}: the first`);
+});
+
+// @lesson -- red with the Space left to the manifest's first: `gb --admin documents delete` opened a session, asked the first Space and said
+// `document_not_found`, and `gb chat delete` the same of a conversation that stands in the second, with no word of where either looked.
+test('@lesson in a folder whose manifest names two Spaces, each command that takes a thing away from a Space, its line naming none, is refused before any request, alone and in gb --admin\'s shell, no session opened for it; with --space it asks that Space alone, and a conversation of the second is deleted there; in a folder that names one, it asks that one', async (t) => {
+    const world = await clientsWorld(t);
+    const { projectId, spaceId: first, person } = await personMakesWorkspace(world);
+    const second = ok<{ spaceId: string }>(await world.gb(['--admin', 'spaces', 'create', 'TEST-second'], person), 'a second Space').spaceId;
+    const conversation = ok<{ conversationId: string }>(await world.gb(['chat', 'new', '--space', second], person), 'a conversation of the second').conversationId;
+    ok(await world.gb(['init', '--project', projectId, '--space', first, '--space', second, '--force'], person), 'the manifest of two');
+    const lineOf = ([, words, admin]: (typeof IN_A_SPACE)[number]) => [...(admin ? ['--admin'] : []), ...words];
+    const [signedIn, answered] = [world.provider.authorizations.length, world.h.answered.length];
+    for (const command of IN_A_SPACE) {
+        const run = await world.gb(lineOf(command), person);
+        assert.deepEqual([run.status, codeOf(run.stdout)], [2, 'usage'], `${command[0]}: ${run.stdout}${run.stderr}`);
+        assert.match(run.stdout, /manifest names 2: say which with --space <spaceId>/, command[0]);
+    }
+    assert.deepEqual([world.provider.authorizations.length - signedIn, world.h.answered.length - answered], [0, 0], 'no session opened, no request made');
+    /** What a line asks of the core, the Space it names by its place in the manifest, and the ids of what it takes away as one placeholder. */
+    const asked = (from: number) => world.h.answered.slice(from).map((a) => `${a.method} ${(a.path ?? '').replace(`/v1/projects/${projectId}`, '')
+        .replace(`/spaces/${first}`, 'first: ').replace(`/spaces/${second}`, 'second: ').replaceAll(/\/(?:conv_|doc_)?[a-f0-9]{24,32}(?=\/|$)/g, '/{id}')}`);
+    const shell = await world.gb(['--admin'], { ...person, stdin: IN_A_SPACE.map(([, words]) => `${words.join(' ')}\n`).join('') });
+    assert.deepEqual(asked(answered), FRAME, 'the shell: nothing but its own exchange and logout');
+    assert.deepEqual(shell.stdout.trim().split('\n').map(codeOf), IN_A_SPACE.map(() => 'usage'), shell.stdout);
+    const at = (place: string, route: string) => route.replace(' ', ` ${place}: `);
+    for (const [flag, space, place] of [['--space', second, 'second'], ['--space-id', first, 'first']] as const) {
+        const from = world.h.answered.length;
+        for (const command of IN_A_SPACE) await world.gb([...lineOf(command), flag, space], person);
+        assert.deepEqual(asked(from).filter((a) => !FRAME.includes(a)), IN_A_SPACE.map(([, , , route]) => at(place, route)), `${flag}: the Space it names, alone`);
+    }
+    ok(await world.gb(['chat', 'delete', conversation, '--space', second], person), 'the conversation deleted where it stands');
+    ok(await world.gb(['init', '--project', projectId, '--space', second, '--force'], person), 'the manifest of one');
+    const from = world.h.answered.length;
+    for (const command of IN_A_SPACE) await world.gb(lineOf(command), person);
+    assert.deepEqual(asked(from).filter((a) => !FRAME.includes(a)), IN_A_SPACE.map(([, , , route]) => at('second', route)), 'the one Space the manifest names');
 });

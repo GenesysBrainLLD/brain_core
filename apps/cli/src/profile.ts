@@ -189,7 +189,8 @@ export function readManifest(cwd: string, streams: Pick<Streams, 'err'>): Manife
 /**
  * The inputs a call names none of that the manifest gives, as a command takes them after its flags and bare words: the project, the first
  * Space, the app, the Spaces, each where the operation takes it (`takes`) and the call left it undefined. The CLI's commands and the local
- * MCP's tools read the manifest so.
+ * MCP's tools read the manifest so; a command that takes a thing away from a Space comes here with its Space named, or where the manifest
+ * names one alone (context.ts, spaceNamed).
  */
 export function withManifest(manifest: Manifest | null, takes: (name: string) => boolean, input: Record<string, unknown>): Record<string, unknown> {
     if (manifest === null) return input;

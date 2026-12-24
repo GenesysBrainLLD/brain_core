@@ -123,9 +123,13 @@ SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--ou
 `gb init --project <projectId> [--app <appId>] [--space <spaceId>]...` writes `genesysbrain.json` in the folder: the project, the app, up to
 50 Spaces and the profile, no secret. Every command run in that folder takes from it what its operation requires and its line names none of:
 the project (`--project`), the Space (`--space`, its first), the app (`--app`) and the Spaces (`--spaces`); `gb mcp serve` takes them for
-every input its tool's operation takes, required or not. A deletion is the exception: it deletes what its own line names alone, never the
-manifest's -- `gb --admin projects delete --project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` -- and refuses a line
-that names nothing, `usage`.
+every input its tool's operation takes, required or not.
+
+A deletion is the exception. What it deletes is what its own line names, never the manifest's -- `gb --admin projects delete --project-id
+<projectId>`, `gb --admin spaces delete --space-id <spaceId>` --, and a line that names nothing is refused, `usage`. Where it is looked for
+may be the manifest's: the project always, and the Space only where the manifest names one alone. So, where it names several, the commands
+that take something away from a Space -- a document (`gb --admin documents delete`), a conversation or a turn of it (`gb chat delete`), the
+facts a turn proposed to forget (`gb chat forget`) -- are given it, `--space <spaceId>`, or are refused before any request, `usage`.
 
 A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. The CLI
 goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to the

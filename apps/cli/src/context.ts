@@ -583,10 +583,27 @@ export function flagsOf(operation: ClientOperation, own: OwnFlags = {}): Map<str
     return spec;
 }
 
+/** Whether an operation takes away a thing a Space holds: a document, a conversation, a turn of one, the facts a turn remembered. */
+const takesFromSpace = ({ method, path }: ClientOperation): boolean => path.includes('/{spaceId}/') && (method === 'DELETE' || path.endsWith('/forget'));
+
+/**
+ * The Space of a line that takes a thing away and names none: the manifest's where it names one alone. Of several none is taken, since the first
+ * may not be the one meant, and what is looked for elsewhere is not found with no word of where; where the manifest names none, there is none
+ * to take. Either is refused before any request, no administrator's session opened for it, naming the flag that says the Space.
+ */
+function spaceNamed(ctx: Context, command: string): void {
+    const spaces = new Set(ctx.manifest?.spaces);
+    if (spaces.size === 1) return;
+    const named = 'say which with --space <spaceId>';
+    if (spaces.size > 1) usage(`${command} names no Space, and this folder's manifest names ${spaces.size}: ${named}`);
+    throw refusedHere('invalid_request', 'fix_request', 'An input the operation requires is missing', `${command} names no Space, and no manifest of this folder names one: ${named}`);
+}
+
 /**
  * The inputs of an operation's command, from its flags, each the input its spec names, its bare words, the manifest, and with no consent given
  * the clear a shell's text asks (clearByDefault). What a DELETE deletes, its path's last parameter, comes from its line alone, never the manifest:
- * a deletion run in another folder than its author meant would take that folder's for good. A line that names none is refused before any request.
+ * a deletion run in another folder than its author meant would take that folder's for good. A line that names none is refused before any request;
+ * so is one that takes a thing away from a Space and leaves the CLI to choose which (spaceNamed).
  */
 export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperation, parsed: Parsed): Record<string, unknown> {
     const input: Record<string, unknown> = {};
@@ -607,6 +624,7 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
     if (positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[parsed.positionals.length - positionals.length]!)}, is one ${pattern.view.command} does not take`);
     const deleted = operation.method === 'DELETE' ? /\{([A-Za-z]+)\}$/.exec(operation.path)?.[1] : undefined;
     if (deleted !== undefined && input[deleted] === undefined) usage(`${pattern.view.command} deletes what its own line names, never the manifest's: give its --${kebab(deleted)}`);
+    if (takesFromSpace(operation) && input.spaceId === undefined) spaceNamed(ctx, pattern.view.command);
     if (input.consent === undefined && rendersReply(operation) && clearByDefault(ctx)) input.consent = { mode: 'clear' };
     // The manifest gives what the operation requires: an optional member chooses among others, a closing grant's Space or its type, the line's alone.
     return withManifest(ctx.manifest, (name) => byName.get(name)?.required === true, input);
