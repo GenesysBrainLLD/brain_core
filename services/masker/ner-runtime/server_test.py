@@ -13,6 +13,7 @@ import hashlib
 import http.client
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import os
 import shutil
@@ -491,19 +492,22 @@ class StartTest(unittest.TestCase):
 
 
 # server.py run as a process's main, its packages stubs whose one pass says it has begun and never ends; and one thread more, which gives
-# itself the signal it is told: the system may have any thread of a process take the process's.
+# itself the signal it is told, or the main thread: the system may have any thread of a process take the process's.
 IN_ANOTHER_THREAD = """
-import contextlib, importlib.metadata, os, runpy, signal, sys, threading, types
+import contextlib, importlib.metadata, os, runpy, signal, sys, threading, time, types
 
 told, begun = int(sys.argv[1]), sys.argv[2]
 sys.argv = sys.argv[3:]
+# Its end late, as on a busy machine: whatever else the signal has a thread of it say or do comes first.
+leave = os._exit
+os._exit = lambda status: (time.sleep(0.2), leave(status))
 
 
 def give():
-    signum = os.read(told, 1)
-    if not signum:
+    given = os.read(told, 2)
+    if not given:
         os._exit(3)
-    signal.pthread_kill(threading.get_ident(), signum[0])
+    signal.pthread_kill(threading.main_thread().ident if given[1] else threading.get_ident(), given[0])
     threading.Event().wait()
 
 
@@ -596,12 +600,11 @@ class EndTest(Stubs, unittest.TestCase):
     def test_told_to_end_it_ends_at_once_whatever_it_is_at_whichever_of_its_threads_takes_the_signal(self):
         # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: told to end, the
         # runtime went on, and its pod took its whole grace at each upgrade.
-        for state in ("idle", "in a pass", "loading"):
-            for signum in (signal.SIGTERM, signal.SIGINT):
-                with self.subTest(state=state, signal=signum.name):
-                    proc, tell = self.start(state)
-                    os.write(tell, bytes([signum]))
-                    self.assertEqual(self.ended(proc), (0, ""))
+        for state, signum, main in itertools.product(("idle", "in a pass", "loading"), (signal.SIGTERM, signal.SIGINT), (False, True)):
+            with self.subTest(state=state, signal=signum.name, thread="the main" if main else "another"):
+                proc, tell = self.start(state)
+                os.write(tell, bytes([signum, main]))
+                self.assertEqual(self.ended(proc), (0, ""))
 
     def test_a_sigint_its_start_has_it_ignore_is_left_to_the_start(self):
         # As ./tools/up starts it: every process of a terminal's group hears its Ctrl-C, which is the command's to answer, the masker ended
