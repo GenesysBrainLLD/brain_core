@@ -1010,6 +1010,7 @@ class StartTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="judgestart")
         self.addCleanup(shutil.rmtree, self.dir, True)
+        self.addCleanup(self.end_models)
         self.socket_path = os.path.join(self.dir, "s")
 
     def start(self, size):
@@ -1034,6 +1035,12 @@ class StartTest(unittest.TestCase):
         listed = subprocess.run(["ps", "-A", "-o", "pid=,args="], capture_output=True, text=True, check=True).stdout
         return [line for line in listed.splitlines() if "--child" in line and self.dir in line]
 
+    def end_models(self):
+        """What a start that failed its test left on, ended: no next one waits for it, and none is left once the test ends."""
+        for line in self.models():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(int(line.split()[0]), signal.SIGKILL)
+
     def test_a_load_that_fails_puts_the_runtime_down_saying_why_on_one_line(self):
         self.assertEqual(self.ended(self.start(16)),
                          (1, "the judge runtime is down, its model did not load: RuntimeError: a model file does not match the manifest\n"))
@@ -1053,6 +1060,7 @@ class StartTest(unittest.TestCase):
         """The runtime, at what it is to be told at: idle; in a pass; or loading, its model's process at its file, a named pipe that never
         ends. And the pipe that tells its thread a signal. `sigint` is what its start has it do with a SIGINT, whatever this one's start has
         it do."""
+        self.end_models()
         path, model_dir = ChildTest.manifest(self, 16)
         weights = os.path.join(model_dir, "model.safetensors")
         if state == "loading":
