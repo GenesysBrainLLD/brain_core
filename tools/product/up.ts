@@ -23,7 +23,7 @@ import type { MASKER_ENV as MaskerEnv } from '../../services/masker/src/server/c
 import { RUNTIME_READY_MS, identityOnceReady } from '../../services/masker/src/server/runtimeIdentity.ts';
 import { invokedAsScript } from '../script.ts';
 import type { EnsuredDatabase } from './database.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, held, inShell, isFirstRun, materialIn, refuseMissing, socketOf, type RuntimeName } from './folder.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, held, inShell, isFirstRun, materialIn, refuseMissing, socketOf, termSaid, uncertifiedSaid, type RuntimeName } from './folder.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const at = (...path: string[]) => join(REPO, ...path);
@@ -135,12 +135,18 @@ class Processes {
         return started;
     }
 
-    /** Starts a process and resolves with the first line of its stdout `ready` takes; its lines go out, but for the one `ready` took if it keeps it. */
-    start<T>(name: string, command: readonly string[], env: NodeJS.ProcessEnv, ready: (line: string) => T | undefined, keeps = false, stdio: ReadonlyArray<'pipe' | Socket> = []): Promise<T> {
+    /**
+     * Starts a process and resolves with the first line of its stdout `ready` takes; its lines go out, but for the one `ready` took if it
+     * keeps it. What `asks` reads in one of them that whoever runs the product is to do is said with the process's end.
+     */
+    start<T>(name: string, command: readonly string[], env: NodeJS.ProcessEnv, ready: (line: string) => T | undefined, keeps = false, stdio: ReadonlyArray<'pipe' | Socket> = [],
+        asks: (line: string) => string | null = () => null): Promise<T> {
         const started = this.#spawned(name, command, env, false, stdio);
         started.child.stderr.on('data', (chunk: Buffer) => { process.stderr.write(chunk); });
         return new Promise<T>((resolve, reject) => {
+            let asked: string | null = null;
             createInterface({ input: started.child.stdout }).on('line', (line) => {
+                asked = asks(line) ?? asked;
                 const taken = started.came ? undefined : ready(line);
                 if (taken !== undefined) {
                     started.came = true;
@@ -148,7 +154,8 @@ class Processes {
                 }
                 if (taken === undefined || !keeps) process.stdout.write(`${name} ${line}\n`);
             });
-            void started.ended.then((how) => {
+            void started.ended.then((ending) => {
+                const how = asked === null ? ending : `${ending}; ${asked}`;
                 if (!started.came) reject(new UpRefused(`${name} ended as it started: ${how}`));
                 else if (!this.#ending) this.#gone(`${name} ended: ${how}`);
             });
@@ -306,15 +313,17 @@ async function startRuntime(processes: Processes, folder: string, runtime: Runti
 async function up(folder: string, settingsFile: string, processes: Processes): Promise<void> {
     const node = (...argv: string[]) => [process.execPath, ...argv];
     const material = (...path: string[]) => materialIn(folder, ...path);
+    const now = () => Math.floor(Date.now() / 1000);
     // Loaded here, where a run that is refused before has not waited for it.
     const { MASKER_ENV } = await import('../../services/masker/src/server/compose.ts');
     const { CHAT_SETTING_NAMES } = await import('../../services/masker/src/model/chat.ts');
     const { RELEASE_SETTING_NAMES } = await import('../../services/masker/src/model/release.ts');
     const runtimes = runtimesOf(MASKER_ENV);
     const given = { ner: runtimeGiven(folder, runtimes.ner), judge: runtimeGiven(folder, runtimes.judge) };
-    // Made at a folder's first run, and at no other.
+    // Made at a folder's first run, and at no other. Certificates that have ended start nothing: said before what they would stop is started.
     if (isFirstRun(folder)) await processes.run('material', node(at('tools', 'product', 'testing', 'material.ts'), folder), environmentOf({}));
-    certifiedIn(folder);
+    const until = certifiedUntil(certifiedIn(folder));
+    if (now() >= until) throw new UpRefused(termSaid(folder, until, now()));
     const databaseUrlFile = join(folder, 'database-url');
     const server = Object.fromEntries(Object.entries(process.env).filter(([name]) => /^(GENESYSBRAIN_UP_|DATABASE_URL$|PG)/.test(name)));
     const database = JSON.parse(await processes.run('database', node(at('tools', 'product', 'database.ts'), folder, databaseUrlFile), environmentOf({ PGCONNECT_TIMEOUT: '10', ...server }))) as EnsuredDatabase;
@@ -380,7 +389,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
         [MASKER_ENV.port]: String(ports.masker), [MASKER_ENV.edgePort]: String(ports.edge),
         [MASKER_ENV.edgeTlsCertFile]: material('localhost', 'edge.pem'), [MASKER_ENV.edgeTlsKeyFile]: material('localhost', 'edge.key'), [MASKER_ENV.edgeOrigin]: edgeOrigin,
         [MASKER_ENV.edgeIssuer]: PUBLIC_ORIGIN, [MASKER_ENV.coreOrigin]: `https://127.0.0.1:${ports.internal}`,
-    }), event('masker_edge_started'), false, [lives.masker.heard, ...holding(lives.ner, lives.judge, lives.doubles)]);
+    }), event('masker_edge_started'), false, [lives.masker.heard, ...holding(lives.ner, lives.judge, lives.doubles)], (line) => uncertifiedSaid(folder, until, line));
     lives.masker.heard.destroy();
     await masker;
     await main('worker');
@@ -393,6 +402,7 @@ async function up(folder: string, settingsFile: string, processes: Processes): P
         '--anchor', material('masker', 'test-anchor.json'), '--connect', `http://127.0.0.1:${ports.public}`].map(inShell).join(' ')}\n`);
     if (doubles.profile !== null) say(`the person who signs in: ${material('provider', 'person.json')}`);
     say(`the edge: ${edgeOrigin}, under the authority ${material('localhost', 'ca.pem')}`);
+    say(termSaid(folder, until, now()));
     say('Ctrl-C ends all of it; the next run finds it');
 }
 

@@ -1,7 +1,8 @@
 // What the two commands that take a folder of ./tools/up's share, its start (up.ts) and the renewal of its certificates (renew.ts). THE FOLDER,
 // held by one run at a time, whichever of the two. ITS KEYS, TEST material made once, at its first run (testing/material.ts): they alone open
 // what its database holds, so a folder that lacks one is refused, and none is made beside that database. THE TERM of the masker's
-// certificates, VALIDITY_DAYS from when they were made (services/masker/src/custody/testing/provision.ts): until when they hold. No line of these holds a key, or a secret.
+// certificates, VALIDITY_DAYS from when they were made (services/masker/src/custody/testing/provision.ts): what is said of it before its end,
+// near it and past it, each time with the command that certifies the same keys again. No line of these holds a key, or a secret.
 
 import { spawnSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -181,5 +182,29 @@ export function certifiedUntil({ secrets, served }: DevCertified): number {
     }));
 }
 
+/** How long before their end a start warns of it, in seconds: two weeks. */
+const WARNED_S = 14 * 86_400;
+
 /** An instant given in seconds since the Unix epoch, for a person and for a program. */
 export const said = (instant: number): string => new Date(instant * 1000).toISOString().replace(/^(.+)T(.+)\.000Z$/, '$1 at $2 UTC');
+
+/** What a start of `folder` says at `now` of certificates that hold until `until`, both in seconds since the Unix epoch. */
+export function termSaid(folder: string, until: number, now: number): string {
+    const renewal = commandOn('renew-certificates', folder);
+    if (now >= until) return `the masker's certificates ended on ${said(until)}, and nothing starts on them; all that the folder and its database hold is there: run ${renewal}, then start it again`;
+    if (until - now <= WARNED_S) return `WARNING: the masker's certificates end on ${said(until)}, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`;
+    return `the masker's certificates hold until ${said(until)}, and the product stops then: before that day, stop it, with Ctrl-C, and run ${renewal}`;
+}
+
+/**
+ * What a line of the masker's asks of whoever runs `folder`, its certificates holding until `until`: where it says that no certificate stands
+ * for a key of its, at its start or as it runs; null for any other line.
+ */
+export function uncertifiedSaid(folder: string, until: number, line: string): string | null {
+    if (!/"message":"masker_certificates_failed"|"refusal":"masker_key_uncertified"/.test(line)) return null;
+    const { reason = 'unsaid' } = JSON.parse(line) as { readonly reason?: string };
+    if (reason === 'anchor_expired') return termSaid(folder, until, until);
+    const renewal = commandOn('renew-certificates', folder);
+    if (reason === 'anchor_not_yet_valid') return `the masker's certificates begin on a later day than this machine's clock says: set the clock right or, where it is right, run ${renewal}; then start it again`;
+    return `the masker's certificates are not those of its keys and its anchor (${reason}): run ${renewal}, then start it again`;
+}

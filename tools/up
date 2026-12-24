@@ -1,7 +1,8 @@
 #!/bin/sh
 # The product turned on for development, in the foreground (tools/product/up.ts): ./tools/up <folder>. Its TEST material is the folder's,
-# made at its first run, and its database one of its own on the server DATABASE_URL names; told to stop, it ends all it started. The models
-# and the identity provider are the settings' file's, .env unless named, or the environment's, where either names any.
+# made at its first run, its certificates renewed by ./tools/renew-certificates, and its database one of its own on the server DATABASE_URL
+# names; told to stop, it ends all it started. The models and the identity provider are the settings' file's, .env unless named, or the
+# environment's, where either names any.
 set -e
 usage() {
     echo 'usage: tools/up <folder> [--settings <file>]' >&2

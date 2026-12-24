@@ -22,6 +22,7 @@ import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts
 import { GLOBAL_ADDRESS, HOST, metadataWorld, type MetadataWorld } from '../../services/core/src/oauth/testing/metadataServer.ts';
 import { CORE_SETTINGS, IDENTITY_SETTINGS } from '../../services/core/src/process/names.ts';
 import { DELIVERED_ROLES, clusterLock, createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../../services/core/src/repositories/testing/scratchDatabase.ts';
+import { provisionDev } from '../../services/masker/src/custody/testing/provision.ts';
 import { judgeDouble } from '../../services/masker/src/judge/testing/judgeDouble.ts';
 import type { NerPort } from '../../services/masker/src/ner/port.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
@@ -32,6 +33,7 @@ import { holdingIn } from '../edge/testing/world.ts';
 import { DATABASE_NAME_VARIABLE, DatabaseRefused, ensureDatabase } from './database.ts';
 import { environmentOf } from './up.ts';
 import { judgeOnSocket } from './testing/judgeSocket.ts';
+import { renewMaterial } from './testing/material.ts';
 import { nerOnSocket } from './testing/nerSocket.ts';
 import { PUBLIC_WEB, type PublicWeb } from './testing/publicWeb.ts';
 import { asked, hostToken } from './testing/hostToken.ts';
@@ -163,6 +165,14 @@ process.on('SIGTERM', () => { process.stdout.write('TEST the runtime ended\\n', 
 const ownRuntimes = (): Readonly<Record<string, string>> => ({
     [MASKER_ENV.nerSocket]: '', GB_NER_PYTHON: interpreter('ner', join(root, 'weights')), GB_NER_WEIGHTS: join(root, 'weights'),
     [MASKER_ENV.judgeSocket]: '', GB_JUDGE_PYTHON: interpreter('judge', join(root, 'judge-weights')), GB_JUDGE_WEIGHTS: join(root, 'judge-weights'),
+});
+
+/** A command as the product printed it, run by a shell to its end: its exit code and what it wrote. */
+const inShell = (line: string): Promise<{ readonly code: number | null; readonly text: string }> => new Promise((resolve) => {
+    const child = spawn('sh', ['-c', line], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let text = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk: Buffer) => { text += chunk.toString('utf8'); });
+    child.on('close', (code) => resolve({ code, text }));
 });
 
 /** The processes under one, by their pids. */
@@ -501,6 +511,10 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     const beside = turnedOn(t, environment);
     const another = `the folder is another run's, process ${up.pid}'s\n`;
     assert.deepEqual([(await beside.ended).code, beside.text()], [1, `up: ${another}`]);
+    // Its certificates' term, and the command that renews them as it is printed: refused while the product is on, nothing changed.
+    const [, renewal] = await up.until(/^up: the masker's certificates hold until \d{4}-\d\d-\d\d at [\d:]{8} UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run (.+)$/m) as unknown as [string, string];
+    const certified = readFileSync(join(folder, 'material', 'masker', 'test-secrets.json'), 'utf8');
+    assert.deepEqual([await inShell(renewal), readFileSync(join(folder, 'material', 'masker', 'test-secrets.json'), 'utf8')], [{ code: 1, text: `renew-certificates: ${another}` }, certified]);
 
     // Told to stop by a terminal's Ctrl-C, which every process of its group hears, twice, a search in flight, its question at the NER,
     // and another whose body's last byte a relay holds, its masker's call not yet made: no connection taken more, both answered -- the
@@ -609,7 +623,7 @@ test('the product, turned on by ./tools/up in an empty folder on an empty databa
     await profileTo(api);
 });
 
-test('what the command refuses, in the folder the walk left: no folder; its settings\' file within others\' reach; its material gone, or a file of it, no key made beside its database; an environment that names its identity provider in part, refused by the API by the setting missing; no NER or no judge, or one that ends as it starts; a server of no password, or whose service\'s role is another\'s; a database of another schema. And told to stop as it starts, or its stdout\'s reader gone; killed at rest, its keeper killed, or both. Each ends with nothing of it left', WAITS, async (t) => {
+test('what the command refuses, in the folder the walk left: no folder; its settings\' file within others\' reach; its material gone, or a file of it, no key made beside its database; its certificates ended, or not its anchor\'s, each with the command that renews them; an environment that names its identity provider in part, refused by the API by the setting missing; no NER or no judge, or one that ends as it starts; a server of no password, or whose service\'s role is another\'s; a database of another schema. And told to stop as it starts, or its stdout\'s reader gone; killed at rest, its keeper killed, or both. Each ends with nothing of it left', WAITS, async (t) => {
     const quiet = async (what: string, run: Up, code: number, said: RegExp) => {
         const ended = await run.ended;
         assert.deepEqual([ended.code, ended.signal], [code, null], `${what}: ${run.text()}`);
@@ -671,6 +685,19 @@ test('what the command refuses, in the folder the walk left: no folder; its sett
         renameSync(away, join(material, file));
         assert.deepEqual([code, text.replace(/^up: the (database|identity provider|models|release's destination)[ :].*\n/gm, ''), existsSync(join(material, file))], [1, lacks(file), true]);
     }
+    // Its certificates ended: refused before anything is started, by the day and the command that renews them, which gives them their term.
+    const now = () => Math.floor(Date.now() / 1000);
+    renewMaterial(folder, now() - 91 * 86_400);
+    const over = turnedOn(t, environment);
+    assert.equal((await over.ended).code, 1);
+    const [, renewal] = /^up: the masker's certificates ended on \d{4}-\d\d-\d\d at [\d:]{8} UTC, and nothing starts on them; all that the folder and its database hold is there: run (.+), then start it again\n$/.exec(over.text()) as unknown as [string, string];
+    assert.equal((await inShell(renewal)).code, 0, over.text());
+    // An anchor of another folder's, which the masker refuses: what it says is told with what to do of it.
+    const anchor = join(material, 'masker', 'test-anchor.json');
+    const own = readFileSync(anchor);
+    writeFileSync(anchor, JSON.stringify(provisionDev({ now: now() }).anchor));
+    await quiet('another\'s anchor', turnedOn(t, environment), 1, new RegExp(`^masker .*"refusal":"masker_key_uncertified".*"reason":"anchor_root_unknown"[^]*^up: masker ended as it started: exit 1; the masker's certificates are not those of its keys and its anchor \\(anchor_root_unknown\\): run ${renewal.replaceAll('.', '\\.')}, then start it again$`, 'm'));
+    writeFileSync(anchor, own);
 
     // A run that was killed left a process of its own: named, and what the folder holds of it left as it is, until it is gone.
     const left = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1_000)', 'services/core/src/process/']);

@@ -1,17 +1,20 @@
 // What the two commands that take a folder of ./tools/up's share (folder.ts), on folders as a start leaves them (testing/startedFolder.ts): whose
-// keys are made, and which folder is refused for one it lacks; and until when its certificates hold. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
+// keys are made, and which folder is refused for one it lacks; and what a start says of the certificates' term, asked at an instant the
+// lesson gives. The commands themselves are up.test.ts's and renew.test.ts's. Needs no server. TEST MATERIAL ONLY.
 //
 // @lesson -- red where new keys are made beside a database, or a folder without one of its own is taken for
-// whole; or where another end than the first is told.
+// whole; or where a start says nothing, or no command, of an end that is near or past.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VALIDITY_DAYS, provisionDev, renewDev } from '../../services/masker/src/custody/testing/provision.ts';
-import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, isFirstRun, materialIn, refuseMissing } from './folder.ts';
+import { createMaskerLogger } from '../../services/masker/src/log/maskerLogger.ts';
+import { HANDED_FOR, UpRefused, certifiedIn, certifiedUntil, isFirstRun, materialIn, refuseMissing, termSaid, uncertifiedSaid } from './folder.ts';
 import { startedFolders, type StartedFolders } from './testing/startedFolder.ts';
 
+const REPO = join(import.meta.dirname, '..', '..');
 const DAY_S = 86_400;
 const TERM_S = VALIDITY_DAYS['ingress-p256'] * DAY_S;
 const NOW = Math.floor(Date.now() / 1000);
@@ -59,4 +62,28 @@ test('@lesson until when the certificates hold is the first end of a key in serv
     const another = provisionDev({ now: early - TERM_S - DAY_S }).secrets;
     const retired = { ...second.secrets, keys: { ...second.secrets.keys, 'ingress-p256': [...second.secrets.keys['ingress-p256'], { ...another.keys['ingress-p256'][0]!, state: 'retired' as const }] }, certificates: [...second.served, another.certificates[0]!] };
     assert.equal(certifiedUntil({ ...second, secrets: retired }), late, 'a retired key\'s asks nothing');
+});
+
+test('@lesson what a start says of the term, at an instant: until when, and the command that renews; a warning from two weeks before; past the end, that nothing starts and that nothing is lost. And what it adds to the masker\'s own refusal, by its reason', () => {
+    const until = Date.UTC(2027, 2, 22, 9, 5, 7) / 1000;
+    const renewal = `${join(REPO, 'tools', 'renew-certificates')} '/a home/up'`;
+    const says = (now: number) => termSaid('/a home/up', until, now);
+    const holding = `the masker's certificates hold until 2027-03-22 at 09:05:07 UTC, and the product stops then: before that day, stop it, with Ctrl-C, and run ${renewal}`;
+    const warning = `WARNING: the masker's certificates end on 2027-03-22 at 09:05:07 UTC, within two weeks, and the product stops then: stop it, with Ctrl-C, run ${renewal}, and start it again`;
+    const ended = `the masker's certificates ended on 2027-03-22 at 09:05:07 UTC, and nothing starts on them; all that the folder and its database hold is there: run ${renewal}, then start it again`;
+    assert.deepEqual([until - TERM_S, until - 14 * DAY_S - 1, until - 14 * DAY_S, until - 1, until, until + 400 * DAY_S].map(says), [holding, holding, warning, warning, ended, ended]);
+
+    const lines: string[] = [];
+    const logger = createMaskerLogger({ sink: { write: (line: string) => lines.push(line) } });
+    const kid = provisionDev({ now: NOW }).secrets.replySigner;
+    const line = (write: () => void) => { write(); return lines.at(-1)!.trimEnd(); };
+    const stopped = (reason: 'anchor_expired' | 'anchor_not_yet_valid' | 'anchor_root_unknown') => line(() => logger.process('ALERT', 'masker_certificates_failed', { use: 'reply-sign-p256', kid, reason }));
+    const refused = (reason: 'anchor_expired' | 'no_certificate') => line(() => logger.process('CRITICAL', 'masker_start_refused', { refusal: 'masker_key_uncertified', use: 'reply-sign-p256', kid, reason }));
+    const asks = (said: string) => uncertifiedSaid('/a home/up', until, said);
+    assert.deepEqual([stopped('anchor_expired'), refused('anchor_expired')].map(asks), [ended, ended]);
+    assert.equal(asks(stopped('anchor_not_yet_valid')), `the masker's certificates begin on a later day than this machine's clock says: set the clock right or, where it is right, run ${renewal}; then start it again`);
+    for (const [said, reason] of [[stopped('anchor_root_unknown'), 'anchor_root_unknown'], [refused('no_certificate'), 'no_certificate']] as const) {
+        assert.equal(asks(said), `the masker's certificates are not those of its keys and its anchor (${reason}): run ${renewal}, then start it again`);
+    }
+    for (const other of [line(() => logger.process('CRITICAL', 'masker_start_refused', { refusal: 'anchor_refused' })), line(() => logger.process('INFO', 'masker_started', { env: 'dev', port: 1 })), 'masker_key_uncertified']) assert.equal(asks(other), null);
 });
