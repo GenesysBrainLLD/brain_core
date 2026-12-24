@@ -806,7 +806,9 @@ what it was told by. Each statement that says what holds now, since when, or tha
 on, by its record and its document (`supportOfFound`, `besideDocuments` in `answer/tools.ts`), and that document's version is among the
 answer's sources (`foundVersions`), with the write of each passage that states what holds now (`showFound`). So the deletion of any of
 them retires the answer, with every later one of its thread, and an answer in clear does not stand on the row where its second read no
-longer reads one. That second read holds what stands beside a row to the reader's rule alone: a search's filters narrow its rows.
+longer reads one. That second read holds what stands beside a row to the reader's rule alone: a search's filters narrow its rows. Of the
+records a row rested on, it reads the write of those that name an identity the answer's text names, and of no other (`identities` in
+`readAnswerMaterial`): by it that name is rendered, in the reply, for the turn asked again and in the thread's history.
 
 A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
 its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
