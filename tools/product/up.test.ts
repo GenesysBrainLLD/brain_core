@@ -636,12 +636,13 @@ test('what the command refuses, in the folder the walk left: no folder; its sett
         .map((argv) => quiet(argv.join(' '), turnedOn(t, environment, argv), 2, /^usage: tools\/up <folder> \[--settings <file>\]\n$/)));
     // Its file names the models still: no double is started of what is named, in whole or in part, and nothing is asked of what the folder
     // holds for one.
-    const inPart = { ...environment, [IDENTITY_SETTINGS.issuer]: 'https://issuer.example' };
     const doubles = ['provider/person.json', 'core/models-key'].map((file) => join(folder, 'material', file));
     for (const file of doubles) renameSync(file, `${file}.away`);
-    await quiet('the identity provider named in part', turnedOn(t, inPart), 1,
-        new RegExp(`^api .*"message":"core_start_refused".*"setting":"${IDENTITY_SETTINGS.audience}","reason":"missing"[^]*^up: api ended as it started: exit 1$`, 'm'));
+    const inPart = turnedOn(t, { ...environment, [IDENTITY_SETTINGS.issuer]: 'https://issuer.example' });
+    await inPart.ended;
     for (const file of doubles) renameSync(`${file}.away`, file);
+    await quiet('the identity provider named in part', inPart, 1,
+        new RegExp(`^api .*"message":"core_start_refused".*"setting":"${IDENTITY_SETTINGS.audience}","reason":"missing"[^]*^up: api ended as it started: exit 1$`, 'm'));
     const ner = { ...environment, [MASKER_ENV.nerSocket]: '' };
     const weights = join(root, 'weights');
     for (const [what, given, said] of [
