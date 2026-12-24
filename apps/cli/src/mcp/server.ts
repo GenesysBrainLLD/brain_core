@@ -8,13 +8,15 @@
 // arguments (mintedFor). STDOUT CARRIES MCP ALONE, one JSON-RPC message a line, as the CLI writes its JSON: no secret, the controls
 // escaped. A protocol's error is a JSON-RPC error, its next step in its data; a tool's -- an input outside its schema, a refusal of the
 // core's -- is the tool's result with `isError`, its problem's code, action and next step in its text, so that the model corrects itself.
-// AN ID IS ANSWERED AS IT WAS SENT: a number's own text, read off the line and written back verbatim, and a cancellation names its request
-// by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
+// AN ID IS ANSWERED AS IT WAS SENT (packages/surface/src/mcp.ts, idWritten): a number's own text, read off the line and written back verbatim,
+// and a cancellation names its request by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { MCP_WRITING, newMemoryId } from '../../../../packages/masker-wire/src/index.ts';
 import { resolverOf, sortedJson, validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
-import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, todaysResult } from '../../../../packages/surface/src/mcp.ts';
+import {
+    MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
+} from '../../../../packages/surface/src/mcp.ts';
 import { MCP_REFUSALS, PROBLEMS, toolArgumentsStep, versionRequested, type McpRefusal } from '../../../../packages/surface/src/problems.ts';
 import {
     GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
@@ -66,46 +68,6 @@ const CANCELLED = Symbol('cancelled');
 
 type Message = { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
 
-/**
- * Whether a request's id is one MCP's RequestId takes: a string, or a finite number -- JSON reads 1e400 as Infinity, which JSON writes
- * as null, an id a request cannot carry. A finite one is answered with its own text, never its double's (Read, asWritten).
- */
-function isRequestId(id: unknown): id is string | number {
-    return typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id));
-}
-
-/** JSON.rawJSON, which the lib this tree compiles against does not declare yet (Node 24 has it): a value JSON writes as the text given. */
-const rawJson = (JSON as unknown as { readonly rawJSON: (text: string) => unknown }).rawJSON;
-
-/** A line read: its message, and a member's value as the host wrote it. */
-type Read = { readonly message: unknown; asWritten(holder: unknown, name: string): unknown };
-
-/**
- * A line read as JSON, each number's source text kept by the object that holds it and its member's name, as Node's reviver hands it
- * over (its `context.source`): a member's value as the host wrote it is, for a number, that text written back verbatim -- the text a
- * double does not keep: it reads 9007199254740993, 1e-400 and 1.0 as 9007199254740992, 0 and 1 --, and anything else as JSON read it.
- */
-function readLine(line: string): Read {
-    const sources = new WeakMap<object, Map<string, string>>();
-    const message: unknown = JSON.parse(line, function keep(this: unknown, name: string, value: unknown, context?: { readonly source?: string }) {
-        if (typeof value === 'number' && typeof context?.source === 'string' && this !== null && typeof this === 'object') {
-            const held = sources.get(this) ?? new Map<string, string>();
-            held.set(name, context.source);
-            sources.set(this, held);
-        }
-        return value;
-    });
-    return {
-        message,
-        asWritten(holder, name) {
-            if (holder === null || typeof holder !== 'object') return undefined;
-            const value = (holder as Readonly<Record<string, unknown>>)[name];
-            const source = typeof value === 'number' ? sources.get(holder)?.get(name) : undefined;
-            return source === undefined ? value : rawJson(source);
-        },
-    };
-}
-
 /** A tool as `tools/list` lists it: the view's definition, its name, description, schemas and annotations. */
 export function toolDefinition(tool: McpToolView): Readonly<Record<string, unknown>> {
     return { name: tool.name, description: tool.description, inputSchema: tool.inputSchema, outputSchema: tool.outputSchema, annotations: tool.annotations };
@@ -126,10 +88,8 @@ class Refused extends Error {
 
 /** Why a request's `_meta` does not carry what a request of 2026-07-28 must, or null. */
 function metaProblem(params: unknown): Refusal | null {
-    const meta = params !== null && typeof params === 'object' ? (params as { _meta?: unknown })._meta : undefined;
-    const version = meta !== null && typeof meta === 'object' ? (meta as Record<string, unknown>)['io.modelcontextprotocol/protocolVersion'] : undefined;
-    const capabilities = meta !== null && typeof meta === 'object' ? (meta as Record<string, unknown>)['io.modelcontextprotocol/clientCapabilities'] : undefined;
-    if (typeof version !== 'string' || capabilities === null || typeof capabilities !== 'object') return { code: RPC.invalidParams, refusal: MCP_REFUSALS.meta, data: { supported: MCP_REVISIONS } };
+    const version = revisionCarried(params);
+    if (version === null) return { code: RPC.invalidParams, refusal: MCP_REFUSALS.meta, data: { supported: MCP_REVISIONS } };
     if (version !== MCP_REVISION) return { code: RPC.unsupportedProtocolVersion, refusal: MCP_REFUSALS.version, data: { supported: MCP_REVISIONS, requested: versionRequested(version) } };
     return null;
 }
@@ -236,11 +196,11 @@ export async function serveMcp(host: McpHost): Promise<number> {
         ...(id === undefined ? {} : { id }), error: { code, message: refusal.message, data: { ...data, nextStep: refusal.nextStep } },
     });
 
-    const handle = async (read: Read): Promise<void> => {
+    const handle = async (read: McpRead): Promise<void> => {
         const message = read.message as Message;
         const { id, method, params } = message;
         // The request's id as the host wrote it, where it is one a request may carry; undefined where it is not.
-        const own = isRequestId(id) ? read.asWritten(message, 'id') : undefined;
+        const own = idWritten(read, 'id');
         // A response -- a result or an error, no method -- is no request: stdio's client writes none to its server (MCP 2026-07-28,
         // basic/transports/stdio), and none is answered. Every message is JSON-RPC 2.0's and says so; a request that does not is
         // refused, a notification that does not is no message.
@@ -252,7 +212,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         if (typeof method !== 'string') return fail(own, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.notJsonRpc });
         const notification = id === undefined;
         if (notification) {
-            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(read.asWritten(params, 'requestId')))?.abort(CANCELLED);
+            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(idWritten(read, 'params', 'requestId')))?.abort(CANCELLED);
             return;
         }
         if (own === undefined) return fail(undefined, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.id });
@@ -306,9 +266,9 @@ export async function serveMcp(host: McpHost): Promise<number> {
     for await (const line of host.lines()) {
         if (host.signal.aborted) break;
         if (line.trim() === '') continue;
-        let read: Read;
+        let read: McpRead;
         try {
-            read = readLine(line);
+            read = readMessage(line);
         } catch {
             fail(undefined, { code: RPC.parseError, refusal: MCP_REFUSALS.notJson });
             continue;

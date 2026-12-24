@@ -15,7 +15,9 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
-import { MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, initialized, namesRevision, revisionNamed, todaysResult } from '../../../../../packages/surface/src/mcp.ts';
+import {
+    MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
+} from '../../../../../packages/surface/src/mcp.ts';
 import { EDGE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import type { EdgeAnswer, EdgeExtras } from '../answers.ts';
@@ -69,14 +71,14 @@ export type HostedMcpOptions = {
 
 /**
  * What the edge's server hands the hosted MCP of a request: its headers, a reader of its body that holds it to the edge's bounds, what
- * moves its deadline to an answer's, once a search's arguments ask for one (../work.ts), and what it tells the request's id once read, the
- * id a refusal of the edge's after it names (rpcRefusal).
+ * moves its deadline to an answer's, once a search's arguments ask for one (../work.ts), and what it tells the request's id once read, as its
+ * host wrote it, the id a refusal of the edge's after it names (rpcRefusal).
  */
 export type McpRequest = {
     readonly headers: IncomingHttpHeaders;
-    readonly body: () => Promise<{ readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly answer: EdgeAnswer }>;
+    readonly body: () => Promise<{ readonly ok: true; readonly value: McpRead } | { readonly ok: false; readonly answer: EdgeAnswer }>;
     readonly lengthen: () => void;
-    readonly identify?: (id: string | number | undefined) => void;
+    readonly identify?: (id: unknown) => void;
     /** The request's clock at the edge, its ingest's pace (work.ts, EdgeClock). */
     readonly clock?: EdgeClock;
 };
@@ -104,7 +106,7 @@ const HOSTED_REFUSALS = Object.freeze({
  * error for a 5xx or a 429, else an invalid request; its code, issues and next step in its data, its status, headers and line's problem kept,
  * the request's id where it was read. A body the edge's reader refuses, a credential's read refused, the edge's refusals at the route.
  */
-export function rpcRefusal(answer: EdgeAnswer, id?: string | number): EdgeAnswer {
+export function rpcRefusal(answer: EdgeAnswer, id?: unknown): EdgeAnswer {
     if (answer.problem === undefined) return answer;
     const code = answer.problem;
     const rpc = code === 'malformed_body' ? RPC.parseError : answer.status >= 500 || answer.status === 429 ? RPC.internalError : RPC.invalidRequest;
@@ -122,8 +124,6 @@ function mcpName(headers: IncomingHttpHeaders): string | undefined {
     const sentinel = /^=\?base64\?([A-Za-z0-9+/=]+)\?=$/.exec(value);
     return sentinel === null ? value : Buffer.from(sentinel[1] as string, 'base64').toString('utf8');
 }
-
-const isRequestId = (id: unknown): id is string | number => typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id));
 
 /** The hosted MCP's server: what it answers a POST /mcp, and the calls to the core it made. */
 export function createHostedMcp(options: HostedMcpOptions) {
@@ -243,17 +243,18 @@ export function createHostedMcp(options: HostedMcpOptions) {
             if (version !== undefined && !supported.includes(version)) return done(rpcError(400, undefined, RPC.unsupportedProtocolVersion, MCP_REFUSALS.version, { supported, requested: versionRequested(version) }));
             const read = await request.body();
             if (!read.ok) return done(rpcRefusal(read.answer));
-            const message = read.value as { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
+            const message = read.value.message as { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
             if (message === null || typeof message !== 'object' || Array.isArray(message)) return done(rpcError(400, undefined, RPC.invalidRequest, MCP_REFUSALS.notObject));
+            // The request's id as the host wrote it, which each message of JSON-RPC's from here on names, the edge's own refusals among them.
+            const id = idWritten(read.value, 'id');
+            request.identify?.(id);
             // No header names a revision: an older host's opening, or any request of one of 2025-03-26 or before, whose revision has no such header. Today's
             // requires it, of the request whose _meta names a revision.
             const named = namesRevision(message.params);
-            if (version === undefined && named) return done(rpcError(400, undefined, RPC.headerMismatch, HOSTED_REFUSALS.versionHeader, { supported }));
-            const id = isRequestId(message.id) ? message.id : undefined;
-            request.identify?.(id);
+            if (version === undefined && named) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.versionHeader, { supported }));
             if (message.jsonrpc !== '2.0' || typeof message.method !== 'string') return done(rpcError(400, id, RPC.invalidRequest, MCP_REFUSALS.notJsonRpc));
             /** A method no other call admits answered once the credential holds for edge-mcp: its read alone, one call; else its refusal. */
-            const admitted = async (answer: () => EdgeAnswer, at?: string | number) => {
+            const admitted = async (answer: () => EdgeAnswer, at?: unknown) => {
                 const read = await edgeCredential(options.work, { digest: credential.digest, audience: 'edge-mcp' }, signal);
                 if (read.answer.status === 200) return done(answer(), read.coreCalls);
                 if (read.answer.status === 401) return done(reauthorize(read.answer), read.coreCalls);
@@ -268,11 +269,9 @@ export function createHostedMcp(options: HostedMcpOptions) {
             const answered = (result: Readonly<Record<string, unknown>>, kept?: Readonly<Record<string, unknown>>) => rpcAnswer(200, { id, result: today ? todaysResult(result, serverInfo, kept) : result });
             if (today) {
                 if (method === 'initialize') return done(rpcError(400, id, RPC.unsupportedProtocolVersion, MCP_REFUSALS.initialize, { supported, requested: versionRequested(params.protocolVersion) }));
-                const meta = params._meta as Readonly<Record<string, unknown>> | null | undefined;
-                const metaVersion = meta?.['io.modelcontextprotocol/protocolVersion'];
-                const capabilities = meta?.['io.modelcontextprotocol/clientCapabilities'];
-                if (typeof metaVersion !== 'string' || capabilities === null || typeof capabilities !== 'object') return done(rpcError(400, id, RPC.invalidParams, MCP_REFUSALS.meta, { supported }));
-                if (metaVersion !== version) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.versionMeta, { supported }));
+                const carried = revisionCarried(params);
+                if (carried === null) return done(rpcError(400, id, RPC.invalidParams, MCP_REFUSALS.meta, { supported }));
+                if (carried !== version) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.versionMeta, { supported }));
                 if (headerValue(headers, 'mcp-method') !== method) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.method));
                 if (method === 'tools/call' && mcpName(headers) !== params.name) return done(rpcError(400, id, RPC.headerMismatch, HOSTED_REFUSALS.name));
                 if (method === 'server/discover') return admitted(() => answered({ supportedVersions: supported, capabilities: MCP_CAPABILITIES }, KEPT), id);

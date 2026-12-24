@@ -183,10 +183,12 @@ reason, takes a bucket of its own -- a subject's and a host's -- before its ques
 
 Both MCP servers take a host of `2026-07-28`, whose every request names its revision in its `_meta`, and one of an older revision, which
 opens with `initialize` (`packages/surface/src/mcp.ts`, the revisions and how a message says which it is of). The revision chooses how a
-message is read and how its answer is dressed, in each server's one handler; nothing below it is told, and each tool has one path. The
-local server (`apps/cli/src/mcp/server.ts`) is an older host's from its `initialize` to its process's end, and answers a request of
-`2026-07-28` as such all the same. The hosted one keeps nothing between two requests, no session minted: each says its revision by its
-header, or by none where an older revision has none.
+message is read and how its answer is dressed, in each server's one handler; nothing below it is told, and each tool has one path. The local
+server (`apps/cli/src/mcp/server.ts`) is an older host's from its `initialize` to its process's end, and answers a request of `2026-07-28`
+as such all the same. The hosted one keeps nothing between two requests, no session minted: each says its revision by its header, or by none
+where an older revision has none. Both read a message's id by the same function (`idWritten`), as its host wrote it, a number past what a
+double holds among them, and every message of JSON-RPC's names it so, the edge's own refusals around the hosted server too, once the body is
+read (`rpcRefusal`).
 
 Every request the hosted server answers with anything of the installation's is admitted by its credential, which the core reads:
 

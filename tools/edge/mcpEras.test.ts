@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { MCP_REFUSALS } from '../../packages/surface/src/problems.ts';
 import { RELEASE } from '../../packages/surface/src/release.ts';
+import { EDGE_LIMITS } from '../../services/masker/src/edge/limits.ts';
 import { PROJECT, SPACE, edgeWorld, type EdgeWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
@@ -136,4 +137,65 @@ test('@lesson an initialize that asks for a revision served by no initialize is 
     }
     const batch = await posted(world, bearer, '2025-03-26', [older(1, 'tools/list'), older(2, 'ping')]);
     assert.deepEqual([batch.status, batch.said.error?.code, batch.said.error?.message, batch.calls], [400, -32600, MCP_REFUSALS.notObject.message, []], batch.text);
+});
+
+/** Ids as a host may write them, each lost by a reading of its own: a time in nanoseconds, past what a double holds; zero; a negative one; an empty text. */
+const IDS = ['1766577600123456789', '0', '-9007199254740993', '""'];
+/** The id an answer names, as its text writes it, first or last of its members, never through a double; null for none. */
+const idIn = (text: string): string | null => (/^\{"jsonrpc":"2\.0","id":("[^"]*"|[^,}]+)[,}]/.exec(text) ?? /,"id":("[^"]*"|[^,}"]+)\}$/.exec(text))?.[1] ?? null;
+
+// @lesson -- red with an id read as a double (packages/surface/src/mcp.ts, idWritten), or handed on to the edge's refusals as one (services/masker/src/edge/
+// server.ts, identify): a host that names its requests by the time waits for ever for an answer that names another, its write done.
+test('@lesson a request\'s id comes back from the hosted MCP as its host wrote it, at each revision -- nineteen digits, zero, a negative one, an empty text --: in every result, in every error of the server\'s, and in the edge\'s around it once its body is read, the deadline\'s, a failure\'s and the rate\'s', WAITS, async (t) => {
+    const limits = { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 }, perSubject: { perMinute: 6_000, burst: 600 } };
+    const world = await edgeWorld(t, { double: DOUBLE, limits });
+    const slowed = await edgeWorld(t, { double: DOUBLE, limits: { ...limits, perSubject: { perMinute: 60, burst: 1 } } });
+    const [bearer, limited] = [(await world.mcpToken()).bearer, (await slowed.mcpToken()).bearer];
+    const opens = { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'TEST-older-host', version: '1.0.0' } };
+    const spaces = { name: 'genesysbrain_spaces', arguments: { projectId: PROJECT } };
+    const ingest = { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: 'A TEST note.' } };
+    for (const [revision, header] of [[MCP_REVISION, MCP_REVISION], ...MCP_OLDER_REVISIONS.map((one) => [one, one] as const), ['2024-11-05', null]] as const) {
+        const today = revision === MCP_REVISION;
+        /** A request of the revision's, its id the text given, and what its answer names: its status and that id's text. */
+        const sent = async (at: EdgeWorld, by: string, id: string, method: string, params: Record<string, unknown> = {}, over: Readonly<Record<string, string>> | null = {}) => {
+            const reply = await at.request('POST', '/mcp', {
+                bearer: by, rawBody: `{"jsonrpc":"2.0","id":${id},"method":${JSON.stringify(method)},"params":${JSON.stringify(today ? { _meta: META, ...params } : params)}}`,
+                headers: {
+                    'content-type': 'application/json', ...(header === null || over === null ? {} : { 'mcp-protocol-version': header }),
+                    ...(today ? { 'mcp-method': method, ...(method === 'tools/call' ? { 'mcp-name': String(params.name) } : {}) } : {}), ...over,
+                },
+            });
+            return [reply.status, idIn(reply.text), reply.text] as const;
+        };
+        for (const id of IDS) {
+            const held = async (what: string, status: number, answer: Promise<readonly [number, string | null, string]>) => {
+                const [answered, named, text] = await answer;
+                assert.deepEqual([answered, named], [status, id], `${revision}, ${header === null ? 'no header' : 'its header'}: ${what}: ${text.slice(0, 300)}`);
+            };
+            for (const [method, params] of [['tools/list', {}], ['tools/call', spaces], ...(today ? [['server/discover', {}]] : [['ping', {}], ['initialize', opens]])] as Array<[string, Record<string, unknown>]>) {
+                await held(`the result of ${method}`, 200, sent(world, bearer, id, method, params));
+            }
+            await held('no such method', today ? 404 : 200, sent(world, bearer, id, 'TEST/unknown'));
+            await held('no such tool', 200, sent(world, bearer, id, 'tools/call', { name: 'genesysbrain_nothing' }));
+            if (today) {
+                await held('no _meta', 400, sent(world, bearer, id, 'tools/list', { _meta: {} }));
+                await held('no MCP-Protocol-Version', 400, sent(world, bearer, id, 'tools/list', {}, null));
+                await held('another Mcp-Method', 400, sent(world, bearer, id, 'tools/list', {}, { 'mcp-method': 'ping' }));
+            } else await held('an opening of no revision', 200, sent(world, bearer, id, 'initialize'));
+            // The edge's own, around a write whose admission is held or fails.
+            let entered!: () => void;
+            const inWork = new Promise<void>((resolve) => { entered = resolve; });
+            world.hooks.afterAdmit = () => { entered(); return new Promise<never>(() => {}); };
+            const late = sent(world, bearer, id, 'tools/call', ingest);
+            await inWork;
+            world.timer.fireAll();
+            await held('the deadline', 503, late);
+            world.hooks.afterAdmit = () => { throw new Error('TEST: a failure of the edge\'s own'); };
+            await held('a failure of the edge\'s own', 500, sent(world, bearer, id, 'tools/call', ingest));
+            world.hooks.afterAdmit = undefined;
+            slowed.h.clock.advance(1_000);
+            await held('the control, its rate\'s one token', 200, sent(slowed, limited, id, 'tools/list'));
+            await held('past its rate', 429, sent(slowed, limited, id, 'tools/list'));
+        }
+    }
 });

@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toolDefinition } from '../../apps/cli/src/mcp/server.ts';
+import { serveMcp, toolDefinition } from '../../apps/cli/src/mcp/server.ts';
 import { MCP_TOOLS, PROBLEMS, refusedHere, type GenesysBrain } from '../../packages/sdk/src/index.ts';
 import { projectIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
@@ -97,4 +97,32 @@ test('@lesson a host of today\'s meets the same bytes whether an older host open
     for (const [id, { line }] of alone) assert.equal(beside.get(id)?.line, line, String(id));
     assert.deepEqual(['discover', 'method', 'ping', 'initialize', 'version', 'capabilities'].map((id) => alone.get(id)?.error?.code), [undefined, -32601, -32601, -32022, -32022, -32602]);
     assert.deepEqual(Object.keys(beside.get(1)?.result ?? {}), ['tools'], 'the control: the process is the older host\'s too');
+});
+
+// @lesson -- red with an older host's id read as a double (packages/surface/src/mcp.ts, idWritten): the server's answer names a request its host never
+// made; the ids of a host of today's, and a cancellation's, are mcp.test.ts's.
+test('@lesson a request\'s id comes back from the local MCP as its host wrote it, at each revision -- nineteen digits, zero, a negative one, an empty text --, in a result and in an error of the server\'s', async () => {
+    const ids = ['1766577600123456789', '0', '-9007199254740993', '""'];
+    for (const revision of [MCP_REVISION, ...MCP_OLDER_REVISIONS]) {
+        const _meta = revision === MCP_REVISION ? { _meta: META } : {};
+        for (const id of ids) {
+            const asked = [
+                ...(revision === MCP_REVISION ? [] : [['initialize', opening(0, revision).params]]), ['tools/list', _meta], ['tools/call', { ..._meta, ...ASKED }], ['tools/call', { ..._meta, ...GONE }],
+                ['tools/call', { ..._meta, name: 'genesysbrain_nothing' }], ['TEST/unknown', _meta], ['initialize', { ..._meta }],
+            ] as Array<[string, unknown]>;
+            const written: string[] = [];
+            await serveMcp({
+                version: 'TEST', err: () => {}, signal: new AbortController().signal, client,
+                out: (line) => { written.push(line); },
+                lines: async function* () {
+                    for (const [at, [method, params]] of asked.entries()) {
+                        yield `{"jsonrpc":"2.0","id":${id},"method":${JSON.stringify(method)},"params":${JSON.stringify(params)}}`;
+                        while (written.length <= at) await new Promise((resolve) => { setImmediate(resolve); });
+                    }
+                },
+            });
+            assert.deepEqual(written.map((line) => /^\{"jsonrpc":"2\.0","id":("[^"]*"|[^,}]+)[,}]/.exec(line)?.[1]), asked.map(() => id), `${revision}: ${written.join('')}`);
+            assert.deepEqual(written.map((line) => 'error' in (JSON.parse(line) as object)), asked.map((_one, at) => at >= asked.length - 3), `${revision}, ${id}: the control, results and errors`);
+        }
+    }
 });

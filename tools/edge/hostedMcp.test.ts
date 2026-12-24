@@ -746,7 +746,7 @@ test('@lesson every refusal of a version at the hosted MCP lists the versions it
     for (const method of ['tools/list', 'initialize']) {
         const missing = await mcp(world, bearer, method, {}, { 'mcp-protocol-version': null });
         const said = (missing.body as { id?: unknown; error: { code: number; message: string; data: Record<string, unknown> } });
-        assert.deepEqual([missing.status, 'id' in said, said.error.code, said.error.data.supported], [400, false, -32020, MCP_REVISIONS], missing.text);
+        assert.deepEqual([missing.status, said.id, said.error.code, said.error.data.supported], [400, 1, -32020, MCP_REVISIONS], missing.text);
         assert.ok(said.error.message.includes('2026-07-28'), 'its message names the revision');
         assert.ok(String(said.error.data.nextStep).includes('2026-07-28'), 'its next step names the revision');
     }
