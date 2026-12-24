@@ -298,9 +298,10 @@ After a renewal, by who reads the anchor:
 - **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at each
   call of a tool.
 - **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
-  then the calls that need the masker's keys -- the sealed ones, and the replies in clear -- are refused, `anchor_root_unknown` or
-  `reply_signing_key_unknown`: at once, or, where it had read the certificates before, once those have ended. One that starts after the
-  renewal goes on by itself, with the stores it keeps.
+  then, a client that has not read the masker's certificates yet is refused, `anchor_root_unknown`, at its first call that needs them: a
+  sealed one, or one whose reply comes in clear. One that has read them goes on until they end; its replies in clear are then refused,
+  `reply_signing_key_unknown`, though the core has done what each call asked. A program that starts after the renewal goes on by itself,
+  with the stores it keeps.
 - **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused,
   `anchor_root_unknown`: at once, or, where it keeps the certificates in a store, once those have ended.
 
@@ -465,10 +466,10 @@ documents stay as they are:
 cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/before-<the release before>/up" | sed -n 1p
 ```
 
-Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
 It prints until when they now hold. The rest of what the command says, which this block leaves out, is for a folder in use: never start the
 product on a copy where it is, since it names the database in use.
 
+Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
 data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing while the server runs, and run again
@@ -554,7 +555,6 @@ Then the start, as in section 8. Once the older release answers, and nobody want
 "$AFTER"`. On a server of yours drop `$DB-after-$TAG` then too, by section 12's line that drops one, and at any time what has `-part-` in
 its name; `psql "$DATABASE_URL" -c '\l'` lists them. Until then they go on holding what you delete from the installation.
 
-### Forward again
 **Back on 1.0.0 or 1.0.1**, which say no day and have no command, the certificates end all the same. Before that day or after it, with the
 product stopped, this renews them by the newer release's command, then brings the clone and its packages back to where they were:
 
@@ -566,6 +566,7 @@ cd "$GB/genesysbrain" && OLDER="$(git describe --tags)" && git checkout <the new
 
 Then the start, as in section 8.
 
+### Forward again
 
 There are two ways, and they lead to different data:
 

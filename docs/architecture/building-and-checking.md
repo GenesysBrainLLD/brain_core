@@ -678,7 +678,7 @@ need a cluster of their own. [A local installation on a Mac](../guide/install-ma
 settings, the sign-in.
 
 The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
-`./tools/renew-certificates <folder>` (`tools/product/renew.ts`), with the product stopped, certifies the same keys for as long again
+`./tools/renew-certificates <folder>` (`tools/product/renew.ts`), with the product stopped, certifies the same keys for 90 days from then
 ([anchor.md](formats/anchor.md#the-validities)). The two commands hold the folder one at a time (`tools/product/folder.ts`), and neither
 makes keys for a folder that has lost its own: they alone open what its database holds.
 
