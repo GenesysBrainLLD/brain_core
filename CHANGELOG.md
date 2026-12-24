@@ -16,7 +16,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
   `masker/test-anchor.json`. `gb` and its local MCP server need nothing done.
 - **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
-  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back.
+  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
+  them once it has.
 - Nothing to do on a server, whose keys and certificates come from its owner's ceremony; a trial on TEST material still ends 90 days after
   [its material was made](deploy/README.md#4-the-installations-own-folder).
 - Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.

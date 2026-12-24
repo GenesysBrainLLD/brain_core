@@ -462,10 +462,13 @@ documents stay as they are:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/before-<the release before>/up"
+cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/before-<the release before>/up" | sed -n 1p
 ```
 
 Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
+It prints until when they now hold. The rest of what the command says, which this block leaves out, is for a folder in use: never start the
+product on a copy where it is, since it names the database in use.
+
 tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
 upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
 data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing while the server runs, and run again
@@ -552,6 +555,17 @@ Then the start, as in section 8. Once the older release answers, and nobody want
 its name; `psql "$DATABASE_URL" -c '\l'` lists them. Until then they go on holding what you delete from the installation.
 
 ### Forward again
+**Back on 1.0.0 or 1.0.1**, which say no day and have no command, the certificates end all the same. Before that day or after it, with the
+product stopped, this renews them by the newer release's command, then brings the clone and its packages back to where they were:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && OLDER="$(git describe --tags)" && git checkout <the newer release's tag> && npm ci --no-audit --no-fund &&
+  ./tools/renew-certificates "$GB/up"; git checkout "$OLDER" && npm ci --no-audit --no-fund
+```
+
+Then the start, as in section 8.
+
 
 There are two ways, and they lead to different data:
 
