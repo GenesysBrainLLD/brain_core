@@ -1,8 +1,8 @@
 // The certificates of a folder of ./tools/up's made anew, ./tools/renew-certificates <folder>: they hold for VALIDITY_DAYS, and the product
 // stops at their end. The masker's same keys are certified again from now, before that end or after it (testing/material.ts,
 // renewMaterial), the product stopped and the folder held as a start holds it (folder.ts); its database is not asked, its server on or off.
-// It says, to a person and to a program that runs it, until when they hold, which clients go on by themselves and which read the anchor
-// again, and the command that starts the product, exit 0; or why it did not and what to do, exit 1, all that the folder held still there.
+// It says, to a person and to a program that runs it, until when they hold, which clients go on by themselves and what the others are asked,
+// and the command that starts the product, exit 0; or why it did not and what to do, exit 1, all that the folder held still there.
 
 import { invokedAsScript } from '../script.ts';
 import { CERTIFIED, UpRefused, commandOn, held, isFirstRun, materialIn, said } from './folder.ts';
@@ -16,8 +16,8 @@ function renew(path: string): void {
         const until = renewMaterial(folder, Math.floor(Date.now() / 1000));
         for (const line of [
             `the masker's certificates now hold until ${said(until)}: its keys are the same, and nothing else of the folder has changed`,
-            `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: what reads that file at each command, as gb and its local MCP server do, goes on by itself; a program that has read it `
-                + 'already, or a copy of it, reads that file again, a new client made with what it holds',
+            `their anchor is a new one, in the same file, ${materialIn(folder, CERTIFIED.anchor)}: gb and its local MCP server read it at their next command, and go on by themselves; a program that has read the one `
+                + 'before is to be started again, and a copy of the one before replaced with this file',
             `start the product as you do, on the settings' file you start it on: ${commandOn('up', folder)} --settings <its settings' file>`,
         ]) process.stdout.write(`renew-certificates: ${line}\n`);
     } finally {
