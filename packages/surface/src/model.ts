@@ -215,7 +215,8 @@ export type Declaration = {
         readonly localCommands: readonly LocalCommand[];
     };
     readonly mcp: {
-        readonly protocolVersion: string;
+        /** The revisions both servers speak, the newest first. */
+        readonly protocolVersion: readonly string[];
         readonly servers: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
         readonly tools: Readonly<Record<string, McpTool>>;
     };

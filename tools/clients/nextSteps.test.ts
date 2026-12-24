@@ -467,12 +467,16 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             JSON.stringify({ jsonrpc: '2.0', id: { [name]: 1 }, method: 'tools/list', params: { _meta: META } }),
             JSON.stringify({ id: 'no-version', method: name }),
             JSON.stringify({ jsonrpc: '2.0', id: 'no-method', [name]: 1 }),
-            JSON.stringify({ jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { protocolVersion: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'opening', method: 'initialize', params: { [name]: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'initialize', method: 'initialize', params: { _meta: META, protocolVersion: name } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'meta', method: 'tools/list', params: { [name]: META } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'version', method: 'tools/list', params: { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': name } } }),
             JSON.stringify({ jsonrpc: '2.0', id: 'method', method: `${name}/list`, params: { _meta: META } }),
             call('tool', name),
             call('own', 'genesysbrain_get_job', { projectId: projectIdOf('TEST'), jobId: `job_${'0'.repeat(32)}` }),
+            // An older host's, once it opened: a method no older revision has here.
+            JSON.stringify({ jsonrpc: '2.0', id: 'opened', method: 'initialize', params: { protocolVersion: name } }),
+            JSON.stringify({ jsonrpc: '2.0', id: 'older-method', method: `${name}/list` }),
         ];
         // A failure of the server's own as Node writes a system call's: its message the path the call was handed, a name among it.
         const failure = Object.assign(new Error(`ENOENT: no such file or directory, open '/TEST/${name}.json'`), { code: 'ENOENT', syscall: 'open', path: `/TEST/${name}.json` });
@@ -481,7 +485,8 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             [[-32700, MCP_REFUSALS.notJson.nextStep], [-32600, MCP_REFUSALS.notObject.nextStep], [-32600, MCP_REFUSALS.id.nextStep]], `${name}: the lines no id is read from`);
         const expected: Array<[string, number, string]> = [
             ['no-version', -32600, MCP_REFUSALS.notJsonRpc.nextStep], ['no-method', -32600, MCP_REFUSALS.notJsonRpc.nextStep],
-            ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep], ['version', -32022, MCP_REFUSALS.version.nextStep],
+            ['opening', -32602, MCP_REFUSALS.opening.nextStep], ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep],
+            ['version', -32022, MCP_REFUSALS.version.nextStep], ['older-method', -32601, MCP_REFUSALS.olderMethod.nextStep],
             ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, PROBLEMS.internal!.nextStep],
         ];
         for (const [id, code, said] of expected) assert.deepEqual([local.errors.get(id)?.code, step(local.errors.get(id))], [code, said], `${name}: local ${id}`);
@@ -498,7 +503,7 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['an Origin', { ...base, origin: `https://${name}.example` }, { ok: true, value: {} }, -32600, ''],
             ['GB-End-User', { ...base, 'gb-end-user': name }, { ok: true, value: {} }, -32600, ''],
             ['the media', { ...base, 'content-type': `text/${name}` }, { ok: true, value: {} }, -32600, ''],
-            ['no MCP-Protocol-Version', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-method': 'tools/list' }, { ok: true, value: {} }, -32020, ''],
+            ['no MCP-Protocol-Version', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-method': 'tools/list' }, { ok: true, value: message(1, 'tools/list', { _meta: META }) }, -32020, ''],
             ['MCP-Protocol-Version', { ...base, 'mcp-protocol-version': name }, { ok: true, value: {} }, -32022, MCP_REFUSALS.version.nextStep],
             ['a body that does not parse', base, { ok: false, answer: problem('malformed_body') }, -32700, PROBLEMS.malformed_body!.nextStep],
             ['a body past its bound', base, { ok: false, answer: problem('body_too_large', {}, { connection: 'close' }) }, -32600, PROBLEMS.body_too_large!.nextStep],
@@ -514,6 +519,10 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['Mcp-Name', { ...base, 'mcp-method': 'tools/call', 'mcp-name': name }, { ok: true, value: message(1, 'tools/call', { _meta: META, name: 'genesysbrain_get_job', arguments: {} }) }, -32020, ''],
             ['no such method', { ...base, 'mcp-method': `${name}/list` }, { ok: true, value: message(1, `${name}/list`, { _meta: META }) }, -32601, MCP_REFUSALS.method.nextStep],
             ['no such tool', { ...base, 'mcp-method': 'tools/call', 'mcp-name': name }, { ok: true, value: message(1, 'tools/call', { _meta: META, name, arguments: {} }) }, -32602, MCP_REFUSALS.tool.nextStep],
+            // An older host's, its revision in its header alone, or nowhere as it opens.
+            ['an opening of no revision', { authorization: base.authorization, 'content-type': base['content-type'] }, { ok: true, value: message(1, 'initialize', { [name]: name }) }, -32602, MCP_REFUSALS.opening.nextStep],
+            ['an older header beside a _meta', { ...base, 'mcp-protocol-version': '2025-11-25' }, { ok: true, value: message(1, 'tools/list', { _meta: META, [name]: name }) }, -32020, ''],
+            ['no such older method', { authorization: base.authorization, 'content-type': base['content-type'], 'mcp-protocol-version': '2025-11-25' }, { ok: true, value: message(1, `${name}/list`, {}) }, -32601, MCP_REFUSALS.olderMethod.nextStep],
         ];
         for (const [what, headers, read, code, said] of sent) {
             const { answer } = await hosted.serve({ headers, body: async () => read, lengthen: () => {} }, new AbortController().signal);

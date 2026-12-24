@@ -12,6 +12,7 @@
 import type { ExitLevel } from '../../masker-wire/src/index.ts';
 import type { ACTIONS } from './actions.ts';
 import { atPlace } from './jsonSchema.ts';
+import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
 
 export type Action = typeof ACTIONS[number];
 
@@ -397,9 +398,6 @@ export type McpRefusal = { readonly message: string; readonly nextStep: string }
 
 const mcp = (message: string, nextStep: string): McpRefusal => Object.freeze({ message, nextStep });
 
-/** The one revision of MCP both servers speak, stateless: the MCP view's (declaration.ts), and what every refusal of a version names. */
-export const MCP_REVISION = '2026-07-28';
-
 /**
  * The version a request named, as a -32022's data says it back (`requested`, which the revision's schema requires): one of the protocol's
  * form, YYYY-MM-DD, which can hold no name or value of the host's; "" for anything else, a request that names none of that form.
@@ -412,12 +410,18 @@ export const MCP_REFUSALS = Object.freeze({
     notObject: mcp('a message is one JSON object', 'Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.'),
     notJsonRpc: mcp('a request of JSON-RPC 2.0 says so, with its method', 'Send the request with "jsonrpc": "2.0", its method and its id.'),
     id: mcp("a request's id is a string or a finite number", 'Send the request again with an id that is a string or a finite number.'),
-    initialize: mcp(`this server speaks MCP ${MCP_REVISION} alone, which has no initialize: it needs a client of revision ${MCP_REVISION}`,
-        "Send each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server."),
+    initialize: mcp(`a request of MCP ${MCP_REVISION} takes no initialize, which opens an older revision`,
+        `Send no initialize: each request carries its _meta, and server/discover describes the server. To open an older revision, send an initialize that names ${MCP_REVISION} `
+        + 'neither in its _meta nor in its MCP-Protocol-Version.'),
+    opening: mcp('an initialize names the protocol version it asks for, params.protocolVersion',
+        `Send initialize again with params.protocolVersion, the revision the host speaks: ${MCP_OLDER_REVISIONS.join(', ')} are served, and any other is answered with the first.`),
     meta: mcp(`the request's _meta lacks its protocol version, ${MCP_REVISION} here, or its client's capabilities`,
-        `Send the request again with its _meta naming io.modelcontextprotocol/protocolVersion, ${MCP_REVISION}, and io.modelcontextprotocol/clientCapabilities.`),
-    version: mcp(`unsupported protocol version: this server speaks MCP ${MCP_REVISION} alone`, "Send the request again in a version the error's data lists as supported."),
+        `Send the request again with its _meta naming io.modelcontextprotocol/protocolVersion, ${MCP_REVISION}, and io.modelcontextprotocol/clientCapabilities; a host of an `
+        + 'older revision sends initialize first.'),
+    version: mcp(`unsupported protocol version: this server speaks MCP ${MCP_REVISIONS.join(', ')}`,
+        `Send the request again in a version the error's data lists as supported: ${MCP_REVISION} as its _meta names it, an older one opened with initialize.`),
     method: mcp('no such method', 'Call a method this server answers: server/discover, tools/list or tools/call.'),
+    olderMethod: mcp('no such method', 'Call a method this server answers: initialize, ping, tools/list or tools/call.'),
     tool: mcp('params.name names no tool of this server', 'Call a tool by a name tools/list lists.'),
 } satisfies Record<string, McpRefusal>);
 

@@ -512,7 +512,7 @@ export function clientTable(sources: GeneratorSources): ClientTable {
     if (typeof keeps !== 'number' || !Number.isSafeInteger(keeps) || keeps <= 0) throw new GenerationRefused('the local MCP server keeps no minted call for a time its view says');
     const clientSteps = Object.fromEntries(Object.keys(sources.clientSteps).sort().map((cause) => [cause, sources.clientSteps[cause]!]));
     const release = String((served.info as JsonObject).version);
-    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String(sources.mcp.protocolVersion), mcpKeepsSeconds: keeps, mcpTools };
+    return { release, operations, schemas, reads, problems, clientProblems, clientSteps, cli, localCommands, mcpProtocolVersion: String((sources.mcp.protocolVersion as readonly Json[])[0]), mcpKeepsSeconds: keeps, mcpTools };
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------
@@ -695,7 +695,7 @@ export function typescriptOf(table: ClientTable): string {
     out.push('/** The CLI\'s own commands, a closed set. */');
     out.push(`export const LOCAL_COMMANDS: readonly LocalCommandView[] = ${parsedTable(table.localCommands as unknown as Json)};`);
     out.push('');
-    out.push('/** The MCP revision the local server speaks, how long it keeps a call\'s minted ids, and its tools over the operations the core serves. */');
+    out.push('/** The newest revision of MCP the local server speaks, how long it keeps a call\'s minted ids, and its tools over the operations the core serves. */');
     out.push(`export const MCP_PROTOCOL_VERSION = ${JSON.stringify(table.mcpProtocolVersion)};`);
     out.push(`export const MCP_KEEPS_SECONDS = ${table.mcpKeepsSeconds};`);
     out.push(`export const MCP_TOOLS: readonly McpToolView[] = ${parsedTable(table.mcpTools as unknown as Json)};`);

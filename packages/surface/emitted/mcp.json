@@ -1,6 +1,12 @@
 {
  "format": "gb-mcp-view/1",
- "protocolVersion": "2026-07-28",
+ "protocolVersion": [
+  "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05"
+ ],
  "servers": {
   "hosted": {
    "authorization": {
@@ -25,7 +31,7 @@
     },
     "tokenOperation": "oauthToken"
    },
-   "description": "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints.",
+   "description": "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints. It keeps nothing between two requests: no session is minted, for a host that opens with initialize neither.",
    "minting": {
     "description": "The server mints the operation's key, and a write's memory id, anew at each call, never the model, keeping nothing between its replicas: a call asked again is another write.",
     "inputs": {

@@ -11,6 +11,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 
+### Added
+
+- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before. `server/discover` and the refusal of a version list the five. Two
+  things an older revision alone has are not served: a list of requests in one message, of `2025-03-26`, and the HTTP+SSE transport of
+  `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+
 ### Fixed
 
 - Where the model provider refuses the installation's key, its address or its account, a search, a chat's turn and the agents'

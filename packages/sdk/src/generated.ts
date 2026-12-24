@@ -24980,7 +24980,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  {
   "calls": null,
   "command": "gb mcp serve",
-  "description": "The local MCP server on stdio: its tools are in mcp.json.",
+  "description": "The local MCP server on stdio, for a host of MCP 2026-07-28 or of an older revision, from 2024-11-05 on: its tools are in mcp.json.",
   "nextStep": "Configure the MCP host to run it in the working folder: tools/list gives each tool and the arguments it takes.",
   "stores": [],
   "usage": "gb mcp serve",
@@ -25006,7 +25006,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  }
 ]`);
 
-/** The MCP revision the local server speaks, how long it keeps a call's minted ids, and its tools over the operations the core serves. */
+/** The newest revision of MCP the local server speaks, how long it keeps a call's minted ids, and its tools over the operations the core serves. */
 export const MCP_PROTOCOL_VERSION = "2026-07-28";
 export const MCP_KEEPS_SECONDS = 300;
 export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
