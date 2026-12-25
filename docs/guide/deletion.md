@@ -31,8 +31,12 @@ the project holds it: the batch falls due a day after the deletion that opened i
 deletion work or is put off after a failure.
 In every thread, of any Space, where an answer rested on it, that answer and every answer after it in the thread are retired, whether a
 later one read it or not, and a note says in the place of each that a source it rested on was deleted.
-An answer rests on a document its agent's first context listed where its rows or values come from it, or where its text writes the
-document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
+An answer rests on every document whose words its model was shown by the first search or by a tool of its agent, whether its text uses them
+or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. Where several
+documents say one thing, it rests on those the reply named, and on one of them where it named none. It rests on the documents of every line
+a computation read, one it only counted among them. How many records a list holds, or how many statements a unit has, ties it to none.
+On a document its agent's first context listed, and nothing else showed, an answer rests where its rows or values come from it, or where its
+text writes the document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
 Last, its source is fenced: a write of it admitted before the deletion is refused, and sending the document again makes it a new
 upload. The same write asked again under its first Idempotency-Key, while its job's row is kept, is answered with that job and writes
 nothing: a new upload takes a new key.

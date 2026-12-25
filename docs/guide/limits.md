@@ -718,6 +718,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **An erasure answers a little before the judge's model process that read the person's text has ended.** The erasure stops the identity
   step running in their project and waits for its end; the judge's runtime looks every 20 ms whether its caller has gone, then ends the
   model's process, its texts and buffers with it.
+- **An answer goes with all it was shown, not with what its text uses**: an agent that reads a page of records for one value of one of them
+  gives an answer that any document of that page retires, when it is deleted, with every later answer of the thread.
+- **An answer given by 1.0.0 or 1.0.1 goes with the sources it was kept with, which may be fewer than its agent was shown**: of a page of
+  records, a unit's history, the values of a period, an identity's summary, a table's first lines or a masked answer's computation, those
+  releases kept a part of the documents shown. The deletion of another, or the erasure of a person it names, leaves the answer in its
+  thread. [The changelog](../../CHANGELOG.md) has a query that lists the answers resting on a record they kept nothing of; one goes with the
+  deletion of its turn, or of its conversation.
 - **An answer is tied to a document its agent's first list showed only where it rests on it or names it** -- by its address, its id, a
   value its title writes, or its title in any case. An answer that writes a listed title in its own words -- a paraphrase, the Turkic İ or
   ı, a typographic apostrophe for a straight one, another spacing between two scripts -- is not retired by that document's deletion. A

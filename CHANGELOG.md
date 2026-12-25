@@ -32,6 +32,44 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
+- **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been
+  shown more, and the deletion of that leaves the answer in its conversation. This query lists each answer that rests on a record, or cites
+  a computation, and kept nothing of its document. It only reads. Give it to the product's database with the `psql` line by which the guide
+  rebuilds the indexes, [on a server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
+  Mac](docs/guide/install-mac.md#11-upgrading):
+
+  ```sql
+  SELECT a.project_id, a.cluster_id AS space_id, a.conversation_id, t.family_id AS message_id, a.created_at,
+    string_agg(coalesce(n.document_id, 'record ' || n.record_id || ', gone'), ', ' ORDER BY n.document_id, n.record_id) AS shown
+  FROM core.conversation_messages a
+  JOIN core.conversation_messages t ON t.project_id = a.project_id AND t.cluster_id = a.cluster_id
+    AND t.conversation_id = a.conversation_id AND t.position = a.position - 1
+  CROSS JOIN LATERAL (
+    SELECT coalesce(e ->> 'documentId', r.document_id) AS document_id,
+      CASE WHEN r.document_id IS NULL THEN coalesce(e ->> 'recordId', e ->> 'memoryId') END AS record_id
+    FROM jsonb_path_query(
+      jsonb_build_array(a.answer #> '{member,restsOn}', a.answer #> '{member,released,restsOn}', a.answer -> 'restedOn'),
+      'strict $.** ? (exists (@.documentId) || exists (@.recordId) || exists (@.memoryId))') e
+    LEFT JOIN core.memories r ON r.project_id = a.project_id AND r.cluster_id = coalesce(e ->> 'spaceId', e ->> 'clusterId')
+      AND r.memory_id = coalesce(e ->> 'recordId', e ->> 'memoryId')
+    UNION
+    SELECT d ->> 0, NULL FROM jsonb_path_query(a.results, 'strict $[*].documents[*]') d
+  ) n
+  WHERE a.role = 'answer'
+    AND NOT EXISTS (SELECT 1 FROM unnest(a.source_versions) v WHERE split_part(v, ':', 1) = n.document_id)
+    AND NOT EXISTS (SELECT 1 FROM core.memories m WHERE m.project_id = a.project_id AND m.document_id = n.document_id
+      AND m.tier3_ns = ANY (a.source_writes))
+    AND NOT EXISTS (SELECT 1 FROM core.passages p WHERE p.project_id = a.project_id AND p.document_id = n.document_id
+      AND p.tier3_ns = ANY (a.source_writes))
+  GROUP BY 1, 2, 3, 4, 5
+  ORDER BY 1, 2, 5;
+  ```
+
+  Each line is an answer, by the id of its turn, `message_id`. `shown` names those documents, or a record that is no longer there: its
+  document was deleted, or sent again since. Where one was deleted, or is to be, delete the turn, as the conversation's author or as an
+  administrator of the project: `gb chat delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message
+  <message_id>`. The later answers of the conversation are retired with it. An answer that gives what it does not rest on, as a role read
+  off an identity's summary, is not listed: what it kept does not say where that came from.
 - Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
 
 ### Added
@@ -83,6 +121,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
   a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
   once the statement that said so was deleted, or its writer erased. It is retired with that statement now.
+- An answer of the chat goes with every document whose words its model was shown, whichever tool of its agent showed them and however many.
+  [The guide](docs/guide/deletion.md#a-document) says that an answer goes with what it rested on; but one read off a long page of records, a
+  value of a past period, a unit's history, the day a value holds since, a role, another form of a name, a table's first line, or a masked
+  answer's computation on tables' lines, could stay in its turn and in its conversation's history once the document that said so was
+  deleted, or a person it names erased. It is retired now, with the later answers of its conversation, whether or not its text uses what it
+  was shown. How many records a list holds still ties it to none of them. What a turn may replace or forget, and what a client reads, are
+  as they were.
 - An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
   one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
   filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not

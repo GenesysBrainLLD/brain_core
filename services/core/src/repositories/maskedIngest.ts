@@ -1071,7 +1071,10 @@ export type ThreadMessage = {
     readonly mentionLookup?: ReadonlyArray<{ readonly key: string; readonly anchor: string; readonly component: 'first' | 'surname' }>;
     /** A turn's: who each value its write marked a person's belongs to, as a page's passage holds it (ingest/document/subjects.ts, writtenAttribution). */
     readonly valueSubjects?: Readonly<Record<string, unknown>> | null;
-    /** An answer's sources: the namespaces of the writes its completions were shown, the documents' versions its reads saw (serve.ts), the facts its thread listed them, and the catalog's versions it rests on. */
+    /**
+     * An answer's sources: the namespaces of the writes its completions were shown, the documents' versions its reads saw, then those its replies alone showed
+     * words of (turnRoute.ts, answerMessage), the facts its thread listed them, and the catalog's versions it rests on.
+     */
     readonly sources?: { readonly writes: readonly string[]; readonly versions: readonly string[]; readonly facts: readonly string[]; readonly types: readonly string[] };
 };
 

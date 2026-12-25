@@ -1,8 +1,8 @@
 // What a deletion takes was made into: the writes derived from it, which name it among their sources (core.tier3_namespaces.sources), and those
-// derived from these, to their end; and the answers, in any thread and any Space, whose completions were shown one of those writes or one of the
-// facts taken, or whose reads saw or rest on a version taken, a document's or the catalog's (core.conversation_messages.source_writes,
-// source_facts, source_versions, source_types), with every later answer of each such thread, which reads the answers before it among its last
-// messages. Each answer found is retired in place: its text the note that says why (RETIRED_NOTES), its entries, tags, keys, member, results and
+// derived from these, to their end; and the answers, in any thread and any Space, whose completions were shown one of those writes, one of the
+// facts taken or words of a document's version taken, whose reads saw that version, or which rest on a version taken of the catalog's
+// (core.conversation_messages.source_writes, source_facts, source_versions, source_types), with every later answer of each such thread, which
+// reads the answers before it among its last messages. Each answer found is retired in place: its text the note that says why (RETIRED_NOTES), its entries, tags, keys, member, results and
 // released answer gone with its sources; its place and its id stay. ONE statement, each level read by an index of the sources, in the
 // transaction of the deletion that takes the writes, after the counter or the mark it moved first; every row of a thread the deletion writes,
 // those it retires and its own, locked in it as one set in their places' order, so that no taker of a thread's rows in that order waits on it

@@ -381,9 +381,9 @@ test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more 
 });
 
 // @lesson -- red with a turn's history read by every version its answer keeps (services/core/src/repositories/conversationTurns.ts, versionsSeen; services/core/src/
-// http/turnRoute.ts, answerKept), not by those its reads saw alone: a name of a table's line that a masked turn's computation named, shown in clear by its history
-// since the answer falls with the table, where it was not; or with none kept of what the answer fell with, the table deleted.
-test('@lesson what an answer keeps of what it was shown, beside what its reads saw, is what it falls with and nothing its thread reads by: a masked turn that rests on a line its computation named gives that line\'s name in clear no more than before, and goes with the line\'s table', WAITS, async (t) => {
+// http/turnRoute.ts, answerKept), not by those its reads saw alone: a name of a table's line that a masked turn's computation named, given in clear by its history
+// because the answer falls with the table; or with nothing kept of what the answer falls with, the table deleted.
+test('@lesson what an answer keeps of what it was shown, beside what its reads saw, is what it falls with and nothing its thread reads by: a masked turn that rests on a line its computation named has that line\'s name withheld in its history in clear, and goes with the line\'s table', WAITS, async (t) => {
     const w = await aWorld(t);
     const house = HOUSES[0];
     const tables = [await w.put(`Tolls.\nPayer | Toll\n${house} | 17`), await w.put(`Tolls.\nPayer | Toll\n${house} | 23`)];
