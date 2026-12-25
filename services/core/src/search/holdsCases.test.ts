@@ -1981,9 +1981,9 @@ async function outliving(c: HoldsCase, project: string, recordOf: ReadonlyMap<st
     const readable = [...recordOf].filter(([, record]) => docs.get(c.records.find((r) => r.id === record)!.memory)!.published);
     const histories = readable.slice(0, 3).map(async ([id, record]) => unnamed(`the history of ${record}`, await followed(c, docs, recordOf, (options) => unitHistory(s.db, read, { record: [SPACE, id] }, options))));
     const nearest = followed(c, docs, recordOf, (options) => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)).then((found) => unnamed('record_search', found));
-    // A search's rows as its model reads them: each document a row names by its id or by a record's.
+    // A search's rows as its model reads them, each by itself: every document it names by its id or by a record's.
     const found = searchPassages(s.db, { ...read, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true })
-        .then(async (rows) => unnamed('a search', await followed(c, docs, recordOf, async (options) => { options.onShown!(foundFragments(rows)); return rows.map(modelRowOf); })));
+        .then(async (rows) => (await Promise.all(rows.map(async (row) => unnamed(`a search's row of ${row.documentId}`, await followed(c, docs, recordOf, async (options) => { options.onShown!(foundFragments([row])); return modelRowOf(row); }))))).flat());
     return (await Promise.all([...units, ...histories, nearest, found])).flat();
 }
 
@@ -3256,9 +3256,9 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         ['since when, by the first to give the value, not another value\'s from the same day', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note),
             fact('m0', '2040-02-01', 2, { status: 'shut' }, ['2040-01-01', null], { writer: PIER_A }, note),
             ...['03', '04', '05'].map((day, i) => fact(`m${i + 3}`, `2040-02-${day}`, i + 3, { status: 'open' }, [`2040-02-${day}`, null], {}, note))], ['m1'], undefined, 'survey_note'],
-        ['until when, by a document that covers the value in front, not a value found wrong', [fact('m1', '2039-01-15', 1, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }),
-            fact('m0', '2039-05-15', 5, { status: 'shut' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }), [said('mw', H, '2039-06-01', 6, 'A mistake.', { replaces: { memory: 'm0', because: 'wrong' } })] as const,
-            ...['04', '03', '02'].map((month, i) => fact(`m${i + 2}`, `2039-0${i + 2}-15`, i + 2, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', `2039-${month}-01`] }))], ['m1']],
+        ['until when, by a document that covers the value in front, not one closed since', [fact('m1', '2039-01-15', 1, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }),
+            fact('m0', '2039-05-15', 2, { status: 'shut' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }), fact('m2', '2039-07-15', 3, { status: 'open' }, ['2039-07-15', null], {}, { kind: 'changes' }),
+            ...['02', '03'].map((month, i) => fact(`m${i + 3}`, `2039-08-0${i + 1}`, i + 4, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', `2039-${month}-01`] }))], ['m1']],
         ['until when, by the document that covers it longest', ['07', '06', '05', '04'].map((month, i) => fact(`m${i + 1}`, `2039-0${i + 1}-15`, i + 1, { status: 'open' }, undefined,
             { said: false, covers: ['2039-01-01', `2039-${month}-01`] })), ['m1']],
         ['the next change, by the first of five plans', [fact('m0', '2040-01-01', 1, { status: 'open' }), ...[2, 3, 4, 5, 6].map((month, i) =>
@@ -3352,13 +3352,16 @@ test('@lesson a reply to the model shows every row, record and edge it would sho
     const now = () => Date.parse(`${c.day}T12:00:00Z`);
     const weigh = (reply: unknown) => JSON.stringify(reply).length;
     const more = (shown: ReadonlyArray<Record<string, unknown>>) => shown.filter((one) => ((one.no_longer_holds_more as string[] | undefined) ?? []).length > 0).length;
-    const versions = new Set<string>();
+    const [versions, shown] = [new Set<string>(), new Set<string>()];
     const agent = agentTools({ db: s.db, read, vectors: { embed: async () => NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, project: { id: project, incarnation: 'i' }, registryGeneration: 0 },
-        computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day, onVersions: (told) => { for (const [documentId] of told) versions.add(documentId); } });
+        computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day, onVersions: (told) => { for (const [documentId] of told) versions.add(documentId); },
+        onShown: (fragments) => { for (const [documentId] of fragments.flatMap((f) => f.saidIn)) shown.add(documentId); } });
     // The version of each document that says so is told of the agent's records nearest a question too, by which a kept answer falls with it.
     await agent.call('record_search', { query: 'the desks of the quays' }, []);
     assert.deepEqual([...versions], [docs.get('later')!.id], 'record_search, by the agent');
+    shown.clear();
     const found = (await agent.call('search', { query: 'the desks of the quays' }, [])).reply as { readonly rows: Array<Record<string, unknown>>; readonly not_shown?: number };
+    assert.deepEqual([...shown].sort(), [...docs.values()].map((d) => d.id).sort(), 'the agent\'s search is told of its rows and of what they name');
     const olds = found.rows.filter((row) => row.documentId !== docs.get('later')!.id);
     assert.deepEqual([olds.length, found.not_shown, more(olds) > 0, weigh(found) <= REPLY_CHARACTERS], [2, undefined, true, true], 'a search: both passages of nine facts moved');
     const nearest = async (forModel: { readonly forModel?: true }) => await recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { now, ...forModel }) as RecordSearchReply;

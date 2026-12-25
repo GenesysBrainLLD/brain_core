@@ -247,7 +247,10 @@ const CASES: readonly Case[] = [
     } },
     { name: 'records: the day a value of a past period stopped, by such a memory', goes: SCRIBE, given: async (w, n) => {
         const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] }, { source: 'said', speaker: 'person' });
-        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [gateOf(n, { held_in: [day(10), '2031-01-01'] })],
+        const target = await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } });
+        // Another value from the day after, so that the row says no end of its own.
+        await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '430' }, from: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) }] });
+        return { target, calls: [gateOf(n, { held_in: [day(10), '2031-01-01'] })],
             said: /"held_in":\{"opens":\[\{"value":"415","from":"2026-01-10","to":"(\d{4}-\d\d-\d\d)"/u };
     } },
     { name: 'unit_history: what closed a statement, such a memory', goes: SCRIBE, given: async (w, n) => {
