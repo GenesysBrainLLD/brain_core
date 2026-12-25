@@ -637,7 +637,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const countedPassages = await readCountedPassages(db, { ...read, documentIds, pages: [1], take: { at: [DOCUMENT_ID, 1], rows: 1 } });
         // The page and the traversal as a model reads them, with what of each record no longer holds.
         const told = await readCountedRecords(db, { ...read, ...filter, standingsAt: '2026-06-30', moved: true, take: { rows: 25 } });
-        const traversedForModel = await readTraversal(db, { ...traversal, moved: true });
+        const traversedForModel = await readTraversal(db, { ...traversal, moved: true, saidIn: true });
         const traversed = await readTraversal(db, traversal);
         const unfiltered = await readTraversal(db, { ...read, start: PARTICIPANT, depth: 1, cap: 60, participants: 12 });
         // Its counts as a list, whatever the order of the keys of the JSON they cross the wire in: each step's frontier and its cuts, then the rest.
@@ -788,7 +788,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             });
             const counts = (taken: number, tablesWithout: number, headsWithout: unknown) => ({
                 taken, repeated: 0, later: 0, tablesWithout, otherShape: 0, headsWithout, statedTwice: null, unitsStatedTwice: 0, labelledTwice: null, unitsLabelledTwice: 0,
-                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]], saidIn: null,
+                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]],
             });
             const every = await readLinesAsRows(db, {
                 ...read, day: '2026-11-19', documentIds: [COMPUTE_DOCUMENT], pages: [1], tables: [1], containsAll: ['lot'], containsAny: ['LOT', 'nobody'],
@@ -813,11 +813,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 JSON.stringify(released.writes) === JSON.stringify(named.writes) && typeof released.release?.released === 'string'
                     ? undefined : `the writes a plan in clear reads, and its release ${JSON.stringify(released)}`,
                 planLines[0]?.n === 1 ? undefined : `${String(planLines[0]?.n)} audit line(s) of the plan in clear, where its statement wrote one`,
-                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT])], counts: { ...counts(1, 0, null), saidIn: [[COMPUTE_DOCUMENT, 1, COMPUTE_NS]] } })
+                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT])], counts: counts(1, 0, null), saidIn: [[COMPUTE_DOCUMENT, 1, COMPUTE_NS]] })
                     ? undefined : `the line taken with every key read ${JSON.stringify(every)}`,
-                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'])], counts: counts(1, 0, null) })
+                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'])], counts: counts(1, 0, null), saidIn: null })
                     ? undefined : `the lines taken with no key read ${JSON.stringify(bare)}`,
-                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], saidIn: [COMPUTE_DOCUMENT, 1, COMPUTE_NS], ownerId: SUBJECT, speaker: 'person', ownerKind: 'subject' }]) })
+                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], saidIn: [COMPUTE_DOCUMENT, 1, COMPUTE_NS], ownerId: SUBJECT, speaker: 'person', ownerKind: 'subject' }]), saidIn: null })
                     ? undefined : `a column no table names read ${JSON.stringify(nameless)}`,
                 JSON.stringify(named) === JSON.stringify({
                     writes: [{ memoryId: MEMORY_ID, namespace: COMPUTE_NS, space: SPACE, dictionary: [COMPUTE_PIECE.toString('base64url')] }],

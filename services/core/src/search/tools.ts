@@ -1107,7 +1107,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         const { forms } = written;
         const formTags = forms.filter((f) => f.startsWith('['));
         const { rows, counts } = await readTraversal(db, { ...read, start, depth: depth as number, forms: formTags, ...filters, cap: GRAPH_CAP, participants: PARTICIPANTS_SHOWN,
-            standingsAt: today, ...movedFor(options) });
+            standingsAt: today, ...movedFor(options), ...saidFor(options) });
         // The record of each edge a hop may show.
         const recordsOf = new Map<Edge, (typeof rows)[number]>();
         const edgeOf = (row: (typeof rows)[number]): Edge => {
@@ -1169,7 +1169,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
         // An identity cut is named with the record it is cut after, which lists it.
         options.onShown?.([...shown.flatMap((row) => recordFragments(row, recordWriter(row))), ...formFragments(written, FORMS_SHOWN),
-            ...cuts.slice(0, CUT_SHOWN).map((c): Fragment => ({ writers: [], saidIn: [c.saidIn] }))]);
+            ...cuts.slice(0, CUT_SHOWN).map((c): Fragment => ({ writers: [], saidIn: c.saidIn === undefined ? [] : [c.saidIn] }))]);
         options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
     });

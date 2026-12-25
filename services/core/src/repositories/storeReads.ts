@@ -975,7 +975,8 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
     // Every line a unit stated twice or labelled otherwise names is a row of a document the statement read under the rule: the kernel decides each again.
     for (const unit of tallies.statedTwice ?? []) readableRows(unit.values, documentReadFacts, read);
     for (const unit of tallies.labelledTwice ?? []) readableRows(unit.lines, documentReadFacts, read);
-    return { rows: readableRows(rows, documentReadFacts, read), counts: tallies };
+    const { saidIn, ...sums } = tallies;
+    return { rows: readableRows(rows, documentReadFacts, read), counts: sums, saidIn };
 }
 /** The units a read shows at most of those stated twice, and of each unit its values: provisional. */
 export const TWICE_SHOWN = 4;
@@ -3101,7 +3102,7 @@ export const TRAVERSAL_STEPS_MOST = 4;
  * listing an identity the one before reached, a record kept before never read again; of each identity its first `cap` records, each with
  * its first `participants`. Beside it, the records of `forms`, the forms written as one with `start` that are tags, under its filters.
  */
-export type TraversalRead = StoreRead & ClassRead & {
+export type TraversalRead = StoreRead & ClassRead & SaidAsked & {
     readonly start: string;
     readonly depth: number;
     readonly forms?: readonly string[];
@@ -3260,9 +3261,9 @@ type TraversalStep = {
     readonly next: ReturnType<typeof nextOf>;
 };
 
-/** A step's count of its frontier, `from`, and its identities cut, each with its degree and the record it was cut after, with where that one is written. */
+/** A step's count of its frontier, `from`, and its identities cut, each with its degree and the record it was cut after; and, asked, where that one is written. */
 export type TraversalLevel = {
-    readonly from: number; readonly cut: ReadonlyArray<{ readonly entity: string; readonly records: number; readonly after: [string, string]; readonly saidIn: SaidIn }> | null;
+    readonly from: number; readonly cut: ReadonlyArray<{ readonly entity: string; readonly records: number; readonly after: [string, string]; readonly saidIn?: SaidIn }> | null;
 };
 /** A form's records under the traversal's filters, and of its first `cap` those the traversal kept. */
 export type TraversalForm = { readonly tag: string; readonly records: number; readonly readHere: number };
@@ -3319,8 +3320,8 @@ export async function readTraversal(db: Executor, read: TraversalRead) {
         const [degrees, ranked] = [(column: string) => sql`${s.degrees}.${sql.identifier(column)}`, (column: string) => sql`${s.ranked}.${sql.identifier(column)}`];
         return sql`pg_catalog.jsonb_build_object('from', ${at === 0 ? sql`1` : sql`(SELECT pg_catalog.count(*) FROM ${steps[at - 1]!.next})`},
             'cut', (SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('entity', ${degrees('via')}, 'records', ${degrees('degree')},
-                'after', pg_catalog.jsonb_build_array(${ranked('cluster_id')}, ${ranked('memory_id')}),
-                'saidIn', pg_catalog.jsonb_build_array(${ranked('document_id')}, ${ranked('document_version')}, ${ranked('tier3_ns')})) ORDER BY ${degrees('via')})
+                'after', pg_catalog.jsonb_build_array(${ranked('cluster_id')}, ${ranked('memory_id')})${read.saidIn !== true ? sql`` : sql`,
+                'saidIn', pg_catalog.jsonb_build_array(${ranked('document_id')}, ${ranked('document_version')}, ${ranked('tier3_ns')})`}) ORDER BY ${degrees('via')})
                 FROM ${s.degrees} JOIN ${s.ranked} ON ${ranked('via')} = ${degrees('via')} AND ${ranked('place')} = ${cap} WHERE ${degrees('degree')} > ${cap}))`;
     });
     const counts = db.$with('counts').as(db.select({

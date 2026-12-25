@@ -330,7 +330,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     const filter = await lineFilterOf(deps.db, deps.read, asked.where);
     onLines?.(place, { read: 'lines', conditions: { ...filter, ...asked.own } });
     const day = deps.day;
-    const { rows, counts } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day, ...(deps.onShown === undefined ? {} : { saidIn: true as const }) });
+    const { rows, counts, saidIn } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day, ...(deps.onShown === undefined ? {} : { saidIn: true as const }) });
     const valued = asked.own.value !== undefined;
     if (valued && rows.length > LINES_AS_ROWS_MOST) {
         refuse(`the lines of "${place}" are ${counts.taken.toLocaleString('en-US')}, past the ${COMPUTE_MOST.toLocaleString('en-US')} a computation reads: `
@@ -375,7 +375,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     const taken = new Map<string, number>();
     for (const line of rows) taken.set(line.documentId, line.version);
     const shown: Fragment[] = [{ writers: [...writers, ...(counts.statedTwice ?? []).flatMap((unit) => unit.values), ...(counts.labelledTwice ?? []).flatMap((unit) => unit.lines)],
-        saidIn: counts.saidIn ?? [] }, ...(counts.headsWithout ?? []).map((h): Fragment => ({ writers: [h], saidIn: [h.saidIn] }))];
+        saidIn: saidIn ?? [] }, ...(counts.headsWithout ?? []).map((h): Fragment => ({ writers: [h], saidIn: [h.saidIn] }))];
     return { rows: listed, said, ...(counted && !valued ? { count: counts.taken } : {}), documents: [...taken], matched: counts.matched ?? [], shown };
 }
 
