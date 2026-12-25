@@ -7854,7 +7854,7 @@
 {"name":"PYTHON_PART","kind":"const","module":"tools/tests/shards.ts","file":"tools/tests/shards.ts","line":23,"exported":true}
 {"name":"PYTHON_PRINTS","kind":"const","module":"tools/surface/cliProbe.test.ts","file":"tools/surface/cliProbe.test.ts","line":110,"exported":false}
 {"name":"PYTHON_PROJECT","kind":"const","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":46,"exported":true}
-{"name":"PYTHON_PROJECT","kind":"const","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":214,"exported":false}
+{"name":"PYTHON_PROJECT","kind":"const","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":213,"exported":false}
 {"name":"PYTHON_PROJECT","kind":"const","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":35,"exported":false}
 {"name":"PYTHON_READER","kind":"const","module":"tools/tests/shards.test.ts","file":"tools/tests/shards.test.ts","line":459,"exported":false}
 {"name":"PYTHON_SUITES","kind":"const","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":208,"exported":false}
@@ -21685,7 +21685,7 @@
 {"name":"pythonType","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":751,"exported":false}
 {"name":"pythonVectors","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":243,"exported":true}
 {"name":"pythonVerdict","kind":"function","module":"tools/tests/summary.ts","file":"tools/tests/summary.ts","line":93,"exported":true}
-{"name":"pythons","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":213,"exported":false}
+{"name":"pythons","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":212,"exported":false}
 {"name":"q","kind":"const","module":"services/masker/src/calls/compute.test.ts","file":"services/masker/src/calls/compute.test.ts","line":46,"exported":false}
 {"name":"q","kind":"function","module":"services/core/src/schema/emit.ts","file":"services/core/src/schema/emit.ts","line":84,"exported":false}
 {"name":"q","kind":"function","module":"tools/db/service-role-cases.ts","file":"tools/db/service-role-cases.ts","line":159,"exported":false}
