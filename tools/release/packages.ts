@@ -217,7 +217,7 @@ type Runner = { readonly program: string; readonly args: readonly string[]; read
 
 /** How many lessons of the suites passed, each suite run by itself and to its end, kept to this machine as every test of the repository is: one that fails, and a suite that passes none, refuse the package. */
 async function lessons(archive: string, suites: readonly string[], { program, args, folder, options, passed, failed }: Runner): Promise<number> {
-    // node --test runs nothing, and ends well, where this says that another one runs it.
+    // Where this names a runner, a suite of node:test writes in that runner's own form, and not the lines that are read here.
     const { NODE_TEST_CONTEXT: _, ...env } = process.env;
     const ended = await Promise.all(suites.map(async (suite) => {
         const asked = promisify(execFile)(program, [...args, suite], { cwd: folder, maxBuffer: 1 << 28, env: childEnvironment({ ...env, NODE_OPTIONS: options }) });
@@ -226,7 +226,7 @@ async function lessons(archive: string, suites: readonly string[], { program, ar
         const count = passed(said);
         if (message === '' && count > 0) return { count, wrong: [] };
         const lines = said.split('\n').filter((line) => failed.test(line));
-        return { count, wrong: [`${suite}:`, ...(lines.length > 0 ? lines : (said || message).split('\n')).slice(-20)] };
+        return { count, wrong: [`${suite}:`, ...(lines.length > 0 ? lines : (said || message || 'no lesson ran').split('\n')).slice(-20)] };
     }));
     const wrong = ended.flatMap((one) => one.wrong);
     if (wrong.length > 0) throw new NotMade(`${basename(archive)}, installed, does not pass the common vectors:\n${wrong.join('\n')}`);
@@ -238,7 +238,8 @@ export function typescriptVectors(repo: string, archive: string, installed: stri
     const hook = pathToFileURL(join(import.meta.dirname, 'onInstalled.ts'));
     hook.searchParams.set('installed', installed);
     return lessons(archive, TYPESCRIPT_SUITES, {
-        program: process.execPath, args: ['--test', '--test-reporter=tap'], folder: repo, options: `--import=${hook.href}`,
+        // Each suite by itself, and not by node --test, which counts one that holds nothing as a lesson passed.
+        program: process.execPath, args: ['--test-reporter=tap'], folder: repo, options: `--import=${hook.href}`,
         passed: (said) => counted(said, /^# pass (\d+)$/mu), failed: /^\s*not ok /u,
     });
 }

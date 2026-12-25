@@ -131,7 +131,7 @@ test('a wheel is refused where, installed, it is not what it was made of, says a
     await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\npackages\/anchor\/python\/client_vectors_test\.py:\n(FAIL|ERROR): /u));
     // A suite that ends well and ran nothing, or skipped all it holds, holds the package to nothing.
     writeFileSync(proofs, text);
-    for (const [suite, said] of [['', ''], [PASSES.replace('    def', '    @unittest.skip("TEST")\n    def'), '[^]*\\nOK \\(skipped=1\\)']] as const) {
+    for (const [suite, said] of [['', 'no lesson ran'], [PASSES.replace('    def', '    @unittest.skip("TEST")\n    def'), '[^]*\\nOK \\(skipped=1\\)']] as const) {
         writeFileSync(join(suites, PROJECT, 'vectors_test.py'), suite);
         await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(new RegExp(`^genesysbrain-\\S+-py3-none-any\\.whl, installed, does not pass the common vectors:\\npackages/anchor/python/vectors_test\\.py:\\n${said}$`, 'u')));
     }
