@@ -116,21 +116,22 @@ test('a wheel is refused where, installed, it is not what it was made of, says a
     const named = made({ 'genesysbrain/__init__.py': 'RELEASE = "1.2.4"\n' });
     writeFileSync(join(named.repo, 'package.json'), JSON.stringify({ name: 'a-product', version: '1.2.4' }));
     await assert.rejects(pythonProven(named.repo, named.below, named.wheel, PYTHON), refused(/^a_product-1\.2\.3-py3-none-any\.whl says that its release is 1\.2\.3, and package\.json's is 1\.2\.4: /u));
-    // The suites run on what the wheel put there, and not on the tree: a line of it changed is seen.
+    // The suites run on what the wheel put there, and not on the tree: a line of it changed is seen. The longest is one lesson here.
+    const PASSES = 'import unittest\n\n\nclass Passes(unittest.TestCase):\n    def test_one(self):\n        pass\n\n\nunittest.main()\n';
     const below = folderOf(t);
     const { archive } = pythonPackage(REPO, below, PYTHON);
     const suites = join(below, 'suites');
     const proofs = join(pythonSuitesOn(REPO, archive, suites, PYTHON), 'genesysbrain_client', 'proofs.py');
+    writeFileSync(join(suites, PROJECT, 'sdk_test.py'), PASSES);
     const text = readFileSync(proofs, 'utf8');
     assert.ok(text.includes('hh'), 'the control: what the proofs name');
     writeFileSync(proofs, text.replaceAll('"hh"', '"hx"'));
-    await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\n(FAIL|ERROR): /u));
+    await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\npackages\/anchor\/python\/client_vectors_test\.py:\n(FAIL|ERROR): /u));
     // A suite that ends well and ran nothing, or skipped all it holds, holds the package to nothing.
     writeFileSync(proofs, text);
-    const SKIPPED = 'import unittest\n\n\nclass Skipped(unittest.TestCase):\n    @unittest.skip("TEST")\n    def test_one(self):\n        pass\n\n\nunittest.main()\n';
-    for (const [suite, said] of [['', ''], [SKIPPED, '[^]*\\nOK \\(skipped=1\\)']] as const) {
-        writeFileSync(join(suites, PROJECT, 'client_vectors_test.py'), suite);
-        await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(new RegExp(`^genesysbrain-\\S+-py3-none-any\\.whl, installed, does not pass the common vectors:\\n${said}$`, 'u')));
+    for (const [suite, said] of [['', ''], [PASSES.replace('    def', '    @unittest.skip("TEST")\n    def'), '[^]*\\nOK \\(skipped=1\\)']] as const) {
+        writeFileSync(join(suites, PROJECT, 'vectors_test.py'), suite);
+        await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(new RegExp(`^genesysbrain-\\S+-py3-none-any\\.whl, installed, does not pass the common vectors:\\npackages/anchor/python/vectors_test\\.py:\\n${said}$`, 'u')));
     }
 });
 

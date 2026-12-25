@@ -212,24 +212,35 @@ const READ_BY_PYTHON = [...['anchor', 'client', 'sdk'].map((name) => `packages/$
 /** The number a program printed on a line of this form, none where it printed no such line. */
 const counted = (said: string, line: RegExp): number => Number(line.exec(said)?.[1] ?? 0);
 
-/** How many lessons a program passed, kept to this machine as every test of the repository is: none, and one that fails, refuse the package. */
-async function lessons(archive: string, folder: string, program: string, args: readonly string[], options: string, passed: (said: string) => number, failed: RegExp): Promise<number> {
+/** A program that runs a suite, in a folder and with these NODE_OPTIONS: how many lessons it says that it passed, and its line of one that fails. */
+type Runner = { readonly program: string; readonly args: readonly string[]; readonly folder: string; readonly options: string; readonly passed: (said: string) => number; readonly failed: RegExp };
+
+/** How many lessons of the suites passed, each suite run by itself and to its end, kept to this machine as every test of the repository is: one that fails, and a suite that passes none, refuse the package. */
+async function lessons(archive: string, suites: readonly string[], { program, args, folder, options, passed, failed }: Runner): Promise<number> {
     // node --test runs nothing, and ends well, where this says that another one runs it.
     const { NODE_TEST_CONTEXT: _, ...env } = process.env;
-    const asked = promisify(execFile)(program, args, { cwd: folder, maxBuffer: 1 << 28, env: childEnvironment({ ...env, NODE_OPTIONS: options }) });
-    const { stdout = '', stderr = '', message = '' } = await asked.catch((error: Error & { readonly stdout?: string; readonly stderr?: string }) => error) as { readonly stdout?: string; readonly stderr?: string; readonly message?: string };
-    const said = `${stdout}${stderr}`.trim();
-    const count = passed(said);
-    if (message === '' && count > 0) return count;
-    const lines = said.split('\n').filter((line) => failed.test(line));
-    throw new NotMade(`${basename(archive)}, installed, does not pass the common vectors:\n${(lines.length > 0 ? lines : (said || message).split('\n')).slice(-20).join('\n')}`);
+    const ended = await Promise.all(suites.map(async (suite) => {
+        const asked = promisify(execFile)(program, [...args, suite], { cwd: folder, maxBuffer: 1 << 28, env: childEnvironment({ ...env, NODE_OPTIONS: options }) });
+        const { stdout = '', stderr = '', message = '' } = await asked.catch((error: Error & { readonly stdout?: string; readonly stderr?: string }) => error) as { readonly stdout?: string; readonly stderr?: string; readonly message?: string };
+        const said = `${stdout}${stderr}`.trim();
+        const count = passed(said);
+        if (message === '' && count > 0) return { count, wrong: [] };
+        const lines = said.split('\n').filter((line) => failed.test(line));
+        return { count, wrong: [`${suite}:`, ...(lines.length > 0 ? lines : (said || message).split('\n')).slice(-20)] };
+    }));
+    const wrong = ended.flatMap((one) => one.wrong);
+    if (wrong.length > 0) throw new NotMade(`${basename(archive)}, installed, does not pass the common vectors:\n${wrong.join('\n')}`);
+    return ended.reduce((sum, { count }) => sum + count, 0);
 }
 
 /** The common vectors on the TypeScript SDK where it is installed, by the repository's own suites: how many lessons passed. */
 export function typescriptVectors(repo: string, archive: string, installed: string): Promise<number> {
     const hook = pathToFileURL(join(import.meta.dirname, 'onInstalled.ts'));
     hook.searchParams.set('installed', installed);
-    return lessons(archive, repo, process.execPath, ['--test', '--test-reporter=tap', ...TYPESCRIPT_SUITES], `--import=${hook.href}`, (said) => counted(said, /^# pass (\d+)$/mu), /^\s*not ok /u);
+    return lessons(archive, TYPESCRIPT_SUITES, {
+        program: process.execPath, args: ['--test', '--test-reporter=tap'], folder: repo, options: `--import=${hook.href}`,
+        passed: (said) => counted(said, /^# pass (\d+)$/mu), failed: /^\s*not ok /u,
+    });
 }
 
 /** A folder where the repository's Python suites find, at the modules' place beside them, what a wheel installs. */
@@ -240,10 +251,11 @@ export function pythonSuitesOn(repo: string, wheel: string, folder: string, pyth
 }
 
 /** The common vectors on the Python SDK in such a folder, on an interpreter: how many lessons passed, which unittest counts with those it skipped. */
-export async function pythonVectors(wheel: string, folder: string, python: string): Promise<number> {
-    const passed = (said: string): number => counted(said, /^Ran (\d+) tests? /mu) - counted(said, /^OK \(.*\bskipped=(\d+)/mu);
-    const counts = await Promise.all(PYTHON_SUITES.map((suite) => lessons(wheel, folder, python, ['-I', '-B', PYTHON_GUARD, suite], '', passed, /^(FAIL|ERROR): /u)));
-    return counts.reduce((sum, count) => sum + count, 0);
+export function pythonVectors(wheel: string, folder: string, python: string): Promise<number> {
+    return lessons(wheel, PYTHON_SUITES, {
+        program: python, args: ['-I', '-B', PYTHON_GUARD], folder, options: '',
+        passed: (said) => counted(said, /^Ran (\d+) tests? /mu) - counted(said, /^OK \(.*\bskipped=(\d+)/mu), failed: /^(FAIL|ERROR): /u,
+    });
 }
 
 const told = (archive: string, contents: Contents, installer: string, language: string, count: number): string =>

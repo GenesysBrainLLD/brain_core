@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, normalize } from 'node:path';
+import { basename, dirname, join, normalize } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import ts from 'typescript';
 import * as clone from '../../packages/sdk/src/index.ts';
@@ -191,12 +191,19 @@ test('an archive is refused where, installed, it is not file for file what it wa
     await assert.rejects(typescriptProven(older, other.below, other.made), refused(/^a-product-1\.2\.3-typescript-sdk\.tgz says that its release is 1\.2\.2, and package\.json's is 1\.2\.3: \.\/tools\/emit-clients writes it in each SDK$/u));
 });
 
-test('the common vectors, the anchor\'s, the client\'s and the SDK\'s, are run on what is installed, and not on the tree: where a module of it is broken, each suite refuses the package', async (t) => {
+test('the common vectors, the anchor\'s, the client\'s and the SDK\'s, are run on what is installed, and not on the tree: where a module of it is broken, each suite refuses the package; so does one that skips all it holds', async (t) => {
+    const SUITES = ['packages/anchor/src/vectors.test.ts', 'packages/client/src/vectors.test.ts', 'tools/clients/sdkVectors.test.ts'];
     const { made, installed } = program(t);
     const file = join(installed, 'packages', 'anchor', 'src', 'verify.js');
     writeFileSync(file, `throw new Error('TEST a module broken');\n${readFileSync(file, 'utf8')}`);
-    await assert.rejects(typescriptVectors(REPO, made.archive, installed), refused(new RegExp(`^genesysbrain-\\S+-typescript-sdk\\.tgz, installed, does not pass the common vectors:\n${
-        ['packages/anchor/src/vectors', 'packages/client/src/vectors', 'tools/clients/sdkVectors'].map((suite, at) => `not ok ${at + 1} - ${suite}\\.test\\.ts`).join('\n')}$`, 'u')));
+    await assert.rejects(typescriptVectors(REPO, made.archive, installed), {
+        message: [`${basename(made.archive)}, installed, does not pass the common vectors:`, ...SUITES.flatMap((suite) => [`${suite}:`, `not ok 1 - ${suite}`])].join('\n'),
+    });
+    const suite = (options: string): string => `import { test } from 'node:test';\ntest('one', ${options}, () => {});\n`;
+    const repo = tree(t, '', Object.fromEntries(SUITES.map((path) => [path, suite('{}')])));
+    assert.equal(await typescriptVectors(repo, 'a.tgz', repo), 3, 'the control: suites that pass one lesson each');
+    writeFileSync(join(repo, SUITES[1] as string), suite('{ skip: true }'));
+    await assert.rejects(typescriptVectors(repo, 'a.tgz', repo), refused(/^a\.tgz, installed, does not pass the common vectors:\npackages\/client\/src\/vectors\.test\.ts:\n[^]*\n# pass 0\n/u));
 });
 
 test('where one package is not made, neither is left, nor anything beside them', async (t) => {
