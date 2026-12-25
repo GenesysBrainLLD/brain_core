@@ -1,4 +1,4 @@
-// What a model is told of a statement that stands in part (services/core/src/repositories/storeReads.ts, movedOf), on the real path: a type
+// What a model is told of a statement that stands in part (services/core/src/repositories/storeReads.ts, toldIn), on the real path: a type
 // declared through the door and two typed writes of one agent, the second moving values of the first and stating no other; a member who asks. The
 // direct answer, the agent's first context and its tools' replies name each value that no longer holds, with what holds now, its document, its
 // day and its writer; a client's row says none of it. What a model was told is followed as what it was shown: the tags its answer may write, the
@@ -53,7 +53,8 @@ const [EARLY, LATE] = [-720, 840];
  * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it
  * opens at, its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a
  * search of it; or by no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after
- * the first. `apart`, no writer's word closes another's: a later one stands beside the first; `whole`, the later one moves its basin too.
+ * the first. `apart`, no writer's word closes another's: a later one stands beside the first; `whole`, the later one moves its basin too, a
+ * row of the search with it.
  */
 async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly apart?: true; readonly whole?: true;
     readonly release?: ReturnType<typeof releaseDouble> } = {}) {
@@ -73,7 +74,7 @@ async function gateWorld(t: TestContext, options: { readonly by?: 'another membe
         return (written.body as { readonly documentId: string }).documentId;
     };
     const older = await write(agent, [{ gate: 'G-7', basin: BASIN, opens: 415, toll: 'EUR 12.00', keeper: FIRM }], EARLY);
-    await write(agent, Array.from({ length: ANSWER_K - 1 }, (_, n) => ({ gate: `G-${n + 20}`, basin: BASIN, opens: 500 + n })), EARLY);
+    await write(agent, Array.from({ length: ANSWER_K - (options.whole === true ? 2 : 1) }, (_, n) => ({ gate: `G-${n + 20}`, basin: BASIN, opens: 500 + n })), EARLY);
     world.h.clock.advance(60_000);
     let writer: Asker = agent;
     if (options.by === 'another member') {
@@ -145,7 +146,7 @@ async function turnOfWhatHoldsNow(gates: Awaited<ReturnType<typeof gateWorld>>, 
     return { thread, again, history };
 }
 
-// @lesson -- red with a row judged whole (storeReads.ts, movedOf; search/rows.ts, movedForModel; answer/prompts.ts, numberedRows' movedLine): a
+// @lesson -- red with a row judged whole (storeReads.ts, toldIn; search/rows.ts, movedForModel; answer/prompts.ts, numberedRows' movedLine): a
 // statement whose every value but its key moved stands in front while one field does, and the model reads it as what holds. And with what is
 // told the model told a client (rows.ts, rowOf).
 test('@lesson a typed statement whose values moved since, one of them standing, says so to the direct answer\'s model, value by value with what holds now, its document, its day and its writer; its client\'s row says none of it, nor that it is displaced', WAITS, async (t) => {
@@ -278,7 +279,7 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
         const again = await world.chatted(member, thread, { text }, { message, idempotencyKey });
         assert.deepEqual([again.answer.status, (again.answer.body as { readonly code?: string }).code], [410, 'answer_retired']);
         const history = JSON.stringify((await world.maskedHistory(member, thread)).page?.data ?? null);
-        assert.deepEqual([history.includes(day), history.includes(RETIRED_NOTES.deleted)], [false, true], history);
+        assert.deepEqual([history.includes(said(day)), history.includes(RETIRED_NOTES.deleted)], [false, true], history);
     }
 });
 
@@ -389,6 +390,8 @@ test('@lesson an amount only what holds now writes, told beside a row of the one
     await lampsWritten({ world, worker, member: key });
     const records = Object.fromEntries((await world.h.scratch.sql<Array<{ document: string; record: string }>>`SELECT document_id AS document, memory_id AS record FROM core.memories
         WHERE document_id IN (${older}, ${later})`).map((r) => [r.document, { space: SPACE, record: r.record }]));
+    // The search by meaning finds G-7's first record alone.
+    await world.h.scratch.sql`DELETE FROM core.record_vectors WHERE memory_id <> ${records[older]!.record}`;
     const asked = async (asker: Asker, question: string, narrowed: Readonly<Record<string, unknown>>) =>
         (await world.searched(asker, { question, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
     const given = ({ data, answer }: Reply) => [data.some((row) => row.documentId === later), answer.values?.map((v) => v.value ?? v.reason), answer.restsOn];
