@@ -111,7 +111,7 @@ export function pythonVerdict(dir: string, made: Made): { failures: string[]; sa
     if (report.exit !== 0 || totals === null || totals.tests === 0 || totals.fail + totals.cancelled + totals.skipped + totals.todo > 0) {
         return red(`the Python SDK's job's suites ended ${JSON.stringify(totals)}, exit ${report.exit}: every test of them run green, none skipped`);
     }
-    return { failures: [], said: `the Python SDK's suites run on the real core, ${totals.tests} test(s), none skipped` };
+    return { failures: [], said: `the Python SDK's suites run, on the real core and as its package, ${totals.tests} test(s), none skipped` };
 }
 
 /** Beside the shards', the jobs whose accounts the summary reads in a workflow run, each by its name in the workflow and its file. */

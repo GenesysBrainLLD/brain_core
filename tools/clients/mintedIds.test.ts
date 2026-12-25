@@ -90,7 +90,7 @@ test('@lesson the CLI refuses a project\'s id or a Space\'s of another form, in 
     ok(await world.gb(['--admin', 'members', 'list', '--project-id', projectId, '--space-id', spaceId]), 'gb --admin members list');
 });
 
-// @lesson -- red with a local tool's input schema wider than the minted forms (packages/sdk/src/generated.ts, MCP_TOOLS, as the surface
+// @lesson -- red with a local tool's input schema wider than the minted forms (packages/sdk/src/generatedCommands.ts, MCP_TOOLS, as the surface
 // emits it): a name the host's model wrote reached the SDK as a project or a Space, a records' cursor's Space among them; and red with a
 // refusal that writes what the model wrote, an argument's text or the name of one the tool does not declare.
 test('@lesson the local MCP refuses a project\'s id or a Space\'s of another form among a tool\'s arguments, a records\' cursor\'s Space among them, a result with isError and invalid_request naming the argument by its place, never its text, before the SDK is called; the minted forms called', async () => {

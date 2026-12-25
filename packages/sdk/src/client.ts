@@ -1001,7 +1001,7 @@ export class GenesysBrain {
             method: prepared.method, headers: { ...prepared.headers, [USER_AGENT]: SELF }, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
             ...(signal === undefined ? {} : { signal }),
         });
-        return { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };
+        return { status: response.status, headers: response.headers, text: answerUtf8(await response.arrayBuffer()) };
     }
 
     /**

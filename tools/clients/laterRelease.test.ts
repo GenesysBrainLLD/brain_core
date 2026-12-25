@@ -19,10 +19,11 @@ import type { Context } from '../../apps/cli/src/context.ts';
 import { followJob } from '../../apps/cli/src/commands/memories.ts';
 import { OUTCOME_IDS } from '../../services/core/src/log/events.ts';
 import { guideBlock } from '../deploy/testing/guide.ts';
+import { installedByNpm, typescriptPackage } from '../release/packages.ts';
 import { LATER_JOBS, guideRuns, heldToTheirEnds, type JobRead } from './testing/guidePrograms.ts';
 import { relayOf, type Relayed } from './testing/lyingCore.ts';
 import { ok, personMakesAgent, personMakesWorkspace } from './testing/person.ts';
-import { GB_ENTRY, PERSON, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
+import { GB_ENTRY, PERSON, REPO, clientsWorld, type CliRun, type ClientsWorld } from './testing/world.ts';
 
 const NEXT_STEP = 'gb: next step: bring the CLI to the release the installation runs, the version gb describe prints under info.';
 const FORMATS = ['json', 'ndjson', 'text'] as const;
@@ -215,7 +216,7 @@ test('@lesson a job followed to its end: a state this CLI does not know is waite
 // @lesson -- red with the guide's program waiting on any state but the four a job ends in, or on one of those while its answer carries a
 // Retry-After (docs/guide/sdks.md, TypeScript): it reads for ever a job that ended. The Python program's is pythonSdk.test.ts's.
 test('@lesson the guide\'s TypeScript program, run as it is written, waits on a state it does not know while the answer carries Retry-After, takes it for the job\'s end without one, ends at a state a job ends in whatever the answer carries, and goes on to its search', async (t) => {
-    heldToTheirEnds(await guideRuns(t, 'TypeScript', 'ts', LATER_JOBS, (world, program, spaceId) =>
+    heldToTheirEnds(await guideRuns(t, 'TypeScript', 'ts', LATER_JOBS, (world, made) => installedByNpm(REPO, typescriptPackage(REPO, made).archive, world.workdir), (world, program, spaceId) =>
         [process.execPath, ['--import', `data:text/javascript,Date.now = () => ${world.h.clock.now()}`, program, spaceId]]));
 });
 

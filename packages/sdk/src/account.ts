@@ -106,7 +106,7 @@ export class AccountClient {
                     method: operation.method, redirect: 'manual', ...(body === undefined ? {} : { body }), ...(options.signal === undefined ? {} : { signal: options.signal }),
                     headers: { accept: 'application/json', authorization: `Bearer ${bearer}`, [USER_AGENT]: this.#host.self, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
                 });
-                answer = { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };
+                answer = { status: response.status, headers: response.headers, text: answerUtf8(await response.arrayBuffer()) };
             } catch (error) {
                 if (options.signal?.aborted === true) throw error;
                 if (operation.method !== 'GET' || attempt > this.#host.retries) throw unanswered(error, attempt > 1);

@@ -11,10 +11,11 @@ import { basename, delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { treeRead } from '../compare/release.ts';
 import { repoFiles } from '../files.ts';
-import { BILLS, NoBill, disagreements, locksIn, packagesIn, writeBills, type Bill } from './bills.ts';
+import { BILLS, disagreements, locksIn, packagesIn, writeBills, type Bill } from './bills.ts';
+import { NotMade } from './made.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
-const refuses = (body: () => unknown, words: RegExp): void => assert.throws(body, (error: unknown) => error instanceof NoBill && words.test(error.message));
+const refuses = (body: () => unknown, words: RegExp): void => assert.throws(body, (error: unknown) => error instanceof NotMade && words.test(error.message));
 
 test('every lock of the tree has its bill\'s name, and a lock of any kind that has none is refused by its own', () => {
     assert.deepEqual(new Map(locksIn(repoFiles(REPO))), new Map(Object.entries(BILLS)));
@@ -106,7 +107,7 @@ test('the bills are written under the release\'s names, its number and its licen
         assert.equal(metadata.component.type, 'library');
         const locked = Object.entries((JSON.parse(readFileSync(join(REPO, 'package-lock.json'), 'utf8')) as { readonly packages: Readonly<Record<string, { readonly dev?: boolean }>> }).packages).filter(([, { dev }]) => dev === true);
         assert.equal(components.filter(({ properties = [] }) => properties.some((one) => one.name === 'cdx:npm:package:development')).length, locked.length);
-        refuses(write, /is not empty: a bill of another release left in it would go out with these/);
+        refuses(write, /is not empty: a file of another release left in it would go out with these/);
     });
 });
 

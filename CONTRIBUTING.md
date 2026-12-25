@@ -70,7 +70,7 @@ The CI's jobs:
 - `tests`, every lesson, in shards that run at once, each test file in one shard, the files split by the time each takes;
 - `real-model` and `idp-live`, the real model's gold set and the live identity provider, each run when a change can move what it
   holds, and saying so when it cannot;
-- `python-sdk`, the Python SDK on a real core, in every run;
+- `python-sdk`, the Python SDK on a real core, and its package on each Python it runs on, in every run;
 - `summary`, the run's verdict and the check to wait for: red unless every job before it is green and every test file ran in exactly
   one shard.
 

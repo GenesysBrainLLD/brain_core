@@ -38,8 +38,9 @@ export const MAX_RETRY_AFTER_MS = 60_000;
 const BACKOFF_FIRST_MS = 500;
 const BACKOFF_LAST_MS = 10_000;
 
+const UTF8 = new TextDecoder();
 /** An answer's text as UTF-8's decoder reads it, one byte-order mark dropped as the Python SDK drops one: Response.text drops two. */
-export const answerUtf8 = new TextDecoder();
+export const answerUtf8 = (bytes: ArrayBuffer): string => UTF8.decode(bytes);
 
 /** A bearer a header carries: visible ASCII and nothing else, no white space. */
 export const BEARER = /^[\x21-\x7e]+$/;

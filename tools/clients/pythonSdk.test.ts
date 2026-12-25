@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { GenesysBrainError, PROBLEMS, RELEASE, exportClientKey, generateClientKey, render, shownText, type ApiKeyCreated, type App, type Secret, type TagValue } from '../../packages/sdk/src/index.ts';
 import { clientNamed } from '../../packages/surface/src/userAgent.ts';
+import { installedByUv, pythonPackage } from '../release/packages.ts';
 import { PYTHON_GUARD } from '../tests/pythonGuard.ts';
 import { extractedVersion } from './testing/catalog.ts';
 import { PYTHON, PYTHON_MISSING } from './testing/python.ts';
@@ -840,10 +841,11 @@ test('@lesson the guide\'s Python program, run as it is written, waits on a stat
 }, async (t) => {
     let lines: ReadonlyArray<Record<string, unknown>> = [];
     let from = 0;
-    heldToTheirEnds(await guideRuns(t, 'Python', 'python', LATER_JOBS, (world, program, spaceId) => {
+    const packages = (world: ClientsWorld): string => join(world.home, 'site-packages');
+    heldToTheirEnds(await guideRuns(t, 'Python', 'python', LATER_JOBS, (world, made) => installedByUv(pythonPackage(REPO, made, PYTHON).archive, packages(world), PYTHON), (world, program, spaceId) => {
         [lines, from] = [world.h.lines, world.h.lines.length];
         const started = join(world.home, 'started.py');
-        writeFileSync(started, `import sys, time\ntime.time_ns = lambda: ${world.h.clock.now()} * 1_000_000\nsys.argv = sys.argv[1:]\nexec(compile(open(sys.argv[0], encoding="utf-8").read(), sys.argv[0], "exec"))\n`);
+        writeFileSync(started, `import sys, time\nsys.path.insert(0, ${JSON.stringify(packages(world))})\ntime.time_ns = lambda: ${world.h.clock.now()} * 1_000_000\nsys.argv = sys.argv[1:]\nexec(compile(open(sys.argv[0], encoding="utf-8").read(), sys.argv[0], "exec"))\n`);
         return [PYTHON, ['-I', '-B', GUARD, started, program, spaceId]];
     }));
     const callers = lines.slice(from).filter((line) => line.message === 'http_answered' && line.plane === 'core').map((line) => line.caller as { readonly key?: string });
