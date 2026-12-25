@@ -417,7 +417,7 @@ Where `gh` fails or is cut short, look for the tag first, by the first line belo
 nothing, a draft may be left, since `gh` tries to delete its own and may fail at that too ([its
 code](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)). The second line lists the drafts, which only who may write
 to the repository sees, by number and tag; the third deletes one, by its number: each that names `v1.0.2`, and no other. Then the block is
-run again.
+run again, with another folder.
 
 ```sh
 git ls-remote https://github.com/GenesysBrainLLD/brain_core refs/tags/v1.0.2
