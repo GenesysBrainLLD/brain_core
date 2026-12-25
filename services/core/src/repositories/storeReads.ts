@@ -2273,14 +2273,16 @@ function standingsNames(day: string | undefined): unknown[] {
 }
 /**
  * Where each record of `rows`, a page's or a traversal's kept, stands in its unit at `day`, at the read's generation, and, where a model reads
- * them (`moved`), what of each no longer holds, both in one jsonb (Marks); NULL where none is asked.
+ * them (`moved`), what of each no longer holds, both in one jsonb (Marks); NULL where none is asked. The read's filters narrow the records a
+ * model is shown, never what each is judged by, all that its reader may read; a client's list judges them by the statements the filters keep.
  */
 function standingsBeside(db: Executor, read: StoreRead & ClassRead & { readonly moved?: true }, day: string | undefined,
     rows: { readonly clusterId: Column; readonly memoryId: Column } & SQLWrapper): SQL<Record<string, Standing> | Marks | null> {
     if (day === undefined) return sql<Record<string, Standing> | null>`NULL::pg_catalog.jsonb`;
-    const at = { reader: read.reader, scope: read.scope, ...(read.filters === undefined ? {} : { filters: read.filters }), day, generation: read.generation ?? 0 };
+    const at = { reader: read.reader, scope: read.scope, day, generation: read.generation ?? 0 };
     const kept = keptIn(rows, memories.clusterId, memories.memoryId);
-    return read.moved === true ? marksOf(db, at, kept, keptIn(rows, sql`s.space`, sql`s.record`)) : standingsOf(db, at, kept);
+    return read.moved === true ? marksOf(db, at, kept, keptIn(rows, sql`s.space`, sql`s.record`))
+        : standingsOf(db, { ...at, ...(read.filters === undefined ? {} : { filters: read.filters }) }, kept);
 }
 /** What standingsBeside read, as the marks of its rows. */
 const marksBeside = (standings: Record<string, Standing> | Marks | null, moved: true | undefined): Marks | null => (standings === null ? null

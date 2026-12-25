@@ -17,7 +17,7 @@ import type { StoreRead } from '../repositories/storeReads.ts';
 import { createScratchDatabase, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
-import { REPLY_CHARACTERS, entity, graph, recordSearch, records, unitHistory, type GraphReply, type HistoryReply, type RecordSearchReply, type RecordsReply, type UnitRow } from './tools.ts';
+import { REPLY_CHARACTERS, entity, graph, recordSearch, records, unitHistory, type GraphReply, type HistoryReply, type RecordSearchReply, type RecordsReply, type ToolOptions, type UnitRow } from './tools.ts';
 import { modelRowOf, promptRowOf, rowOf, type FoundPassage } from './rows.ts';
 import { contextText, directPrompt } from '../answer/prompts.ts';
 import { lexicalText } from './lexical.ts';
@@ -1632,7 +1632,7 @@ async function worldOf(c: HoldsCase, n: number) {
                 const ns = memoryId.slice(-16);
                 await tx`INSERT INTO core.tier3_namespaces ${tx({ project_id: project, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: memoryId, masked_by: 'TEST' })}`;
                 await tx`INSERT INTO core.memories ${tx({ project_id: project, cluster_id: SPACE, memory_id: memoryId, owner_kind: d.owner.ownerKind, owner_id: d.owner.ownerId,
-                    memory_type: r.type, type_version: 1, type_id: typeIds.get(r.type)!, content, extracted_fields: tx.json(fields as never),
+                    source: said ? 'said' : 'document', memory_type: r.type, type_version: 1, type_id: typeIds.get(r.type)!, content, extracted_fields: tx.json(fields as never),
                     space_publication: !d.published ? null : tx.json(spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: d.owner.ownerId, memoryId,
                         sourceDigest: 'c'.repeat(64) })), tags, entity_anchors: tags, tier3_ns: ns,
                     event_period: periodOf(r, fields, m), event_period_label: periodOf(r, fields, m) === null ? null : 'as the record states it',
@@ -2908,6 +2908,43 @@ test('@lesson the words that displace a row are read whole: a fact they state be
         assert.deepEqual([toldBeside(row!), toldBeside(answering.rows[0]!)], [expected, expected], name);
         assert.deepEqual([answering.source.passages.some((p) => p.documentId === docs.get('m9')!.id), JSON.stringify([row, answering]).includes(docs.get('m9')!.id)], [expected.length > 0, expected.length > 0], `${name}: its passage`);
         assert.deepEqual([rowOf(row!, null), rowOf(answering.rows[0]!, null)], [rowOf(client[0]!, null), rowOf(client[0]!, null)], `${name}: a client's row the same, and nothing of it there`);
+    }
+});
+
+/** The three lists of records a tool gives, of an organization `tag` holds, each as `options` ask it: by meaning, an identity's, its graph. */
+const listsOf = (read: StoreRead & { generation: number }, tag: string, options: ToolOptions) => [
+    ['record_search', () => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)],
+    ['entity', () => entity(s.db, read, { tag, list: 'records' }, options)],
+    ['graph', () => graph(s.db, read, { start: tag }, options)]] as const;
+/** The records a list's reply shows, whichever list. */
+const recordsIn = (reply: unknown): Array<Record<string, unknown>> => {
+    const { records: listed, hops } = reply as { readonly records?: Array<Record<string, unknown>>; readonly hops?: ReadonlyArray<{ readonly shown: ReadonlyArray<Record<string, unknown>> }> };
+    return listed ?? hops!.flatMap((hop) => hop.shown.map(({ record, ...edge }) => ({ id: record, ...edge })));
+};
+/** A berth of an organization, which every list finds by it: its statements in notes, whose writers close none of each other's, or in items, which any may. */
+const PIER = tagOf('ORGANIZATION', 'Saltmarsh');
+const pierBerth = (id: string, memory: string, values: Readonly<Record<string, string>>, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_note', key: { berth: PIER }, values, ...more });
+const [PIER_A, PIER_B, PIER_C] = ['ns-tallow/agent', 'ns-quill/agent', 'ns-harbour/person'];
+// @lesson -- red with a model's list judged by the statements its filter leaves (storeReads.ts, standingsBeside): the status another writer changed read as in
+// front, and nothing said of it, by an identity's list and a graph's, while record_search says it; or with a client's judged so no more.
+test('@lesson a list narrowed to a writer or to a source shows a model fewer records, each judged by all its reader may read, as with no filter; a client\'s lists judge by what the filter leaves, as they did', async () => {
+    const c: HoldsCase = { name: 'a list narrowed', reader: 'r', day: '2040-04-01', expect: {},
+        memories: [said('m1', PIER_A, '2040-03-01', 1, 'Open.', { said: false }), said('m2', PIER_B, '2040-03-05', 2, 'Closed.')],
+        records: [pierBerth('s1', 'm1', { status: 'open', finding: 'a crack' }, { type: 'survey_item' }), pierBerth('s2', 'm2', { status: 'closed' }, { type: 'survey_item', kind: 'changes' }),
+            pierBerth('n1', 'm1', { status: 'open' }), pierBerth('n2', 'm2', { status: 'closed' }, { kind: 'changes' })] };
+    const { project, recordOf, docs } = await worldOf(c, 9 * CASES.length + 30);
+    const read = readOf(c, project);
+    const markOf = (record: Record<string, unknown>) => [recordOf.get((record.id as readonly string[])[1]!)!, record.standing, toldBy(record.no_longer_holds, docs), record.challenged === undefined ? null : 'challenged'] as const;
+    const marksBy = async (filters: StoreRead['filters'], options: ToolOptions) => Promise.all(listsOf({ ...read, ...(filters === undefined ? {} : { filters }) }, PIER, { now: () => Date.parse(`${c.day}T12:00:00Z`), ...options })
+        .map(async ([, list]) => recordsIn(await list()).map(markOf).sort((a, b) => (a[0] < b[0] ? -1 : 1))));
+    const ofFirst = [['n1', 'challenged', [], 'challenged'], ['s1', 'front', [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]], null]];
+    const whole = await marksBy(undefined, { forModel: true });
+    for (const marks of whole) assert.deepEqual(marks.filter(([id]) => id.endsWith('1')), ofFirst, 'the control: every record judged by all');
+    for (const filters of [{ writers: [writerOf(PIER_A).ownerId] }, { source: 'document' as const }]) {
+        assert.deepEqual(await marksBy(filters, { forModel: true }), [ofFirst, ofFirst, ofFirst], `to a model: ${JSON.stringify(filters)}`);
+        const [nearest, ...lists] = await marksBy(filters, {});
+        assert.deepEqual(nearest!.map(([id, standing]) => [id, standing]), [['n1', 'challenged'], ['s1', 'front']], 'to a client by meaning: by all, as it was');
+        for (const list of lists) assert.deepEqual(list, [['n1', 'front', [], null], ['s1', 'front', [], null]], 'to a client: by what the filter leaves');
     }
 });
 
