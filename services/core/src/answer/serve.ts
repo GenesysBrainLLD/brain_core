@@ -190,10 +190,10 @@ export type ServedAnswer = {
     readonly kept?: ReleasedKept;
     /**
      * Its sources, each once, sorted: the namespace of every write its completions were shown but those a brief the first context alone listed
-     * names, whether a completion's source had room for its texts or a reply showed words of it; each document's version its reads saw (SeenVersions),
-     * of the documents that context listed those it rests on or names (packages/masker-wire, listedIn), each one's version and its brief's write; each
-     * other version a reply showed words of (`shown`), which it falls with and nothing else reads; and the catalog's versions it rests on (`types`), a
-     * released answer's as its masker names them.
+     * names, whether a completion's source had room for its texts or a reply showed words of it; each document's version its reads saw of the rows a
+     * completion was shown (SeenVersions), of the documents that context listed those it rests on or names (packages/masker-wire, listedIn), each one's
+     * version and its brief's write; each other version a reply showed words of or counted a line of (`shown`), which it falls with and nothing else
+     * reads; and the catalog's versions it rests on (`types`), a released answer's as its masker names them.
      */
     readonly sources?: { readonly writes: readonly string[]; readonly versions: readonly string[]; readonly shown: readonly string[]; readonly types: readonly string[] };
     /** The stamp of each version its sources take (`types`), its row's as its first context read it: what its turn's write compares (TurnWrite). */

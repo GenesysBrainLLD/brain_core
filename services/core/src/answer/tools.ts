@@ -125,11 +125,11 @@ export type ToolDeps = {
     /** Told of each call the tools make of the vectors' model, for the request's counts. */
     readonly counted?: { vector(): void };
     /**
-     * Told of the version of each document whose passages or lines a tool read, or a statement of which says that a value no longer holds
-     * (search/tools.ts, ToolOptions): what an answer in clear holds its rows to, first and asked again, and a fact replaces at.
+     * Told of the version of each document whose passages or lines a tool's reply shows, or a statement of which says that a value it shows no longer
+     * holds (search/tools.ts, ToolOptions): what an answer in clear holds its rows to, first and asked again, and a fact replaces at.
      */
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
-    /** Told of every fragment a reply shows, by its writers and by where its words come from (search/tools.ts, ToolOptions), a search's rows among them. */
+    /** Told of every fragment a reply shows, by where its words are written and by whom (search/tools.ts, ToolOptions), a search's rows among them. */
     readonly onShown?: ToolOptions['onShown'];
 };
 

@@ -33,10 +33,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
 - **An answer of the chat kept by 1.0.0 or 1.0.1 goes with the sources it was kept with** (below, under Fixed): its agent may have been
-  shown more, and the deletion of that leaves the answer in its conversation. This query lists each answer that rests on a record, or cites
-  a computation, and kept nothing of its document. It only reads. Give it to the product's database with the `psql` line by which the guide
-  rebuilds the indexes, [on a server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
-  Mac](docs/guide/install-mac.md#11-upgrading):
+  shown more, and the deletion of that may leave the answer in its conversation. This query lists each answer that rests on a record, or
+  cites a computation, and kept nothing of its document: those that may stay, not those that will, since an answer goes too with an earlier
+  one of its conversation. It only reads. Give it to the product's database with the `psql` line by which the guide rebuilds the indexes,
+  [on a server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a Mac](docs/guide/install-mac.md#11-upgrading):
 
   ```sql
   SELECT a.project_id, a.cluster_id AS space_id, a.conversation_id, t.family_id AS message_id, a.created_at,
@@ -66,10 +66,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   ```
 
   Each line is an answer, by the id of its turn, `message_id`. `shown` names those documents, or a record that is no longer there: its
-  document was deleted, or sent again since. Where one was deleted, or is to be, delete the turn, as the conversation's author or as an
-  administrator of the project: `gb chat delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message
-  <message_id>`. The later answers of the conversation are retired with it. An answer that gives what it does not rest on, as a role read
-  off an identity's summary, is not listed: what it kept does not say where that came from.
+  document was deleted, or sent again since. Where one is to be deleted, give the query again after the deletion: an answer it lists no more
+  went with an earlier one of its conversation. For each that it still lists with a document that was deleted, delete the turn, as the
+  conversation's author or as an administrator of the project: `gb chat delete --project <project_id> --space <space_id> --conversation-id
+  <conversation_id> --message <message_id>`. The later answers of the conversation are retired with it. An answer that gives what it does
+  not rest on, as a role read off an identity's summary, is not listed: what it kept does not say where that came from.
 - Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
 
 ### Added
@@ -133,8 +134,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   answer's computation on tables' lines, could stay in its turn and in its conversation's history once the document that said so was
   deleted, or a person it names erased. It is retired now, with the later answers of its conversation, whether or not its text uses what it
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
-  masking profile withholds it. How many records a list holds still ties an answer to none of them. What a turn may replace or forget, and
-  what a client reads, are as they were.
+  masking profile withholds it. A count of tables' lines goes with the documents of the lines it counted, masked or in clear, and not with a
+  person one of them names, whose words it does not hold. How many records a list holds still ties an answer to none of them. What a turn may
+  replace or forget, and what a client reads, are as they were.
+- An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
+  want of room, and the reply of a tool to an agent whose time ran out before it read it. The deletion of their documents took the answer,
+  with the later ones of its conversation.
+- A question in clear whose answer counts the lines of tables of hundreds of thousands of documents is answered. Its turn could run out of its
+  time from about 300,000 on, `503`, and failed at 600,000, `500 internal`; asked masked, it was answered.
+- A fact that the chat's model remembers after it was shown an agent's words is kept to its asker wherever a reply showed them, as [the
+  guide](docs/guide/agents-together.md#what-an-agents-text-does-to-the-chats-memory) says. Where an agent had written what closed a record or
+  stands beside it, the end of a value or a value of a past period, beside a record of another's, the turn took none of it for an agent's
+  text and published the fact to the Space. It touches a member, or another app's key, who asks the chat in a Space where an agent writes: the
+  asker still publishes such a fact by naming it in a later turn. A fact published before stays published.
 - A deletion, or a change of the masking profile, that takes about a thousand versions of documents or more finds the answers that rest on
   them by their index, whatever their number. It held every answer of the project against the whole list, and among tens of thousands of
   answers ran out of its time and took nothing.

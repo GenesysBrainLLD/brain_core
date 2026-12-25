@@ -1073,7 +1073,7 @@ export type ThreadMessage = {
     readonly valueSubjects?: Readonly<Record<string, unknown>> | null;
     /**
      * An answer's sources: the namespaces of the writes its completions were shown, the documents' versions its reads saw, then those its replies alone showed
-     * words of (turnRoute.ts, answerMessage), the facts its thread listed them, and the catalog's versions it rests on.
+     * words of or counted a line of (turnRoute.ts, answerMessage), the facts its thread listed them, and the catalog's versions it rests on.
      */
     readonly sources?: { readonly writes: readonly string[]; readonly versions: readonly string[]; readonly facts: readonly string[]; readonly types: readonly string[] };
 };

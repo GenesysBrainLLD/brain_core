@@ -773,8 +773,8 @@ function answerMessage(answered: ServedAnswer, answerId: string, memory: Readonl
     const { member, handled, kept } = answered;
     const answer = answerKept(answered, memory);
     // Its sources, as a derived write names its own: its turn's write, which its question is, the writes its reads showed, the versions its reads saw, then
-    // those its replies alone showed words of (answerKept counts the first), and the facts its thread listed its completions, by their ids, which a
-    // fact's deletion finds it by before any stage of the fact ran.
+    // those its replies alone showed words of or counted a line of (answerKept counts the first), and the facts its thread listed its completions, by
+    // their ids, which a fact's deletion finds it by before any stage of the fact ran.
     const sources = {
         writes: [...new Set([turnNamespace, ...(answered.sources?.writes ?? [])])].sort(), versions: [...answered.sources?.versions ?? [], ...answered.sources?.shown ?? []], facts: [...new Set(listed)].sort(),
         types: answered.sources?.types ?? [],

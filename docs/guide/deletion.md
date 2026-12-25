@@ -32,10 +32,11 @@ deletion work or is put off after a failure.
 In every thread, of any Space, where an answer rested on it, that answer and every answer after it in the thread are retired, whether a
 later one read it or not, and a note says in the place of each that a source it rested on was deleted.
 An answer rests on every document whose words its model was shown by the first search or by a tool of its agent, whether its text uses them
-or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. Where several
-documents say one thing, it rests on those the reply named, and on one of them where it named none. It rests on the documents of every line
-a computation read, one it only counted among them. How many records a list holds, or how many statements a unit has, ties it to none, and
-neither does a document named beside a count alone, as each one a name stands in is.
+or not: a passage's, a record's, a table's line's, another form of a name's, those of what ended a value or stands against it. A row that a
+tool read and cut from its page for want of room was shown to no model, and the answer rests on none of it. Where several documents say one
+thing, it rests on those the reply named, and on one of them where it named none. It rests on the document of every line a computation read,
+one it only counted among them, however many. How many records a list holds, or how many statements a unit has, ties it to none, and neither
+does a document named beside a count alone, as each one a name stands in is.
 On a document its agent's first context listed, and nothing else showed, an answer rests where its rows or values come from it, or where its
 text writes the document's id or title, a title sought anywhere in that text ([Limits](limits.md#deletion-and-erasure)).
 Last, its source is fenced: a write of it admitted before the deletion is refused, and sending the document again makes it a new
@@ -118,7 +119,8 @@ keeps takes a new tag. Nothing computes a lost vector again, so the erasure wait
 ([Limits](limits.md#deletion-and-erasure) says what a search then finds).
 Every answer that rested on a write naming them, on an earlier version of a document that names them or whose pages did, on a fact of theirs
 its thread listed, or on a version of the catalog whose text the erasure rewrites, is retired with the later answers of its thread, a note in
-the place of each saying that a source it rested on named a person whose data was erased.
+the place of each saying that a source it rested on named a person whose data was erased. An answer that only counted a line of a table
+that names them holds none of its words, and stays, unless the line's document was sent again since.
 A form no masking reads stays, and so do an MCP host's client id, a URL, and the client's name a sign-in keeps for its ten minutes
 ([Limits](limits.md)).
 By their account, what they wrote by their sessions and their MCP hosts goes: their documents, as their deletions take them, their
