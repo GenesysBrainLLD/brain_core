@@ -5,8 +5,10 @@ each is made again, the lessons and their runner, the shards and the tests' time
 folder holds and may import, gate 2's rules among it, is in [the repository](repository.md); the schema, how a change of it becomes a
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
-There is no build step and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
-`tsconfig.json` keeps possible, and `node --test` runs the lessons.
+No code is compiled to be run here, and there is no test framework. Node runs the TypeScript directly by stripping its types, which
+`erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK alone is compiled, for the
+package that a release hands out, since Node strips no types below `node_modules`: `./tools/release-packages` makes it, and the Python SDK's,
+outside the tree ([Before a release](releases.md#the-checks)).
 
 ## What a local run needs
 
@@ -14,14 +16,16 @@ There is no build step and no test framework. Node runs the TypeScript directly 
 | --- | --- | --- |
 | Node 24 | `GENESYSBRAIN_NODE_BIN` names the runtime; else the `node` on the `PATH`; else the Node runtime VS Code bundles on a Mac | `tools/node`, which every command runs through |
 | The dependencies | `npm ci`, from `package-lock.json` | every command but the gates that read the text alone, `tools/check-english` and `tools/check-pointers` among them |
+| `npm` on the `PATH` | Node brings it | `./tools/release-bills` and `./tools/release-packages`, with their lessons, and the lesson that runs the guide's TypeScript program on the SDK's package (`tools/clients/laterRelease.test.ts`) |
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites`, the `python` part and `./tools/release-clients` |
-| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites` |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites`, the `python` part, `./tools/release-clients` and `./tools/release-packages` |
+| The same lock's environment on each Python that the Python SDK's package runs on | `./tools/sdk-pythons <a folder outside the repository>`, for which uv downloads its own Pythons, which its version pins; the folder in `GENESYSBRAIN_PYTHONS` | the lesson that runs the SDK's suites on its package on each (`tools/release/packagesPython.test.ts`), skipped without it, saying so |
+| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites`; `./tools/release-packages`, and the `python` part, which makes the Python SDK's package and installs it |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
-| Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
+| Memory | 4 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
 the text gates read untracked files too, and `.gitignore` names no virtual environment. A machine without a server or a `psql` fails the
@@ -110,7 +114,7 @@ developer's own not handed on. Then it runs the part `GENESYSBRAIN_CI_SHARD` nam
 | unset | every gate, the Python suites of the gates' part, and every test file |
 | `gates` | every gate and the Python suites of the gates' part; no test |
 | `i/N` | the test files of shard `i` of `N` (`parseShard` and `partition` in `tools/tests/shards.ts`) |
-| `python` | the suites that call the Python SDK on a real core (`PYTHON_FILES`), on the interpreter `GENESYSBRAIN_PYTHON` names |
+| `python` | the suites that run the Python SDK, on a real core and as its package (`PYTHON_FILES`), on the interpreter `GENESYSBRAIN_PYTHON` names, and the package on each that `GENESYSBRAIN_PYTHONS` holds |
 | anything else | refused by `tools/tests/run.ts` before a test runs |
 
 Each step prints `=== <name> ===` and then `PASS` or `FAIL`. A failed step does not stop the next, and the script exits 1 when one
@@ -284,7 +288,7 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `index/*.jsonl` | `./tools/codemap-generate` | gate 4 |
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
-| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
+| `packages/sdk/src/generated.ts`, `packages/sdk/src/generatedCommands.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
 | the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |
@@ -302,9 +306,10 @@ the grants also needs its step, as [the data](data.md) says.
 
 **The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
 them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'
-tables take it, and from them both SDKs (`RELEASE`), the CLI and the local MCP server; the hosted one takes it from the edge's document;
-the Python project holds it in PEP 440's form, `1.0.1.dev0`. A new number is written there and in the lock, then `./tools/emit-surface` and
-`./tools/emit-clients` are run; `tools/clients/release.test.ts` refuses a place that holds another.
+tables take it, and from them both SDKs (`RELEASE`), the CLI and the local MCP server; the hosted one takes it from the edge's document; the
+Python project holds it in PEP 440's form, `1.0.1.dev0`, which its package takes, and the TypeScript SDK's package takes `package.json`'s. A
+new number is written there and in the lock, then `./tools/emit-surface` and `./tools/emit-clients` are run; `tools/clients/release.test.ts`
+refuses a place that holds another, and `./tools/release-packages` a package that says another.
 
 **The clients' tables hold the answers' schemas twice.** `SCHEMAS` is the surface's own, closed, which a request is held to and the views
 print. `READ_SCHEMAS` is what an answer and a refusal are held to: the same components opened (`packages/surface/src/opened.ts`), so that a
@@ -371,7 +376,7 @@ runs. The snapshot is one commit with no parent: a lesson that reads a commit of
 (`historyLeftOut`), and runs wherever the tree holds the private datasets.
 
 `tools/tests/run.ts` runs the files under `node --test`, in a process group of its own. Every test without a bound of its own gets
-`TEST_TIMEOUT_MS`, 300 s (`--test-timeout`). Each file's process gets 3 GB of heap on `node --test`'s command line (`HEAP_ARGUMENT`), a
+`TEST_TIMEOUT_MS`, 300 s (`--test-timeout`). Each file's process gets 4 GB of heap on `node --test`'s command line (`HEAP_ARGUMENT`), a
 suite's child takes its file's heap (`tools/indexer/testing/child.ts`), and `NODE_OPTIONS` keeps the guard's preload alone. Each rule
 below has its lesson in `tools/tests/run.test.ts`.
 
@@ -544,7 +549,7 @@ letter's case share one group, and a push to either cancels the other's run.
 | `tests` | 19 minutes a shard | `./tools/ci` with `GENESYSBRAIN_CI_SHARD` set to the shard and the matrix's total; every shard runs to its end (`fail-fast: false`) |
 | `real-model` | 30 minutes | the gold sets through the real NER model, where the change asks it |
 | `idp-live` | 15 minutes | the live identity provider's oracle, where the change asks it |
-| `python-sdk` | 10 minutes | `./tools/ci` with `GENESYSBRAIN_CI_SHARD=python` |
+| `python-sdk` | 10 minutes | `./tools/ci` with `GENESYSBRAIN_CI_SHARD=python`, after the anchor's environment and `./tools/sdk-pythons`' are made |
 | `summary` | 10 minutes | the run's verdict, the check to wait for before a merge (which checks `main` requires is its administrator's setting on GitHub, in no file of the repository); it needs the five others and runs whatever they did (`always()`) |
 
 Every job runs on `ubuntu-24.04`, one family, so a move of the runner is made on purpose. Each checks out the whole history and installs
@@ -645,27 +650,34 @@ machine's clock until the instant each step names, read off the provider's own `
 
 ### The Python SDK's job
 
-The suites that call the Python SDK on a real core form the `python` part: the test files that import `tools/clients/testing/python.ts`,
-the one test module that reads `GENESYSBRAIN_PYTHON`, listed in `PYTHON_FILES` (`tools/tests/shards.ts`). `tools/tests/shards.test.ts`
-holds the list to those files and refuses the variable's name in the code of any file `NAMING_ALLOWED` does not list. A shard names no
-interpreter, so it skips them with that reason. `python-sdk` makes the anchor's environment as the gates' job does, and runs
+The suites that run the Python SDK, on a real core and as its package, form the `python` part: the test files that import
+`tools/clients/testing/python.ts`, the one test module that reads `GENESYSBRAIN_PYTHON`, listed in `PYTHON_FILES`
+(`tools/tests/shards.ts`). `tools/tests/shards.test.ts` holds the list to those files and refuses the variable's name in the code of any
+file `NAMING_ALLOWED` does not list. A shard names no interpreter, so it skips them with that reason. `python-sdk` makes the anchor's
+environment as the gates' job does, and the same lock's on each Python that the package runs on (`./tools/sdk-pythons`), then runs
 `GENESYSBRAIN_CI_SHARD=python ./tools/ci`, which refuses to run where `GENESYSBRAIN_PYTHON` names no interpreter. `summary` is red
 unless that part ran every suite green, none skipped.
+
+The Pythons are those that the classifiers of `packages/anchor/python/pyproject.toml` name, and nothing else lists them: one added there has
+its environment made and the SDK's three suites run on it at every push, and a lesson holds the guide's page to the same
+(`tools/release/packages.test.ts`). They run on the lock's `cryptography`; the oldest that the project takes is tried by hand where the
+range or the SDK's use of it changes.
 
 ## Checks run by hand
 
 None of these is a job of the CI, which runs their lessons, on the doubles where they have any. A run on the real models costs money, and a
 run on a corpus reads one that is never in the repository nor on a runner.
 
-### Before a release: `./tools/release-clients` and `./tools/release-bills`
+### Before a release: `./tools/release-clients`, `./tools/release-packages` and `./tools/release-bills`
 
 `./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
-server, and 1.0.0's too where that is another; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each
-is due, what it says and what its red asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci`
-does, its cluster empty, and npm's registry where the older release's lock names other packages; it takes some five minutes for each of the
-two releases: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/clients/` and
-`tools/release/bills.test.ts`), on small repositories made there, and makes the bills of the tree twice, each held to its lock
-(`tools/release/bills_test.py`).
+server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and
+tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
+asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and npm's
+registry where the older release's lock names other packages; it takes some five minutes for each of the two releases: that is why no push
+runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`, `tools/release/packages.test.ts` and
+`tools/release/bills.test.ts`), on small repositories made there; it runs `./tools/release-packages` on the tree, whole
+(`tools/release/packagesPython.test.ts`), and makes the bills of the tree twice, each held to its lock (`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 

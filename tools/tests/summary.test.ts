@@ -366,8 +366,8 @@ test('in a workflow run the verdict carries the real model\'s: green says what t
             ] } }));
         const green = verdict(repo, accounts, env);
         assert.deepEqual([green.code, green.stderr], [0, '']);
-        assert.match(green.stdout, /; the jobs gates-only, idp-live, python-sdk, real-model, tests green; the gold sets run through the real model, every outcome as pinned: gold 1, detection-dev 2, detection-held-out 1 cases; the live identity provider run, \d+ results of the table agreeing, the time scenarios in 13\.7 s; the Python SDK's suites run on the real core, \d+ test\(s\), none skipped\.\n$/);
-        assert.ok(green.stdout.includes(`the Python SDK's suites run on the real core, ${PYTHON_FILES.length} test(s), none skipped.`), 'a test of each of the part\'s suites');
+        assert.match(green.stdout, /; the jobs gates-only, idp-live, python-sdk, real-model, tests green; the gold sets run through the real model, every outcome as pinned: gold 1, detection-dev 2, detection-held-out 1 cases; the live identity provider run, \d+ results of the table agreeing, the time scenarios in 13\.7 s; the Python SDK's suites run, on the real core and as its package, \d+ test\(s\), none skipped\.\n$/);
+        assert.ok(green.stdout.includes(`the Python SDK's suites run, on the real core and as its package, ${PYTHON_FILES.length} test(s), none skipped.`), 'a test of each of the part\'s suites');
         // The Python SDK's account is read too: without it, the run is red whatever the rest says.
         rmSync(join(accounts, PYTHON_ACCOUNT));
         const noPython = verdict(repo, accounts, env);
@@ -880,7 +880,7 @@ test('the Python SDK\'s account: red when the job left none, is another run\'s o
         const NOT_RUN = new RegExp(`did not run ${PYTHON_FILES.join(', ').replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')} green`, 'u');
         assert.match(pythonVerdict(dir, MADE).failures.join('\n'), /left no account/);
         write(whole);
-        assert.deepEqual(pythonVerdict(dir, MADE), { failures: [], said: `the Python SDK's suites run on the real core, ${PYTHON_FILES.length} test(s), none skipped` }, 'the control: the part run whole');
+        assert.deepEqual(pythonVerdict(dir, MADE), { failures: [], said: `the Python SDK's suites run, on the real core and as its package, ${PYTHON_FILES.length} test(s), none skipped` }, 'the control: the part run whole');
         for (const [why, report, failure] of [
             ['another run\'s', account('python', PYTHON_FILES.map((f) => [f, 1]), { made: { ...MADE, run: '1' } }), /made by commit .*, run 1, attempt 1, not by this summary's/],
             ['a shard\'s', account('1/7', PYTHON_FILES.map((f) => [f, 1])), /holds the account of shard 1\/7, not the python part's/],
@@ -915,7 +915,9 @@ test('the Python SDK\'s job makes the anchor\'s environment with the gates\' own
     }
     const run = steps.findIndex((step) => step.includes('run: ./tools/ci'));
     assert.ok(run > steps.indexOf('*anchor-environment'), 'the suites after the environment');
-    for (const line of ['GENESYSBRAIN_CI_SHARD: python', 'GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python', 'GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json']) {
+    const pythons = steps.findIndex((step) => step.endsWith('\n        run: ./tools/sdk-pythons "$RUNNER_TEMP/pythons"'));
+    assert.ok(pythons !== -1 && pythons < run, 'and after those of each Python the package runs on');
+    for (const line of ['GENESYSBRAIN_CI_SHARD: python', 'GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python', 'GENESYSBRAIN_PYTHONS: ${{ runner.temp }}/pythons', 'GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json']) {
         assert.ok(steps[run]!.includes(`\n          ${line}`), `the part's step names ${line}`);
     }
     const upload = steps.findIndex((step) => step.includes('name: python-sdk-account-attempt-${{ github.run_attempt }}'));

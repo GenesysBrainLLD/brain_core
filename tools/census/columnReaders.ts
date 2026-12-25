@@ -50,8 +50,8 @@ export const REMOVAL_KINDS = Object.freeze(['module', 'symbol', 'value', 'column
 export type RemovalKind = (typeof REMOVAL_KINDS)[number];
 
 /** Where a mode or a reason of the presentation is the contract's: the surface's declaration and emission, the generated clients, the channel. */
-const CONTRACT = ['packages/surface/src/schemas/', 'packages/surface/emitted/', 'packages/sdk/src/generated.ts', 'packages/anchor/python/genesysbrain/generated.py',
-    'packages/masker-wire/src/'];
+const CONTRACT = ['packages/surface/src/schemas/', 'packages/surface/emitted/', 'packages/sdk/src/generated.ts', 'packages/sdk/src/generatedCommands.ts',
+    'packages/anchor/python/genesysbrain/generated.py', 'packages/masker-wire/src/'];
 
 /**
  * What the tree holds out, each where it must stay out: a module by its path; a declaration by its module and its name, a class's

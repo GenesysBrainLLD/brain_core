@@ -1,0 +1,16 @@
+#!/bin/sh
+# The two SDKs as the packages of the release this tree is, an npm archive and a wheel, written into a new folder once each is installed
+# and passes the common vectors: tools/release-packages <folder>. With npm, and uv at the version the CI pins, on the PATH; the Python one
+# runs on the anchor's environment GENESYSBRAIN_PYTHON names, and with none named it refuses: it would leave a package that nothing has
+# run. Nothing is downloaded (tools/release/packages.ts).
+set -e
+if [ "$#" -ne 1 ]; then
+  echo 'usage: tools/release-packages <folder>' >&2
+  exit 2
+fi
+DIR=$(cd "$(dirname "$0")/.." && pwd -P)
+if [ -z "${GENESYSBRAIN_PYTHON:-}" ]; then
+  echo "release-packages: GENESYSBRAIN_PYTHON names no interpreter: the anchor's environment (docs/architecture/building-and-checking.md)" >&2
+  exit 2
+fi
+exec "$DIR/tools/node" "$DIR/tools/release/packages.ts" "$1" "$GENESYSBRAIN_PYTHON"
