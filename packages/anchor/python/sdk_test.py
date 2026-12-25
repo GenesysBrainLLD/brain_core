@@ -621,8 +621,10 @@ class Heads(unittest.TestCase):
 
 class HeadsOverHttps(unittest.TestCase):
     def test_each_head_is_read_over_https_as_over_http(self):
-        """the endpoint's own scheme: each case of the file's heads served over TLS, under a certificate of the suite's for 127.0.0.1 the
-        process trusts for the run alone (SSL_CERT_FILE), to the same end as over http"""
+        """@lesson -- red with one TLS context for the process's whole life, made as the SDK is imported (genesysbrain/client.py,
+        _StrictHTTPSHandler), as urllib's handler makes it from Python 3.12 on: a certificate trusted since is not. The endpoint's own
+        scheme: each case of the file's heads served over TLS, under a certificate of the suite's for 127.0.0.1 the process trusts for the
+        run alone (SSL_CERT_FILE), to the same end as over http."""
         key = ec.generate_private_key(ec.SECP256R1())
         name = x509.Name([x509.NameAttribute(x509.oid.NameOID.COMMON_NAME, "TEST loopback")])
         now = datetime.datetime.now(datetime.timezone.utc)
