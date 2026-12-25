@@ -8,10 +8,11 @@
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
-    END_USER_FORMAT, delegatedNamespace, keyCallerOf, type ApiKeyCaller, type DelegatedNamespace, type MemoryReader, type SpaceReadCaller, type SpaceWriteFacts,
+    END_USER_FORMAT, KEY_OPERATION_OF, delegatedNamespace, keyCallerOf, type ApiKeyCaller, type DelegatedNamespace, type MemoryReader, type SpaceReadCaller,
+    type SpaceWriteFacts,
 } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { EcPublicJwk } from '../../../../packages/anchor/src/index.ts';
-import { PAGE_UNSAID, type CallContext, type ExitPolicy, type OpenedToolName, type QuestionMaskRequest, type ToolCatalog, type VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
+import { PAGE_UNSAID, type CallContext, type ExitPolicy, type OpenedToolName, type QuestionMaskRequest, type ToolCatalog, type ToolOperationId, type VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
 import { configuredOrigins, encryptReply, envelopeBytesOf, readEnvelope, readReplyKey, type EnvelopeHeader } from '../../../../packages/seal/src/index.ts';
 import { isApiKeyBearer, proveApiKey, type ApiKey, type ApiKeyProof } from '../keys/apiKeys.ts';
 import type { HistoryRead, TurnColumnsInput, TurnRead } from '../repositories/conversationTurns.ts';
@@ -52,10 +53,13 @@ export type SealedReadOptions = {
     readonly limiter?: CredentialLimiter;
 };
 
-/** A route's read: the operation its envelopes name, the one its reply answers, whether its call may hold clear words, whether it names the catalog. */
+/** The calls of the API a sealed read serves, by their operationId. */
+export type SealedCall = 'search' | 'sendMessage' | 'readHistory' | ToolOperationId<OpenedToolName>;
+
+/** A route's read: the operation its envelopes name, the call its reply answers, whether it may hold clear words, whether it names the catalog. */
 export type SealedReadOf = {
     readonly operation: 'search' | 'chat' | 'history' | OpenedToolName;
-    readonly operationId: string;
+    readonly operationId: SealedCall;
     readonly masks: boolean;
     readonly catalog: boolean;
     /** Whether it calls no model, which a `read_only` project answers. */
@@ -178,7 +182,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
         refuseUnread: (headers) => refusedSessionOrKey(headers) ?? keyRefused(headers) ?? (headers[ENVELOPE_PROOF_HEADER] === undefined ? refusedProof('client_proof_missing', now()) : null),
     };
 
-    async function enter({ target, headers, params, bytes, signal, timeLeft }: RouteRequest): Promise<Entered> {
+    async function enter({ target, headers, params, bytes, signal, timeLeft, calledWith }: RouteRequest): Promise<Entered> {
         // A request with no bearer of a session's or a key's shape was refused before its body (refuseUnread).
         const bearer = presentedBearer(headers) as string;
         const keyed = isApiKeyBearer(bearer);
@@ -232,6 +236,7 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
                 if (read.key === null) return notEntered(unauthorized(read.reason));
                 const clientKey = verifiedChosenKey(held.read, compact, read.clientKey.jwk);
                 if (clientKey === null) return notEntered(unauthorized('client_proof_invalid'));
+                calledWith?.(read.key.keyId);
                 // The namespace the statement composed from the rows it read, the key's app's or her row's: none of hers where no row holds her.
                 if (read.owner === null) return notEntered(refused('end_user_not_found'));
                 // One key, both cones: the gate admits a Space of either for the key's app, and of its write cone alone for a request in an
@@ -269,12 +274,12 @@ export function createSealedRead(options: SealedReadOptions, reads: SealedReadOf
         if (pastApp !== null) return notEntered(pastApp);
         // The gate on the envelope's Space, before the masker's call: a reader of none pays no masking.
         const { carry } = vouched;
-        const of: ReadOf = { facts: vouched.facts, candidates: carry.view, caller: vouched.caller, callsNoModel: reads.callsNoModel, ...(turns ? { operation: 'chat' as const } : histories ? { operation: 'history' as const } : {}) };
+        const of: ReadOf = { facts: vouched.facts, candidates: carry.view, caller: vouched.caller, operation: KEY_OPERATION_OF[reads.operationId], callsNoModel: reads.callsNoModel };
         const entered = decideSpaces(of, header.sp);
         if (!entered.admitted) return notEntered(entered.answer);
         // The reader's view, whatever the request's scope: the masker's call names the envelope's Space alone. A turn its operation wrote
         // already is asked again, masking nothing.
-        const view = reads.masks ? readerViewOf({ ...of, reader: vouched.reader, ...(turns ? { operation: 'chat' as const } : {}) }) : null;
+        const view = reads.masks ? readerViewOf({ ...of, reader: vouched.reader }) : null;
         let handed: ViewVocabularyHanded | null = null;
         if (view !== null && (vouched.turn?.ofOperation ?? null) === null) {
             try {

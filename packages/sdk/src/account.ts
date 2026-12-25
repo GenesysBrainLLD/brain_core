@@ -5,6 +5,7 @@
 // items and next, a secret's text --, never to its schema whole: the service ships apart from the clients, and may add to what it says.
 
 import { validate, resolverOf, atPlace, type Json } from '../../surface/src/jsonSchema.ts';
+import { USER_AGENT } from '../../surface/src/userAgent.ts';
 import { ACCOUNT_OPERATIONS, ACCOUNT_SCHEMAS, type AccountGroupsOf, type AccountInputs, type AccountOperationId, type AccountOutputs } from './accountGenerated.ts';
 import { GenesysBrainError, refusedHere, type ProblemAction } from './errors.ts';
 import { CLIENT_STEPS } from './generated.ts';
@@ -25,10 +26,10 @@ type ItemOf<K extends AccountPagedOperationId> = AccountOutputs[K] extends { rea
 /** A walk's options: a call's, and `page`, told each page whole before its items. */
 export type AccountPageOptions<K extends AccountPagedOperationId = AccountPagedOperationId> = AccountCallOptions & { readonly page?: (page: AccountOutputs[K]) => void };
 
-/** What the core's client hands this one: its own transport and waits, and the core's description. */
+/** What the core's client hands this one: its own transport and waits, the name it sends a request under, and the core's description. */
 export type AccountHost = {
     readonly token: AccountToken | null; readonly describe: () => Promise<unknown>; readonly fetch: typeof globalThis.fetch; readonly sleep: (ms: number) => Promise<void>;
-    readonly retries: number; readonly random: () => number;
+    readonly retries: number; readonly random: () => number; readonly self: string;
 };
 
 const CALL_OPTIONS: ReadonlySet<string> = new Set(Object.keys({ signal: true, answered: true } satisfies Record<keyof AccountCallOptions, true>));
@@ -103,7 +104,7 @@ export class AccountClient {
             try {
                 const response = await this.#host.fetch(url, {
                     method: operation.method, redirect: 'manual', ...(body === undefined ? {} : { body }), ...(options.signal === undefined ? {} : { signal: options.signal }),
-                    headers: { accept: 'application/json', authorization: `Bearer ${bearer}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+                    headers: { accept: 'application/json', authorization: `Bearer ${bearer}`, [USER_AGENT]: this.#host.self, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
                 });
                 answer = { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };
             } catch (error) {

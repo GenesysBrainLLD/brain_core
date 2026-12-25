@@ -46,7 +46,7 @@ import { enqueueAdmitted, fingerprintUnder, MaskedEnqueueFailure } from './inges
 import { jobLocation } from './jobRoute.ts';
 import { invalidRequest, problem, refused, refusedEnvelope, type ProblemAnswer } from './problem.ts';
 import { presentedBearer } from './requestHeaders.ts';
-import { holdsUnstorableText, type Handler, type RouteAnswer } from './server.ts';
+import { holdsUnstorableText, type Handler, type RouteAnswer, type RouteRequest } from './server.ts';
 
 export type SealedIngestRouteOptions = {
     readonly database: Pick<DatabaseHandle, 'forRequest'>;
@@ -226,11 +226,12 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
      * a key's rotation is a new key, its own bearer, and no overlap of client's keys is a key's --; its namespace its app's, or its end
      * user's, as the statement composed it from the rows it read and the job carries it, never a subject's.
      */
-    async function underKey(db: ReturnType<DatabaseHandle['forRequest']>, first: FirstStatement, proof: ApiKeyProof): Promise<Vouched> {
+    async function underKey(db: ReturnType<DatabaseHandle['forRequest']>, first: FirstStatement, proof: ApiKeyProof, calledWith: RouteRequest['calledWith']): Promise<Vouched> {
         const read = await readSealedIngestFactsUnderApiKey(db, first.scope, proof, first.digest, first.page, first.endUser, first.replaces ?? null, first.selected, first.copies);
         if (read.key === null) return { ok: false, answer: unauthorized(read.reason) };
         const clientKey = verifiedChosenKey(first.held, first.compact, read.clientKey.jwk);
         if (clientKey === null) return { ok: false, answer: unauthorized('client_proof_invalid') };
+        calledWith?.(read.key.keyId);
         // The namespace the statement composed from the rows it read: none of hers where no row of the key's app holds her, and nothing is written.
         if (read.owner === null) return { ok: false, answer: refused('end_user_not_found') };
         const { key } = read;
@@ -260,7 +261,7 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
             // No proof, whatever the body: its bound's bytes are not read for a refusal the request alone decides.
             return headers[ENVELOPE_PROOF_HEADER] === undefined ? refusedProof('client_proof_missing', now()) : null;
         },
-        async handle({ target, headers, params, bytes, signal, traceId, timeLeft, timeGiven }): Promise<RouteAnswer> {
+        async handle({ target, headers, params, bytes, signal, traceId, timeLeft, timeGiven, calledWith }): Promise<RouteAnswer> {
             const earlier = refusedSessionOrKey(headers);
             if (earlier !== null) return earlier;
             const bearer = presentedBearer(headers) as string;
@@ -311,7 +312,7 @@ export function createSealedIngestRoute(options: SealedIngestRouteOptions): Hand
             };
             let vouched: Vouched;
             try {
-                vouched = keyProof !== null ? await underKey(db, first, keyProof) : await underSession(db, first, sessionProof as SessionProof);
+                vouched = keyProof !== null ? await underKey(db, first, keyProof, calledWith) : await underSession(db, first, sessionProof as SessionProof);
             } catch (error) {
                 return error instanceof SpaceWriteFactsFailure ? statementFailure(error.name, error.code) : thrown(error);
             }

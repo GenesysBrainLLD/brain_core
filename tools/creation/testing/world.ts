@@ -69,7 +69,7 @@ export async function closedPort(): Promise<number> {
 }
 
 /** The world, its harness's relay losing an answer of the server's when the suite arms it; its installation answers to the account service given, or to none. */
-export async function creationWorld(t: TestContext, { accounts }: { readonly accounts?: Pick<AccountsClient, 'register'> } = {}): Promise<CreationWorld> {
+export async function creationWorld(t: TestContext, { accounts }: { readonly accounts?: Pick<AccountsClient, 'askPlace'> } = {}): Promise<CreationWorld> {
     // The channel the composition is handed, its mint the world's: bound to the masker once it runs on the harness's clock.
     let minting: ((asked: KeyMintRequest, signal: AbortSignal, traceId?: string, budgetMs?: number) => Promise<KeyMintAnswer>) | null = null;
     const unavailable = () => Promise.reject(new MaskerUnavailable());

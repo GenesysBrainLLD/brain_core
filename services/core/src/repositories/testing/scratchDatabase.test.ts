@@ -11,9 +11,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { sql } from 'drizzle-orm';
-import { SCRATCH_PREFIX, catalogObjects, createScratchDatabase, foreignObjects, processIsLive, type ScratchDatabase } from './scratchDatabase.ts';
+import { SCRATCH_PREFIX, catalogObjects, createScratchDatabase, foreignIn, foreignObjects, maintenanceUrl, processIsLive, type CatalogObject, type ScratchDatabase } from './scratchDatabase.ts';
 
 const LIVE = 4242;
 const isLive = (pid: number) => pid === LIVE;
@@ -25,6 +25,46 @@ test('the scratch database of a suite still running is not foreign: parallel sui
 test('a scratch database whose process is gone is foreign, and refused by name', () => {
     const leftover = `${SCRATCH_PREFIX}4243_0a1b2c3d`;
     assert.deepEqual(foreignObjects([{ kind: 'database', name: leftover }], isLive), [`database ${leftover}`]);
+});
+
+test('a cluster that holds something foreign is read once more, and judged by that reading alone', async () => {
+    const [ended, other]: CatalogObject[] = [{ kind: 'database', name: `${SCRATCH_PREFIX}4243_0a1b2c3d` }, { kind: 'database', name: 'somebody_else' }];
+    const [its, another] = [`database ${ended!.name}`, 'database somebody_else'];
+    for (const [readings, foreign] of [
+        [[[]], []], [[[ended!], []], []], [[[ended!], [ended!]], [its]],
+        // What came in between is foreign as well, where the two hold nothing in common, and what went in between is not.
+        [[[ended!], [other!]], [another]], [[[ended!, other!], [other!]], [another]],
+    ] as ReadonlyArray<readonly [ReadonlyArray<readonly CatalogObject[]>, readonly string[]]>) {
+        const left = [...readings];
+        assert.deepEqual(await foreignIn(() => Promise.resolve(left.shift()!), isLive), foreign, JSON.stringify(readings));
+        assert.deepEqual(left, [], 'read no more than that');
+    }
+});
+
+// @lesson -- red with a cluster refused on one reading of it (scratchDatabase.ts, createScratchDatabase): a suite reads which databases there
+// are, one beside it drops its own and ends, and the first, looking for that one's process, takes the cluster for somebody else's.
+test('@lesson a suite that drops its database and ends as another looks for its process does not make that one refuse the cluster', { timeout: 60_000 }, async (t) => {
+    const s = await createScratchDatabase({ install: false });
+    const suite = spawn('sh', ['-c', 'read end'], { stdio: ['pipe', 'ignore', 'ignore'] });
+    t.after(async () => {
+        await s.sql.unsafe(`DROP DATABASE IF EXISTS "${name}"`);
+        suite.stdin.end();
+        await s.drop();
+    });
+    const name = `${SCRATCH_PREFIX}${suite.pid}_0a1b2c3d`;
+    await s.sql.unsafe(`CREATE DATABASE "${name}"`);
+    const { kill } = process;
+    let looks = 0;
+    // Its process is looked for once its database has been read, and is gone by then: the database went before it.
+    t.mock.method(process, 'kill', (pid: number, signal?: string | number) => {
+        if (pid !== suite.pid) return kill.call(process, pid, signal);
+        looks += 1;
+        execFileSync(process.execPath, ['--input-type=module', '-e', 'import postgres from \'postgres\'; const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} }); await sql.unsafe(process.argv[1]); await sql.end();',
+            `DROP DATABASE IF EXISTS "${name}"`], { cwd: import.meta.dirname, env: { ...process.env, DATABASE_URL: maintenanceUrl() }, timeout: 30_000 });
+        throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' });
+    });
+    await (await createScratchDatabase({ install: false })).drop();
+    assert.equal(looks, 1);
 });
 
 // @lesson -- a role is the cluster's, and the suites share it: whether it is foreign is where what depends on it lives, in running suites'

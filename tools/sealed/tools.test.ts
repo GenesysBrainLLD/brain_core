@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { envelopeProof, generateReplyKey, openReply, type KeyHeld } from '../../packages/client/src/index.ts';
 import { readFileSync } from 'node:fs';
 import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
+import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
 import {
     COMPUTE_MOST_VALUES, DOCUMENT_ID, FIELD_NAME, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAN_MOST_STEPS, TOOL_MOST_TEXTS, TYPE_NAME, toolOperationId, type OpenedToolName,
     type ToolMaskAnswer, type ToolMaskRequest, familyExits } from '../../packages/masker-wire/src/index.ts';
@@ -156,12 +157,12 @@ test('@lesson record_search\'s question masked as a search\'s before its vector:
 });
 
 // @lesson -- red with the vector's failure answered by its name alone (toolRoute.ts, toolFailure): a spent quota is 500 internal.
-test('@lesson record_search whose vector\'s quota is spent is 503 quota_spent, with no Retry-After; a tool that asks no vector answers', WAITS, async (t) => {
+test('@lesson record_search whose vector\'s quota is spent is 503 unavailable, its detail saying who renews it; a tool that asks no vector answers', WAITS, async (t) => {
     const world = await sealedWorld(t, { ner: ner(), embed: () => Promise.reject(new ModelCallDeferred({ status: 429, code: 'insufficient_quota' })) });
     await catalogOf(world, PROJECT);
     const session = await world.signIn();
     const { answer } = await called(world, session, 'record_search', { spaces: [SPACE], query: `What did ${NAME} lease?` });
-    assert.deepEqual([answer.status, answer.body.code, answer.body.action, answer.headers.get('retry-after')], [503, 'quota_spent', 'ask_admin', null], JSON.stringify(answer.body));
+    assert.deepEqual([answer.status, answer.body.code, answer.body.detail], [503, 'unavailable', QUOTA_SPENT], JSON.stringify(answer.body));
     await data(world, session, 'records', { spaces: [SPACE], type: 'agreement' });
 });
 

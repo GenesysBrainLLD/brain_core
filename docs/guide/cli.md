@@ -70,7 +70,8 @@ under `gb --admin` too. It never prints the credential: it stores it in the keyc
 with `--out <path>`, in a new file under the same rules as a session's file, which holds one line, `Authorization: Bearer gbe_…`, for
 `curl -H @<path>`, so that the credential never stands as an argument on a command line.
 
-Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, a budget for a tool that answers by itself, not a measure of
+Each run of the keychain's tool, a write, a read or a removal, has 5 seconds, or two where the local MCP server's list of tools reads a key
+([The MCP](mcp.md#what-a-key-lets-them-do)), a budget for a tool that answers by itself, not a measure of
 every machine, so a keychain that asks to be unlocked is unlocked before the command. Past them the CLI stops waiting and closes its own
 ends of the tool's streams -- a tool still running it ends, a process the tool left is the tool's -- and refuses the command, saying the
 tool's status where it had ended. A refusal before the command's request says that nothing was changed, the command run again once the
@@ -159,6 +160,12 @@ every input its tool's operation takes, required or not. A deletion is the excep
 manifest's -- `gb --admin projects delete --project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` -- and refuses a line
 that names nothing, `usage`.
 
+A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. The CLI
+goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to the
+release that wrote it, or take that member out of the file. It says so once each time it reads the manifest: a command run alone as it
+runs; a shell, `gb shell` or `gb --admin` with no command, and a local MCP server, `gb mcp serve`, as they start. A project or a Space of
+another form is refused, `manifest_invalid`, and an `endpoint` that is not the profile's, `manifest_endpoint_foreign`.
+
 ## What it prints
 
 JSON by default, on the standard output, a program's; the diagnostics go to the standard error. `--format text` prints for a person,
@@ -168,6 +175,17 @@ operation answers a page -- each item of every page. A page of a list in NDJSON 
 `nextCursor`: a program reads those lists whole with `--all`. `gb identities list` and `gb chat history` print the page's other members, its
 cursor among them, on a last line. An answer that carries a secret, a key's or a session's, prints its metadata and where the secret went,
 never the secret.
+
+A CLI of 1.0.1 or later takes what a later release's core adds to an answer, as [the SDKs](sdks.md#what-a-later-release-may-answer) do,
+and in JSON prints it as it came. In NDJSON the lists above that leave out their `nextCursor`, and `gb spaces list`, print each item as it
+came and nothing that stands beside the items, as `--all` does in every format. In text a line in the CLI's own words, such as an
+identity's of `gb identities list`, says what this CLI knows.
+
+The four commands whose answer carries a secret -- `gb auth login`, `gb auth edge-token`, `gb keys create` and `gb keys adopt` -- print the
+members this CLI knows and no other, since what it does not know may be a secret: the standard error says how many it left out, never a
+name nor a value, and to bring the CLI to the release the installation runs, the `version` that `gb describe` prints under `info`. A CLI
+of 1.0.0 refuses such an answer, the credential already made. `gb --version` prints the CLI's own release; each of its requests says it
+too, `gb/1.0.1`, in the standard `User-Agent`, and nothing of the system or the person.
 
 A reply the masker renders -- a search, a turn, a thread, a tool -- is masked unless the command asks the clear: `--consent clear`, or
 `--clear` on `gb chat history`. In a person's shell (`gb --format text shell`, or `gb --admin`'s) whose text a terminal reads, a line that
@@ -189,7 +207,7 @@ status says what to do:
 | 1 | Any other failure. |
 | 2 | The request is to be fixed (`fix_request`), or the line is not one the CLI reads (`usage`). |
 | 3 | The credential, its proof or its session's use: sign in again, or use the session the command takes. |
-| 4 | An administrator is to act (`ask_admin`). |
+| 4 | An administrator, or whoever runs the installation, is to act (`ask_admin`). |
 | 5 | Not found (404). |
 | 6 | A conflict a retry does not answer: a new Idempotency-Key, sealing again, or the certificates read again. |
 | 7 | To be asked again later (`retry`): what was left after the CLI's own retries. |

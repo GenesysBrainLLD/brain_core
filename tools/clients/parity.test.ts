@@ -19,6 +19,7 @@ import { GenesysBrain, LOCAL_COMMANDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIO
 import { commandOf, PATTERNS } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
 import { toolDefinition } from '../../apps/cli/src/mcp/server.ts';
+import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { forTheSdks } from './generate.ts';
 import { REPO } from './testing/world.ts';
@@ -74,9 +75,9 @@ test('@lesson the SDK has a method for every operation the core serves for the S
     for (const id of excludedIds) assert.equal(client[id], undefined, `the SDK does not call ${id}, the authorization server's`);
 });
 
-test('the local MCP server lists the view\'s tools over the operations the core serves, field by field, and speaks the view\'s revision', () => {
+test('the local MCP server lists the view\'s tools over the operations the core serves, field by field, and speaks the view\'s revisions, the clients\' the newest', () => {
     const view = emitted('mcp.json');
-    assert.equal(MCP_PROTOCOL_VERSION, view.protocolVersion);
+    assert.deepEqual([view.protocolVersion, MCP_PROTOCOL_VERSION], [MCP_REVISIONS, MCP_REVISIONS[0]]);
     const local = (view.tools as Array<Record<string, any>>).filter((tool) => tool.server === 'local' && (tool.operations as Array<{ operationId: string }>).every((o) => servedIds.has(o.operationId)));
     assert.deepEqual(local.map((tool) => tool.name).sort(), ['genesysbrain_changes', 'genesysbrain_get_job', 'genesysbrain_ingest', 'genesysbrain_search', 'genesysbrain_spaces', 'genesysbrain_types',
         ...OPENED_TOOL_NAMES.map((name) => `genesysbrain_${name}`)].sort());

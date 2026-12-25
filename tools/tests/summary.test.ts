@@ -395,13 +395,13 @@ test('the workflow\'s jobs are read whatever the spelling of their key -- bare, 
     assert.throws(() => workflowJobs(`name: ci\njobs:\n  bare:\n${steps}  {odd}: 1\n`), /^Error: a line of the workflow's jobs this does not read as a job:   \{odd\}: 1$/);
 });
 
-test('the tests job runs thirty-two shards, what the margin asks, each shard named by its index and the job\'s total', () => {
+test('the tests job runs thirty-five shards, what the margin asks, each shard named by its index and the job\'s total', () => {
     // The matrix is the one copy the run reads -- each shard as strategy.job-total, the summary off the accounts --, so a matrix of
     // another size would run green, and only a reader of the summary's account would see it: this holds it to the count the margin
     // asks (tools/tests/shards.test.ts reads the margin).
     const tests = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('tests') ?? [];
     const matrix = tests.map((l) => /^ {8}shard: \[(.*)\]$/.exec(l)?.[1]).filter((m) => m !== undefined);
-    assert.deepEqual(matrix, ['1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32'], 'thirty-two shards, each named once, in order');
+    assert.deepEqual(matrix, ['1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35'], 'thirty-five shards, each named once, in order');
     assert.ok(tests.includes('          GENESYSBRAIN_CI_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}'), 'a shard knows its total from the matrix alone');
 });
 
@@ -592,7 +592,7 @@ test('every action the workflow uses is of a major written for Node 24, which th
     // a runtime its release was never made for, until the runner refuses it.
     const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
     assert.deepEqual(actionFindings(text), []);
-    assert.deepEqual([actionFindings(RELEASE), usesKeys(RELEASE).length], [[], 6], 'the release\'s too');
+    assert.deepEqual([actionFindings(RELEASE), usesKeys(RELEASE).length], [[], 5], 'the release\'s too');
     assert.deepEqual([[...text.matchAll(USES)].length, usesKeys(text).length], [15, 15], 'the control: every action the workflow names, read');
     // The negative controls, in the same run: a major of Node 20, an action this does not know, one named by a branch.
     assert.deepEqual(actionFindings(text.replace('uses: actions/checkout@v5', 'uses: actions/checkout@v4')),
@@ -627,15 +627,16 @@ function writerFindings(text: string): string[] {
     return findings;
 }
 
-test('a release starts at a version\'s tag alone, on a commit of main, builds the packages in a job that only reads, and gives nothing before their provenance', () => {
+test('the packages of a release are built by a run started by hand, on the commit named and held by main, in a job that only reads, and signed by one that runs no code of the repository; no job touches a release', () => {
     // @lesson -- red with a job that both runs the repository's code and may write (writerFindings): a dependency's script would hold the
-    // token that signs the files, or that puts them in the release.
-    assert.match(RELEASE, /\non:\n {2}push:\n {4}tags: \['v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\]\n\n/);
+    // token that signs the files. And with one that writes to the repository: a release is immutable once out, and is made whole, by hand.
+    assert.match(RELEASE, /\non:\n {2}workflow_dispatch:\n {4}inputs:\n {6}commit:\n(?: {8}.+\n)+\npermissions: \{\}\n/);
+    assert.ok(!RELEASE.includes('contents: write') && !/\bgh release\b/.test(RELEASE));
     const jobs = workflowJobs(RELEASE);
-    assert.deepEqual([...jobs].map(([job, lines]) => [job, lines.find((line) => line.startsWith('    needs: '))?.trim()]), [['packages', undefined], ['provenance', 'needs: [packages]'], ['release', 'needs: [provenance]']]);
+    assert.deepEqual([...jobs].map(([job, lines]) => [job, lines.find((line) => line.startsWith('    needs: '))?.trim()]), [['packages', undefined], ['provenance', 'needs: [packages]']]);
     const steps = (jobs.get('packages') ?? []).join('\n');
-    const order = ['git merge-base --is-ancestor "$GITHUB_SHA" origin/main', 'npm ci ', './tools/build-packages "$RUNNER_TEMP/packages"', 'genesysbrain-cli-${GITHUB_REF_NAME#v}.tgz', 'actions/upload-artifact@'].map((step) => steps.indexOf(step));
-    assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), `the tag's commit first, then the build, the tag's version, and the files handed on: ${order}`);
+    const order = ['test "$COMMIT" = "$GITHUB_SHA" && git merge-base --is-ancestor "$GITHUB_SHA" origin/main', 'npm ci ', './tools/build-packages "$RUNNER_TEMP/packages"', 'genesysbrain-cli-$VERSION.tgz', 'actions/upload-artifact@'].map((step) => steps.indexOf(step));
+    assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), `the commit first, then the build, the release's version, and the files handed on: ${order}`);
     assert.deepEqual(writerFindings(RELEASE), []);
     // The negative controls, in the same run: a token that writes beside the build, a checkout beside one, a job that names no permissions.
     assert.deepEqual(writerFindings(RELEASE.replace('      contents: read\n', '      contents: write\n')), ['packages writes, and runs the repository\'s code']);

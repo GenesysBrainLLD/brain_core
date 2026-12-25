@@ -417,7 +417,7 @@ test('@lesson a page after another, and a document\'s pages one sealed request e
     assert.deepEqual(document.pages.map((p) => p.version), [1, 2, 3], 'each page a version of its own, received');
 });
 
-test('an answer that does not hold its declared schema is refused, response_invalid: a job\'s outcome with issues, a member more, a state of none', async () => {
+test('an answer that lacks what its declared schema requires, or holds it in another form, is refused, response_invalid; what a later release adds is handed back as it came: a member of an outcome, a member more, a state', async () => {
     const job = (body: unknown) => new GenesysBrain({
         endpoint: ORIGIN, now: () => 0,
         credential: { kind: 'apiKey', bearer: 'gbk_TEST', clientKey: await_key },
@@ -425,12 +425,18 @@ test('an answer that does not hold its declared schema is refused, response_inva
     }).getJob({ projectId: 'prj_000000000000000000000000', jobId: `job_${'0'.repeat(32)}` });
     const await_key = await generateClientKey();
     const id = `job_${'0'.repeat(32)}`;
-    // The control: an outcome of the worker's, held.
-    assert.equal((await job({ jobId: id, state: 'refused', outcome: { reason: 'invalid_request', paths: ['/content'] } })).state, 'refused');
     for (const [what, body] of [
-        ['issues for paths', { jobId: id, state: 'refused', outcome: { reason: 'invalid_request', issues: [{ path: '/content', code: 'x' }] } }],
+        ['an outcome of the worker\'s', { jobId: id, state: 'refused', outcome: { reason: 'invalid_request', paths: ['/content'] } }],
+        ['issues beside its reason', { jobId: id, state: 'refused', outcome: { reason: 'invalid_request', issues: [{ path: '/content', code: 'x' }] } }],
         ['a member more', { jobId: id, state: 'succeeded', outcome: { written: 1 }, body: 'the job\'s body' }],
-        ['a state of none', { jobId: id, state: 'paused' }],
+        ['a state more', { jobId: id, state: 'paused' }],
+    ] as const) assert.deepEqual(await job(body), body, what);
+    for (const [what, body] of [
+        ['no state', { jobId: id }],
+        ['a state of another type', { jobId: id, state: 7 }],
+        ['an outcome of another type', { jobId: id, state: 'refused', outcome: 'invalid_request' }],
+        ['a version of another type', { jobId: id, state: 'succeeded', version: '1' }],
+        ['a job\'s id of another form', { jobId: 'job_TEST', state: 'queued' }],
     ] as const) {
         const error = await job(body).then(() => null, (e: unknown) => e);
         assert.ok(error instanceof GenesysBrainError && error.code === 'response_invalid', `${what}: ${String(error)}`);

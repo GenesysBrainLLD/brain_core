@@ -3,7 +3,8 @@
 // malformed or held by two pages, the stop's or an admitted page's not its page's in the plan, a sourceDoc that is no document's id or not
 // the file's -- is refused before any page is sent, never followed into a document with a page lost and exit 0. On the real CLI and core:
 // each case edits the plan a stop left, and the POSTs the core answered during the run again are counted. The plan holds a MAC under the
-// machine's secret (commands/memories.ts, planMac): a plan another hand edited is refused by it before any page, and the cases of the rule
+// machine's secret, of all else it holds (commands/memories.ts, planMac): a plan another hand edited or added to is refused by it before any
+// page, one holding a member the CLI does not know under a MAC that holds is a later release's, refused as one, and the cases of the rule
 // sign the edited plan again as the CLI would, so that the rule itself refuses them. What a run killed while it made a plan, or wrote its
 // stop, leaves beside it is removed by the next run, a live run's kept; and a run's end forgets its own plan, or writes its stop into it,
 // never a plan another run of the document made since.
@@ -232,6 +233,43 @@ test('a plan another hand edited is refused by its MAC before any page: the stop
             await refusedBeforeAnyPage(s, document, await stopped(s, document), edit, 'written or edited otherwise', true);
         });
     }
+});
+
+// @lesson -- red with a plan's MAC over the members this CLI knows alone (commands/memories.ts, planMac), so that one another hand put beside them was
+// followed as though it were not there; or with a later release's plan, its MAC over a member more, followed so, or refused by the SDK as a line to
+// give again where the member stands inside a page or the stop (holdsMore).
+test('@lesson a plan holding a member the CLI does not know is refused before any page: put there by another hand, by its MAC; under a MAC that holds, as a later release\'s CLI writes one, by its own words, its step to bring the CLI to that release', async (t) => {
+    const s = await setting(t);
+    await t.test('another hand\'s', async () => {
+        const document = newDocument(s);
+        await refusedBeforeAnyPage(s, document, await stopped(s, document), (plan) => { Object.assign(plan, { zone: 'TEST-zone' }); }, 'written or edited otherwise', true);
+    });
+    const document = newDocument(s);
+    const kept = await stopped(s, document);
+    for (const [where, at] of [['beside its own', (plan: KeptPlan) => plan], ['in a page', (plan: KeptPlan) => plan.pages[2]!], ['in its stop', (plan: KeptPlan) => plan.stop!],
+        ['in a page its stop admitted', (plan: KeptPlan) => plan.stop!.ingested[0]!]] as const) {
+        await t.test(`a later release's, ${where}`, async () => {
+            await refusedBeforeAnyPage(s, document, kept, (plan) => { Object.assign(at(plan), { zone: 'TEST-zone' }); }, 'a later release\'s CLI wrote it');
+        });
+    }
+    const again = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
+    assert.ok(again.stderr.includes('gb: next step: Bring the CLI to the release that wrote the plan it names, or remove that plan to send the document as a new one.'), again.stderr);
+    // The control: the plan as this CLI wrote it resumes the document.
+    writeFileSync(kept.path, JSON.stringify(kept.plan));
+    const resumed = await s.world.gb(['--no-retry', 'memories', 'ingest', '--document', document], s.as);
+    assert.equal(resumed.status, 0, resumed.stdout + resumed.stderr);
+});
+
+// @lesson -- red with the MAC of a plan's own members made otherwise (commands/memories.ts, planMac): the CLI of 1.0.0 wrote these two, and a document it
+// left half sent is refused by a CLI that reads another MAC of it.
+test('@lesson the MAC of a plan of today\'s members is the one the CLI of 1.0.0 writes: of a plan no run stopped, and of one stopped at page two that asks a publication and declares its writing', () => {
+    const page = (n: number) => ({ number: n, memoryId: `0${String(n).repeat(31)}`, idempotencyKey: `00000000-0000-4000-8000-00000000000${n}` });
+    const plan = { format: 'gb-document-plan/1', sourceDoc: 'pdf_0123456789abcdef', pages: [page(1), page(2)], stop: null };
+    const { number: _number, ...second } = page(2);
+    const stop = { sourceDoc: plan.sourceDoc, version: null, closes: null, page: 2, ...second, attempts: 1, ingested: [{ ...page(1), jobId: `job_${'0123456789abcdef'.repeat(2)}`, repeated: false, attempts: 1 }] };
+    const macOf = (of: object) => planMac(Buffer.alloc(32, 7), `${'0123456789abcdef'.repeat(4)}.json`, of as Parameters<typeof planMac>[2]);
+    assert.equal(macOf(plan), 'ec28a24acf27a537cb119794651b1c5c073546ce5b2f37a217f648dee55efd60');
+    assert.equal(macOf({ ...plan, stop, publishToSpace: true, speaker: 'person', source: 'document' }), '09b8147e8b3e10324374293f2d3f713aed6723e12065b22ed54def614acdc4dd');
 });
 
 // The plan's name is under its MAC: another document's plan of as many pages, copied whole to this document's name -- a plan the CLI

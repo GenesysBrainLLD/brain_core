@@ -1,8 +1,8 @@
 #!/bin/sh
 # The Python suites of the gates' part, one command for ./tools/ci and the workflow's gates job alike: the anchor's vectors, the
-# client's, the SDK's and the tests' guard's own lessons, each with -I through the tests' guard in Python (tools/tests/confinement.py),
-# whatever the others did, on the anchor's environment GENESYSBRAIN_PYTHON names. With no interpreter named it refuses,
-# red: a part that skipped them would be green of nothing. Red when one suite is.
+# client's, the SDK's, the tests' guard's own lessons and the bills of materials', which want uv on the PATH as well, each with -I through
+# the tests' guard in Python (tools/tests/confinement.py), whatever the others did, on the anchor's environment GENESYSBRAIN_PYTHON names.
+# With no interpreter named it refuses, red: a part that skipped them would be green of nothing. Red when one suite is.
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 cd "$DIR"
 if [ -z "${GENESYSBRAIN_PYTHON:-}" ]; then
@@ -11,7 +11,7 @@ if [ -z "${GENESYSBRAIN_PYTHON:-}" ]; then
 fi
 fail=0
 for suite in packages/anchor/python/vectors_test.py packages/anchor/python/client_vectors_test.py packages/anchor/python/sdk_test.py \
-  tools/tests/confinement_test.py; do
+  tools/tests/confinement_test.py tools/release/bills_test.py; do
   if "$GENESYSBRAIN_PYTHON" -I tools/tests/confinement.py "$suite"; then
     printf '  PASS  %s\n' "$suite"
   else

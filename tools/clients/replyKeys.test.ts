@@ -510,7 +510,7 @@ test('@lesson each JSON file of the CLI written with a byte-order mark is read w
     marked(join(dir, 'config.json'), JSON.stringify({ ...config, default: 'TEST\uFEFFTEST' }));
     assert.equal(readConfig(places).default, 'TEST\uFEFFTEST', 'the control: a mark within a value is the value\'s');
     marked(join(dir, 'genesysbrain.json'), JSON.stringify({ format: 'gb-manifest/1', project: PROJECT }));
-    assert.deepEqual(readManifest(dir), { format: 'gb-manifest/1', project: PROJECT }, 'the manifest');
+    assert.deepEqual(readManifest(dir, { err: () => {} }), { format: 'gb-manifest/1', project: PROJECT }, 'the manifest');
     marked(join(dir, 'anchor.json'), JSON.stringify(roots.spec));
     assert.deepEqual(readAnchor(join(dir, 'anchor.json'), PROFILE_ANCHOR), roots.spec, 'the anchor');
     marked(join(dir, 'anchor-TEST.json'), `${JSON.stringify({ minVer: { 'dev/ingress-p256': 1 }, revoked: [] })}\n`);

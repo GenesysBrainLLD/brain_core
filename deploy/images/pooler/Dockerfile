@@ -2,7 +2,7 @@
 # Debian's archive's as it held them at one instant (tools/db/debian.sources), the same at every build. It carries every session's settings the
 # core's client names to the server session it hands out (deploy/kubernetes/pooler.ini).
 # Built from the repository's root:
-#   buildah build -f deploy/images/pooler/Dockerfile -t genesysbrain/pooler:<commit> .
+#   buildah build -f deploy/images/pooler/Dockerfile -t genesysbrain/pooler:<tag> .
 FROM docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS build
 COPY tools/db/debian.sources /etc/apt/sources.list.d/debian.sources
 RUN apt-get -o Acquire::Check-Valid-Until=false update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl gcc \

@@ -12,8 +12,8 @@ from genesysbrain_client.formats import at_place, member_order
 
 from .account_generated import ACCOUNT_GROUPS, ACCOUNT_OPERATIONS, ACCOUNT_SCHEMAS
 from .client import (
-    _BEARER, MAX_RETRY_AFTER_MS, TransportRequest, _answer_json, _by_place, _json_text, _off_callable, _off_form, _read_answer, _retry_after_ms, _reveal, _string_of, _transport_failed,
-    _uri_component, parse_json,
+    _BEARER, _SELF, MAX_RETRY_AFTER_MS, TransportRequest, _answer_json, _by_place, _json_text, _off_callable, _off_form, _read_answer, _retry_after_ms, _reveal, _string_of,
+    _transport_failed, _uri_component, parse_json,
 )
 from .errors import GenesysBrainError, refused_here
 from .generated import CLIENT_STEPS
@@ -98,7 +98,8 @@ class AccountClient:
         attempt = 0
         while True:
             attempt += 1
-            headers = {"accept": "application/json", "authorization": f"Bearer {_bearer_of(self._token() if callable(self._token) else self._token)}"}
+            bearer = _bearer_of(self._token() if callable(self._token) else self._token)
+            headers = {"accept": "application/json", "authorization": f"Bearer {bearer}", "user-agent": _SELF}
             if body is not None:
                 headers["content-type"] = "application/json"
             try:

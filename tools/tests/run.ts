@@ -296,6 +296,8 @@ export type RunOptions = {
     readonly reporter?: string;
     /** The files of `files` that hold the tree (TREE_FILES): run first, treeAtOnce() at once, and the rest after them. */
     readonly tree?: readonly string[];
+    /** Modules that each file's process preloads after the tests' guard, by their paths: what watches a run from outside its suites. */
+    readonly preloads?: readonly string[];
 };
 
 /**
@@ -332,14 +334,14 @@ function joined(a: Report, b: Report): Report {
 
 /** One node --test over `files`: runFiles' account of it, and whether a signal to this process ended it. */
 async function runPass(options: RunOptions): Promise<{ report: Report; signalled: boolean }> {
-    const { cwd, files, shard, concurrency, boundS, made = NOBODY, reporter = REPORTER } = options;
+    const { cwd, files, shard, concurrency, boundS, made = NOBODY, reporter = REPORTER, preloads = [] } = options;
     if (files.length === 0) {
         return { report: { shard, made, machine: machine(), files, ended: [], interrupted: [], notRun: [], stopped: null, totals: null, uncounted: 0, exit: 0, problems: [] }, signalled: false };
     }
     const dir = mkdtempSync(join(tmpdir(), 'genesysbrain-tests-'));
     const eventsPath = join(dir, 'events.jsonl');
     writeFileSync(eventsPath, '');
-    const args = [PRELOAD_ARGUMENT, HEAP_ARGUMENT, '--test', `--test-timeout=${TEST_TIMEOUT_MS}`,
+    const args = [PRELOAD_ARGUMENT, ...preloads.map((module) => `--require=${module}`), HEAP_ARGUMENT, '--test', `--test-timeout=${TEST_TIMEOUT_MS}`,
         ...(concurrency === null ? [] : [`--test-concurrency=${concurrency}`]),
         '--test-reporter=spec', '--test-reporter-destination=stdout',
         `--test-reporter=${reporter}`, `--test-reporter-destination=${eventsPath}`, ...files];
@@ -451,7 +453,8 @@ async function runPass(options: RunOptions): Promise<{ report: Report; signalled
     return { report: { shard, made, machine: machine(), files, ...accounted, stopped: cut, exit: failed ? (exit === 0 ? 1 : exit) : 0 }, signalled };
 }
 
-function positive(name: string, text: string | undefined, integer: boolean): number | null {
+/** The positive number a variable gives, null where it gives none; anything else is refused by the variable's name. */
+export function positive(name: string, text: string | undefined, integer: boolean): number | null {
     if (text === undefined || text === '') return null;
     const n = Number(text);
     if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isInteger(n))) {

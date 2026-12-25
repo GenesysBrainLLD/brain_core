@@ -75,7 +75,8 @@ export type Stored = { readonly kind: 'keychain' | 'file-0600'; readonly locatio
 /** The system's keychain, as the CLI reaches it. */
 export type Keychain = {
     write(account: string, value: string): Promise<void>;
-    read(account: string): Promise<string | null>;
+    /** `signal`, where given, ends the tool that reads (runTool): a read alone takes one, since a write ended halfway leaves what no one knows. */
+    read(account: string, signal?: AbortSignal): Promise<string | null>;
     remove(account: string): Promise<boolean>;
 };
 
@@ -95,11 +96,17 @@ export const outcomeUnknown = (error: unknown): boolean => error instanceof Gene
 
 /**
  * A system tool run with `input` on its stdin, its outputs taken -- what it prints reaches no terminal --, its environment the CLI's without a
- * credential (children.ts); one that ends before it reads its stdin, `security find-generic-password` on no item, leaves a broken pipe, read off
- * its status. Bound by `boundMs` until its streams close, past it refused (pastBound); `before` how its keychain is readied before a command.
+ * credential (children.ts); one that ends before it reads its stdin, `security find-generic-password` on no item, leaves a broken pipe, EPIPE or,
+ * at times, macOS's ENOTCONN, read off its status. Bound by `boundMs` until its streams close, past it refused (pastBound); `before` how its
+ * keychain is readied before a command. Ended by `signal` as at the bound, where one is given, and rejected with its reason once the tool has
+ * ended, so that whoever waits for the run leaves no tool behind; none is started under a signal already aborted.
  */
-export function runTool(command: string, args: readonly string[], input = '', boundMs = KEYCHAIN_WAIT_MS, before = ''): Promise<Ran> {
+export function runTool(command: string, args: readonly string[], input = '', boundMs = KEYCHAIN_WAIT_MS, before = '', signal?: AbortSignal): Promise<Ran> {
     return new Promise((resolveRun, reject) => {
+        if (signal?.aborted === true) {
+            reject(signal.reason);
+            return;
+        }
         const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'pipe'], env: childEnvironment(process.env) });
         const out: Buffer[] = [];
         const err: Buffer[] = [];
@@ -107,14 +114,18 @@ export function runTool(command: string, args: readonly string[], input = '', bo
         let late: { readonly ended: { readonly status: number | null } | null } | null = null;
         // Held until its streams close, which a process the tool left may hold past the tool's exit: at the bound the CLI stops waiting and
         // closes its own ends, SIGKILL ending a tool still running; a process the tool left is the tool's, and goes on.
-        const timer = setTimeout(() => {
-            late = { ended };
+        const stop = () => {
             child.kill('SIGKILL');
             for (const stream of [child.stdin, child.stdout, child.stderr]) stream.destroy();
+        };
+        const timer = setTimeout(() => {
+            late = { ended };
+            stop();
         }, boundMs);
+        signal?.addEventListener('abort', stop, { once: true });
         child.stdout.on('data', (chunk: Buffer) => out.push(chunk));
         child.stderr.on('data', (chunk: Buffer) => err.push(chunk));
-        child.stdin.on('error', (error: NodeJS.ErrnoException) => { if (error.code !== 'EPIPE') reject(error); });
+        child.stdin.on('error', (error: NodeJS.ErrnoException) => { if (error.code !== 'EPIPE' && error.code !== 'ENOTCONN') reject(error); });
         child.on('exit', (status) => { ended ??= { status }; });
         child.on('error', (error) => {
             clearTimeout(timer);
@@ -122,7 +133,9 @@ export function runTool(command: string, args: readonly string[], input = '', bo
         });
         child.on('close', (status) => {
             clearTimeout(timer);
-            if (late !== null) reject(pastBound(basename(command), boundMs, late.ended, before));
+            signal?.removeEventListener('abort', stop);
+            if (signal?.aborted === true) reject(signal.reason);
+            else if (late !== null) reject(pastBound(basename(command), boundMs, late.ended, before));
             else resolveRun({ status, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') });
         });
         child.stdin.end(input);
@@ -187,7 +200,7 @@ function macosKeychain(path: string | null): Keychain {
     const file = path === null ? [] : [path];
     const before = path === null ? 'a login keychain that asks a person is unlocked before the command (security unlock-keychain)'
         : "a profile's keychain that asks a person is unlocked before the command (security unlock-keychain <its file>)";
-    const run = (args: readonly string[], input?: string) => runTool('/usr/bin/security', args, input, KEYCHAIN_WAIT_MS, before);
+    const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('/usr/bin/security', args, input, KEYCHAIN_WAIT_MS, before, signal);
     const there = () => {
         const problem = path === null ? null : keychainFileProblem(path, PROFILE_KEYCHAIN);
         if (problem !== null) throw refusedHere('keychain_missing', 'fix_request', 'The profile\'s keychain does not exist', problem);
@@ -199,9 +212,9 @@ function macosKeychain(path: string | null): Keychain {
             const ran = await run(['-i'], line);
             if (ran.status !== 0 || ran.stderr.trim() !== '') throw refusedHere('keychain_failed', 'none', 'The keychain did not take the item', toolEnded('security', ran));
         },
-        async read(account) {
+        async read(account, signal) {
             there();
-            const ran = await run(['find-generic-password', '-a', account, '-s', KEYCHAIN_SERVICE, '-w', ...file]);
+            const ran = await run(['find-generic-password', '-a', account, '-s', KEYCHAIN_SERVICE, '-w', ...file], undefined, signal);
             if (ran.status === 44) return null;
             if (ran.status !== 0) throw refusedHere('keychain_failed', 'none', 'The keychain did not read the item', toolEnded('security', ran));
             return ran.stdout.trim();
@@ -220,8 +233,8 @@ const missing = (error: unknown): boolean => (error as NodeJS.ErrnoException).co
 /** The Secret Service through libsecret's `secret-tool`: where the tool is not installed, no keychain -- nothing read, and `--out`. */
 function secretServiceKeychain(): Keychain {
     const attributes = (account: string) => ['service', KEYCHAIN_SERVICE, 'account', account];
-    const run = (args: readonly string[], input?: string) => runTool('secret-tool', args, input, KEYCHAIN_WAIT_MS,
-        "a Secret Service's collection that asks a person is unlocked before the command");
+    const run = (args: readonly string[], input?: string, signal?: AbortSignal) => runTool('secret-tool', args, input, KEYCHAIN_WAIT_MS,
+        "a Secret Service's collection that asks a person is unlocked before the command", signal);
     return {
         async write(account, value) {
             let ran: Ran;
@@ -233,9 +246,9 @@ function secretServiceKeychain(): Keychain {
             }
             if (ran.status !== 0) throw refusedHere('keychain_failed', 'none', 'The Secret Service did not take the item', toolEnded('secret-tool', ran));
         },
-        async read(account) {
+        async read(account, signal) {
             try {
-                const ran = await run(['lookup', ...attributes(account)]);
+                const ran = await run(['lookup', ...attributes(account)], undefined, signal);
                 if (ran.status !== 0 || ran.stdout.trim() === '') return null;
                 return ran.stdout.trim();
             } catch (error) {
@@ -277,10 +290,10 @@ export async function storeInKeychain(keychain: Keychain | null, account: string
     return { kind: 'keychain', location: `${KEYCHAIN_SERVICE}/${account}` };
 }
 
-/** A credential the keychain holds under `account`, or null. */
-export async function readFromKeychain(keychain: Keychain | null, account: string): Promise<StoredCredential | null> {
+/** A credential the keychain holds under `account`, or null; `signal` ends its reader (Keychain, read). */
+export async function readFromKeychain(keychain: Keychain | null, account: string, signal?: AbortSignal): Promise<StoredCredential | null> {
     if (keychain === null) return null;
-    const value = await keychain.read(account);
+    const value = await keychain.read(account, signal);
     if (value === null) return null;
     let credential: unknown;
     try {

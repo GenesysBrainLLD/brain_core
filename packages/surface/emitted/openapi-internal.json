@@ -9,7 +9,7 @@
       }
      }
     },
-    "description": "What the core's boundary answers on any of its operations, before the operation's route or around it: a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and internal planes, built or planned, names it by a $ref at its default, beside its own codes (its x-gb-errors) at its own statuses, whose responses hold a boundary's code of the same status as well. An edge operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
+    "description": "What the core's boundary answers on any of its operations, before the operation's route or around it: a path or a method no route has, an expectation it does not meet, a path's or a query's parameter outside its grammar, a body it does not read, a deadline passed, a failure of its own. application/problem+json, its code one of x-gb-errors, the problem table's codes of the boundary. Every operation of the core and internal planes names it by a $ref at its default, beside its own codes (its x-gb-errors) at its own statuses, whose responses hold a boundary's code of the same status as well. An edge operation does not: the edge is the masker's boundary, whose common errors are the edge's common response, EdgeProblem.",
     "headers": {
      "Allow": {
       "description": "With 405 method_not_allowed: the methods the path's route takes (RFC 9110, 10.2.1), a GET's with HEAD, and OPTIONS.",
@@ -381,10 +381,10 @@
   }
  },
  "info": {
-  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. An operation not built yet is planned, and is not served. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
+  "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "2026-10-25"
+  "version": "1.0.2-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",
@@ -477,13 +477,12 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips: no row lock; one write, the subject's logout epoch's row at its first admission, none after",
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/credential": {
    "post": {
-    "description": "The body is { credentialDigest, audience }. What the hosted MCP reads before a method no other call admits -- its description, its tools, a notification --, so that a credential dead, of another audience or never minted is 401 there too (MCP 2026-07-28, the authorization: an invalid token is answered 401). Safe: one statement, no lock, no write. The answer: { subject, limits, host }, the caller the edge holds the call to: limits the strictest of the MCP host's apps among the projects its subject owns, host its family's client id.",
+    "description": "The body is { credentialDigest, audience }. What the hosted MCP reads before a method no other call admits -- its description, an older host's initialize or ping, its tools, a notification --, so that a credential dead, of another audience or never minted is 401 there too (MCP 2026-07-28, the authorization: an invalid token is answered 401). Safe: one statement, no lock, no write. The answer: { subject, limits, host }, the caller the edge holds the call to: limits the strictest of the MCP host's apps among the projects its subject owns, host its family's client id.",
     "operationId": "internalEdgeCredential",
     "requestBody": {
      "content": {
@@ -552,8 +551,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/identity-list": {
@@ -636,8 +634,7 @@
     "x-gb-round-trips": "2 statements, 4 round trips, no lock: asked in clear, the audit line, its one write, in the second",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "classes"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/job": {
@@ -715,8 +712,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "4-bis/2"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/search": {
@@ -803,7 +799,7 @@
      "masker_unavailable",
      "unavailable",
      "answer_unavailable",
-     "quota_spent"
+     "model_provider_refused"
     ],
     "x-gb-idempotency": "none",
     "x-gb-masked-input": true,
@@ -814,8 +810,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips, the search's, and 1 call to the vectors' model; none for the ticket. An answer or its reason: past them, its own as the sealed search counts them (search), each completion 1 call of the core to the masker",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "IR-4"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/search-admission": {
@@ -899,8 +894,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips, no lock and no write; the vocabulary summary's, 2 more, once the gate admitted",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "IR-3"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/edge/spaces": {
@@ -978,8 +972,7 @@
     "x-gb-round-trips": "1 statement, 2 round trips: no lock, no write",
     "x-gb-safe": true,
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "mcp"
+    "x-gb-stability": "internal"
    }
   },
   "/v1/ingest": {
@@ -1110,8 +1103,7 @@
     "x-gb-proof": "none",
     "x-gb-round-trips": "1 statement, 2 round trips, behind the subject's lock, shared, and its logout epoch's row FOR SHARE: the admission's is the edge's first (internalEdgeAdmit)",
     "x-gb-sealed": false,
-    "x-gb-stability": "internal",
-    "x-gb-unit": "H3"
+    "x-gb-stability": "internal"
    }
   }
  },
@@ -1136,8 +1128,7 @@
   "proofs": "On the core a bound credential (gbs_, gbk_) holds only with its proof (x-gb-proof): GB-Envelope-Proof on the sealed routes, GB-Request-Proof on the others, the two proofs in the body for the rotation of the client key (body-c9); at the edge no proof and no envelope. A profile of ours, not DPoP: a GET of metadata repeated within the window is accepted.",
   "replies": "gbcrep/1, the reply the core encrypts: a compact JWE (RFC 7516), alg ECDH-ES, enc A256GCM, the encrypted key empty, for the ephemeral public P-256 reply key the request carries where its proof covers it (the body, or rpk of the envelope); the response declares it with x-gb-reply { profile, plaintext, replyKey }, the CLI's and the MCP tools' views on the plaintext.",
   "secrets": "x-gb-secret: true on the property of an answer that carries a secret, shown once, with Cache-Control: no-store; the CLI never prints it: x-gb-cli-output declares its projection, the metadata and the store (keychain, or file-0600 with --out <path>). The edge token of a session is delivered encrypted alone (gbcrep/1).",
-  "units": "x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.",
-  "versioning": "/v1 in the path; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)."
+  "versioning": "/v1 in the path. A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A preview operation may change, or go, in a minor release."
  },
  "x-gb-plane": "internal",
  "x-gb-public": false,

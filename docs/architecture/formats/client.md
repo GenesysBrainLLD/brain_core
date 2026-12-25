@@ -359,10 +359,13 @@ The client checks, in this order, each with its own code, a code of the client's
 4. the AEAD, with the reply key's private half: `reply_unauthentic`;
 
 and then the plaintext, at most `ANSWER_MOST_DEPTH` (64) lists and objects deep as every JSON text a client reads of the core's,
-against the operation's schema: past either, `response_invalid`. The vectors' `replies` hold the honest replies byte for byte, for a fixed
-ephemeral key and IV, and one refused case a check, in this order. What it gives is the reply's confidentiality against whoever
-lacks the reply key's private half; its integrity stays TLS's: the reply key and the proof are public, and whoever sees both can
-encrypt a reply of their own for them, which the client takes. The profile signs nothing.
+against what the operation's schema asks of an answer: past either, `response_invalid`. What it asks is what no release of 1.x takes away
+(`packages/surface/src/opened.ts`): each member's type, the members required, the form of each id, day and tag, and of a union what every
+form requires. A later release adds to the plaintext alone -- a member, a value, a form --, and a client takes that and hands it on as it
+came; the body, the header and a rendering's head and frame hold exactly their members, whatever the release. The vectors' `replies` hold
+the honest replies byte for byte, for a fixed ephemeral key and IV, and one refused case a check, in this order. What it gives is the
+reply's confidentiality against whoever lacks the reply key's private half; its integrity stays TLS's: the reply key and the proof are
+public, and whoever sees both can encrypt a reply of their own for them, which the client takes. The profile signs nothing.
 
 ## The rendered reply, `gbreply/1`
 
@@ -413,17 +416,17 @@ before the reply is opened). Once the reply beside it is opened, the client chec
    gbcrep/1's: `response_invalid`;
 9. the masked result, which holds nothing only a rendering gives: where a reader reads a rendering -- at its top, in its `answer`, in
    its `data`, in an item of the list its `data` is or of a list its `data` holds: a search's or a turn's rows; a tool's rows, records, passages,
-   steps; a list's identities -- no member `values`, `briefValues`, `nowValues`, `besideValues` or `releasedPart`, whatever it holds, and at any depth none holding, anywhere inside it, an object with
+   steps; a list's identities; a history's messages, and the `answer` of each -- no member `values`, `briefValues`, `nowValues`, `besideValues` or `releasedPart`, whatever it holds, and at any depth none holding, anywhere inside it, an object with
    a member `tag`, a tag beside its value or its reason; at a list's top no member `unsure` or `unsureOf`, whatever it holds; and each
    identity of a list holding its own `tag`, `[<type>_<identity>]`, its `type` and its `identity` each a text, whatever its `forms` and
    whether a frame is beside it: `reply_malformed`. A member of either name deeper that holds none -- the
    operands of a computation's call a partial read names, a record's field -- is the result's own;
 10. the presentation -- a search's or a turn's reply whose presentation's `effective` is `app_encrypted.v1` with no `rendered` beside it, whatever it
-   found, no row among them; a list's so, whatever it lists, no identity and no pair among them; a plan's whose steps hold a handle with
-   none; a reply of another presentation with one --: `reply_malformed`;
+   found, no row among them; a list's or a history's so, whatever it lists, no identity, no pair and no message among them; a plan's whose
+   steps hold a handle with none; a reply of another presentation with one --: `reply_malformed`;
 11. the frame's places, exactly the masked result's (below): `reply_not_for_result`.
 
-The ninth and the tenth hold every reply of the search, of a turn, of an opened tool and of a list of identities, rendered or not, and every
+The ninth and the tenth hold every reply of the search, of a turn, of a history, of an opened tool and of a list of identities, rendered or not, and every
 reader holds the ninth as one rule -- the clients, their CLI and local MCP, and the masker's readers of what the core hands it, but for a list's
 `unsure` and `unsureOf`, which the clients alone read, and its identities' tags, which the masker's sealed reader does not read, writing
 each form beside the tag of the type and id it reads --: a value beside a tag, in the members a
@@ -575,8 +578,15 @@ units picked; and `reply_not_for_result` where its slots are not `released.tags`
 
 A client opens it as the answer member: `text` the section's; `stated` where it is the memory's; `complete`; `partialReads`, `restsOn`,
 `unitsStatedTwice` and `handles` the candidates picked, each in its order, `unitsStatedTwice` and `unitsStatedTwiceTotal` (`total`)
-where it picks a unit; `from`; `reasoned`, `steps` and `marksUnused` the member's; and `values`, beside each distinct tag and handle of
-its text in the order it first stands, its slot's value or reason, else `not_held` (`releasedMember`).
+where it picks a unit; `from`; `want`, `reasoned`, `steps` and `marksUnused` the member's; and `values`, beside each distinct tag and
+handle of its text in the order it first stands, its slot's value or reason, else `not_held` (`releasedMember`).
+
+The masker signs what a released answer says; the core writes what stands beside `released`, which itself gives way. Of the members it
+writes there past those four, a client reads the name. One an answer has and a released one has not (`SearchAnswer` and
+`ReleasedSearchAnswer`, `packages/surface`) is the rendering's alone: `noAnswer` for one, or `unitsStatedTwice` where the section picks no
+unit. What the core writes under it is no word of the answer's, and is left out -- where it does not refuse the reply: `values` and
+`releasedPart` by the ninth check, and in a search or a turn a `text` that is one, or a `part` that holds `tags`, by the eleventh, a place
+the frame does not hold. A name no answer of today has is a later release's, and its member is handed on as it came.
 
 ### A release's part
 

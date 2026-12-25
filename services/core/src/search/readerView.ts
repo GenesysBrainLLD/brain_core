@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import { vocabularyBytes } from '../../../../packages/gbtag/src/index.ts';
 import {
-    decideRequestRead, keyMayDo, keyReadOperation, type MemoryReader, type SpaceReadCaller, type SpaceReadSpaceFacts, type SpaceWriteFacts,
+    KEY_OPERATION_OF, decideRequestRead, keyMayDo, keyReadOperation, type MemoryReader, type SpaceReadCaller, type SpaceReadSpaceFacts, type SpaceWriteFacts,
 } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { VocabularySummary } from '../../../../packages/masker-wire/src/index.ts';
 import { viewParts, type VocabularyPart } from '../repositories/readRule.ts';
@@ -52,7 +52,7 @@ export function admittedSpaces<C extends { readonly facts: SpaceReadSpaceFacts }
  * Whether a caller may list the project's catalog, as listTypes' gate admits it (admittedSpaces, the search's operation): a member, or a key that may
  * search. What a chat's first context lists of the catalog, and to whom an answer resting on a version of it is shown again.
  */
-export const mayListCatalog = (caller: SpaceReadCaller): boolean => caller.kind !== 'api_key' || keyMayDo(caller, 'search');
+export const mayListCatalog = (caller: SpaceReadCaller): boolean => caller.kind !== 'api_key' || keyMayDo(caller, KEY_OPERATION_OF.listTypes);
 
 /**
  * The project's facts a write's first statement read, as a read's gate reads them for `caller`: the memory it names as replaced and the

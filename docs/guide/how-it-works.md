@@ -90,8 +90,9 @@ are fused by reciprocal rank into at most 10 rows, a writer's passages of the sa
 the latest stated, the others listed beside it.
 The question is masked by the masker before the core reads it, so that it searches the masked text with the masked question.
 A vector is made from a text's first 8,192 bytes ([Limits](limits.md#search-answers-and-days)); where the embeddings model gives the
-question no vector, the search is refused `503 unavailable`, to be asked again, and never answered from the question's words alone
-([What an operation promises](promises.md#a-503-to-be-sent-again)).
+question no vector, the search is refused, and never answered from the question's words alone: `503 unavailable`, or `deadline_exceeded`
+where the wait for it passed the request's own deadline, to be asked again; or `503 model_provider_refused` where the provider refuses the
+installation's calls, which whoever runs it puts right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
 
 A search asks for rows, for an answer, or for an answer reasoned step by step.
 An answer is first a direct one, written in one completion from the rows found; it is kept only where its model says it comes from
@@ -117,7 +118,7 @@ it does not know, once three of its calls have read the memory, or at its last s
 `stated`, and one that says the model does not know gives way to an answer the agent kept. Where the model ends with no answer, the reply
 is 200 with the rows the search found, and `noAnswer` gives the cause and what to do next ([Calling the CLI from a
 program](cli-from-a-program.md)); where the model cannot answer at all, the search is refused 503: `unavailable` while it waits, with when
-to ask again; `quota_spent` where its provider's quota is; else `answer_unavailable`, the rows alone its next step.
+to ask again; the same, with who renews it, where its provider's quota is spent; else `answer_unavailable`, the rows alone its next step.
 
 ## The chat and the agents
 

@@ -17,7 +17,7 @@ import {
     type Destination, type Handler, type NotStored,
 } from '../context.ts';
 import { keyIssuedHere, recordKeyIssued, type KeyIssued } from '../keysHere.ts';
-import { EXIT, failureSaid, printDiagnostic, printResult, printStepOf, projectionOf, whole } from '../output.ts';
+import { EXIT, failureSaid, printDiagnostic, printProjection, printResult, printStepOf, whole } from '../output.ts';
 import { keyAccount, keychainItem, readFromKeychain, type Stored } from '../store.ts';
 
 /** Where an issued key's secret went, as the adoption's warning says it. */
@@ -258,7 +258,7 @@ async function issueTo(ctx: Context, run: CommandRun, adoption: boolean, input: 
     } else {
         say`gb: the core answered this operation once already: ${String(answer.keyId)}'s secret was in that answer and is not shown again. If it did not reach a store, revoke the key and issue another.`;
     }
-    printResult(ctx.io.streams, ctx.format, projectionOf(output, answer, stored));
+    printProjection(ctx.io.streams, ctx.format, output, answer, stored);
     return EXIT.ok;
 }
 

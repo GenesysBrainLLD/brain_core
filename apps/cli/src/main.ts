@@ -13,7 +13,7 @@
 import { closeSync, fstatSync, openSync, readFileSync, type BigIntStats } from 'node:fs';
 import { isatty } from 'node:tty';
 import {
-    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
+    CLI_COMMANDS, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, answersPage, refusedHere, type ClientOperation, type LocalCommandView, type OperationId, type PagedOperationId,
 } from '../../../packages/sdk/src/index.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
 import { GLOBAL_FLAGS, parseFlags, readArgv, shellWords, splitArgv, tokensFrom, usage, type Split } from './args.ts';
@@ -30,7 +30,7 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
     type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
@@ -41,8 +41,8 @@ import { textOf } from './text.ts';
 
 export type { Io } from './context.ts';
 
-/** The CLI's version, which a program reads before it calls a command its version may lack (E, the bridge). */
-export const CLI_VERSION = '1.0.0';
+/** The CLI's version, its release's, which a program reads before it calls a command its version may lack (E, the bridge). */
+export const CLI_VERSION = RELEASE;
 
 /** The commands the CLI calls with more than their operation's inputs, by their words. */
 const HANDLERS: Readonly<Record<string, Handler>> = Object.freeze({
@@ -302,7 +302,7 @@ async function runShell(ctx: Context): Promise<number> {
     for (;;) {
         if (ctx.io.signal.aborted) break;
         const next = lines.next();
-        // A read a signal overtook ends when the process lets go of its stdin (gb.ts), its outcome no one's.
+        // A read a signal overtook ends with the process (gb.ts), its outcome no one's.
         next.catch(() => undefined);
         const read = await Promise.race([next, interrupted]);
         if (read === null) return EXIT.other;
@@ -453,7 +453,7 @@ export async function main(io: Io): Promise<number> {
             const parsed = parseFlags(tokens, new Map(), at);
             if (parsed.positionals.length > 0) usage(`the argument ${atPlace(parsed.positionalsAt[0]!)}, is one ${bare} does not take`);
         }
-        const manifest = readManifest(io.cwd);
+        const manifest = readManifest(io.cwd, io.streams);
         const { name, profile } = selectProfile(places, named, manifest, typeof flagged === 'string' ? '--profile' : 'GB_PROFILE');
         const ctx: Context = {
             io, format, globals, places, manifest, profileName: name, profile, keychain: systemKeychain(io.platform, profile.keychain ?? null), admin: null, shell: false,
@@ -473,6 +473,10 @@ export async function main(io: Io): Promise<number> {
                 client: async (operationId) => {
                     const operation = OPERATIONS[operationId] as ClientOperation;
                     return clientOf(ctx, await credentialFor(ctx, operation), { seals: operation.body === 'sealed', call: true });
+                },
+                key: async (signal) => {
+                    const key = await keyCredential(ctx, undefined, signal);
+                    return key === null ? null : clientOf(ctx, key, { call: true, once: true });
                 },
             });
         }

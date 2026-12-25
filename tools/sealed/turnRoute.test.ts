@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { KeyHeld } from '../../packages/client/src/index.ts';
 import { MAX_CONTENT_UNITS } from '../../packages/masker-wire/src/index.ts';
+import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
 import { callWritten, chatWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
 import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Attempt } from '../../packages/model-client/src/testing/transport.ts';
@@ -966,10 +967,12 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
     assert.deepEqual([statements(world).length, moved(world, calls)], [1, [['turnFingerprint', 1]]], 'asked again: its first statement, its rows read again in it, and its F');
     // A turn that remembers a fact, its speaker's zone in its header or none: the same statements, round trips and calls.
     const said = 'I moved the boat to the south berth.';
+    // The worker stopped first: a fact's stages call the masker too, as soon as its turn commits. A turn of rows then reads the view the page's
+    // stages left: none of what is counted is theirs.
+    await worker.settled();
+    await worker.close();
+    assert.equal((await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows' })).answer.status, 200);
     const remembering = async (zone?: number) => {
-        // The stages of the fact a turn before wrote run to their end, and a turn of rows reads the view they moved: none of this turn's cost.
-        await worker.settled();
-        assert.equal((await world.chatted(session, conversationId, { text: QUESTION }, { want: 'rows' })).answer.status, 200);
         answering(world, `${person} paid ${amount}.`, [{ fact: said }]);
         world.h.log.clear();
         const [trips, before] = [world.h.relay!.counts().roundTrips, { ...world.calls }];
@@ -979,6 +982,7 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
         return [statements(world).length, world.h.relay!.counts().roundTrips - trips, moved(world, before)];
     };
     const unzoned = await remembering();
+    assert.deepEqual(unzoned, [3, 6, [['completion', 1], ['turn', 1]]], 'remembering a fact: the same statements and masker calls as answering');
     assert.deepEqual(await remembering(540), unzoned, 'a zone east of UTC: the same cost');
     assert.deepEqual(await remembering(-480), unzoned, 'a zone west of UTC: the same cost');
 });
@@ -988,7 +992,7 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
 // envelope's (problem.ts, refusedEnvelope): envelope_invalid.
 // @lesson -- red with the vector's failure answered by its name alone, or the turn written before its search failed (turnRoute.ts): a spent quota is
 // 500 internal, or a turn with no reply.
-test('@lesson a turn whose vector\'s quota is spent, or its answer\'s model\'s, is 503 quota_spent with no Retry-After, nothing written; asked again once it is renewed, it is answered', WAITS, async (t) => {
+test('@lesson a turn whose vector\'s quota is spent, or its answer\'s model\'s, is 503 unavailable, its detail saying who renews it, nothing written; asked again once it is renewed, it is answered', WAITS, async (t) => {
     let spent = true;
     const quota = () => new ModelCallDeferred({ status: 429, code: 'insufficient_quota' });
     const world = await sealedWorld(t, { ner: ner(), embed: (masked) => (spent ? Promise.reject(quota()) : Promise.resolve(vectorOf(masked, EMBEDDING_DIMENSIONS))) });
@@ -996,12 +1000,12 @@ test('@lesson a turn whose vector\'s quota is spent, or its answer\'s model\'s, 
     const conversationId = await world.conversation(session);
     const seen = async (want: 'rows' | 'answer') => {
         const { answer } = await world.chatted(session, conversationId, { text: QUESTION }, { want });
-        return [answer.status, answer.body.code, answer.body.action, answer.headers.get('retry-after')];
+        return [answer.status, answer.body.code, answer.body.detail];
     };
-    assert.deepEqual(await seen('rows'), [503, 'quota_spent', 'ask_admin', null], 'its vector\'s');
+    assert.deepEqual(await seen('rows'), [503, 'unavailable', QUOTA_SPENT], 'its vector\'s');
     spent = false;
     world.model.script = (attempt) => (attempt.purpose === 'answer' ? { defer: null } : undefined);
-    assert.deepEqual(await seen('answer'), [503, 'quota_spent', 'ask_admin', null], 'its answer\'s model\'s');
+    assert.deepEqual(await seen('answer'), [503, 'unavailable', QUOTA_SPENT], 'its answer\'s model\'s');
     assert.deepEqual(await messages(world), []);
     world.model.script = null;
     assert.equal((await seen('rows'))[0], 200, 'the control: renewed, the turn is taken');

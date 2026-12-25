@@ -6,7 +6,7 @@ import { z } from '../zod.ts';
 import type { Operation } from '../model.ts';
 import { param } from '../parameters.ts';
 import { Job } from '../schemas/jobs.ts';
-import { REQUEST_PROOF_CODES, WRITE_RECEIVED, boundaryProblem, edgeProblem, etag, json, problems } from './shared.ts';
+import { JOB_READ, REQUEST_PROOF_CODES, boundaryProblem, edgeProblem, etag, json, problems } from './shared.ts';
 
 /** The job's fields `?fields=` selects among, jobId and state always: the properties of Job, the channel's closed list (packages/masker-wire). */
 export { JOB_FIELDS };
@@ -40,7 +40,7 @@ export const getJob: Operation = {
     },
     'x-gb-plane': 'core',
     'x-gb-unit': '4-bis/0',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'bound',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',
@@ -52,7 +52,7 @@ export const getJob: Operation = {
     'x-gb-cli': 'gb jobs get',
     'x-gb-mcp': 'genesysbrain_get_job',
     'x-gb-round-trips': '1 statement, 2 round trips; HEAD the same',
-    'x-gb-next-step': WRITE_RECEIVED,
+    'x-gb-next-step': JOB_READ,
     'x-gb-errors': ['invalid_request', ...REQUEST_PROOF_CODES, 'unbound_credential_edge_only', 'unauthorized', 'job_not_found', 'unavailable', 'operation_not_permitted', 'data_session_required', 'rate_limited'],
     'x-gb-session-use': 'data',
 };
@@ -75,7 +75,7 @@ export const edgeGetJob: Operation = {
     },
     'x-gb-plane': 'edge',
     'x-gb-unit': '4-bis/2',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'unbound',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',
@@ -87,7 +87,7 @@ export const edgeGetJob: Operation = {
     'x-gb-cli': false,
     'x-gb-mcp': 'genesysbrain_get_job',
     'x-gb-round-trips': '1 statement, 2 round trips; 1 read-only call from the masker to the core',
-    'x-gb-next-step': WRITE_RECEIVED,
+    'x-gb-next-step': JOB_READ,
     'x-gb-errors': ['invalid_request', 'bound_credential_requires_request_proof', 'unauthorized', 'job_not_found', 'rate_limited', 'unavailable'],
 };
 
@@ -97,8 +97,8 @@ export const getSurface: Operation = {
     operationId: 'getSurface',
     tags: ['surface'],
     summary: "This surface's description, emitted from its declaration.",
-    description: "The core's document as it is served: the operations built, each with the requirements in force. Emitted "
-        + 'once, never per request. The edge serves its own; the internal document is never served. Where the installation answers to '
+    description: "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never "
+        + 'per request. The edge serves its own; the internal document is never served. Where the installation answers to '
         + 'an account service that people reach, its root carries x-gb-accounts, { url }: the address of that service\'s own API.',
     security: [],
     responses: {
@@ -107,7 +107,7 @@ export const getSurface: Operation = {
     },
     'x-gb-plane': 'core',
     'x-gb-unit': '4-bis/0',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'none',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',
@@ -134,7 +134,7 @@ export const getEdgeSurface: Operation = {
     },
     'x-gb-plane': 'edge',
     'x-gb-unit': '4-bis/2',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'none',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',

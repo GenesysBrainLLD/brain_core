@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { TYPE_DECLARATION_MOST_BYTES, TypeDeclaration, TypeStateChange } from '../../../../packages/surface/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { numberDigits, type WireWrap } from '../../../../packages/masker-wire/src/index.ts';
-import type { SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
+import { KEY_OPERATION_OF, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
 import { contractFault } from '../catalog/contractFault.ts';
 import { PART_MEMBERS, partRequires } from '../catalog/contractWords.ts';
 import { BASE_VOCABULARY, type TypeContract } from '../catalog/typeContract.ts';
@@ -121,7 +121,7 @@ const TYPE_CURSOR = /^(typ_[a-f0-9]{24}):([1-9][0-9]{0,5})$/;
 /** A page of the list, the versions the gate lets the caller read: none admitted, 403; a project absent, 404. */
 function listAnswer(facts: ProjectReadFacts, candidates: readonly NamedCandidate[], caller: SpaceReadCaller, types: readonly ListedVersion[] | null, limit: number): RouteAnswer {
     if (facts.project === null) return refused('project_not_found');
-    if (admittedSpaces(facts, candidates, caller, 'search', true).length === 0) return refused('not_a_member');
+    if (admittedSpaces(facts, candidates, caller, KEY_OPERATION_OF.listTypes, true).length === 0) return refused('not_a_member');
     const rows = types ?? [];
     const shown = rows.slice(0, limit);
     const last = shown.at(-1);
@@ -247,7 +247,7 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
 
     const listRoute: Handler = {
         bodyLimitBytes: 0,
-        async handle({ method, target, headers, bytes, params, query, signal }): Promise<RouteAnswer> {
+        async handle({ method, target, headers, bytes, params, query, signal, calledWith }): Promise<RouteAnswer> {
             const early = refusedSessionOrKey(headers);
             if (early !== null) return early;
             const bearer = presentedBearer(headers) as string;
@@ -271,6 +271,7 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
                     const read = await readSpacesUnderApiKey(db, scope, keyProof, { types });
                     if (read.key === null) return unauthorized(read.reason);
                     const { key } = read;
+                    calledWith?.(key.keyId);
                     const pastApp = pastAppRate(options.limiter, key);
                     if (pastApp !== null) return pastApp;
                     return listAnswer(read.facts, read.spaces, { kind: 'api_key', projectId: key.projectId, spaceIds: key.spaceIds, readSpaceIds: key.readSpaceIds, operations: key.operations },

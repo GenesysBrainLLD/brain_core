@@ -85,7 +85,7 @@ export type ProjectCounts = AccountProject & { readonly spaces: number; readonly
 
 export type AccountsClient = {
     /** Asks for a place for the project before it is created; the same project asked again is answered the same. */
-    register(asked: AccountProject & { readonly subject: string; readonly name: string; readonly account?: string }, signal?: AbortSignal): Promise<Registration>;
+    askPlace(asked: AccountProject & { readonly subject: string; readonly name: string; readonly account?: string }, signal?: AbortSignal): Promise<Registration>;
     /** What changed after `after`, '' for the whole state; null where the service knows the cursor no more. */
     changes(after: string, signal?: AbortSignal): Promise<ChangesPage | null>;
     /** Tells what each project holds, and which are gone: ACCOUNTS_PAGE of each at most. */
@@ -153,7 +153,7 @@ export function createAccountsClient(options: AccountsClientOptions): AccountsCl
     }
 
     return Object.freeze({
-        async register(asked, signal) {
+        async askPlace(asked, signal) {
             const { project: id, ...rest } = asked;
             const { status, bytes } = await call('PUT', `projects/${encodeURIComponent(id)}`, rest, signal);
             if (status === 200 || status === 201) {

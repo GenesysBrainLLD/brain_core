@@ -81,7 +81,37 @@ const requestIdOf = (n: number): string => `req_${String(n).padStart(24, '0')}`;
 
 // ------------------------------------------------------------------ validation
 
-type ValidationCase = { readonly name: string; readonly schema: Json; readonly instance?: Json; readonly text?: string; readonly valid: boolean };
+type ValidationCase = {
+    readonly name: string; readonly schema: Json; readonly instance?: Json; readonly text?: string;
+    /** Whether the instance holds the schema its release declares. */
+    readonly valid: boolean;
+    /** Of an answer or a refusal, whether an SDK takes it: what holds, and what a later release may answer in its place (withTaken). */
+    readonly taken?: boolean;
+};
+
+/** The components of the cases that are answers' and the refusal's own: what the SDKs read opened. */
+const ANSWERED: ReadonlySet<string> = new Set(['Job', 'JobAccepted', 'ApiKeyCreated', 'Credential', 'ReadableSpaceList', 'SearchResult', 'ToolResult', 'Problem'].map((name) => JSON.stringify(schemaRef(name))));
+
+/**
+ * The answers and the refusals off their schemas that an SDK refuses all the same, whatever release answered: each lacks a member every form
+ * of it requires, or holds a value of another type, or a text of another form. Of every other of the cases a later release may answer the
+ * like -- a member or a value more, a form of a union no release had, a list, a text or a number past its bound --, and the SDK takes it.
+ */
+const REFUSED_OF_ANY_RELEASE: ReadonlySet<string> = new Set([
+    'a job without its id, which every selection holds', 'an API key issued without apiKey, which the answer always names',
+    'a key\'s view whose release leaves a name\'s family out', 'the Spaces\' list with a Space that says no release', 'the Spaces\' list whose release leaves a name\'s family out',
+    'a problem whose code is in capitals', 'a problem whose retryable is a text', 'a problem whose next step is no text',
+    'a tool\'s reply without its data', 'a tool\'s data that is a list', 'a tool\'s reply without its presentation',
+    'a 202 without its job', 'a 202 whose job\'s id is of another form', 'a 202 whose document\'s id is of another form', 'a job whose state is a number', 'a job with no state',
+    'a search\'s row of no text', 'a search\'s row whose writer is no writer\'s form',
+]);
+
+/** The cases of answers and refusals with what an SDK makes of each (REFUSED_OF_ANY_RELEASE); any other as it is. */
+function withTaken(cases: readonly ValidationCase[]): ValidationCase[] {
+    const unnamed = [...REFUSED_OF_ANY_RELEASE].filter((name) => !cases.some((c) => c.name === name && !c.valid));
+    if (unnamed.length > 0) throw new Error(`an answer refused of any release that no case gives: ${unnamed.join('; ')}`);
+    return cases.map((c) => (ANSWERED.has(JSON.stringify(c.schema)) ? { ...c, taken: c.valid || !REFUSED_OF_ANY_RELEASE.has(c.name) } : c));
+}
 
 /** The schema of each finished state's outcome, as the job's outcome names it (x-gb-outcome-by-state). */
 function outcomeByState(): Readonly<Record<string, string>> {
@@ -126,6 +156,12 @@ function jobCases(): ValidationCase[] {
         { name: 'a 202 of a write of no document, naming neither', schema: schemaRef('JobAccepted'), instance: accepted, valid: true },
         { name: 'a 202 naming the document without its version', schema: schemaRef('JobAccepted'), instance: { ...accepted, documentId }, valid: false },
         { name: 'a 202 naming the version without its document', schema: schemaRef('JobAccepted'), instance: { ...accepted, version: 1 }, valid: false },
+        { name: 'a 202 without its job', schema: schemaRef('JobAccepted'), instance: omit({ ...accepted, documentId, version: 1 }, 'jobId'), valid: false },
+        { name: 'a 202 whose job\'s id is of another form', schema: schemaRef('JobAccepted'), instance: { ...accepted, jobId: 'job_TEST', documentId, version: 1 }, valid: false },
+        { name: 'a 202 whose document\'s id is of another form', schema: schemaRef('JobAccepted'), instance: { ...accepted, documentId: 'doc_TEST', version: 1 }, valid: false },
+        { name: 'a job whose state is a number', schema: schemaRef('Job'), instance: { jobId: JOB_ID, state: 3 }, valid: false },
+        { name: 'a job with no state', schema: schemaRef('Job'), instance: { jobId: JOB_ID }, valid: false },
+        { name: 'a job finished with an outcome of a form no release had', schema: schemaRef('Job'), instance: jobOf('succeeded', { later: 'TEST' }), valid: false },
         { name: 'a job read with ?fields=documentId: the document alone', schema: schemaRef('Job'), instance: { jobId: JOB_ID, state: 'queued', documentId }, valid: true },
         { name: 'a job read with ?fields=version: the version alone', schema: schemaRef('Job'), instance: { jobId: JOB_ID, state: 'queued', version: 1 }, valid: true },
     );
@@ -163,6 +199,15 @@ const searchReply = (answer?: Json): Json => ({
     presentation: { requested: 'masked', effective: 'masked' },
     ...(answer === undefined ? {} : { answer }),
 });
+
+/** A search's reply of one row, `over` in it. */
+const rowOf = (over: Readonly<Record<string, Json>>): Json => {
+    const { data, ...reply } = searchReply() as Record<string, Json>;
+    return { ...reply, data: [{ ...(data as Array<Record<string, Json>>)[0], ...over }] } as Json;
+};
+
+/** What displaces a row, its statement `writer`'s. */
+const displacedBy = (writer: string): Json => ({ by: `doc_${'0'.repeat(32)}`, day: '2027-01-15', writer, now: 'TEST' });
 
 /** An agent's answer as the core writes it: masked, a computed value its handle, resting on a passage, a record and a table's line, two reads of them partial. */
 const agentAnswer: Readonly<Record<string, Json>> = {
@@ -217,6 +262,12 @@ function searchCases(): ValidationCase[] {
         { name: 'an answer resting on a place 0', schema: result, instance: searchReply({ ...agentAnswer, restsOn: [{ documentId: 'doc_TEST', ordinal: 0 }] }), valid: false },
         { name: 'an answer of the want rows', schema: result, instance: searchReply({ ...agentAnswer, want: 'rows' }), valid: false },
         { name: 'an answer whose completeness is a text', schema: result, instance: searchReply({ ...agentAnswer, complete: 'true' }), valid: false },
+        // A row's writer, a list of classes written as a form: another class of the same grammar, alone or before its id, and a text that is none.
+        { name: 'a search\'s row displaced by a writer of a class', schema: result, instance: rowOf({ displaced: displacedBy('host_0a1b2c') }), valid: true },
+        { name: 'a search\'s row displaced by a writer of a class no release had', schema: result, instance: rowOf({ displaced: displacedBy('service_0a1b2c') }), valid: false },
+        { name: 'a search\'s row whose writer is no writer\'s form', schema: result, instance: rowOf({ displaced: displacedBy('TEST Ada') }), valid: false },
+        { name: 'a search\'s row of no text', schema: result, instance: rowOf({ text: 5 }), valid: false },
+        { name: 'a search\'s row with a member more', schema: result, instance: rowOf({ later: 'TEST' }), valid: false },
     ];
 }
 
@@ -463,7 +514,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: closeCompromise ? 'createSession\'s exchange closing a compromise: closure under the proof as in the body' : 'createSession\'s exchange: no credential, the key\'s JWK and the exchange\'s proof in the body',
             operationId: 'createSession', credential: null, input, keys: { clientKey: 'client' },
             expected: {
-                method: 'POST', target: '/v1/sessions', headers: ['content-type'], values: { 'content-type': 'application/json' },
+                method: 'POST', target: '/v1/sessions', headers: ['content-type', 'user-agent'], values: { 'content-type': 'application/json' },
                 body: { ...input, clientKey: publicOf(client), proof: PROOF_MARK },
                 proofs: [{
                     in: 'body', name: 'proof', kind: 'exchange', key: 'client', protected: { alg: 'ES256', typ: 'gbexch-proof+jws' },
@@ -484,7 +535,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'an edge token: no input of the caller\'s, the reply key the SDK minted in the body under the request\'s proof, the answer encrypted for it and opened',
             operationId: 'createEdgeToken', credential: session('data'), input: {}, keys: {},
             expected: {
-                method: 'POST', target: edgeTokens, headers: ['authorization', 'content-type', 'gb-request-proof'],
+                method: 'POST', target: edgeTokens, headers: ['authorization', 'content-type', 'gb-request-proof', 'user-agent'],
                 values: { authorization: bearerOf(session('data')), 'content-type': 'application/json' }, body: { replyKey: REPLY_KEY_MARK },
                 proofs: [requestProof('POST', edgeTokens, SESSION_BEARER, {}, HASHED)],
             },
@@ -494,7 +545,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'a GET with a query: a job\'s state alone, with an API key', operationId: 'getJob', credential: apiKey,
             input: { projectId: PROJECT, jobId: JOB_ID, fields: 'state' }, keys: {},
             expected: {
-                method: 'GET', target: jobTarget, headers: ['authorization', 'gb-request-proof'], values: { authorization: bearerOf(apiKey) }, body: null,
+                method: 'GET', target: jobTarget, headers: ['authorization', 'gb-request-proof', 'user-agent'], values: { authorization: bearerOf(apiKey) }, body: null,
                 proofs: [requestProof('GET', jobTarget, API_KEY_BEARER, {}, null)],
             },
             answer: { status: 200, body: { jobId: JOB_ID, state: 'queued' } },
@@ -503,7 +554,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'a GET with two queries in the declaration\'s order, a number among them: a page of keys', operationId: 'listKeys', credential: session(),
             input: { cursor: 'c_TEST', limit: 5, projectId: PROJECT }, keys: {},
             expected: {
-                method: 'GET', target: listTarget, headers: ['authorization', 'gb-request-proof'], values: { authorization: bearerOf(session()) }, body: null,
+                method: 'GET', target: listTarget, headers: ['authorization', 'gb-request-proof', 'user-agent'], values: { authorization: bearerOf(session()) }, body: null,
                 proofs: [requestProof('GET', listTarget, SESSION_BEARER, {}, null)],
             },
             answer: { status: 200, body: { data: [], nextCursor: null } },
@@ -512,7 +563,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'createKey: the next key bound, its JWK and its proof in the body, the request\'s proof over the body and the Idempotency-Key', operationId: 'createKey',
             credential: session('admin'), input: keyInput, keys: { clientKey: 'next' },
             expected: {
-                method: 'POST', target: keysTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key'],
+                method: 'POST', target: keysTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: bearerOf(session()), 'content-type': 'application/json', 'idempotency-key': IDEMPOTENCY_KEY }, body: keyBody,
                 proofs: [requestProof('POST', keysTarget, SESSION_BEARER, { 'idempotency-key': IDEMPOTENCY_KEY }, HASHED), keyProof(keysTarget)],
             },
@@ -522,7 +573,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'createKey\'s dry run: ?dryRun=true in its target, and so in both its proofs', operationId: 'createKey',
             credential: session('admin'), input: { ...keyInput, dryRun: true }, keys: { clientKey: 'next' },
             expected: {
-                method: 'POST', target: `${keysTarget}?dryRun=true`, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key'],
+                method: 'POST', target: `${keysTarget}?dryRun=true`, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: bearerOf(session()), 'content-type': 'application/json', 'idempotency-key': IDEMPOTENCY_KEY }, body: keyBody,
                 proofs: [requestProof('POST', `${keysTarget}?dryRun=true`, SESSION_BEARER, { 'idempotency-key': IDEMPOTENCY_KEY }, HASHED), keyProof(`${keysTarget}?dryRun=true`)],
             },
@@ -532,7 +583,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'adoptKey: the adopted key\'s id in the path, the next key bound', operationId: 'adoptKey',
             credential: session('admin'), input: { projectId: PROJECT, keyId: KEY_ID, idempotencyKey: IDEMPOTENCY_KEY }, keys: { clientKey: 'next' },
             expected: {
-                method: 'POST', target: adoptTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key'],
+                method: 'POST', target: adoptTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: bearerOf(session()), 'content-type': 'application/json', 'idempotency-key': IDEMPOTENCY_KEY },
                 body: { clientKey: publicOf(next), clientKeyProof: PROOF_MARK },
                 proofs: [requestProof('POST', adoptTarget, SESSION_BEARER, { 'idempotency-key': IDEMPOTENCY_KEY }, HASHED), keyProof(adoptTarget)],
@@ -545,7 +596,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'rotateClientKey\'s body-c9: the new key, the old key\'s proof and the new one\'s, no request proof; the client bound to the new key after', operationId: 'rotateClientKey',
             credential: session(), input: {}, keys: { newClientKey: 'next' },
             expected: {
-                method: 'POST', target: '/v1/sessions/current/rotations', headers: ['authorization', 'content-type'],
+                method: 'POST', target: '/v1/sessions/current/rotations', headers: ['authorization', 'content-type', 'user-agent'],
                 values: { authorization: bearerOf(session()), 'content-type': 'application/json' },
                 body: { newClientKey: publicOf(next), oldKeyProof: PROOF_MARK, newKeyProof: PROOF_MARK },
                 proofs: [rotationProof('oldKeyProof', 'rotation-old', 'client', client), rotationProof('newKeyProof', 'rotation-new', 'next', next)],
@@ -556,7 +607,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
         {
             name: 'a DELETE: a key revoked, no body and no bh', operationId: 'revokeKey', credential: session('admin'), input: { projectId: PROJECT, keyId: KEY_ID }, keys: {},
             expected: {
-                method: 'DELETE', target: revokeTarget, headers: ['authorization', 'gb-request-proof'], values: { authorization: bearerOf(session()) }, body: null,
+                method: 'DELETE', target: revokeTarget, headers: ['authorization', 'gb-request-proof', 'user-agent'], values: { authorization: bearerOf(session()) }, body: null,
                 proofs: [requestProof('DELETE', revokeTarget, SESSION_BEARER, {}, null)],
             },
             answer: { status: 204, body: null },
@@ -565,7 +616,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'a PATCH with If-Match: an app renamed, the header under the proof\'s hh', operationId: 'updateApp', credential: session('admin'),
             input: { projectId: PROJECT, appId: APP_ID, ifMatch: '"revision-7"', name: 'TEST-app' }, keys: {},
             expected: {
-                method: 'PATCH', target: appTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'if-match'],
+                method: 'PATCH', target: appTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'if-match', 'user-agent'],
                 values: { authorization: bearerOf(session()), 'content-type': 'application/json', 'if-match': '"revision-7"' }, body: { name: 'TEST-app' },
                 // The body holds no proof, so its bytes are the same each time: the JSON both clients write, its bh written here.
                 proofs: [requestProof('PATCH', appTarget, SESSION_BEARER, { 'if-match': '"revision-7"' }, '{"name":"TEST-app"}')],
@@ -581,7 +632,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
                     : 'the same masking profile again, its list in another order: the same version answered, none made',
                 operationId: 'updateProject', credential: session('admin'), input: { projectId: PROJECT, masking: { off } }, keys: {},
                 expected: {
-                    method: 'PATCH', target: projectTarget, headers: ['authorization', 'content-type', 'gb-request-proof'],
+                    method: 'PATCH', target: projectTarget, headers: ['authorization', 'content-type', 'gb-request-proof', 'user-agent'],
                     values: { authorization: bearerOf(session()), 'content-type': 'application/json' }, body: { masking: { off } },
                     proofs: [requestProof('PATCH', projectTarget, SESSION_BEARER, {}, body)],
                 },
@@ -592,7 +643,7 @@ function requestCases(keys: Readonly<Record<string, VectorKey>>): RequestCase[] 
             name: 'the projects read by an administrator after the change: the project\'s masking profile, its version and its categories', operationId: 'listProjects',
             credential: session('admin'), input: {}, keys: {},
             expected: {
-                method: 'GET', target: '/v1/projects', headers: ['authorization', 'gb-request-proof'], values: { authorization: bearerOf(session()) }, body: null,
+                method: 'GET', target: '/v1/projects', headers: ['authorization', 'gb-request-proof', 'user-agent'], values: { authorization: bearerOf(session()) }, body: null,
                 proofs: [requestProof('GET', '/v1/projects', SESSION_BEARER, {}, null)],
             },
             answer: { status: 200, body: { data: [{ ...(PROJECT_ANSWER as Record<string, Json>), projectId: PROJECT, masking: { version: 1, off: ['person', 'city'] } }], nextCursor: null } },
@@ -804,8 +855,8 @@ function sealedCases(client: VectorKey, ingress: VectorKey): unknown[] {
             operationId: 'ingestMemory', credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, idempotencyKey: IDEMPOTENCY_KEY, endUser: END_USER, content: 'TEST: met Ada.', memoryId: MEMORY_ID, provenance, zone: -480 },
             expected: {
-                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: [] },
-                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-end-user', 'gb-envelope-proof', 'idempotency-key'],
+                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: ['user-agent'] },
+                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-end-user', 'gb-envelope-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: `Bearer ${API_KEY_BEARER}`, 'content-type': 'application/jose', 'gb-end-user': END_USER, 'idempotency-key': IDEMPOTENCY_KEY },
                 envelope: envelope(IDEMPOTENCY_KEY, { content: 'TEST: met Ada.', memoryId: MEMORY_ID, provenance, zone: -480 }),
                 proof: proof(END_USER),
@@ -817,8 +868,8 @@ function sealedCases(client: VectorKey, ingress: VectorKey): unknown[] {
             operationId: 'ingestMemory', credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, idempotencyKey: IDEMPOTENCY_KEY, type: { ...TYPE }, records: [{ party: 'TEST' }], memoryId: MEMORY_ID, zone: 0 },
             expected: {
-                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: [] },
-                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key'],
+                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: ['user-agent'] },
+                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: `Bearer ${API_KEY_BEARER}`, 'content-type': 'application/jose', 'idempotency-key': IDEMPOTENCY_KEY },
                 envelope: ((sealed: EnvelopeVector): EnvelopeVector => ({ ...sealed, protected: { ...(sealed.protected as Record<string, Json>), sel: `${TYPE.id}@${TYPE.version}` } }))(
                     envelope(IDEMPOTENCY_KEY, { memoryId: MEMORY_ID, records: [{ party: 'TEST' }], type: { ...TYPE }, zone: 0 })),
@@ -831,8 +882,8 @@ function sealedCases(client: VectorKey, ingress: VectorKey): unknown[] {
             operationId: 'ingestMemory', credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, idempotencyKey: IDEMPOTENCY_KEY, content: `${tagsOf(0, COPIES_MOST)} ${tagsOf(1, 1)}`, memoryId: MEMORY_ID, zone: 0 },
             expected: {
-                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: [] },
-                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key'],
+                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: ['user-agent'] },
+                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: `Bearer ${API_KEY_BEARER}`, 'content-type': 'application/jose', 'idempotency-key': IDEMPOTENCY_KEY },
                 envelope: ((sealed: EnvelopeVector): EnvelopeVector => ({ ...sealed, protected: { ...(sealed.protected as Record<string, Json>), cpy: tagsOf(0, COPIES_MOST).split(' ').sort() } }))(
                     envelope(IDEMPOTENCY_KEY, { content: `${tagsOf(0, COPIES_MOST)} ${tagsOf(1, 1)}`, memoryId: MEMORY_ID, zone: 0 })),
@@ -853,8 +904,8 @@ function sealedCases(client: VectorKey, ingress: VectorKey): unknown[] {
             operationId: 'ingestMemory', credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, idempotencyKey: IDEMPOTENCY_KEY, ...given, memoryId: MEMORY_ID, zone: 0 },
             expected: {
-                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: [] },
-                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key'],
+                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: ['user-agent'] },
+                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: `Bearer ${API_KEY_BEARER}`, 'content-type': 'application/jose', 'idempotency-key': IDEMPOTENCY_KEY },
                 envelope: ((sealed: EnvelopeVector): EnvelopeVector => ({ ...sealed, protected: { ...(sealed.protected as Record<string, Json>), ...header } }))(
                     envelope(IDEMPOTENCY_KEY, Object.fromEntries(Object.entries({ ...given, memoryId: MEMORY_ID, zone: 0 }).sort(([a], [b]) => (a < b ? -1 : 1))))),
@@ -867,8 +918,8 @@ function sealedCases(client: VectorKey, ingress: VectorKey): unknown[] {
             operationId: 'ingestMemory', credential: apiKey,
             input: { projectId: PROJECT, spaceId: SPACE_ID, idempotencyKey: `"${IDEMPOTENCY_KEY}"`, content: 'TEST: met Charles.' },
             expected: {
-                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: [] },
-                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key'],
+                certificates: { method: 'GET', target: '/v1/masker/certificates', headers: ['user-agent'] },
+                method: 'POST', target: INGEST_TARGET, headers: ['authorization', 'content-type', 'gb-envelope-proof', 'idempotency-key', 'user-agent'],
                 values: { authorization: `Bearer ${API_KEY_BEARER}`, 'content-type': 'application/jose', 'idempotency-key': IDEMPOTENCY_KEY },
                 envelope: envelope(IDEMPOTENCY_KEY, { content: 'TEST: met Charles.', memoryId: MINTED_MEMORY_ID, zone: MACHINE_ZONE }),
                 proof: proof(null),
@@ -900,6 +951,10 @@ type RetryCase = {
         readonly requestId?: string | null;
         /** The refusal's detail, the same in both languages. */
         readonly detail?: string;
+        /** What the call hands back, where the case is of what an answer holds. */
+        readonly answer?: Json;
+        /** What the refusal keeps of the problem the core answered. */
+        readonly problem?: Json;
     };
 };
 
@@ -2036,9 +2091,10 @@ function resumptionCases(apiKey: CredentialVector, texts: readonly string[], res
 }
 
 /**
- * A refusal as both SDKs read it, cases of the retries' group: a problem held to its declared schema and to the answer's status before
- * any member of it is read, one that does not hold them response_invalid, sent once, none of its members printed; a code no table names
- * read off the answer; an answer that is no problem read by its status alone; a valid problem quoting the bearer, in no printable form.
+ * A refusal as both SDKs read it, cases of the retries' group: a problem held to what its declared schema asks and to the answer's status
+ * before any member of it is read, one that does not hold them response_invalid, sent once, none of its members printed; a code no table
+ * names read off the answer, an action no table names read as none; an answer that is no problem read by its status alone; a valid problem
+ * quoting the bearer, in no printable form. And what a later release's answer or refusal holds more, taken: an answer handed back as it came.
  */
 function problemCases(): RetryCase[] {
     const job = { operationId: 'getJob', credential: { kind: 'apiKey', bearer: API_KEY_BEARER, key: 'client' } as CredentialVector, input: { projectId: PROJECT, jobId: JOB_ID } };
@@ -2048,11 +2104,15 @@ function problemCases(): RetryCase[] {
     });
     const invalid = { code: 'response_invalid', action: 'none', status: null, exhausted: false } as const;
     const once = { requests: 1, waits: [], clockOffsetMs: 0 } as const;
+    const grown = (what: string, body: Json): RetryCase => ({
+        name: `a later release's 200 with ${what}: taken, and handed back as it came`, ...job, options: { random: 0 }, answers: [answerOf(200, body)],
+        expected: { ...once, outcome: { ok: true }, answer: body },
+    });
     return [
         {
-            name: 'a problem of six errors of its declared schema, a code and an action no table names: response_invalid, sent once, none of its members printed', ...job,
+            name: 'a problem of five errors of its declared schema, beside them an action no table names: response_invalid, sent once, none of its members printed', ...job,
             options: { random: 0 }, answers: [raw(400, { code: 'UPPER INVALID', action: 'unlisted_action', retryable: 'yes', status: '400', title: 17 })],
-            expected: { ...once, outcome: invalid, canary: 'unlisted_action', detail: 'status 400: a problem off its declared schema, 6 errors' },
+            expected: { ...once, outcome: invalid, canary: 'unlisted_action', detail: 'status 400: a problem off its declared schema, 5 errors' },
         },
         {
             name: 'a problem off its declared grammar whose retryable would send it again: response_invalid, never retried', ...job,
@@ -2075,17 +2135,34 @@ function problemCases(): RetryCase[] {
             options: { random: 0 }, answers: [answerOf(200, { jobId: 'job_not-a-job', state: 'queued' }, { 'gb-request-id': requestIdOf(2) })],
             expected: { ...once, outcome: invalid, requestId: requestIdOf(2), detail: 'getJob 200: an answer off its declared schema, 1 error' },
         },
-        // An answer off its declared schema said by its errors' count, never a name a peer wrote; a GB-Request-Id of no person request's form,
+        // An answer off its declared schema said by its errors' count, never a text a peer wrote; a GB-Request-Id of no person request's form,
         // the one request id the core mints, carried by no refusal, never printed.
-        ...FOUR_SCRIPTS.map(([script, name]): RetryCase => ({
-            name: `a 200 with a member more, named in ${script}: response_invalid, said by its errors' count, never the name`, ...job, options: { random: 0 },
-            answers: [answerOf(200, { jobId: JOB_ID, state: 'queued', [name]: 'TEST' })],
-            expected: { ...once, outcome: invalid, canary: name, detail: 'getJob 200: an answer off its declared schema, 1 error' },
-        })),
         {
-            name: 'a 200 with two members more, its GB-Request-Id a request\'s id with a text after it: response_invalid, two errors counted, no request\'s id carried', ...job,
-            options: { random: 0 }, answers: [answerOf(200, { jobId: JOB_ID, state: 'queued', velmorande: 'TEST', [FOUR_SCRIPTS[1][1]]: 'TEST' }, { 'gb-request-id': `${requestIdOf(6)} velmorande` })],
+            name: 'a 200 of two texts of another form, its GB-Request-Id a request\'s id with a text after it: response_invalid, two errors counted, no request\'s id carried', ...job,
+            options: { random: 0 }, answers: [answerOf(200, { jobId: 'velmorande', state: 'queued', documentId: FOUR_SCRIPTS[1][1] }, { 'gb-request-id': `${requestIdOf(6)} velmorande` })],
             expected: { ...once, outcome: invalid, canary: 'velmorande', detail: 'getJob 200: an answer off its declared schema, 2 errors', requestId: null },
+        },
+        // What a later release's answer holds more, handed back as it came: its write is done, and a program that does not read it goes on.
+        ...FOUR_SCRIPTS.map(([script, name]): RetryCase => grown(`a member more, named in ${script}`, { jobId: JOB_ID, state: 'queued', [name]: 'TEST' })),
+        grown('a value no table names in a closed list', { jobId: JOB_ID, state: 'paused' }),
+        grown('a form of its outcome no table names', { jobId: JOB_ID, state: 'refused', outcome: { later: { reason: 'TEST' } } }),
+        grown('a number past its declared bound', { jobId: JOB_ID, state: 'running', attempts: 9 }),
+        grown('another constant', { jobId: JOB_ID, state: 'queued', kind: 'import' }),
+        // And what a later release's refusal does: a member of it, or an issue's, an action no table names read as none, its code the core's. Of
+        // the problem its declared members are kept, each as it came.
+        {
+            name: 'a refusal of an action no table names, a member more in it and in its issue: read as its code, the action none, its declared members kept', ...job,
+            options: { random: 0 },
+            answers: [raw(400, problemBody(400, 'invalid_request', 'ask_later', false, { later: 'TEST', issues: [{ path: '/name', code: 'too_big', later: 'TEST' }] }))],
+            expected: {
+                ...once, outcome: { code: 'invalid_request', action: 'none', status: 400, exhausted: false },
+                problem: problemBody(400, 'invalid_request', 'ask_later', false, { issues: [{ path: '/name', code: 'too_big', later: 'TEST' }] }),
+            },
+        },
+        {
+            name: 'a retryable refusal of an action no table names: sent again, then the answer', ...job,
+            options: { random: 0 }, answers: [raw(503, problemBody(503, 'test_unlisted_code', 'ask_later', true)), answerOf(200, { jobId: JOB_ID, state: 'queued' })],
+            expected: { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, outcome: { ok: true } },
         },
         {
             name: 'a 404 whose GB-Request-Id is of no person request\'s form, the one request id the core mints: its problem read, no request\'s id carried', ...job, options: { random: 0 },
@@ -2190,7 +2267,7 @@ export function buildSdkVectors(): Record<string, unknown> {
         notJsonMark: NOT_JSON_MARK,
         functionMark: FUNCTION_MARK,
         promiseMark: PROMISE_MARK,
-        validation: [...jobCases(), ...otherCases(), ...searchCases(), ...toolCases(), ...semanticCases()],
+        validation: withTaken([...jobCases(), ...otherCases(), ...searchCases(), ...toolCases(), ...semanticCases()]),
         requests: requestCases(keys),
         secrets: secretsVectors(),
         connect: connectVectors(),

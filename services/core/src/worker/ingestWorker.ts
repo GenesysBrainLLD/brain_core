@@ -704,7 +704,7 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
         // is the attempt's, held to one rule (services/core/src/model/workCalls.ts): none starts after the attempt's first failure, a
         // stop or a configuration aborts the ones in flight, and the attempt ends with the most binding of them all.
         const project: ProjectRef = { id: job.projectId, incarnation: job.projectIncarnationId };
-        const calls = new WorkCalls({ signal });
+        const calls = new WorkCalls('job', { signal });
         // Every model call of the stage its attempt's: its signals, its failure told to the attempt, the most binding of all ending it,
         // and the time the attempt has left where its own budget is shorter, so that no answer the deadline has time for is cut, on a
         // slower model, by a budget fixed for a faster one, every attempt alike.

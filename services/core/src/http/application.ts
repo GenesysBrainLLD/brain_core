@@ -14,6 +14,7 @@ import type { SessionTerminator, TokenVerifier } from '../../../../packages/auth
 import type { decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { FactEmbedder } from '../embedding/factEmbedder.ts';
+import type { QuestionVector, Unread } from '../embedding/queryEmbedder.ts';
 import type { EmbeddingTransport } from '../embedding/transport.ts';
 import type { CoreLogger, RequestLines } from '../log/coreLogger.ts';
 import { queryEmbedderLines } from '../log/embedderLines.ts';
@@ -122,7 +123,7 @@ export type CoreApplicationOptions = {
     /** The key the change rows' owners are derived under (repositories/changeOwners.ts), the worker's too. */
     readonly ownerKey: Uint8Array;
     /** What asks the account service for a project's place, where the installation answers to one: null, said and never left out, and a project is created on the core's word alone. */
-    readonly accounts: Pick<AccountsClient, 'register'> | null;
+    readonly accounts: Pick<AccountsClient, 'askPlace'> | null;
     /** The account service's address the description tells the clients (surface.ts): null, said and never left out, and it tells them of none. */
     readonly accountsPublicUrl: string | null;
     /**
@@ -177,11 +178,13 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const authorization = createAuthorizationServerRoutes({ ...options.authorizationServer, database, now, stateKey: stateKeyOf(ticketKey) });
     const edge = createEdgeRoutes({ database, ticketKey, now, ...(options.decideWrite === undefined ? {} : { decide: options.decideWrite }) });
     const edgeList = createEdgeIdentityListRoute({ database, now });
-    // A question's vector, its text cut told on a line of the request it is for.
+    // A question's vector, its text cut told on a line of the request it is for; or why its model gave none, what the request is answered by.
     const queryEmbedding = {
-        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => {
+        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
+            let unread: Unread | null = null;
             try {
-                return await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines) });
+                const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
+                return vector ?? unread;
             } catch (error) {
                 // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet, or one suspended,
                 // closing or gone, which it learned before this request's gate read it.

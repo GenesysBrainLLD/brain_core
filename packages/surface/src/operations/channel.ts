@@ -85,7 +85,7 @@ export const internalEdgeCredential: Operation = {
     tags: ['internal'],
     summary: "The edge's read of a credential alone: the edge credential by its bearer's SHA-256, live for its audience, or why not.",
     description: 'The body is { credentialDigest, audience }. What the hosted MCP reads before a method no other call admits -- its '
-        + 'description, its tools, a notification --, so that a credential dead, of another audience or never minted is 401 there too (MCP '
+        + 'description, an older host\'s initialize or ping, its tools, a notification --, so that a credential dead, of another audience or never minted is 401 there too (MCP '
         + "2026-07-28, the authorization: an invalid token is answered 401). Safe: one statement, no lock, no write. The answer: { subject, "
         + "limits, host }, the caller the edge holds the call to: limits the strictest of the MCP host's apps among the projects its subject "
         + 'owns, host its family\'s client id.',
@@ -268,6 +268,6 @@ export const internalEdgeSearch: Operation = {
     'x-gb-next-step': "The masker renders the rows asked in clear for the edge's caller, or answers them masked as stored.",
     'x-gb-errors': [
         'invalid_request', 'channel_refused', 'unauthorized', 'not_a_member', 'project_not_found', 'project_not_active', 'masker_unavailable', 'unavailable',
-        'answer_unavailable', 'quota_spent',
+        'answer_unavailable', 'model_provider_refused',
     ],
 };

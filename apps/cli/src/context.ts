@@ -7,11 +7,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { lstatSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import {
-    CLI_COMMANDS, GenesysBrain, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, SCHEMAS, Secret, importClientKeyPkcs8, knowSecret, refusedHere, type CliCommandView, type CliOutput,
+    CLI_COMMANDS, GenesysBrain, GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, RELEASE, SCHEMAS, Secret, importClientKeyPkcs8, knowSecret, refusedHere, type CliCommandView, type CliOutput,
     type AccountToken, type ClientOperation, type Credential, type OperationId, type RefusalCode,
 } from '../../../packages/sdk/src/index.ts';
 import { IDEMPOTENCY_KEY, MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../packages/seal/src/formats.ts';
 import { atPlace } from '../../../packages/surface/src/jsonSchema.ts';
+import { USER_AGENT, userAgentOf } from '../../../packages/surface/src/userAgent.ts';
 import { flagOf, kebab, usage, valueOf, type FlagSpec, type Parsed } from './args.ts';
 import type { Format, Streams } from './output.ts';
 import { PROFILE_ANCHOR, anchorStateFile, callStores, certificatesFile, readAnchor, withManifest, type Manifest, type Places, type Profile } from './profile.ts';
@@ -155,14 +156,21 @@ export const sealsFor = (operation: ClientOperation): boolean => operation.body 
  */
 const clearByDefault = (ctx: Pick<Context, 'format' | 'io' | 'shell'>): boolean => ctx.shell && ctx.format === 'text' && ctx.io.terminal?.out === true;
 
+/** What each request of the CLI's and of the local MCP server's names itself by, in the SDK's place. */
+const SELF = userAgentOf('gb', RELEASE);
+
+/** The platform's fetch as the CLI's clients call it, one for them all, since the clients of a process share their rereads by it (SharedRereads). */
+const namedFetch: typeof globalThis.fetch = (url, init) => globalThis.fetch(url, { ...init, headers: { ...(init?.headers as Readonly<Record<string, string>>), [USER_AGENT]: SELF } });
+
 /**
- * The SDK's client on the profile: its endpoint, its connection, the CLI's clock; and, for a command that seals, the anchor and its state,
- * the files themselves, or read once for the client of one tool call (`call`).
+ * The SDK's client on the profile: its endpoint, its connection, the CLI's clock, its requests named the CLI's; and, for a command that
+ * seals, the anchor and its state, the files themselves, or read once for the client of one tool call (`call`). `once`: it retries nothing,
+ * as under --no-retry.
  */
-export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly accountToken?: AccountToken | null } = {}): GenesysBrain {
+export function clientOf(ctx: Context, credential: Credential | null, options: { readonly seals?: boolean; readonly call?: boolean; readonly once?: boolean; readonly accountToken?: AccountToken | null } = {}): GenesysBrain {
     const stores = options.call === true ? callStores(ctx.places, ctx.profileName) : { anchorState: anchorStateFile(ctx.places, ctx.profileName), certificates: certificatesFile(ctx.places, ctx.profileName) };
     return new GenesysBrain({
-        endpoint: ctx.profile.endpoint, credential, now: clockOf(ctx.io.env), retries: ctx.globals.has('no-retry') ? 0 : 3,
+        endpoint: ctx.profile.endpoint, credential, fetch: namedFetch, now: clockOf(ctx.io.env), retries: options.once === true || ctx.globals.has('no-retry') ? 0 : 3,
         ...(ctx.profile.connect === undefined ? {} : { connect: ctx.profile.connect }), accountToken: options.accountToken ?? null,
         ...(options.seals === true ? { environment: ctx.profile.environment, anchor: readAnchor(ctx.profile.anchor, PROFILE_ANCHOR), ...stores } : {}),
     });
@@ -227,8 +235,11 @@ function credentialsFile(env: Readonly<Record<string, string | undefined>>): Cre
     return { named: path !== undefined && path !== '', read: () => (values ??= readCredentialFile(path!, CREDENTIALS_FILE)) };
 }
 
-/** An API key of the data plane: the CI's variables, the credentials file, or the keychain's key of the manifest's project and app. */
-export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env)): Promise<Credential | null> {
+/**
+ * An API key of the data plane: the CI's variables, the credentials file, or the keychain's key of the manifest's project and app, which
+ * `signal` ends the reader of; the keychain is opened for none where a variable or a file is named, or where the manifest names no app.
+ */
+export async function keyCredential(ctx: Context, credentials: CredentialsFile = credentialsFile(ctx.io.env), signal?: AbortSignal): Promise<Credential | null> {
     const { env } = ctx.io;
     if (env.GB_API_KEY !== undefined || env.GB_CLIENT_KEY !== undefined) {
         if (env.GB_API_KEY === undefined || env.GB_CLIENT_KEY === undefined) usage('GB_API_KEY and GB_CLIENT_KEY go together');
@@ -244,7 +255,7 @@ export async function keyCredential(ctx: Context, credentials: CredentialsFile =
     const project = ctx.manifest?.project;
     const app = ctx.manifest?.app;
     if (project === undefined || app === undefined) return null;
-    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app));
+    const stored = await readFromKeychain(ctx.keychain, keyAccount(ctx.profileName, project, app), signal);
     return stored === null ? null : credentialOf(stored);
 }
 

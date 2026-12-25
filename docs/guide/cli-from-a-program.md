@@ -18,7 +18,8 @@ output it reads to no secret's form.
 
 ## What `gb` says of itself
 
-- `gb --version` prints `{"name":"gb","version":"<version>"}`. A program reads it first, and calls no command its version lacks.
+- `gb --version` prints `{"name":"gb","version":"<version>"}`, its version the CLI's release, `1.0.1`. A program reads it first, and calls
+  no command its version lacks. The release the installation runs is `info.version` of what `gb describe` prints; 1.0.0's says `2026-10-25`.
 - `gb --help` prints every command, with no profile and no request: the core's each with its summary, its next step and the session it
   wants, and the CLI's own each with the line it reads and its next step, and the global flags. After words that begin commands,
   `gb keys --help`, it prints those commands alone. `gb init --help` says the line it reads:
@@ -44,6 +45,12 @@ output it reads to no secret's form.
 
 - `--format json`, the default even on a terminal: one JSON value and a newline on the standard output, of the schema the declaration
   gives the answer. `--format ndjson`: a list's items, or the states of a wait, one a line. `--format text` is for a person.
+- An installation of a later release may answer more than this CLI's schemas say: a member, a value of a list, a form of a union. From
+  1.0.1 on the CLI takes it, held to its members' types, the ones it requires, and the form of its ids, days and tags ([What a later
+  release may answer](sdks.md#what-a-later-release-may-answer)), and in JSON prints it as it came. In NDJSON the lists whose items it prints
+  alone -- `gb spaces list`, and those [The CLI](cli.md#what-it-prints) names --, and `--all` in every format, leave out what stands beside
+  the items, as they do a page's cursor. A CLI of 1.0.0 may refuse the whole answer, `response_invalid`. So the program ignores a member it
+  does not know, and gives each choice it makes on a value -- a job's `state`, a refusal's `action`, a row's `writer` -- a default.
 - The standard output carries the data. The standard error carries diagnostics for a person, and the banner GENESYSBRAIN where a person
   reads the help or a shell's start in text at a terminal (never in JSON or NDJSON, nor at `gb mcp serve`): never something to parse.
 - A command run alone -- at a terminal, or under a pseudo-terminal, which an agent's host gives it as well -- and JSON or NDJSON anywhere
@@ -76,9 +83,11 @@ output it reads to no secret's form.
   written as its handle (`[RESULT_<namespace>_<n>]`), and asked in clear with its `values` beside its tags and handles.
 - In JSON the answer is a member of the one value. In NDJSON it stands on a line of its own, `{"answer": {...}}`, after the rows and
   before the last line. In text the answer's text comes first, under `answer`, under `answer, from what the model knows` or `answer, the
-  model does not know` where its `from` is `knowledge` or `unknown`, or under `no answer (<cause>, <action>)` where none came; then its
-  handles, the rows it rests on, whether its reads make it complete, the partial reads by step, tool and why, each unit stated twice that a
-  computation it rests on read and took none of, then the rest.
+  model does not know` where its `from` is `knowledge` or `unknown`, under `answer, from <from>` where a later release says another, or
+  under `no answer (<cause>, <action>)` where none came; then its handles, the rows it rests on, whether its reads make it complete, the
+  partial reads by step, tool and why, each unit stated twice that a computation it rests on read and took none of; then, as it came, each
+  member of the answer this CLI does not know, or whose shape it does not know, as a later release may give one; then the rest. A `noAnswer`
+  of such a shape, but null, puts the text under `no answer` alone; a `from` of one, under `answer, from a source this CLI does not know`.
 - `complete` is never the model's word. It is true where every read the answer rests on read its set whole -- a list whose reply says
   `complete` from its first page, a graph whose reply says so, an identity's summary that cuts no list, a computation whose reply shows its
   rows whole --, and false for an answer that rests on no read, a direct answer, which rests on the first search, and an answer not from
@@ -92,9 +101,13 @@ output it reads to no secret's form.
   memory and nothing the search showed held it up; `unheld_forms`, its answer wrote a tag or a handle nothing it read or computed holds;
   each of these four with the action `retry`. The rows the search found stand beside it, and the command exits 0.
 - An answer whose model is not configured or is stopped, or that a check between the core and the masker refuses, is `answer_unavailable`,
-  503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a
-  failure another attempt may pass is `unavailable`, 503, retryable once its wait passes; one whose provider's quota is spent is
-  `quota_spent`, 503, its action `ask_admin` and not retryable.
+  503, its action `ask_rows` and not retryable, exit 1: the rows alone (`--want rows`) are answered meanwhile. A model held back by a quota
+  or a failure another attempt may pass is `unavailable`, 503, retryable once its wait passes; of a spent quota its `detail`
+  says that whoever pays for the provider's calls renews it.
+- Whatever a search, a turn or `gb tools record-search` asks for, the rows alone among it, it needs the vector of its question. Where the
+  model provider refuses the installation's calls -- its key, its account, or an address that sends them elsewhere --, it is
+  `model_provider_refused`, 503, its action `ask_admin` and not retryable, exit 4: the program stops, and tells its person that whoever runs
+  the installation has something to put right ([What an operation promises](promises.md#a-503-to-be-sent-again)).
 - `gb search --clear <name>` marks a name for the answer's model: a person's, an organization's or a place's, as the documents write it, a
   flag a name, each whole, never split on its commas. [The release](masking.md#the-release-names-shown-to-a-model) says what the masker
   then shows and to whom. It holds for `--want answer` and `--want reason` asked in clear, where the installation configures the model it is
@@ -123,8 +136,9 @@ output it reads to no secret's form.
   call's Spaces, from 0, never the Space.
 - The reply is `{ data, presentation }`, `data` the tool's reply masked as stored, or `{ error }`, the call refused by the tool by the name
   of what it cannot read, with exit 0: the call was answered. In JSON the reply whole; in NDJSON the items of the reply's list -- its rows,
-  records, passages or candidates -- a line each, then its other members beside the presentation on a last line; in text its members a
-  line each. A page's `next_cursor` goes back as the call's `cursor`.
+  records, passages or candidates -- a line each, then its other members beside the presentation on a last line, where `data`'s keep their
+  names: one a later release puts beside `data` under a name `data` holds is not on that line, but in JSON and in text; in text its members
+  a line each. A page's `next_cursor` goes back as the call's `cursor`.
 - `gb tools private` takes one plan, `{ "steps": [...] }`, its steps the agent's computation, an earlier step's result named
   `{"step": n}`; its reply a step each, a handle with its kind and size where the step depends on a value, a value or rows in clear where
   it is public; no handle names a result of another call. Asked in clear, each handle's value or why it stays a handle stands beside it.
@@ -161,8 +175,10 @@ output it reads to no secret's form.
   400 or the CLI's own refusal of one, a line `gb: issue: <in> <name>: <code>` for each of its issues; `gb: to recover: <command>` where a
   store did not take or did not confirm a credential, or `gb: to recover, <path> a new file of yours: <template>` where only a template can
   be given; and last `gb: next step: <step>`. And the exit status of its class.
-- The core's problem is read only when it holds its declared schema: one that does not is the CLI's own `response_invalid` (exit 1), none
-  of its members carried, so that no undeclared code or action decides for the program.
+- The core's problem is read only when it holds what its declared schema asks: one that lacks its `code`, its `action`, its `status` or
+  another it requires, or holds one of another type, is the CLI's own `response_invalid` (exit 1), none of its members carried. A later
+  release's is read: its `code` as it came; an `action` this CLI does not know as `none`, the exit status then 7 where it is `retryable`, 5
+  for a 404 and 1 otherwise; a member more of an issue with its issue; and a member more of the problem's own left out.
 - No credential the CLI knows is ever in a refusal: a value of one is printed `[redacted]`. A member a peer could have written is cut at
   500 characters, a list or an object at its first 64 items, the cut said by a last item `… N more`. On the standard error and in the text
   format a character a terminal acts on is written as its `\uXXXX` escape.
@@ -208,7 +224,7 @@ among them (128 and the signal's number).
 | 1 | A refusal no class below names: among them the CLI's own `response_invalid`, `credential_not_stored`, `document_plan_invalid`, `document_incomplete`, `file_unwritable` and `output_too_deep`. | `memory_id_taken`: a memory id the family of another write holds. |
 | 2 | The command line is not one the CLI reads, or the action is `fix_request`. | A flag the command does not take (`usage`). |
 | 3 | `reauthenticate`, `restart_login`, `sign_request`, `seal_request`, `use_edge`, `use_admin_session`, `use_data_session`. | No credential (`credential_missing`); a revoked key (`unauthorized`); a sign-in that does not finish (`restart_login`). |
-| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). |
+| 4 | `ask_admin`. | The key on a Space it does not hold, or writing in one it only reads (`not_a_member`, the `detail` its next step). The model provider refusing the installation's calls (`model_provider_refused`): whoever runs it is told. |
 | 5 | Not found. | A job that does not exist (`job_not_found`). |
 | 6 | `use_new_idempotency_key`; `reseal` or `refresh_certificates` left after the retries. | One `--idempotency-key` for two different requests (`idempotency_key_reused`). |
 | 7 | A retryable refusal left after the retries, or `gb profile add` beside another that writes the configuration (`config_busy`). | The masker down, with `--no-retry` (`masker_unavailable`). |
@@ -218,6 +234,13 @@ among them (128 and the signal's number).
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, each line the job as `gb jobs get`
 prints it, read again after the core's Retry-After. The last line is the job's end -- `succeeded`, `refused`, `failed` or `abandoned` --
 and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the ingest's answer first, then the same lines.
+A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
+installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
+provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.
+
+A state this CLI does not know, a later release's, is waited on like the others while the core asks for another read, its Retry-After. Once
+the core asks for none, that state is the job's end: the last line, exit 0, and the standard error says that the CLI does not know it and
+which release to bring it to. So the program reads the last line's `state`, and takes one it does not know for an end it cannot name.
 
 A stream that ends without that last line is incomplete, whatever it held before: the process was ended (128 and the signal's number), or
 a refusal came in the job's place (its problem on the last line, its class's status). What the program showed of it is marked incomplete,
@@ -258,12 +281,15 @@ session lives until its expiry, 15 minutes after its exchange, of no use to anyo
 
 ## No secret on the standard output
 
-`gb` prints no bearer, no key and no token, on the standard output or the standard error, a terminal's included. The commands whose answer
-carries a secret -- `gb auth login`, `gb keys create`, `gb keys adopt` and `gb auth edge-token` -- put it in the keychain, or in a new file
-at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print the projection their output
-declares: the answer's members but the secret, and `stored`, where it went. A store that fails says its cause by a code of its own: a write
-the system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process took
-(`out_replaced`), an ACL (`out_unverified`). A program never receives a secret to keep.
+`gb` prints no bearer, no key and no token its release knows, on the standard output or the standard error, a terminal's included. The
+commands whose answer carries a secret -- `gb auth login`, `gb keys create`, `gb keys adopt` and `gb auth edge-token` -- put it in the
+keychain, or in a new file at 0600 with `--out <path>`, the name reserved before the request and its descriptor held to the end, and print
+the projection their output declares: the members it names, none of them the secret, and `stored`, where it went. A member a later release
+adds to that answer may be a secret: it is left out, at any depth, and the standard error says how many were, never a name nor a value, and
+to bring the CLI to the installation's release. No other command keeps a secret back so: it may print what a later release adds to its
+answer, a secret too, which it has no way to tell from the rest. A store that fails says its cause by a code of its own: a write the
+system refused (`out_unwritable`), a mode its file system does not keep (`out_mode_not_kept`), the name another process took
+(`out_replaced`), an ACL (`out_unverified`). A program is given no secret to keep by an answer of this CLI's own release.
 
 `gb auth edge-token` is a person's, for a `curl` of their own to the edge: the core encrypts its answer for a reply key the CLI makes for
 the request and holds in memory alone, and the CLI opens it. Its file is one line, `Authorization: Bearer gbe_...`, for `curl -H @<path>`,
@@ -276,8 +302,8 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   (`$XDG_STATE_HOME/genesysbrain/`).
 - **The certificates.** A call that seals verifies the masker's certificates with the profile's anchor before it seals anything. The CLI
   keeps in its state folder the certificates the anchor admits, and verifies them again at each run. An ingest reads them from the core
-  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back), and on `refresh_certificates`. Two runs at
-  once each keep theirs, and a run seals to the key the core served last.
+  only the first time, after the anchor refused the kept ones (expired, revoked, rolled back, or signed by a root it does not pin), and on
+  `refresh_certificates`. Two runs at once each keep theirs, and a run seals to the key the core served last.
 - **The retries.** They are the CLI's. A safe operation, one with an Idempotency-Key, or a write declared repeatable (`x-gb-repeatable`: a
   key's revocation, an app's removal, the logout among them) is sent again on a retryable refusal or a lost answer at most three more
   times, after the core's Retry-After (60 s at most: a longer one ends the run) or a backoff with jitter from 0.5 s to 10 s, always with the
@@ -299,12 +325,12 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
 - **A document's pages** (`gb memories ingest --document <file>`). They are sent by a plan the CLI keeps in its state folder before the
   first page, bound to the writer -- a session's person, a key's app --: the same writer runs it again after a refusal, a signal or a kill,
   signed in again or under a key's heir, and each page is written once, none known admitted sent again. A plan that does not hold together,
-  or that another hand edited -- the plan holds a MAC under the machine's secret --, is refused before any page (`document_plan_invalid`,
-  exit 1), and a run is done only when the document is whole. A run's end touches its own plan alone. `--publish` publishes the document,
-  every page asking it, and `--speaker` and `--source` declare who spoke its pages and what they are, every page alike; the plan holds both
-  choices, and a run that asks another than its plan's is refused before any page, exit 2. The CLI sends each page alone, so each makes a
-  version of the document ([Limits](limits.md)); a program that needs the pages as one version sends them through an SDK
-  ([The two SDKs](sdks.md#pages-documents-and-what-neither-does)).
+  that another hand edited -- the plan holds a MAC, under the machine's secret, of all it holds -- or that holds a member the CLI does not
+  know, a later release's, is refused before any page (`document_plan_invalid`, exit 1), and a run is done only when the document is whole.
+  A run's end touches its own plan alone. `--publish` publishes the document, every page asking it, and `--speaker` and `--source` declare
+  who spoke its pages and what they are, every page alike; the plan holds both choices, and a run that asks another than its plan's is
+  refused before any page, exit 2. The CLI sends each page alone, so each makes a version of the document ([Limits](limits.md)); a program
+  that needs the pages as one version sends them through an SDK ([The two SDKs](sdks.md#pages-documents-and-what-neither-does)).
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

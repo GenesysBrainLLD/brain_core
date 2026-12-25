@@ -1,6 +1,6 @@
 // What a built package is made of, as a CycloneDX 1.6 bill of materials: the package by its name, version and sha256, and each package it
 // brings in, itself or through another, at the version this repository's locks hold and its lessons run on: package-lock.json's for npm,
-// packages/anchor/python/uv.lock's for Python. A program's own install may take a later one where a range allows it. gate 17
+// packages/anchor/python/uv.lock's for Python. A program's own install may take a later one where a range allows it. Gate 18
 // (check.ts) holds each to what is installed.
 
 import { createHash } from 'node:crypto';

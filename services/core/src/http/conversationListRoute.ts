@@ -6,7 +6,7 @@
 // past it. No text of a thread is read, so no reply key and no call to the masker.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { keyCallerOf, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
+import { KEY_OPERATION_OF, keyCallerOf, type SpaceReadCaller } from '../../../../packages/kernel-authorization/src/index.ts';
 import { PAGE_UNSAID } from '../../../../packages/masker-wire/src/index.ts';
 import { MINTED_CONVERSATION_ID } from '../../../../packages/seal/src/formats.ts';
 import type { ConversationRead } from '../repositories/spaceReadFacts.ts';
@@ -34,9 +34,9 @@ function listAnswer(read: Extract<ConversationRead, { readonly facts: unknown }>
     if (credential.kind === 'api_key' && credential.owner === null) return refused('end_user_not_found');
     if (facts.project === null) return refused('project_not_found');
     const caller: SpaceReadCaller = credential.kind === 'subject' ? { kind: 'subject', subject: credential.session.subject } : keyCallerOf(credential.key, credential.owner!.kind);
-    const admitted = new Set(admittedSpaces(facts, spaces, caller, 'history', true).map((candidate) => candidate.facts.spaceId));
+    const admitted = new Set(admittedSpaces(facts, spaces, caller, KEY_OPERATION_OF.listConversations, true).map((candidate) => candidate.facts.spaceId));
     const [first] = spaces;
-    if (admitted.size === 0) return (first === undefined ? null : readRefusal(read, first.facts.spaceId, 'history')) ?? refused('not_a_member');
+    if (admitted.size === 0) return (first === undefined ? null : readRefusal(read, first.facts.spaceId, 'listConversations')) ?? refused('not_a_member');
     const rows = read.listed ?? [];
     const page = rows.slice(0, limit);
     const data = page.filter((row) => admitted.has(row.spaceId));
@@ -62,7 +62,7 @@ export function createConversationListRoute(options: ConversationListOptions): H
             if (answered(proofs)) return proofs;
             const read = await readConversation(options.database.forRequest(signal), params.projectId as string, caller, proofs, { list: { after, limit } }, options.limiter);
             if (answered(read)) return read;
-            return read.credential === null ? readRefusal(read, '', 'history')! : listAnswer(read, limit);
+            return read.credential === null ? readRefusal(read, '', 'listConversations')! : listAnswer(read, limit);
         },
     });
 }

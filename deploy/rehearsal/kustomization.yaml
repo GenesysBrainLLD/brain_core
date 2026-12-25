@@ -1,7 +1,8 @@
 # The rehearsal's counter at an installation's model addresses, while a rehearsal runs: a component an overlay
 # beside the installation's folder takes (deploy/example/rehearsal), which makes three objects by these names: the Secret `rehearsal-counter`,
 # the counter's certificate and key (`tls-cert`, `tls-key`); the ConfigMap `rehearsal-counter`, its settings; and the ConfigMap
-# `rehearsal-trust`, `authorities.pem`, what the core's processes and the masker trust beside Node's own roots. Nothing here is a secret.
+# `rehearsal-trust`, `authorities.pem`, what the core's processes, the masker and the counter trust beside Node's own roots. Nothing here
+# is a secret.
 # Every object of the rehearsal's has the label `genesysbrain/rehearsal`, the overlay's three too, and so does the template of each pod it
 # changes, whose ReplicaSets and ControllerRevisions take it: by it all of them go with the rehearsal. The product's own Deployments and
 # StatefulSet never have it themselves.

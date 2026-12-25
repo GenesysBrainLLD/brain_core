@@ -1,7 +1,8 @@
 // The reading of JSON Schema the gate and the clients share: a pointer resolved against a document, JSON's equality, the
 // vocabulary a schema of the surface may use (rule d), and a validator of an instance in that vocabulary -- what the job's
-// outcome is checked with, against the worker's branches, in the gate (tools/surface/), and what the SDK checks every answer
-// with, against the schema the served document declares for it (packages/sdk/src/client.ts). Its own code, and nothing of zod's:
+// outcome is checked with, against the worker's branches, in the gate (tools/surface/), and what the SDK checks a request with, against
+// the schema the served document declares for it, and every answer with, against that schema opened (opened.ts; packages/sdk/src/client.ts).
+// Its own code, and nothing of zod's:
 // it reads what the declaration emits, not what zod meant. In the surface's package, which the clients import, so that the gate's
 // reading and the clients' are one copy (tools/surface/jsonSchema.ts re-exports it).
 

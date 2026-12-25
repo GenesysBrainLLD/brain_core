@@ -18,13 +18,14 @@ import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import type { PlanClear } from '../answer/contract.ts';
 import { planTool, type PlanSealed } from '../answer/private.ts';
 import { SeenVersions, namedBy } from '../answer/serve.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { failureCode } from '../repositories/postgresError.ts';
 import { filtersOf } from '../repositories/readRule.ts';
 import { TOOLS, recordSearch, unknownNames } from '../search/tools.ts';
 import { readAnswerMaterial, type CitedRow, type ClassRead, type StoreRead } from '../repositories/storeReads.ts';
-import { maskerDeadline, statementFailure, unavailable, vectorFailure, withdrawn } from './answers.ts';
+import { maskerDeadline, noVector, statementFailure, thrown, withdrawn } from './answers.ts';
 import { CredentialWithdrawn, materialFor } from '../repositories/clearMaterial.ts';
 import { answerMemberOf } from './clearRendering.ts';
 import { refused } from './problem.ts';
@@ -37,15 +38,15 @@ export const AFTER_THE_PLAN_MS = 500;
 
 export type ToolRouteOptions = SealedReadOptions & {
     readonly masker: Pick<MaskerChannel, 'toolMask' | 'planCompute' | 'replyRender'>;
-    /** The masked words' vector in the space the records' vectors are stored in, for `record_search`, told the request's lines; null where none came back. */
-    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<readonly number[] | null>;
+    /** The masked words' vector in the space the records' vectors are stored in, for `record_search`, told the request's lines; or why none came back. */
+    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<QuestionVector>;
     readonly embeddingModel: string;
 };
 
 /** A tool's statement that failed, by its code; anything else by its name. */
 function toolFailure(error: unknown): RouteAnswer {
     const code = failureCode(error);
-    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('ToolReadFailure', code) : vectorFailure(error);
+    return code !== null && /^[0-9A-Z]{5}$|^[A-Z_]+$/.test(code) ? statementFailure('ToolReadFailure', code) : thrown(error);
 }
 
 /** The opened tools' routes, by their operations' ids: one a tool of the table, and none else; the composition binds each by its name. */
@@ -82,7 +83,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             // The masked words no row could hold, a NUL or a lone surrogate, refused as a search's question is.
             if (holdsUnstorableCharacter(query)) return { answer: refused('unstorable_text') };
             const vector = await options.embed(query, project, signal, beside.lines);
-            if (vector === null) return { answer: unavailable({ failure: 'no_vector' }) };
+            if (!isVector(vector)) return { answer: noVector(vector) };
             return { reply: await recordSearch(db, read, { vector, embeddingModel: options.embeddingModel }, { now }) };
         },
         // A plan, its steps that depend on a value computed in one call under the continuation its opening minted, none of its results kept.

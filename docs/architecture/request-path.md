@@ -136,8 +136,13 @@ the operation does not declare is named by its place alone. An answer carries at
 or the boundary's own (`BOUNDARY_CODES`).
 
 Every answer carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`; a page also carries `PAGE_POLICY` and
-`X-Frame-Options: DENY`. Each request writes one line, `http_answered`: its plane, operation, method, status, duration, problem,
-outcome and pool. A refusal's reason is its route's `outcome`, written on that line and never sent.
+`X-Frame-Options: DENY`. Each request writes one line, `http_answered`: its plane, operation, method, status, duration, caller, problem,
+outcome and pool. A refusal's reason is its route's `outcome`, written on that line and never sent. The `caller` is the client of the
+product's own that the request's `User-Agent` names, a name of a closed set and its release's numbers (`clientNamed`,
+`packages/surface/src/userAgent.ts`), and the id of the API key it called with, which each route a key may call tells the boundary as soon
+as its first statement found the key holding (`calledWith`, `services/core/src/http/server.ts`), with no statement for it. A session tells
+nothing, and where no key calls the client is left out beside an id of the outcome's (`OUTCOME_IDS`, `services/core/src/log/events.ts`),
+whose row says whose request it was.
 
 ## The edge
 
@@ -156,7 +161,7 @@ Before the body, in this order (`services/masker/src/edge/server.ts`):
 4. The credential's form (`presentedCredential`), then any `GB-End-User`, 400 `invalid_request`, its issue `end_user_of_a_key`: an end
    user is an API key's, and no key's request gets past the credential's form.
 5. The media type.
-6. The operation's idempotency key.
+6. The operation's idempotency key; at the hosted MCP, an `MCP-Protocol-Version` that names none of the protocol's revisions it speaks.
 
 Then the body, its structure counted, and the work (`services/masker/src/edge/work.ts`), where the core decides whether the credential
 is live. A client that sends `Expect: 100-continue` is invited there and no sooner.
@@ -173,6 +178,29 @@ A request past its deadline is 503. A 401 carries its challenge; at `/mcp` a ref
 no bearer, address or content. What the core refused passes on as its code where the operation declares it; a ticket the core refused,
 or the peer at a call that reads one (`channel_refused`), and the channel's own failure, are 503 `unavailable`. An answer, or its
 reason, takes a bucket of its own -- a subject's and a host's -- before its question is masked (`services/masker/src/edge/limits.ts`).
+
+### The two eras of the MCP
+
+Both MCP servers take a host of `2026-07-28`, whose every request names its revision in its `_meta`, and one of an older revision, which
+opens with `initialize` (`packages/surface/src/mcp.ts`, the revisions and how a message says which it is of). The revision chooses how a
+message is read and how its answer is dressed, in each server's one handler; nothing below it is told, and each tool has one path. The local
+server (`apps/cli/src/mcp/server.ts`) is an older host's from its `initialize` to its process's end, and answers a request of `2026-07-28`
+as such all the same. The hosted one keeps nothing between two requests, no session minted: each says its revision by its header, or by none
+where an older revision has none. Both read a message's id by the same function (`idWritten`), as its host wrote it, a number past what a
+double holds among them, and every message of JSON-RPC's names it so, the edge's own refusals around the hosted server too, once the body is
+read (`rpcRefusal`).
+
+Every request the hosted server answers with anything of the installation's is admitted by its credential, which the core reads:
+
+| A host's request | Calls to the core |
+| --- | --- |
+| `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
+| A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
+| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, both again |
+| A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema or refused by the edge's reader; a write that copies a 65th tag | none |
+
+So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
+tool's call makes the same for both.
 
 ## Credentials and keys
 
@@ -308,10 +336,14 @@ it is verified after the statement that reads the credential and its keys: with 
 (`KEY_OVERLAP_SECONDS`), its previous one; with an API key's one key. A proof no key verifies is the same 401. The masker verifies the
 signature again, with the key the core brings it.
 
-An API key's caller (`ApiKeyCaller`, `keyCallerOf` in `packages/kernel-authorization/src/spaceRead.ts`) carries two cones: the Spaces
-it reads and the Spaces it writes. A request in an end user's name (`GB-End-User`) reads its write cone alone: her rows, and nothing
-published. A key's operations are its own (`KEY_OPERATIONS`, `keyMayDo`), decided before anything about the project it names, so a key
-refused an operation learns nothing else.
+An API key's caller (`ApiKeyCaller`, `keyCallerOf` in `packages/kernel-authorization/src/spaceRead.ts`) carries two cones: the Spaces it
+reads and the Spaces it writes. A request in an end user's name (`GB-End-User`) reads its write cone alone: her rows, and nothing published.
+A key's operations are its own (`KEY_OPERATIONS`, `keyMayDo`), decided before anything about the project it names, so a key refused an
+operation learns nothing else. What each call of the API asks of them is one table (`KEY_OPERATION_OF`, beside them): the routes refuse a
+key by it, and `./tools/emit-clients` writes it beside each tool of the clients' table, by which the local MCP server lists the tools its
+key may call (`toolsOfCaller`, `apps/cli/src/mcp/server.ts`), so that the list and the refusals cannot part
+(`tools/clients/mcpCaller.test.ts`). No client loads the table's own package, which the licence does not name among the client software
+(`tools/clients/clientSoftware.test.ts`).
 
 ### The edge's credential and its ticket
 
@@ -339,10 +371,11 @@ erasure mark and the logout clock; a search's, the Spaces the read gate admitted
 after the admission reads the ticket and no credential, checked before a byte of its payload is parsed (`no_ticket`, `ticket_forged`,
 `ticket_expired`, `ticket_scope`).
 
-An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared
-with the job its key holds, or the masking and the enqueue. The masking is `maskWithoutEnvelope`
-(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue
-reads the ticket:
+An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared with
+the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags and
+the first admission's ticket in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`). The masking is `maskWithoutEnvelope`
+(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue reads
+the ticket:
 - Its 401 `channel_refused` belongs to the channel: the peer, or a ticket absent, forged, expired or another request's. The edge answers
   503 `unavailable`, never `invalid_token`, which would tell a client holding a live credential to get another; its line names
   `enqueue_unauthorized`.
@@ -350,6 +383,9 @@ reads the ticket:
   passes it on as 401 with `Bearer error="invalid_token"`.
 - Its `stale_epoch` means the Space's epoch turned between the two calls: the edge admits and masks once more, and a second is 503
   `unavailable`, its line naming `epoch_not_current`.
+- An enqueue sent that has no answer, or one of 5xx, does not say whether the write was made: the edge's refusal is marked so
+  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP, which
+  minted the key and keeps it nowhere, tells its host to look for the write first (`services/masker/src/edge/mcp/server.ts`).
 
 ### The ticket key
 
@@ -741,7 +777,7 @@ Every completion the core asks for an answer carries the request's continuation,
 workspace or first Space (`capability_scope_mismatch`), a source write or key of a Space it does not bind (`material_scope_mismatch`),
 and a question other than the one it bound by its digest (`source_unauthentic`). The core classes each as a defect, and the search
 answers 503 `answer_unavailable` (`answerFailure`, `services/core/src/http/searchRoute.ts`); a model unavailable is 503
-`unavailable`, and one deferred, its provider's quota spent, 503 `quota_spent`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
+`unavailable`, and one deferred, its provider's quota spent, 503 `unavailable` with the detail `QUOTA_SPENT`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
 the chat model, and masks what the model wrote before the core reads any of it. A completion stores nothing.
 
 ## Where the clear is given
@@ -868,6 +904,11 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
   port is on, the worker puts its job back (`admitsProjects`, `services/core/src/worker/ingestWorker.ts`) and a search is refused
   `unavailable` (`ProjectNotAdmitted`, `services/core/src/http/answers.ts`), since the gateway may not have learned of the project yet. An
   answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+- A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
+  route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
+  `QUESTION_REFUSED`, a spent quota's with `QUOTA_SPENT` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
+  ends the request the same way; at any other outcome the agent is told that the search read nothing, and goes on. The outcome, the
+  provider's status and its code, one of `PROVIDER_CODES`, go to the request's line alone, as `outcome.provider`.
 - Its settings are refused at the start by their names (`packages/model-client/src/settings.ts`), and the root's `.env.example` names
   each. No model is written in the code; each process reads the models of its own purposes alone. The release's destination has settings
   of its own and no default (`RELEASE_SETTINGS`).

@@ -3,6 +3,7 @@
 // list's JSON body -- with a masked result of the lesson's, encrypted for that key, its rendering signed by the world's own masker; every
 // other request reaches the core as it was sent. The replies a client must refuse, each with its code, and the true replies holding members
 // of those names, which it takes: renderedTrust.test.ts runs them through the SDK, the CLI and the local MCP, pythonSdk.test.ts through Python.
+// The relay may also answer as a core of a later release would: what the real core answered, and more (laterRelease.test.ts).
 
 import type { TestContext } from 'node:test';
 import { generateKeyPairSync, sign } from 'node:crypto';
@@ -37,12 +38,16 @@ type Row = { readonly text: string; readonly values?: ReadonlyArray<{ readonly t
 /** The honest search in clear a lesson made first, through the real core: its rows, beside the masker's values, and its presentation. */
 export type Honest = { readonly data: readonly Row[]; readonly partial: boolean; readonly presentation: unknown };
 
+/** An answer of the core's on its way back through the relay, and the request it answers. */
+export type Relayed = { readonly method: string; readonly path: string; readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly body: string };
+
 /**
  * A relay before the core at `connect`: every request passed on, but the next that carries a reply key -- a sealed one's, its envelope
  * proof's, or a JSON body's, its request proof's --, which `answerNext` answers once with its body; the masker's certificates' reads counted.
+ * Every answer passed back as the core gave it, or as `changed` makes it, given it whole.
  */
-export async function relayOf(t: TestContext, connect: string) {
-    const state: { next: Crafted | null; certificates: number } = { next: null, certificates: 0 };
+export async function relayOf(t: TestContext, connect: string, changed?: (answer: Relayed) => Relayed) {
+    const state: { next: Crafted | null; status: number; certificates: number } = { next: null, status: 200, certificates: 0 };
     const bodyOf = (request: IncomingMessage) => new Promise<Buffer>((resolve, reject) => {
         const chunks: Buffer[] = [];
         request.on('data', (chunk: Buffer) => chunks.push(chunk)).on('end', () => resolve(Buffer.concat(chunks))).on('error', reject);
@@ -56,14 +61,20 @@ export async function relayOf(t: TestContext, connect: string) {
             const keyed = sealed ?? (request.method === 'POST' ? bodyReplyKey(body) : null);
             if (crafted !== null && keyed !== null) {
                 state.next = null;
-                response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+                response.writeHead(state.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
                 response.end(crafted(keyed, String(request.headers[sealed !== null ? 'gb-envelope-proof' : 'gb-request-proof'])));
                 return;
             }
             if (request.url?.endsWith('/masker/certificates') === true) state.certificates += 1;
             const headers = Object.fromEntries(Object.entries(request.headers).filter(([name]) => name !== 'host' && name !== 'content-length')) as Record<string, string>;
             const passed = await fetch(`${connect}${request.url ?? '/'}`, { method: request.method ?? 'GET', headers, ...(body.length === 0 ? {} : { body }) });
-            response.writeHead(passed.status, Object.fromEntries([...passed.headers].filter(([name]) => name !== 'content-length' && name !== 'content-encoding' && name !== 'transfer-encoding')));
+            const answered = Object.fromEntries([...passed.headers].filter(([name]) => name !== 'content-length' && name !== 'content-encoding' && name !== 'transfer-encoding'));
+            if (changed !== undefined) {
+                const answer = changed({ method: request.method ?? 'GET', path: (request.url ?? '/').split('?')[0]!, status: passed.status, headers: answered, body: await passed.text() });
+                response.writeHead(answer.status, answer.headers).end(answer.body);
+                return;
+            }
+            response.writeHead(passed.status, answered);
             response.end(Buffer.from(await passed.arrayBuffer()));
         })().catch((error: unknown) => {
             // An answer begun is cut, so that no client takes it for whole: a second head would throw.
@@ -75,7 +86,7 @@ export async function relayOf(t: TestContext, connect: string) {
     t.after(() => new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); }));
     const address = server.address();
     if (address === null || typeof address === 'string') throw new Error('no port');
-    return { url: `http://127.0.0.1:${address.port}`, answerNext: (crafted: Crafted) => { state.next = crafted; }, certificatesRead: () => state.certificates };
+    return { url: `http://127.0.0.1:${address.port}`, answerNext: (crafted: Crafted, status = 200) => { state.next = crafted; state.status = status; }, certificatesRead: () => state.certificates };
 }
 
 /**

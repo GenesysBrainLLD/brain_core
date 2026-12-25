@@ -31,7 +31,7 @@ import { countStructure, twice } from './bodyStructure.ts';
 import { CARRIED_ROOTS_MOST, EDGE_SEARCH_LARGEST_STRUCTURE, anchorsOf, createEdgeSearchRoutes } from './edgeSearchRoutes.ts';
 import { RETRY_AFTER_SECONDS } from './server.ts';
 import { maskerWith, rows, startHarness, type Harness, type HarnessOptions } from './testing/harness.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, PROJECT_READ_ONLY } from '../../../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT, PROJECT_READ_ONLY, QUOTA_SPENT } from '../../../../packages/surface/src/index.ts';
 
 const WAITS = { timeout: 30_000 };
 const masker = SERVICE_IDENTITY.masker;
@@ -289,28 +289,28 @@ test('@lesson a search question\'s vector is asked for its project: its id and i
     assert.deepEqual(vectors.requests.slice(before).map((request) => request.project), [{ id: 'prj', incarnation }]);
 });
 
-// @lesson -- red with a quota absorbed as any call that did not answer (model/workCalls.ts, absorbs): a search whose vectors' quota is spent
-// says to ask again after five seconds, for as long as nobody pays.
-test('@lesson a question whose vectors\' quota is spent is 503 quota_spent, for whoever pays to renew, with no Retry-After; a vector that merely did not come, 503 unavailable and its wait', WAITS, async () => {
+// @lesson -- red with a quota answered as any call that did not answer (answers.ts, noVector): a search whose vectors' quota is spent says to
+// ask again after five seconds, for as long as nobody pays, and not that somebody has to.
+test('@lesson a question whose vectors\' quota is spent is 503 unavailable, its detail saying who renews it; a vector that merely did not come, the same with no detail', WAITS, async () => {
     const { bearer } = await child('member');
     const ticket = String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket);
     const seen = async (meet: EmbeddingOutcome) => {
         vectorsMeet = meet;
         const reply = await search(ticket);
-        const body = reply.body as { code?: unknown; action?: unknown; retryable?: unknown };
-        return [reply.status, body.code, body.action, body.retryable, reply.headers.get('retry-after'), reply.outcome];
+        const body = reply.body as { code?: unknown; detail?: unknown; retryable?: unknown };
+        return [reply.status, body.code, body.detail, body.retryable, reply.headers.get('retry-after'), reply.outcome];
     };
     try {
-        for (const defer of [null, 30_000]) assert.deepEqual(await seen({ defer }), [503, 'quota_spent', 'ask_admin', false, null, { failure: 'ModelCallDeferred' }], `a wait of ${defer}`);
-        assert.deepEqual(await seen({ fail: '503' }), [503, 'unavailable', 'retry', true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector' }], 'the control');
+        for (const defer of [null, 30_000]) assert.deepEqual(await seen({ defer }), [503, 'unavailable', QUOTA_SPENT, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'deferred' } }], `a wait of ${defer}`);
+        assert.deepEqual(await seen({ fail: '503' }), [503, 'unavailable', undefined, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'retry' } }], 'the control');
     } finally {
         vectorsMeet = { embed: true };
     }
 });
 
 // @lesson -- red with a gateway's 401 answered alike whatever the installation (http/application.ts, queryEmbedding): the first search of a project
-// its gateway has not learned of yet is 500 internal, which nobody asks again.
-test('@lesson where the account port is on, a gateway\'s 401 on a question\'s vector is a project it has not learned of yet: 503 unavailable and its wait; with the port off it is the installation\'s own key, 500 internal', WAITS, async () => {
+// its gateway has not learned of yet is 503 model_provider_refused, which nobody asks again.
+test('@lesson where the account port is on, a gateway\'s 401 on a question\'s vector is a project it has not learned of yet: 503 unavailable and its wait; with the port off it is the installation\'s own key, 503 model_provider_refused', WAITS, async () => {
     const seen = async () => {
         const { bearer } = await child('member');
         const reply = await search(String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket));
@@ -320,7 +320,7 @@ test('@lesson where the account port is on, a gateway\'s 401 on a question\'s ve
     const service = await accountServiceDouble(() => ({ status: 201, body: { account: 'org_1' } }));
     vectorsMeet = { misconfigured: '401: the project is not known' };
     try {
-        assert.deepEqual(await seen(), [500, 'internal', null, { failure: 'ModelCallMisconfigured' }], 'the port off');
+        assert.deepEqual(await seen(), [503, 'model_provider_refused', null, { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 401 } }], 'the port off');
         h = await started(createAccountsClient({ service: service.service, callMs: 1_000 }));
         assert.deepEqual(await seen(), [503, 'unavailable', String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }], 'the port on');
         // @lesson -- red with that 401 answered alike whatever the project's standing: a search of a project suspended after its gate read it
@@ -483,7 +483,7 @@ test('@lesson an answer asked at the edge\'s search: the rows, then the direct a
 // @lesson -- red with a completion its model refused answered as the masker's failure, or as the request's end where the model declined
 // (searchRoute.ts, answerFailure; direct.ts; agent.ts): a model a later call may reach is no 503, a model its operator fixes answers no
 // action an agent can follow, a step the model declined fails the request, and none says what to do next.
-test('@lesson a completion refused by its model\'s outcome answers the edge\'s search by that outcome: unavailable 503 and its wait, deferred quota_spent and no wait, misconfigured or stopped answer_unavailable and the rows alone, each named on its line and saying what to do next, in its action and its text; declined, the direct answer and the agent\'s step, the request answered with no answer, its cause and its next step, its line naming the refusal and counting each completion and the model\'s requests', WAITS, async () => {
+test('@lesson a completion refused by its model\'s outcome answers the edge\'s search by that outcome: unavailable and deferred 503 and its wait, the second\'s text saying who renews the quota, misconfigured or stopped answer_unavailable and the rows alone, each named on its line and saying what to do next, in its action and its text; declined, the direct answer and the agent\'s step, the request answered with no answer, its cause and its next step, its line naming the refusal and counting each completion and the model\'s requests', WAITS, async () => {
     const { bearer } = await child('member');
     const ticket = String(((await admitSearch(bearer, ['default'])).body as { ticket: string }).ticket);
     const refusedBy = (refusal: ModelRefusal) => {
@@ -493,7 +493,7 @@ test('@lesson a completion refused by its model\'s outcome answers the edge\'s s
     try {
         // Each says what to do next, the same text for an agent's JSON and a person's: ask again after the wait, or ask for the rows alone.
         const failures: ReadonlyArray<readonly [ModelRefusal, string, string | undefined, string, Readonly<Record<string, unknown>>]> = [
-            ['model_unavailable', 'unavailable', ANSWER_MODEL_WAIT, 'retry', { refusal: 'model_unavailable' }], ['model_deferred', 'quota_spent', undefined, 'ask_admin', { refusal: 'model_deferred' }],
+            ['model_unavailable', 'unavailable', ANSWER_MODEL_WAIT, 'retry', { refusal: 'model_unavailable' }], ['model_deferred', 'unavailable', QUOTA_SPENT, 'retry', { refusal: 'model_deferred' }],
             ['model_misconfigured', 'answer_unavailable', ANSWER_DOWN, 'ask_rows', { maskerRefusal: 'model_misconfigured' }],
             ['model_stopped', 'answer_unavailable', ANSWER_DOWN, 'ask_rows', { maskerRefusal: 'model_stopped' }],
         ];

@@ -1,4 +1,4 @@
-// GATE 17: the packages install and run with no clone. Built again from this tree (build.ts), each is installed in an empty folder, off
+// GATE 18: the packages install and run with no clone. Built again from this tree (build.ts), each is installed in an empty folder, off
 // the machine's network -- what they depend on from this checkout's own installed copies -- and used there as a program uses it: `gb` says its
 // version and its help; each SDK calls an operation of a core on the loopback; a program's types read the SDK's declarations. What each
 // holds is its compiled entry's, its notices and its description, no more; what its bill of materials says it brings in is what stands
@@ -16,7 +16,7 @@ import { promisify } from 'node:util';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
 import { PYTHON } from '../clients/testing/python.ts';
 import { purl } from './sbom.ts';
-import { NOTICES, NPM_PACKAGES, PYTHON_MODULES, REPO, buildPackages, filesUnder } from './build.ts';
+import { NOTICES, NPM_PACKAGES, PYTHON_MODULES, REPO, WHEEL_VERSION, buildPackages, filesUnder } from './build.ts';
 
 const run = promisify(execFile);
 const python = PYTHON;
@@ -99,7 +99,7 @@ try {
 
     const site = join(root, 'site');
     execFileSync('uv', ['pip', 'install', '--quiet', '--offline', '--no-config', '--no-deps', '--python', python, '--target', site, wheel.file], { stdio: 'inherit' });
-    const strays = filesUnder(site).filter((file) => !PYTHON_MODULES.some((module) => file.startsWith(`${module}/`) && file.endsWith('.py')) && !file.startsWith(`genesysbrain-${CLI_VERSION}.dist-info/`) && file !== '.lock');
+    const strays = filesUnder(site).filter((file) => !PYTHON_MODULES.some((module) => file.startsWith(`${module}/`) && file.endsWith('.py')) && !file.startsWith(`genesysbrain-${WHEEL_VERSION}.dist-info/`) && file !== '.lock');
     assert.deepEqual(strays, [], 'what the wheel holds beside its modules');
     // The interpreter's environment is the lock's alone: what stands in it is what the wheel's one dependency brings in.
     const standing = JSON.parse(execFileSync(python, ['-I', '-c', 'import importlib.metadata as m, json; print(json.dumps([[d.name, d.version] for d in m.distributions()]))'], { encoding: 'utf8' })) as readonly (readonly [string, string])[];

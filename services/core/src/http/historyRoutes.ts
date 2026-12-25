@@ -104,7 +104,7 @@ export function createMaskedHistoryRoute(options: HistoryRouteOptions): Handler 
             if (answered(proofs)) return proofs;
             const read = await readConversation(database.forRequest(signal), projectId, caller, proofs, of, options.limiter);
             if (answered(read)) return read;
-            const refusal = readRefusal(read, spaceId, 'history');
+            const refusal = readRefusal(read, spaceId, 'readMaskedHistory');
             if (refusal !== null || read.credential === null) return refusal ?? internal({ failure: 'no_credential' });
             const history = read.history;
             if (history === null) return internal({ failure: 'no_history_read' });

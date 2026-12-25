@@ -1,0 +1,491 @@
+[
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "gb describe prints the served document",
+            "paths…: x-gb-stability: 'preview' -> 'stable'",
+            "x-gb-conventions: versioning: '...; additive changes alone within v1; a withdrawal with Deprecation (RFC 9745) and Sunset (RFC 8594)...' -> '.... A stable operation is kept for the whole of v1, and changes by additions alone, but for what the fix of a vulnerability has to break: a later release may answer a member, a value or a form this document does not name, which a client ignores, one generated from it told to. Its withdrawal is told before, with Deprecation (RFC 9745) and Sunset (RFC 8594). A preview operation may change, or go, in a minor release...'"
+        ],
+        "changelog": "Every operation the core and the edge serve is marked `stable` in their documents (`x-gb-stability`)"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths…: - x-gb-unit: '…'",
+            "x-gb-conventions: - units: 'x-gb-unit, the unit that builds the operation; planned until it is built; x-gb-since, what a later unit adds to an operation built already, which the served document leaves out until that unit is built.'",
+            "info: description: \"...An operation not built yet is planned, and is not served. The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and the ones without a credential (the exchange, the certificates, the hosted MCP's authorization server). GET /v1/openapi.json serves its projection on the units built...\" -> \"...The core's document: the operations with the bound credentials (session gbs_, apiKey gbk_), each with the request proof (GB-Request-Proof) or the sealed envelope (application/jose with GB-Envelope-Proof), and the ones without a credential (the exchange, the certificates, the hosted MCP's authorization server)...\"",
+            "paths./v1/openapi.json.get: description: '...the operations built...' -> '...its operations...'",
+            "components.responses.BoundaryProblem: description: '..., built or planned,...' -> '...'"
+        ],
+        "changelog": "`x-gb-unit` from the served documents: a name of the project's own work, which no program reads."
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "info: version: '2026-10-25' -> '1.0.0'"
+        ],
+        "changelog": "The documents gave a date, `2026-10-25`, by which an installation of 1.0.0 is known."
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts:33: a manifest whose endpoint is not the profile's is refused before any request; the profile's own is taken",
+        "says": [
+            "'manifest_invalid' -> undefined"
+        ],
+        "changelog": "A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcpStart.test.ts:149: @lesson a profile the configuration does not hold, a profile's name gb profile add refuses, a manifest's member the CLI does not know and a duration of no form, each written in four scripts, are named by what names them or by their place, never as written",
+        "says": [
+            "velmorande, a manifest's member: {\"code\":\"credential_missing\",…}…its member at place 2, from 0, is none this CLI knows: it is not read, and the others are…",
+            "2 -> 3"
+        ],
+        "changelog": "A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/cli.test.ts:116: the declared schema in the CLI: a job's state by --fields state as its schema holds it; an answer that does not hold its schema refused, response_invalid",
+        "says": [
+            "a state of none: {\"jobId\":\"…\",\"state\":\"paused\"}",
+            "1 -> 0"
+        ],
+        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/sdk.test.ts:432: an answer that does not hold its declared schema is refused, response_invalid: a job's outcome with issues, a member more, a state of none",
+        "says": [
+            "issues for paths: null"
+        ],
+        "changelog": "Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it came"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/printed.test.ts:501: a refusal keeps and prints no list a peer wrote past the declared bounds -- a member the declaration does not name is dropped, positions past their most are no problem --, its detail cut; the longest list the core answers, 50 positions, printed whole",
+        "says": [
+            "'response_invalid' -> 'not_a_member'"
+        ],
+        "changelog": "one member more, or a list longer than the document says, no longer hides its `code`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[…].outputSchema…: - additionalProperties: false",
+            "[…].outputSchema…: - enum: […]",
+            "[…].outputSchema…: - const: '…'",
+            "[…].outputSchema…: - oneOf: […]",
+            "[…].outputSchema…: - minimum: …",
+            "[…].outputSchema…: - maximum: …",
+            "[…].outputSchema…: - minLength: …",
+            "[…].outputSchema…: - maxLength: …",
+            "[…].outputSchema…: - minItems: …",
+            "[…].outputSchema…: - maxItems: …",
+            "[…].outputSchema…: - uniqueItems: true",
+            "[…].outputSchema…: + anyOf: […, {} ]",
+            "[…].outputSchema…: + properties: {…}",
+            "[…].outputSchema…: + type: 'object'",
+            "[…].outputSchema…: + required: [ 'exit' ]",
+            "[…].outputSchema…: + required: [ 'kind', 'unread', 'all', 'branch' ]",
+            "[…].outputSchema…: + required: [ 'reason' ]",
+            "[…].outputSchema…: + required: [ 'requested', 'effective' ]",
+            "[…].outputSchema…: + required: [ 'requested', 'effective', 'families' ]",
+            "[…].outputSchema…: + required: [ 'status', 'jobId', 'state', 'repeated' ]",
+            "[…].outputSchema…: + required: [ 'tag' ]",
+            "[…].outputSchema…: + required: [ 'want', 'reasoned', 'steps' ]",
+            "[…].outputSchema….anyOf: + {}",
+            "[…].outputSchema….TypeField.properties.default: + type: [ 'string', 'number', 'boolean', 'array' ]",
+            "[…].outputSchema….TypeField.properties.default: + items: { type: 'string' }",
+            "[…].outputSchema….writer: pattern: '^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$' -> '^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$'"
+        ],
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:817: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > @lesson tools/call genesysbrain_search with want answer and reason: the reply's members handed back, the answer member among them as the core wrote it, beside the rows, in its structured content and its text, held by the tool's output schema; an answer beyond the memory false as stated, on no row, and no answer with its cause and next step, each in its text too",
+        "says": [
+            "the output schema declares the member, and the plaintext's released one",
+            "[ { '$ref': '#/$defs/SearchAnswer' }, { '$ref': '#/$defs/ReleasedSearchAnswer' } ] -> undefined"
+        ],
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[…].outputSchema…: - additionalProperties: false",
+            "[…].outputSchema…: - enum: […]",
+            "[…].outputSchema…: - const: '…'",
+            "[…].outputSchema…: - oneOf: […]",
+            "[…].outputSchema…: - minimum: …",
+            "[…].outputSchema…: - maximum: …",
+            "[…].outputSchema…: - minLength: …",
+            "[…].outputSchema…: - maxLength: …",
+            "[…].outputSchema…: - minItems: …",
+            "[…].outputSchema…: - maxItems: …",
+            "[…].outputSchema…: - uniqueItems: true",
+            "[…].outputSchema…: + anyOf: […, {} ]",
+            "[…].outputSchema…: + properties: {…}",
+            "[…].outputSchema…: + type: 'object'",
+            "[…].outputSchema…: + required: [ 'exit' ]",
+            "[…].outputSchema…: + required: [ 'kind', 'unread', 'all', 'branch' ]",
+            "[…].outputSchema…: + required: [ 'reason' ]",
+            "[…].outputSchema…: + required: [ 'requested', 'effective' ]",
+            "[…].outputSchema…: + required: [ 'requested', 'effective', 'families' ]",
+            "[…].outputSchema…: + required: [ 'status', 'jobId', 'state', 'repeated' ]",
+            "[…].outputSchema…: + required: [ 'tag' ]",
+            "[…].outputSchema…: + required: [ 'want', 'reasoned', 'steps' ]",
+            "[…].outputSchema….anyOf: + {}",
+            "[…].outputSchema….TypeField.properties.default: + type: [ 'string', 'number', 'boolean', 'array' ]",
+            "[…].outputSchema….TypeField.properties.default: + items: { type: 'string' }",
+            "[…].outputSchema….writer: pattern: '^(person|person_agent|host_[a-f0-9]{6})$|^app_[a-f0-9]{24}$' -> '^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?:_[a-f0-9]{6,})?$'"
+        ],
+        "changelog": "The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "gb describe prints the served document",
+            "paths./v1/projects/{projectId}/…x-gb-errors: + 'model_provider_refused'"
+        ],
+        "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/nextSteps.test.ts:521: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a message is one JSON object\",\"data\":{\"nextStep\":\"Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.\"}}}",
+            "-32020 -> -32600"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:89: @lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument's refusal with its cause's next step; a version it does not speak by the one it does; neither its stdout nor its stderr keeps what was written",
+        "says": [
+            "version: velmorande",
+            "supported: + '2025-11-25'",
+            "supported: + '2025-06-18'",
+            "supported: + '2025-03-26'",
+            "supported: + '2024-11-05'",
+            "nextStep: '...' -> '...: 2026-07-28 as its _meta names it, an older one opened with initialize...'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:120: @lesson every -32022 of the local MCP names the version it speaks and the one the request named, of a version's form, \"\" where it named none; its message names 2026-07-28, an initialize's that a client of that revision is needed; a _meta naming no version is told the one it speaks",
+        "says": [
+            "an older version",
+            "message: '... alone' -> '..., 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05'",
+            "data.supported: + '2025-11-25'",
+            "data.supported: + '2025-06-18'",
+            "data.supported: + '2025-03-26'",
+            "data.supported: + '2024-11-05'",
+            "data: nextStep: '...' -> '...: 2026-07-28 as its _meta names it, an older one opened with initialize...'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:160: @lesson the local MCP says back \"\", a string, for a request naming no string of a version's form: an initialize with no params, params null or params naming no version, or naming an array of one version, which RegExp.test reads as that version; a version's form among other characters -- the array's JSON text, a character leading it, one trailing it --, by an initialize and by the _meta; 2025-06-18 said back as named by each; a _meta naming the array refused as naming no version",
+        "says": [
+            "an initialize with no params: {\"code\":-32602,\"message\":\"an initialize names the protocol version it asks for, params.protocolVersion\",\"data\":{\"supported\":[\"2026-07-28\",\"2025-11-25\",\"2025-06-18\",\"2025-03-26\",\"2024-11-05\"],\"nextStep\":\"Send initialize again with params.protocolVersion, the revision the host speaks: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 are served, and any other is answered with the first.\"}}",
+            "code: -32022 -> -32602",
+            "message: 'this server speaks MCP 2026-07-28 alone, which has no initialize: it needs a client of revision 2026-07-28' -> 'an initialize names the protocol version it asks for, params.protocolVersion'",
+            "data.supported: + '2025-11-25'",
+            "data.supported: + '2025-06-18'",
+            "data.supported: + '2025-03-26'",
+            "data.supported: + '2024-11-05'",
+            "data: - requested: ''",
+            "data: nextStep: \"...each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server...\" -> '...initialize again with params.protocolVersion, the revision the host speaks: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 are served, and any other is answered with the first...'"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:411: @lesson a finite numeric id a double cannot hold -- past 2^53, below the smallest double, or spelt otherwise -- is answered with its own, as it was sent; a cancellation names its own request",
+        "says": [
+            "+ null",
+            "- null"
+        ],
+        "changelog": "The local MCP server lists the tools its credential may call"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:471: @lesson every error answer names its request by the id as it was sent -- no jsonrpc, no method, initialize, a _meta that does not hold, an unknown method, a failure of the server's own",
+        "says": [
+            "each an error answer, its request's id as it was sent",
+            "[…][1]: true -> false"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:644: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > server/discover: the stateless revision alone, the tools capability, the server named",
+        "says": [
+            "+ '2025-11-25'",
+            "+ '2025-06-18'",
+            "+ '2025-03-26'",
+            "+ '2024-11-05'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:904: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > the protocol's errors are JSON-RPC errors",
+        "says": [
+            "the version it speaks, never the one asked",
+            "+ '2025-11-25'",
+            "+ '2025-06-18'",
+            "+ '2025-03-26'",
+            "+ '2024-11-05'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:974: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > the stdin closed, the process exits 0; its stdout held MCP messages alone, each answered request once, and no secret on either stream",
+        "says": [
+            "two answers name no id, the line that is no JSON's and the null id's: no notification is answered",
+            "2 -> 0"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
+        "says": [
+            "gb mcp serve: the table's, the declaration's",
+            "[1]: '...' -> '...the credential may call, ...'"
+        ],
+        "changelog": "The local MCP server lists the tools its credential may call"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:227: @lesson every code of the problem table and of the clients' own table says its next step, the table's, at the CLI in JSON and in text and in both SDKs' refusal, the core's and the client's alike, never an operation's; a line given and its door say the door's",
+        "says": [
+            "+ 'model_provider_refused'"
+        ],
+        "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:487: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: local initialize",
+            "[0]: -32022 -> undefined",
+            "[1]: \"Send each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server.\" -> undefined"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/…x-gb-errors: + 'model_provider_refused'"
+        ],
+        "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/nextSteps.test.ts:521: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: hosted no MCP-Protocol-Version: {\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"a message is one JSON object\",\"data\":{\"nextStep\":\"Send each message as one JSON object, a JSON-RPC 2.0 request or notification: never a list.\"}}}",
+            "-32020 -> -32600"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:89: @lesson the local MCP names a tool it does not hold, an argument a tool does not take and a method it does not answer, each written in four scripts with a value, by its place alone, an argument's refusal with its cause's next step; a version it does not speak by the one it does; neither its stdout nor its stderr keeps what was written",
+        "says": [
+            "version: velmorande",
+            "supported: + '2025-11-25'",
+            "supported: + '2025-06-18'",
+            "supported: + '2025-03-26'",
+            "supported: + '2024-11-05'",
+            "nextStep: '...' -> '...: 2026-07-28 as its _meta names it, an older one opened with initialize...'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:120: @lesson every -32022 of the local MCP names the version it speaks and the one the request named, of a version's form, \"\" where it named none; its message names 2026-07-28, an initialize's that a client of that revision is needed; a _meta naming no version is told the one it speaks",
+        "says": [
+            "an older version",
+            "message: '... alone' -> '..., 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05'",
+            "data.supported: + '2025-11-25'",
+            "data.supported: + '2025-06-18'",
+            "data.supported: + '2025-03-26'",
+            "data.supported: + '2024-11-05'",
+            "data: nextStep: '...' -> '...: 2026-07-28 as its _meta names it, an older one opened with initialize...'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:160: @lesson the local MCP says back \"\", a string, for a request naming no string of a version's form: an initialize with no params, params null or params naming no version, or naming an array of one version, which RegExp.test reads as that version; a version's form among other characters -- the array's JSON text, a character leading it, one trailing it --, by an initialize and by the _meta; 2025-06-18 said back as named by each; a _meta naming the array refused as naming no version",
+        "says": [
+            "an initialize with no params: {\"code\":-32602,\"message\":\"an initialize names the protocol version it asks for, params.protocolVersion\",\"data\":{\"supported\":[\"2026-07-28\",\"2025-11-25\",\"2025-06-18\",\"2025-03-26\",\"2024-11-05\"],\"nextStep\":\"Send initialize again with params.protocolVersion, the revision the host speaks: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 are served, and any other is answered with the first.\"}}",
+            "code: -32022 -> -32602",
+            "message: 'this server speaks MCP 2026-07-28 alone, which has no initialize: it needs a client of revision 2026-07-28' -> 'an initialize names the protocol version it asks for, params.protocolVersion'",
+            "data.supported: + '2025-11-25'",
+            "data.supported: + '2025-06-18'",
+            "data.supported: + '2025-03-26'",
+            "data.supported: + '2024-11-05'",
+            "data: - requested: ''",
+            "data: nextStep: \"...each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server...\" -> '...initialize again with params.protocolVersion, the revision the host speaks: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05 are served, and any other is answered with the first...'"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:411: @lesson a finite numeric id a double cannot hold -- past 2^53, below the smallest double, or spelt otherwise -- is answered with its own, as it was sent; a cancellation names its own request",
+        "says": [
+            "+ null",
+            "- null"
+        ],
+        "changelog": "The local MCP server lists the tools its credential may call"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:471: @lesson every error answer names its request by the id as it was sent -- no jsonrpc, no method, initialize, a _meta that does not hold, an unknown method, a failure of the server's own",
+        "says": [
+            "each an error answer, its request's id as it was sent",
+            "[…][1]: true -> false"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:644: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > server/discover: the stateless revision alone, the tools capability, the server named",
+        "says": [
+            "+ '2025-11-25'",
+            "+ '2025-06-18'",
+            "+ '2025-03-26'",
+            "+ '2024-11-05'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:904: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > the protocol's errors are JSON-RPC errors",
+        "says": [
+            "the version it speaks, never the one asked",
+            "+ '2025-11-25'",
+            "+ '2025-06-18'",
+            "+ '2025-03-26'",
+            "+ '2024-11-05'"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:974: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > the stdin closed, the process exits 0; its stdout held MCP messages alone, each answered request once, and no secret on either stream",
+        "says": [
+            "two answers name no id, the line that is no JSON's and the null id's: no notification is answered",
+            "2 -> 0"
+        ],
+        "changelog": "`server/discover` and the refusal of a version list the five"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
+        "says": [
+            "gb mcp serve: the table's, the declaration's",
+            "[1]: '...' -> '...the credential may call, ...'"
+        ],
+        "changelog": "The local MCP server lists the tools its credential may call"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:227: @lesson every code of the problem table and of the clients' own table says its next step, the table's, at the CLI in JSON and in text and in both SDKs' refusal, the core's and the client's alike, never an operation's; a line given and its door say the door's",
+        "says": [
+            "+ 'model_provider_refused'"
+        ],
+        "changelog": "`503 model_provider_refused`, at every door: its action is `ask_admin`"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:487: @lesson every refusal of the protocol at both MCP servers says its next step in the error's data, the protocol's own, and names nothing the host wrote, written in four scripts; a failure of the local server's own its code's step, a system call's named by the call and its code",
+        "says": [
+            "velmorande: local initialize",
+            "[0]: -32022 -> undefined",
+            "[1]: \"Send each request with its _meta, the protocol's version and the client's capabilities, and no initialize; server/discover describes the server.\" -> undefined"
+        ],
+        "changelog": "Both MCP servers take the hosts that open with `initialize`, as most do today"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.1 on this tree's server: tools/clients/nextSteps.test.ts:404: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code the core answers its own, never the operation's",
+        "says": [
+            "[0]: 'invalid_request' -> undefined",
+            "[1]: 'Call genesysbrain_get_job again with arguments its input schema holds, as tools/list gives it.' -> undefined"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb --help, gb jobs get",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "gb jobs get: the table's step, the declaration's",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back."
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "paths./v1/projects/{projectId}/jobs/{jobId}.get: x-gb-next-step: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/nextSteps.test.ts:404: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code the core answers its own, never the operation's",
+        "says": [
+            "[0]: 'invalid_request' -> undefined",
+            "[1]: 'Call genesysbrain_get_job again with arguments its input schema holds, as tools/list gives it.' -> undefined"
+        ],
+        "changelog": "The hosted MCP answers a request under the id its host wrote, as the local server does"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
+        "says": [
+            "gb --help, gb jobs get",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
+        "says": [
+            "gb jobs get: the table's step, the declaration's",
+            "'...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:188: @lesson each MCP tool's description in tools/list ends with its operation's next step: the local server's, and the hosted one's",
+        "says": [
+            "local genesysbrain_get_job: An ingest job's state, by its jobId. Cite what a write wrote by the documentId and version its 202 and its job name, which outlive the job: a version of 0 is a page a newer one overtook, and a job read past its end and the day after it is 404 job_not_found; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back."
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
+        ],
+        "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    }
+]

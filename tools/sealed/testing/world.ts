@@ -386,7 +386,7 @@ export type HistoryPage = { readonly data: ReadonlyArray<Record<string, unknown>
 export type SealedAnswer = {
     readonly status: number; readonly headers: Headers;
     readonly body: {
-        readonly code?: string; readonly action?: string; readonly retryable?: boolean; readonly issues?: ReadonlyArray<{ readonly path: string; readonly code: string }>;
+        readonly code?: string; readonly detail?: string; readonly action?: string; readonly retryable?: boolean; readonly issues?: ReadonlyArray<{ readonly path: string; readonly code: string }>;
         readonly jobId?: string; readonly state?: string; readonly repeated?: boolean; readonly currentEpoch?: number; readonly documentId?: string; readonly version?: number;
         readonly replacement?: string;
     };

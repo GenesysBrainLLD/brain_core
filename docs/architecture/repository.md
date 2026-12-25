@@ -18,7 +18,7 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `deploy/` | The images, the Kubernetes base, an installation's example folder, the components an installation adds, and [the deploy's guide](../../deploy/README.md) |
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
-| `.github/workflows/ci.yml`, `.github/workflows/release.yml` | The CI's jobs; a version's packages, with their provenance |
+| `.github/workflows/ci.yml`, `.github/workflows/release.yml` | The CI's jobs; a release's packages, with their provenance |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |
@@ -182,7 +182,8 @@ JavaScript alone, so no rule of it reads the Python code's imports.
 of `gb` but its own is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
-`apps/cli/src/mcp/server.ts`. What each command does for its user is [the guide's](../guide/cli.md).
+`apps/cli/src/mcp/server.ts`; what it shares with the hosted one, how a message, its id and its revision are read, and the protocol's
+refusals, is in `packages/surface/src/mcp.ts` and `problems.ts`. What each command does for its user is [the guide's](../guide/cli.md).
 
 Eight commands are the CLI's own: `gb init`, `gb profile add`, `gb mcp serve`, `gb --admin`, `gb shell`, `gb account`, `gb account status`
 and `gb account use`. They are declared in
@@ -208,22 +209,23 @@ executable a command, each run from the repository's root:
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate`; `build-packages`, the packages of the SDKs and of `gb`, each with its bill of materials, into a folder outside the repository |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
-| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `codemap`, the index |
-| The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation |
+| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-bills`, the bills of materials |
+| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `codemap`, the index |
+| The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
 
 The gates, the runner and the CI's jobs are in [building-and-checking.md](building-and-checking.md). The code beside the commands:
 
 | Folders of `tools/` | What they hold |
 | --- | --- |
-| `additive/`, `agents/`, `boundaries/`, `bytes/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `packages/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
+| `additive/`, `agents/`, `boundaries/`, `bytes/`, `compare/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `packages/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
 | `tests/` | the tests' runner and its guard, the shards and the tests' times |
 | `sealed/`, `edge/`, `creation/`, `erasure/`, `identity/` | suites that run the core and the masker together, on the real tables, and their helpers |
 | `clients/`, `client/` | the generator of the clients' tables, and the CLI, the SDKs and the MCP servers against the product; both clients' envelopes read by `jose` (`tools/client/joseInterop.test.ts`) |
 | `custody/` | the masker's offline custody commands, and lessons across its keys and the core (`tools/custody/coreHoldsNoKey.test.ts`) |
 | `census/` | reads of the whole tree: the writers of a person's rows, the killers of a delegation, the readers of columns |
 | `work/` | the steps a computation takes, counted with Node's inspector, which the masker's suites may not reach |
-| `product/`, `final-proof/`, `model-calls/`, `rehearsal/` | the code of `up`, `prove`, `models` and `rehearse` |
+| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up` and `renew-certificates`, of `prove`, `models` and `rehearse`, and of `release-clients`, `release-bills` and `installation` |
 | `gold/`, `masking-benchmark/`, `identity-bench/`, `cldr/` | the masking's sets and measures, the models' weights, and the writer of the masker's CLDR tables |
 | `copies/`, `watch/`, `deploy/`, `idp/`, `operator/` | the deployment's side: the copies and the watch; the manifests' lessons and `rehearsal-left`; the identity provider's configuration as code; the bar's lessons |
 

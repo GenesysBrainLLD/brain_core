@@ -1,6 +1,6 @@
-// The hosted MCP at the edge (MCP's revision VERSION), on the real servers and tables: server/discover and tools/list, deterministic, the hosted
-// tools of the operations served alone, each once the credential's read alone holds; a dead or foreign credential 401 there and at a
-// notification; tools/call of the ingest, masked, its key and its memory id the edge's, of a job's state, one call and one statement, and of
+// The hosted MCP at the edge, with a host of the revision VERSION -- the older ones' in mcpEras.test.ts --, on the real servers and tables:
+// server/discover and tools/list, deterministic, the hosted tools of the operations served alone, each once the credential's read alone holds;
+// a dead or foreign credential 401 there and at a notification; tools/call of the ingest, masked, its key and its memory id the edge's, of a job's state, one call and one statement, and of
 // the search, two calls, rows or an answer beside them; the transport's headers and the Origin checked, the Origin on every method; the
 // audience the hosted MCP's, both ways; a refusal as isError. Each refusal beside the request that passes.
 //
@@ -8,7 +8,7 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
+import { JOB_READ, MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
 import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits } from '../../packages/masker-wire/src/index.ts';
@@ -32,8 +32,10 @@ import { EDGE_HOST, OTHER, PROJECT, SPACE, SUBJECT, edgeWorld, mcpViewDocument, 
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { releaseDouble } from '../../services/masker/src/model/testing/releaseDouble.ts';
 import { releaseNames } from '../../services/core/src/repositories/testing/releaseSwitches.ts';
-import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, PROJECT_READ_ONLY, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
+import { ANSWER_DOWN, ANSWER_MODEL_WAIT, MCP_REFUSALS, PROBLEMS, PROJECT_READ_ONLY, QUOTA_SPENT, toolArgumentsStep, unknownParameter, type McpRefusal, type ProblemCode } from '../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
+import { MCP_REVISIONS } from '../../packages/surface/src/mcp.ts';
+import { RELEASE } from '../../packages/surface/src/release.ts';
 import { standsWhole } from '../sealed/testing/needles.ts';
 
 /** What a reply asked in clear says under `policy`, as the masker answers it where no family is let out: masked, why, and each family's exit. */
@@ -68,13 +70,14 @@ const lastLine = (world: EdgeWorld) => JSON.parse(world.maskerLines.filter((line
 /** The clients' writes' jobs: each write's page, held, its version's first stage beside it (the ingest by document's receipt) not among them. */
 const jobs = async (world: EdgeWorld) => Number((await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.ingest_jobs WHERE kind = 'page'`)[0]?.n);
 
-test('server/discover and tools/list: the revision\'s, deterministic, the hosted tools of the operations served alone, each the view\'s definition; each once the credential\'s read alone holds, one call', WAITS, async (t) => {
+test('server/discover and tools/list: the revision\'s, the server named with its release, deterministic, the hosted tools of the operations served alone, each the view\'s definition; each once the credential\'s read alone holds, one call', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const discover = await mcp(world, bearer, 'server/discover');
     assert.equal(discover.status, 200, discover.text);
     const result = (discover.body as { result: Record<string, unknown> }).result;
-    assert.deepEqual([result.resultType, result.supportedVersions, result.capabilities], ['complete', [VERSION], { tools: {} }]);
+    assert.deepEqual([result.resultType, result.supportedVersions, result.capabilities], ['complete', MCP_REVISIONS, { tools: {} }]);
+    assert.deepEqual(result._meta, { 'io.modelcontextprotocol/serverInfo': { name: 'genesysbrain-edge', version: RELEASE } }, 'the installation\'s release, the document\'s it serves');
     const first = await mcp(world, bearer, 'tools/list');
     const second = await mcp(world, bearer, 'tools/list');
     assert.equal(first.text, second.text, 'deterministic');
@@ -473,14 +476,14 @@ test('@lesson at the edge a released part opens beside the candidates it picked 
 
 // @lesson -- red with the detail of an answer's refusal left out of the hosted MCP's result (services/masker/src/edge/mcp/server.ts,
 // answeredResult): a host's model reads that its answer is down or must wait, and no word of what to do next.
-test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT; its quota spent, isError quota_spent and ask_admin', WAITS, async (t) => {
+test('@lesson an answer genesysbrain_search cannot give says what to do next in the text a host\'s model reads, as the REST edge says it: its model misconfigured or stopped, isError answer_unavailable, ask_rows and ANSWER_DOWN; its model unavailable, isError unavailable, retry and ANSWER_MODEL_WAIT; its quota spent, the same with QUOTA_SPENT', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const { bearer: child } = await world.child();
     const asked = { question: `What did ${CANARY} sign?`, spaces: [SPACE], want: 'answer' };
     const cases = [
         [{ misconfigured: 'invalid_api_key' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN], [{ stop: 'tenant_erased' }, 'answer_unavailable', 'ask_rows', ANSWER_DOWN],
-        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT], [{ defer: null }, 'quota_spent', 'ask_admin', undefined],
+        [{ fail: 'server_error' }, 'unavailable', 'retry', ANSWER_MODEL_WAIT], [{ defer: null }, 'unavailable', 'retry', QUOTA_SPENT],
     ] as const;
     for (const [outcome, code, action, detail] of cases) {
         world.model.script = (attempt) => (attempt.purpose === 'answer' ? outcome : undefined);
@@ -696,7 +699,8 @@ test('MCP-Protocol-Version, Mcp-Method, Mcp-Name and the _meta checked: missing 
     const call = { name: 'genesysbrain_get_job', arguments: { projectId: PROJECT, jobId: `job_${'0'.repeat(32)}` } };
     const cases: Array<[string, () => ReturnType<typeof mcp>, number, number]> = [
         ['no MCP-Protocol-Version', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': null }), 400, -32020],
-        ['another version', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2025-06-18' }), 400, -32022],
+        ['a version it does not speak', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2027-01-01' }), 400, -32022],
+        ['an older version beside a _meta of today\'s', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2025-06-18' }), 400, -32020],
         ['the header not the _meta\'s', () => mcp(world, bearer, 'tools/list', { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': '2025-06-18' } }), 400, -32020],
         ['no client capabilities', () => mcp(world, bearer, 'tools/list', { _meta: { 'io.modelcontextprotocol/protocolVersion': VERSION } }), 400, -32602],
         ['Mcp-Method another', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-method': 'tools/call' }), 400, -32020],
@@ -711,8 +715,8 @@ test('MCP-Protocol-Version, Mcp-Method, Mcp-Name and the _meta checked: missing 
         const reply = await send();
         assert.deepEqual([reply.status, (reply.body as { error?: { code: number } }).error?.code, reply.headers['content-type']], [status, code, 'application/json; charset=utf-8'], `${what}: ${reply.text}`);
     }
-    const other = await mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2025-06-18' });
-    assert.deepEqual((other.body as { error: { data: { supported?: unknown } } }).error.data.supported, [VERSION], 'the version it speaks, never the one asked');
+    const other = await mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2027-01-01' });
+    assert.deepEqual((other.body as { error: { data: { supported?: unknown } } }).error.data.supported, MCP_REVISIONS, 'the versions it speaks, never the one asked');
     const servers = (JSON.parse(Buffer.from(mcpViewDocument()).toString('utf8')) as { tools: Array<{ server: string; name: string }> }).tools
         .filter((tool) => tool.name === 'genesysbrain_records').map((tool) => tool.server);
     assert.deepEqual(servers, ['local'], 'the control: a tool of the MCP view, the local server\'s alone');
@@ -726,13 +730,13 @@ test('MCP-Protocol-Version, Mcp-Method, Mcp-Name and the _meta checked: missing 
 });
 
 // @lesson -- red with a -32022 of the hosted MCP whose data names not the version the request named (services/masker/src/edge/mcp/server.ts, the
-// MCP-Protocol-Version header's and an initialize's), or a -32020 for a missing header that names not the version it speaks, in its data and
-// its message: an old client's initialize comes without the header, and with a bearer of the edge's form stops there.
-test('@lesson every refusal of a version at the hosted MCP names the version it speaks: -32022 in its data with the one the request named, of a version\'s form, "" where it named none, and in its message; a missing MCP-Protocol-Version, -32020, a header not the _meta\'s, -32020, and a _meta naming no version, -32602, in their data and their messages', WAITS, async (t) => {
+// MCP-Protocol-Version header's and an initialize's), or a -32020 of a request whose _meta names today's revision, its header missing or another's,
+// that names not that revision, in its data and its message.
+test('@lesson every refusal of a version at the hosted MCP lists the versions it speaks: -32022 in its data with the one the request named, of a version\'s form, "" where it named none; its message names 2026-07-28; so do a missing MCP-Protocol-Version of a request whose _meta names one, -32020, a header not the _meta\'s, an older one among them, -32020, and a _meta naming no version, -32602', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const versioned: Array<[string, () => ReturnType<typeof mcp>, string, McpRefusal]> = [
-        ['an older header', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2025-06-18' }), '2025-06-18', MCP_REFUSALS.version],
+        ['a later header', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2027-01-01' }), '2027-01-01', MCP_REFUSALS.version],
         ['a header of no version\'s form', () => mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': 'TEST-velmorande' }), '', MCP_REFUSALS.version],
         ['an initialize of an older version', () => mcp(world, bearer, 'initialize', { protocolVersion: '2025-11-25', capabilities: {} }), '2025-11-25', MCP_REFUSALS.initialize],
         ['an initialize naming no version', () => mcp(world, bearer, 'initialize', { capabilities: {} }), '', MCP_REFUSALS.initialize],
@@ -740,20 +744,24 @@ test('@lesson every refusal of a version at the hosted MCP names the version it 
     for (const [what, send, requested, refusal] of versioned) {
         const reply = await send();
         const error = (reply.body as { error: { message: string } }).error;
-        assert.deepEqual([reply.status, error], [400, { code: -32022, message: refusal.message, data: { supported: [VERSION], requested, nextStep: refusal.nextStep } }], `${what}: ${reply.text}`);
+        assert.deepEqual([reply.status, error], [400, { code: -32022, message: refusal.message, data: { supported: MCP_REVISIONS, requested, nextStep: refusal.nextStep } }], `${what}: ${reply.text}`);
         assert.ok(error.message.includes('2026-07-28'), `${what}: its message names the revision`);
     }
-    const missing = await mcp(world, bearer, 'initialize', { protocolVersion: '2025-11-25', capabilities: {} }, { 'mcp-protocol-version': null, 'mcp-method': null });
-    const said = (missing.body as { error: { code: number; message: string; data: Record<string, unknown> } }).error;
-    assert.deepEqual([missing.status, said.code, said.data.supported], [400, -32020, [VERSION]], missing.text);
-    assert.ok(said.message.includes('2026-07-28'), 'its message names the revision');
-    assert.ok(String(said.data.nextStep).includes('2026-07-28'), 'its next step names the revision');
+    // The helper's request carries today's _meta: with no header, an initialize among them, it is one of today's that lacks it.
+    for (const method of ['tools/list', 'initialize']) {
+        const missing = await mcp(world, bearer, method, {}, { 'mcp-protocol-version': null });
+        const said = (missing.body as { id?: unknown; error: { code: number; message: string; data: Record<string, unknown> } });
+        assert.deepEqual([missing.status, said.id, said.error.code, said.error.data.supported], [400, 1, -32020, MCP_REVISIONS], missing.text);
+        assert.ok(said.error.message.includes('2026-07-28'), 'its message names the revision');
+        assert.ok(String(said.error.data.nextStep).includes('2026-07-28'), 'its next step names the revision');
+    }
     for (const [what, reply, code] of [
         ['a header not the _meta\'s', await mcp(world, bearer, 'tools/list', { _meta: { ...META, 'io.modelcontextprotocol/protocolVersion': '2025-06-18' } }), -32020],
+        ['an older header beside a _meta of today\'s', await mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': '2025-11-25' }), -32020],
         ['a _meta naming no version', await mcp(world, bearer, 'tools/list', { _meta: { 'io.modelcontextprotocol/clientCapabilities': {} } }), -32602],
     ] as const) {
         const error = (reply.body as { error: { code: number; message: string; data: Record<string, unknown> } }).error;
-        assert.deepEqual([reply.status, error.code, error.data.supported], [400, code, [VERSION]], `${what}: ${reply.text}`);
+        assert.deepEqual([reply.status, error.code, error.data.supported], [400, code, MCP_REVISIONS], `${what}: ${reply.text}`);
         assert.ok(error.message.includes('2026-07-28'), `${what}: its message names the revision`);
         assert.ok(String(error.data.nextStep).includes('_meta naming') && String(error.data.nextStep).includes('2026-07-28'), `${what}: its next step, the _meta naming the revision`);
     }
@@ -764,7 +772,7 @@ test('@lesson every refusal of a version at the hosted MCP names the version it 
 // or end anchor, its "" for anything else --: a -32022 saying back an array, a text of the host's or no member at all, where the
 // revision's schema needs a string; or with the hosted MCP's read of an initialize's version past params absent or null
 // (services/masker/src/edge/mcp/server.ts), an internal error.
-test('@lesson the hosted MCP says back "", a string, for a request naming no string of a version\'s form: an initialize with no params, params null or params naming no version, or naming an array of one version, which RegExp.test reads as that version; a version\'s form among other characters -- the array\'s JSON text, a character leading it, one trailing it --, by an initialize and by MCP-Protocol-Version; 2025-06-18 said back as named by each', WAITS, async (t) => {
+test('@lesson the hosted MCP says back "", a string, for a request naming no string of a version\'s form: an initialize with no params, params null or params naming no version, or naming an array of one version, which RegExp.test reads as that version; a version\'s form among other characters -- the array\'s JSON text, a character leading it, one trailing it --, by an initialize and by MCP-Protocol-Version; a version\'s form said back as named by each', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const bare = (body: Record<string, unknown>) => world.request('POST', '/mcp', {
@@ -784,11 +792,11 @@ test('@lesson the hosted MCP says back "", a string, for a request naming no str
             [`MCP-Protocol-Version: ${text}`, () => header(text), '', MCP_REFUSALS.version],
         ]),
         ['an initialize naming 2025-06-18', () => named('2025-06-18'), '2025-06-18', MCP_REFUSALS.initialize],
-        ['MCP-Protocol-Version: 2025-06-18', () => header('2025-06-18'), '2025-06-18', MCP_REFUSALS.version],
+        ['MCP-Protocol-Version: 2027-01-01', () => header('2027-01-01'), '2027-01-01', MCP_REFUSALS.version],
     ];
     for (const [what, send, requested, refusal] of versioned) {
         const reply = await send();
-        assert.deepEqual([reply.status, (reply.body as { error?: unknown }).error], [400, { code: -32022, message: refusal.message, data: { supported: [VERSION], requested, nextStep: refusal.nextStep } }], `${what}: ${reply.text}`);
+        assert.deepEqual([reply.status, (reply.body as { error?: unknown }).error], [400, { code: -32022, message: refusal.message, data: { supported: MCP_REVISIONS, requested, nextStep: refusal.nextStep } }], `${what}: ${reply.text}`);
     }
 });
 
@@ -819,6 +827,10 @@ const SCRIPTS = ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالو
 /** An answer as a host reads it at /mcp: its status, its media, and its JSON-RPC message. */
 type RpcRead = { readonly status: number; readonly fields: Readonly<Record<string, string | string[] | undefined>>; readonly body: unknown };
 
+/** The step of a refusal at /mcp the same request may be sent again after, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
+const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
+const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : PROBLEMS[code].nextStep);
+
 /**
  * A refusal of the edge's at /mcp as a host reads it: JSON-RPC's error of `rpc`, no id unless `id`, the problem's title, and in its data its
  * code, its issues where it has some and its next step; application/json; the masker's line, its last unless given, the problem's, on `route`.
@@ -828,7 +840,7 @@ function refusedAsRpc(world: EdgeWorld, what: string, read: RpcRead, expected: {
     const { status, code, rpc, route, id, issues } = expected;
     const body = read.body as { readonly jsonrpc?: string; readonly id?: unknown; readonly error?: { readonly code?: number; readonly message?: string; readonly data?: unknown } };
     assert.deepEqual([read.status, read.fields['content-type'], body.jsonrpc, Object.hasOwn(body, 'id') ? body.id : 'none', body.error?.code, body.error?.message, body.error?.data],
-        [status, 'application/json; charset=utf-8', '2.0', id ?? 'none', rpc, PROBLEMS[code].title, { code, ...(issues === undefined ? {} : { issues }), nextStep: PROBLEMS[code].nextStep }],
+        [status, 'application/json; charset=utf-8', '2.0', id ?? 'none', rpc, PROBLEMS[code].title, { code, ...(issues === undefined ? {} : { issues }), nextStep: stepAt(code) }],
         `${what}: ${JSON.stringify(read.body)}`);
     assert.deepEqual([line.route, line.status, line.problem], [route, status, code], `${what}: its line`);
 }
@@ -1023,7 +1035,7 @@ test('@lesson the request\'s deadline at the hosted MCP\'s route, before its bod
 
 // @lesson -- red with the hosted MCP saying back the name of a tool it does not hold (services/masker/src/edge/mcp/server.ts, callTool), the
 // first 64 units of the host's text, and the version a host asked in the error's data.
-test('@lesson the hosted MCP names a tool it does not hold, and an argument a tool does not take, each written in four scripts with a value, by its place alone, the next step its cause\'s; a version it does not speak by the one it does; no line, call or table keeps what was written', WAITS, async (t) => {
+test('@lesson the hosted MCP names a tool it does not hold, and an argument a tool does not take, each written in four scripts with a value, by its place alone, the next step its cause\'s; a version it does not speak by those it does; no line, call or table keeps what was written', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const job = { projectId: PROJECT, jobId: `job_${'0'.repeat(32)}` };
@@ -1040,7 +1052,7 @@ test('@lesson the hosted MCP names a tool it does not hold, and an argument a to
         assert.deepEqual([...await world.holding(name), ...await world.holding(value)], [], `${name}: nothing written kept`);
     }
     const asked = await mcp(world, bearer, 'tools/list', {}, { 'mcp-protocol-version': 'TEST-velmorande' });
-    assert.deepEqual([asked.status, (asked.body as { error?: unknown }).error], [400, { code: -32022, message: MCP_REFUSALS.version.message, data: { supported: [VERSION], requested: '', nextStep: MCP_REFUSALS.version.nextStep } }], asked.text);
+    assert.deepEqual([asked.status, (asked.body as { error?: unknown }).error], [400, { code: -32022, message: MCP_REFUSALS.version.message, data: { supported: MCP_REVISIONS, requested: '', nextStep: MCP_REFUSALS.version.nextStep } }], asked.text);
     assert.equal(world.calls.length, 0, 'no call: each refused before the core is asked');
 });
 
@@ -1201,7 +1213,7 @@ test('a tool\'s refusal is its result with isError, the problem\'s code and acti
     });
     const theirs = await refusedWith('genesysbrain_get_job', { projectId: PROJECT, jobId: `job_${'0'.repeat(32)}` }) as { code: string; action: string; nextStep?: string };
     assert.deepEqual([theirs.code, theirs.action, theirs.nextStep], ['job_not_found', 'none', PROBLEMS.job_not_found.nextStep]);
-    assert.ok(![WRITE_RECEIVED, MEMBER_READ].includes(String(theirs.nextStep)), 'its cause\'s, never the operation\'s');
+    assert.ok(![JOB_READ, WRITE_RECEIVED, MEMBER_READ].includes(String(theirs.nextStep)), 'its cause\'s, never the operation\'s');
     const reserved = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, memoryId: `8${'0'.repeat(31)}`, content: 'x' } });
     assert.equal(JSON.parse((reserved.body as { result: { content: Array<{ text: string }> } }).result.content[0]!.text).code, 'invalid_request', 'the input schema refuses a memory id written');
     assert.equal(await jobs(world), 0);

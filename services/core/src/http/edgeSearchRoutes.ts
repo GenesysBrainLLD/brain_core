@@ -16,6 +16,7 @@ import {
 } from '../../../../packages/masker-wire/src/index.ts';
 import { serveAnswer, type AnswerDeps, type ComputationTool, type ServedAnswer } from '../answer/serve.ts';
 import { presentedDigest } from '../bearer/bearerSecret.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import type { MaskerChannel } from '../masker/channel.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
@@ -28,7 +29,7 @@ import { PassageSearchFailure, VocabularySummaryFailure } from '../repositories/
 import { readerViewOf, type ViewVocabularyCache, type ViewVocabularyHanded } from '../search/readerView.ts';
 import { rowOf } from '../search/rows.ts';
 import { mintTicket, searchTicketHolds, verifySearchTicket, type SearchTicket, type TicketKey } from './admissionTicket.ts';
-import { channelRefused, internal, statementFailure, thrown, unavailable, vectorFailure, withdrawn } from './answers.ts';
+import { channelRefused, internal, noVector, statementFailure, thrown, withdrawn } from './answers.ts';
 import { CredentialWithdrawn } from '../repositories/clearMaterial.ts';
 import { twice } from './bodyStructure.ts';
 import { callerOf, noCredential, notTheMasker } from './edgeRoutes.ts';
@@ -63,8 +64,8 @@ export type EdgeSearchRoutesOptions = {
     readonly database: Pick<DatabaseHandle, 'forRequest'>;
     /** The core's key of the admission's tickets (admissionTicket.ts, ticketKeyOf). */
     readonly ticketKey: TicketKey;
-    /** The masked question's vector in the embedding space the passages are stored in, `embeddingModel`; null where none came back. */
-    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<readonly number[] | null>;
+    /** The masked question's vector in the embedding space the passages are stored in, `embeddingModel`; or why none came back. */
+    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<QuestionVector>;
     readonly embeddingModel: string;
     /** The subject's view's summary and known identities question.mask is handed, kept for the view, read once the gate admitted the read. */
     readonly vocabulary: Pick<ViewVocabularyCache, 'of'>;
@@ -171,13 +172,13 @@ export function createEdgeSearchRoutes(options: EdgeSearchRoutesOptions): { read
             // An answer or its reason, before any of its work: the deadline its agent works within.
             if (want !== 'rows' && extendDeadline?.() !== true) return internal({ failure: 'deadline_exceeded' });
             const project = { id: ticket.ws, incarnation: ticket.inc };
-            let vector: readonly number[] | null;
+            let vector: QuestionVector;
             try {
                 vector = await options.embed(body.question, project, signal, lines);
             } catch (error) {
-                return vectorFailure(error);
+                return thrown(error);
             }
-            if (vector === null) return unavailable({ failure: 'no_vector' });
+            if (!isVector(vector)) return noVector(vector);
             const db = database.forRequest(signal, timeLeft);
             const searched = { reader: { kind: 'subject', subject: ticket.sub } as const, scope: { projectId: ticket.ws, clusterIds: ticket.sps }, filters: filtersOf(body) };
             const search = { ...searched, question: body.question, vector, embeddingModel: options.embeddingModel, generation: ticket.rg, nameKeys: body.nameKeys, day: dayAt(now()) };

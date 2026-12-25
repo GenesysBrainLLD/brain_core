@@ -2,8 +2,8 @@
 // one JSON object -- the call as the agent writes it, its names and words in clear --, so that no name ever stands in the process's
 // arguments, which `ps` shows every user of the machine (docs/guide/cli-from-a-program.md): no member of the call is a flag. Its Spaces
 // are --spaces or the manifest's. The reply is printed as the SDK opened it: JSON whole, a plan asked in clear its handles' values beside
-// them; NDJSON the items of the reply's list a line each, then its other members beside the presentation on a last line; text its members a
-// line each, each value in its handle's place (output.ts, inPlace).
+// them; NDJSON the items of the reply's list a line each, then its other members beside the presentation on a last line, of two of one name
+// the one its data holds; text its members a line each, each value in its handle's place (output.ts, inPlace).
 
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../../../packages/masker-wire/src/tools.ts';
 import { CLI_COMMANDS, OPERATIONS, type ClientOperation, type OperationId } from '../../../../packages/sdk/src/index.ts';
@@ -50,12 +50,15 @@ export function toolHandler(operation: ClientOperation): Handler<Record<string, 
                 printMaskedStep(ctx.io.streams, ctx.format, reply);
                 return EXIT.ok;
             }
-            const data = isObject(reply.data) ? reply.data : {};
+            const { data: held, ...beside } = reply;
+            const data = isObject(held) ? held : {};
             const list = LISTS.find((name) => Array.isArray(data[name]));
             const items = list === undefined ? [] : data[list] as readonly unknown[];
             for (const item of items) printResult(ctx.io.streams, 'json', item);
             const rest = Object.fromEntries(Object.entries(data).filter(([name]) => name !== list));
-            printResult(ctx.io.streams, 'json', { ...rest, presentation: reply.presentation });
+            // A member beside `data` under a name `data` holds is left to JSON and text, which print both: the cursor a program asks the next page by is the data's.
+            const others = Object.fromEntries(Object.entries(beside).filter(([name]) => !Object.hasOwn(data, name)));
+            printResult(ctx.io.streams, 'json', { ...rest, ...others });
             return EXIT.ok;
         },
     };
