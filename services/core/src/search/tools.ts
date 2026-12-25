@@ -193,7 +193,7 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; of the
  * version of each document whose passages or lines a reply shows, or a statement of which says that a value of a record it shows no longer
- * holds, stands beside it, closed it or ended a unit it shows; and, once the reply is written, of the writer of each fragment it shows.
+ * holds, stands beside it, closed it, or ended a unit it shows or is to; and, once the reply is written, of the writer of each fragment it shows.
  */
 export type ToolOptions = {
     readonly now?: () => number;

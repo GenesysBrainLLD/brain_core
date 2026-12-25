@@ -1868,7 +1868,7 @@ const SPOKEN = sql.raw('(f.first_spoken IS NOT NULL OR f.field[1] IS NULL)');
 // undone where the replacer is replaced as wrong; the closing grants naming each writer; one item a statement and field, sorted as the
 // kernel reads them. `standings` asks each one's standing; `moved`, what the fields of its statements are read against (toldIn), in a
 // statement that names the readable rows once (readableOnce), and, of the statements `moved.of` keeps, their fields; `ending`, the documents of
-// those that say an end its front tells, which names none.
+// those that say an end its front tells, or the day of one to come, which it names none of.
 function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'> & FormedAt, standings: boolean, byAddress = false, moved?: { readonly of?: SQL }, ending = false) {
     const u = (column: string) => (column === 'members' ? sql`(SELECT k.members FROM unit_members AS k)` : sql.raw(`"u"."${column}"`));
     const project = sql`${read.scope.projectId}::pg_catalog.text`;
@@ -1969,16 +1969,20 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             (s.asserts IN ('ends', 'corrects') OR pg_catalog.upper(${ownPeriod}) IS NOT NULL OR p.because IS NOT NULL
                 OR GREATEST(pg_catalog.lower(${ownPeriod}), s.day, pg_catalog.lower(${covers})) > LEAST(s.day, ${day})) AS speaks,
             (s.asserts = 'corrects' OR p.because IS NOT NULL OR GREATEST(pg_catalog.lower(${ownPeriod}), pg_catalog.lower(${covers})) > s.day) AS doubts` : sql``;
-    // Of a front that tells an end, of a field or of the occurrence, each document that says it, with its version: a statement of an end of the whole or of
-    // one of those fields by the day, one whose own period is past, and a memory that replaced one as changed.
-    const says = sql`(x.each OR '' = ANY(n.fields) OR s.extracted_fields ?| n.fields)`;
+    // Of a front that tells an end, of a field or of the occurrence (`over`), or the day of one to come (`next`), each document that says it, with its version:
+    // a statement of an end, of the whole or of one of those fields by the day, or on that day to come; one whose own period is past; and a memory that replaced
+    // one as changed, or, of an occurrence that is over, as wrong.
+    const endDay = sql`COALESCE(pg_catalog.lower(${ownPeriod}), s.day)`;
+    const says = sql`(n.over OR '' = ANY(n.fields) OR s.extracted_fields ?| n.fields)`;
     const endedBy = sql`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version))
         FROM (SELECT ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e -> 'fields') FROM pg_catalog.jsonb_array_elements(NULLIF(f.front -> 'ended', 'null')) AS e) AS fields OFFSET 0) AS n
             CROSS JOIN st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id
             CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
-                        AND (x.each OR s.mark_fields = '{}' OR s.mark_fields ?| n.fields) AND COALESCE(pg_catalog.lower(${ownPeriod}), s.day) <= ${day}) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}))
-                UNION ALL SELECT p.by_document, (SELECT c.by_version FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1) WHERE p.because = 'changed' AND p.mandated AND p.day <= ${day} AND ${says}) AS e
-        WHERE pg_catalog.cardinality(n.fields) > 0 OR f.front -> 'occurrence' ->> 'status' = 'ended')`;
+                        AND CASE WHEN ${endDay} > ${day} THEN ${endDay} = n.next
+                            ELSE n.over OR s.mark_fields ?| n.fields OR (s.mark_fields = '{}' AND pg_catalog.cardinality(n.fields) > 0) END) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}))
+                UNION ALL SELECT p.by_document, (SELECT c.by_version FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1)
+                    WHERE (p.because = 'changed' OR n.over) AND p.mandated AND p.day <= ${day} AND ${says}) AS e
+        WHERE n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0)`;
     // The tags its statements are found by: its records' own handles, and every identity its participants' classes hold, each root's class by
     // a probe of its own (a list of roots compared at once is read by no index); none for a key that names no identity. And its words
     // outside its lists, which a statement those tags find is held to before its places are filled: one naming the identity under other
@@ -2641,7 +2645,7 @@ export type UnitAsk = RecordFilter & { readonly typeId: string; readonly keyFiel
     readonly rows: number; readonly walkMost: number; readonly ending?: true };
 /**
  * A unit as a page holds it: its key, its words and roots, what the kernel answers, and the records it names, each with its facts and its mark; and,
- * asked `ending`, the documents that say an end its front tells, each with its version.
+ * asked `ending`, the documents that say an end its front tells, or the day of one to come, each with its version.
  */
 export type UnitStored = { readonly key: string; readonly digest: string; readonly words: Record<string, unknown>; readonly roots: string; readonly front: Front;
     readonly shown: Record<string, ShownRecord & { readonly mine: boolean }> | null; readonly ending: ReadonlyArray<readonly [documentId: string, version: number]> | null };

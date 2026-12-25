@@ -865,10 +865,10 @@ The second read reads again what each row an answer shows rests on (`stillReads`
 - A record's mark names, to the model, what holds now in the place of each of its values that no longer does (`no_longer_holds`), with its
   record and its document, and the other statements that say so (`proved_by`): the second read reads each again, the document at the version
   it finds. Each record that states what holds now is a source of the completions after it.
-- The version of each document a record's mark names -- of what says that a value no longer holds, of what stands beside the record, of what
-  closed it -- is told as a search's rows' are (`markedVersions` in `search/rows.ts`), and is among the answer's sources: the deletion of
-  one of them retires it. A records unit row that says a value ended names no statement of it, and the core tells the versions of those that
-  say so all the same (`ending`, `frontOfUnit` in `storeReads.ts`), in no member of the reply.
+- The version of each document a record's mark names in a list -- of what says that a value no longer holds, of what stands beside the
+  record, of what closed it -- is told as a search's rows' are (`markedVersions` in `search/rows.ts`), and is among the answer's sources: the
+  deletion of one of them retires it. A records unit row that says a value ended, or the day of an end to come, names no statement of it,
+  and the core tells the versions of those that say so all the same (`ending`, `frontOfUnit` in `storeReads.ts`), in no member of the reply.
 - A records unit row names its front's `said_by` and each list's newest records. A front formed of more records than those
   (`said_by_total`, a list's `count`) is held to the records the row names alone.
 - A `unit_history` row's `[Space, id]` is read again whole.

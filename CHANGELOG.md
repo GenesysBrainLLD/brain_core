@@ -60,9 +60,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   current value takes it from the records tool, as before. The rows, the tools' replies and every client are as they were ([What holds
   now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
-  a list of records, or the day a value ended, off the records tool, it stayed in its turn and in its conversation's history once the
-  statement that said so was deleted, or its writer erased. It is retired with that statement now, as an answer is with any source of its
-  own.
+  a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
+  once the statement that said so was deleted, or its writer erased. It is retired with that statement now, as an answer is with any source
+  of its own.
 - An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
   one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
   filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not

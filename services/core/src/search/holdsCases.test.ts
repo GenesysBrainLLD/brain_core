@@ -3074,8 +3074,8 @@ test('@lesson each list of a model\'s tells the version read of every document i
 });
 
 // @lesson -- red with the end a unit's row tells followed by nothing (storeReads.ts, frontOfUnit's `ending`; search/tools.ts, records): the row says the day a field
-// or an occurrence ended and names no statement that says it, and an answer that gives the day outlives it.
-test('@lesson the records tool tells the version read of each document that says an end its rows tell -- of a field, of the whole, a period\'s own, a memory\'s that replaced one, of an occurrence --, and none of an end to come, of another field, taken back or of another\'s that ended nothing; its reply names none', async () => {
+// or an occurrence ended, or the day the front next changes, an end's to come, and names no statement that says it, and an answer that gives the day outlives it.
+test('@lesson the records tool tells the version read of each document that says an end its rows tell -- of a field, of the whole, a period\'s own, a memory\'s that replaced one, of an occurrence, one to come whose day is the next change --, and none of an end that nothing tells, of another field, taken back, further off or of another\'s that ended nothing; its reply names none', async () => {
     const [H, item] = [PIER_C, { type: 'survey_item' }];
     const open = [said('m1', H, '2040-03-01', 1, 'Open.'), pierBerth('s1', 'm1', { status: 'open', finding: 'a crack' }, item)] as const;
     const off = (stated: string, ended: readonly string[], more: Partial<Memory> = {}, of: Partial<Rec> = {}) => [said('m2', H, stated, 2, 'No more.', more), pierBerth('off', 'm2', {}, { ...item, kind: 'ends', ended, ...of })] as const;
@@ -3087,8 +3087,15 @@ test('@lesson the records tool tells the version read of each document that says
         ['a period\'s own', [[open[0], { ...open[1], period: ['2040-02-01', '2040-03-02'] }]], ['m1']],
         ['a memory that replaced it', [open, [said('m2', H, '2040-03-05', 2, 'Nothing now.', { replaces: { memory: 'm1', because: 'changed' } })]], ['m2']],
         ['of an occurrence', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'Called off.'), meet('off', 'm2', { values: {}, kind: 'ends' })]], ['m2']],
-        ['to come', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] })], []],
-        ['of one field, another\'s to come', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'Later.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-05-01', null] })]], ['m2']],
+        ['of an occurrence, its one report a mistake, by a memory that says nothing of it', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'We do not.', { replaces: { memory: 'm1', because: 'wrong' } })]], ['m2']],
+        ['of no occurrence, one report of two a mistake', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'We do not.', { replaces: { memory: 'm1', because: 'wrong' } })],
+            [said('m3', PIER_A, '2040-03-06', 3, 'We meet.'), meet('again', 'm3')]], []],
+        ['to come', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] })], ['m2']],
+        ['of the whole, to come', [open, off('2040-03-05', [], {}, { period: ['2040-05-01', null] })], ['m2']],
+        ['to come, another\'s further off', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] }), [said('m3', H, '2040-03-06', 3, 'And mended by June.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-06-01', null] })]], ['m2']],
+        ['of the whole, said again since, another\'s to come', [open, off('2040-03-05', []), [said('m3', H, '2040-03-06', 3, 'Open again.'), pierBerth('again', 'm3', { status: 'open', finding: 'a crack' }, { ...item, kind: 'changes' })],
+            [said('m4', H, '2040-03-07', 4, 'To May.'), pierBerth('later', 'm4', {}, { ...item, kind: 'ends', ended: ['status'], period: ['2040-05-01', null] })]], ['m4']],
+        ['of one field, another\'s to come', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'Later.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-05-01', null] })]], ['m2', 'm3']],
         ['of one field, another\'s taken back', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('wrong', 'm3', {}, { ...item, kind: 'ends', ended: ['status'] })],
             [said('m4', H, '2040-03-07', 4, 'No: that was a mistake.', { replaces: { memory: 'm3', because: 'wrong' } })]], ['m2']],
         ['of one field, which another word ends again later', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And from May.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['status'], period: ['2040-05-01', null] })]], ['m2']],
