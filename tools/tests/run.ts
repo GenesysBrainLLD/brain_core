@@ -49,8 +49,9 @@ export const PROCESS_MARK = 'GENESYSBRAIN_TEST_PROCESS';
 // At 3 GB one of those suites ran out of it on the runner (tools/indexer/testing/usageSandboxRefusals.test.ts).
 export const HEAP_ARGUMENT = '--max-old-space-size=4096';
 /**
- * The test files that hold the tree: the indexer's suites index a copy of it in their process, some 3 GB each, and
- * tools/script.test.ts runs its generator as a child. A run takes them first, TREE_AT_ONCE at once at most, then the rest.
+ * The test files that hold the tree: the indexer's suites index a copy of it in their process, some 2.5 GB each once
+ * collected and a gigabyte more before, and tools/script.test.ts runs its generator as a child. A run takes them first,
+ * TREE_AT_ONCE at once at most, then the rest.
  */
 export const TREE_FILES: readonly string[] = Object.freeze([
     'tools/indexer/drift.test.ts', 'tools/indexer/driftCheck.test.ts', 'tools/indexer/driftCheckJudged.test.ts',
@@ -64,8 +65,8 @@ export const TREE_FILES: readonly string[] = Object.freeze([
     'tools/indexer/usageMaskedDoor.test.ts', 'tools/indexer/usageMaskedReachBetween.test.ts',
     'tools/indexer/usageMaskedReachReexport.test.ts', 'tools/indexer/usageSearchDoors.test.ts', 'tools/script.test.ts',
 ]);
-/** Three, each with a child beside it, hold 18 GB: fourteen at once need more than a machine of 24 GB, and slow a child of 11 s past 120. */
-export const TREE_AT_ONCE = 3;
+/** Two, each with a child beside it, hold 15 GB of a machine's 24, and three 21: fourteen at once need more, and slow a child of 11 s past 120. */
+export const TREE_AT_ONCE = 2;
 /** How many of the files that hold the tree run at once, under a run's `concurrency` or Node's default. */
 export const treeAtOnce = (concurrency: number | null): number => Math.min(concurrency ?? Math.max(1, availableParallelism() - 1), TREE_AT_ONCE);
 

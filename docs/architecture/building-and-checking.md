@@ -25,7 +25,7 @@ outside the tree ([Before a release](releases.md#the-checks)).
 | uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites`; `./tools/release-packages`, and the `python` part, which makes the Python SDK's package and installs it |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
-| Memory | 4 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
+| Memory | 4 GB of heap for each test file's process, and two of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
 the text gates read untracked files too, and `.gitignore` names no virtual environment. A machine without a server or a `psql` fails the
@@ -143,7 +143,7 @@ in the module's header: a process of another language than Python, a native addo
 | 9 | `./tools/check-agents` | `AGENTS.md` holds at most 150 lines, each `./tools/<name>` it writes is executable, and each name it writes after `./tools/codemap q` is a query the index defines; no command runs (`tools/agents/check.ts`) |
 | 10 | `./tools/check-pointers` | The relative targets and anchors of a Markdown file's links, the paths it names starting at one of the repository's roots and the root files of the gate's list resolve, as far as the gate reads them (`tools/pointers/check.ts`; [what it reads](#the-text-gates-8-10-and-11)) |
 | 11 | `./tools/check-bytes` | No raw control byte in a file it reads, chosen by its name (`tools/bytes/check.ts`) |
-| 12 | `./tools/check-types` | The tree typechecks, as two programs (`tools/types/tsconfig.product.json`, `tools/types/tsconfig.tools.json`) each given 3 GB, and keeps to what type stripping can erase |
+| 12 | `./tools/check-types` | The tree typechecks, as two programs (`tools/types/tsconfig.product.json`, `tools/types/tsconfig.tools.json`) each given 4 GB, and keeps to what type stripping can erase |
 | 13 | `./tools/check-schema` | The schema installs on an empty cluster, twice, and the catalogue holds what it declares: [the data](data.md) says what it compares |
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
@@ -396,7 +396,7 @@ below has its lesson in `tools/tests/run.test.ts`.
   `GENESYSBRAIN_TEST_PROCESS`, the mark the runner puts in the tests' environment (`PROCESS_MARK`), names and ends it, and is red. A
   process started with an environment of its own carries no mark.
 - **The files that hold the tree.** The indexer's suites hold a program and its checker over the whole tree in their process. The files
-  of `TREE_FILES` run first, `TREE_AT_ONCE` (three) at once at most, then the rest. A new suite that holds the tree goes into that list:
+  of `TREE_FILES` run first, `TREE_AT_ONCE` (two) at once at most, then the rest. A new suite that holds the tree goes into that list:
   `tools/tests/shards.test.ts` holds it to the importers of `driftSandbox.ts` and `usageSandbox.ts`, and `tools/script.test.ts`.
 - **A signal's window.** The runner spawns `node --test` and installs its signal handlers after: a signal that comes between the two ends
   the runner and leaves `node --test` and its files running.
