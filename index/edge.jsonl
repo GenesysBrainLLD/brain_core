@@ -873,6 +873,7 @@
 {"from_module":"services/core/src/answer/direct.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/direct.test.ts","to_module":"services/core/src/answer/direct.ts","kind":"import"}
 {"from_module":"services/core/src/answer/direct.test.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import"}
+{"from_module":"services/core/src/answer/direct.test.ts","to_module":"services/core/src/ingest/document/derived.ts","kind":"import"}
 {"from_module":"services/core/src/answer/direct.test.ts","to_module":"services/core/src/masker/channel.ts","kind":"import"}
 {"from_module":"services/core/src/answer/direct.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/direct.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
@@ -918,7 +919,7 @@
 {"from_module":"services/core/src/answer/reads.test.ts","to_module":"services/core/src/search/tools.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/reads.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
-{"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import-type"}
+{"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import"}
 {"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/jsonText.ts","kind":"import"}
 {"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/reads.ts","to_module":"services/core/src/search/tools.ts","kind":"import-type"}

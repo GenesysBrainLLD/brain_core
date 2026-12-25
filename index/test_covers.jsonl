@@ -177,6 +177,7 @@
 {"test_file":"services/core/src/answer/direct.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/answer/direct.test.ts","module":"services/core/src/answer/direct.ts","kind":"lesson"}
 {"test_file":"services/core/src/answer/direct.test.ts","module":"services/core/src/answer/prompts.ts","kind":"lesson"}
+{"test_file":"services/core/src/answer/direct.test.ts","module":"services/core/src/ingest/document/derived.ts","kind":"lesson"}
 {"test_file":"services/core/src/answer/direct.test.ts","module":"services/core/src/masker/channel.ts","kind":"lesson"}
 {"test_file":"services/core/src/answer/private.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/answer/private.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
