@@ -123,9 +123,18 @@ SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--ou
 `gb init --project <projectId> [--app <appId>] [--space <spaceId>]...` writes `genesysbrain.json` in the folder: the project, the app, up to
 50 Spaces and the profile, no secret. Every command run in that folder takes from it what its operation requires and its line names none of:
 the project (`--project`), the Space (`--space`, its first), the app (`--app`) and the Spaces (`--spaces`); `gb mcp serve` takes them for
-every input its tool's operation takes, required or not. A deletion is the exception: it deletes what its own line names alone, never the
-manifest's -- `gb --admin projects delete --project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` -- and refuses a line
-that names nothing, `usage`.
+every input its tool's operation takes, required or not.
+
+Two things the manifest never chooses for a line. What a deletion deletes is what its own line names -- `gb --admin projects delete
+--project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` --, and one that names nothing is refused, `usage`. And a line
+that takes something away from a Space, or gives or takes a person's access to it, names that Space, `--space <spaceId>`, unless the
+manifest names one alone: it is refused before any request where the manifest names several, `usage`, or none, `invalid_request`. Such are
+the deletion of a document (`gb --admin documents delete`) and of a conversation or a turn of it (`gb chat delete`), the forgetting of the
+facts a turn proposed to forget (`gb chat forget`), and a member added or removed (`gb --admin members add`, `gb --admin members remove`).
+The project may always be the manifest's.
+
+A project, a Space, an app, a key and a job are each named by either of two flags, as a Space by `--space` or `--space-id`. A line that
+gives the two of them two values is refused before any request, `usage`.
 
 A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. The CLI
 goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to the

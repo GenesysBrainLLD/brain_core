@@ -12675,7 +12675,7 @@
      "code": "internal",
      "action": "none",
      "retryable": false,
-     "nextStep": "Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one."
+     "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one."
     }
    },
    "503 later_transient, a code added later, Retry-After 2": {

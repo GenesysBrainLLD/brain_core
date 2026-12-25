@@ -2,8 +2,9 @@
 
 It reads clear text, so it runs inside the masker's boundary alone, on a Unix socket of mode 0600 or the loopback, and logs nothing a
 text could reach: once it serves, its standard output and error go nowhere. A load that fails is said on the standard error the start
-was given, and the runtime ends; SIGTERM ends it too. Its weights are held to the manifest before they are trusted; an input the model
-refuses is 413 and any other failure a 5xx, never an empty answer; one call at a time; every reading of every label is given.
+was given, and the runtime ends; told to, it ends at once (end_when_told). Its weights are held to the manifest before they are trusted;
+an input the model refuses is 413 and any other failure a 5xx, never an empty answer; one call at a time; every reading of every label
+is given.
   GET  /health                         200 {"status": "ok", "identity": {...}} once loaded, else 503
   POST /v1/detect   {"texts": [s...]}  200 {"identity": {...}, "spans": [[[start, end, reading, score, surface]...]...]}
   python -I server.py --manifest model.json --model-dir DIR (--uds PATH | --port N) [--threads N]    (services/masker/src/ner/adapter.ts)
@@ -340,9 +341,28 @@ def said(error):
     return (" ".join(("the NER runtime did not load: %s: %s" % (type(error).__name__, error)).split()) + "\n").encode("utf-8", "replace")
 
 
+def end_when_told():
+    """Told by SIGTERM or SIGINT, the runtime ends at once, its status 0, whatever it is at: idle, loading, or in a pass, which is not
+    waited for. A SIGINT its start has it ignore stays the start's: a terminal's Ctrl-C, which ./tools/up answers for all it started. As a
+    container's first process, the kernel gives it no signal it does not ask for. A thread of its own waits for the signal, on a pipe
+    written to by whichever thread takes it: Python's handlers run on the main thread alone, which a signal another thread takes wakes from
+    no wait; and what a handler raises while a library loads, the library may take for its own."""
+    told, tell = os.pipe()
+    os.set_blocking(tell, False)
+    signal.set_wakeup_fd(tell)
+    signal.signal(signal.SIGTERM, lambda signum, frame: None)
+    if signal.getsignal(signal.SIGINT) != signal.SIG_IGN:
+        signal.signal(signal.SIGINT, lambda signum, frame: None)
+
+    def end():
+        os.read(told, 1)
+        os._exit(0)
+
+    threading.Thread(target=end, daemon=True).start()
+
+
 def main():
-    # SIGTERM ends the runtime, as SIGINT does: as a container's first process, the kernel gives it no signal it does not ask for.
-    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
+    end_when_told()
     # No abbreviation: start.sh refuses --manifest, and an abbreviation of it would take its place.
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--manifest", required=True)
@@ -383,10 +403,7 @@ def main():
         os.write(reason, said(error))
         sys.exit(1)
     os.close(reason)
-    try:
-        serving.join()
-    except KeyboardInterrupt:
-        pass
+    serving.join()
 
 
 if __name__ == "__main__":
