@@ -641,7 +641,7 @@ test('a green run ends green: each file ended once and passed, its subtests, ski
     });
 });
 
-test('each file\'s process runs with 3 GB of heap, given on node --test\'s command line, its NODE_OPTIONS still the preload alone: read in it', () => {
+test('each file\'s process runs with 4 GB of heap, given on node --test\'s command line, its NODE_OPTIONS still the preload alone: read in it', () => {
     const heap = `import { test } from 'node:test';\nimport { writeFileSync } from 'node:fs';\nimport { getHeapStatistics } from 'node:v8';\n`
         + `test('reads its heap', () => { writeFileSync(new URL('./heap.json', import.meta.url), JSON.stringify({ limit: getHeapStatistics().heap_size_limit, `
         + `argv: process.execArgv, options: process.env.NODE_OPTIONS })); });\n`;
@@ -650,8 +650,9 @@ test('each file\'s process runs with 3 GB of heap, given on node --test\'s comma
         assert.equal(report.exit, 0, JSON.stringify(report));
         const seen = JSON.parse(readFileSync(join(SCRATCH, base, 'heap.json'), 'utf8')) as { limit: number; argv: string[]; options: string };
         assert.ok(seen.argv.includes(HEAP_ARGUMENT), JSON.stringify(seen.argv));
-        // The old space asked for and V8's young space beside it: below the 4 GB a machine of 16 GB or more gives, above the runner's 2 GB.
-        assert.ok(seen.limit >= 3072 * 2 ** 20 && seen.limit < 3584 * 2 ** 20, `${seen.limit / 2 ** 20} MiB`);
+        // The old space asked for and V8's young space beside it: above the 2 GB Node gives alone on a machine under 15 GB. A larger one
+        // is given as much without it, and there the argument read above tells.
+        assert.ok(seen.limit >= 4096 * 2 ** 20 && seen.limit < 4608 * 2 ** 20, `${seen.limit / 2 ** 20} MiB`);
         assert.equal(seen.options, PRELOAD_OPTION);
     });
 });

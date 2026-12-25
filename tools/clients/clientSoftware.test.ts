@@ -9,13 +9,13 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MCP_TOOLS, RELEASE } from '../../packages/sdk/src/index.ts';
+import { clientSoftware } from './clientSoftware.ts';
 import { REPO } from './testing/world.ts';
 
 // @lesson -- red with a client that imports a package the licence leaves out (apps/cli/src/mcp/server.ts, the authorization's rules), or that reads a
 // file outside its folders as it starts: `gb` shipped as the licence allows ends at its first line, ERR_MODULE_NOT_FOUND.
 test('@lesson the folders the licence names as the client software run alone, every other file of the repository left out: gb says its version and a command\'s help, and its MCP server lists its tools; no module of theirs is loaded by an import() a command makes later', (t) => {
-    const [, paragraph = ''] = /^## Client Software\n\n(.+)$/mu.exec(readFileSync(join(REPO, 'LICENSE.md'), 'utf8')) ?? [];
-    const named = [...paragraph.matchAll(/`([^`]+)\/`/gu)].map(([, folder]) => folder!);
+    const named = clientSoftware(REPO);
     assert.ok(['apps/cli', 'packages/sdk', 'packages/surface'].every((folder) => named.includes(folder)), `the control: the licence's folders read, ${named.join(', ')}`);
     const home = realpathSync(mkdtempSync(join(tmpdir(), 'gb-client-software-')));
     t.after(() => rmSync(home, { recursive: true, force: true }));

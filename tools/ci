@@ -19,8 +19,9 @@ eval "$confinement"
 
 # A part of the run, chosen by the environment, as the workflow's jobs choose theirs: GENESYSBRAIN_CI_SHARD=gates runs the
 # gates and the Python suites of the gates' part (tools/python-suites) and no test; =i/N the tests of shard i of N
-# (tools/tests/shards.ts); =python the Python SDK's suites on the real core; unset, everything, as a developer does. The Python
-# runs on the interpreter GENESYSBRAIN_PYTHON names. A value that names no part is refused by tools/tests/run.ts.
+# (tools/tests/shards.ts); =python the Python SDK's suites, on the real core and on its package; unset, everything, as a developer does.
+# The Python runs on the interpreter GENESYSBRAIN_PYTHON names, and the SDK's package on each that GENESYSBRAIN_PYTHONS holds besides.
+# A value that names no part is refused by tools/tests/run.ts.
 part=${GENESYSBRAIN_CI_SHARD:-}
 gates=1
 tests=1

@@ -3719,6 +3719,7 @@
 {"test_file":"tools/clients/cliTools.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliTools.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/clientSoftware.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
+{"test_file":"tools/clients/clientSoftware.test.ts","module":"tools/clients/clientSoftware.ts","kind":"lesson"}
 {"test_file":"tools/clients/clientSoftware.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/clientText.test.ts","module":"apps/cli/src/mcp/server.ts","kind":"lesson"}
 {"test_file":"tools/clients/clientText.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
@@ -3834,6 +3835,7 @@
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/laterRelease.test.ts","module":"tools/deploy/testing/guide.ts","kind":"lesson"}
+{"test_file":"tools/clients/laterRelease.test.ts","module":"tools/release/packages.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"apps/cli/src/main.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
 {"test_file":"tools/clients/localCommands.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
@@ -3996,6 +3998,7 @@
 {"test_file":"tools/clients/pythonSdk.test.ts","module":"tools/clients/testing/lyingCore.ts","kind":"lesson"}
 {"test_file":"tools/clients/pythonSdk.test.ts","module":"tools/clients/testing/python.ts","kind":"lesson"}
 {"test_file":"tools/clients/pythonSdk.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
+{"test_file":"tools/clients/pythonSdk.test.ts","module":"tools/release/packages.ts","kind":"lesson"}
 {"test_file":"tools/clients/pythonSdk.test.ts","module":"tools/tests/pythonGuard.ts","kind":"lesson"}
 {"test_file":"tools/clients/release.test.ts","module":"packages/anchor/src/testing/testAnchor.ts","kind":"lesson"}
 {"test_file":"tools/clients/release.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
@@ -4915,6 +4918,7 @@
 {"test_file":"tools/release/bills.test.ts","module":"tools/compare/release.ts","kind":"spec"}
 {"test_file":"tools/release/bills.test.ts","module":"tools/files.ts","kind":"spec"}
 {"test_file":"tools/release/bills.test.ts","module":"tools/release/bills.ts","kind":"spec"}
+{"test_file":"tools/release/bills.test.ts","module":"tools/release/made.ts","kind":"spec"}
 {"test_file":"tools/release/clients/check.test.ts","module":"tools/release/clients/check.ts","kind":"spec"}
 {"test_file":"tools/release/clients/check.test.ts","module":"tools/release/clients/witness.ts","kind":"spec"}
 {"test_file":"tools/release/clients/differences.test.ts","module":"tools/release/clients/differences.ts","kind":"spec"}
@@ -4980,6 +4984,18 @@
 {"test_file":"tools/release/installation/write.test.ts","module":"tools/release/installation/people.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/write.test.ts","module":"tools/release/installation/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/release/installation/write.test.ts","module":"tools/release/installation/write.ts","kind":"lesson"}
+{"test_file":"tools/release/packages.test.ts","module":"packages/sdk/src/index.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/clients/clientSoftware.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/bills.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/made.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/packages.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/testing/pythons.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/clients/generate.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/clients/testing/python.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/compare/release.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/made.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/packages.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/testing/pythons.ts","kind":"spec"}
 {"test_file":"tools/script.test.ts","module":"tools/files.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/indexer/testing/child.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/script.ts","kind":"lesson"}
