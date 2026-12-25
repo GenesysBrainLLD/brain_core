@@ -428,6 +428,21 @@ test('@lesson the lines of what no longer holds take a bounded part of a prompt,
     assert.equal(numberedRows([row(1, lots(3))]).split('\n').filter((line) => line.startsWith('    no longer holds, of lot')).length, 6, 'all of them, where they fit');
 });
 
+// @lesson -- red with a line one character past its part of the prompt kept, with a line's end left out of the count, or with a line that has no
+// room taking what is left from a shorter one after it (prompts.ts, numberedRows).
+test('@lesson the lines of what no longer holds fill their part of a prompt to its last character and none goes past it; a line it has no room for leaves the rest of it to a shorter one after it', () => {
+    const line = (value: string): MovedForModel => ({ ...GONE, field: 'fee', value, ended: '2026-11-01', lastDay: '2026-10-31', fact: LOT('4') });
+    const under = (...moved: MovedForModel[]) => numberedRows([{ ...CONTESTED[0]!, beside: [], moved }]).split('\n').filter((said) => said.startsWith('    '));
+    // A line of as many characters, its end among them.
+    const least = under(line(''))[0]!.length + 1;
+    const of = (characters: number) => line('x'.repeat(characters - least));
+    const LEFT = '    1 more of its values no longer hold, left out for want of room: give no fee off this row but one said above';
+    const sizes = (...lines: number[]) => under(...lines.map(of)).map((said) => (said === LEFT ? 'left' : said.length + 1));
+    assert.deepEqual([sizes(12_000), sizes(12_001)], [[12_000], ['left']], 'one line, to the last character and one past it');
+    assert.deepEqual([sizes(7_000, 5_000), sizes(7_000, 5_001)], [[7_000, 5_000], [7_000, 'left']], 'two, each with its end');
+    assert.deepEqual([sizes(12_001, least), sizes(7_000, 6_000, 5_000)], [[least, 'left'], [7_000, 5_000, 'left']], 'a shorter one after one with no room');
+});
+
 // @lesson -- red with the tags a direct answer may write read off its rows and not off the text its model was given (direct.ts, `shown`): the value of a
 // line left out for want of room, which no model read, taken as one its prompt showed; or read off the whole prompt, the rules' examples taken so.
 test('@lesson a direct answer may write a tag its prompt\'s own text showed and no other: one of a line left out for want of room is none, and so is an example of the rules', async () => {
