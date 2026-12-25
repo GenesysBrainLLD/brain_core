@@ -41,10 +41,10 @@ export const GENERATED = Object.freeze({
     python: 'packages/anchor/python/genesysbrain/generated.py',
 });
 
-/** The Python project and its lock, each with the line that gives its version: the generator writes the release there, in the form PEP 440 gives it. */
+/** The Python project and its lock, each with the line that gives its version, after a name the project alone says: the generator writes the release there, in the form PEP 440 gives it. */
 export const PYTHON_PROJECT: Readonly<Record<string, RegExp>> = Object.freeze({
-    'packages/anchor/python/pyproject.toml': /(?<=^name = "genesysbrain-anchor"\nversion = ")[^"]*(?="$)/mu,
-    'packages/anchor/python/uv.lock': /(?<=^name = "genesysbrain-anchor"\nversion = ")[^"]*(?="$)/mu,
+    'packages/anchor/python/pyproject.toml': /(?<=^\[project\]\nname = "[^"]*"\nversion = ")[^"]*(?="$)/mu,
+    'packages/anchor/python/uv.lock': /(?<=^name = "[^"]*"\nversion = ")[^"]*(?="\nsource = \{ virtual = "\." \}$)/mu,
 });
 
 /** A release as PEP 440 writes it: the number, and between two releases a development release of the next, 1.0.1.dev0. */
