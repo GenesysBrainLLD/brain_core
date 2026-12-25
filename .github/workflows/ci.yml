@@ -59,7 +59,9 @@ jobs:
           POSTGRES_DB: postgres
         ports:
           - 54329:5432
+        # --init, as tools/db/compose.yml's: a health check given up on is not the server's to reap.
         options: >-
+          --init
           --health-cmd "pg_isready --quiet --username=postgres --dbname=postgres"
           --health-interval 1s
           --health-timeout 3s

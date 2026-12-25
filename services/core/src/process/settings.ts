@@ -14,9 +14,10 @@ import {
 import { connectDatabase, type DatabaseHandle, type StatementPolicy } from '../../../../packages/db/src/index.ts';
 import { SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
 import { heldToItsHandshake, settingFileText, tlsIdentity } from '../../../../packages/masker-wire/src/settingFiles.ts';
-import type { ModelSettings } from '../../../../packages/model-client/src/index.ts';
+import { SettingRefused as ModelSettingRefused, baseUrlOf, type ModelSettings } from '../../../../packages/model-client/src/index.ts';
 import { originProblem } from '../../../../packages/seal/src/index.ts';
 import { SURFACE } from '../../../../packages/surface/src/index.ts';
+import type { AccountService } from '../accounts/client.ts';
 import { inUtc } from '../http/server.ts';
 import type { MaskerChannelOptions } from '../masker/channel.ts';
 import { readModels } from '../model/policy.ts';
@@ -49,6 +50,8 @@ export type CoreSettings = {
     readonly models: ModelSettings;
     /** The key a change row's owner is derived under (repositories/changeOwners.ts): the API reads the rows by it, the worker writes and erases them. */
     readonly ownerKey: Uint8Array;
+    /** The account service this installation answers to, its address and this core's credential there: none, and the account port is off (accounts/client.ts). */
+    readonly accounts: AccountService | null;
 };
 
 /** What the API reads besides. */
@@ -142,11 +145,29 @@ function readChannel(environment: Environment): MaskerChannelOptions {
     return { origin, tls: readChannelTls(environment) };
 }
 
+/** The account service's address and this core's credential there, held as the models' are: both or neither, the one missing refused by its name. */
+function readAccounts(environment: Environment): AccountService | null {
+    const { accountsUrl, accountsKeyFile } = CORE_SETTINGS;
+    if (given(environment, accountsUrl) === null && given(environment, accountsKeyFile) === null) return null;
+    const address = required(environment, accountsUrl);
+    let baseUrl: string;
+    try {
+        baseUrl = baseUrlOf(address, accountsUrl);
+    } catch (error) {
+        // The models' client refuses by a class of its own, as readModels finds it.
+        throw error instanceof ModelSettingRefused ? new StartRefused(error.setting, error.reason) : error;
+    }
+    const key = secretLine(environment, accountsKeyFile);
+    // The key goes into a header as it is, as the models' does.
+    if (!/^[\x21-\x7e]{1,1024}$/.test(key)) throw new StartRefused(accountsKeyFile, 'malformed');
+    return Object.freeze({ baseUrl, key });
+}
+
 function readShared(environment: Environment): CoreSettings {
     if (!inUtc()) throw new StartRefused(ZONE, 'not_utc');
     const database = readDatabase(environment);
     const channel = readChannel(environment);
-    return { database, channel, models: readModels(environment), ownerKey: readKey(environment, CORE_SETTINGS.ownerKeyFile) };
+    return { database, channel, models: readModels(environment), ownerKey: readKey(environment, CORE_SETTINGS.ownerKeyFile), accounts: readAccounts(environment) };
 }
 
 function readListen(environment: Environment, hostName: string, portName: string): ListenSettings {

@@ -110,3 +110,27 @@ test('the claim of first stages alone, at 1, 8 and 20 places past a backlog of 9
         assert.deepEqual(reads.filter(([, rows]) => rows > (PROJECTS * JOBS) / 4), [], `${places} place(s): ${JSON.stringify(reads)}`);
     }
 });
+
+// The same queue, the walk's next sixteen projects suspended, their jobs due before every other's. @lesson -- red with the claim reading no
+// project's status (ingestJobs.ts, notWaiting): a suspended project's jobs were claimed, their model's calls paid, and refused at their commit.
+test('@lesson the claim past a suspended backlog due first takes the active projects\' jobs alone, and counts none of the suspended as passed over', async () => {
+    const waiting = Array.from({ length: 16 }, (_, i) => `prj_plan_${String(101 + i).padStart(4, '0')}`);
+    await s.sql`UPDATE core.projects SET status = 'suspended' WHERE project_id = ANY(${waiting})`;
+    await s.sql`UPDATE core.ingest_jobs SET available_at = '2026-12-13T00:30:00Z' WHERE kind = 'stage' AND project_id = ANY(${waiting})`;
+    await s.sql.unsafe('VACUUM ANALYZE core.ingest_jobs');
+    const claim = async (limit: number) => {
+        let claimed: Awaited<ReturnType<typeof claimIngestJobsCounting>> | undefined;
+        await s.db.transaction(async (tx) => {
+            claimed = await claimIngestJobsCounting(tx, AT, limit, new Date(AT.getTime() + 600_000), 'prj_plan_0100');
+            tx.rollback();
+        }).catch((error: unknown) => { if (claimed === undefined) throw error; });
+        return claimed!;
+    };
+    const few = await claim(8);
+    assert.equal(few.jobs.length, 8, 'the places filled, though the walk met suspended projects first');
+    assert.deepEqual(few.jobs.filter((job) => waiting.includes(job.projectId)), []);
+    const all = await claim(PROJECTS * JOBS);
+    assert.deepEqual([all.jobs.length, all.passedOver], [(PROJECTS - waiting.length) * JOBS, 0], 'every active project\'s job, and nothing of the suspended counted');
+    await s.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ANY(${waiting})`;
+    assert.ok((await claim(8)).jobs.every((job) => waiting.includes(job.projectId)), 'active again, they are the turn\'s next');
+});

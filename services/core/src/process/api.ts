@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 import { createProviderSignIn, createSessionTerminator, createTokenVerifier, createUserStateReader } from '../../../../packages/auth-server/src/index.ts';
 import { ModelClient } from '../../../../packages/model-client/src/index.ts';
+import { createAccountsClient } from '../accounts/client.ts';
 import { createCoreListeners, type RequestListener } from '../http/application.ts';
 import { CertificatesRefused } from '../http/certificatesRoute.ts';
 import { DEADLINE_GRACE_MS, REQUEST_DEADLINE_MS, SYSTEM_TIMER, startHttpServer, type DeadlineTimer, type StartOptions, type StartedServer } from '../http/server.ts';
@@ -123,6 +124,7 @@ export async function startApi(settings: ApiSettings, logger: CoreLogger): Promi
             admissionTicketKey: settings.ticketKey,
             admissionTicketKeyPrevious: settings.ticketKeyPrevious,
             ownerKey: settings.ownerKey,
+            accounts: settings.accounts === null ? null : createAccountsClient({ service: settings.accounts }),
             authorizationServer: { ...settings.authorization, signIn: createProviderSignIn(provider, signIn), userState: createUserStateReader(provider, signIn) },
             timer: deadlines.timer,
             logger,

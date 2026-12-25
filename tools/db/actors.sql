@@ -32,13 +32,14 @@ CREATE TEMP TABLE audit_logs (
         AND (actor_kind <> 'api_key' OR actor_id ~ '^key_[a-f0-9]{24}$'))
 );
 
--- Who asked a deletion through its route: an administrator's session, by its subject, or the key of an end user's app, by its lineage; never the operator.
+-- Who asked a deletion through its route: an administrator's session, by its subject, or the key of an end user's app, by its lineage;
+-- or the account service, through its port, a project alone.
 CREATE TEMP TABLE deletion_audits (
     actor_kind text NOT NULL,
     actor_id text NOT NULL,
     kind text NOT NULL,
-    CONSTRAINT deletion_audits_actor_of_kind_chk CHECK ((actor_kind = 'api_key') = (kind = 'end_user')),
-    CONSTRAINT deletion_audits_actor_kind_chk CHECK (actor_kind IN ('subject', 'api_key')),
+    CONSTRAINT deletion_audits_actor_of_kind_chk CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project')),
+    CONSTRAINT deletion_audits_actor_kind_chk CHECK (actor_kind IN ('subject', 'api_key', 'system')),
     CONSTRAINT deletion_audits_actor_id_chk CHECK (actor_id ~ '[^\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]'
         AND (actor_kind <> 'api_key' OR actor_id ~ '^key_[a-f0-9]{24}$'))
 );
@@ -356,7 +357,7 @@ CREATE FUNCTION pg_temp.actor_lists() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $f
         'audit_logs.actor_kind', ARRAY['subject', 'api_key', 'system'],
         'conversation_messages.actor_kind', ARRAY['subject', 'api_key'],
         'conversations.actor_kind', ARRAY['subject', 'api_key'],
-        'deletion_audits.actor_kind', ARRAY['subject', 'api_key'],
+        'deletion_audits.actor_kind', ARRAY['subject', 'api_key', 'system'],
         'ingest_jobs.actor_kind', ARRAY['subject', 'api_key'],
         'memory_ids.published_by_kind', ARRAY['subject', 'api_key'],
         'release_audits.actor_kind', ARRAY['subject', 'api_key'])

@@ -579,6 +579,17 @@ export class StageEpochStale extends Error {
     }
 }
 
+/**
+ * A stage whose project was suspended while it ran: rolled back, and no refusal, since the project may be active again; its job goes back to
+ * the queue, which claims none of the project's until then (ingestJobs.ts, notWaiting).
+ */
+export class StageProjectWaiting extends Error {
+    constructor() {
+        super('the stage\'s project is not active: the job waits for it');
+        this.name = 'StageProjectWaiting';
+    }
+}
+
 /** A writer of pages a first stage takes refused at its commit, kept by `onRefused`: rolled back, the stage reads again without its pages. */
 export class StageWritersRefused extends Error {
     constructor() {
@@ -827,6 +838,7 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
                     : { suppliedEpoch, caller: key.caller, projectId: job.projectId, spaceId: job.clusterId });
                 if (!decision.allowed) {
                     if (decision.reason === 'stale_epoch') throw new StageEpochStale();
+                    if (decision.reason === 'project_not_active') throw new StageProjectWaiting();
                     throw new StageRefused(decision.reason);
                 }
             }
@@ -883,6 +895,7 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
         }
         const reasons = new Set([...refused.values()].map(({ reason }) => reason));
         const ofTheVersion = [...reasons].find((reason) => OF_THE_VERSION.has(reason));
+        if (ofTheVersion === 'project_not_active') throw new StageProjectWaiting();
         if (ofTheVersion !== undefined) throw new StageRefused(ofTheVersion);
         if (refused.size === each.length && reasons.size === 1) throw new StageRefused([...reasons][0]!);
         const takers = [...refused.values()].filter(({ takes }) => takes);

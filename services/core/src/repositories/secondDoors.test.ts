@@ -10,7 +10,7 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { bearerSecretHash } from '../bearer/bearerSecret.ts';
 import { rows, startHarness, type Harness } from '../http/testing/harness.ts';
 import { API_KEY_LIFETIME_DEFAULT_SECONDS } from '../schema/index.ts';
@@ -142,7 +142,7 @@ const SITES: ReadonlyArray<{ readonly site: string; readonly conditions: readonl
     {
         site: 'writeProject (creations.ts)',
         conditions: SESSION,
-        run: async (c) => (await h.database.db.transaction((tx) => writeProject(tx, { proof: c.proof, projectId: `prj_${hex(12)}`, name: 'Second doors', operation: operation(), root: wrap() }))).kind,
+        run: async (c) => (await h.database.db.transaction((tx) => writeProject(tx, { proof: c.proof, projectId: `prj_${hex(12)}`, incarnation: randomUUID(), name: 'Second doors', operation: operation(), root: wrap() }))).kind,
     },
     {
         site: 'writeSpace (creations.ts)',

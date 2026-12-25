@@ -25,7 +25,7 @@ import { factEmbedderLines } from '../log/embedderLines.ts';
 import { errorNameOf, failureFields, jobOutcomeFields, poolFields } from '../log/fields.ts';
 import { WorkCalls, WorkEnded } from '../model/workCalls.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
-import { endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
+import { StageProjectWaiting, endHeldPastHorizon, finishFirstStage, recoverStages, stagedJob, waitFirstStage, type HeldPage, type HeldPagesAfter } from '../repositories/documentStages.ts';
 import {
     INGEST_JOBS_CHANNEL, IngestJobFenced, claimIngestJobsCounting, deferBusyIngestJob, deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, readResealWraps, readTypeMap,
     releaseIngestJobs, retryIngestJob, sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobOutcome,
@@ -739,6 +739,11 @@ export function createIngestWorker(options: IngestWorkerOptions): IngestWorker {
             // The stage's commit rolled back. Still held by this lease, the job's project is another incarnation now.
             if (await holdsIngestJob(database.db, job)) return finish(job, abandonedAtCommit());
             return { jobId: job.jobId, attempt: job.attempt, state: 'lease_lost' };
+        }
+        if (error instanceof StageProjectWaiting) {
+            // Suspended since the claim: handed back, its attempt not counted, to be claimed once the project is active again.
+            const back = (await releaseIngestJobs(database.db, [job], at())).has(job.leaseId);
+            return { jobId: job.jobId, attempt: job.attempt, state: back ? 'released' : 'lease_lost' };
         }
         if (signal.aborted && signal.reason instanceof WorkerClosing) {
             // Handed back by the close's one statement; else, passed over while a transaction of its own held it, now that it has ended.

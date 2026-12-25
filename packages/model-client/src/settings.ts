@@ -398,7 +398,7 @@ const UNUSABLE_PORTS: ReadonlySet<string> = new Set([
  * alone -- a test's double, a proxy beside the process --; no credentials, which fetch refuses in any form, a user's name alone among
  * them; no query and no fragment, which no surface's path keeps; and none of the ports no call can reach (UNUSABLE_PORTS).
  */
-function baseUrlOf(value: string, setting: string = MODEL_SETTINGS.baseUrl): string {
+export function baseUrlOf(value: string, setting: string = MODEL_SETTINGS.baseUrl): string {
     let url: URL;
     try {
         url = new URL(value);

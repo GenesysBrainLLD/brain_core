@@ -53,6 +53,7 @@ const STAGES = 'services/core/src/repositories/documentStages.ts';
 const REGISTRY = 'services/core/src/repositories/registryWrite.ts';
 const ERASURE = 'services/core/src/repositories/storeErasure.ts';
 const JOBS = 'services/core/src/repositories/ingestJobs.ts';
+const ACCOUNT_PORT = 'services/core/src/repositories/accountPort.ts';
 const DELETIONS = 'services/core/src/repositories/deletions.ts';
 const MATERIAL = 'services/core/src/repositories/erasureMaterial.ts';
 const WRITER_ROWS = 'services/core/src/repositories/writerRows.ts';
@@ -184,6 +185,7 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
     ['ingest_jobs', JOBS, 'succeedInTransaction', 'nothing'],
     ['ingest_jobs', JOBS, 'sweepIngestJobs', 'nothing'],
     ['ingest_jobs', JOBS, 'waitOrEnd', 'nothing'],
+    ['ingest_jobs', ACCOUNT_PORT, 'writeStandings', 'nothing'],
     ['person_requests', 'services/core/src/repositories/personRequests.ts', 'closePersonRequest', 'nothing'],
     // The generations from before a deletion's publication, once no answer reads them, their classes and name keys with them by the cascade.
     ['identity_generations', 'services/core/src/repositories/identityGenerations.ts', 'retireGenerations', 'nothing'],

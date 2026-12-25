@@ -219,6 +219,12 @@ export const DECLARED: Readonly<Record<string, { readonly killer: true } | { rea
     'services/core/src/repositories/deletions.ts#deleteProject': {
         killer: false, why: "a project marked deleted by its owner, under its row's lock: from the commit no key and no grant of it holds, every subject's alike (apiKeys.ts, administersLiveProject), whatever the subject's lock",
     },
+    'services/core/src/repositories/deletions.ts#deleteProjectGone': {
+        killer: false, why: "a project marked deleted on the account service's word, under its row's lock, as deleteProject marks its owner's: from the commit no key and no grant of it holds, every subject's alike (apiKeys.ts, administersLiveProject), whatever the subject's lock",
+    },
+    'services/core/src/repositories/accountPort.ts#writeStandings': {
+        killer: false, why: "a project suspended or active again on the account service's word, its status alone, under its row's lock: no key's and no grant's rule reads it (apiKeys.ts, administersLiveProject), its owner and its grants untouched, so no subject loses the right to hold one",
+    },
     'services/core/src/repositories/deletions.ts#purgeProjectStep': {
         killer: false, why: "a project marked deleted: a step's claim clears its deletion's put-off and marks its upkeep owed, the worker's columns alone, and its last step deletes its row once its Spaces and its own rows are gone, the keys' cascade taking any key or grant left: none of them has held since the mark's commit (apiKeys.ts, administersLiveProject); no subject loses a right it still had",
     },

@@ -29,6 +29,8 @@ export const CORE_SETTINGS = Object.freeze({
     maskerOrigin: 'GENESYSBRAIN_CORE_MASKER_ORIGIN',
     modelKeyFile: 'OPENAI_API_KEY_FILE',
     ownerKeyFile: 'GENESYSBRAIN_CORE_OWNER_KEY_FILE',
+    accountsUrl: 'GENESYSBRAIN_ACCOUNTS_URL',
+    accountsKeyFile: 'GENESYSBRAIN_ACCOUNTS_KEY_FILE',
 
     publicHost: 'GENESYSBRAIN_CORE_PUBLIC_HOST',
     publicPort: 'GENESYSBRAIN_CORE_PUBLIC_PORT',
