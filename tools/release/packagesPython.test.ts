@@ -207,12 +207,23 @@ test('the Python SDK\'s suites pass on the wheel on each Python its project says
     const { archive } = pythonPackage(REPO, below, PYTHON);
     const suites = join(below, 'suites');
     pythonSuitesOn(REPO, archive, suites, PYTHON);
-    const ran = await Promise.all(versions.map(async (version) => {
+    const results = await Promise.allSettled(versions.map(async (version) => {
         const python = join(PYTHONS, version, 'bin', 'python');
         const told = output(below, python, ['--version']).trim();
         assert.ok(told.startsWith(`Python ${version}.`), `${python}: ${told}`);
         return [told, await pythonVectors(archive, suites, python)] as const;
     }));
-    for (const [told, count] of ran) t.diagnostic(`${told}: ${count} lessons`);
-    assert.deepEqual(new Set(ran.map(([, count]) => count)).size, 1);
+    const failed: string[] = [];
+    const counts = new Set<number>();
+    for (const [index, result] of results.entries()) {
+        if (result.status === 'rejected') {
+            failed.push(`Python ${versions[index]}: ${String(result.reason)}`);
+        } else {
+            const [told, count] = result.value;
+            counts.add(count);
+            t.diagnostic(`${told}: ${count} lessons`);
+        }
+    }
+    if (failed.length > 0) assert.fail(failed.join('\n'));
+    assert.equal(counts.size, 1);
 });
