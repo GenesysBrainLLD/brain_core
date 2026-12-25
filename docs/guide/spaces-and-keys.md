@@ -19,7 +19,8 @@ A project's answer names its owner and at most 20 of its administrators, the fir
 (`listAdministrators`) reads them all, page by page.
 The administration's writes -- people, Spaces, apps, keys, the policy and the profile, types, grants, identities, erasures, and the
 deletion of a document, a Space or a project -- ask for an administrator's session, which the sign-in mints apart and which lives 15
-minutes at the most, held by the project's owner or one of its administrators; a project's deletion is its owner's alone.
+minutes at the most, held by the project's owner or one of its administrators; a project's deletion is its owner's alone,
+and a project deleted at the account service the installation answers to is deleted here too ([Deletion](deletion.md#a-space-and-a-project)).
 Each change of people, apps, keys, the policy, the profile, types, grants, identities and erasures writes a line of the project's audit
 log; the deletions write theirs in its deletion audit ([Deletion](deletion.md) says which); the creation of a project or a Space writes
 none.
