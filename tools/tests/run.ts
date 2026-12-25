@@ -65,7 +65,7 @@ export const TREE_FILES: readonly string[] = Object.freeze([
     'tools/indexer/usageMaskedDoor.test.ts', 'tools/indexer/usageMaskedReachBetween.test.ts',
     'tools/indexer/usageMaskedReachReexport.test.ts', 'tools/indexer/usageSearchDoors.test.ts', 'tools/script.test.ts',
 ]);
-/** Two, each with a child beside it, hold 15 GB of a machine's 24, and three 21: fourteen at once need more, and slow a child of 11 s past 120. */
+/** Two, each with a child beside it, hold 14 GB of a machine's 24, and three 21: fourteen at once need more, and slow a child of 11 s past 120. */
 export const TREE_AT_ONCE = 2;
 /** How many of the files that hold the tree run at once, under a run's `concurrency` or Node's default. */
 export const treeAtOnce = (concurrency: number | null): number => Math.min(concurrency ?? Math.max(1, availableParallelism() - 1), TREE_AT_ONCE);
