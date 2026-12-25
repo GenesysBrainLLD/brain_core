@@ -235,13 +235,14 @@ const RULES_SLOTS: ReadonlySet<string> = new Set(slotTagsIn(MASKED_TEXT_RULES));
 
 /**
  * What an answer in clear names for its rendering, off its text: its Tier 3 tags' namespaces but the question's, which the masker renders
- * from the continuation it sealed, or a turn asked again from its own write, and its card tags.
+ * from the continuation it sealed, or a turn asked again from its own write, its card tags and its identities'.
  */
 export function namedBy(text: string, questionNamespace: string | null) {
     const tags = parseTags(text);
     return {
         namespaces: [...new Set(tags.flatMap((tag) => (tag.kind === 'tier3' && tag.namespace !== questionNamespace ? [tag.namespace] : [])))],
         cards: [...new Set(tags.flatMap((tag) => (tag.kind === 'card' ? [text.slice(tag.start, tag.end)] : [])))],
+        identities: [...new Set(tags.flatMap((tag) => (tag.kind === 'tier12' ? [text.slice(tag.start, tag.end)] : [])))],
     };
 }
 
@@ -473,12 +474,13 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     const counts: AnswerCounts = { chat: 0, vectors: 0, masker: 0, steps: 0, toolCalls: 0 };
     const rows: PromptRow[] = asked.found.map(promptRowOf);
     // The direct answer's prompt, its release's and the completion after a release, whose answers name rows by their numbers alone, show a fact
-    // its thread lists by the fact's id -- a row's, what displaces it, what stands beside it --; the agent's context, as its tools' replies, by the document's.
+    // its thread lists by the fact's id -- a row's, what displaces it, what stands beside it, what holds now --; the agent's context, as its tools'
+    // replies, by the document's.
     const factOf = (documentId: string) => asked.shownAs?.get(documentId) ?? documentId;
     const numbered: PromptRow[] = rows.map((row) => {
         const shown = asked.shownAs?.get(row.documentId);
         return { ...row, ...(shown === undefined ? {} : { shown }), displaced: row.displaced === null ? null : { ...row.displaced, by: factOf(row.displaced.by) },
-            beside: row.beside.map((b) => ({ ...b, by: factOf(b.by) })) };
+            beside: row.beside.map((b) => ({ ...b, by: factOf(b.by) })), moved: row.moved.map((m) => ({ ...m, now: m.now.map((n) => ({ ...n, by: factOf(n.by) })) })) };
     });
     const project = { id: asked.project.id, incarnation: asked.project.incarnation };
     const space = asked.read.scope.clusterIds[0]!;
@@ -662,16 +664,20 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         // is offered no tool: a chat turn's remember tool is the masked answer's alone.
         const thread = asked.thread?.lines ?? [];
         const prompt = directPrompt(asked.question.masked, numbered, asked.day, thread, asked.remember !== undefined);
-        const released = asked.marks === 0 ? null : await releaseAt(first, null, { purpose: 'answer', ...directPrompt(asked.question.masked, numbered, asked.day, thread, false, asked.remember !== undefined, [], true) }, new ReadLedger(rows),
-            { results: new Map(), writes: new Map(), documents: new Map(), lines: new Map() }, { want: 'answer', reasoned: false, steps: 0 }, ANSWER_CALL_MS);
+        const releasedAtOnce = () => {
+            const { givenAt: _, ...call } = directPrompt(asked.question.masked, numbered, asked.day, thread, false, asked.remember !== undefined, [], true);
+            return releaseAt(first, null, { purpose: 'answer', ...call }, new ReadLedger(numbered),
+                { results: new Map(), writes: new Map(), documents: new Map(), lines: new Map() }, { want: 'answer', reasoned: false, steps: 0 }, ANSWER_CALL_MS);
+        };
+        const released = asked.marks === 0 ? null : await releasedAtOnce();
         if (released !== null) return released;
         const direct = releaseUnanswered ? null : await directAnswer({
-            complete: completeOn(first, null), question: asked.question.masked, rows: numbered, prompt, thread: thread.map((m) => m.text),
+            complete: completeOn(first, null), rows: numbered, prompt,
             timeoutMs: Math.max(1, Math.floor(Math.min(ANSWER_CALL_MS, asked.timeLeft() - REPLY_MARGIN_MS))),
         });
         if (direct !== null) {
             // The direct answer rests on the first search alone, which is no whole set: never complete.
-            const resting = new ReadLedger(rows).restOf({ text: direct.text, rows: direct.restsOn });
+            const resting = new ReadLedger(numbered).restOf({ text: direct.text, rows: direct.restsOn });
             const member: AnswerMember = {
                 want: 'answer', text: direct.text, stated: true, from: 'memory', complete: resting.complete, partialReads: resting.partialReads, reasoned: false, steps: 0,
                 restsOn: direct.restsOn, handles: [],

@@ -72,6 +72,21 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
+  and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
+  answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no
+  longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
+  the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
+  asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
+  current value takes it from the records tool, as before. What a client reads is as it was, the rows and the tools' replies alike ([What
+  holds now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+- An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
+  a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
+  once the statement that said so was deleted, or its writer erased. It is retired with that statement now.
+- An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
+  one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
+  filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not
+  the search was narrowed.
 - Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
   and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
   asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,

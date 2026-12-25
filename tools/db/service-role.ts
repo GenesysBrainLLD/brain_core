@@ -559,10 +559,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const once = (what: string, rows: readonly unknown[]) => (rows.length === 1 ? undefined : `${what}: found ${rows.length} row(s), where the store holds one`);
         const found = await searchPassages(db, search);
         const fused = found[0]?.score;
+        // As a model reads it: what of its records no longer holds read beside each row, none of a passage of no record.
+        const told = await searchPassages(db, { ...search, forModel: true });
         const answering = await searchPassagesAnswering(db, search);
         const source = JSON.stringify(answering.source);
         return first(once('the statement', found),
             fused !== undefined && Math.abs(fused - 2 / (RRF_K + 1)) < 1e-12 ? undefined : `the passage fused to ${String(fused)}, where each channel finds it first`,
+            once('the statement for a model', told), told[0]?.moved.length === 0 ? undefined : 'the passage of no record says a value of it no longer holds',
             once('the statement to be answered', answering.rows),
             source === JSON.stringify({ passages: [{ documentId: DOCUMENT_ID, ordinal: 1, text: 'A table the gate wrote.', namespace: null, entries: [], clear: true }], briefs: [], writes: [], sourceKeys: [] })
                 ? undefined : `the answer's source is not the passage's: ${source}`);
@@ -632,6 +635,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await readUnitHistory(db, { ...history, at: ['2026-06-30', MEMORY_ID], cursorAt: 7 })];
         const countedLines = await readCountedTableLines(db, { ...read, ...lines, take: { after: [DOCUMENT_ID, 1, 1], rows: 60 } });
         const countedPassages = await readCountedPassages(db, { ...read, documentIds, pages: [1], take: { at: [DOCUMENT_ID, 1], rows: 1 } });
+        // The page and the traversal as a model reads them, with what of each record no longer holds.
+        const told = await readCountedRecords(db, { ...read, ...filter, standingsAt: '2026-06-30', moved: true, take: { rows: 25 } });
+        const traversedForModel = await readTraversal(db, { ...traversal, moved: true });
         const traversed = await readTraversal(db, traversal);
         const unfiltered = await readTraversal(db, { ...read, start: PARTICIPANT, depth: 1, cap: 60, participants: 12 });
         // Its counts as a list, whatever the order of the keys of the JSON they cross the wire in: each step's frontier and its cuts, then the rest.
@@ -642,6 +648,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             JSON.stringify((await readCountedRecords(db, { ...read, participant: PARTICIPANT })).counts) === JSON.stringify(zero) ? undefined : 'a record of the catalog counted, where no step wrote one',
             none(counted.rows),
             none(beside.rows),
+            none(told.rows),
+            none(traversedForModel.rows),
             JSON.stringify(counted.counts) === JSON.stringify(zero) ? undefined : 'a record of the catalog counted with its page, where no step wrote one',
             none(countedLines.rows),
             JSON.stringify(countedLines.counts) === JSON.stringify({ named: 1, matching: 0, tablesWithout: 0, otherShape: 0, headsWithout: null, anyLine: true })
@@ -659,13 +667,15 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             histories.every((h) => !h.found && h.total === 0 && h.statements.length === 0 && h.generation === 0) ? undefined
                 : `a unit's history read of a record of no type: ${JSON.stringify(histories)}`,
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
+            none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
         );
-        // The records tool's pages of units: a type read whole from its first unit; bounded by every filter, a value's tested on each front
+        // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with the documents that say an end; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
         // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
+        const followed = await readUnitPage(db, { ...units, ending: true });
         const held = await readUnitPage(db, { ...units, ...filter, keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
         const keyed = await readUnitPage(db, { ...units, ...filter, fieldHolds: [], at: '0'.repeat(32) });
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
@@ -673,6 +683,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const heldAlone = await readUnitPage(db, { ...units, heldIn: period, filters: { writers: [MINE] } });
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
+            none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
             none(held.units), held.counts.total === null ? undefined : `a bounded page of what holds counted ${String(held.counts.total)}`,
             none(keyHeld.units), keyHeld.counts.total === null ? undefined : `a key's field's page of what holds counted ${String(keyHeld.counts.total)}`,
             none(nameHeld.units), nameHeld.counts.total === null ? undefined : `a name's key field's page of what holds counted ${String(nameHeld.counts.total)}`,
@@ -713,7 +724,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }, { documentId: DOCUMENT_ID, table: 1, line: 1 }, { spaceId: SPACE, recordId: MEMORY_ID },
                 { documentId: DOCUMENT_ID }],
             namespaces: ['0123456789abcdef'], results: [{ handle: '[RESULT_0123456789abcdef_1]', writes: ['0123456789abcdef'], documents: [[DOCUMENT_ID, 1]] }], cards: ['[CARD_*1111]'],
-            documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
+            identities: [], documents: [[DOCUMENT_ID, null]], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000 });
         const lines = await db.execute(sql`SELECT pg_catalog.count(*)::pg_catalog.int4 AS n FROM core.audit_logs WHERE action = 'served_in_clear' AND target_doc_path = ${`key:${KEY_ID}:answer`}`) as unknown as Array<{ n: number }>;
         // The same read by a key's read cone under its forbidden level, the form whose every arm takes the clear's predicate: another
@@ -723,7 +734,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [project] = await db.execute(sql`SELECT incarnation_id::pg_catalog.text AS incarnation FROM core.projects WHERE project_id = ${PROJECT}`) as unknown as Array<{ incarnation: string }>;
         const held = await readAnswerMaterial(db, { reader: coned, scope }, {
             shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [{ documentId: DOCUMENT_ID, ordinal: 1 }], namespaces: [], results: [], cards: ['[CARD_*1111]'],
-            documents: [], versions: [[DOCUMENT_ID, 1]],
+            identities: [], documents: [], versions: [[DOCUMENT_ID, 1]],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'reason', clear: EXIT_FAMILIES, at: SESSION_AT.getTime() + 1_000,
             release: { tags: ['[ORGANIZATION_0123456789abcdef]'], destination: 'test-destination', retentionDays: 400, incarnation: project!.incarnation } });
         // The release's line, its own beside the request's: its tags and destination, kept exactly its destination's days and an access request's time.
@@ -1690,7 +1701,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const rowsAgain = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, keyDigest: 'da'.repeat(32), message: '4e'.repeat(16), thread: false } });
         const at = SESSION_AT.getTime() + 1_000;
         const inClear = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
+            shown: [{ documentId: DOCUMENT_ID, ordinal: 1 }], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)],
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'answer', clear: EXIT_FAMILIES, at });
         // A turn's gesture naming a fact its conversation does not hold: its column read, and none.
         const gestured = await readSearchFactsUnderSession(db, { projectId: PROJECT }, proof, { turn: { ...asked, publish: 'd8'.repeat(16) } });
@@ -1706,7 +1717,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const clearKeyed = await readSearchFactsUnderApiKey(db, { projectId: PROJECT }, keyProof, { history: { ...history, clear: true } });
         const clearPage = clearRead.session === null ? null : clearRead.history;
         const named = await readAnswerMaterial(db, { reader, scope }, {
-            shown: [], restsOn: [], namespaces: [], cards: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
+            shown: [], restsOn: [], namespaces: [], cards: [], identities: [], results: [], documents: [], versions: [[DOCUMENT_ID, version]], own: ['d6'.repeat(8)], served: 2,
         }, { subject: KEY_ID, recipient: { kind: 'key', key: KEY_ID }, want: 'history', clear: EXIT_FAMILIES, at });
         const historyLines = await db.execute(sql`SELECT after_state AS counts FROM core.audit_logs
             WHERE action = 'served_in_clear' AND target_collection = 'history' AND target_doc_path = ${`key:${KEY_ID}:history`}`) as unknown as Array<{ counts: string }>;
