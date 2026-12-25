@@ -721,9 +721,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   model's process, its texts and buffers with it.
 - **An answer goes with all it was shown, not with what its text uses**: an agent that reads a page of records for one value of one of them
   gives an answer that any document of that page retires, when it is deleted, with every later answer of the thread.
-- **A document sent again without a person's name keeps the answers given off the version that named them**: the erasure of that person
-  finds an answer by what is kept, and nothing kept says whom a version named once another took its place. Where the document still names
-  them, every answer given off its earlier versions goes. What an answer's own text holds of their name is written `[REDACTED]` either way.
+- **A memory written again without a person's name keeps the answers given off the version that named them**: the erasure of that person
+  finds an answer by what is kept, and of a memory nothing kept says whom a version named once another took its place. Where the memory still
+  names them, every answer given off its earlier versions goes; so does every one given off an earlier version of a document sent by its
+  pages, whose last 256 names the project keeps until it erases a person the document holds. What an answer's own text holds of their name is
+  written `[REDACTED]` either way.
 - **An answer given by 1.0.0 or 1.0.1 goes with the sources it was kept with, which may be fewer than its agent was shown**: of a page of
   records, a unit's history, the values of a period, an identity's summary, a table's first lines or a masked answer's computation, those
   releases kept a part of the documents shown. The deletion of another, or the erasure of a person it names, leaves the answer in its

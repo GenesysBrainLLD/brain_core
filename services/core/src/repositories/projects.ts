@@ -45,7 +45,8 @@ const stateOf = (version: SQL, off: SQL): SQL => sql`(${version})::pg_catalog.te
 /**
  * Sets what `asked` names for the live project `projectId`, for the administrator the session `proof` names, with its audit line; for any other caller nothing.
  * A new set of categories is a transaction tried again on a deadlock (inTransaction), the row locked first by the statement that reads the caller, an
- * administrator's alone, so that the withholding reads every version a stage committed; the answers on those or their writes retired, counted if keyed.
+ * administrator's alone, so that the withholding reads every version a stage committed; the answers on those, on the versions before them or on their
+ * writes retired, counted if keyed.
  */
 export async function updateProjectSettings(db: Executor, proof: SessionProof, projectId: string, asked: ProjectSettingsAsked): Promise<ProjectSettingsUpdate> {
     const off = asked.maskingOff === undefined ? null : inCategoryOrder(asked.maskingOff);
@@ -84,8 +85,9 @@ type SettingsWritten = {
 };
 
 /**
- * The settings' one statement: its update, and where `withholding`, the versions it withheld and those each took the place of, masked no closer that anything
- * kept says, each as an answer's source names it (DOCUMENT_VERSION), and their pages' writes, each a namespace a version's passages were masked in, from which the retirement walks to the records' and the brief's (derivedOf).
+ * The settings' one statement: its update, and where `withholding`, the versions it withheld and those before each, whose masking nothing kept says, each as
+ * an answer's source names it (DOCUMENT_VERSION), and their pages' writes, each a namespace a version's passages were masked in, from which the retirement
+ * walks to the records' and the brief's (derivedOf).
  */
 async function settingsWritten(db: Executor, proof: SessionProof, projectId: string, asked: ProjectSettingsAsked, off: readonly string[] | null,
     withholding: boolean): Promise<SettingsWritten> {

@@ -137,8 +137,8 @@ test('@lesson the answers resting on a version the change withholds are retired:
     assert.deepEqual(shows(JSON.stringify(history.rendered ?? history.page ?? {})), [], 'its history');
 });
 
-// @lesson -- red with the withholding retiring the answers of the version it withholds alone (projects.ts, settingsWritten's versions): one that rests on a version whose place that one took,
-// masked no closer that anything kept says, given again with the name and the sum.
+// @lesson -- red with the withholding retiring the answers of the version it withholds alone (projects.ts, settingsWritten's versions): one that rests on a version before it, masked
+// under the weaker profile too, given again with the name and the sum.
 test('@lesson an answer resting on a version whose place the withheld one took is retired with it', WAITS, async (t) => {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: NAME, category: 'person' }] }) });
     const session = await world.signIn();

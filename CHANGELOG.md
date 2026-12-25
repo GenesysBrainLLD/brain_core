@@ -129,6 +129,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
   masking profile withholds it. How many records a list holds still ties an answer to none of them. What a turn may replace or forget, and
   what a client reads, are as they were.
+- A deletion, or a change of the masking profile, that takes about a thousand versions of documents or more finds the answers that rest on
+  them by their index, whatever their number. It held every answer of the project against the whole list, and among tens of thousands of
+  answers ran out of its time and took nothing.
 - An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
   one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
   filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not

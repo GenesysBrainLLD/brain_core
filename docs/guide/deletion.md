@@ -116,9 +116,9 @@ statement or its fields, or renames one of its fields, and wherever it takes fro
 otherwise keeps its vector: one rewritten in its evidence, its unit key or its roles alone, or one where a value of theirs that another
 keeps takes a new tag. Nothing computes a lost vector again, so the erasure waits on no model provider
 ([Limits](limits.md#deletion-and-erasure) says what a search then finds).
-Every answer that rested on a write naming them, on an earlier version of a document that names them, whomever that one named, on a fact of
-theirs its thread listed, or on a version of the catalog whose text the erasure rewrites, is retired with the later answers of its thread, a
-note in the place of each saying that a source it rested on named a person whose data was erased.
+Every answer that rested on a write naming them, on an earlier version of a document that names them or whose pages did, on a fact of theirs
+its thread listed, or on a version of the catalog whose text the erasure rewrites, is retired with the later answers of its thread, a note in
+the place of each saying that a source it rested on named a person whose data was erased.
 A form no masking reads stays, and so do an MCP host's client id, a URL, and the client's name a sign-in keeps for its ten minutes
 ([Limits](limits.md)).
 By their account, what they wrote by their sessions and their MCP hosts goes: their documents, as their deletions take them, their

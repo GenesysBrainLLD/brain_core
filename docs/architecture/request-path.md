@@ -878,9 +878,10 @@ The second read reads again what each row an answer shows rests on (`stillReads`
 A thread keeps with each answer the sources a deletion or an erasure finds it by (`walkOf` in
 `services/core/src/repositories/derivedAnswers.ts`): the writes and the documents' versions its model was shown, the facts its thread
 listed, and the catalog's versions it rests on. A document's deletion walks by its versions and its writes. A person's erasure walks by the
-writes that name them, and by the versions before the current one of each document that names them (`erasePersonRows` in `storeErasure.ts`):
-nothing kept says whom an earlier version named. A change of the masking profile walks by the versions it withholds, those before them, and
-their writes (`settingsWritten` in `projects.ts`). So what a reply shows is kept by both, whether the answer uses it or not.
+writes that name them, and by the versions before the current one of each document that names them, in its rows or among the names its pages
+proposed (`earlier` in `erasePersonRows`, `storeErasure.ts`): which of those versions named them nothing kept says. A change of the masking
+profile walks by the versions it withholds, those before them, and their writes (`settingsWritten` in `projects.ts`). So what a reply shows
+is kept by both, whether the answer uses it or not.
 
 Each tool of the agent tells what its reply shows, once the reply is written and cut to its room (`onShown`, `ToolOptions` in
 `services/core/src/search/tools.ts`; `agentTools` in `answer/tools.ts`; `privateTool` in `answer/private.ts`), and the first search's rows
@@ -897,16 +898,23 @@ row given in parts is told with its first part, and a line of what no longer hol
   each word they share.
 - **What marks a record is told where its own words do not say it** (`marksOf`, `readUnitHistory`): what closed it, found it wrong,
   challenges it or stands beside it; the value of a challenger found wrong, which is that of what took its place (`stood` in
-  `frontOfUnit`); each word by which an occurrence is over or challenged (`over`); and, in a unit's history, the day it holds from where
-  another statement says it (`begun`), as a correction holds from the start of the one it corrects.
+  `frontOfUnit`); each word said by the day that an occurrence is over, where it is over or challenged (`over`); and, in a unit's history,
+  the day it holds from where another statement says it (`begun`), as a correction holds from the start of the one it corrects. A list gives
+  no such day: a statement of a covered period that a dated change within it puts off to a day to come is marked `planned` there, and told by
+  its own words alone.
 - **A records unit row says more than the records it names** (`ToldOfUnit`, `frontOfUnit`): the unit's words, the day a value holds since or
   is attested until, the day of the next change or of an occurrence, an end, what closed, found wrong or challenges a record its lists name,
   and, with `held_in`, each value of the period, with what gave it there and what closed it. The store tells a statement that says each, in
-  no member of the reply.
+  no member of the reply. It asks the kernel again for a period's values, and, where a statement the row does not name may have closed or
+  challenged a record its lists name (`hidden`), for which did: each item by itself at a day past every other (`alone`), since the standings
+  at the day set each value in front beside every other, which a unit of hundreds of amounts pays by their square. What challenges a record
+  is read off those standings alone, so a unit that holds one so challenged pays it.
 - **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
   neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
-  (`table_lines_no_record_holds`). A computation is made of its lines, and tells every line it read, one it counted among them, and the line
-  it took in the place of one its conditions keep; those of an earlier result it computes on were told with that one's reply.
+  (`table_lines_no_record_holds`). A computation is made of its lines, and tells every line its reply gives or counts: each it took, one that
+  repeats a unit, with the line taken in its place, and one of a later day; those of an earlier result it computes on were told with that
+  one's reply. A line its conditions keep that a later value closed is in none of its counts and ties it to nothing, as a unit that a filter
+  leaves out ties a page of records to nothing.
 - **What the agent's first context lists is not told**: a document of that list, or a version of the catalog, is a source where the answer
   rests on it or names it (`rested`, `restedVersions`).
 
