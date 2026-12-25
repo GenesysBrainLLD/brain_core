@@ -18,7 +18,7 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `deploy/` | The images, the Kubernetes base, an installation's example folder, the components an installation adds, and [the deploy's guide](../../deploy/README.md) |
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
-| `.github/workflows/ci.yml`, `.github/workflows/release.yml` | The CI's jobs; a release's packages, with their provenance |
+| `.github/workflows/ci.yml` | The CI's jobs |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |
@@ -207,7 +207,7 @@ executable a command, each run from the repository's root:
 | Kind | Commands |
 | --- | --- |
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
-| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate`; `build-packages`, the packages of the SDKs and of `gb`, each with its bill of materials, into a folder outside the repository |
+| Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
 | Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-bills`, the bills of materials |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `codemap`, the index |
@@ -218,7 +218,7 @@ The gates, the runner and the CI's jobs are in [building-and-checking.md](buildi
 
 | Folders of `tools/` | What they hold |
 | --- | --- |
-| `additive/`, `agents/`, `boundaries/`, `bytes/`, `compare/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `packages/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
+| `additive/`, `agents/`, `boundaries/`, `bytes/`, `compare/`, `db/`, `ddl/`, `english/`, `grants/`, `indexer/`, `pointers/`, `surface/`, `types/` | each gate's code and its lessons; the generators of the DDL, the surface and the index, beside their gates; the database image `./tools/db-up` starts (`db/`) |
 | `tests/` | the tests' runner and its guard, the shards and the tests' times |
 | `sealed/`, `edge/`, `creation/`, `erasure/`, `identity/` | suites that run the core and the masker together, on the real tables, and their helpers |
 | `clients/`, `client/` | the generator of the clients' tables, and the CLI, the SDKs and the MCP servers against the product; both clients' envelopes read by `jose` (`tools/client/joseInterop.test.ts`) |

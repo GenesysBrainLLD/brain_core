@@ -318,20 +318,6 @@ git fetch origin && git diff --stat <the branch> origin/main && git rev-parse or
 A file it lists came into `main` beside the branch, and goes out with it: the checks are run again on that commit. Only a commit that passed
 them goes out, by the name taken down here, whatever comes into `main` after it.
 
-**Its packages** are built on GitHub, where their provenance is signed, from that commit and no other. The first line starts the run; the
-second lists the latest, by number; and once that one is green the third brings its files into a folder that is not there yet, outside the
-clone:
-
-```sh
-gh workflow run release.yml --repo GenesysBrainLLD/brain_core --ref main -f commit=<the full name of the commit that passed>
-gh run list --repo GenesysBrainLLD/brain_core --workflow release.yml --limit 3
-gh run download <the number of the run> --repo GenesysBrainLLD/brain_core --name packages --dir <the packages' folder>
-```
-
-The run takes the last commit of the branch it is started on, and refuses one that is not the commit named. Where `main` has moved on
-since, push a branch on the commit, `git push origin <its full name>:refs/heads/packages-1.0.1`, give it in the place of `main`, and delete
-it once the run is green. GitHub keeps the files thirty days.
-
 **Its notes** are the changelog's section, in a file of their own, outside the clone, each paragraph and each item on one line: GitHub shows
 a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
 
@@ -351,20 +337,14 @@ release, so that whoever reads several finds the same thing in the same place:
 - `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
-They end as every release's do, the packages and the bills by their names:
+They end as every release's do, the bills by their names:
 
 ```markdown
 ## Support
 
 Version 1.x receives security fixes until at least December 2031. The [support policy](https://genesysbrain.com/support.html) says which releases are supported and how to report a vulnerability.
 
-The SDKs and the command line are among its files as packages, each with the bill of materials of what it brings in. Each file is built from this version's commit, which `gh attestation verify <the file> --repo GenesysBrainLLD/brain_core` checks:
-
-- The TypeScript SDK: `genesysbrain-sdk-1.0.1.tgz`, `genesysbrain-sdk-1.0.1.cdx.json`
-- The command line: `genesysbrain-cli-1.0.1.tgz`, `genesysbrain-cli-1.0.1.cdx.json`
-- The Python SDK: `genesysbrain-1.0.1-py3-none-any.whl`, `genesysbrain-1.0.1.cdx.json`
-
-The software bills of materials (CycloneDX) of this version's repository, a file for each lock, are among its files:
+The software bills of materials (CycloneDX) of this version are among its files:
 
 - The server, the command line and the TypeScript SDK: `genesysbrain-1.0.1-node.cdx.json`
 - The Python SDK: `genesysbrain-1.0.1-python-sdk.cdx.json`
@@ -374,34 +354,31 @@ The software bills of materials (CycloneDX) of this version's repository, a file
 
 **The block that makes it.** A release is not changed once it is out: by the repository's setting of release immutability, GitHub keeps its
 tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
-releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the
-packages and the bills among its files from the start. Give the block the commit's full name, the notes, the packages' folder, and a folder
-for the bills that is not there yet, all three outside the clone:
+releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the bills
+among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, both outside the
+clone:
 
 ```sh
-TAG=v1.0.1; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; PACKAGES=<the packages' folder>; BILLS=<a new folder>
+TAG=v1.0.1; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; BILLS=<a new folder>
 git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
   [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && ./tools/release-bills "$BILLS" &&
-  [ "$(ls "$PACKAGES" | wc -l)" -eq 6 ] &&
-  (for FILE in "$PACKAGES"/*; do gh attestation verify "$FILE" --repo GenesysBrainLLD/brain_core --source-digest "$COMMIT" || exit 1; done) &&
-  FILES=$(ls "$PACKAGES" && ls "$BILLS") && [ "$(grep -oF "$FILES" "$NOTES" | sort -u)" = "$(printf '%s\n' "$FILES" | sort)" ] &&
+  [ "$(grep -oF "$(ls "$BILLS")" "$NOTES" | sort -u)" = "$(ls "$BILLS" | sort)" ] &&
   git status --short && [ -z "$(git status --short)" ] &&
   { git ls-remote --exit-code https://github.com/GenesysBrainLLD/brain_core "refs/tags/$TAG"; [ $? -eq 2 ]; } &&
-  printf '%s\n' "$FILES" && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
+  ls "$BILLS" && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
   gh release create "$TAG" --repo GenesysBrainLLD/brain_core --target "$(git rev-parse HEAD)" --title "${TAG#v}" --notes-file "$NOTES" \
-    "$PACKAGES"/* "$BILLS"/*.cdx.json
+    "$BILLS"/*.cdx.json
 ```
 
 It asks before it publishes: answer `yes` where the commit is the one that passed. Each command runs only where the one before ended well,
 so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name this release; a bill failed,
-or the folder holds another try's; the packages' folder does not hold their six files, or one of them was not built from that commit; the
-notes are not there, or do not name the eleven files, as another release's do not; the clone holds a change, which it lists; the tag is
-there already, and GitHub would give the release that tag's commit, whatever `--target` names; or GitHub did not answer, which does not say
-that there is no tag. Put that right, and run it again with another new folder.
+or the folder holds another try's; the notes are not there, or do not name the five files made, as another release's do not; the clone
+holds a change, which it lists; the tag is there already, and GitHub would give the release that tag's commit, whatever `--target` names; or
+GitHub did not answer, which does not say that there is no tag. Put that right, and run it again with another new folder.
 
 `gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
 the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.1^{commit}'` answers the commit, and the release's page says
-`Immutable` and holds the eleven files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
+`Immutable` and holds the five files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
 [SECURITY.md](../../SECURITY.md) promises.
 
 Where `gh` fails or is cut short, look for the tag first, by the first line below: where it prints one, the release is out. Where it prints

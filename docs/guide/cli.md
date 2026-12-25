@@ -17,13 +17,7 @@ export PATH="$GB/genesysbrain/apps/cli/bin:$PATH"
 gb --version
 ```
 
-On a Mac installation its environment does so already ([A local installation on a Mac](install-mac.md), section 6). On a machine with no
-clone it installs as a package, made from the clone ([The SDKs](sdks.md#installing-them)) and on no public registry yet:
-
-```sh
-npm install --global ../packages/genesysbrain-cli-*.tgz
-gb --version
-```
+On a Mac installation its environment does so already ([A local installation on a Mac](install-mac.md), section 6).
 
 ## Profiles
 

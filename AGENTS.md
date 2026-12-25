@@ -79,7 +79,6 @@ again.
 | No change breaks who has the last release, and each one a program may meet is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |
 | Commits and pull requests in the form of Conventional Commits, `type(scope): what it does`, in the imperative, at most 72 characters ([the form](CONTRIBUTING.md#commits-and-pull-requests)) | nothing mechanical: this one is yours |
 | What comes from outside is signed by whoever wrote it ([the Contributor Agreement](CONTRIBUTING.md#proposing-a-change)), and read whole, every commit, before its head is pushed to a branch here ([a fork's pull request](CONTRIBUTING.md#what-the-ci-asks)) | nothing mechanical: this one is yours |
-| The SDKs and `gb` install as packages and run with no clone | `./tools/check-packages` |
 | This file stays short enough to read whole | `./tools/check-agents` |
 | What the code does is what its suites say, each run under the tests' guard, which refuses a Node or Python process the run starts any connection off the machine, except in the cases the header of `tools/tests/confinement.ts` lists | `./tools/run-tests` |
 | Never `git push` unless the person you work for asked | nothing mechanical: this one is yours |

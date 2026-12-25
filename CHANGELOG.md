@@ -56,8 +56,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   act on, and `gb account use` keeps one, and a project of it, under the profile. On such an installation `gb auth login` signs a person in
   to the core and to the service at once, and `gb auth logout` out of both; on any other it does what it did
   ([The CLI](docs/guide/cli.md#an-installations-account-service)).
-- `./tools/build-packages <folder>` makes both SDKs and `gb` into packages that a program installs with no clone, each beside its bill of
-  materials ([Installing them](docs/guide/sdks.md#installing-them)). None is on a public registry yet.
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of

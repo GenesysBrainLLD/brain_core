@@ -34,9 +34,6 @@ function idpAccount(made: Made, required: boolean, results: readonly string[] | 
     return JSON.stringify({ schema: 'idp-account/1', made, scope: { required, files: null }, closure: [], ran: report !== null, report, exit: report === null ? null : (change.exit ?? 0) });
 }
 
-/** The workflow a version's tag starts, which builds its packages. */
-const RELEASE = readFileSync(join(import.meta.dirname, '../../.github/workflows/release.yml'), 'utf8');
-
 const FILES = ['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts'];
 
 function counts(tests: number, fail = 0): Counts {
@@ -548,7 +545,6 @@ test('every setup-node of the workflow names one exact version, x.y.z, the same 
     const versions = setupNodeVersions(text);
     assert.equal(versions.length, 2, 'the step every job but the summary takes by its alias, and the summary\'s own');
     assert.deepEqual(setupNodeFindings(text), []);
-    assert.deepEqual([setupNodeVersions(RELEASE).length, setupNodeFindings(`${text}\n${RELEASE}`)], [1, []], 'the packages of a release are built by the same Node');
     // The negative controls, in the same run, each on one step: a major alone, a range, a version file in place of the
     // version, and another exact version beside the first.
     const pinned = `node-version: ${versions[0] as string}`;
@@ -564,7 +560,7 @@ test('every setup-node of the workflow names one exact version, x.y.z, the same 
  * (`runs.using: node24`): an action of an older major targets Node 20, which the runner forces onto Node 24 with a warning.
  */
 const NODE_24_FROM: ReadonlyMap<string, number> = new Map([['actions/checkout', 5], ['actions/setup-node', 5], ['actions/setup-python', 6],
-    ['actions/upload-artifact', 6], ['actions/download-artifact', 7], ['actions/cache/restore', 5], ['actions/cache/save', 5], ['actions/attest', 3]]);
+    ['actions/upload-artifact', 6], ['actions/download-artifact', 7], ['actions/cache/restore', 5], ['actions/cache/save', 5]]);
 
 /** A step's `uses:` as YAML writes it: any spacing, the action quoted or not, a comment after it. */
 const USES = /^\s*(?:-\s+)?uses:\s+["']?([^\s"'#]+)["']?(?:\s+#.*)?\s*$/gm;
@@ -592,7 +588,6 @@ test('every action the workflow uses is of a major written for Node 24, which th
     // a runtime its release was never made for, until the runner refuses it.
     const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
     assert.deepEqual(actionFindings(text), []);
-    assert.deepEqual([actionFindings(RELEASE), usesKeys(RELEASE).length], [[], 5], 'the release\'s too');
     assert.deepEqual([[...text.matchAll(USES)].length, usesKeys(text).length], [15, 15], 'the control: every action the workflow names, read');
     // The negative controls, in the same run: a major of Node 20, an action this does not know, one named by a branch.
     assert.deepEqual(actionFindings(text.replace('uses: actions/checkout@v5', 'uses: actions/checkout@v4')),
@@ -611,38 +606,6 @@ test('every action the workflow uses is of a major written for Node 24, which th
     assert.deepEqual(actionFindings(text.replace('- uses: actions/checkout@v5', '- "uses": actions/checkout@v5')), ['a uses this does not read: - "uses": actions/checkout@v5']);
     assert.deepEqual(actionFindings(text.replace('    steps:\n', '    steps:\n      - {name: a,uses: actions/checkout@v4}\n')), ['a uses this does not read: - {name: a,uses: actions/checkout@v4}']);
     assert.equal(usesKeys(text.replace('    steps:\n', '    steps:\n      # uses: an action named in a comment\n')).length, 15, 'a comment\'s words aside');
-});
-
-/** What is wrong with who may write in the release's workflow: nothing when each job has permissions of its own, and one that writes takes the
- * built files as they are, naming no checkout, no install and no command of the repository. */
-function writerFindings(text: string): string[] {
-    const findings = text.includes('\npermissions: {}\n') ? [] : ['the workflow gives its jobs permissions'];
-    for (const [job, lines] of workflowJobs(text)) {
-        const at = lines.indexOf('    permissions:');
-        const rest = lines.slice(at + 1);
-        const given = rest.slice(0, rest.findIndex((line) => !line.startsWith('      ')));
-        if (at < 0 || given.length === 0) findings.push(`${job} names no permissions`);
-        else if (given.some((line) => line.trimEnd().endsWith(': write')) && lines.some((line) => /actions\/checkout@|\bnpm\b|\.\/tools\//.test(line.replace(/(?:^|\s)#.*$/, '')))) findings.push(`${job} writes, and runs the repository's code`);
-    }
-    return findings;
-}
-
-test('the packages of a release are built by a run started by hand, on the commit named and held by main, in a job that only reads, and signed by one that runs no code of the repository; no job touches a release', () => {
-    // @lesson -- red with a job that both runs the repository's code and may write (writerFindings): a dependency's script would hold the
-    // token that signs the files. And with one that writes to the repository: a release is immutable once out, and is made whole, by hand.
-    assert.match(RELEASE, /\non:\n {2}workflow_dispatch:\n {4}inputs:\n {6}commit:\n(?: {8}.+\n)+\npermissions: \{\}\n/);
-    assert.ok(!RELEASE.includes('contents: write') && !/\bgh release\b/.test(RELEASE));
-    const jobs = workflowJobs(RELEASE);
-    assert.deepEqual([...jobs].map(([job, lines]) => [job, lines.find((line) => line.startsWith('    needs: '))?.trim()]), [['packages', undefined], ['provenance', 'needs: [packages]']]);
-    const steps = (jobs.get('packages') ?? []).join('\n');
-    const order = ['test "$COMMIT" = "$GITHUB_SHA" && git merge-base --is-ancestor "$GITHUB_SHA" origin/main', 'npm ci ', './tools/build-packages "$RUNNER_TEMP/packages"', 'genesysbrain-cli-$VERSION.tgz', 'actions/upload-artifact@'].map((step) => steps.indexOf(step));
-    assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), `the commit first, then the build, the release's version, and the files handed on: ${order}`);
-    assert.deepEqual(writerFindings(RELEASE), []);
-    // The negative controls, in the same run: a token that writes beside the build, a checkout beside one, a job that names no permissions.
-    assert.deepEqual(writerFindings(RELEASE.replace('      contents: read\n', '      contents: write\n')), ['packages writes, and runs the repository\'s code']);
-    assert.deepEqual(writerFindings(RELEASE.replace('      - uses: actions/attest@v4\n', '      - uses: actions/checkout@v5\n')), ['provenance writes, and runs the repository\'s code']);
-    assert.deepEqual(writerFindings(RELEASE.replace('    permissions:\n      contents: read\n', '')), ['packages names no permissions']);
-    assert.deepEqual(writerFindings(RELEASE.replace('permissions: {}', 'permissions: write-all')), ['the workflow gives its jobs permissions']);
 });
 
 /** The `github` context of a run, as far as a concurrency group reads it. */

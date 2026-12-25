@@ -1538,9 +1538,6 @@
 {"path":"tools/model-calls/withheld.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":15,"is_test":false}
 {"path":"tools/operator/barSubject.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":232,"is_test":true}
 {"path":"tools/operator/barSubject.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":36,"is_test":false}
-{"path":"tools/packages/build.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":141,"is_test":false}
-{"path":"tools/packages/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":114,"is_test":false}
-{"path":"tools/packages/sbom.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":93,"is_test":false}
 {"path":"tools/pointers/check.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":100,"is_test":true}
 {"path":"tools/pointers/check.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":195,"is_test":false}
 {"path":"tools/privateDatasets.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":81,"is_test":true}
@@ -1845,9 +1842,9 @@
 {"path":"tools/tests/reporter.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":75,"is_test":false}
 {"path":"tools/tests/run.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":1048,"is_test":true}
 {"path":"tools/tests/run.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":529,"is_test":false}
-{"path":"tools/tests/shards.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":563,"is_test":true}
+{"path":"tools/tests/shards.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":562,"is_test":true}
 {"path":"tools/tests/shards.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":116,"is_test":false}
-{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":961,"is_test":true}
+{"path":"tools/tests/summary.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":924,"is_test":true}
 {"path":"tools/tests/summary.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":319,"is_test":false}
 {"path":"tools/tests/table.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":482,"is_test":false}
 {"path":"tools/tests/testing/confinedStarts.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":87,"is_test":false}
