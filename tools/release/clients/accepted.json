@@ -240,7 +240,7 @@
         "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
         "says": [
             "gb init: the table's, the declaration's",
-            "[1]: '...' -> '...; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several...'"
+            "[1]: '...' -> \"... A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space (--space) where the manifest names several.\""
         ],
         "changelog": "`gb init` says so in its next step"
     },
@@ -380,7 +380,7 @@
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:153: @lesson each of the CLI's own commands says the line it reads and its next step, in its --help, gb describe and gb --help, in JSON and in text; the line holds every flag its parser reads, and none else",
         "says": [
             "gb init: the table's, the declaration's",
-            "[1]: '...' -> '...; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several...'"
+            "[1]: '...' -> \"... A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space (--space) where the manifest names several.\""
         ],
         "changelog": "`gb init` says so in its next step"
     },
@@ -519,5 +519,63 @@
             "[2]: description: '...' -> '...; where a job failed with ModelCallMisconfigured or ModelCallStopped, stop, tell whoever runs the installation that its model provider refuses its calls, and once the provider takes them again send the write anew, under a new idempotency key where you give one, since the same key gives the failed job back...'"
         ],
         "changelog": "`gb describe` and both servers' `genesysbrain_get_job`, says what a write whose"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
+        ],
+        "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:335: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "+ 'perhaps_written'"
+        ],
+        "changelog": "A write whose answer was lost no longer ends as one that was never made"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/nextSteps.test.ts:565: @lesson a failure of the CLI's own and of the local MCP's says what it admits alone: a system call by the call and its code, its own or its cause's, a code of the platform's form alone, any other nothing -- the MCP its code's title --, never its message or a field of another form, written in four scripts",
+        "says": [
+            "velmorande: a library's failure, the local MCP's",
+            "[3]: '...: a write under the same Idempotency-Key is the same write...' -> '...'"
+        ],
+        "changelog": "The local MCP server says its next steps in its own terms"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.1: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
+        ],
+        "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
+        ],
+        "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:335: @lesson every refusal an SDK makes with a code whose step reads an issue says its cause's step instead: each step a sentence, never an operation's, said by an SDK",
+        "says": [
+            "+ 'perhaps_written'"
+        ],
+        "changelog": "A write whose answer was lost no longer ends as one that was never made"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:565: @lesson a failure of the CLI's own and of the local MCP's says what it admits alone: a system call by the call and its code, its own or its cause's, a code of the platform's form alone, any other nothing -- the MCP its code's title --, never its message or a field of another form, written in four scripts",
+        "says": [
+            "velmorande: a library's failure, the local MCP's",
+            "[3]: '...: a write under the same Idempotency-Key is the same write...' -> '...'"
+        ],
+        "changelog": "The local MCP server says its next steps in its own terms"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[3]: description: '...: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them...' -> '..., in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again...'"
+        ],
+        "changelog": "the same call within five minutes of the first, with the same arguments and while the server goes on running, is the same write"
     }
 ]
