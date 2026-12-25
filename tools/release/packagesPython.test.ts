@@ -1,22 +1,26 @@
-// The packages' command run whole, as whoever makes a release runs it, and the Python SDK's package: what its wheel holds and asks for, what
-// stops it, and the SDK's suites on it, on each Python it says it runs on. It runs where GENESYSBRAIN_PYTHON names the anchor's environment
-// and uv is on the PATH, and is skipped, with that reason, where it does not: the workflow's python-sdk job (GENESYSBRAIN_CI_SHARD=python).
+// The packages' command run whole, as whoever makes a release runs it; the guide's commands on both packages, as a program's owner types
+// them; and the Python SDK's: what its wheel holds and asks for, what stops it, and the SDK's suites on it, on each Python it says it runs
+// on. It runs where GENESYSBRAIN_PYTHON names the anchor's environment and uv is on the PATH, and is skipped, with that reason, where it
+// does not: the workflow's python-sdk job (GENESYSBRAIN_CI_SHARD=python).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, delimiter, dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pep440 } from '../clients/generate.ts';
 import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/testing/python.ts';
 import { treeRead } from '../compare/release.ts';
 import { NotMade, output } from './made.ts';
-import { contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, wheelIn, writePackages } from './packages.ts';
+import {
+    contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, typescriptPackage, wheelIn, writePackages,
+} from './packages.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const PROJECT = 'packages/anchor/python';
 const { version: RELEASE } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly version: string };
+const GUIDE = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
 const skip = PYTHON === '' ? PYTHON_MISSING : false;
 
 const folderOf = (t: TestContext): string => {
@@ -38,7 +42,7 @@ test('the packages\' command leaves in its folder the two packages of the releas
     assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
     const [archive, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
     assert.deepEqual(readdirSync(folder).sort(), [archive, wheel].sort());
-    const addressed = [...readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8').matchAll(/\/releases\/download\/v\$RELEASE\/([^"]+)"/gu)].map(([, file]) => file as string);
+    const addressed = [...GUIDE.matchAll(/\/releases\/download\/v\$RELEASE\/([^"]+)"/gu)].map(([, file]) => file as string);
     assert.deepEqual([...new Set(addressed)].sort(), [wheel.replace(pep440(RELEASE), '$RELEASE'), archive.replace(RELEASE, '$RELEASE')].sort());
     const line = (file: string, contents: string, by: string): RegExp => new RegExp(`^  ${file.replaceAll('.', '\\.')}: \\d+ files, whose digest is ${contents}; installed by ${by}$`, 'u');
     const [typescript, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string];
@@ -142,6 +146,30 @@ test('neither package is left before both are proven: where the one or the other
         const folder = join(folderOf(t), 'packages');
         await assert.rejects(writePackages(repo, folder, PYTHON), refused(words));
         assert.equal(existsSync(folder), false);
+    }
+});
+
+/** The one command of the guide that begins so, as it is written there. */
+function guideCommand(begins: string): string {
+    const found = GUIDE.split('\n').map((line) => line.trim()).filter((line) => line.startsWith(begins));
+    assert.equal(found.length, 1, `the guide's command that begins with ${begins}`);
+    return found[0] as string;
+}
+
+test('with no internet, the guide\'s commands install each package from the file carried to the program, and the later release\'s in the place of the one that is there', { skip }, (t) => {
+    const program = folderOf(t);
+    output(program, PYTHON, ['-m', 'venv', 'environment']);
+    mkdirSync(join(program, 'sdk'));
+    for (const version of ['1.2.3', '1.2.4']) {
+        const [repo, below] = [tree(t, { 'genesysbrain/__init__.py': `RELEASE = "${version}"\n` }, { name: 'genesysbrain', version, dependencies: [] }), folderOf(t)];
+        const [{ archive }, { archive: wheel }] = [typescriptPackage(repo, below), pythonPackage(repo, below, PYTHON)];
+        cpSync(archive, join(program, basename(archive)));
+        cpSync(wheel, join(program, 'sdk', basename(wheel)));
+        const env = { ...process.env, RELEASE: version, PATH: `${join(program, 'environment', 'bin')}${delimiter}${process.env.PATH}` };
+        const typed = (begins: string): string => output(program, 'sh', ['-c', guideCommand(begins)], env).trim();
+        // Offline by its own word: npm asks its registry about the types of Node that a program has, and waits for it a minute.
+        for (const install of ['npm install --offline "./', 'pip install --no-index --find-links sdk ']) typed(install);
+        assert.deepEqual(['node -p \'require("genesysbrain").RELEASE', "python -c 'import genesysbrain; print("].map(typed), [version, version]);
     }
 });
 

@@ -66,8 +66,8 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   ```
 
   ```sh
-  npm install "./genesysbrain-$RELEASE-typescript-sdk.tgz"
-  pip install --no-index --find-links sdk genesysbrain
+  npm install --offline "./genesysbrain-$RELEASE-typescript-sdk.tgz"
+  pip install --no-index --find-links sdk "genesysbrain==$RELEASE"
   ```
 - **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com)
   holds a file that was fetched to it:
