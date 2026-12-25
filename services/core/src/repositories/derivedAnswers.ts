@@ -88,14 +88,14 @@ const listed = (values: readonly string[]) => sql`SELECT l.v FROM pg_catalog.unn
  */
 const LOOKED_UP_AT_ONCE = 256;
 /**
- * The places of the project's answers whose `sources` hold one of `values`, a SELECT of one column: the list in parts, each looked up in the sources' own index,
+ * The places of the project's answers whose `sources`, a column of `a`, hold one of `values`, a SELECT of one column: the list in parts, each looked up in the sources' own index,
  * fenced, so that the planner weighs a part it does not know and never its elements one by one, past some hundreds of which it would read every answer of the
  * project instead. An answer two parts find is found twice.
  */
-const restingOn = (projectId: string, sources: 'source_writes' | 'source_versions' | 'source_facts' | 'source_types', values: SQL): SQL => sql`SELECT m.cluster_id, m.conversation_id, m.position
+const restingOn = (projectId: string, sources: SQL, values: SQL): SQL => sql`SELECT m.cluster_id, m.conversation_id, m.position
     FROM (SELECT pg_catalog.array_agg(n.v) AS part FROM (SELECT v.v, pg_catalog.row_number() OVER () - 1 AS n FROM (${values}) AS v(v)) AS n GROUP BY n.n / ${sql.raw(String(LOOKED_UP_AT_ONCE))}) AS p
     CROSS JOIN LATERAL (SELECT a.cluster_id, a.conversation_id, a.position FROM core.conversation_messages a
-        WHERE a.project_id = ${projectId} AND a.role = 'answer' AND pg_catalog.cardinality(a.${sql.raw(sources)}) > 0 AND a.${sql.raw(sources)} && p.part OFFSET 0) AS m`;
+        WHERE a.project_id = ${projectId} AND a.role = 'answer' AND pg_catalog.cardinality(${sources}) > 0 AND ${sources} && p.part OFFSET 0) AS m`;
 
 /** Past every place of a thread, int4's greatest: where the answers a place retires end (walkOf's `places`). */
 const THREAD_END = 2147483647;
@@ -113,10 +113,10 @@ ${derivedOf(projectId, taken.writes, sql`
     UNION
     SELECT o.ns FROM own o WHERE o.ns IS NOT NULL`)},
 resting AS (
-    ${restingOn(projectId, 'source_writes', sql`SELECT d.ns FROM derived d`)}
-    UNION ALL ${restingOn(projectId, 'source_versions', listed(taken.versions))}
-    UNION ALL ${restingOn(projectId, 'source_facts', listed(taken.facts))}
-    UNION ALL ${restingOn(projectId, 'source_types', listed(taken.types ?? []))}
+    ${restingOn(projectId, sql`a.source_writes`, sql`SELECT d.ns FROM derived d`)}
+    UNION ALL ${restingOn(projectId, sql`a.source_versions`, listed(taken.versions))}
+    UNION ALL ${restingOn(projectId, sql`a.source_facts`, listed(taken.facts))}
+    UNION ALL ${restingOn(projectId, sql`a.source_types`, listed(taken.types ?? []))}
     UNION ALL SELECT o.cluster_id, o.conversation_id, o.position FROM own o WHERE o.place
 ),
 -- Each thread from its first such place, once. Handed on as lists, whose length the planner does not weigh: a thread's rows are read by their places, never
