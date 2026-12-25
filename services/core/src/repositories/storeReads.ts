@@ -954,8 +954,8 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         matched: sql<Array<[string, number]> | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version)) FROM (
             SELECT c.document_id, c.version FROM ${placed} AS c WHERE c.matched AND c.place IN (1, 2)
             UNION SELECT w.line ->> 'documentId', w.document_version FROM ${twice} AS w) AS x)`.as('matched'),
-        // Where the words of those lines come from, and of those shown of a unit labelled otherwise, which the cells' conditions may leave out: each
-        // passage's write read once by its key, fenced, never the project's passages read whole.
+        // Where the words of those lines come from, and of two more that the cells' conditions may leave out: one shown of a unit labelled otherwise, and the one
+        // taken in the place of a line they keep. Each passage's write read once by its key, fenced, never the project's passages read whole.
         saidIn: (read.saidIn !== true ? sql<SaidIn[] | null>`NULL::pg_catalog.jsonb` : sql<SaidIn[] | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version, w.write)) FROM (
             SELECT DISTINCT c.document_id, c.version, c.ordinal FROM ${placed} AS c WHERE (c.matched AND c.place IN (1, 2))
                 OR (c.document_id, c.table_no, c.line_no) IN (SELECT t.line ->> 'documentId', (t.line ->> 'tableNo')::pg_catalog.int4, (t.line ->> 'lineNo')::pg_catalog.int4 FROM ${twice} AS t
@@ -1392,11 +1392,13 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
     };
 }
 
+/** What the cut takes for spaces between a name and its short form (cut.ts, WRITTEN_AS_ONE): JavaScript's own, of which Postgres's leave some out. */
+const SPACES = sql.raw("'[\\s\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+'");
 /**
  * The forms the documents the reader may read write as one with a form of `forms` -- with `classOf`, or one of its class -- as the long
  * form or the short, and a step on, those written as one with a form of those pairs, in one statement: by document and pair, with its
- * document's declared speaker, each side said whether it is one asked (`longAsked`, `shortAsked`); its version, and, asked, the write of a passage
- * of it that names the pair's tags, on the first document that writes the pair, by which a reply says where a form comes from.
+ * document's declared speaker, each side said whether it is one asked (`longAsked`, `shortAsked`); its version, and, asked, the write of its first
+ * passage that writes the two so, on the first document that writes the pair, by which a reply says where a form comes from.
  */
 export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead & SaidAsked & { readonly forms: readonly string[]; readonly classOf?: string; readonly take?: PageAsk<FormKey> }) {
     const limits = limitsOf(read.take);
@@ -1420,9 +1422,9 @@ export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead
         version: writtenAsOne.version,
         write: read.saidIn !== true ? sql<string | null>`NULL::pg_catalog.text` : sql<string | null>`(CASE WHEN pg_catalog.row_number() OVER (
             PARTITION BY ${writtenAsOne.longForm}, ${writtenAsOne.shortForm} ORDER BY ${writtenAsOne.documentId}) = 1 THEN (${db.select({ write: passages.tier3Ns }).from(passages)
-            .where(and(eq(passages.projectId, writtenAsOne.projectId), eq(passages.documentId, writtenAsOne.documentId),
-                sql`${passages.tags} OPERATOR(pg_catalog.@>) (CASE WHEN pg_catalog.starts_with(${writtenAsOne.shortForm}, '[') THEN ARRAY[${writtenAsOne.longForm}, ${writtenAsOne.shortForm}]
-                    ELSE ARRAY[${writtenAsOne.longForm}] END)`)).orderBy(asc(passages.ordinal)).limit(1)}) END)`,
+            .where(and(eq(passages.projectId, writtenAsOne.projectId), eq(passages.documentId, writtenAsOne.documentId), sql`${passages.tags} OPERATOR(pg_catalog.@>) ARRAY[${writtenAsOne.longForm}]`,
+                sql`pg_catalog.strpos(pg_catalog.regexp_replace(${passages.text}, ${SPACES}, '', 'g'), ${writtenAsOne.longForm} || '(' || ${writtenAsOne.shortForm} || ')') > 0`))
+            .orderBy(asc(passages.ordinal)).limit(1)}) END)`,
     }).from(writtenAsOne).innerJoin(documents, ofDocument)
         .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
             or(sql`${writtenAsOne.longForm} = ANY(${near})`, sql`${writtenAsOne.shortForm} = ANY(${near})`), classes?.held,

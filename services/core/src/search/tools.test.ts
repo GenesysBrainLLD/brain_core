@@ -2095,6 +2095,7 @@ async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (
 // shows nothing of -- a row past its room, a form past those it lists, a line of a table left out --: an answer that goes with words it was never shown.
 test('@lesson a model\'s reply is told of each document whose words it shows, by the version and the write they come from, whichever tool shows them -- a passage, a record, a role, a form written as one and a step on, a candidate, a table\'s line and its first, a record a graph is cut after --, and of no other', async () => {
     const [START, NEAR_IT, HER, SHARES, FIRST_NAME, OF_MANY, NAMESAKE] = [ORG(0x700), ORG(0x701), PERSON(0x702), PERSON(0x703), PERSON(0x704), ORG(0x705), PERSON(0x706)];
+    const [TWIN, ASKED, THIRD, FIRST_OF_TWIN] = [PERSON(0x750), PERSON(0x751), PERSON(0x752), PERSON(0x753)];
     const id = (n: number) => documentId(0x700 + n);
     const surname = lookupKey('okkerby');
     const [wendeline, isolde] = [lookupKey('wendeline'), lookupKey('isolde')];
@@ -2107,9 +2108,9 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         doc(2, ['VRML'], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
         // The same two written as one again: the first page that writes them says it for a reply.
         doc(14, [], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
-        // Written as one on the page's second passage, the first naming one of the two alone.
-        doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} again.` }, { page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
-        doc(4, ['NRML'], { passages: [{ page: 1, text: `${NEAR_IT} (NRML).` }], forms: [[NEAR_IT, 'NRML']] }),
+        // Written as one on the page's second passage, the first naming the two apart; and with a space no line breaks at between a name and its short form.
+        doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} and ${NEAR_IT} again.` }, { page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
+        doc(4, ['NRML'], { passages: [{ page: 1, text: `${NEAR_IT}\u00a0( NRML ).` }], forms: [[NEAR_IT, 'NRML']] }),
         doc(5, ['Lampkeeper'], { passages: [{ page: 1, table: { no: 1, lines: [['Berth', 'Lampkeeper'], ['first', 'the elder']] } }] }),
         // A table of two passages, its first line on the one, the rest on the other.
         doc(6, ['Tollward', 'ketch'], { passages: [{ page: 1, table: { no: 1, lines: [['Tollward', 'Toll'], ['barge', '17'], ['ketch', '23']] } }, { page: 1, text: 'barge | 17\nketch | 23' }] }),
@@ -2129,6 +2130,10 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         doc(0x30, [NAMESAKE, 'fernsby'], { passages: [{ page: 1, text: `${NAMESAKE} stood by, of the fernsby.`, lookup: [{ key: lookupKey('fernsby'), anchor: NAMESAKE, component: 'surname' }, { key: lookupKey('leocadia'), anchor: NAMESAKE, component: 'first' }] }] }),
         ...Array.from({ length: 9 }, (_, k) => doc(0x31 + k, [PERSON(0x730 + k)], { passages: [{ page: 1, text: `${PERSON(0x730 + k)} stood by.`, lookup: [{ key: lookupKey('fernsby'), anchor: PERSON(0x730 + k), component: 'surname' }] }] })),
         ...Array.from({ length: 5 }, (_, k) => doc(0x41 + k, [PERSON(0x740 + k)], { passages: [{ page: 1, text: `${PERSON(0x740 + k)} stood by.`, lookup: [{ key: lookupKey('leocadia'), anchor: PERSON(0x740 + k), component: 'first' }] }] })),
+        // Two persons of one class, the page of the one asked after her twin's, a third who shares their surname, and a fourth who shares a first name with the twin alone.
+        ...[TWIN, ASKED, THIRD, FIRST_OF_TWIN].map((person, k) => doc(0x50 + k, [person], { passages: [{ page: 1, text: `${person} stood by.`, lookup: [
+            ...(person === FIRST_OF_TWIN ? [] : [{ key: lookupKey('thorncote'), anchor: person, component: 'surname' as const }]),
+            ...(person === FIRST_OF_TWIN || person === TWIN ? [{ key: lookupKey('briallen'), anchor: person, component: 'first' as const }] : [])] }] })),
         doc(13, ['a sienna', 'night warden'], { records: [keeping('a sienna', 'night warden', { fields: { topic: 'the long keeping', finding: 'a sienna hue, '.repeat(1_000) } })] }),
     ];
     for (const [spec] of docs) await writeDocument(spec);
@@ -2139,12 +2144,14 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: PROJECT, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: row.document_id.slice(4), masked_by: 'TEST' })}`;
         await s.sql`UPDATE core.passages SET tier3_ns = ${ns} WHERE project_id = ${PROJECT} AND document_id = ${row.document_id} AND ordinal = ${row.ordinal}`;
     }
+    const twins = atGeneration(await publishedClasses([[TWIN, ASKED]]));
     const mine = new Map(docs.map(([spec, words]) => [spec.id, words]));
     const run = (call: (options: ToolOptions) => Promise<unknown>) => shownAndTold(mine, call);
     const vector = vectorOf('The vermilion keeping.');
     const cases: ReadonlyArray<readonly [name: string, call: (options: ToolOptions) => Promise<unknown>, shown: readonly number[]]> = [
         ['an identity\'s summary: its roles, its forms and a step on', (o) => entity(s.db, AS_QUILL, { tag: START }, o), [1, 2, 3, 4, 13]],
         ['a person\'s summary: who shares a word of her name, and hers', (o) => entity(s.db, AS_QUILL, { tag: HER }, o), [7, 8, 9]],
+        ['the same of a class: another of it by the words of the one asked, any other by the first of the class', (o) => entity(s.db, twins, { tag: ASKED }, o), [0x50, 0x51, 0x52, 0x53]],
         ['the list of who does', (o) => entity(s.db, AS_QUILL, { tag: HER, list: 'candidates' }, o), [7, 8, 9]],
         ['the forms a summary lists, of more', (o) => entity(s.db, AS_QUILL, { tag: OF_MANY }, o), [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x2a, 0x2b]],
         ['the forms a graph lists, of more', (o) => graph(s.db, AS_QUILL, { start: OF_MANY }, o), [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x2a, 0x2b]],
@@ -2162,7 +2169,7 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
     ];
     const passageWrite = (n: number, ordinal: number) => createHash('sha256').update(`${id(n)}/${ordinal}`).digest('hex').slice(0, 16);
     const written = (of: string) => cases.find(([what]) => what === of)![1];
-    assert.deepEqual((await run(written('an identity\'s summary: its roles, its forms and a step on'))).writes(id(3)), [passageWrite(3, 2)], 'a form by the passage that writes it as one with the other');
+    assert.deepEqual((await run(written('an identity\'s summary: its roles, its forms and a step on'))).writes(id(3)), [passageWrite(3, 2)], 'a form by the passage that writes the two as one, not by one that names both');
     assert.deepEqual((await run(written('table lines of a table, another\'s left out'))).writes(id(6)), [passageWrite(6, 1), passageWrite(6, 2)].sort(), 'a line by its passage, and its table\'s first by its own');
     for (const [what, call, expected] of cases) {
         const { shown, told, text } = await run(call);

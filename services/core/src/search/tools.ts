@@ -945,14 +945,14 @@ async function candidatesOf(db: Executor, read: StoreRead & ClassRead, tag: stri
     if (!tag.startsWith('[PERSON_')) return [];
     const [mine, own, members] = [new Map<string, Set<string>>(), new Map<string, Set<string>>(), new Set<string>()];
     const add = (to: Map<string, Set<string>>, key: string, component: string) => (to.get(key) ?? to.set(key, new Set()).get(key)!).add(component);
-    // By a word's key, the first passage of hers that holds it.
-    const herWords = new Map<string, SaidIn>();
+    // By a word's key, the first passage that names her, or one of her class, by it; and the first that names her by it, with whom one of her class shares it.
+    const [herWords, ownWords] = [new Map<string, SaidIn>(), new Map<string, SaidIn>()];
     // Her pairs and those of other persons under her keys, of one read: step 1, then step 2.
     const rows = await everyRow((after) => readNamePairs(db, { ...read, tag, take: { after, rows: WHOLE } }));
     for (const row of rows.filter((r) => r.step === 1)) {
         for (const pair of row.pairs ?? []) {
             add(mine, pair.key, pair.component);
-            if (!herWords.has(pair.key)) herWords.set(pair.key, passageSaidIn(row));
+            for (const words of pair.anchor === tag ? [herWords, ownWords] : [herWords]) if (!words.has(pair.key)) words.set(pair.key, passageSaidIn(row));
             if (pair.anchor === tag) add(own, pair.key, pair.component);
             else members.add(pair.anchor);
         }
@@ -976,7 +976,7 @@ async function candidatesOf(db: Executor, read: StoreRead & ClassRead, tag: stri
     return [...theirs].map(([other, words]) => ({
         tag: other, strong: words.has('surname'),
         shares: words.has('surname') && words.has('first') ? 'first name and surname' : words.has('surname') ? 'surname' : words.has('first') ? 'first name' : 'a word of the name',
-        saidIn: [...theirWords.get(other) ?? []].flatMap(([word, said]) => [said, herWords.get(word.slice(0, word.lastIndexOf(' ')))!]),
+        saidIn: [...theirWords.get(other) ?? []].flatMap(([word, said]) => [said, (members.has(other) ? ownWords : herWords).get(word.slice(0, word.lastIndexOf(' ')))!]),
     })).sort((a, b) => Number(b.strong) - Number(a.strong) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 }
 
