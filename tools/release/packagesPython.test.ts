@@ -168,7 +168,7 @@ function guideCommand(begins: string): string {
 
 test('with no internet, in the environment that the guide\'s own lines make for a Python program, its commands install each package from the file carried there, and the later release\'s in the place of the one that is there; what pip freeze says of it names the file and its digest', { skip }, (t) => {
     const program = folderOf(t);
-    // Without one npm goes up, and installs in the first folder above that has it.
+    // Without one npm goes up, and installs in the first folder above that has one, or a node_modules.
     writeFileSync(join(program, 'package.json'), '{}\n');
     for (const folder of ['sdk', 'uv']) mkdirSync(join(program, folder));
     symlinkSync(output(program, 'sh', ['-c', 'command -v uv']).trim(), join(program, 'uv', 'uv'));
