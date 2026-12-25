@@ -117,10 +117,13 @@ test('a wheel is refused where, installed, it is not what it was made of, says a
     assert.ok(text.includes('hh'), 'the control: what the proofs name');
     writeFileSync(proofs, text.replaceAll('"hh"', '"hx"'));
     await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\n(FAIL|ERROR): /u));
-    // A suite that ends well and ran nothing holds the package to nothing.
+    // A suite that ends well and ran nothing, or skipped all it holds, holds the package to nothing.
     writeFileSync(proofs, text);
-    writeFileSync(join(suites, PROJECT, 'client_vectors_test.py'), '');
-    await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\n$/u));
+    const SKIPPED = 'import unittest\n\n\nclass Skipped(unittest.TestCase):\n    @unittest.skip("TEST")\n    def test_one(self):\n        pass\n\n\nunittest.main()\n';
+    for (const [suite, said] of [['', ''], [SKIPPED, '[^]*\\nOK \\(skipped=1\\)']] as const) {
+        writeFileSync(join(suites, PROJECT, 'client_vectors_test.py'), suite);
+        await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(new RegExp(`^genesysbrain-\\S+-py3-none-any\\.whl, installed, does not pass the common vectors:\\n${said}$`, 'u')));
+    }
 });
 
 test('the Python SDK\'s suites pass on the wheel on each Python its project says it runs on, as many lessons on each', { skip: PYTHONS === '' ? PYTHONS_MISSING : skip }, async (t) => {

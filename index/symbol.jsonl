@@ -14987,6 +14987,7 @@
 {"name":"counted","kind":"function","module":"tools/rehearsal/counting.test.ts","file":"tools/rehearsal/counting.test.ts","line":23,"exported":false}
 {"name":"counted","kind":"function","module":"tools/rehearsal/testing/core.ts","file":"tools/rehearsal/testing/core.ts","line":111,"exported":false}
 {"name":"counted","kind":"function","module":"tools/rehearsal/testing/counted.ts","file":"tools/rehearsal/testing/counted.ts","line":10,"exported":true}
+{"name":"counted","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":213,"exported":false}
 {"name":"counted","kind":"function","module":"tools/sealed/clientText.test.ts","file":"tools/sealed/clientText.test.ts","line":38,"exported":false}
 {"name":"counted","kind":"function","module":"tools/sealed/firstContext.test.ts","file":"tools/sealed/firstContext.test.ts","line":337,"exported":false}
 {"name":"counted","kind":"function","module":"tools/sealed/identityCounts.test.ts","file":"tools/sealed/identityCounts.test.ts","line":35,"exported":false}
@@ -18908,7 +18909,7 @@
 {"name":"lessonEvents","kind":"function","module":"tools/release/clients/reporter.ts","file":"tools/release/clients/reporter.ts","line":126,"exported":true}
 {"name":"lessonTimer","kind":"function","module":"services/core/src/repositories/upkeep.test.ts","file":"services/core/src/repositories/upkeep.test.ts","line":696,"exported":false}
 {"name":"lessonUrl","kind":"function","module":"services/core/src/repositories/testing/waits.ts","file":"services/core/src/repositories/testing/waits.ts","line":13,"exported":true}
-{"name":"lessons","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":213,"exported":false}
+{"name":"lessons","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":216,"exported":false}
 {"name":"lessonsOf","kind":"function","module":"tools/release/clients/verdict.ts","file":"tools/release/clients/verdict.ts","line":115,"exported":false}
 {"name":"letGo","kind":"const","module":"services/core/src/http/server.test.ts","file":"services/core/src/http/server.test.ts","line":44,"exported":false}
 {"name":"letGo","kind":"function","module":"services/core/src/repositories/identityRetirement.ts","file":"services/core/src/repositories/identityRetirement.ts","line":54,"exported":false}
@@ -21678,11 +21679,11 @@
 {"name":"pythonName","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":103,"exported":true}
 {"name":"pythonOf","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":793,"exported":true}
 {"name":"pythonPackage","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":156,"exported":true}
-{"name":"pythonProven","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":261,"exported":true}
+{"name":"pythonProven","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":265,"exported":true}
 {"name":"pythonSuites","kind":"function","module":"tools/tests/confinementRun.test.ts","file":"tools/tests/confinementRun.test.ts","line":292,"exported":false}
-{"name":"pythonSuitesOn","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":233,"exported":true}
+{"name":"pythonSuitesOn","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":236,"exported":true}
 {"name":"pythonType","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":751,"exported":false}
-{"name":"pythonVectors","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":240,"exported":true}
+{"name":"pythonVectors","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":243,"exported":true}
 {"name":"pythonVerdict","kind":"function","module":"tools/tests/summary.ts","file":"tools/tests/summary.ts","line":93,"exported":true}
 {"name":"pythons","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":213,"exported":false}
 {"name":"q","kind":"const","module":"services/masker/src/calls/compute.test.ts","file":"services/masker/src/calls/compute.test.ts","line":46,"exported":false}
@@ -25263,7 +25264,7 @@
 {"name":"told","kind":"function","module":"tools/release/clients/differences.ts","file":"tools/release/clients/differences.ts","line":89,"exported":false}
 {"name":"told","kind":"function","module":"tools/release/clients/reporter.ts","file":"tools/release/clients/reporter.ts","line":100,"exported":false}
 {"name":"told","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":117,"exported":false}
-{"name":"told","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":245,"exported":false}
+{"name":"told","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":249,"exported":false}
 {"name":"toldAlone","kind":"function","module":"tools/rehearsal/steps/agents.ts","file":"tools/rehearsal/steps/agents.ts","line":62,"exported":false}
 {"name":"toldBy","kind":"function","module":"services/core/src/search/holdsCases.test.ts","file":"services/core/src/search/holdsCases.test.ts","line":1819,"exported":false}
 {"name":"toldForModel","kind":"function","module":"services/core/src/search/rows.ts","file":"services/core/src/search/rows.ts","line":92,"exported":false}
@@ -25505,9 +25506,9 @@
 {"name":"typescriptOf","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":654,"exported":true}
 {"name":"typescriptOutput","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":636,"exported":false}
 {"name":"typescriptPackage","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":145,"exported":true}
-{"name":"typescriptProven","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":249,"exported":true}
+{"name":"typescriptProven","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":253,"exported":true}
 {"name":"typescriptType","kind":"function","module":"tools/clients/generate.ts","file":"tools/clients/generate.ts","line":581,"exported":false}
-{"name":"typescriptVectors","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":226,"exported":true}
+{"name":"typescriptVectors","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":229,"exported":true}
 {"name":"typing","kind":"function","module":"tools/deploy/wayBack.test.ts","file":"tools/deploy/wayBack.test.ts","line":76,"exported":false}
 {"name":"u16","kind":"function","module":"services/masker/src/codec/gbc1.ts","file":"services/masker/src/codec/gbc1.ts","line":117,"exported":false}
 {"name":"u32","kind":"function","module":"packages/client/src/document.test.ts","file":"packages/client/src/document.test.ts","line":144,"exported":false}
@@ -26521,7 +26522,7 @@
 {"name":"writeOf","kind":"function","module":"services/core/src/repositories/identitySteps.test.ts","file":"services/core/src/repositories/identitySteps.test.ts","line":394,"exported":false}
 {"name":"writeOf","kind":"function","module":"services/core/src/search/tools.test.ts","file":"services/core/src/search/tools.test.ts","line":101,"exported":false}
 {"name":"writeOfPlan","kind":"function","module":"services/masker/src/pipeline/mask.ts","file":"services/masker/src/pipeline/mask.ts","line":742,"exported":true}
-{"name":"writePackages","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":273,"exported":true}
+{"name":"writePackages","kind":"function","module":"tools/release/packages.ts","file":"tools/release/packages.ts","line":277,"exported":true}
 {"name":"writePair","kind":"function","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":455,"exported":false}
 {"name":"writePart","kind":"function","module":"packages/seal/src/frame.ts","file":"packages/seal/src/frame.ts","line":445,"exported":false}
 {"name":"writeProject","kind":"function","module":"services/core/src/repositories/creations.ts","file":"services/core/src/repositories/creations.ts","line":69,"exported":true}
