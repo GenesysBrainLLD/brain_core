@@ -1239,9 +1239,9 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: by another writer, of a type that keeps a common order', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
-        // @lesson -- red with the fields someone spoke of asked again under less than the unit's rule (frontOfUnit, `again`'s common order; its flow, in the
-        // corrections of a period's figure): another writer's change, which closes the value before it by the type's common order, taken to have closed
-        // nothing, that value said to have held to the day the field ended.
+        // @lesson -- red with the fields someone spoke of asked again under less than the unit's rule (frontOfUnit, `again`'s common order): another writer's
+        // change, which closes the value before it by the type's common order, taken to have closed nothing, that value said to have held to the day the
+        // field ended.
         { name: 'moved: by another writer, of a type that keeps a common order, then ended: each value with the day it ended', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
             records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] })],
             expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
@@ -1321,6 +1321,13 @@ function movedCases(): HoldsCase[] {
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] }), berth('s3', 'm3', reopened, { ...changes, period: ['2040-04-01', null] })],
             expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
                 s2: [['status', 'closed', 'never held, now', ['reopened', 'm3', '2040-03-08']]] }, proved: { s2: { status: [] } } } },
+        // @lesson -- red with a period's figure asked again as a state that a day changes (frontOfUnit, `again`'s flow): a figure said again otherwise before
+        // it was set right, which was never the period's, told as one that held until then.
+        { name: 'moved: a figure of a period, said twice otherwise, then set right: neither ever held', ...base, memories: days,
+            records: [['f1', 'm1', '100'], ['f2', 'm2', '130'], ['f3', 'm3', '120']].map(([id, memory, value]) => ({ id: id!, memory: memory!, type: 'measurement', key: { subject: 'Mill', metric: 'employees', unit: 'people' },
+                period: ['2040-01-01', '2041-01-01'], values: { value: value! }, ...(id === 'f3' ? { kind: 'corrects' as const } : {}) })),
+            expect: { units: { 'measurement:Mill/employees/people/2040-01-01..2041-01-01': { front: { value: ['120'] }, corrected: ['f1', 'f2'] } },
+                moved: { f1: [['value', '100', 'never held, now', ['120', 'm3', '2040-03-08']]], f2: [['value', '130', 'never held, now', ['120', 'm3', '2040-03-08']]] } } },
         // @lesson -- red with a value that held a part of a day told as one that never held (frontOfUnit, `nevers`): a plan another word overtook on
         // its own day, a word that had been announced for later, or one an unmandated correction names wrong, closed by its writer the same day.
         { name: 'moved: a plan overtaken on its own day: it held, if for less than a day', ...base, day: '2040-04-05', memories: [at('m1', '01', 1), at('m2', '05', 2), { ...at('m3', '08', 3), stated: '2040-04-01' }],
@@ -2942,7 +2949,7 @@ test('@lesson what closed a value is followed to the last word that left its fie
         said('m5', HARBOUR, '2040-03-08', 5, 'Nobody says its status any more.')];
     const c: HoldsCase = { name: 'what closed a value, through statements nobody asked of', reader: 'r', day: '2040-04-01', memories, records: [berth('s1', 'm1', { status: 'open', finding: 'a crack' }), berth('s2', 'm2', { status: 'closed' }),
         berth('s3', 'm3', { status: 'mended' }), berth('s4', 'm4', { status: 'dredged' }), berth('off', 'm5', {}, { kind: 'ends', ended: ['status'] })], expect: {} };
-    const { project, docs } = await worldOf(c, 9 * CASES.length + 40);
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 31);
     const read = { ...readOf(c, project), day: c.day };
     const search = { ...read, question: 'beacon', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP };
     const [found, listed] = await Promise.all([searchPassages(s.db, { ...search, forModel: true }),
