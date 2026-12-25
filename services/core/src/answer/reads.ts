@@ -13,7 +13,7 @@ import {
 import type { AnswerRows, ReadDocument } from '../repositories/storeReads.ts';
 import type { ReadSet } from '../search/tools.ts';
 import type { RestingRow } from './contract.ts';
-import type { ContextDocument, ContextVersion, PromptRow } from './prompts.ts';
+import { numberedRows, type ContextDocument, type ContextVersion, type PromptRow } from './prompts.ts';
 import { sortedJsonText } from '../jsonText.ts';
 
 /** A row a reply showed, by its address, and its key: the read ledger's rule's (packages/masker-wire, ledger.ts). */
@@ -473,7 +473,8 @@ export class ReadLedger {
     readonly #parts = new RowParts();
 
     /**
-     * A request's ledger: the first search's rows, each passage and its document's brief, and what they write; the first context's list of documents as
+     * A request's ledger: the first search's rows, each passage and its document's brief, and the values its prompt writes under their numbers, read
+     * off that text (numberedRows), so that none it left out is among them; the first context's list of documents as
      * "records" reads a list, a read of each document's entry -- its brief, its title and what it and its kind write -- of one set, whole where it lists
      * every document the reader may read, else cut; its catalog, one read of its versions, whole or cut as that list; its summaries, each with its set.
      */
@@ -487,7 +488,7 @@ export class ReadLedger {
         this.#first = rows.map((row) => ({ documentId: row.documentId, ordinal: row.ordinal }));
         const shown = rows.flatMap((row): ShownRow[] => [{ kind: 'passage', documentId: row.documentId, ordinal: row.ordinal },
             ...(row.brief === null || row.brief === undefined ? [] : [{ kind: 'brief', documentId: row.documentId } as const])]);
-        const values = new Set(rows.flatMap((row) => valuesIn(`${row.text}\n${JSON.stringify([row.brief ?? null, row.moved])}`)));
+        const values = new Set(valuesIn(numberedRows(rows)));
         this.#reads.push({ step: 0, tool: 'search', set: '#0', why: 'ranked', whole: () => false, rows: new Set(shown.map(shownKey)), values, twice: NO_TWICE, inClear: false });
         if (listed !== undefined) {
             const whole = listed.documents.length === listed.documentsTotal;

@@ -303,6 +303,12 @@ export type AnswerPrompt = {
 };
 
 /**
+ * The direct answer's prompt, and where what its request gives begins in it: past the rules, whose examples write tags its request read
+ * nowhere. Every tag it writes from there on is one its model was shown, and no other is (direct.ts).
+ */
+export type DirectPrompt = AnswerPrompt & { readonly givenAt: number };
+
+/**
  * What the direct answer's prompt says of the catalog, which its rows never show and the agent's first context lists (contextText): a part of
  * the question on it is left unanswered, the memory read further.
  */
@@ -325,7 +331,7 @@ export const RELEASED_RULE = `In this prompt ${releasedNames('below')}: no tag c
  * where the question writes one, and the answer's shape; `released`, its release's, which shows the names the asker marked in clear (RELEASED_RULE).
  */
 export function directPrompt(question: string, rows: readonly PromptRow[], day: string, thread: readonly PromptMessage[] = [], remember = false,
-    remembers = false, kept: readonly string[] = [], released = false): AnswerPrompt {
+    remembers = false, kept: readonly string[] = [], released = false): DirectPrompt {
     const amounts = writesAmount(question);
     const rules = [
         'You answer a question from the rows a search of a memory found, and from nothing else.',
@@ -347,7 +353,7 @@ export function directPrompt(question: string, rows: readonly PromptRow[], day: 
         ...(remembers ? [REMEMBERS_RULE] : []),
         '',
     ];
-    const threadFrom = rules.join('\n').length + 1;
+    const givenAt = rules.join('\n').length + 1;
     const head = [
         ...rules,
         ...threadLines(thread),
@@ -361,8 +367,8 @@ export function directPrompt(question: string, rows: readonly PromptRow[], day: 
     ].join('\n');
     const prompt = `${head}\n\nAnswer with one JSON object: {"text": ..., "rows": [numbers], "from": "memory", "knowledge" or "unknown", "unanswered": [parts]`
         + `${remember ? `, ${REMEMBER_SHAPE}` : ''}${remembers ? `, ${REMEMBERS_SHAPE}` : ''}}.`;
-    const maskedAt = thread.length === 0 ? {} : { maskedAt: [{ from: threadFrom, to: threadFrom + threadLength(thread) }] };
-    return { prompt, ...(amounts ? { amountsAt: head.length } : {}), ...maskedAt };
+    const maskedAt = thread.length === 0 ? {} : { maskedAt: [{ from: givenAt, to: givenAt + threadLength(thread) }] };
+    return { prompt, givenAt, ...(amounts ? { amountsAt: head.length } : {}), ...maskedAt };
 }
 
 /** Each tool's call as its tool reads it, every key it takes, as the agent's prompt describes them. */

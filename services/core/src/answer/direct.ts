@@ -9,7 +9,7 @@
 import type { CompletionAnswer, CompletionModelCall } from '../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import type { RestingRow } from './contract.ts';
-import { callOf, tagFormsIn, tagsIn, type AnswerPrompt, type PromptRow } from './prompts.ts';
+import { callOf, tagFormsIn, tagsIn, type DirectPrompt, type PromptRow } from './prompts.ts';
 
 /** One attempt's budget: a call that reads the first search's rows and writes a short answer. Provisional, as the deadline is. */
 export const ANSWER_CALL_MS = 20_000;
@@ -25,12 +25,9 @@ export type Complete = (model: Omit<CompletionModelCall, 'project'>, budgetMs: n
 
 export type DirectInput = {
     readonly complete: Complete;
-    readonly question: string;
-    readonly rows: readonly PromptRow[];
-    /** A turn's conversation's last messages' texts, whose tags its prompt shows as the rows' are. */
-    readonly thread?: readonly string[];
+    readonly rows: readonly Pick<PromptRow, 'documentId' | 'ordinal'>[];
     /** Their prompt, as the request built it (serve.ts): directPrompt's of the question, the rows, the day read at and a turn's conversation. */
-    readonly prompt: AnswerPrompt;
+    readonly prompt: DirectPrompt;
     /** The call's budget: ANSWER_CALL_MS, or less where the request has less left. */
     readonly timeoutMs: number;
 };
@@ -52,11 +49,8 @@ export async function directAnswer(input: DirectInput): Promise<DirectAnswer | n
     const { step } = answered;
     if (step.kind !== 'answer' || step.from !== 'memory' || step.text.trim() === '') return null;
     if (step.faults.handles.length + step.faults.tags.length + step.faults.forms > 0) return null;
-    // Every tag its prompt showed: the question's, each row's words and brief, what displaces it, what stands beside it and what of it no longer
-    // holds with what holds now, the thread's.
-    const shown = new Set([...tagsIn(input.question), ...input.rows.flatMap((row) => [...tagsIn(row.text), ...tagsIn(JSON.stringify([row.brief ?? null, row.moved])),
-        ...(row.displaced === null ? [] : tagsIn(row.displaced.now)), ...row.beside.flatMap((b) => (b.value === null ? [] : tagsIn(b.value)))]),
-        ...(input.thread ?? []).flatMap(tagsIn)]);
+    // Every tag its prompt showed, read off the text its model was given, past the rules: a line left out for want of room showed none of its own.
+    const shown = new Set(tagsIn(input.prompt.prompt.slice(input.prompt.givenAt)));
     // Its text and what it leaves, both its model's words, held alike; a tag the masker wrote for the model's words in clear that the request's
     // sources hold is the sources', no tag of the model's.
     const unanswered = step.unanswered ?? [];

@@ -8,11 +8,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ANSWER_FROM, DIRECT_ANSWER_SCHEMA, QUESTION_AMOUNTS_HEAD, type AnswerFrom, type CompletionFaults, type CompletionStep } from '../../../../packages/masker-wire/src/index.ts';
+import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectInput } from './direct.ts';
 import {
-    BESIDE_RULE, HOLDS_MORE_RULE, HOLDS_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, numberedRows, threadLength, threadLines,
-    type MovedForModel, type PromptRow,
+    BESIDE_RULE, HOLDS_MORE_RULE, HOLDS_RULE, KEPT_HEAD, LEFT_NOTE, READ_DAY_RULE, WRITTEN_RULES, agentPrompt, contextText, directLength, directPrompt, numberedRows, tagsIn, threadLength, threadLines,
+    type MovedForModel, type PromptMessage, type PromptRow,
 } from './prompts.ts';
 
 const DOC = 'doc_1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f';
@@ -22,8 +23,9 @@ const PERSON = '[PERSON_4a2b6c8d0e1f3a5b]';
 const PLACE = '[LOCATION_7e9f1a3b5c7d9e1f]';
 /** The day the memory is read at in these lessons' prompts. */
 const DAY = '2026-12-01';
-/** The direct answer of a question on its rows, its prompt the request's on DAY. */
-const directOn = (input: Omit<DirectInput, 'prompt'>) => directAnswer({ ...input, prompt: directPrompt(input.question, input.rows, DAY) });
+/** The direct answer of a question on its rows, after a turn's conversation where it has one, its prompt the request's on DAY. */
+const directOn = ({ question, thread, ...input }: Omit<DirectInput, 'prompt' | 'rows'> & { readonly question: string; readonly rows: readonly PromptRow[]; readonly thread?: readonly PromptMessage[] }) =>
+    directAnswer({ ...input, prompt: directPrompt(question, input.rows, DAY, thread) });
 
 const ROWS: PromptRow[] = [
     { documentId: DOC, page: 2, ordinal: 4, text: `${PERSON} rented the mill at ${PLACE}.`, brief: { title: 'Mill tenancy', kind: 'tenancy' }, written: '2026-11-30 #1 by yours',
@@ -233,11 +235,11 @@ test('@lesson a direct answer whose text, or a part it leaves, holds a tag neith
     assert.equal(await ask(answering(said(`${PERSON} rented the mill.`, [1], 'memory', NO_FAULTS, [part]))), null, 'the model\'s own in a part: none');
 });
 
-// @lesson -- red with a chat turn's conversation left out of what its direct answer shows (direct.ts, `thread`): a tag only an earlier
+// @lesson -- red with a chat turn's conversation left out of what its direct answer shows (direct.ts, `shown`): a tag only an earlier
 // message writes, which the prompt shows the model, makes the answer none, the agent reading on for nothing.
 test('@lesson a chat turn\'s direct answer may write a tag its conversation\'s last messages show, as one the rows show; one neither shows is none', async () => {
     const OLD = '[PERSON_9f8e7d6c5b4a3f2e]';
-    const thread = [`Who is ${OLD}?`, `${OLD} keeps the ledger.`];
+    const thread: PromptMessage[] = [{ role: 'turn', text: `Who is ${OLD}?` }, { role: 'answer', text: `${OLD} keeps the ledger.` }];
     const shown = answering(said(`${OLD} and ${PERSON} rented the mill.`));
     const asked = await directOn({ complete: shown.complete, question: 'Who rented it?', rows: ROWS, thread, timeoutMs: ANSWER_CALL_MS });
     assert.deepEqual(asked, kept(`${OLD} and ${PERSON} rented the mill.`, [[1, DOC, 4]]));
@@ -424,6 +426,19 @@ test('@lesson the lines of what no longer holds take a bounded part of a prompt,
     assert.match(first, new RegExp(`\\n    ${200 - told} more of its values no longer hold, left out for want of room: give no (fee, nor buyer|buyer, nor fee) off this row but one said above\\n$`, 'u'));
     assert.equal(second.split('\n').slice(1).join('\n'), '    6 more of its values no longer hold, left out for want of room: give no fee, nor buyer off this row but one said above');
     assert.equal(numberedRows([row(1, lots(3))]).split('\n').filter((line) => line.startsWith('    no longer holds, of lot')).length, 6, 'all of them, where they fit');
+});
+
+// @lesson -- red with the tags a direct answer may write read off its rows and not off the text its model was given (direct.ts, `shown`): the value of a
+// line left out for want of room, which no model read, taken as one its prompt showed; or read off the whole prompt, the rules' examples taken so.
+test('@lesson a direct answer may write a tag its prompt\'s own text showed and no other: one of a line left out for want of room is none, and so is an example of the rules', async () => {
+    const moved = (value: string): MovedForModel => ({ ...GONE, field: 'fee', value: 'free', now: [NOW(value, OTHER, '2026-11-05', 'person')], since: null, fact: LOT('4') });
+    const asked = (...before: MovedForModel[]) => directOn({ complete: answering(said(`It costs ${FEE_NOW}.`)).complete, question: 'What does lot 4 cost?', timeoutMs: ANSWER_CALL_MS,
+        rows: [{ ...CONTESTED[0]!, beside: [], moved: [...before, moved(FEE_NOW)] }] });
+    assert.deepEqual((await asked())?.rows, [1], 'the control: its line has room');
+    assert.equal(await asked(...Array.from({ length: 200 }, (_, at) => moved(`${at}`))), null, 'its line left out');
+    const examples = tagsIn(MASKED_TEXT_RULES);
+    assert.ok(examples.length > 2, 'the rules write tags as examples');
+    for (const example of examples) assert.equal(await ask(answering(said(`It is ${example}.`))), null, example);
 });
 
 // @lesson -- red with a tag only the words of what displaces a row write taken for the model's own (direct.ts, the tags the prompt showed):

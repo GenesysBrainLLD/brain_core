@@ -231,6 +231,23 @@ test('@lesson a value an answer writes off what a first search\'s row says holds
         [{ complete: false, partialReads: [SEARCH_0] }, { complete: true, partialReads: [] }]);
 });
 
+// @lesson -- red with the values of the first search read off its rows and not off the text their prompt shows of them (reads.ts, ReadLedger): a value of a
+// line left out for want of room, which no model read, said to stand in that search; one a row says stands beside it, or displaces it, in none.
+test('@lesson the first search holds the values its prompt\'s text writes of its rows: one that stands beside a row, one of the words that displace it, none of a line left out for want of room', () => {
+    const now = (value: string) => ({ field: 'fee', value: 'free', now: [{ value, by: DOC, day: '2026-11-05', bound: false, writer: 'person' }], since: null, notCompared: true, never: false, ended: null, lastDay: null,
+        displacing: false, fact: null });
+    const read = (row: Partial<(typeof FIRST)[number]>) => {
+        const whole = new ReadLedger([{ ...FIRST[0]!, ...row }]);
+        whole.keep(1, 'read', { doc: DOC, passage: 1 }, { document: DOC, page: 1, last_page: 2, complete: true, passages: [{ passage: 1, text: 'The slipway.' }] }, pageOf(DOC, 1));
+        return wholeOf(whole, { text: `Now ${FEE(8)}.`, rows: [{ documentId: DOC, ordinal: 1 }] }).partialReads;
+    };
+    const source = { by: DOC, day: '2026-11-05', writer: 'person' };
+    assert.deepEqual([read({}), read({ beside: [{ ...source, why: 'undecided', field: 'fee', value: FEE(8) }] }), read({ displaced: { ...source, now: `It is ${FEE(8)} now.` } })],
+        [[], [SEARCH_0], [SEARCH_0]], 'the control, no line of it; beside the row; in the words that displace it');
+    const full = Array.from({ length: 200 }, (_, at) => now(`${at}`));
+    assert.deepEqual([read({ moved: [now(FEE(8)), ...full] }), read({ moved: [...full, now(FEE(8))] })], [[SEARCH_0], []], 'a line it had room for; one it left out');
+});
+
 // @lesson -- red with an answer drawn from the first search complete after one whole read (reads.ts, restOf): the direct answer's ledger
 // holds the first search alone, which is never whole, and the answer of the memory it rests on is never complete.
 test('@lesson the direct answer\'s ledger holds the first search alone: an answer on its rows is never complete, the first search named', () => {
