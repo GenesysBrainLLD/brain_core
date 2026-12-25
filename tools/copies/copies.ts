@@ -128,12 +128,15 @@ export class SourceFailed extends Error {}
 
 /**
  * The one line psql answers to `sql` on the server the environment names (PGHOST, PGPORT, PGUSER), `what` naming it in a failure, which
- * says psql's first line; within `most` ms where it is given, psql stopped past them.
+ * says psql's first line; within `most` ms where it is given, psql stopped past them. A process that ends first ends its psql with it.
  */
 export function asked(sql: string, env: NodeJS.ProcessEnv, what: string, most?: number): Promise<string> {
     return new Promise<string>((resolve, reject) => {
         const psql = spawn('psql', ['-X', '-A', '-t', '-q', '-v', 'ON_ERROR_STOP=1', '-d', 'postgres', '-c', sql],
             { env, stdio: ['ignore', 'pipe', 'pipe'], ...(most === undefined ? {} : { timeout: most, killSignal: 'SIGKILL' as const }) });
+        const end = () => { psql.kill(); };
+        process.once('exit', end);
+        psql.once('close', () => { process.off('exit', end); });
         let out = '';
         let err = '';
         psql.stdout.on('data', (d: Buffer) => { out += d.toString(); });
@@ -150,6 +153,7 @@ export type WholeSource = {
     readonly firstLog: string;
     readonly tar: AsyncIterable<Buffer>;
     readonly ended: Promise<{ readonly ok: boolean; readonly why: string; readonly points: Readonly<Record<string, string>> }>;
+    /** The source ended before its time: its archive fails for its reader, never ends as a whole one does. */
     stop(): void;
 };
 export type WholeDone = { readonly name: string; readonly bytes: number; readonly seconds: number; readonly points: Readonly<Record<string, string>> };
@@ -230,7 +234,13 @@ export async function serverSource(label: string, env: NodeJS.ProcessEnv): Promi
             resolve({ ok: code === 0, why: code === 0 ? '' : `pg_basebackup ended ${signal ?? code}: ${said.trim().split('\n').at(-1) ?? ''}`, points });
         });
     });
-    return { series, firstLog, tar: child.stdout, ended, stop: () => { child.kill('SIGTERM'); } };
+    // The archive's failure is its reader's, and no one's where none reads it: never an error no one listens to, which ends the process.
+    child.stdout.on('error', () => undefined);
+    const stop = (): void => {
+        child.stdout.destroy(new SourceFailed('the database\'s copy was given up'));
+        child.kill('SIGTERM');
+    };
+    return { series, firstLog, tar: child.stdout, ended, stop };
 }
 
 /** The copies' key as PKCS#8 holds it, the 16 bytes before its own 32: an X25519 private key's DER. */

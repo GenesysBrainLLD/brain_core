@@ -14,7 +14,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { invokedAsScript } from '../script.ts';
 import { SettingRefused } from '../../packages/masker-wire/src/settingFiles.ts';
-import { COPY_FAILURES, said, whyOf, type CopiesStatus, type CopyFailure } from '../copies/main.ts';
+import { COPY_FAILURES, said, servesUntilTold, whyOf, type CopiesStatus, type CopyFailure } from '../copies/main.ts';
 import { ALERT_NAMES, alertSettingsOf, mailTell } from './alerts.ts';
 import { isInstant, readRound } from './database.ts';
 import {
@@ -311,13 +311,6 @@ function fillMain(env: NodeJS.ProcessEnv): void {
     });
     server.listen(port, () => said('INFO', 'watch_fill_started', { port: (server.address() as AddressInfo).port }));
 }
-
-/**
- * A sidecar serves until it is told to end. As the first process of its container the kernel gives it no signal it does not ask for: asking
- * for none, it would keep the pod it stands in, the masker's or the database's, for the whole of its grace each time the pod ends. It is
- * told by the signal its image names: the database's, Postgres's own, names SIGINT; one that names none, SIGTERM.
- */
-const servesUntilTold = (): Promise<number> => new Promise(() => { for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { process.exit(0); }); });
 
 /** The tell the settings make: the rounds' changes mailed where they name a mail server (alerts.ts), nothing otherwise. */
 export function tellOf(env: NodeJS.ProcessEnv, installation: string): Tell {

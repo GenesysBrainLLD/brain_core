@@ -54,7 +54,7 @@ sealing again.
 |---|---|---|
 | `retry` | Ask again after `Retry-After`; a write under the same Idempotency-Key. | `request_timeout` 408, `deadline_exceeded` 503, `rate_limited` 429, `masker_unavailable` 503, `space_rekeying` 409, `unavailable` 503 |
 | `fix_request` | Change the request as its issues and next step say. | 50 codes: the body's form and bounds, `invalid_request`, the Idempotency-Key's form, `content_too_long`, `clear_refused`, the types', the identities', the replacements' |
-| `none` | Nothing to retry: name something that exists, or ask again later where it is `internal`. | 21 codes: each `*_not_found`, `message_deleted`, `answer_retired`, `document_deleted`, `channel_refused`, `internal` |
+| `none` | Nothing to retry: name something that exists, or ask again later where it is `internal`, a write under the same Idempotency-Key. | 21 codes: each `*_not_found`, `message_deleted`, `answer_retired`, `document_deleted`, `channel_refused`, `internal` |
 | `reauthenticate` | Sign in again, or call with a live key. | `unauthorized`, `rotation_requires_old_key_proof`, `rotation_new_key_unproven` |
 | `restart_login` | Start the sign-in again. | `exchange_key_unbound`, `exchange_key_required`, `exchange_proof_invalid`, `exchange_key_not_new` |
 | `sign_request` | Sign the request with the credential's client key, now. | `client_proof_missing`, `client_proof_stale`, `client_proof_invalid` |
@@ -73,18 +73,22 @@ sealing again.
 
 The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a profile
 or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that lacks what its
-declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry
-the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status
-alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a
-2xx, a body that is no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
+declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Where the call was
+sent, the core may have done what it asked, and the step says how a write is sent again; so does any refusal's that ends the call of a write
+one of whose tries had no answer the client could take, or met, before the last, the core's `deadline_exceeded` or `unavailable`. Two of the
+clients' own carry the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read
+by its status alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two
+SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is no JSON where its operation declares one is `response_invalid`, or
+`reply_malformed` where that answer is encrypted.
 
 ## A 503 to be sent again
 
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
 nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
 met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which makes it
-the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. The hosted MCP, whose
-host holds no such key, says of a write what it knows of it ([The MCP](mcp.md#the-hosted-server)). Two 503s are not.
+the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. A tool of the MCP
+takes no such key: the hosted server says of a write what it knows of it ([The MCP](mcp.md#the-hosted-server)), and so does the local one,
+which says too for how long the same call is the same write ([The MCP](mcp.md#the-local-server)). Two 503s are not.
 `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
 meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
 account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and tells its person, and whoever runs the

@@ -1,7 +1,8 @@
 // `gb chat send`: a turn of a conversation, sealed by the SDK for the masker with its conversation, Space, own id and want in the
 // envelope's header, its text read with `--file` alone, from a file or the stdin as a search's question is, so that no turn ever stands in
 // the process's arguments, which `ps` shows every user of the machine (docs/guide/cli-from-a-program.md): the operation's `text` is no flag
-// of the command. The conversation is its bare word or --conversation-id, its Space --space or the manifest's, as `gb chat new` made it.
+// of the command. The conversation is its bare word or --conversation-id, its Space --space or the manifest's, as `gb chat new` made it; to
+// delete it, the manifest's only where it names one alone (context.ts, spaceNamed).
 // A turn named by its key and no id has its id made of its project, Space, conversation, key, text and the fact it publishes, under this
 // machine's secret (turnIdFor), so that a run again on this machine is the same turn. The reply is printed as `gb search` prints its own
 // (search.ts, printReply), the conversation and the turn's id beside `partial` and the presentation; in text, after it, how many its
@@ -93,7 +94,8 @@ export const history: Handler<Record<string, unknown>> = {
 /**
  * `gb chat delete [<conversationId>] [--message <messageId>]`: the conversation deleted with its thread and the facts its turns remembered
  * (deleteConversation), or with --message its turn alone (deleteMessage), as its author or an administrator of the project deletes it; what it
- * deletes named on its own line, never by the manifest (context.ts, inputsOf), its Space --space or the manifest's. A 204 prints nothing.
+ * deletes named on its own line, never by the manifest (context.ts, inputsOf), its Space --space, or the manifest's where it names one alone. A
+ * 204 prints nothing.
  */
 export const remove: Handler<Record<string, unknown>> = {
     flags: { message: { input: 'messageId', kind: 'value' } },

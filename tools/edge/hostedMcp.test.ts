@@ -827,9 +827,10 @@ const SCRIPTS = ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالو
 /** An answer as a host reads it at /mcp: its status, its media, and its JSON-RPC message. */
 type RpcRead = { readonly status: number; readonly fields: Readonly<Record<string, string | string[] | undefined>>; readonly body: unknown };
 
-/** The step of a refusal at /mcp the same request may be sent again after, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
+/** The step of a refusal at /mcp the same request may be sent again after, and of a failure's, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
 const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
-const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : PROBLEMS[code].nextStep);
+const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : code === 'internal' ? FAILED : PROBLEMS[code].nextStep);
 
 /**
  * A refusal of the edge's at /mcp as a host reads it: JSON-RPC's error of `rpc`, no id unless `id`, the problem's title, and in its data its

@@ -18,8 +18,9 @@ import { closedPort } from '../creation/testing/world.ts';
 import { PROJECT, SPACE, edgeWorld, newMemoryId, type EdgeHooks, type EdgeReply, type EdgeWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 120_000 };
-const PERHAPS = "The write may have been made, but no answer gave its job's id: wait a minute, look for what it says with genesysbrain_search in its Space, "
-    + 'and call genesysbrain_ingest again only where it is not there, since each call is another write.';
+const PERHAPS = "The write may have been made, but no answer gave its job's id: wait a minute, look for what it says with genesysbrain_search in its Space: found, it need "
+    + 'not be written again; not found, it may still be waiting to be indexed, so look again later, or stop and tell your person before any other call of '
+    + 'genesysbrain_ingest, since each call is another write.';
 /** A failure of the core's own, which the same call may meet for good: it is reported too. */
 const PERHAPS_FAILED = `${PERHAPS.slice(0, -1)}; where it fails so again, report it to the operator.`;
 const NOTHING = 'Nothing was written: call genesysbrain_ingest again in 5 seconds.';

@@ -529,6 +529,18 @@ export class CredentialNotStored extends GenesysBrainError {
 /** Context flags every operation's command reads: a project, a Space, an app, a key, a job, by a short name. */
 const CONTEXT_ALIASES: Readonly<Record<string, string>> = Object.freeze({ project: 'projectId', space: 'spaceId', app: 'appId', key: 'keyId', job: 'jobId' });
 
+/**
+ * A command line's flags, each input that CONTEXT_ALIASES names a second time, as `--space` beside `--space-id`, given one value: two are
+ * refused by the two flags, as a flag given twice is, never by what they hold, for neither says which of the two is meant.
+ */
+export function namedOnce(parsed: Parsed): Parsed {
+    for (const [alias, name] of Object.entries(CONTEXT_ALIASES)) {
+        const given = [alias, kebab(name)].map((flag) => parsed.flags.get(flag)).filter((value) => value !== undefined);
+        if (new Set(given).size > 1) usage(`--${alias} and --${kebab(name)} name one input, and are given two values`);
+    }
+    return parsed;
+}
+
 /** The flags of a command's own: a flag and how it is read, or null for an input's flag the command withholds. */
 export type OwnFlags = Readonly<Record<string, FlagSpec | null>>;
 
@@ -610,6 +622,26 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
     if (input.consent === undefined && rendersReply(operation) && clearByDefault(ctx)) input.consent = { mode: 'clear' };
     // The manifest gives what the operation requires: an optional member chooses among others, a closing grant's Space or its type, the line's alone.
     return withManifest(ctx.manifest, (name) => byName.get(name)?.required === true, input);
+}
+
+/**
+ * The operations that are never of a Space nobody said: those that take away a thing a Space holds -- a document, a conversation, a turn of
+ * one, the facts a turn remembered --, and those that give a person access to one or take it from them.
+ */
+const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocument', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'addMember', 'removeMember']);
+
+/**
+ * Refuses a line that takes a thing away from a Space, or gives or takes a person's access to it, and leaves the CLI to choose which: one that
+ * names none has the manifest's where the manifest names one alone. Of several none is taken, since the first may not be the one meant: a thing
+ * that stands in another is not found, with no word of where it was looked for, and a person is let into a Space nobody meant, or keeps an
+ * access believed taken away. Where the manifest names none, there is none to take. Refused before any request, no administrator's session
+ * opened for it, by the flag that names the Space.
+ */
+export function spaceNamed(ctx: Context, { pattern, operation, parsed }: CommandLine): void {
+    if (!OF_THE_SPACE_SAID.has(operation.operationId) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
+    const [command, spaces, named] = [pattern.view.command, new Set(ctx.manifest?.spaces), 'say which with --space <spaceId>'];
+    if (spaces.size > 1) usage(`${command} names no Space, and this folder's manifest names ${spaces.size}: ${named}`);
+    if (spaces.size === 0) throw refusedHere('invalid_request', 'fix_request', 'An input the operation requires is missing', `${command} names no Space, and no manifest of this folder names one: ${named}`);
 }
 
 /**
