@@ -908,7 +908,7 @@ row given in parts is told with its first part, and a line of what no longer hol
   no member of the reply. It asks the kernel again for a period's values, and, where a statement the row does not name may have closed or
   challenged a record its lists name (`hidden`), for which did: each item by itself at a day past every other (`alone`), since the standings
   at the day set each value in front beside every other, which a unit of hundreds of amounts pays by their square. What challenges a record
-  is read off those standings alone, so a unit that holds one so challenged pays it.
+  is read off those standings alone, asked of the statements that may challenge one (`contested`): a plain claim does not.
 - **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
   neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
   (`table_lines_no_record_holds`). A computation is made of its lines, and tells every line its reply gives or counts: each it took, one that
