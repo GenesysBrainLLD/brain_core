@@ -7,8 +7,11 @@
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { ANSWER_REQUEST_MS } from '../../packages/masker-wire/src/index.ts';
 import { answerWritten, callWritten, chatWritten } from '../../packages/masker-wire/src/testing/steps.ts';
 import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Attempt, type Outcome } from '../../packages/model-client/src/testing/transport.ts';
+import { REPLY_MARGIN_MS } from '../../services/core/src/answer/agent.ts';
+import { privateTool } from '../../services/core/src/answer/private.ts';
 import { rows } from '../../services/core/src/http/testing/harness.ts';
 import { STAGE_BRIEF } from '../../services/core/src/ingest/document/testing/stageAnswers.ts';
 import { RETIRED_NOTES } from '../../services/core/src/repositories/derivedAnswers.ts';
@@ -19,8 +22,8 @@ import { worldStageAnswer } from './testing/worker.ts';
 import { PROJECT, SPACE, sealedWorld, type SealedWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 280_000 };
-/** Past every time a request is given. */
-const PAST_ANY_REQUEST_MS = 600_000;
+/** What leaves a request the time of its reply and none of an agent's step more. */
+const PAST_EVERY_STEP_MS = ANSWER_REQUEST_MS - REPLY_MARGIN_MS;
 /** A house a case is of, so that no reply on one shows what another's pages say. */
 const HOUSES = ['Halvercombe Lettings', 'Tidemark Lodge', 'Brindlewick Stores', 'Corvane Ferries', 'Duskwater Mill', 'Ellerby Chandlers', 'Fennimore Quarry', 'Gossamer Yards',
     'Harrowgate Tannery', 'Inchmere Salt', 'Jessamy Works', 'Kittering Barge', 'Lorimer Foundry', 'Marrowby Looms', 'Netherby Smithy', 'Ollerton Rigging'] as const;
@@ -31,11 +34,14 @@ const text = (name: string, description: string, required = false) => ({ name, t
 /** A state any writer's later word closes, and an occurrence. */
 const GATE = { name: 'gate', description: 'A gate of a basin: the minute it opens at and what is noted of it.', unitKey: ['gate'], subject: [['gate']], succession: 'state', commonOrder: true,
     fields: [text('gate', 'The gate, by its mark.', true), text('opens', 'The minute of the day it opens at.'), text('note', 'What is noted of it.')] };
+/** A state no other writer's word closes: the two stand beside each other. */
+const BELL = { ...GATE, name: 'bell', description: 'A bell of a basin: the minute it rings at.', unitKey: ['bell'], subject: [['bell']], commonOrder: false,
+    fields: [text('bell', 'The bell, by its mark.', true), text('rings', 'The minute of the day it rings at.')] };
 const TASTING = { name: 'tasting', description: 'A tasting held.', unitKey: ['cellar'], subject: [['cellar']], succession: 'each', commonOrder: true,
     fields: [text('cellar', 'The cellar.', true), text('result', 'What came of it.')] };
 
 type Written = { readonly fields: Readonly<Record<string, string>>; readonly participants?: ReadonlyArray<{ readonly tag: string; readonly role: string }>; readonly from?: string; readonly to?: string;
-    readonly ends?: true; readonly statement?: string };
+    readonly ends?: true; readonly changes?: true; readonly statement?: string };
 /** What a page's stages write of it: the period its brief says it covers, the day it was issued, its records. */
 type Script = { readonly period?: { readonly from: string; readonly to: string; readonly label: string }; readonly issued?: string; readonly records?: readonly Written[] };
 const scripts = new Map<string, Script>();
@@ -44,34 +50,36 @@ function stages(sent: Attempt): Outcome | undefined {
     const script = scripts.get(/Page (\d+)\./u.exec(sent.prompt)?.[1] ?? '');
     if (script === undefined || !['brief', 'schema', 'extraction'].includes(sent.purpose)) return worldStageAnswer(sent);
     if (sent.purpose === 'brief') return { text: JSON.stringify({ ...STAGE_BRIEF, period: script.period ?? null, issued: script.issued ?? null }) };
-    if (sent.purpose === 'schema') return { text: JSON.stringify({ use: [GATE.name, TASTING.name], create: [] }) };
+    if (sent.purpose === 'schema') return { text: JSON.stringify({ use: [GATE.name, BELL.name, TASTING.name], create: [] }) };
     return { text: JSON.stringify({ passages: [], records: (script.records ?? []).map((r) => {
-        const type = 'cellar' in r.fields ? TASTING : GATE;
+        const type = 'cellar' in r.fields ? TASTING : 'bell' in r.fields ? BELL : GATE;
         return { type: type.name, fields: { ...Object.fromEntries(type.fields.map((f) => [f.name, null])), ...r.fields }, participants: (r.participants ?? []).map((p) => ({ from: null, to: null, ...p })),
             statement: r.statement ?? `Of ${Object.values(r.fields).join(' ')}.`, evidence: '', passage: 1, event: { from: r.from ?? null, to: r.to ?? null, label: r.from === undefined ? null : 'as noted' }, attribution: [],
-            mark: r.ends === true ? { asserts: 'ends', fields: [{ field: 'opens', wrong: null }] } : { asserts: 'states', fields: null } };
+            mark: r.ends === true ? { asserts: 'ends', fields: [{ field: 'opens', wrong: null }] } : { asserts: r.changes === true ? 'changes' : 'states', fields: null } };
     }) }) };
 }
 
 /** The question every turn asks, whose first search finds the lamps' pages alone, none of a case's. */
 const QUESTION = 'Which quorvantine lamps are lit at dusk?';
-type Asker = Awaited<ReturnType<SealedWorld['signIn']>>;
+type Asker = Parameters<SealedWorld['chatted']>[0];
 type Call = readonly [tool: string, call: Readonly<Record<string, unknown>>];
 
-/** The one world: its types declared, a member who writes the cases' pages, another who asks. */
-async function aWorld(t: TestContext) {
-    const world = await sealedWorld(t, { ner: nerDouble({ names: NAMES }) });
+/** The one world: its types declared, a member who writes the cases' pages, another who asks; `computed` run once each computation has its reply. */
+async function aWorld(t: TestContext, computed: () => void = () => {}) {
+    const world = await sealedWorld(t, { ner: nerDouble({ names: NAMES }), computation: async (...asked) => { const reply = await privateTool(...asked); computed(); return reply; } });
     const { bearer } = await world.h.signIn('owner', { use: 'admin' });
-    for (const type of [GATE, TASTING]) assert.equal((await world.proven(bearer, `/v1/projects/${PROJECT}/types`, type)).status, 201);
+    for (const type of [GATE, BELL, TASTING]) assert.equal((await world.proven(bearer, `/v1/projects/${PROJECT}/types`, type)).status, 201);
     const worker = await world.worker(t, { models: { transport: providerDouble(stages), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
     await rows(world.h).member(PROJECT, SPACE, 'another-member');
     let [writer, member] = [await world.signIn('another-member'), await world.signIn()];
+    /** An app's agent, by its key. */
+    const agent = await world.issueKey({ operations: ['ingest', 'search', 'chat'], readSpaceIds: [SPACE] });
     let page = 0;
-    /** A page of the memory, once its stages end: its words, and what they write of it. */
-    const put = async (words: string, script: Script = {}, over: Parameters<SealedWorld['ingest']>[2] = {}): Promise<string> => {
+    /** A page of the memory, once its stages end: its words, what they write of it, and who writes it, the writer unless given. */
+    const put = async (words: string, script: Script = {}, over: Parameters<SealedWorld['ingest']>[2] = {}, by: Asker = writer): Promise<string> => {
         page += 1;
         scripts.set(String(page), script);
-        const written = await world.ingest(writer, `Page ${page}. ${words}`, { publishToSpace: true, ...over });
+        const written = await world.ingest(by, `Page ${page}. ${words}`, { publishToSpace: true, ...over });
         assert.equal(written.status, 202, JSON.stringify(written.body));
         await worker.settled();
         return (written.body as { readonly documentId: string }).documentId;
@@ -87,6 +95,8 @@ async function aWorld(t: TestContext) {
     for (let k = 0; k < ANSWER_K; k++) lamps.push(((await world.ingest(member, `The quorvantine lamp ${k} is lit at dusk.`, { publishToSpace: true })).body as { readonly documentId: string }).documentId);
     await worker.settled();
     const tag = (name: string) => { const type = name.includes(' Okkerby') || name.includes(' Quillfeather') || name === SCRIBE ? 'PERSON' : 'ORGANIZATION'; return `[${type}_${world.identityOfName(type, name)}]`; };
+    /** A day to come, whenever the world is asked: of the fifth year past its clock's, which `ready` sets two days ahead of this machine's where it is behind. */
+    const ahead = (n: number, month: number) => day(n, month, new Date(Math.max(world.h.clock.now(), Date.now())).getUTCFullYear() + 5);
     const recordOf = async (document: string) => (await world.h.scratch.sql<Array<{ id: string }>>`SELECT memory_id AS id FROM core.memories WHERE document_id = ${document}`)[0]!.id;
     /**
      * The world once its pages are written: asked two days after the last was received, so that every word of them is of a day past; and, by meaning, a search finds
@@ -99,7 +109,8 @@ async function aWorld(t: TestContext) {
         await world.h.scratch.sql`DELETE FROM core.record_vectors WHERE memory_id <> ${await recordOf(document)}`;
     };
     /** A turn whose agent makes `calls`, then answers with what `said` finds in its replies, resting on the first row of its first search, or as `more` says. */
-    const asked = async (calls: readonly Call[], said: RegExp, consent: { readonly consent?: 'clear' } = {}, more: { readonly rows?: readonly unknown[]; readonly remember?: readonly unknown[]; readonly text?: string } = {}) => {
+    const asked = async (calls: readonly Call[], said: RegExp, consent: { readonly consent?: 'clear' } = {}, more: { readonly rows?: readonly unknown[]; readonly remember?: readonly unknown[]; readonly text?: string; readonly asker?: Asker } = {}) => {
+        const asker = more.asker ?? member;
         let step = 0;
         let told: string | undefined;
         world.model.script = (attempt) => {
@@ -110,19 +121,19 @@ async function aWorld(t: TestContext) {
             told = said.exec(calls.length === 0 ? attempt.prompt : attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:')))?.[1];
             return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(`The book says ${told ?? 'nothing'}.`, more.rows ?? [1]).answer, remember: more.remember ?? [], forget: [] } }) };
         };
-        const thread = await world.conversation(member);
-        const turn = await world.chatted(member, thread, { text: more.text ?? QUESTION }, consent);
+        const thread = await world.conversation(asker);
+        const turn = await world.chatted(asker, thread, { text: more.text ?? QUESTION }, consent);
         assert.ok(told !== undefined, `its replies do not show it: ${world.model.attempts.at(-1)!.prompt.split('The steps so far:')[1]?.slice(0, 4_000)}`);
         assert.equal(turn.answer.status, 200, JSON.stringify(turn.answer.body));
         const again = async () => {
-            const { answer } = await world.chatted(member, thread, { text: more.text ?? QUESTION }, { message: turn.message, idempotencyKey: turn.idempotencyKey, ...consent });
-            const history = JSON.stringify((await world.maskedHistory(member, thread)).page?.data ?? null);
+            const { answer } = await world.chatted(asker, thread, { text: more.text ?? QUESTION }, { message: turn.message, idempotencyKey: turn.idempotencyKey, ...consent });
+            const history = JSON.stringify((await world.maskedHistory(asker, thread)).page?.data ?? null);
             return { status: answer.status, code: (answer.body as { readonly code?: string }).code, gives: history.includes(`The book says ${told}.`), history };
         };
         const [first] = await world.h.scratch.sql<Array<{ shown: string }>>`SELECT shown::text AS shown FROM core.conversation_messages WHERE role = 'turn' AND conversation_id = ${thread} ORDER BY position DESC LIMIT 1`;
         return { told, turn, thread, again, found: first!.shown };
     };
-    return { world, get member() { return member; }, put, replaced, tag, recordOf, ready, asked };
+    return { world, agent, settled: () => worker.settled(), get writer() { return writer; }, get member() { return member; }, put, replaced, tag, ahead, recordOf, ready, asked };
 }
 type World = Awaited<ReturnType<typeof aWorld>>;
 /** What a case writes: the page that says the thing its answer gives, the agent's calls, and where their replies show it. */
@@ -133,7 +144,7 @@ type Case = { readonly name: string; readonly consent?: 'clear'; readonly given:
     /** Whether the answer stays: shown none of the page's words. */
     readonly stays?: true };
 
-const day = (n: number, month = 1) => `2026-${String(month).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+const day = (n: number, month = 1, year = 2026) => `${year}-${String(month).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
 const mark = (n: number) => `G-${100 + n}`;
 /** The records tool's reading of one gate, of a period where asked. */
 const gateOf = (n: number, more: Readonly<Record<string, unknown>> = {}): Call => ['records', { type: GATE.name, where: { field: { gate: mark(n) }, ...more } }];
@@ -174,9 +185,9 @@ const CASES: readonly Case[] = [
     } },
     { name: 'records: the day a front next changes', given: async (w, n) => {
         await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' } }] });
-        const target = await w.put('Of a gate.', { issued: day(1), records: [{ fields: { gate: mark(n), opens: '430' }, from: '2031-02-01' }] });
-        for (const k of [3, 4, 5]) await w.put('Of a gate.', { issued: day(k), records: [{ fields: { gate: mark(n), opens: `44${k}` }, from: `2031-0${k}-01` }] });
-        return { target, calls: [gateOf(n)], said: /"next_change":"(2031-02-01)"/u };
+        const target = await w.put('Of a gate.', { issued: day(1), records: [{ fields: { gate: mark(n), opens: '430' }, from: w.ahead(1, 2) }] });
+        for (const k of [3, 4, 5]) await w.put('Of a gate.', { issued: day(k), records: [{ fields: { gate: mark(n), opens: `44${k}` }, from: w.ahead(1, k) }] });
+        return { target, calls: [gateOf(n)], said: new RegExp(`"next_change":"(${w.ahead(1, 2)})"`, 'u') };
     } },
     { name: 'records: the day of an occurrence', given: async (w, n) => {
         const held = async (k: number, issued: number) => w.put('Of a tasting.', { issued: day(issued), records: [{ fields: { cellar: `cellar ${n}` }, from: day(k), to: day(k) }] });
@@ -254,7 +265,7 @@ const CASES: readonly Case[] = [
         const target = await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } });
         // Another value from the day after, so that the row says no end of its own.
         await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '430' }, from: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) }] });
-        return { target, calls: [gateOf(n, { held_in: [day(10), '2031-01-01'] })],
+        return { target, calls: [gateOf(n, { held_in: [day(10), w.ahead(1, 1)] })],
             said: /"held_in":\{"opens":\[\{"value":"415","from":"2026-01-10","to":"(\d{4}-\d\d-\d\d)"/u };
     } },
     { name: 'unit_history: what closed a statement, such a memory', goes: SCRIBE, given: async (w, n) => {
@@ -339,25 +350,110 @@ test('@lesson an answer goes with what its agent\'s first context shows of an id
 });
 
 // @lesson -- red with what a reply shows taken for a source as the reply is written, not as a completion shows it (services/core/src/answer/serve.ts, composedOf and
-// sentOf): an answer kept from before a reply no model read, gone with the reply's page.
-test('@lesson a reply no completion showed its model takes no answer with it: a direct answer kept, the request\'s time run out before the agent\'s next step, stays when the page the reply showed goes', WAITS, async (t) => {
+// sentOf), or with the versions its reads saw (composedSaw), or a computation's lines in clear (linesSeen): an answer kept from before a reply no model read, gone
+// with the reply's page.
+test('@lesson a reply no completion showed its model takes no answer with it: a direct answer kept, the request\'s time run out before the agent\'s next step, stays when the page the reply showed goes -- a role, a table\'s lines, an identity\'s passages, a page read, a sum and a count of lines --, masked and in clear', WAITS, async (t) => {
+    const late = () => w.world.h.clock.advance(PAST_EVERY_STEP_MS);
+    const w: World = await aWorld(t, late);
+    const house = await kept(w, 1, HOUSES[0], { participants: [{ tag: w.tag(HOUSES[0]), role: 'sluice warden' }] });
+    const table = await tolls(w);
+    await w.ready(house);
+    const reads: ReadonlyArray<readonly [what: string, call: Call, target: string]> = [
+        ['a role', ['entity', { tag: w.tag(HOUSES[0]) }], house], ['an identity\'s passages', ['entity', { tag: w.tag(HOUSES[0]), list: 'passages' }], house], ['a page read', ['read', { doc: house, page: 1 }], house],
+        ['a table\'s lines', ['records', { type: 'table_line', where: { doc: table } }], table], ['a sum of lines', ['private', { op: 'sum', rows: { doc: table, value: 'Toll' } }], table],
+        ['a count of lines', ['private', { op: 'count', rows: { doc: table, cell: { Kind: 'river' } } }], table],
+    ];
+    const answered: Array<{ readonly what: string; readonly again: () => Promise<readonly [number, boolean]> }> = [];
+    for (const [what, call, target] of reads) for (const consent of [{}, { consent: 'clear' as const }]) {
+        let steps = 0;
+        w.world.model.script = (attempt) => {
+            if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('The lamps are lit at dusk.', [1], [], [], 'memory', ['who keeps the sluice'])) };
+            steps += 1;
+            // The agent's first step: once its tool answers, a computation's once it is made, no time is left for the next.
+            if (call[0] !== 'private') late();
+            return { text: JSON.stringify(callWritten(call[0], call[1])) };
+        };
+        // Signed in again: each turn runs its request's time out.
+        const asker = await w.world.signIn();
+        const thread = await w.world.conversation(asker);
+        const text = `${QUESTION} And who keeps the sluice?`;
+        const turn = await w.world.chatted(asker, thread, { text }, consent);
+        const name = `${what}, ${'consent' in consent ? 'in clear' : 'masked'}`;
+        assert.equal(turn.answer.status, 200, `${name}: ${JSON.stringify(turn.answer.body)}`);
+        assert.deepEqual([turn.answer.status, (turn.result as unknown as { readonly answer: { readonly text: string } }).answer.text, steps], [200, 'The lamps are lit at dusk.', 1], `${name}: ${JSON.stringify(turn.answer.body)}`);
+        const [row] = await w.world.h.scratch.sql<Array<{ kept: string[] }>>`SELECT source_versions AS kept FROM core.conversation_messages WHERE role = 'answer' AND conversation_id = ${thread}`;
+        assert.ok(row!.kept.length > 0 && !row!.kept.includes(`${target}:1`), `${name}: the lamps' versions kept, the page's not`);
+        answered.push({ what: name, again: async () => {
+            const later = await w.world.signIn();
+            const { answer } = await w.world.chatted(later, thread, { text }, { message: turn.message, idempotencyKey: turn.idempotencyKey, ...consent });
+            return [answer.status, JSON.stringify((await w.world.maskedHistory(later, thread)).page?.data ?? null).includes('The lamps are lit at dusk.')] as const;
+        } });
+    }
+    for (const target of [house, table]) assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: target }), { erased: true });
+    for (const { what, again } of answered) assert.deepEqual(await again(), [200, true], `${what}: the answer stays`);
+});
+
+/** Seven tables of three lines whose cells are too long for one reply: their pages, of which a page of lines shows some and is cut before the rest. */
+const wideTables = async (w: World): Promise<string[]> => {
+    const tables: string[] = [];
+    for (let k = 0; k < 7; k++) tables.push(await w.put(`Tolls.\nVessel | Toll\nbarge${k} | ${'nectarine '.repeat(190)}\nketch${k} | 45`));
+    return tables;
+};
+
+// @lesson -- red with a read's versions told of the rows it read and not of those its reply shows (services/core/src/search/tools.ts, tableLines', an identity's
+// passages' and a page's `onVersions`): an answer gone with the document of a line cut away, which its model was never shown; or with none told of a line shown.
+test('@lesson an answer goes with no page its reply cut away: of the lines of seven tables and of an identity\'s passages, those shown alone, masked and in clear; and with each of those shown', WAITS, async (t) => {
     const w = await aWorld(t);
-    const target = await kept(w, 1, HOUSES[0], { participants: [{ tag: w.tag(HOUSES[0]), role: 'sluice warden' }] });
-    await w.ready(target);
-    let steps = 0;
-    w.world.model.script = (attempt) => {
-        if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('The lamps are lit at dusk.', [1], [], [], 'memory', ['who keeps the sluice'])) };
-        steps += 1;
-        // The agent's first step: once its tool answers, no time is left for the next.
-        w.world.h.clock.advance(PAST_ANY_REQUEST_MS);
-        return { text: JSON.stringify(callWritten('entity', { tag: w.tag(HOUSES[0]) })) };
-    };
-    const thread = await w.world.conversation(w.member);
-    const turn = await w.world.chatted(w.member, thread, { text: `${QUESTION} And who keeps the sluice?` });
-    assert.deepEqual([turn.answer.status, (turn.result as unknown as { readonly answer: { readonly text: string } }).answer.text, steps], [200, 'The lamps are lit at dusk.', 1], JSON.stringify(turn.answer.body));
-    assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: target }), { erased: true });
-    const history = JSON.stringify((await w.world.maskedHistory(w.member, thread)).page?.data ?? null);
-    assert.ok(history.includes('The lamps are lit at dusk.'), 'the answer stays');
+    const tables = await wideTables(w);
+    const passages: string[] = [];
+    for (let k = 0; k < 10; k++) passages.push(await w.put(`${HOUSES[1]} ${'nectarine '.repeat(320)}${k}.`));
+    await w.ready(await kept(w, 1, HOUSES[0]));
+    const reads: ReadonlyArray<readonly [what: string, call: Call, of: readonly string[]]> = [
+        ['table lines', ['records', { type: 'table_line' }], tables], ['an identity\'s passages', ['entity', { tag: w.tag(HOUSES[1]), list: 'passages' }], passages],
+    ];
+    const answered: Array<{ readonly name: string; readonly one: Awaited<ReturnType<World['asked']>>; readonly shown: readonly string[]; readonly cut: readonly string[] }> = [];
+    for (const [what, call, of] of reads) for (const consent of [{}, { consent: 'clear' as const }]) {
+        const one = await w.asked([call], /(nectarine)/u, consent);
+        const reply = w.world.model.attempts.at(-1)!.prompt.split('Its reply: ')[1]!;
+        const [shown, cut] = [of.filter((id) => reply.includes(id)), of.filter((id) => !reply.includes(id))];
+        const name = `${what}, ${'consent' in consent ? 'in clear' : 'masked'}`;
+        assert.ok(shown.length > 0 && cut.length > 0, `the control: ${name}: ${shown.length} shown, ${cut.length} cut away`);
+        answered.push({ name, one, shown, cut });
+    }
+    w.world.h.clock.advance(61_000);
+    const cut = [...new Set(answered.flatMap((a) => a.cut))].filter((id) => !answered.some((a) => a.shown.includes(id)));
+    for (const id of cut) assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: id }), { erased: true });
+    for (const { name, one, cut: of } of answered) {
+        assert.ok(of.some((id) => cut.includes(id)), `the control: ${name}: one of those it cut away deleted`);
+        const { status, gives } = await one.again();
+        assert.deepEqual([status, gives], [200, true], `${name}: the pages it cut away deleted, the answer stays`);
+    }
+    for (const [at, { shown }] of answered.entries()) if (at % 2 === 0) assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: shown[0]! }), { erased: true });
+    for (const { name, one } of answered) { const { status, gives } = await one.again(); assert.deepEqual([status, gives], [410, false], `${name}: one of those it showed deleted, it goes`); }
+});
+
+// @lesson -- red with the write of a line a computation only counted kept among an answer's sources (services/core/src/repositories/storeReads.ts, readLinesAsRows;
+// services/core/src/answer/private.ts, linesOf's `madeOf`): a number of lines gone with the erasure of a person one of them names; or with that of a line whose value
+// it took, or shows, left out: a sum her line is part of outliving her erasure.
+test('@lesson a count of lines goes with their documents and not with a person one of them names: her erasure leaves the count, takes a sum of the same lines and the lines shown; the table\'s deletion takes the count too, masked and in clear', WAITS, async (t) => {
+    const w = await aWorld(t);
+    const table = await w.put(`Tolls.\nPayer | Toll | Kind\n${SCRIBE} | 17 | river\n${HOUSES[0]} | 23 | river`);
+    await w.ready(await kept(w, 1, HOUSES[1]));
+    const calls: ReadonlyArray<readonly [what: string, call: Call, said: RegExp, stays: boolean]> = [
+        ['a count', ['private', { op: 'count', rows: { doc: table, cell: { Kind: 'river' } } }], /"value":(2),"public":true/u, true],
+        ['a sum', ['private', { op: 'sum', rows: { doc: table, value: 'Toll' } }], /"value":(40),"public":true/u, false],
+        ['the lines', ['records', { type: 'table_line', where: { doc: table } }], /"cells":\["[^"]*","(23)"/u, false],
+    ];
+    const answered: Array<{ readonly name: string; readonly one: Awaited<ReturnType<World['asked']>>; readonly stays: boolean }> = [];
+    for (const [what, call, said, stays] of calls) for (const consent of [{}, { consent: 'clear' as const }]) {
+        const one = await w.asked([call], said, consent, call[0] === 'private' ? { rows: [{ step: 1 }] } : {});
+        answered.push({ name: `${what}, ${'consent' in consent ? 'in clear' : 'masked'}`, one, stays });
+    }
+    w.world.h.clock.advance(61_000);
+    await erasePerson(w.world.h.scratch.db, { projectId: PROJECT, tags: [w.tag(SCRIBE)], erasureKeys: [], pieceKeys: [] }, async () => { throw new Error('nothing in clear'); });
+    for (const { name, one, stays } of answered) { const { status, gives } = await one.again(); assert.deepEqual([status, gives], stays ? [200, true] : [410, false], `${name}, a person of a line erased`); }
+    assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: table }), { erased: true });
+    for (const { name, one } of answered) { const { status, gives } = await one.again(); assert.deepEqual([status, gives], [410, false], `${name}, its table deleted`); }
 });
 
 type Remembered = { readonly memory: { readonly remembered: ReadonlyArray<{ readonly replaces?: { readonly document: string }; readonly replacement?: string }> } };
@@ -392,6 +488,103 @@ test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more 
         const { remembered } = (turn.result as unknown as Remembered).memory;
         assert.deepEqual(remembered.map((fact) => [fact.replaces?.document, fact.replacement]), [[document, replacement]], `${what}, ${consent ?? 'masked'}`);
     }
+});
+
+type Kept = { readonly memory: { readonly remembered: ReadonlyArray<{ readonly memoryId: string; readonly published: boolean; readonly readers: string; readonly keptPrivate?: string }>;
+    readonly publication?: { readonly from: string; readonly readers: string } } };
+/** A memory said, as a key's agent's or as a person's: no list of the documents an agent's first context shows holds its brief, whose writer marks a thread too. */
+const said = (w: World, by: Asker) => ({ source: 'said' as const, ...(by === w.agent ? {} : { speaker: 'person' as const }) });
+/** A record of a gate that a statement of `by` closed, which a person's closed in turn. */
+const closedSince = async (w: World, n: number, house: string, by: Asker) => {
+    const target = await kept(w, n, house, { from: day(5) });
+    await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '430' }, from: day(10), changes: true }] }, said(w, by), by);
+    await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '445' }, from: day(15), changes: true }] });
+    return target;
+};
+/**
+ * Where a reply shows a word of a page beside a record another wrote: each with the page's words by `by`, all else by a person, the agent's call and where its reply
+ * shows it. The page is told by where it is written, by which an answer goes with it: and by who wrote it, by which its thread keeps what it remembers to its asker.
+ */
+const BESIDE: ReadonlyArray<readonly [what: string, given: (w: World, n: number, by: Asker) => Promise<{ readonly call: Call; readonly said: RegExp }>]> = [
+    ['a record\'s mark, what closed it closed itself since', async (w, n, by) => {
+        const house = HOUSES[n % HOUSES.length]!;
+        await closedSince(w, n, house, by);
+        return { call: ['entity', { tag: w.tag(house), list: 'records' }], said: /"standing":"(earlier)"/u };
+    }],
+    ['what stands beside a record, in an identity\'s list', async (w, n, by) => {
+        const house = HOUSES[n % HOUSES.length]!;
+        await w.put(`${house} keeps a bell.`, { records: [{ fields: { bell: mark(n), rings: '415' }, participants: [{ tag: w.tag(house), role: 'keeper' }] }] });
+        await w.put('Of a bell.', { records: [{ fields: { bell: mark(n), rings: '681' }, changes: true }] }, said(w, by), by);
+        return { call: ['entity', { tag: w.tag(house), list: 'records' }], said: /"field":"rings","value":"(681)"/u };
+    }],
+    ['what stands beside a record, in a graph', async (w, n, by) => {
+        const house = HOUSES[n % HOUSES.length]!;
+        await w.put(`${house} keeps a bell.`, { records: [{ fields: { bell: mark(n), rings: '415' }, participants: [{ tag: w.tag(house), role: 'keeper' }] }] });
+        await w.put('Of a bell.', { records: [{ fields: { bell: mark(n), rings: '682' }, changes: true }] }, said(w, by), by);
+        return { call: ['graph', { start: w.tag(house) }], said: /"field":"rings","value":"(682)"/u };
+    }],
+    ['the day a value ended', async (w, n, by) => {
+        await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(5) }] });
+        await w.put('Of a gate.', { records: [{ fields: { gate: mark(n) }, from: day(20), ends: true }] }, said(w, by), by);
+        return { call: gateOf(n), said: /"ended":\[\{"fields":\["opens"\],"day":"(2026-01-20)"/u };
+    }],
+    ['a value of a past period', async (w, n, by) => {
+        await w.put('Of a gate.', { issued: day(1), records: [{ fields: { gate: mark(n), opens: '400' }, from: day(1) }] }, said(w, by), by);
+        await months(w, n);
+        return { call: gateOf(n, { held_in: [day(10), day(20)] }), said: /"held_in":\{"opens":\[\{"value":"(400)"/u };
+    }],
+    ['a record a unit\'s row lists', async (w, n, by) => {
+        await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(5) }] }, said(w, by), by);
+        await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '430' }, from: day(20), changes: true }] });
+        return { call: gateOf(n), said: /"earlier":\{"count":1,"newest":\[\["[^"]*","([0-9a-f]{32})"\]\]/u };
+    }],
+    ['what closed a statement of a unit\'s history, a memory that states nothing', async (w, n, by) => {
+        const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' } }] }, { source: 'said', speaker: 'person' });
+        await w.put('Never mind that gate.', {}, { ...said(w, by), replaces: { document: first, because: 'changed' } }, by);
+        return { call: ['unit_history', { record: [SPACE, await w.recordOf(first)] }], said: /"closed_by":\{"record":null,"document":"(doc_[0-9a-f]{32})"/u };
+    }],
+    ['who shares a person\'s surname', async (w, _, by) => {
+        const [one, other] = by === w.agent ? [KEEPER, COUSIN] : [WARDEN, NEPHEW];
+        await w.put(`${one} keeps a gate.`);
+        await w.put(`${other} was seen by the tide.`, {}, said(w, by), by);
+        return { call: ['entity', { tag: w.tag(one) }], said: /"likely_same_entity":\[\{"tag":"[^"]*","shares":"(surname)"/u };
+    }],
+];
+
+// @lesson -- red with what stands beside a record or closed it, an end, a value of a past period or a record a row's lists name told by where it is written and not
+// by who wrote it (services/core/src/repositories/storeReads.ts, SaidIn; services/core/src/search/written.ts, Fragment): a fact remembered after an agent's words
+// published to the Space in a person's name; or with a person's words, or a key's own, taken for an agent's.
+test('@lesson an agent\'s words mark a thread wherever a reply shows them, beside a record another wrote: what closed it or stands beside it, an end, a value of a past period, a record a row lists, who shares a surname; a fact remembered after is kept to its asker, a member or another app\'s key, until a gesture of theirs publishes it; the same words a person\'s, or the asking key\'s own, publish', WAITS, async (t) => {
+    const w = await aWorld(t);
+    const cases: Array<{ readonly what: string; readonly by: 'an agent' | 'a person'; readonly call: Call; readonly said: RegExp }> = [];
+    let n = 0;
+    for (const by of ['an agent', 'a person'] as const) for (const [what, given] of BESIDE) cases.push({ what, by, ...await given(w, n++, by === 'an agent' ? w.agent : w.writer) });
+    await w.ready(await closedSince(w, 60, HOUSES[15], w.agent));
+    cases.push({ what: 'what closed the nearest record', by: 'an agent', call: ['record_search', { query: 'Which gate opens?' }], said: /"closed_by":\{"document":"doc_[0-9a-f]{32}","record":"[0-9a-f]{32}","day":"(2026-01-10)"/u });
+    const rival = await w.world.issueKey({ appId: await w.world.newApp(), operations: ['ingest', 'search', 'chat'], readSpaceIds: [SPACE] });
+    const documents = async () => (await w.world.h.scratch.sql<Array<{ id: string }>>`SELECT document_id AS id FROM core.documents`).map((d) => d.id);
+    const written = new Set(await documents());
+    const FACT = 'The pennant is green now.';
+    let gestures = 0;
+    for (const { what, by, call, said } of cases) for (const [who, asker] of [['a member', w.member], ['another app\'s key', rival], ['its own key', w.agent]] as const) {
+        const one = await w.asked([call], said, {}, { text: `${FACT} ${QUESTION}`, remember: [{ fact: FACT, said: [FACT], replaces: null }], asker });
+        const name = `${what}, by ${by}, to ${who}`;
+        const [row] = await w.world.h.scratch.sql<Array<{ marked: boolean }>>`SELECT agent_text AS marked FROM core.conversations WHERE conversation_id = ${one.thread}`;
+        const { remembered: [held] } = (one.turn.result as unknown as Kept).memory;
+        const agents = by === 'an agent' && who !== 'its own key';
+        assert.deepEqual([row!.marked, held!.published, held!.readers, held!.keptPrivate], agents ? [true, false, 'you', 'agent_text'] : [false, true, 'members', undefined], name);
+        if (agents && gestures < 2) {
+            gestures += 1;
+            await w.settled();
+            const gesture = await w.world.chatted(asker, one.thread, { text: 'Share it.' }, { want: 'rows', publish: held!.memoryId });
+            assert.equal(gesture.answer.status, 200, `${name}: ${JSON.stringify(gesture.answer.body)}`);
+            const { publication } = (gesture.result as unknown as Kept).memory;
+            assert.deepEqual([publication?.from, publication?.readers], [held!.memoryId, 'members'], `${name}: published by a gesture`);
+        }
+        // What it remembered goes before the next turn, which would be shown it: a key's own is an agent's words.
+        for (const id of await documents()) if (!written.has(id)) assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: id }), { erased: true });
+    }
+    assert.equal(gestures, 2, 'the control: a member\'s gesture and a key\'s');
 });
 
 // @lesson -- red with a turn's history read by every version its answer keeps (services/core/src/repositories/conversationTurns.ts, versionsSeen; services/core/src/

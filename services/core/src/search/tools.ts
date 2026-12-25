@@ -809,7 +809,6 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
     options.onRead?.({ read: LINES_TYPE, conditions: { ...filter } });
     // The page, its counts and whether a line is left after it, of one statement.
     const page = await readCountedTableLines(db, { ...read, ...filter, ...saidFor(options), take: { ...takeOf(after), rows: LINES_PAGE } });
-    options.onVersions?.(page.rows.map((row) => [row.documentId, row.version] as const));
     const counts = page.counts;
     const rows = page.rows.map((row) => ({ document: row.documentId, table: row.tableNo, line: row.lineNo, page: row.page, cells: row.cells }));
     const heads = new Map(page.rows.map((row) => [`${row.documentId}\u0000${row.tableNo}`,
@@ -832,8 +831,11 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
     const firstLines = headThatFits(without.map((h) => h.head), (head) => weigh(reply([], true, undefined, undefined, head)) <= contextRoom(rows.length));
     return pageOf(rows, page.next !== null, (row) => [row.document, row.table, row.line], after, (some, left, next, part) => reply(some, left, next, part, firstLines),
         // Each line shown, its table's first line with it, which `tables` carries once; and each first line of a table that names no such column.
-        (n) => options.onShown?.([...page.rows.slice(0, n).map((row): Fragment => ({ writers: [row], saidIn: [passageSaidIn(row), [row.documentId, row.version, row.headWrite]] })),
-            ...without.slice(0, firstLines.length).map((h): Fragment => ({ writers: [h], saidIn: h.saidIn === undefined ? [] : [h.saidIn] }))]));
+        (n) => {
+            const shown = page.rows.slice(0, n);
+            options.onShown?.([...shown.flatMap((row) => [passageSaidIn(row), saidInOf(row, row.headWrite)]), ...without.slice(0, firstLines.length).flatMap((h) => (h.saidIn === undefined ? [] : [h.saidIn]))]);
+            options.onVersions?.(shown.map((row) => [row.documentId, row.version] as const));
+        });
 }
 
 // ------------------------------------------------------------------------------------------------------------- read a page
@@ -852,7 +854,6 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
             const passage = numbersOf(asked.passage, 'passage');
             const [held] = (await readPassages(db, { ...read, documentIds: [document], ordinals: passage })).rows;
             if (held === undefined || passage.length !== 1) return refuse('"passage" takes one passage\'s number of the document "doc" names: give one as a search\'s row or a tool\'s reply names it');
-            options.onVersions?.([[held.documentId, held.version]]);
             page = [held.page];
         }
         const after = cursorOf<readonly [number]>(asked.cursor, ['number']);
@@ -861,7 +862,6 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         const from = after === undefined ? passages : passages.filter((p) => (after.part === undefined ? p.ordinal > after.key[0] : p.ordinal >= after.key[0]));
         if (passages.length === 0) refuse(`"page" takes a page of the document "doc" names that holds a passage: give one from 1 to ${row.lastPage ?? 0}`);
         const lines = await everyRow((at) => readTableLines(db, { ...read, documentIds: [document], pages: page!, take: { after: at, rows: WHOLE } }));
-        options.onVersions?.([...passages.map((p) => [p.documentId, p.version] as const), ...lines.map((line) => [line.documentId, line.version] as const)]);
         const shown = from.map((p) => {
             if (!p.isTable) return { passage: p.ordinal, text: p.text };
             const own = lines.filter((line) => line.ordinal === p.ordinal);
@@ -872,7 +872,12 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         return pageOf(shown, false, (p) => [p.passage], after, (some, left, next, part): PageReply => ({
             document, page: page![0]!, last_page: row.lastPage, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
             passages: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
-        }), (n) => { if (n > 0) options.onShown?.([{ writers: [passages[0]!], saidIn: from.slice(0, n).map(passageSaidIn) }]); });
+        }), (n) => {
+            const some = from.slice(0, n);
+            options.onShown?.(some.map(passageSaidIn));
+            // A reply of no passage, past the page's last, still gives the document's writing, its day among it.
+            options.onVersions?.([...some, passages[0]!, ...lines.filter((line) => some.some((p) => p.ordinal === line.ordinal))].map((p) => [p.documentId, p.version] as const));
+        });
     });
 }
 
@@ -1020,12 +1025,15 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             told();
             // The page and its total of one statement.
             const page = await readCountedPassages(db, { ...read, tag, take: { ...takeOf(after), rows: PASSAGES_PAGE } });
-            options.onVersions?.(page.rows.map((row) => [row.documentId, row.version] as const));
             const total = page.counts.matching;
             const rows = page.rows.map((row) => ({ document: row.documentId, passage: row.ordinal, page: row.page, text: row.text, ...writingOf(row, options) }));
             return pageOf(rows, page.next !== null, (row) => [row.document, row.passage], after, (some, left, next, part) => ({
                 tag, list: 'passages', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), passages: [...some], ...parted(part),
-            }), (n) => options.onShown?.(page.rows.slice(0, n).map((row): Fragment => ({ writers: [row], saidIn: [passageSaidIn(row)] }))));
+            }), (n) => {
+                const shown = page.rows.slice(0, n);
+                options.onShown?.(shown.map(passageSaidIn));
+                options.onVersions?.(shown.map((row) => [row.documentId, row.version] as const));
+            });
         }
         told();
         const candidates = await candidatesOf(db, read, tag);

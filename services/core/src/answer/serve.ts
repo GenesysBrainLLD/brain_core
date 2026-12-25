@@ -24,7 +24,7 @@ import { readAgentContext, readAnswerMaterial, type AnswerRows, type ClassRead, 
 import type { FoundPassage } from '../search/rows.ts';
 import { TOOLS, spanOf, type ReadSet, type ToolOptions } from '../search/tools.ts';
 import { REPLY_MARGIN_MS, memberOf, runAgent, type AgentInput, type Declined, type Released } from './agent.ts';
-import type { AnswerMember, PrivateDeps, RestingRow, ResultLedger } from './contract.ts';
+import type { AnswerMember, MadeOf, PrivateDeps, RestingRow, ResultLedger } from './contract.ts';
 import { ANSWER_CALL_MS, directAnswer, type Complete, type DirectAnswer } from './direct.ts';
 import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
 import { callOf, contextDay, directPrompt } from './prompts.ts';
@@ -319,10 +319,12 @@ async function served(asked: AnswerAsked, answer: Omit<ServedAnswer, 'rendering'
 /** An answer's member as the statement after its model still reads it in clear (readAnswerMaterial, stillReadMember), and what its rendering reads. */
 async function readAgainInClear(asked: AnswerAsked, member: AnswerMember, ledger: Pick<ResultLedger, 'results' | 'writes' | 'documents' | 'lines'>, seen: SeenVersions,
     shown: Pick<ShownRows, 'supportOf' | 'documentsOf'>, clear: ClearRead): Promise<{ readonly member: AnswerMember; readonly rendering: NonNullable<ServedAnswer['rendering']> }> {
-    seen.saw([...ledger.lines]);
     const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
     const documents: ReadDocument[] = [];
-    for (const documentId of new Set([...ledger.lines.keys(), ...(member.unitsStatedTwice ?? []).flatMap((unit) => unit.values.map((line) => line.documentId)),
+    // Every document its computations read lines of is read again only where the answer counts units or values past those it shows, which stand while each does
+    // (stillReadMember): a count alone, which may be of the lines of hundreds of thousands, names none.
+    const past = member.unitsStatedTwiceTotal !== undefined || (member.unitsStatedTwice ?? []).some((unit) => unit.valuesTotal !== undefined);
+    for (const documentId of new Set([...(past ? ledger.lines.keys() : []), ...(member.unitsStatedTwice ?? []).flatMap((unit) => unit.values.map((line) => line.documentId)),
         ...JSON.stringify(member.partialReads).match(DOCUMENT_ID) ?? []])) documents.push([documentId, ledger.lines.get(documentId) ?? null]);
     const again = namesAgain(asked.found, member.restsOn, shown);
     const read = await readAnswerMaterial(asked.db, asked.read, {
@@ -474,11 +476,12 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     // completion, where each is written, what a computation's result is made of and the versions its reads saw, which the answer's sources take with the
     // next, whose prompt shows it (sentOf).
     let agentShown = false;
-    const composed: SaidIn[] = [];
+    const composed: { readonly said: SaidIn[]; readonly made: MadeOf[]; readonly saw: Array<readonly [string, number]> } = { said: [], made: [], saw: [] };
     const composedOf = (fragments: readonly Fragment[]) => {
         if (fragments.some((fragment) => agentWrote(writerIn(fragment), asked.read.reader))) agentShown = true;
         composed.said.push(...placesIn(fragments));
     };
+    const composedSaw = (versions: ReadonlyArray<readonly [string, number]>) => { composed.saw.push(...versions); };
     composedOf(foundFragments(asked.found));
     const counts: AnswerCounts = { chat: 0, vectors: 0, masker: 0, steps: 0, toolCalls: 0 };
     const rows: PromptRow[] = asked.found.map(promptRowOf);
@@ -495,16 +498,25 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     const space = asked.read.scope.clusterIds[0]!;
     const source = new RequestSource(asked.source, asked.thread?.source);
     // Every write a completion's source sent, and those the answer's sources take of them (RequestSource, recorded): as many of the newest rows' as the
-    // masker's bounds hold. And, whatever that source had room for, the version and the write of every fragment its prompt shows since the last.
+    // masker's bounds hold. And, whatever that source had room for, the version and the write of every fragment its prompt shows since the last, those of the
+    // lines a computation's result it shows is made of, and the versions its reads saw of them.
     const sent = new Set<string>();
     const sentOf = (shown: ShownRows, request: ReturnType<RequestSource['request']>) => {
         for (const write of request.source.writes) sent.add(write.namespace);
         for (const ns of source.recorded(shown.rows, (row) => shown.listed(row), request.source.writes)) told.writes.add(ns);
-        for (const [documentId, version, write] of composed.splice(0)) {
+        for (const [documentId, version, write] of composed.said.splice(0)) {
             told.shown.add(`${documentId}:${version}`);
             if (write !== null) told.writes.add(write);
         }
+        for (const { versions, writes } of composed.made.splice(0)) {
+            for (const [documentId, version] of versions) told.shown.add(`${documentId}:${version}`);
+            for (const write of writes) told.writes.add(write);
+        }
+        seen.saw(composed.saw.splice(0));
     };
+    // In clear, the documents of a computation's lines are held to the version read as any row's: each among those its reads saw, once a completion was shown
+    // what was made of them.
+    const linesSeen = (lines: ResultLedger['lines']) => seen.saw([...lines].filter(([documentId, version]) => told.shown.has(`${documentId}:${version}`)));
     // The documents the agent's first context lists, once it is read: of those an answer rests on or names, its sources take each one's version
     // and its brief's write; a name of no listed document, none.
     const listed = new Map<string, { readonly version: number; readonly briefNs: string | null }>();
@@ -592,7 +604,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         unused = admitted.unused;
         if (admitted.tags.length === 0) return null;
         held = true;
-        seen.saw([...results.lines]);
+        linesSeen(results.lines);
         const summary = ledger.summary(shown.citable);
         // The slots its prompt shows of what the request read: the rules' examples none of them.
         const tags = slotTagsIn(model.prompt).filter((tag) => !RULES_SLOTS.has(tag));
@@ -600,7 +612,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const all = candidatesOf(summary, returned);
         const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
         const documents: ReadDocument[] = [];
-        for (const documentId of new Set([...results.lines.keys(), ...all.unitsStatedTwice.flatMap((unit) => unit.values.map((line) => line.documentId)),
+        for (const documentId of new Set([...all.unitsStatedTwice.flatMap((unit) => unit.values.map((line) => line.documentId)),
             ...JSON.stringify(all.partialReads).match(DOCUMENT_ID) ?? []])) documents.push([documentId, results.lines.get(documentId) ?? null]);
         const again = namesAgain(asked.found, all.restsOn, shown);
         const read = await readAnswerMaterial(asked.db, asked.read, {
@@ -712,7 +724,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         ...first.types.filter((t) => t.records > 0).flatMap((t) => t.creators.flatMap((c) => creatorOf(c) ?? []))]);
     const { versions } = first;
     for (const v of versions) catalogListed.set(`${v.typeId}:${v.version}`, v.stamp);
-    const entities = await summariesOf(asked.db, { ...asked.read, generation: asked.registryGeneration }, asked.question.anchors.slice(0, AGENT_ENTITIES), asked.day, seen.saw, composedOf);
+    const entities = await summariesOf(asked.db, { ...asked.read, generation: asked.registryGeneration }, asked.question.anchors.slice(0, AGENT_ENTITIES), asked.day, composedSaw, composedOf);
     const context: FirstContext = {
         question: asked.question.masked, day: asked.day,
         documents: first.documents.map(contextDocumentOf),
@@ -733,7 +745,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
     const sealing = { currentEpoch: first.sealing.currentEpoch ?? 0, epochKeys: first.sealing.epochKeys as WireWrap[] };
     const tools = agentTools({
-        onVersions: seen.saw, onShown: composedOf,
+        onVersions: composedSaw, onShown: composedOf,
         db: asked.db, read: asked.read, ledger, signal: asked.signal, ...(asked.traceId === undefined ? {} : { traceId: asked.traceId }),
         ...(asked.lines === undefined ? {} : { lines: asked.lines }),
         day: asked.day,
@@ -745,6 +757,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
                 db: asked.db, read: asked.read, day: asked.day, workspace: asked.project.id, continuation: asked.question.continuation,
                 questionNamespace: questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null, sealing, masker,
                 signal: asked.signal, ...(asked.traceId === undefined ? {} : { traceId: asked.traceId }), budgetMs, onShown: composedOf,
+                onMadeOf: (lines) => { composed.made.push(lines); },
             },
         },
     });
@@ -770,6 +783,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     rested(agent.listed ?? []);
     restedVersions(restingVersions(agent.restsOn));
     for (const tag of parseTags(agent.text)) if (tag.kind === 'tier3' && sent.has(tag.namespace)) told.writes.add(tag.namespace);
+    if (asked.clear !== undefined) linesSeen(ledger.lines);
     return served(asked, {
         member: marked(memberOf(asked.want, agent)),
         counts,
