@@ -1239,8 +1239,13 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: by another writer, of a type that keeps a common order', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL)],
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes)],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
-        // @lesson -- red with a field's statements read under less than the unit's rule (frontOfUnit, `again`'s flow, common order or reference): another
-        // writer's change, which closes it by the type's common order, told as nothing where someone ended another field.
+        // @lesson -- red with the fields someone spoke of asked again under less than the unit's rule (frontOfUnit, `again`'s common order; its flow, in the
+        // corrections of a period's figure): another writer's change, which closes the value before it by the type's common order, taken to have closed
+        // nothing, that value said to have held to the day the field ended.
+        { name: 'moved: by another writer, of a type that keeps a common order, then ended: each value with the day it ended', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] })],
+            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
+                moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-08']] }, proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] } } } },
         { name: 'moved: by another writer, of a type that keeps a common order, another field ended by its own', ...base, memories: [at('m1', '01', 1, TALLOW), at('m2', '05', 2, QUILL), at('m3', '08', 3, TALLOW)],
             records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' }, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['finding'] })],
             expect: { units: { [ONE]: { front: { status: ['closed'] }, ended: ['finding'], earlier: ['s1'] } },
@@ -1351,6 +1356,17 @@ function movedCases(): HoldsCase[] {
         { name: 'moved: a change planned, from its day', ...base, day: '2040-04-05', memories: days.slice(0, 2),
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] })],
             expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with a value placed within the period its document covers taken for one said of today (frontOfUnit, `speaks`, the period covered): of a
+        // month still to come, said no longer to hold.
+        { name: 'moved, never: a value a document gives of a period still to come', ...base, memories: [at('m1', '01', 1), at('m2', '05', 2, HARBOUR, { said: false, covers: ['2040-06-01', '2040-07-01'] })],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed' })],
+            expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] }, planned: ['s2'] } }, moved: {} } },
+        // @lesson -- red with what closed a value followed past the one that stands (toldIn, `closerOf`): the word that will close it said to have left the
+        // field so, and an answer that falls with a plan it says nothing of.
+        { name: 'moved: a field moved, and planned to move again: what holds now told by its own word, the plan not followed', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('s3', 'm3', reopened, { ...changes, period: ['2040-04-01', null] })],
+            expect: { units: { [ONE]: { front: { status: ['closed'], finding: ['a crack'] }, planned: ['s3'] } }, moved: { s1: [['status', 'open', 'now', ['closed', 'm2', '2040-03-05']]] },
+                proved: { s1: { status: [] } } } },
         // @lesson -- red with a planned value read as the closed one written the same (toldIn, `own`, each statement's): a status planned to
         // come back said no longer to hold, since it held once.
         { name: 'moved, never: a value planned to come back, though it held once and does not now', ...base, memories: days,
@@ -2917,6 +2933,26 @@ test('@lesson the words that displace a row are read whole: a fact they state be
     }
 });
 
+// @lesson -- red with what closed a value followed only through statements the read asks of (storeReads.ts, toldIn's `walk`): of a unit one statement of which
+// is a row, the word that ended its field, two changes after the one that closed its value, followed by nothing, and an answer that says it ended outlives it.
+test('@lesson what closed a value is followed to the last word that left its field so, through statements no row nor record read is of: a row found alone of its unit, and a list narrowed to its writer', async () => {
+    const [TALLOW, HARBOUR] = ['ns-tallow/agent', 'ns-harbour/person'];
+    const berth = (id: string, memory: string, values: Readonly<Record<string, string>>, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_item', key: { berth: 'quay one' }, values, kind: 'changes', ...more });
+    const memories = [said('m1', TALLOW, '2040-03-01', 1, 'Beacon: quay one is open, with a crack.'), said('m2', HARBOUR, '2040-03-05', 2, 'Closed.'), said('m3', HARBOUR, '2040-03-06', 3, 'Mended.'), said('m4', HARBOUR, '2040-03-07', 4, 'Dredged.'),
+        said('m5', HARBOUR, '2040-03-08', 5, 'Nobody says its status any more.')];
+    const c: HoldsCase = { name: 'what closed a value, through statements nobody asked of', reader: 'r', day: '2040-04-01', memories, records: [berth('s1', 'm1', { status: 'open', finding: 'a crack' }), berth('s2', 'm2', { status: 'closed' }),
+        berth('s3', 'm3', { status: 'mended' }), berth('s4', 'm4', { status: 'dredged' }), berth('off', 'm5', {}, { kind: 'ends', ended: ['status'] })], expect: {} };
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 40);
+    const read = { ...readOf(c, project), day: c.day };
+    const search = { ...read, question: 'beacon', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP };
+    const [found, listed] = await Promise.all([searchPassages(s.db, { ...search, forModel: true }),
+        recordSearch(s.db, { ...read, filters: { writers: [writerOf(TALLOW).ownerId] } }, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, { day: c.day, forModel: true })]);
+    const [first, last] = ['m2', 'm5'].map((m) => docs.get(m)!.id);
+    assert.deepEqual(found.map((row) => [row.documentId, row.displaced, row.moved.map((m) => [m.value, m.ended, m.rests.map((from) => from.by)])]), [[docs.get('m1')!.id, null, [['open', '2040-03-05', [first, last]]]]]);
+    const [record, ...others] = (listed as RecordSearchReply).records as unknown as Array<{ readonly document: string; readonly no_longer_holds: ReadonlyArray<{ readonly value: string; readonly proved_by: ReadonlyArray<{ readonly document: string }> }> }>;
+    assert.deepEqual([others.length, record!.document, record!.no_longer_holds.map((m) => [m.value, m.proved_by.map((from) => from.document)])], [0, docs.get('m1')!.id, [['open', [first, last]]]]);
+});
+
 /** The three lists of records a tool gives, of an organization `tag` holds, each as `options` ask it: by meaning, an identity's, its graph. */
 const listsOf = (read: StoreRead & { generation: number }, tag: string, options: ToolOptions) => [
     ['record_search', () => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)],
@@ -3006,6 +3042,11 @@ test('@lesson the records tool tells the version read of each document that says
         ['of one field, another\'s to come', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'Later.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-05-01', null] })]], ['m2']],
         ['of one field, another\'s taken back', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('wrong', 'm3', {}, { ...item, kind: 'ends', ended: ['status'] })],
             [said('m4', H, '2040-03-07', 4, 'No: that was a mistake.', { replaces: { memory: 'm3', because: 'wrong' } })]], ['m2']],
+        ['of one field, which another word ends again later', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And from May.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['status'], period: ['2040-05-01', null] })]], ['m2']],
+        ['of one field, another\'s said again since', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('mended', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'] })],
+            [said('m4', H, '2040-03-07', 4, 'Cracked again.'), pierBerth('again', 'm4', { finding: 'a crack' }, { ...item, kind: 'changes' })]], ['m2']],
+        ['of one field, its first statement\'s memory replaced by another writer without the mandate', [[open[0], { ...open[1], type: 'survey_note' }], [said('m2', H, '2040-03-05', 2, 'No more.'), pierBerth('off', 'm2', {}, { kind: 'ends', ended: ['status'] })],
+            [said('m3', PIER_B, '2040-03-06', 3, 'Otherwise.', { replaces: { memory: 'm1', because: 'changed' } })]], ['m2']],
         ['of nothing, another writer\'s without the mandate', [[open[0], { ...open[1], type: 'survey_note' }], [said('m2', PIER_B, '2040-03-05', 2, 'No more.'), pierBerth('off', 'm2', {}, { kind: 'ends', ended: ['status'] })]], []],
     ];
     for (const [n, [name, facts, ending]] of cases.entries()) {
