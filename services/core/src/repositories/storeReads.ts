@@ -2397,7 +2397,8 @@ export type Held = { readonly displaced: Displacement | null; readonly beside: r
  * by "<document> <ordinal>" (Held): what displaces it -- a passage of no record of a type by a readable replacement its writer, the mandate or
  * its Space's grant naming both wrote; else its records all behind (standingsOf); each link to what holds now --, what stands beside it. Of
  * `moved`, asked where a model reads the rows: what of a row's records, and of those of the words that displace it, no longer holds (toldIn),
- * but the value of a field that those words give as the one that holds; and, `sourced`, the passages of no row that state what does.
+ * but the value of a field that those words give as the one that holds, unless it never held or is another write's; and, `sourced`, the
+ * passages of no row that state what does.
  */
 export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: SQL, asked: { readonly moved?: boolean; readonly sourced?: boolean } = {}) {
     const rule = { reader: read.reader, scope: read.scope, day: read.day, generation: read.generation };

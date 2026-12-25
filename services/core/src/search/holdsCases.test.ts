@@ -2571,14 +2571,14 @@ async function walkOf(c: HoldsCase, project: string, where: Record<string, unkno
 /** How many times each read of `relation` runs in the one statement `run` sends, its plan read with no sequential scan. */
 async function loopsOf(relation: string, run: Parameters<typeof sentBy>[1]): Promise<number[]> {
     type Node = { 'Relation Name'?: string; 'Actual Loops'?: number; Plans?: Node[] };
-    const statement = await sentBy(s, (db) => readUnitPage(db, read));
+    const statement = await sentBy(s, run);
     const plan = await s.sql.begin(async (held) => {
         await held.unsafe('SET LOCAL enable_seqscan = off');
         const [row] = await held.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${statement.sql}`, [...statement.params] as never[]);
         return (row!['QUERY PLAN'] as Array<{ Plan: Node }>)[0]!.Plan;
     });
     const nodes = (node: Node): Node[] => [node, ...(node.Plans ?? []).flatMap(nodes)];
-    return nodes(plan).filter((n) => n['Relation Name'] === 'identity_roots').map((n) => n['Actual Loops'] ?? 0);
+    return nodes(plan).filter((n) => n['Relation Name'] === relation).map((n) => n['Actual Loops'] ?? 0);
 }
 /** How many times each probe of the classes runs in a unit page's statement. */
 const classProbes = (read: Parameters<typeof readUnitPage>[1]) => loopsOf('identity_roots', (db) => readUnitPage(db, read));
