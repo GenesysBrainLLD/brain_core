@@ -11,7 +11,8 @@ notes, and a section of [the changelog](../../CHANGELOG.md).
 
 - **A patch**, 1.0.1 and those after it, fixes, and adds only where that is the fix itself, as a refusal that says its next step in place of
   an error that says nothing. Where a fix touches what a script may have relied on, the notes open with it.
-- **A minor**, 1.1 and those after it, adds, and says what 2.0 will take away.
+- **A minor**, 1.1 and those after it, adds, says what 2.0 will take away, and may raise the oldest `cryptography`, TypeScript or
+  `@types/node` that [an SDK](sdks.md#installing-them) takes.
 - **A major**, 2.0, may take away or change what this page promises.
 
 `GET /v1/openapi.json`, which asks no credential, gives a server's number in `info.version` from 1.0.1 on; 1.0.0 gives the date
