@@ -11,7 +11,6 @@
 // is one the central logger lists (services/core/src/log/events.ts, UNAUTHORIZED_REASONS): another does not compile.
 
 import type { IncomingHttpHeaders } from 'node:http';
-import type { AccountsUnavailable } from '../accounts/client.ts';
 import { ModelCallFailure } from '../../../../packages/model-client/src/index.ts';
 import { QUESTION_REFUSED } from '../../../../packages/surface/src/index.ts';
 import type { Unread } from '../embedding/queryEmbedder.ts';
@@ -113,11 +112,6 @@ export function unavailable(outcome: Readonly<Record<string, unknown>>, retryAft
 /** The masker cannot be asked, or its model: the ingest of a clear text stops, a retry may answer. */
 export function maskerUnavailable(refusal: string): ProblemAnswer {
     return { ...problem('masker_unavailable', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal } };
-}
-
-/** The account service did not answer as its contract says: a creation asks it nothing twice and writes nothing, a retry may answer. */
-export function accountsUnavailable({ reason, status }: AccountsUnavailable): ProblemAnswer {
-    return { ...problem('accounts_unavailable', {}, { 'retry-after': String(RETRY_AFTER_SECONDS) }), outcome: { refusal: 'accounts_unavailable', accountsAnswer: reason, ...(status === null ? {} : { status }) } };
 }
 
 /**

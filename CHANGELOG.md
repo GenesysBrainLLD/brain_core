@@ -8,8 +8,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
-- **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and the core at its first start brings the
-  database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
@@ -34,18 +32,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
-- Nothing else to do: no setting is required or renamed, and with the two new ones empty nothing new is called.
+- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
 
 ### Added
 
-- An installation can answer to an account service of its operator's own, off by default: `GENESYSBRAIN_ACCOUNTS_URL` and
-  `GENESYSBRAIN_ACCOUNTS_KEY_FILE`, both or neither. The service is asked before a project is created, says which projects are suspended or
-  gone and which people are barred, and is told each project's Spaces, documents and bytes. [`deploy/README.md`, section
-  7](deploy/README.md#7-what-the-processes-ask-of-the-deployment), describes it.
-- `createProject` takes an optional `account`, and `gb projects create` its `--account`: the account the project belongs to, where the
-  installation answers to such a service. An installation that answers to none refuses it, `invalid_request`, as it refused it before.
-- `createProject` may refuse with `account_required`, whose `accounts` lists those to name one of, `not_an_account_member`, `plan_limit`,
-  `account_suspended` or `accounts_unavailable`. Only an installation that answers to such a service does.
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
@@ -61,8 +51,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Changed
 
-- The queued work of a project that is not active waits until the project is active again. It was claimed, and refused, before.
-- The embedding of a search's question names its project to the model provider's gateway, as a document's already did.
 - Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
   warns of it, and a product that is on prints the warning again once a day. A start after their end is refused before any process of the
   product comes up, and names the command. Where they end while the product runs, the last line of `./tools/up` says the same. Before, the

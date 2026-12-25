@@ -1742,9 +1742,6 @@ OPERATIONS: dict[str, Any] = {
         ],
         "envelopeOp": None,
         "errors": [
-            "account_required",
-            "account_suspended",
-            "accounts_unavailable",
             "admin_session_required",
             "body_too_complex",
             "body_too_large",
@@ -1761,9 +1758,7 @@ OPERATIONS: dict[str, Any] = {
             "malformed_idempotency_key",
             "masker_unavailable",
             "method_not_allowed",
-            "not_an_account_member",
             "not_found",
-            "plan_limit",
             "rate_limited",
             "request_timeout",
             "unauthorized",
@@ -1785,19 +1780,6 @@ OPERATIONS: dict[str, Any] = {
                 "schema": {
                     "description": "The operation's key, reused when the request is asked again: a lowercase UUIDv4, as the clients mint it, bare or as a structured field's string. An operation of the actor that calls: the subject, or a key's lineage.",
                     "pattern": "^(?:\"([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\"|([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}))$",
-                    "type": "string",
-                },
-            },
-            {
-                "in": "body",
-                "minted": False,
-                "name": "account",
-                "python": "account",
-                "required": False,
-                "schema": {
-                    "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-                    "maxLength": 200,
-                    "minLength": 1,
                     "type": "string",
                 },
             },
@@ -15954,29 +15936,6 @@ SCHEMAS: dict[str, Any] = {
     "Problem": {
         "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
         "properties": {
-            "accounts": {
-                "description": "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
-                "items": {
-                    "properties": {
-                        "id": {
-                            "maxLength": 200,
-                            "minLength": 1,
-                            "type": "string",
-                        },
-                        "name": {
-                            "maxLength": 500,
-                            "type": "string",
-                        },
-                    },
-                    "required": [
-                        "id",
-                        "name",
-                    ],
-                    "type": "object",
-                },
-                "maxItems": 100,
-                "type": "array",
-            },
             "action": {
                 "description": "What to do about it.",
                 "enum": [
@@ -16232,14 +16191,8 @@ SCHEMAS: dict[str, Any] = {
     },
     "ProjectCreate": {
         "additionalProperties": False,
-        "description": "A project's creation: its name, and the account it belongs to where the installation has accounts. The id is the server's, and the caller its owner.",
+        "description": "A project's creation: its name. The id is the server's, and the caller its owner.",
         "properties": {
-            "account": {
-                "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string",
-            },
             "name": {
                 "description": "A label a human reads, kept as given: 3 to 200 UTF-16 code units.",
                 "maxLength": 200,
@@ -21225,24 +21178,6 @@ READ_SCHEMAS: dict[str, Any] = {
     },
     "Problem": {
         "properties": {
-            "accounts": {
-                "items": {
-                    "properties": {
-                        "id": {
-                            "type": "string",
-                        },
-                        "name": {
-                            "type": "string",
-                        },
-                    },
-                    "required": [
-                        "id",
-                        "name",
-                    ],
-                    "type": "object",
-                },
-                "type": "array",
-            },
             "action": {
                 "type": "string",
             },
@@ -22506,24 +22441,6 @@ PROBLEMS: dict[str, Any] = {
         "retryable": False,
         "status": 404,
     },
-    "account_required": {
-        "action": "fix_request",
-        "nextStep": "Create the project again naming one of the accounts this answer lists (accounts), by its id, as its account.",
-        "retryable": False,
-        "status": 409,
-    },
-    "account_suspended": {
-        "action": "ask_admin",
-        "nextStep": "Ask who administers the account to settle what suspended it: it creates no project until then.",
-        "retryable": False,
-        "status": 403,
-    },
-    "accounts_unavailable": {
-        "action": "retry",
-        "nextStep": "Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.",
-        "retryable": True,
-        "status": 503,
-    },
     "admin_session_required": {
         "action": "use_admin_session",
         "nextStep": "Ask it with the administrator's session (createSession, use admin).",
@@ -22908,12 +22825,6 @@ PROBLEMS: dict[str, Any] = {
         "retryable": False,
         "status": 403,
     },
-    "not_an_account_member": {
-        "action": "ask_admin",
-        "nextStep": "Ask who administers the account for a role that creates projects, or name another account of yours.",
-        "retryable": False,
-        "status": 403,
-    },
     "not_found": {
         "action": "none",
         "nextStep": "Call a path and a method the served document declares (getSurface; at the edge, getEdgeSurface).",
@@ -22955,12 +22866,6 @@ PROBLEMS: dict[str, Any] = {
         "nextStep": "Name a request by the requestId its asking gave: its asker's own, or one the project's open requests list (listPersonRequests).",
         "retryable": False,
         "status": 404,
-    },
-    "plan_limit": {
-        "action": "ask_admin",
-        "nextStep": "Delete a project the account no longer needs (deleteProject), or ask who administers the account for a plan that holds more.",
-        "retryable": False,
-        "status": 409,
     },
     "project_frozen": {
         "action": "ask_admin",
@@ -23900,7 +23805,6 @@ class PrivatePayload(TypedDict, total=False):
     writers: list[str]
 
 class Problem(TypedDict, total=False):
-    accounts: list[dict[str, Any]]
     action: Required[Literal["fix_request", "retry", "use_new_idempotency_key", "reauthenticate", "sign_request", "use_edge", "seal_request", "reseal", "refresh_certificates", "restart_login", "ask_admin", "use_admin_session", "use_data_session", "close_version", "use_new_memory_id", "list_spaces", "ask_rows", "none"]]
     code: Required[str]
     currentEpoch: int
@@ -23931,7 +23835,6 @@ class Project(TypedDict, total=False):
     status: Required[Literal["active", "inactive", "suspended"]]
 
 class ProjectCreate(TypedDict, total=False):
-    account: str
     name: Required[str]
 
 class ProjectPage(TypedDict, total=False):

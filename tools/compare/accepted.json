@@ -1,7 +1,1 @@
-[
- {
-  "change": "Problem.accounts: a member more in an answer, its object declared open",
-  "reason": "Only account_required carries it, a refusal of createProject that only an installation whose operator set GENESYSBRAIN_ACCOUNTS_URL can give: every other answer is what it was. No SDK of 1.0.0 refuses it. In a 1.1.0 it needs no entry.",
-  "changelog": "`createProject` may refuse with `account_required`, whose `accounts` lists those to name one of"
- }
-]
+[]

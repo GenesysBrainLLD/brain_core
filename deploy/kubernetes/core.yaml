@@ -3,8 +3,7 @@
 # volume in memory (gb-own, deploy/images/own.sh), then runs the schema's step (schema-step.yaml), whose installer's address only that
 # step's volume holds. Ended within 27 s of SIGTERM, under a grace of 35; Recreate, each Deployment's pods of an earlier commit ended
 # before its new ones start, and an upgrade stops both first, so that no process of an earlier commit runs on
-# a schema evolved past it. Its settings: the `core` ConfigMap; its secrets and public files: the `core` Secret, `accounts-key` where the
-# installation answers to an account service. It names none of the masker's.
+# a schema evolved past it. Its settings: the `core` ConfigMap; its secrets and public files: the `core` Secret. It names none of the masker's.
 apiVersion: v1
 kind: Service
 metadata:
@@ -63,7 +62,7 @@ spec:
             - -c
             - >-
               gb-own 10001 /run/core/given /run/core/own database-url owner-key ticket-key oidc-client-secret model-key tls-key tls-cert tls-ca
-              masker-certificates 'accounts-key?' && gb-own 10001 /run/core/given /run/core/schema database-url installer-url
+              masker-certificates && gb-own 10001 /run/core/given /run/core/schema database-url installer-url
           securityContext: &own
             runAsUser: 0
             runAsNonRoot: false
@@ -146,7 +145,7 @@ spec:
             - sh
             - -c
             - >-
-              gb-own 10001 /run/core/given /run/core/own database-url owner-key model-key tls-key tls-cert tls-ca 'accounts-key?' &&
+              gb-own 10001 /run/core/given /run/core/own database-url owner-key model-key tls-key tls-cert tls-ca &&
               gb-own 10001 /run/core/given /run/core/schema database-url installer-url
           securityContext:
             runAsUser: 0

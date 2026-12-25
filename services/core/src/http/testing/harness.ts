@@ -114,8 +114,6 @@ export type HarnessOptions = {
     readonly embeddings?: EmbeddingTransport;
     /** The core's owner key, under which the change rows name their owners: TEST_OWNER_KEY unless a suite gives one, as a restore brings it back. */
     readonly ownerKey?: Uint8Array;
-    /** What asks the account service for a project's place: none, the port off, unless a suite hands one. */
-    readonly accounts?: CoreApplicationOptions['accounts'];
     /** The masker's certificates the public listener serves: a TEST document of this process's, unless a suite hands one. */
     readonly maskerCertificates?: CertificateDocument;
     /** A new project's id, and a new Space's: the creation's own, unless a suite gives them. */
@@ -364,7 +362,6 @@ async function started(options: HarnessOptions, opened: Array<() => Promise<unkn
         admissionTicketKey: options.ticketKeys?.key ?? TEST_ADMISSION_TICKET_KEY,
         ...(options.ticketKeys?.previous == null ? {} : { admissionTicketKeyPrevious: options.ticketKeys.previous }),
         ownerKey: options.ownerKey ?? TEST_OWNER_KEY,
-        accounts: options.accounts ?? null,
         authorizationServer,
         ...(options.mintProjectId === undefined ? {} : { mintProjectId: options.mintProjectId }),
         ...(options.mintSpaceId === undefined ? {} : { mintSpaceId: options.mintSpaceId }),

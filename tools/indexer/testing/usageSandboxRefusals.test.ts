@@ -1,7 +1,6 @@
 // The sandbox the usage suites judge their checks in (tools/indexer/testing/usageSandbox.ts) refuses what it cannot judge: a verdict on a
 // table it does not hold, read as an empty one; a verdict on a tree generate() refuses; a verdict after a reading that failed half way; a
 // parse ts-morph kept of a file the walk did not list. Each built here; its index against generate()'s: usageSandbox.test.ts.
-// Each lesson lets its sandbox go at its end (released): the programs of several, held at once, outgrow the heap a test file is given.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +9,7 @@ import { join } from 'node:path';
 
 import { generate } from '../generate.ts';
 import { unreadable } from './driftSandbox.ts';
-import { checked, gotOf, released, sandboxCopy } from './usageSandbox.ts';
+import { checked, gotOf, sandboxCopy } from './usageSandbox.ts';
 
 test('a check that reads a table the sandbox does not index is refused, not judged on an empty one', () => {
     const dir = sandboxCopy();
@@ -19,7 +18,6 @@ test('a check that reads a table the sandbox does not index is refused, not judg
         // table_access alone, which an empty table would pass.
         assert.throws(() => checked(dir, 'masker-owns-no-table'), /no such table: table_access/);
     } finally {
-        released(dir);
         rmSync(dir, { recursive: true, force: true });
     }
 });
@@ -33,7 +31,6 @@ test('a tree generate() refuses for a rule prefix that points nowhere is refused
         assert.throws(() => generate(dir, join(dir, 'generated')), refusal, 'the control: generate() refuses it');
         assert.throws(() => checked(dir), refusal);
     } finally {
-        released(dir);
         rmSync(dir, { recursive: true, force: true });
     }
 });
@@ -49,7 +46,6 @@ test('a sandbox whose reading failed is read no more: a module it cannot read re
         chmodSync(route, 0o644);
         assert.throws(() => checked(dir), /no sandbox of this process, or one whose reading failed/, 'read again, the module readable again');
     } finally {
-        released(dir);
         rmSync(dir, { recursive: true, force: true });
     }
 });
@@ -72,7 +68,6 @@ test('a module the checker loaded through a symbolic link is read from its own f
         assert.equal(counted.status, 1, `linked.ts a module of its own that reaches the masked enqueue: ${counted.out}`);
         assert.equal(gotOf(counted.out), 2, `it, and the module that imports it: ${counted.out}`);
     } finally {
-        released(dir);
         rmSync(dir, { recursive: true, force: true });
     }
 });

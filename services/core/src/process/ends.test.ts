@@ -17,18 +17,15 @@ import { connect, createServer, type Socket } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { certify, mintTestAnchor, signRevocation } from '../../../../packages/anchor/src/testing/testAnchor.ts';
-import { exchangeProof, generateClientKey, newNonceSalt, requestProof } from '../../../../packages/client/src/index.ts';
+import { exchangeProof, generateClientKey, newNonceSalt } from '../../../../packages/client/src/index.ts';
 import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { MODEL_SETTINGS } from '../../../../packages/model-client/src/index.ts';
 import { openaiDouble } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
-import { accountServiceDouble } from '../accounts/testing/service.ts';
-import { bearerSecretHash, mintBearerSecret } from '../bearer/bearerSecret.ts';
 import { ticketKeyOf } from '../http/admissionTicket.ts';
 import { REQUEST_DEADLINE_MS } from '../http/server.ts';
 import { testTicket } from '../http/testing/admissionTicket.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
-import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { enqueueIngestJob, firstStageOf } from '../repositories/testing/maskedJob.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { INGEST_WORKER_RELEASE_MS } from '../worker/ingestWorker.ts';
@@ -694,44 +691,6 @@ test('the worker listens for the deletions and for their upkeep: a Space\'s mark
         ON CONFLICT (kind, target) DO UPDATE SET asked = core.upkeep_asks.asked + 1, available_at = now()`;
     await s.sql`SELECT pg_catalog.pg_notify('core_upkeep', '')`;
     await until(t, async () => (await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind = 'table' AND target = 'audit_logs' AND asked > served`).length === 0);
-});
-
-// @lesson -- red with the API made without the account service its settings name (api.ts, startApi): projects created with nobody asked.
-test('the API with the account port on asks the service for a project\'s place, by its key, and answers its refusal; with it off, it asks nobody', WAITS, async (t) => {
-    const double = await accountServiceDouble(() => ({ status: 409, body: { error: { code: 'plan_limit', message: 'x' } } }));
-    t.after(() => double.close());
-    const key = await generateClientKey();
-    const bearer = `gbs_${mintBearerSecret()}`;
-    await new PostgresSessionStore(s.db).forSubject('creator-ends', 'mint', (tx) => tx.insert({
-        use: 'admin', key: { jwk: key.publicJwk, thumbprint: key.thumbprint }, tokenHash: bearerSecretHash(bearer), createdAt: new Date(Date.now() - 1_000), expiresAt: new Date(Date.now() + 600_000),
-    }));
-    const answers: unknown[] = [];
-    for (const on of [true, false]) {
-        const settings = readApiSettings({ ...valid.environment, ...(on ? { [CORE_SETTINGS.accountsUrl]: double.service.baseUrl, [CORE_SETTINGS.accountsKeyFile]: valid.file('api-accounts-key', `${double.service.key}\n`) } : {}) });
-        const up = await startApi({ ...settings, database: { url: scratchUrl('ends-api-accounts'), max: 2 } }, logger().logger);
-        t.after(() => up.close());
-        const [target, body, headers] = ['/v1/projects', JSON.stringify({ name: 'Ends' }), { 'content-type': 'application/json', 'idempotency-key': randomUUID() }];
-        const proof = await requestProof(key, { method: 'POST', origin: String(settings.publicOrigins[0]), target, iat: Math.floor(Date.now() / 1000), bearer, body, headers });
-        const answer = await fetch(`http://127.0.0.1:${up.ports.publicPort}${target}`, { method: 'POST', body, headers: { ...headers, authorization: `Bearer ${bearer}`, 'gb-request-proof': proof } });
-        answers.push([(await answer.json() as { code: string }).code, double.asked.map(({ method, authorization }) => [method, authorization])]);
-    }
-    // With the port off it goes on to the masker, which this suite has none of, the service asked no more than the once.
-    const once = [['PUT', `Bearer ${double.service.key}`]];
-    assert.deepEqual(answers, [['plan_limit', once], ['masker_unavailable', once]]);
-});
-
-test('the worker with the account port on asks its changes and tells its counts as it starts, by its key; with it off, it keeps nothing of the port', WAITS, async (t) => {
-    const double = await accountServiceDouble((asked) => (asked.method === 'GET' ? { status: 200, body: { cursor: 'c-1', more: false, projects: [], people: [] } } : { status: 204 }));
-    t.after(() => double.close());
-    const kept = async () => [...await s.sql<Array<{ cursor: string }>>`SELECT cursor FROM core.account_port WHERE counted_at IS NOT NULL`];
-    const off = await startWorker({ ...readWorkerSettings(valid.environment), database: { url: scratchUrl('ends-accounts-off'), max: 3 } }, logger().logger);
-    await off.close({ drainMs: 50 });
-    assert.deepEqual([...await s.sql`SELECT 1 FROM core.account_port`], []);
-    const environment = { ...valid.environment, [CORE_SETTINGS.accountsUrl]: double.service.baseUrl, [CORE_SETTINGS.accountsKeyFile]: valid.file('accounts-key', `${double.service.key}\n`) };
-    const up = await startWorker({ ...readWorkerSettings(environment), database: { url: scratchUrl('ends-accounts'), max: 3 } }, logger().logger);
-    t.after(() => up.close({ drainMs: 50 }));
-    await until(t, async () => (await kept()).length === 1);
-    assert.deepEqual([await kept(), double.asked.map(({ method, authorization }) => [method, authorization])], [[{ cursor: 'c-1' }], [['GET', `Bearer ${double.service.key}`], ['POST', `Bearer ${double.service.key}`]]]);
 });
 
 // @lesson -- red with the runners' ends awaited one after another (worker.ts, startWorker's close): the runners end at once, so that an

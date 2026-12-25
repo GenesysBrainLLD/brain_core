@@ -5625,29 +5625,6 @@
    "Problem": {
     "description": "A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; the extras typed by code. Never content, never a secret.",
     "properties": {
-     "accounts": {
-      "description": "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
-      "items": {
-       "properties": {
-        "id": {
-         "maxLength": 200,
-         "minLength": 1,
-         "type": "string"
-        },
-        "name": {
-         "maxLength": 500,
-         "type": "string"
-        }
-       },
-       "required": [
-        "id",
-        "name"
-       ],
-       "type": "object"
-      },
-      "maxItems": 100,
-      "type": "array"
-     },
      "action": {
       "description": "What to do about it.",
       "enum": [
@@ -5903,14 +5880,8 @@
    },
    "ProjectCreate": {
     "additionalProperties": false,
-    "description": "A project's creation: its name, and the account it belongs to where the installation has accounts. The id is the server's, and the caller its owner.",
+    "description": "A project's creation: its name. The id is the server's, and the caller its owner.",
     "properties": {
-     "account": {
-      "description": "The account the project belongs to, by its id, where the installation answers to an account service: needed of a caller who may create in more than one, which account_required names. An installation that answers to none refuses it, invalid_request.",
-      "maxLength": 200,
-      "minLength": 1,
-      "type": "string"
-     },
      "name": {
       "description": "A label a human reads, kept as given: 3 to 200 UTF-16 code units.",
       "maxLength": 200,
@@ -10065,7 +10036,7 @@
     "x-gb-stability": "stable"
    },
    "post": {
-    "description": "Any authenticated user, with the administrator's session and its request proof; the caller becomes the project's owner. The id is the server's, prj_ and 24 lowercase hex, in the authority's grammar. The masker mints the workspace's root, and the project and the root's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller's session; no Space comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, and any body once the project is deleted: the key makes it no more. A masker that does not answer, 503 masker_unavailable, nothing written. A caller's creations are limited, 429 past it. An installation that answers to an account service asks it for the project's place first: refused there, 409 account_required with the accounts to name one of, 403 not_an_account_member, 409 plan_limit or 403 account_suspended; without its answer, 503 accounts_unavailable; and nothing written.",
+    "description": "Any authenticated user, with the administrator's session and its request proof; the caller becomes the project's owner. The id is the server's, prj_ and 24 lowercase hex, in the authority's grammar. The masker mints the workspace's root, and the project and the root's wrap are written in one transaction, at READ COMMITTED, conditioned on the caller's session; no Space comes with it (POST /v1/projects/{projectId}/spaces makes one). Asked again with the same Idempotency-Key and the same body, the same 201, the project of the first time, for as long as it lives; another body under the key, 422 idempotency_key_reused, and any body once the project is deleted: the key makes it no more. A masker that does not answer, 503 masker_unavailable, nothing written. A caller's creations are limited, 429 past it.",
     "operationId": "createProject",
     "parameters": [
      {
@@ -10103,9 +10074,6 @@
       "$ref": "#/components/responses/Problem"
      },
      "403": {
-      "$ref": "#/components/responses/Problem"
-     },
-     "409": {
       "$ref": "#/components/responses/Problem"
      },
      "422": {
@@ -10156,12 +10124,7 @@
      "idempotency_key_reused",
      "rate_limited",
      "masker_unavailable",
-     "unavailable",
-     "account_required",
-     "not_an_account_member",
-     "plan_limit",
-     "account_suspended",
-     "accounts_unavailable"
+     "unavailable"
     ],
     "x-gb-idempotency": "required",
     "x-gb-idempotency-window": {
@@ -10172,7 +10135,7 @@
     "x-gb-next-step": "Create its Spaces (createSpace), and the apps and keys its agents call with (createApp, createKey), under the projectId it answers.",
     "x-gb-plane": "core",
     "x-gb-proof": "request",
-    "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT. Where the installation answers to an account service, 1 statement and 2 round trips more, the operation read before anything is asked, and 1 call to that service",
+    "x-gb-round-trips": "8 statements, 13 round trips, and 1 call from the core to the masker, its mint: the caller's session read, 1 statement and 2 round trips; the mint; then one transaction, BEGIN, the project with its owner's account conditioned on the session, the minting's own -- a savepoint, the project locked, its counter read, the root's wrap -- and COMMIT",
     "x-gb-sealed": false,
     "x-gb-session-use": "admin",
     "x-gb-stability": "stable"

@@ -1,17 +1,14 @@
 // The worker's process, composed from its settings (settings.ts): the ingest's worker (services/core/src/worker/ingestWorker.ts), the
 // runner of a person's erasure (erasureRunner.ts), the runner of the identity steps (identityRunner.ts), that of the deletions
 // (deletionRunner.ts) and that of their upkeep (upkeepRunner.ts) on a pool, each with a listening of its own, with the client of the models
-// and the channel to the masker; and, where the account port is on, its runner (accountRunner.ts), which listens on nothing. It is up once
-// all five listen; a database it cannot reach then is its start's failure, the deploy's. ITS END is
+// and the channel to the masker. It is up once all five listen; a database it cannot reach then is its start's failure, the deploy's. ITS END is
 // each one's own -- the runners' passes ended, their leases left to the next runner; nothing more claimed, the jobs let run their drain,
 // then handed back -- and the pool's close.
 
 import { ModelClient, lineupOf, requestsOf } from '../../../../packages/model-client/src/index.ts';
-import { createAccountsClient } from '../accounts/client.ts';
 import type { CoreLogger } from '../log/coreLogger.ts';
 import { createMaskerChannel } from '../masker/channel.ts';
 import { changeOwnersOf } from '../repositories/changeOwners.ts';
-import { createAccountRunner } from '../worker/accountRunner.ts';
 import { createDeletionRunner } from '../worker/deletionRunner.ts';
 import { createUpkeepRunner } from '../worker/upkeepRunner.ts';
 import { createErasureRunner } from '../worker/erasureRunner.ts';
@@ -43,18 +40,16 @@ export async function startWorker(settings: CoreSettings, logger: CoreLogger): P
         const identities = createIdentityRunner({ database, masker });
         const deletions = createDeletionRunner({ database, masker, logger });
         const upkeep = createUpkeepRunner({ database, maintenance, logger });
-        const accounts = settings.accounts === null ? null : createAccountRunner({ database, client: createAccountsClient({ service: settings.accounts }), logger });
         await worker.start();
         await erasures.start();
         await identities.start();
         await deletions.start();
         await upkeep.start();
-        await accounts?.start();
         return {
             async close({ drainMs = WORKER_DRAIN_MS } = {}) {
                 // Each runner's end at once: a runner whose pass waits for a connection keeps no other from its own, the jobs' hand-back
                 // among them.
-                await Promise.all([accounts?.close(), upkeep.close(), deletions.close(), identities.close(), erasures.close(), worker.close({ drainMs })]);
+                await Promise.all([upkeep.close(), deletions.close(), identities.close(), erasures.close(), worker.close({ drainMs })]);
                 await database.close();
                 await maintenance.close();
             },

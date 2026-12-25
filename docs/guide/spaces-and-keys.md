@@ -7,9 +7,6 @@ the identity provider says who a person is, never what they may do.
 ## Projects
 
 A project is created by a person signed in with an administrator's session, who is its owner; its id is minted by the server.
-Where the installation answers to an account service, the project belongs to an account, and that service gives it its place first: a person
-who may create in more than one account names it in the creation (`account`), and is answered the accounts to choose from until then
-(`account_required`).
 Its owner, and each person the owner or another administrator grants the administration, administer it.
 A project's answer names its owner and at most 20 of its administrators, the first by their subject; `gb administrators list`
 (`listAdministrators`) reads them all, page by page.

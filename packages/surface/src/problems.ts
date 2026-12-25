@@ -4,7 +4,7 @@
 // (RFC 9457): `type` and `title` per code, `status`, and for a machine `code`, the stable identifier an agent and the SDKs read, `action`, a closed
 // set, `retryable`, whether the SAME request, asked again, may succeed, after Retry-After when one is sent -- one that must change is not, as
 // stale_epoch, answered by sealing again --, and `nextStep`, the code's. Its extras are typed by code: `issues`, `spacePositions`,
-// `readSpacePositions`, `writerPositions`, `currentEpoch`, `state`, `openVersion`, `heir` and `accounts`. Never content, a secret or a message of a process
+// `readSpacePositions`, `writerPositions`, `currentEpoch`, `state`, `openVersion` and `heir`. Never content, a secret or a message of a process
 // inside. THE 401s: one decided from the request alone -- the credential's prefix, the request proof absent, stale or not verifying, the masker's
 // channel -- is a code of its own; one that depends on what the store holds is the one `unauthorized`, which says nothing of it, its reason the
 // answer's outcome, never the wire. NOT_ON_THE_WIRE holds the codes that do not travel, each with what answers in its place, refused in a declaration.
@@ -135,16 +135,6 @@ export const PROBLEMS = Object.freeze({
     project_not_found: spec(404, 'none', false, 'No such project', 'Name a project listProjects lists, by its projectId.'),
     not_a_member: spec(403, 'ask_admin', false, 'Not a member',
         "Name a Space the credential reads: a person asks the project's administrator to add her (addMember), a key's holder asks for a key whose cones name it (createKey)."),
-    account_required: spec(409, 'fix_request', false, 'The project needs an account named',
-        "Create the project again naming one of the accounts this answer lists (accounts), by its id, as its account."),
-    not_an_account_member: spec(403, 'ask_admin', false, 'No role in the account that creates projects',
-        'Ask who administers the account for a role that creates projects, or name another account of yours.'),
-    plan_limit: spec(409, 'ask_admin', false, "The account's plan holds no more projects",
-        "Delete a project the account no longer needs (deleteProject), or ask who administers the account for a plan that holds more."),
-    account_suspended: spec(403, 'ask_admin', false, 'The account is suspended',
-        'Ask who administers the account to settle what suspended it: it creates no project until then.'),
-    accounts_unavailable: spec(503, 'retry', true, 'The account service is unavailable',
-        'Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.'),
     project_not_active: spec(403, 'ask_admin', false, 'The project is not active',
         "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again."),
     project_frozen: spec(423, 'ask_admin', false, 'The project is frozen',

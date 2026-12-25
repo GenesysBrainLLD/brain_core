@@ -1,6 +1,6 @@
 {
   "note": "Every table of the schema is one of the frozen ports or an additive table, and every additive table declares its type, A, B or C, with the evidence that type owes. Checked by tools/additive/check.ts, which is gate 14.",
-  "table_count": 68,
+  "table_count": 67,
   "port_count": 6,
   "ports": [
     "audit_logs",
@@ -495,11 +495,11 @@
     },
     {
       "table": "deletion_audits",
-      "purpose": "The line of a deletion: a document's, a Space's or a project's an administrator asked, a project's the account service told gone, or an end user's her app's key asked: who asked it, what kind it was and when, never what it named nor anything of its content; written in the deletion's own statement, kept the audit's year, and swept at its term by the worker, whatever became of its project.",
+      "purpose": "The line of a deletion: a document's, a Space's or a project's an administrator asked, or an end user's her app's key asked: who asked it, what kind it was and when, never what it named nor anything of its content; written in the deletion's own statement, kept the audit's year, and swept at its term by the worker, whatever became of its project.",
       "type": "C",
       "replaces": "",
       "decision": "A deletion writes a minimal audit row in its own statement -- who asked it, what kind it was and when, never what it named nor anything of its content --, kept the audit's year and swept at its term by the worker, whatever became of its project, which it names with no foreign key.",
-      "minimality": "Eight columns: the key; the project by reference and its incarnation, with no FK, so that a project's deletion leaves its line to its term as the releases' lines are left; the actor, by kind and id, a subject, a key's lineage or the account service; the kind of what went, of four, an end user a key's alone; and the instant and the term. No id of what went and no name: the line says who deleted what kind when, and nothing a deletion took. One index besides the key, on the term, which the sweep reads as a range."
+      "minimality": "Eight columns: the key; the project by reference and its incarnation, with no FK, so that a project's deletion leaves its line to its term as the releases' lines are left; the actor, by kind and id, a subject or a key's lineage; the kind of what went, of four, an end user a key's alone; and the instant and the term. No id of what went and no name: the line says who deleted what kind when, and nothing a deletion took. One index besides the key, on the term, which the sweep reads as a range."
     },
     {
       "table": "closing_grants",
@@ -508,14 +508,6 @@
       "replaces": "",
       "decision": "Whether one writer's statement closes another's is decided with a mandate: the same writer, a document written under the project's mandate, by its owner or an administrator, a type of a common order, or a closing grant naming both writers for the type or for the Space. A grant is a row of its own -- the writers it names, apps by their ids and keys by their lineage, its one scope and who gave it --, which the reads of what holds take (services/core/src/repositories/storeReads.ts, grantsOf) and the project's owner or an administrator writes and deletes, each with its audit line.",
       "minimality": "Nine columns, two of them the key. project_id and grant_id the grant, its id minted by its creation, a cascade to core.projects; writers the apps and the keys it names, two to twenty, each once, a key by its lineage, the first key of its rotations and adoptions, as an ingest's job names its actor, so that a rotation or an adoption keeps the key in it; type_id or cluster_id its scope, one of the two by a CHECK: a type by the catalog's id of it, which every version and every rename keeps and no foreign key can hold, the catalog's unique key naming a version; a Space with project_id the key to core.clusters ON DELETE CASCADE, led whole by the index (project_id, cluster_id), so that a Space's purge takes its grants; granted_by the owner or the administrator who gave it, a subject with no FK, as core.identity_links' linked_by; granted_at the operation's instant; idempotency_key_digest and request_fingerprint the creation's operation, unique with granted_by, so that the creation asked again answers the grant it made while it stands. Left out on purpose: a tombstone, since deleting a grant ends it and its audit lines keep who gave it, who deleted it and when; a row a writer, since a grant is written, listed and deleted whole, its writers held to the project by the statement that writes it; and a free text, which a person's erasure would read. Its erasure: no column holds a person the memories name, a subject's being her account's; ON DELETE CASCADE to core.projects and to core.clusters."
-    },
-    {
-      "table": "account_port",
-      "purpose": "What the worker keeps of the account port: how far the account service's changes were applied, when they are asked next, when the counts are told next and when last told whole, and the lease of the one worker at it; no row while the port has never been on (services/core/src/repositories/accountPort.ts).",
-      "type": "C",
-      "replaces": "",
-      "decision": "An installation may name an account service, its operator's own, which tells the core whose standing changed and is told what each project holds. One worker at a time asks and tells, whatever the replicas, so that the cursor moves in one order; it is kept once what it covers is applied, so that a worker that stops in between applies it again and skips nothing (services/core/src/repositories/accountPort.ts).",
-      "minimality": "Seven columns and the primary key, one row. port_id is the key, true and nothing else (account_port_one_row_chk); cursor the service's own word, empty before the first page and once the service knows it no more; changes_due_at and counts_due_at the two instants, kept so that a restart neither asks at once nor starts the hour again; counted_at the last round told whole, from which the next reads the projects gone; lease_id and lease_expires_at the lease, whole or none (account_port_lease_chk). No index: every statement reads or writes its one row. Left out on purpose: a project's account, which the service alone knows, and the failures, which the worker logs."
     }
   ]
 }

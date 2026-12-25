@@ -617,7 +617,7 @@ test('the gate, run as a script, is green on the repository and red on a hand ed
     try {
         const clean = gate(join(dir, 'tools/ddl/check.ts'));
         assert.equal(clean.code, 0, clean.out);
-        assert.match(clean.out, /^check-ddl: clean\. .* 68 tables, byte for byte/);
+        assert.match(clean.out, /^check-ddl: clean\. .* 67 tables, byte for byte/);
 
         writeFileSync(join(dir, DDL), `${ddl}-- a hand edit\n`);
         const edited = gate(join(dir, 'tools/ddl/check.ts'));

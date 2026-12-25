@@ -117,7 +117,6 @@ export const TABLES_HOLDING_HER: readonly string[] = ERASURE_INVENTORY.flatMap((
  * namespaces, digests, words of a closed set, counts, marks, flags, instants and leases; and a subject's columns, whose erasure is her account's.
  */
 export const HOLDS_NO_PERSON: { readonly [table: string]: readonly string[] } = {
-    account_port: ['port_id', 'cursor', 'changes_due_at', 'counts_due_at', 'counted_at', 'lease_id', 'lease_expires_at'],
     api_keys: ['key_id', 'project_id', 'app_id', 'token_hash', 'client_key_jwk', 'client_key_thumbprint', 'space_ids', 'read_space_ids', 'operations', 'clear_policy',
         'read_clear_policy', 'held_by', 'replaces', 'replace_kind', 'lineage_id', 'idempotency_key_digest', 'request_fingerprint', 'created_at', 'expires_at',
         'revoked_at'],
