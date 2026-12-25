@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from .secret import Secret
 
 # The release this SDK is of, which each request says and the server's document names as its own.
-RELEASE = "1.0.2-dev"
+RELEASE = "1.1.0-dev"
 
 # Each operation, as the clients call it, by its operationId.
 OPERATIONS: dict[str, Any] = {
@@ -9272,6 +9272,7 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },
@@ -9965,6 +9966,7 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },
@@ -10206,6 +10208,7 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },

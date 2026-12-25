@@ -177,8 +177,11 @@ const EFFECT_HEADERS: Readonly<Record<string, string>> = Object.freeze({ 'Idempo
 /** The proof headers, which the client signs and the caller never gives. */
 const PROOF_HEADERS: ReadonlySet<string> = new Set(['GB-Request-Proof', 'GB-Envelope-Proof']);
 
-/** The headers the client writes of its sealed payload, which the caller never gives: the memory a memory's write names as replaced. */
-const PAYLOAD_HEADERS: ReadonlySet<string> = new Set(['GB-Replaces']);
+/** The header by which a client asks the rendering it opens, where an operation answered masked before it rendered: written from the consent. */
+const RENDERING_HEADER = 'GB-Rendering';
+
+/** The headers the client writes of its sealed request, which the caller never gives: the memory a memory's write names as replaced, and a rendering asked. */
+const PAYLOAD_HEADERS: ReadonlySet<string> = new Set(['GB-Replaces', RENDERING_HEADER]);
 
 /**
  * A parameter's schema as its input's: the parameter's description in it where the schema has none, so that an argument's help -- the
@@ -249,6 +252,7 @@ function operationOf(served: JsonObject, method: string, path: string, operation
     const operationId = String(operation.operationId);
     const parameters = ((served.components as JsonObject).parameters as JsonObject);
     const inputs: ClientInput[] = [];
+    let asksRendering = false;
     const add = (input: Omit<ClientInput, 'python'>) => {
         if (inputs.some((other) => other.name === input.name)) throw new GenerationRefused(`${operationId}: two inputs named ${input.name}`);
         inputs.push({ ...input, python: pythonName(input.name) });
@@ -261,7 +265,7 @@ function operationOf(served: JsonObject, method: string, path: string, operation
         const schema = parameterSchema(parameter);
         if (parameter.in === 'path') add({ name, in: 'path', required: true, minted: false, schema });
         else if (parameter.in === 'query') add({ name, in: 'query', required: parameter.required === true, minted: false, schema });
-        else if (parameter.in === 'header' && (PROOF_HEADERS.has(name) || PAYLOAD_HEADERS.has(name))) continue;
+        else if (parameter.in === 'header' && (PROOF_HEADERS.has(name) || PAYLOAD_HEADERS.has(name))) asksRendering ||= name === RENDERING_HEADER;
         else if (parameter.in === 'header' && Object.hasOwn(EFFECT_HEADERS, name)) {
             const minted = name === 'Idempotency-Key';
             add({ name: EFFECT_HEADERS[name]!, in: 'header', header: name, required: minted ? false : parameter.required === true, minted, schema });
@@ -281,13 +285,15 @@ function operationOf(served: JsonObject, method: string, path: string, operation
                 throw new GenerationRefused(`${operationId} ${status}: an x-gb-reply on a media type, where the declaration marks the answer`);
             }
             const schema = media === null ? null : (media['application/json'] as JsonObject | undefined)?.schema ?? null;
-            const reply = answer['x-gb-reply'] === undefined ? null : replyOf(served, `${operationId} ${status}`, answer['x-gb-reply']);
+            const held = answer['x-gb-reply'] === undefined ? null : replyOf(served, `${operationId} ${status}`, answer['x-gb-reply']);
+            const reply = held?.rendered !== undefined && asksRendering ? { ...held, asked: RENDERING_HEADER } as const : held;
             // An encrypted answer's secrets are its plaintext's: what the client hands back once it opened it.
             const body = resolved(served, reply === null ? schema ?? undefined : reply.plaintext);
             const properties = isObject(body) && isObject(body.properties) ? body.properties : {};
             const secrets = Object.keys(properties).filter((name) => isObject(properties[name]) && (properties[name] as JsonObject)['x-gb-secret'] === true).sort();
             return { status, schema, secrets, ...(reply === null ? {} : { reply }) };
         });
+    if (asksRendering && !responses.some((response) => response.reply?.asked !== undefined)) throw new GenerationRefused(`${operationId}: ${RENDERING_HEADER} on an operation no answer of which is rendered`);
     const replyKeys = [...new Set(responses.flatMap((response) => (response.reply === undefined ? [] : [replyPlace(response.reply)])))];
     if (replyKeys.length > 1) throw new GenerationRefused(`${operationId}: answers encrypted for ${replyKeys.length} reply keys`);
     const replyKey = replyKeys[0] ?? null;

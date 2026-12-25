@@ -6,14 +6,15 @@
 // is answered the tool's refusal, from that statement; else the tool runs under the request's read, its caps and cursors its own. The reply
 // goes back masked, encrypted for the reply key (gbcrep/1), a tool's refusal inside it, and says each family's exit as the masker answered
 // it: asked in clear, a plan's handles rendered and sealed for that key in the call that computes them; a page's,
-// records' and a history's tags (toolRenders) in a call more, by what one statement more still reads of the rows the reply shows, its audit line written there; another tool's masked all the same.
+// records' and a history's tags (toolRenders), where the client names the rendering it opens (GB-Rendering), in a call more, by what one statement more still reads of the rows the reply shows, its audit line written there; another tool's masked all the same.
 
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import {
-    EXIT_FAMILIES, OPENED_TOOL_NAMES, SEALED_CLEAR, exitsOf, isSource, isWriters, narrowedPolicy, toolComputes, toolEmbeds, toolMasks, toolNameMembers, toolOperationId, toolReadsCatalog, toolRenders,
+    EXIT_FAMILIES, OPENED_TOOL_NAMES, RENDERING_HEADER, SEALED_CLEAR, exitsOf, isSource, isWriters, narrowedPolicy, toolComputes, toolEmbeds, toolMasks, toolNameMembers, toolOperationId, toolReadsCatalog, toolRenders,
     toolTagsIn, type OpenedToolName, type ReplyRenderAnswer, type SealedPresentation,
     type ToolMaskAnswer, type ToolOperationId,
 } from '../../../../packages/masker-wire/src/index.ts';
+import { RENDERED_PROFILE } from '../../../../packages/seal/src/formats.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import type { PlanClear } from '../answer/contract.ts';
 import { planTool, type PlanSealed } from '../answer/private.ts';
@@ -117,7 +118,9 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             const decided = read.spacesOf(masked.spaces);
             if (!decided.admitted) return decided.answer;
             const { scope } = decided;
-            const { presentation } = masked;
+            // A client that names no rendering it opens refuses one: its call asked in clear is answered masked, as 1.0.1 answered it, and says so.
+            const presentation: SealedPresentation = toolRenders(tool) && masked.presentation.effective === SEALED_CLEAR && request.headers[RENDERING_HEADER] !== RENDERED_PROFILE
+                ? exitsOf('clear', read.policy, SEALED_CLEAR, false).presentation : masked.presentation;
             // A plan asked in clear and let out: released in the statement that reads its writes, its handles rendered as they are computed.
             const clear: PlanClear | undefined = toolComputes(tool) && presentation.effective === SEALED_CLEAR ? {
                 read: {

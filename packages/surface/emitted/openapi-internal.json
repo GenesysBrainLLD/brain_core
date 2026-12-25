@@ -384,7 +384,7 @@
   "description": "Each operation declares its plane (x-gb-plane): core, https://api.{domain}, the bound credentials with the request proof or the sealed envelope; edge, https://edge.{domain}, the edge in the masker, the unbound credential alone, JSON bodies in clear on TLS and the consent, no proof and no envelope; or internal, the routes that take content already masked and the edge's channel, off the public listener. The internal document: the routes that take content already masked (x-gb-masked-input), the masked ingest and the edge's search, and the rest of the edge's channel, off the public listener, each on the masker's service identity alone. For the gate and the index: never served.",
   "summary": "GenesysBrain's surface: the declaration the documents of its three planes, and the CLI's and MCP's views, are emitted from.",
   "title": "GenesysBrain API",
-  "version": "1.0.2-dev"
+  "version": "1.1.0-dev"
  },
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "openapi": "3.1.2",

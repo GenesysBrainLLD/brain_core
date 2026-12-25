@@ -22,7 +22,7 @@ const inClear = (name: OpenedToolName): string => (toolComputes(name)
         + "refused, 401 unauthorized or 403 not_a_member, nothing in clear --: each handle of its steps beside its value or why it stays a handle, the masker's rendering "
         + "sealed for rpk in the call that computes them (rendered, gbreply/1), which the core relays and cannot open, the request's release in the "
         + "project's audit; none let out, the reply is masked and says why (degradedReason)"
-    : toolRenders(name) ? "asked in clear, the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the "
+    : toolRenders(name) ? "asked in clear by a client that names the rendering it opens (GB-Rendering), the presentation app_encrypted.v1 naming each family's exit -- by the project's switch, the key and its app, read in the "
         + "first statement and again once the tool ran, with the session or the key that asked and the Spaces it reads, one withdrawn meanwhile refused, 401 "
         + "unauthorized or 403 not_a_member, nothing in clear --: each tag of the reply once beside its value or why it stays a tag (data's values), the "
         + "masker's rendering sealed for rpk (rendered, gbreply/1), which the core relays and cannot open, the request's release in the project's audit; a row "
@@ -49,7 +49,7 @@ function toolOperation(name: OpenedToolName): Operation {
         summary: tool.summary,
         description: `${tool.description} ${description(name)}`,
         security: [{ session: [] }, { apiKey: [] }],
-        parameters: [param('ProjectId'), param('EnvelopeProof'), param('EndUser')],
+        parameters: [param('ProjectId'), param('EnvelopeProof'), param('EndUser'), ...(toolRenders(name) ? [param('Rendering')] : [])],
         requestBody: sealed(),
         responses: {
             '200': toolComputes(name) || toolRenders(name) ? {

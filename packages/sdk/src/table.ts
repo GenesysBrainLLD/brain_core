@@ -61,6 +61,8 @@ export type ClientReply = {
     readonly replyKey: { readonly in: 'body'; readonly property: string } | { readonly in: 'envelope'; readonly member: 'rpk' };
     /** The masker's rendering a reply asked in clear may carry beside it (gbreply/1): the SDK opens it and puts its values beside the tags. */
     readonly rendered?: 'gbreply/1';
+    /** The header a call asked in clear names that rendering in, where the operation answered masked before it rendered: the SDK sends it. */
+    readonly asked?: 'GB-Rendering';
 };
 
 /** A success response of an operation. */

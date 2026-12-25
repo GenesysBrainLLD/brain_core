@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs';
 import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
 import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
 import {
-    COMPUTE_MOST_VALUES, DOCUMENT_ID, FIELD_NAME, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAN_MOST_STEPS, TOOL_MOST_TEXTS, TYPE_NAME, toolOperationId, type OpenedToolName,
+    RENDERING_HEADER, COMPUTE_MOST_VALUES, DOCUMENT_ID, FIELD_NAME, OPENED_TOOLS, OPENED_TOOL_NAMES, PLAN_MOST_STEPS, TOOL_MOST_TEXTS, TYPE_NAME, toolOperationId, type OpenedToolName,
     type ToolMaskAnswer, type ToolMaskRequest, familyExits } from '../../packages/masker-wire/src/index.ts';
+import { RENDERED_PROFILE } from '../../packages/seal/src/formats.ts';
 import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { publishGeneration } from '../../services/core/src/repositories/identityGenerations.ts';
@@ -49,7 +50,7 @@ async function called(world: SealedWorld, session: Session, tool: OpenedToolName
     });
     const target = toolTarget(tool);
     const proof = await envelopeProof(session.key, envelope, { origin: ORIGIN, target });
-    const answer = await world.post({ bearer: session.bearer, envelope, proof, target, idempotencyKey: null });
+    const answer = await world.post({ bearer: session.bearer, envelope, proof, target, idempotencyKey: null, headers: { [RENDERING_HEADER]: RENDERED_PROFILE } });
     if (answer.status !== 200) return { answer, result: null };
     const reply = await openReply(JSON.stringify(answer.body), { replyKey, operationId: toolOperationId(tool), proof, rendering: { signingKey: world.signingKey } });
     assert.ok(reply.ok, JSON.stringify(reply));

@@ -968,6 +968,9 @@ export class GenesysBrain {
             // Space by before the masking (REPLACES_HEADER), and holds the masked payload's to.
             const replaced = operation.envelopeOp === 'ingest' ? (payload.replaces as { readonly document?: unknown } | undefined)?.document : undefined;
             if (typeof replaced === 'string') headers[REPLACES_HEADER] = replaced;
+            // The rendering this client opens, named where the operation answers one only to who asks it: a client of 1.0.1 opens none there.
+            const reply = operation.responses.find((response) => response.reply?.asked !== undefined)?.reply;
+            if (reply?.asked !== undefined && reply.rendered !== undefined && (values.get('consent') as { readonly mode?: unknown } | undefined)?.mode === 'clear') headers[reply.asked.toLowerCase()] = reply.rendered;
         }
         if (bearer !== null) headers.authorization = `Bearer ${bearer}`;
         if (operation.proof === 'request' && credential !== null && bearer !== null) {

@@ -8,7 +8,8 @@ import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { envelopeProof, generateReplyKey, openReply, type KeyHeld } from '../../packages/client/src/index.ts';
 import { rendered as besideTags } from '../../packages/client/src/rendering.ts';
-import { toolOperationId, toolTagsIn, type OpenedToolName, type ReplyRenderAnswer } from '../../packages/masker-wire/src/index.ts';
+import { RENDERING_HEADER, toolOperationId, toolTagsIn, type OpenedToolName, type ReplyRenderAnswer } from '../../packages/masker-wire/src/index.ts';
+import { RENDERED_PROFILE } from '../../packages/seal/src/formats.ts';
 import { ORIGIN, rows } from '../../services/core/src/http/testing/harness.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { providerDouble, type Attempt } from '../../packages/model-client/src/testing/transport.ts';
@@ -32,7 +33,7 @@ async function called(world: SealedWorld, asker: Asker, tool: OpenedToolName, ca
     const envelope = await world.seal(asker.bearer, { spaces: [SPACE], ...call }, { operation: tool as never, idempotencyKey: undefined, replyKey: replyKey.publicJwk, consent: { mode: consent } });
     const target = toolTarget(tool);
     const proof = await envelopeProof(asker.key, envelope, { origin: ORIGIN, target });
-    const answer = await world.post({ bearer: asker.bearer, envelope, proof, target, idempotencyKey: null });
+    const answer = await world.post({ bearer: asker.bearer, envelope, proof, target, idempotencyKey: null, headers: { [RENDERING_HEADER]: RENDERED_PROFILE } });
     assert.equal(answer.status, 200, JSON.stringify(answer.body));
     const body = answer.body as { readonly reply?: string; readonly rendered?: ReplyRenderAnswer };
     const opened = await openReply(JSON.stringify(body), { replyKey, operationId: toolOperationId(tool), proof, rendering: { signingKey: world.signingKey } });

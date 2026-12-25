@@ -8,6 +8,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
+- **Bring every program of 1.0.0 to 1.0.1 or later first**: an SDK, `gb` or a local MCP server of 1.0.0 may stop at an answer that holds
+  something new, its write done by then, and this release's answers do. Those of 1.0.1 take them ([Releases, compatibility and
+  upgrades](docs/guide/releases.md#upgrading)).
 - **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and a column of `core.ingest_jobs`,
   `waiting_on`; an index of the conversations is made again; and the core at its first start brings the database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
 - **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
@@ -57,9 +60,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A page of a document (`toolRead`), the records of a type and the lines of the tables (`toolRecords`) and a unit's history
   (`toolUnitHistory`) can be asked in clear: each tag of the reply comes once in `values`, beside its value or why it stays a tag. So do
   `gb tools read`, `records` and `unit-history` with `--consent clear`, and the local MCP server's three tools. They answered masked,
-  whatever was asked, as `toolEntity` and `toolRecordSearch` still do ([Masking and the clear](docs/guide/masking.md)).
-- The first page of a document read by `toolRead` gives its brief before it, and each record of a unit's `said_by` names its `document`.
-- The read of a job's state says what a job put back waits for at the model provider, in `waitingOn`: `provider_quota`, or, where the
+  whatever was asked, as `toolEntity` and `toolRecordSearch` still do ([Masking and the clear](docs/guide/masking.md)). A program of 1.0.1
+  or before is still answered masked there: the new SDKs ask for the values with the header `GB-Rendering`.
+- The first page of a document read by `toolRead` gives its `brief` and the `period` it covers, and each record of a unit's `said_by` names its `document`.
+- The read of a job's state says what a job put back waits for at the model provider, in `waitingOn`, which `fields` takes too: `provider_quota`, or, where the
   installation answers to an account service, `provider_admission` ([Limits](docs/guide/limits.md#writes)).
 - With an account service, a project follows its account's members: the service names its owner, and who left the account loses the project's
   administration, their Spaces and their keys. A project whose account is closing is `read_only`: it is read, and so exported, while it

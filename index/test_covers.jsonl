@@ -5385,6 +5385,7 @@
 {"test_file":"tools/sealed/pageClear.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageClear.test.ts","module":"packages/client/src/rendering.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageClear.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/pageClear.test.ts","module":"packages/seal/src/formats.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageClear.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageClear.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/pageClear.test.ts","module":"tools/sealed/testing/clearReads.ts","kind":"lesson"}
@@ -5459,6 +5460,7 @@
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"packages/client/src/rendering.ts","kind":"lesson"}
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"packages/model-client/src/testing/transport.ts","kind":"lesson"}
+{"test_file":"tools/sealed/recordsClear.test.ts","module":"packages/seal/src/formats.ts","kind":"lesson"}
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
 {"test_file":"tools/sealed/recordsClear.test.ts","module":"tools/sealed/testing/clearReads.ts","kind":"lesson"}
@@ -5628,6 +5630,7 @@
 {"test_file":"tools/sealed/tools.test.ts","module":"packages/client/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/tools.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/tools.test.ts","module":"packages/model-client/src/index.ts","kind":"lesson"}
+{"test_file":"tools/sealed/tools.test.ts","module":"packages/seal/src/formats.ts","kind":"lesson"}
 {"test_file":"tools/sealed/tools.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
 {"test_file":"tools/sealed/tools.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/sealed/tools.test.ts","module":"services/core/src/http/testing/harness.ts","kind":"lesson"}

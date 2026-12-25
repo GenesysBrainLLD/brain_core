@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { envelopeProof, generateReplyKey, openReply, type KeyHeld } from '../../packages/client/src/index.ts';
 import { rendered as besideTags } from '../../packages/client/src/rendering.ts';
-import { slotTagsIn, type ReplyRenderAnswer, type ToolRenderRequest } from '../../packages/masker-wire/src/index.ts';
+import { RENDERING_HEADER, slotTagsIn, type ReplyRenderAnswer, type ToolRenderRequest } from '../../packages/masker-wire/src/index.ts';
+import { RENDERED_PROFILE } from '../../packages/seal/src/formats.ts';
 import { ORIGIN, rows } from '../../services/core/src/http/testing/harness.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { betweenItsReads } from './testing/clearReads.ts';
@@ -30,12 +31,12 @@ type Page = {
 };
 
 /** A page read sealed for the masker and posted on its route: its answer whatever its status, and, where it is one, its reply opened and its values put beside it by the client's own package. */
-async function read(world: SealedWorld, asker: Asker, call: Record<string, unknown>, consent: 'masked' | 'clear' = 'clear') {
+async function read(world: SealedWorld, asker: Asker, call: Record<string, unknown>, consent: 'masked' | 'clear' = 'clear', headers: Record<string, string> = { [RENDERING_HEADER]: RENDERED_PROFILE }) {
     const replyKey = await generateReplyKey();
     const envelope = await world.seal(asker.bearer, { spaces: [SPACE], ...call }, { operation: 'read' as never, idempotencyKey: undefined, replyKey: replyKey.publicJwk, consent: { mode: consent } });
     const target = toolTarget('read');
     const proof = await envelopeProof(asker.key, envelope, { origin: ORIGIN, target });
-    const answer = await world.post({ bearer: asker.bearer, envelope, proof, target, idempotencyKey: null });
+    const answer = await world.post({ bearer: asker.bearer, envelope, proof, target, idempotencyKey: null, headers });
     const body = answer.body as { readonly code?: string; readonly reply?: string; readonly rendered?: ReplyRenderAnswer };
     const outcome = answer.outcome as Record<string, unknown>;
     if (answer.status !== 200) return { status: answer.status, body, outcome, result: null };
@@ -121,6 +122,21 @@ test('@lesson a page asked in clear: masked as stored, its brief and its period 
     assert.deepEqual(lines.map((l) => [l.actor_id, l.target_collection, l.target_doc_path]), [[SUBJECT, 'tools', `session:${await sessionOf(world, session.bearer)}:read`]], 'the clear one\'s alone');
     assert.match(lines[0]!.after_state, /^rows 2 writings [0-9]+ results 0$/u);
     assert.equal(clear.reply.outcome.released, lines[0]!.id, 'named on the route\'s line');
+});
+
+// @lesson -- red with a page in clear rendered for a client that names no rendering it opens (toolRoute.ts, RENDERING_HEADER): 1.0.1's clients
+// take no member beside the reply, and refuse the whole answer.
+test('@lesson a page asked in clear as a client of 1.0.1 asks it, no rendering named, or another than the one there is: the answer 1.0.1 gave, the reply alone, masked, MODE_UNSUPPORTED, no statement and no call more, no audit line', WAITS, async (t) => {
+    const { world, session, documents: [doc] } = await withPages(t, [LEASE]);
+    const masked = await read(world, session, { doc, page: 1 }, 'masked');
+    for (const headers of [{}, { [RENDERING_HEADER]: 'gbreply/2' }] as ReadonlyArray<Record<string, string>>) {
+        world.h.log.clear();
+        const { body, result } = await read(world, session, { doc, page: 1 }, 'clear', headers);
+        assert.deepEqual([Object.keys(body), result!.presentation.effective, result!.presentation.degradedReason, statements(world).length], [['reply'], 'masked', 'MODE_UNSUPPORTED', 4], JSON.stringify(headers));
+        assert.deepEqual(result!.data, masked.result!.data);
+    }
+    assert.deepEqual([world.calls.render, await servedLines(world)], [0, []]);
+    assert.equal((await read(world, session, { doc, page: 1 })).result!.presentation.effective, 'app_encrypted.v1', 'the control: named, rendered');
 });
 
 // @lesson -- red with a page that holds no tag, or one the tool refused, read again or handed to the masker (toolRoute.ts): a release written of nothing.

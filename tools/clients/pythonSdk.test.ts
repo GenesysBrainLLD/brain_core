@@ -869,7 +869,8 @@ test('@lesson the guide\'s Python program, run as it is written, waits on a stat
     heldToTheirEnds(await guideRuns(t, 'Python', 'python', LATER_JOBS, (world, program, spaceId) => {
         [lines, from] = [world.h.lines, world.h.lines.length];
         const started = join(world.home, 'started.py');
-        writeFileSync(started, `import sys, time\ntime.time_ns = lambda: ${world.h.clock.now()} * 1_000_000\nsys.argv = sys.argv[1:]\nexec(compile(open(sys.argv[0], encoding="utf-8").read(), sys.argv[0], "exec"))\n`);
+        // The package on the program's path, as the guide's reader puts it there: isolated, the interpreter reads no PYTHONPATH.
+        writeFileSync(started, `import sys, time\nsys.path.insert(0, ${JSON.stringify(join(REPO, 'packages', 'anchor', 'python'))})\ntime.time_ns = lambda: ${world.h.clock.now()} * 1_000_000\nsys.argv = sys.argv[1:]\nexec(compile(open(sys.argv[0], encoding="utf-8").read(), sys.argv[0], "exec"))\n`);
         return [PYTHON, ['-I', '-B', GUARD, started, program, spaceId]];
     }));
     const callers = lines.slice(from).filter((line) => line.message === 'http_answered' && line.plane === 'core').map((line) => line.caller as { readonly key?: string });

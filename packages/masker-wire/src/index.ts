@@ -290,6 +290,12 @@ export const DOCUMENT_PAGE_HEADER = 'gb-document-page';
  */
 export const REPLACES_HEADER = 'gb-replaces';
 
+/**
+ * The header a tool's call asked in clear names the rendering its client opens in, RENDERED_PROFILE (packages/seal/src/formats.ts): sent by
+ * the client, for an operation that answered masked before it rendered. A call without it, one of 1.0.1's clients, is answered masked.
+ */
+export const RENDERING_HEADER = 'gb-rendering';
+
 /** The header's text, `<sourceDoc>/<pageNumber>[/<version>]`, each part of its member's grammar above: one copy of each. */
 export const DOCUMENT_PAGE = new RegExp(`^(${[PDF_DOCUMENT_ID, PAGE_NUMBER].map((g) => g.source.slice(1, -1)).join(')/(')})(?:/(${DOCUMENT_VERSION.source.slice(1, -1)}))?$`);
 
