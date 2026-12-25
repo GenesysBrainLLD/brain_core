@@ -51,6 +51,7 @@ test('the packages\' command leaves in its folder the packages of the release th
         `curl -fLO ${address(forNode)}`, `pip download --dest sdk ${address(forPython)}`,
         `npm install --offline "./${forNode}"`, `pip install --no-index --find-links sdk "sdk/${forPython}"`,
         `gh release verify-asset "v$RELEASE" "${forNode}" --repo GenesysBrainLLD/brain_core`,
+        `gh attestation verify "${forNode}" --repo GenesysBrainLLD/brain_core`,
         `.venv/bin/pip install ${address(forPython)}`,
     ], 'each command of the guide that takes a package, whole');
     assert.deepEqual(CLI_GUIDE.split('\n').map((text) => text.trim()).filter((text) => text.includes('$RELEASE-')), [`npm install --global ${address(cli.replace(RELEASE, '$RELEASE'))}`], 'and the one of the CLI\'s');
