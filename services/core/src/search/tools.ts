@@ -13,7 +13,7 @@ import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../..
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import {
-    RECORD_SEARCH_K, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
+    RECORD_SEARCH_K, SAID_BY_SHOWN, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
     readNamePairs, readPassagePlaces, readPassages, readRecordPlaces, readRoles, readTableLines, readTraversal, readTypes, readUnitPage, readWrittenAsOne, WALK_US_MOST,
     searchRecords, type Front, type FrontList, type HistoryStatement, type SaidAsked, type SaidIn, type Standing, type UnitStored,
     type CellCondition, type LineFilter, type LineKey, type Page, type PassageKey, type Period, type RecordFilter, type RecordKey,
@@ -569,8 +569,6 @@ const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], s
 
 /** The lists behind a unit's front, as its row names them. */
 const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
-/** The records of a front value a row names, its newest first; the rest counted. */
-const SAID_BY_SHOWN = 3;
 const REREAD_NOTE = 'the identities\' classes moved since this cursor, so its units may join or part: read the records again from their first page';
 
 /**

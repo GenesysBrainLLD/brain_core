@@ -3398,13 +3398,21 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         ['what found wrong a record its lists name, a memory that states nothing', [open('m1', '01', 1), [said('m2', H, '2040-01-15', 2, 'Never mind it.', { replaces: { memory: 'm1', because: 'wrong' } })] as const], ['m2']],
         ['what closed a record its lists name, a memory that states nothing, another\'s value standing', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note), fact('m0', '2040-01-02', 2, { status: 'shut' }, ['2040-01-01', null], { writer: PIER_A }, note),
             [said('m2', H, '2040-01-15', 3, 'It is moved.', { replaces: { memory: 'm1', because: 'changed' } })] as const], ['m2'], undefined, 'survey_note'],
+        ['what closed a record its lists name, an end of a value since taken over', [open('m1', '01', 1), fact('m2', '2040-02-01', 2, {}, undefined, {}, { kind: 'ends', ended: ['status'] }), fact('m3', '2040-03-01', 3, { status: 'shut' }, ['2040-03-01', null])], ['m2']],
+        ['what is to close a statement before the day it was to hold from', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-12-01', null]), [said('m2', H, '2040-08-01', 2, 'Not then.', { replaces: { memory: 'm1', because: 'changed' } })] as const, fact('m3', '2040-01-02', 3, { finding: 'a crack' })], ['m2']],
         ['what challenges a record in front, a memory with no mandate', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note), [said('m2', PIER_A, '2040-01-15', 2, 'It is moved.', { replaces: { memory: 'm1', because: 'changed' } })] as const],
             ['m2'], undefined, 'survey_note'],
-        ['nothing of the records that one its lists name challenges, more than the row names', [...['1', '2', '3', '4', '5'].map((k, i) => fact(`a${k}`, `2040-01-0${k}`, i + 1, { status: 'open' }, undefined, { writer: `ns-quay${k}/agent` }, note)),
-            fact('b', '2040-01-10', 8, { status: 'shut' }, undefined, { writer: PIER_B }, { ...note, kind: 'changes' }), fact('c', '2040-01-12', 9, { status: 'mended' }, undefined, { writer: PIER_A }, { ...note, kind: 'changes' })], [], undefined, 'survey_note'],
+        ['nothing of the records that one its lists name challenges, more than the row names', [fact('z', '2040-01-03', 6, { finding: 'a crack' }, undefined, {}, note), [said('z2', H, '2040-01-04', 7, 'Never mind it.', { replaces: { memory: 'z', because: 'wrong' } })] as const,
+            ...['1', '2', '3', '4', '5'].map((k, i) => fact(`a${k}`, `2040-01-0${k}`, i + 1, { status: 'open' }, undefined, { writer: `ns-quay${k}/agent` }, note)),
+            fact('b', '2040-01-10', 8, { status: 'shut' }, undefined, { writer: PIER_B }, { ...note, kind: 'changes' }), fact('c', '2040-01-12', 9, { status: 'mended' }, undefined, { writer: PIER_A }, { ...note, kind: 'changes' })], ['z2'], undefined, 'survey_note'],
         ['what challenges an occurrence, another\'s word that it is off', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const, [said('m2', PIER_B, '2040-01-15', 2, 'The survey is off.'), survey('m2', 'ends')] as const], ['m2'], undefined, 'event'],
         ['what challenges an occurrence, another\'s memory in the place of its one report', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const, [said('m2', PIER_B, '2040-01-15', 2, 'It is moved.', { replaces: { memory: 'm1', because: 'changed' } })] as const],
             ['m2'], undefined, 'event'],
+        ['what closed a report of an occurrence, a memory that took its place', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const, [said('m2', PIER_B, '2040-01-06', 2, 'The survey is on 1 September.'), survey('m2')] as const,
+            [said('m3', PIER_B, '2040-01-15', 3, 'Not that I know.', { replaces: { memory: 'm2', because: 'changed' } })] as const], ['m3'], undefined, 'event'],
+        ['an occurrence over, by the word that ended it, not by a memory with no mandate, nor by one to come, in the place of a report', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const,
+            [said('m2', H, '2040-01-06', 2, 'The survey is on 1 September.'), survey('m2')] as const, [said('m3', PIER_B, '2040-01-15', 3, 'Not that I know.', { replaces: { memory: 'm1', because: 'changed' } })] as const,
+            [said('m4', H, '2040-01-20', 4, 'The survey is off.', { mandate: true }), survey('m4', 'ends')] as const, [said('m5', H, '2040-08-01', 5, 'Another one then.', { replaces: { memory: 'm2', because: 'changed' } })] as const], ['m4'], undefined, 'event'],
         ['an occurrence over, by the word that ended it, not by a later one that proposes it again', [[said('m1', H, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const,
             [said('m2', H, '2040-01-15', 2, 'The survey is off.'), survey('m2', 'ends')] as const, [said('mp', H, '2040-01-20', 3, 'It may be on after all.'), survey('mp', 'proposes')] as const], ['m2'], undefined, 'event'],
         ['since when, by the first to say it, not by a proposal of its day', [...['01', '02', '03', '04'].map((day, i) => open(`m${i + 1}`, day, i + 1)), fact('mp', '2040-02-01', 9, { status: 'open' }, ['2040-01-01', null], {}, { kind: 'proposes' })], ['m1']],
@@ -3421,6 +3429,28 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         const row = (reply as RecordsReply).rows[0]!;
         assert.deepEqual([(reply as RecordsReply).rows.length, unsaid(c, type, row, told, window)], [1, []], `${name}: ${JSON.stringify(row)}`);
         assert.deepEqual([[...told].filter((memory) => !named.has(memory)).sort(), [...named].filter((memory) => !told.has(memory))], [beside, []], `${name}: ${JSON.stringify(row)}`);
+    }
+});
+
+// @lesson -- red with the kernel asked for the standings of a unit's row at the day it is read, each value in front beside every other (storeReads.ts, frontOfUnit's `alone` and `marking`), or
+// with a history that looks for where each of those is written through the unit's every statement (readUnitHistory's `written`): the invoices of one supplier read in seconds, or in none.
+test('@lesson a unit of two hundred values in front beside each other, amounts of as many writes, costs a model its page and its history no more than a few times what they cost a client', async () => {
+    const c: HoldsCase = { name: 'a unit of many values in front', reader: 'r', day: '2041-06-01', expect: {},
+        memories: Array.from({ length: 200 }, (_, n) => said(`m${n}`, PIER_C, nextDay('2040-03-01', n), n + 1, `Of the berth, ${n}.`, { said: false })),
+        records: Array.from({ length: 200 }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: amountOf(`[AMOUNT_write${n}_1]`) })) };
+    const { project, recordOf } = await worldOf(c, 9 * CASES.length + 280);
+    const read = readOf(c, project);
+    const now = () => Date.parse(`${c.day}T12:00:00Z`);
+    const calls: ReadonlyArray<readonly [string, (options: ToolOptions) => Promise<unknown>]> = [['its page', (options) => records(s.db, read, { type: 'survey_note' }, { now, ...options })],
+        ['its history', (options) => unitHistory(s.db, read, { record: [SPACE, [...recordOf.keys()][0]!] }, { now, ...options })]];
+    for (const [what, call] of calls) {
+        const times = { model: Infinity, client: Infinity };
+        for (let run = 0; run < 3; run++) for (const [who, options] of [['client', {}], ['model', { forModel: true, onShown: () => {} }]] as const) {
+            const from = performance.now();
+            assert.ok(!('error' in (await call(options) as object)), what);
+            times[who] = Math.min(times[who], performance.now() - from);
+        }
+        assert.ok(times.model < 4 * times.client, `${what}: ${JSON.stringify(times)}`);
     }
 });
 
