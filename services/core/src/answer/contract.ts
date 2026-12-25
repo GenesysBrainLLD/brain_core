@@ -75,7 +75,7 @@ export type ResultLedger = {
 
 /**
  * The lines a computation's result is made of: the version of the document of each one it counted, whatever a count says of it -- taken, repeating a unit, of a
- * later day --, since a number of lines is nobody's words; and the write of each whose value it took, which the result gives something of.
+ * later day --, since a number of lines is nobody's words; and the write of each whose value it took into the result, a count of lines none.
  */
 export type MadeOf = { readonly versions: ReadonlyArray<readonly [documentId: string, version: number]>; readonly writes: readonly string[] };
 

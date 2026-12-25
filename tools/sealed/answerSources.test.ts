@@ -543,6 +543,11 @@ const BESIDE: ReadonlyArray<readonly [what: string, given: (w: World, n: number,
         await w.put('Never mind that gate.', {}, { ...said(w, by), replaces: { document: first, because: 'changed' } }, by);
         return { call: ['unit_history', { record: [SPACE, await w.recordOf(first)] }], said: /"closed_by":\{"record":null,"document":"(doc_[0-9a-f]{32})"/u };
     }],
+    ['the greatest of more lines than the cells a computation shows', async (w, n, by) => {
+        const lines = await w.put(`Tolls.\nVessel | Toll\n${Array.from({ length: 9 }, (_, k) => `barge${k} | ${20 + k}`).join('\n')}`);
+        const most = await w.put(`Tolls.\nVessel | Toll\nketch | ${700 + n}`, {}, said(w, by), by);
+        return { call: ['private', { op: 'max', rows: { doc: [lines, most], value: 'Toll' } }], said: new RegExp(`"value":(${700 + n}),"public":true`, 'u') };
+    }],
     ['who shares a person\'s surname', async (w, _, by) => {
         const [one, other] = by === w.agent ? [KEEPER, COUSIN] : [WARDEN, NEPHEW];
         await w.put(`${one} keeps a gate.`);
@@ -554,7 +559,7 @@ const BESIDE: ReadonlyArray<readonly [what: string, given: (w: World, n: number,
 // @lesson -- red with what stands beside a record or closed it, an end, a value of a past period or a record a row's lists name told by where it is written and not
 // by who wrote it (services/core/src/repositories/storeReads.ts, SaidIn; services/core/src/search/written.ts, Fragment): a fact remembered after an agent's words
 // published to the Space in a person's name; or with a person's words, or a key's own, taken for an agent's.
-test('@lesson an agent\'s words mark a thread wherever a reply shows them, beside a record another wrote: what closed it or stands beside it, an end, a value of a past period, a record a row lists, who shares a surname; a fact remembered after is kept to its asker, a member or another app\'s key, until a gesture of theirs publishes it; the same words a person\'s, or the asking key\'s own, publish', WAITS, async (t) => {
+test('@lesson an agent\'s words mark a thread wherever a reply shows them, beside a record another wrote: what closed it or stands beside it, an end, a value of a past period, a record a row lists, the greatest of some lines, who shares a surname; a fact remembered after is kept to its asker, a member or another app\'s key, until a gesture of theirs publishes it; the same words a person\'s, or the asking key\'s own, publish', WAITS, async (t) => {
     const w = await aWorld(t);
     const cases: Array<{ readonly what: string; readonly by: 'an agent' | 'a person'; readonly call: Call; readonly said: RegExp }> = [];
     let n = 0;

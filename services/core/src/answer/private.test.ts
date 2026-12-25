@@ -724,7 +724,7 @@ test('@lesson a computation tells the writer of every line its reply shows -- th
 // of a label the cells' conditions leave out, of a table left out by its first line -- an answer that gives the result outlives them --; the write of a line whose
 // value it took or shows, by which the erasure of a person that line names finds the answer; with one it took nothing of told; or with the write of a line it only
 // counted, looked up line by line and kept beside its version, whose person's erasure would take a number nobody's name is in.
-test('@lesson a computation is told by its version each document its result is made of a line of -- summed past the cells it shows, counted, repeating a unit, of a unit stated twice, a label its conditions leave out, a first line it left out --, and by its write each line whose value it took or shows, never one it only counted; and nothing else', async () => {
+test('@lesson a computation is told by its version each document its result is made of a line of -- summed past the cells it shows, counted, repeating a unit, of a unit stated twice, a label its conditions leave out, a first line it left out --, and by its write each line whose value it took or shows, never one it only counted, of a column it names or not; and nothing else', async () => {
     await editionsSpace();
     const at = (ids: readonly string[]) => ids.map((id) => `${id}:1`);
     const lots = { value: 'Value', distinct: 'Lot', label: 'Buyer' };
@@ -753,6 +753,7 @@ test('@lesson a computation is told by its version each document its result is m
         ['a sum past the eight cells it shows', AS_EDITIONS, { op: 'sum', rows: { doc: [long, ninth], value: 'Value' } }, [long, ninth], [long, ninth]],
         ['a sum, and a line whose cell holds no value', AS_EDITIONS, { op: 'sum', rows: { doc: [ninth, blank], value: 'Value' } }, [ninth, blank], [ninth]],
         ['a count of the lines a condition keeps', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Lot: 'Lot 9' } } }, [D.y2024], []],
+        ['a count of the lines that hold a value, past the eight cells it shows', AS_EDITIONS, { op: 'count', rows: { doc: [long, ninth], value: 'Value' } }, [long, ninth], [long]],
         ['a count, and a table that names no such column', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Amount: 'n/a' } } }, [D.y2023, D.y2024], [D.y2023]],
         ['a selection, whose result no reply holds', AS_QUILL, { op: 'top', n: 1, rows: { doc: D.y2023, value: 'value' } }, [D.y2023], [D.y2023]],
         ['a selection of plain numbers', AS_EDITIONS, { op: 'top', n: 1, rows: { doc: [...RECEIVED.six].slice(0, 2), value: 'Value' } }, RECEIVED.six.slice(0, 2), RECEIVED.six.slice(0, 2)],
@@ -777,6 +778,23 @@ test('@lesson a computation is told by its version each document its result is m
     } finally {
         await s.sql`UPDATE core.passages SET tier3_ns = NULL WHERE project_id = ${PROJECT} AND document_id = ANY(${mine})`;
         await s.sql`DELETE FROM core.tier3_namespaces WHERE project_id = ${PROJECT} AND ns = ANY(${mine.map((id) => writeOf.get(id)!)})`;
+    }
+});
+
+// @lesson -- red with the greatest or the least of plain numbers told by the first cells it took alone (private.ts, publicResult): a cell past them, an agent's, shown as the
+// value of a reply that says nobody wrote it.
+test('@lesson the greatest and the least of plain numbers are told as the cells they are, by each line that holds them, past the first cells shown; a sum by those cells alone', async () => {
+    await editionsSpace();
+    const tolls = documentId(0x520);
+    await writeDocument({ id: tolls, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ...Array.from({ length: 9 }, (_, k) => [`Lot ${300 + k}`, String(20 + k)])], ns: null });
+    const [most, least, mostToo] = [documentId(0x521), documentId(0x522), documentId(0x523)];
+    for (const [id, value] of [[most, '99'], [least, '3'], [mostToo, '99']] as const) await writeDocument({ id, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], [`Lot ${value}`, value]], ns: null });
+    for (const [op, value, by] of [['max', 99, [most, mostToo]], ['min', 3, [least]], ['sum', 20 * 9 + 36 + 99 + 3 + 99, []]] as const) {
+        const told = new Set<string>();
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read: AS_EDITIONS, onShown: (some) => { for (const [document] of placesIn(some)) told.add(document); } }), ledgerOf(),
+            { op, rows: { doc: [tolls, most, least, mostToo], value: 'Value' } }));
+        assert.equal(reply.value, value, `the control: ${op}`);
+        assert.deepEqual([...told].sort(), [tolls, ...by].sort(), op);
     }
 });
 

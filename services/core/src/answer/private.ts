@@ -341,7 +341,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     }
     const listed: Listed[] = [];
     const cells: string[] = [];
-    // Where a line shown is written; and the writes of those whose value is taken.
+    // Where a line shown is written; and the writes of those whose value the result is made of: none of a count's, which holds that they are there and no more.
     const writtenIn = (line: Writer & { readonly documentId: string; readonly version?: number; readonly write?: string | null }): Fragment =>
         (line.version === undefined ? line : saidInOf({ ...line, version: line.version }, line.write ?? null));
     const writes = new Set<string>();
@@ -351,7 +351,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
         const value = cellOperand(line.value, at);
         if (value === null) continue;
         listed.push({ id: `${line.documentId}/${line.tableNo}/${line.lineNo}`, label: bounded(line.labels.join(' | ')), value, saidIn: writtenIn(line) });
-        if (line.write !== null) writes.add(line.write);
+        if (!counted && line.write !== null) writes.add(line.write);
         if (cells.length < FIRST_CELLS) cells.push(line.value!);
     }
     const without = valued ? rows.length - listed.length : 0;
@@ -513,7 +513,7 @@ function resultsIn(asked: Asked, operands: readonly Operand[]): SealedResult[] {
     return [...new Map(named.map((result) => [result.handle, result])).values()];
 }
 
-/** A public result: the operation on plain numbers alone, or a count no value decides, computed here. */
+/** A public result: the operation on plain numbers alone, or a count no value decides, computed here; `onShown` told of the rows it shows, or whose value it is. */
 function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, lines: Partial<Record<Place, LinesSaid>> | undefined, onShown: PrivateDeps['onShown']): PublicReply {
     const withLines = <R extends PublicReply>(reply: R): R => (lines === undefined ? reply : { ...reply, lines });
     if (asked.op === 'aggregate' && asked.fn === 'count') {
@@ -524,6 +524,8 @@ function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, line
     if (asked.op === 'aggregate' || (ARITHMETIC_OPS as readonly string[]).includes(asked.op)) {
         const xs = operandsIn(asked, read).map(plainOf);
         const { value, why } = arithmetic(asked.op === 'aggregate' ? asked.fn : asked.op, xs);
+        // The greatest or the least of some lines' values is a cell of theirs: told as one shown, by each line that holds it.
+        if (asked.op === 'aggregate' && (asked.fn === 'max' || asked.fn === 'min')) onShown?.(saidOf((read.rows?.rows ?? []).filter((row) => plainOf(row.value) === value)));
         return withLines({ value, public: true, ...(why === undefined ? {} : { undefined_because: why }) });
     }
     const of = (input: RowsAsked, place: Place) => (input.form === 'listed' ? input.rows : read[place]!.rows);
