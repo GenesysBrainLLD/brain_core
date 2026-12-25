@@ -26,8 +26,8 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
   or a gateway compatible with it, on a key of yours. A Mac installation started with no model settings runs on doubles of the models
   instead, whose canned answers show the steps of a write and a search rather than your documents, and there a chat turn that asks for
   an answer is refused, `answer_unavailable`.
-- **To call it from a program of yours**, in TypeScript or in Python: each SDK is a package among the files of each release, and one
-  command adds it to the program ([The two SDKs](docs/guide/sdks.md)). For another language, there is [the
+- **To call it from a program of yours**, in TypeScript or in Python: each SDK is a package among the files of each release from
+  1.0.2 on, and one command adds it to the program ([The two SDKs](docs/guide/sdks.md)). For another language, there is [the
   CLI](docs/guide/cli-from-a-program.md).
 - **To upgrade it**: [Releases, compatibility and upgrades](docs/guide/releases.md) says what a new release may change, what to do first,
   how to go back and how to learn of a fix; [the changelog](CHANGELOG.md) says what each one changed.
