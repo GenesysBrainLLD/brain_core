@@ -16897,7 +16897,7 @@
 {"name":"growthsOf","kind":"function","module":"tools/clients/testing/growths.ts","file":"tools/clients/testing/growths.ts","line":65,"exported":true}
 {"name":"guarded","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":835,"exported":false}
 {"name":"guideBlock","kind":"function","module":"tools/deploy/testing/guide.ts","file":"tools/deploy/testing/guide.ts","line":9,"exported":true}
-{"name":"guideCommand","kind":"function","module":"tools/release/packagesPython.test.ts","file":"tools/release/packagesPython.test.ts","line":157,"exported":false}
+{"name":"guideCommand","kind":"function","module":"tools/release/packagesPython.test.ts","file":"tools/release/packagesPython.test.ts","line":159,"exported":false}
 {"name":"guideProgram","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":20,"exported":false}
 {"name":"guideRuns","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":39,"exported":true}
 {"name":"gunzipped","kind":"function","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":92,"exported":false}
@@ -25353,7 +25353,7 @@
 {"name":"tree","kind":"function","module":"tools/census/tree.ts","file":"tools/census/tree.ts","line":52,"exported":true}
 {"name":"tree","kind":"function","module":"tools/release/clients/sides.test.ts","file":"tools/release/clients/sides.test.ts","line":28,"exported":false}
 {"name":"tree","kind":"function","module":"tools/release/packages.test.ts","file":"tools/release/packages.test.ts","line":148,"exported":false}
-{"name":"tree","kind":"function","module":"tools/release/packagesPython.test.ts","file":"tools/release/packagesPython.test.ts","line":76,"exported":false}
+{"name":"tree","kind":"function","module":"tools/release/packagesPython.test.ts","file":"tools/release/packagesPython.test.ts","line":78,"exported":false}
 {"name":"treeAt","kind":"function","module":"tools/release/clients/sides.ts","file":"tools/release/clients/sides.ts","line":81,"exported":false}
 {"name":"treeAtOnce","kind":"function","module":"tools/tests/run.ts","file":"tools/tests/run.ts","line":69,"exported":true}
 {"name":"treeCodes","kind":"function","module":"tools/tests/table.ts","file":"tools/tests/table.ts","line":136,"exported":true}
