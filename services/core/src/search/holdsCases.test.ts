@@ -1475,6 +1475,23 @@ function movedCases(): HoldsCase[] {
             records: [berth('s1', 'm1', { status: 'open' }), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } })],
             expect: { units: { [ONE]: { front: { status: ['closed'] }, corrected: ['s1'] } }, search: { m1: { displacedBy: 'm2', now: 'Quay one is closed.' }, m2: { displacedBy: null, now: null } },
                 moved: { s1: [['status', 'open', 'never held, now', ['closed', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with an amount left to the words that displace its row, which give another write's (displacementsOf, what is kept): one its writer said
+        // again, equal to it or not, read as a fee that changed, no line saying that nobody compared the two.
+        { name: 'moved: a row displaced by its writer\'s later word of the same amount or another: that nobody compared the two said still', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { text: 'The fee of Bellcrest is [AMOUNT_a1_1].' }), at('m2', '05', 2, HARBOUR, { text: 'The fee of Bellcrest is [AMOUNT_b2_1].' })],
+            records: [amount('a1', 'm1', '[AMOUNT_a1_1]'), amount('a2', 'm2', '[AMOUNT_b2_1]')],
+            expect: { units: { 'organization_fact:Bellcrest/fee': { front: { value: ['[AMOUNT_b2_1]'] }, earlier: ['a1'] } },
+                search: { m1: { displacedBy: 'm2', now: 'The fee of Bellcrest is [AMOUNT_b2_1].' }, m2: { displacedBy: null, now: null } },
+                moved: { a1: [['value', '[AMOUNT_a1_1]', 'not compared', ['[AMOUNT_b2_1]', 'm2', '2040-03-05']]] } } },
+        // @lesson -- red with an amount of one write, or one that took a word's place, told of a row whose displacing words give it (otherWrites): the row's own line
+        // said again, as of two values nobody compared.
+        { name: 'moved: a row displaced by words that give another amount of its own write, or an amount for a word: theirs to say alone', ...base,
+            memories: [at('m1', '05', 1, HARBOUR, { said: false, text: 'The fee of Bellcrest was [AMOUNT_a1_1].', body: 'It is [AMOUNT_a1_2] since the first.' }), at('m2', '06', 2, HARBOUR, { text: 'The toll of Bellcrest is free.' }),
+                at('m3', '08', 3, HARBOUR, { text: 'The toll of Bellcrest is [AMOUNT_c3_1].' })],
+            records: [amount('a1', 'm1', '[AMOUNT_a1_1]', { period: ['2040-02-01', null] }), amount('a2', 'm1', '[AMOUNT_a1_2]', { ...changes, period: ['2040-03-01', null], place: 'body' }),
+                ...[amount('t1', 'm2', 'free'), amount('t2', 'm3', '[AMOUNT_c3_1]', changes)].map((r) => ({ ...r, key: { ...r.key, attribute: 'toll' } }))],
+            expect: { units: { 'organization_fact:Bellcrest/fee': { front: { value: ['[AMOUNT_a1_2]'] }, earlier: ['a1'] }, 'organization_fact:Bellcrest/toll': { front: { value: ['[AMOUNT_c3_1]'] }, earlier: ['t1'] } },
+                moved: { a1: [['value', '[AMOUNT_a1_1]', 'now', ['[AMOUNT_a1_2]', 'm1', '2040-03-05']]], t1: [['value', 'free', 'now', ['[AMOUNT_c3_1]', 'm3', '2040-03-08']]] } } },
         // @lesson -- red with what another passage of a replacing memory states told of the words that displace a row (displacementsOf, the passage of
         // the words): a value those words never gave said no longer to hold in them.
         { name: 'moved: a row displaced by the first words of a memory that replaced it, whose body states a value moved since: told of its own alone', ...base,
@@ -1878,14 +1895,15 @@ function offTheFronts(c: HoldsCase, units: readonly UnitRow[], marks: Readonly<R
 
 /**
  * What a row tells the model no longer holds, by its records' marks: its own records' but a value the words that displace it give as what
- * holds now, unless its own never held, which those words do not say; then those words' own; each with its fact, its type and its key's words.
+ * holds now, unless its own never held, or is another write's never compared with it, which those words do not say; then those words' own; each
+ * with its fact, its type and its key's words.
  */
 function toldOfRow(c: HoldsCase, marks: Readonly<Record<string, readonly Told[]>>, row: FoundPassage, docs: Docs): Array<ToldOf & { readonly told: Told }> {
     const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
     const on = (document: string, ordinal: number) => c.records.filter((r) => r.memory === memoryOf.get(document) && (r.place === 'body' ? 2 : 1) === ordinal);
     const words = row.displaced === null ? [] : on(row.displaced.by, row.displaced.nowOrdinal);
     const unit = (r: Rec) => rootedIn(c)(JSON.stringify(unitKeyOf(r, fieldsOf(r)) ?? r.id));
-    const given = (r: Rec, told: Told) => told.length === 4 && !told[2].endsWith('ended') && !told[2].startsWith('never held') && words.some((w) => unit(w) === unit(r) && w.values[told[0]] === told[3]![0]);
+    const given = (r: Rec, told: Told) => told.length === 4 && told[2] === 'now' && words.some((w) => unit(w) === unit(r) && w.values[told[0]] === told[3]![0]);
     const of = (records: readonly Rec[], displacing: boolean) => records.flatMap((r) => (marks[r.id] ?? []).filter((told) => displacing || !given(r, told)).map((told) => ({
         ...(displacing ? { of: 'displaced' as const } : {}), fact: { type: r.type, key: unitKeyOf(r, fieldsOf(r))?.[2] ?? null }, told })));
     return [...of(on(row.documentId, row.ordinal), false), ...of(words, true)];

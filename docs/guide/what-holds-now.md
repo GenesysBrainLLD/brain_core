@@ -109,7 +109,7 @@ where that statement says so; or several, each by its latest statement, where no
 each with that statement's document, its day and its writer; or with the day the value ended. A value that a correction or a replacement
 found wrong, and a plan that another word overtook before its day, are said to have never held, where no other statement of the value did.
 The words that displace a row are told of in the same way, every fact they state among them, whether or not another row of it was found.
-What they give as what holds is not said again of the row, but where the row's own value never held.
+What they give as what holds is not said again of the row, but where the row's own value never held, or where nobody compared the two.
 The rule above decides it, field by field, for the reader and on the day of the request, from every statement that reader may read: the
 writers or the source that a request names narrow the rows and the records the model is shown, never what each is judged by. Nothing is
 said where nothing was closed: of two sources that disagree, of a challenge without the mandate, of a value planned for a day to come, of

@@ -24,7 +24,7 @@ import {
 } from '../../../../packages/kernel-authorization/src/index.ts';
 import { InvalidCandidateQuery, ReadRuleDisagreement } from './statementFailures.ts';
 import { blobEpochOf } from '../ingest/contract.ts';
-import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, PGVECTOR_SCHEMA, TRIMMED } from '../schema/columns.ts';
+import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, PGVECTOR_SCHEMA, TIER3_TAG, TRIMMED } from '../schema/columns.ts';
 import {
     closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, tableLines, tier3Namespaces, vocabularyUnits, writtenAsOne,
 } from '../schema/index.ts';
@@ -2252,6 +2252,11 @@ function toldIn(read: StoreRead & HoldsAt, kept?: SQL, also?: SQL): SQL {
             LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.records}) AS k WHERE k.cluster_id = r.of ->> 0 AND k.memory_id = r.of ->> 1 OFFSET 0) AS m ON true
             LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.docs}) AS k WHERE k.document_id = COALESCE(m.document_id, r.of ->> 0) OFFSET 0) AS w ON true)`;
 }
+/** Whether `held` and `mine` are two writes' values, never compared (search/rows.ts, toldForModel): each holds a tag of a write's own, an amount's, an address's or a date of birth's, and `held` one of a write `mine` names not. */
+const otherWrites = (held: SQL, mine: SQL) => {
+    const tag = sql.raw(`'${TIER3_TAG.pattern.replace('^', '').replace('(', '(?:').replace('[0-9a-f]{16}', '([0-9a-f]{16})').replace('$', '')}'`);
+    return sql`(${mine} ~ ${tag} AND EXISTS (SELECT 1 FROM pg_catalog.regexp_matches(${held}, ${tag}, 'g') AS w(write) WHERE pg_catalog.strpos(${mine}, '_' || w.write[1] || '_') = 0))`;
+};
 /** A row of `told`, `t`, as a list or a search's rows hold it (Moved), of a record of `displacing` and `fact`. */
 const movedLine = (displacing: string, fact: string) => sql.raw(`pg_catalog.jsonb_build_object('displacing', ${displacing}, 'fact', ${fact}, 'field', t.field, 'value', t.value,
                 'now', COALESCE(t.now, '[]'::pg_catalog.jsonb), 'since', t.since, 'notCompared', t.not_compared, 'never', t.never, 'ended', t.ended,
@@ -2508,7 +2513,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
         unit_key pg_catalog.jsonb, extracted_fields pg_catalog.jsonb, standing pg_catalog.jsonb))`;
     // The records whose values a row gives, each with what fact it states, its type and its key's words, since a passage's text may state others,
     // some of no record: the row's own, and of a row displaced those of the passage whose words displace it. A value those words give as the
-    // one that holds is theirs to say, but not that the row's own never did.
+    // one that holds is theirs to say, but not that the row's own never did, nor that nobody compared the two, being two writes' values.
     const factOf = (r: 'o' | 'h') => sql.raw(`pg_catalog.jsonb_build_object('type', ${r}.memory_type, 'key', ${r}.unit_key -> 2)`);
     const movedRows = !moved ? sql`` : sql`,
     given AS MATERIALIZED (
@@ -2519,7 +2524,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
             SELECT h.document_id, h.ordinal, true, h.memory_id, h.extracted_fields, COALESCE(h.standing, y.standing), ${factOf('h')}
             FROM displacing_records AS h LEFT JOIN (SELECT p.* FROM ${placed('CROSS')} WHERE f.round = 2) AS y ON y.space = h.space AND y.record = h.memory_id
             WHERE h.passage_ordinal = h.words AND COALESCE(h.standing, y.standing) IS NOT NULL) AS g),
-    ${toldIn(rule, sql`(g.displacing OR n.never OR COALESCE(pg_catalog.jsonb_array_length(n.now -> 'values'), 0) <> 1 OR NOT EXISTS (SELECT 1 FROM given AS w WHERE w.displacing
+    ${toldIn(rule, sql`(g.displacing OR n.never OR ${otherWrites(sql`(n.now -> 'values' -> 0 ->> 'value')`, sql`v.value`)} OR COALESCE(pg_catalog.jsonb_array_length(n.now -> 'values'), 0) <> 1 OR NOT EXISTS (SELECT 1 FROM given AS w WHERE w.displacing
                         AND w.document_id = g.document_id AND w.ordinal = g.ordinal AND w.standing ->> 8 = g.standing ->> 8 AND w.fields ->> v.field = n.now -> 'values' -> 0 ->> 'value'))`)},
     moved AS (
         SELECT g.document_id, g.ordinal, pg_catalog.jsonb_agg(${movedLine('g.displacing', 'g.fact')} ORDER BY g.displacing, g.fact::pg_catalog.text, g.record, t.field) AS entries
