@@ -19,6 +19,7 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
 | `.github/workflows/ci.yml` | The CI's jobs |
+| `.github/workflows/release.yml` | The jobs that make a release's packages and sign where they were made |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |

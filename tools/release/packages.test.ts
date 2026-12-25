@@ -312,7 +312,7 @@ test('the guide and the notes of a release name each Python that the Python SDK\
     assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(readFileSync(PYTHON_PROJECT, 'utf8'))?.[1]} on:`), 'the range');
 });
 
-test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and hands on the files it made and nothing beside them', (t) => {
+test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and at packages that the run named does not have or that are not signed for on the commit, and hands on the files it took and nothing beside them', (t) => {
     const page = readFileSync(join(REPO, 'docs', 'architecture', 'releases.md'), 'utf8');
     const [, tag = '', lines = '', given = ''] = /^```sh\nTAG=(v[\d.]+); [^]*? && npm ci &&\s+([^]*?) &&\n {2}git status [^]*?^ {2}gh ([^]*?)\n```$/mu.exec(page) ?? [];
     const [, notes = ''] = /^```markdown\n(## The SDKs and the CLI\n[^]*?)^```$/mu.exec(page) ?? [];
@@ -323,15 +323,20 @@ test('the block that makes a release makes its folder and stops at one that is t
     const clone = folderOf(t);
     const NOTES = join(clone, 'notes.md');
     mkdirSync(join(clone, 'tools'));
-    for (const [what, files] of Object.entries(FILES_OF)) writeFileSync(join(clone, 'tools', `release-${what}`), `#!/bin/sh\nmkdir -p "$1" && cd "$1" && touch ${files.join(' ')}\n`, { mode: 0o755 });
-    const run = (typed: string, FILES: string) => spawnSync('sh', ['-c', typed], { cwd: clone, encoding: 'utf8', env: { ...process.env, TAG: tag, FILES, NOTES } });
+    const written = (path: string, text: string): void => { writeFileSync(join(clone, path), `#!/bin/sh\n${text}`, { mode: 0o755 }); };
+    written('tools/release-bills', `mkdir -p "$1" && cd "$1" && touch ${FILES_OF.bills.join(' ')}\n`);
+    // A double of gh for the two commands that take the packages, each with its last word: the folder, and the commit. It refuses any other.
+    written('gh', `for last; do :; done\ncase "$1 $2" in\n'run download') [ "$3" = 1 ] && mkdir -p "$last" && cd "$last" && touch ${FILES_OF.packages.join(' ')} ;;\n`
+        + `'attestation verify') [ -f "$3" ] && [ "$(basename "$3")" != "$UNSIGNED" ] && [ "$last" = a-commit ] ;;\n*) exit 1 ;;\nesac\n`);
+    const run = (typed: string, FILES: string, given: Readonly<Record<string, string>> = {}) =>
+        spawnSync('sh', ['-c', typed], { cwd: clone, encoding: 'utf8', env: { ...process.env, PATH: `${clone}${delimiter}${process.env.PATH}`, TAG: tag, COMMIT: 'a-commit', RUN: '1', UNSIGNED: '', FILES, NOTES, ...given } });
     let tries = 0;
     /** The folder it made, where it goes on by these notes; none where it stops. */
-    const goesOn = (text: string, before: (folder: string) => unknown = () => {}): string | undefined => {
+    const goesOn = (text: string, before: (folder: string) => unknown = () => {}, given: Readonly<Record<string, string>> = {}): string | undefined => {
         const folder = join(clone, `files-${++tries}`);
         before(folder);
         writeFileSync(NOTES, text);
-        return run(lines, folder).status === 0 ? folder : undefined;
+        return run(lines, folder, given).status === 0 ? folder : undefined;
     };
     const made = goesOn(notes);
     assert.ok(made !== undefined, `the page's own notes, by ${lines}`);
@@ -347,6 +352,7 @@ test('the block that makes a release makes its folder and stops at one that is t
     for (const file of Object.values(FILES_OF).flat()) for (const other of ['', `${file}.bak`]) assert.equal(goesOn(notes.replace(`${file}\``, `${other}\``)), undefined, `'${other}' for ${file}`);
     for (const file of FILES_OF.packages) assert.equal(goesOn(notes.replace(`/${tag}/${file}`, `/v0.0.1/${file}`)), undefined, `${file} at another release's address`);
     assert.equal(goesOn(notes.replaceAll(tag.slice(1), '0.0.1')), undefined, 'another release\'s notes');
+    for (const [wrong, given] of [['a run with no packages', { RUN: '2' }], ['made from another commit', { COMMIT: 'another' }], ...FILES_OF.packages.map((file) => [`${file} not signed`, { UNSIGNED: file }] as const)] as const) assert.equal(goesOn(notes, undefined, given), undefined, wrong);
 });
 
 test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {

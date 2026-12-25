@@ -43,6 +43,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb` is among the files of each release from this one on, a package too, `@genesysbrain/cli`: one command, `npm install --global` of its
   address, installs it on Node 24 or 26, with no clone, and the archive holds all it runs on. It is on GitHub alone, as the SDKs are. A `gb`
   run from a clone goes on so ([The CLI](docs/guide/cli.md#installing-it)).
+- Each package is made on GitHub, which signs where and from which commit: `gh attestation verify` checks a file that was fetched ([The two
+  SDKs](docs/guide/sdks.md#installing-them)).
 - The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
   SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and

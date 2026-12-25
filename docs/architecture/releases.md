@@ -226,7 +226,7 @@ On that commit, those of every push and those that a release alone is worth:
 | --- | --- | --- | --- |
 | The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
 | `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
-| `./tools/release-packages <a new folder>`, once more on each other Node that [the guide](../guide/sdks.md#installing-them) names | The TypeScript SDK's package and the CLI's on that Node, since the CI has one Node alone. It makes the packages that the release goes out with, which `./tools/ci` makes, installs and tries at every push, the Python SDK's on each Python that the guide names | At each release | A minute a Node |
+| `./tools/release-packages <a new folder>`, once more on each other Node that [the guide](../guide/sdks.md#installing-them) names | The TypeScript SDK's package and the CLI's on that Node, since the CI has one Node alone. It makes what [the release's own run](#the-release) makes and signs, and `./tools/ci` makes, installs and tries at every push, the Python SDK's on each Python that the guide names | At each release | A minute a Node |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
 | The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the command below prints a file | Two hours by hand, some ten minutes of them the commands' |
 | The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | When [its section](#the-check-of-an-upgrade-on-a-server) says | What the same section says |
@@ -335,6 +335,20 @@ git fetch origin && git diff --stat <the branch> origin/main && git rev-parse or
 A file it lists came into `main` beside the branch, and goes out with it: the checks are run again on that commit. Only a commit that passed
 them goes out, by the name taken down here, whatever comes into `main` after it.
 
+**Its packages** are made on GitHub, from that commit and no other, by a run that signs where each was made
+(`.github/workflows/release.yml`). The first line starts it, the second lists the latest by number:
+
+```sh
+gh workflow run release.yml --repo GenesysBrainLLD/brain_core --ref main -f commit=<the full name of the commit that passed>
+gh run list --repo GenesysBrainLLD/brain_core --workflow release.yml --limit 3
+```
+
+It makes them by `./tools/release-packages`, so each is installed and tried there too, and its log holds their digests: they are those of
+[the checks](#the-checks). It takes the last commit of the branch it is started on, and refuses one that is not the commit named, one that
+`main` does not hold, and a version between two releases. Where `main` has moved on since, push a branch on the commit,
+`git push origin <its full name>:refs/heads/packages-1.0.2`, name it in the place of `main`, and delete it once the run is green. GitHub
+keeps the files thirty days.
+
 **Its notes** are the changelog's section, in a file of their own, outside the clone, each paragraph and each item on one line: GitHub shows
 a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
 
@@ -380,14 +394,16 @@ The software bills of materials (CycloneDX) of this version are among its files.
 **The block that makes it.** A release is not changed once it is out: by the repository's setting of release immutability, GitHub keeps its
 tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
 releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the packages
-and the bills among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, which
-it makes, both outside the clone:
+and the bills among its files from the start. Give the block the commit's full name, the number of the packages' run, the notes, and a
+folder that is not there yet, which it makes, both outside the clone:
 
 ```sh
-TAG=v1.0.2; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; FILES=<a folder that is not there yet>
+TAG=v1.0.2; COMMIT=<the full name of the commit that passed>; RUN=<the run's number>; NOTES=<the notes>; FILES=<a folder that is not there yet>
 git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
   [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && mkdir "$FILES" &&
-  ./tools/release-bills "$FILES/bills" && ./tools/release-packages "$FILES/packages" &&
+  ./tools/release-bills "$FILES/bills" &&
+  gh run download "$RUN" --repo GenesysBrainLLD/brain_core --name packages --dir "$FILES/packages" &&
+  (for FILE in "$FILES"/packages/*; do gh attestation verify "$FILE" --repo GenesysBrainLLD/brain_core --source-digest "$COMMIT" || exit 1; done) &&
   NAMED=$({ basename -a "$FILES"/bills/*
     basename -a "$FILES"/packages/* | sed "s|^|https://github.com/GenesysBrainLLD/brain_core/releases/download/$TAG/|"; } | sed 's/$/`/') &&
   [ "$(grep -oF "$NAMED" "$NOTES" | sort -u)" = "$(printf '%s\n' "$NAMED" | sort)" ] &&
@@ -399,13 +415,14 @@ git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git sw
     "$FILES"/bills/* "$FILES"/packages/*
 ```
 
-It asks before it publishes: answer `yes` where the commit is the one that passed, and the digests it printed of the packages are those
-of [the checks](#the-checks). What goes out is the files it made and proved, and nothing that is beside them. Each command runs only where
-the one before ended well, so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name
-this release; the folder is there already, as another try leaves it; a bill or a package failed; the notes are not there, or lack a code
-span that ends with a bill's name or with a package's address, as another release's do; the clone holds a change, which it lists; the tag is
-there already, and GitHub would give the release that tag's commit, whatever `--target` names; or GitHub did not answer, which does not say
-that there is no tag. Put that right, and run it again with another folder that is not there yet.
+It asks before it publishes: answer `yes` where the commit is the one that passed, and the digests in the run's log are those of [the
+checks](#the-checks). What goes out is the bills it made and the packages the run made, tried and signed, and nothing that is beside them.
+Each command runs only where the one before ended well, so where the block ends without asking nothing is out: the commit is not in `main`,
+or its tree does not name this release; the folder is there already, as another try leaves it; a bill failed; the run has no packages, or
+one of them was not made from that commit; the notes are not there, or lack a code span that ends with a bill's name or with a package's
+address, as another release's do; the clone holds a change, which it lists; the tag is there already, and GitHub would give the release that
+tag's commit, whatever `--target` names; or GitHub did not answer, which does not say that there is no tag. Put that right, and run it again
+with another folder that is not there yet.
 
 `gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
 the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.2^{commit}'` answers the commit, and the release's page says

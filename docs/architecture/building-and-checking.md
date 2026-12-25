@@ -539,9 +539,10 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does. A newer push to a ref cancels the run before it:
-the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
-letter's case share one group, and a push to either cancels the other's run.
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else starts one; no tag starts anything, and [a release's
+packages](#a-releases-packages) are made by a run started by hand. A newer push to a ref cancels the run before it: the concurrency group is
+`ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a letter's case share one group, and
+a push to either cancels the other's run.
 
 | Job | Bound | What it runs |
 | --- | --- | --- |
@@ -662,6 +663,18 @@ The Pythons are those that the classifiers of `packages/anchor/python/pyproject.
 its environment made and the SDK's three suites run on it at every push, and a lesson holds the guide's page to the same
 (`tools/release/packages.test.ts`). They run on the lock's `cryptography`; the oldest that the project takes is tried by hand where the
 range or the SDK's use of it changes.
+
+### A release's packages
+
+`.github/workflows/release.yml` is started by hand, before a release is made ([The release](releases.md#the-release)), on the commit that
+passed the checks. Its two jobs follow one another:
+
+- `packages` makes the packages with `./tools/release-packages`. It alone runs the repository's code and its dependencies', and it may only
+  read.
+- `provenance` signs, for each file, where and from which commit it was made, and runs none of that code.
+
+It makes no release and gives no registry anything: the files wait on the run's page, and whoever makes the release takes them from there.
+`tools/tests/summary.test.ts` holds how it starts, its order, and that no job both signs and runs the repository's code.
 
 ## Checks run by hand
 
