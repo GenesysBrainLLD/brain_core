@@ -2167,12 +2167,12 @@ function frontsOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of?: 
         FROM ${units} CROSS JOIN LATERAL ${frontOfUnit(db, read, true, false, of === undefined ? {} : { of })} AS f`;
 }
 /** The statements of the units read (`fronts`, frontsOf), each with where it stands: its Standing, then its unit's place, its form and its own place among them. */
-const PLACED = sql.raw(`fronts AS f CROSS JOIN LATERAL (SELECT e.e ->> 0 AS space, e.e ->> 1 AS record, (e.e - 0 - 0) || pg_catalog.jsonb_build_array(f.n, f.form, e.place) AS standing
-            FROM pg_catalog.jsonb_array_elements(f.standings) WITH ORDINALITY AS e(e, place)) AS p`);
+const placed = (join: 'CROSS' | 'LEFT') => sql.raw(`fronts AS f ${join} JOIN LATERAL (SELECT e.e ->> 0 AS space, e.e ->> 1 AS record, (e.e - 0 - 0) || pg_catalog.jsonb_build_array(f.n, f.form, e.place) AS standing
+            FROM pg_catalog.jsonb_array_elements(f.standings) WITH ORDINALITY AS e(e, place)) AS p${join === 'LEFT' ? ' ON true' : ''}`);
 
 /**
  * What of the records `given` no longer holds in the units read, by the one rule: `told`, a row a field, and `facts`, what each statement a row
- * rests on is (MovedFrom), read once. A record given has its `id`, its `standing` (PLACED) and its `fields`; `kept` keeps of a record `g`'s
+ * rests on is (MovedFrom), read once. A record given has its `id`, its `standing` (placed) and its `fields`; `kept` keeps of a record `g`'s
  * fields `v` those to be told. A row's: the field; `value` as the record states it; `now`, what stands in front in its place, a list of MovedNow,
  * none where nothing does; `since`, the day from which one that stands alone holds; `not_compared`; `never`, whether no statement of the value
  * held; `ended`, where nothing stands in the field, the first day its own did not hold on, none where it held no whole day; and `first` and
@@ -2249,7 +2249,7 @@ type Marks = { readonly standings: Record<string, Standing> | null; readonly mov
 function marksOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of: SQL) {
     return sql<Marks>`(WITH ${readableOnce(db, read)}, fronts AS MATERIALIZED (${frontsOf(db, read, condition, of)}),
         given AS MATERIALIZED (SELECT pg_catalog.row_number() OVER () AS id, p.space || ' ' || p.record AS name, p.standing, f.fields -> (p.space || ' ' || p.record) AS fields
-            FROM ${PLACED} WHERE f.fields ? (p.space || ' ' || p.record)),
+            FROM ${placed('CROSS')} WHERE f.fields ? (p.space || ' ' || p.record)),
         ${toldIn(read)}
         SELECT pg_catalog.jsonb_build_object('standings', (SELECT pg_catalog.jsonb_object_agg(g.name, g.standing - 10 - 9 - 8) FROM given AS g),
             'moved', (SELECT pg_catalog.jsonb_object_agg(q.name, q.moved) FROM (SELECT g.name, pg_catalog.jsonb_agg(${movedLine('false', 'NULL')} ORDER BY t.field) AS moved
@@ -2366,10 +2366,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
     const units = db.select({ documentId: vocabularyUnits.documentId, page: vocabularyUnits.page,
         entries: sql<string[]>`${vocabularyUnits.entries} || ${vocabularyUnits.uncounted}`.as('unit_entries') })
         .from(vocabularyUnits).where(eq(vocabularyUnits.projectId, read.scope.projectId));
-    const ofRows = pairIn(memories.documentId, memories.passageOrdinal, sql`(SELECT r.document_id, r.ordinal FROM r)`);
-    const standings = moved ? sql`fronts AS MATERIALIZED (${frontsOf(db, rule, ofRows)}),
-    standing AS MATERIALIZED (SELECT pg_catalog.jsonb_object_agg(p.space || ' ' || p.record, p.standing) AS s FROM ${PLACED})`
-        : sql`standing AS MATERIALIZED (SELECT ${standingsOf(db, rule, ofRows)} AS s)`;
+    const ofRow = sql`(${memories.documentId}, ${memories.passageOrdinal})`;
     const clear = clearColumn({ projectId: sql`w.project_id`, clusterId: sql`w.cluster_id`, ownerKind: sql`w.owner_kind`, ownerId: sql`w.owner_id`,
         spacePublication: sql`w.space_publication`, id: sql`w.document_id` }, read.reader, read.scope.clusterIds);
     // What stands beside a row in clear: by its record's facts, else its document's, as the kernel reads it (passageSearch.ts, besideFacts).
@@ -2393,46 +2390,8 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                     OR EXISTS (SELECT 1 FROM own AS o JOIN (${records}) AS r ON r.document_id = o.document_id AND r.memory_id = o.record
                         WHERE o.document_id = c.document_id AND o.ordinal = c.ordinal AND o.standing IS NOT NULL AND r.type_id = h.type_id
                             AND ${unitFormOf(sql`r.unit_key`, rule)} = ${unitFormOf(sql`h.unit_key`, rule)})`;
-    // The records of what holds now, each with where it stands: of a closing record its passage's, whose words displace the row; a replacing memory's.
-    const displacingRecords = !moved ? sql`` : sql`displacing_records AS MATERIALIZED (
-        SELECT c.document_id, c.ordinal, c.by_document, c.by_record, c.words, h.memory_id, h.passage_ordinal, h.type_id, h.memory_type, h.unit_key, h.extracted_fields,
-            y.s -> (h.cluster_id || ' ' || h.memory_id) AS standing
-        FROM current AS c CROSS JOIN LATERAL (SELECT * FROM (${records}) AS k WHERE k.document_id = c.by_document AND (c.by_record IS NULL OR k.passage_ordinal = c.words) OFFSET 0) AS h
-            CROSS JOIN standing AS y),
-    `;
-    // The records whose values a row gives, each with what fact it states, its type and its key's words, since a passage's text may state others,
-    // some of no record: the row's own, and of a row displaced those of the passage whose words displace it that stand in a unit read. A value
-    // those words give as the one that holds is theirs to say.
-    const factOf = (r: 'o' | 'h') => sql.raw(`pg_catalog.jsonb_build_object('type', ${r}.memory_type, 'key', ${r}.unit_key -> 2)`);
-    const movedRows = !moved ? sql`` : sql`,
-    given AS MATERIALIZED (
-        SELECT pg_catalog.row_number() OVER () AS id, g.* FROM (
-            SELECT o.document_id, o.ordinal, false AS displacing, o.record, o.extracted_fields AS fields, o.standing, ${factOf('o')} AS fact
-            FROM own AS o WHERE o.standing IS NOT NULL
-            UNION ALL
-            SELECT h.document_id, h.ordinal, true, h.memory_id, h.extracted_fields, h.standing, ${factOf('h')}
-            FROM displacing_records AS h WHERE h.passage_ordinal = h.words AND h.type_id IS NOT NULL AND h.standing IS NOT NULL) AS g),
-    ${toldIn(rule, sql`(g.displacing OR COALESCE(pg_catalog.jsonb_array_length(n.now -> 'values'), 0) <> 1 OR NOT EXISTS (SELECT 1 FROM given AS w WHERE w.displacing
-                        AND w.document_id = g.document_id AND w.ordinal = g.ordinal AND w.standing ->> 8 = g.standing ->> 8 AND w.fields ->> v.field = n.now -> 'values' -> 0 ->> 'value'))`)},
-    moved AS (
-        SELECT g.document_id, g.ordinal, pg_catalog.jsonb_agg(${movedLine('g.displacing', 'g.fact')} ORDER BY g.displacing, g.fact::pg_catalog.text, g.record, t.field) AS entries
-        FROM told AS t JOIN given AS g ON g.id = t.id GROUP BY g.document_id, g.ordinal)${asked.sourced !== true ? sql`` : sql`,
-    -- The passages that state what holds now and are no row found, each once a row, by its document's own read facts.
-    moved_in AS (
-        SELECT q.document_id, q.ordinal, pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('by', w.document_id, 'ordinal', t.ordinal, 'text', t.text, 'ns', t.tier3_ns,
-                'entries', (SELECT u.unit_entries FROM (${units}) AS u WHERE u.document_id = w.document_id AND u.page = t.page), 'projectId', w.project_id, 'clusterId', w.cluster_id,
-                'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'spacePublication', w.space_publication) ORDER BY w.document_id, t.ordinal) AS passages
-        FROM (SELECT DISTINCT g.document_id, g.ordinal, n.now ->> 'by' AS by_document, (n.now ->> 'ordinal')::pg_catalog.int4 AS words
-                FROM told AS t JOIN given AS g ON g.id = t.id CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(t.now) AS n(now)
-                WHERE NOT EXISTS (SELECT 1 FROM r WHERE r.document_id = n.now ->> 'by' AND r.ordinal = (n.now ->> 'ordinal')::pg_catalog.int4)) AS q
-            CROSS JOIN LATERAL (SELECT * FROM (${docs}) AS y WHERE y.document_id = q.by_document OFFSET 0) AS w
-            CROSS JOIN LATERAL (SELECT * FROM (${texts}) AS y WHERE y.document_id = q.by_document AND y.ordinal = q.words OFFSET 0) AS t
-        GROUP BY q.document_id, q.ordinal)`}`;
-    return sql<Record<string, Held> | null>`(WITH RECURSIVE r AS ${rows},${moved ? sql` ${readableOnce(db, rule)},` : sql``}
-    ${replacementsOf(docs, grants, sql`${replacedAs(sql`r.document_id`, sql`r.version`, sql`r.owner_kind`, sql`r.owner_id`, sql`r.writer_key`, sql`r.cluster_id`)} FROM r`, sql`NULL::pg_catalog.text`,
-        sql`false`)},
-    ${standings},
-    -- A row's records, each where it stands: a record of a type is in a unit formed at the generation, GB013 where it is gone.
+    // What a row's units say of it, read off where their statements stand (`standing`), one map: what displaces it.
+    const chain = sql`-- A row's records, each where it stands: a record of a type is in a unit formed at the generation, GB013 where it is gone.
     own AS MATERIALIZED (
         SELECT r.document_id, r.ordinal, m.memory_id AS record, x.s -> (m.cluster_id || ' ' || m.memory_id) AS standing${moved ? sql`, m.extracted_fields, m.unit_key, m.memory_type` : sql``}
         FROM r JOIN (${records}) AS m ON m.document_id = r.document_id AND m.passage_ordinal = r.ordinal CROSS JOIN standing AS x
@@ -2479,17 +2438,80 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                 WHERE m.document_id = w.document_id AND m.memory_id = h.by_record ORDER BY m.cluster_id LIMIT 1) AS k ON true
             JOIN (${texts}) AS t ON t.document_id = w.document_id AND t.ordinal = COALESCE(k.passage_ordinal,
                 (SELECT pg_catalog.min(f.ordinal) FROM (${texts}) AS f WHERE f.document_id = w.document_id))),
+    -- What holds now, the chain's last link read: its document, and its closing record where it is one.
+    current AS (
+        SELECT DISTINCT ON (l.document_id, l.ordinal) l.document_id, l.ordinal, l.link ->> 'by' AS by_document, l.link -> 'record' ->> 1 AS by_record${moved
+        ? sql`, (l.link ->> 'nowOrdinal')::pg_catalog.int4 AS words` : sql``}
+        FROM link AS l ORDER BY l.document_id, l.ordinal, l.step DESC)`;
+    // For a model the units are read in two rounds of one recursion, so that the statement plans their reading once: those of the rows' records;
+    // then those of the facts the words that displace a row state, which no row may, and which may have moved since. The second round finds
+    // those words by the first's standings, and hands on with their units what it read of the rows (`found`): their records (`own`), the
+    // statements that displace them (`link`), and the records of what holds now, a closing record's passage's, a replacing memory's (`words`).
+    const readTwice = sql`fronts (round, found, n, form, standings, against, again, items, numbers, nevers) AS (
+        SELECT 0, NULL::pg_catalog.jsonb, NULL::pg_catalog.text, NULL::pg_catalog.text, NULL::pg_catalog.jsonb, NULL::pg_catalog.jsonb, NULL::pg_catalog.jsonb, NULL::pg_catalog.int4[],
+            NULL::pg_catalog.int4[], NULL::pg_catalog.jsonb
+        UNION ALL
+        SELECT q.round + 1, h.found, f.*
+        FROM (SELECT pg_catalog.max(p.round) AS round, pg_catalog.jsonb_object_agg(p.space || ' ' || p.record, p.standing) FILTER (WHERE p.record IS NOT NULL) AS s
+                FROM (SELECT f.round, p.* FROM ${placed('LEFT')}) AS p) AS q
+            LEFT JOIN LATERAL (WITH RECURSIVE standing AS MATERIALIZED (SELECT q.s),
+                ${chain}
+                SELECT pg_catalog.jsonb_build_object('own', (SELECT COALESCE(pg_catalog.jsonb_agg(o), '[]'::pg_catalog.jsonb) FROM own AS o),
+                    'link', (SELECT COALESCE(pg_catalog.jsonb_agg(l), '[]'::pg_catalog.jsonb) FROM link AS l), 'words', (SELECT COALESCE(pg_catalog.jsonb_agg(w), '[]'::pg_catalog.jsonb) FROM (SELECT c.*, h.cluster_id AS space, h.memory_id, h.passage_ordinal, h.type_id, h.memory_type, h.unit_key, h.extracted_fields,
+                            y.s -> (h.cluster_id || ' ' || h.memory_id) AS standing
+                        FROM current AS c CROSS JOIN LATERAL (SELECT * FROM (${records}) AS k WHERE k.document_id = c.by_document AND (c.by_record IS NULL OR k.passage_ordinal = c.words) OFFSET 0) AS h
+                            CROSS JOIN standing AS y) AS w)) AS found WHERE q.round = 1) AS h ON true
+            LEFT JOIN LATERAL (${frontsOf(db, rule, sql`${ofRow} IN (SELECT r.document_id, r.ordinal FROM r WHERE q.round = 0
+                    UNION ALL SELECT w.by_document, w.words FROM pg_catalog.jsonb_to_recordset(h.found -> 'words') AS w(by_document pg_catalog.text, words pg_catalog.int4))
+                AND NOT COALESCE(q.s ? (${memories.clusterId} || ' ' || ${memories.memoryId}), false)`)}) AS f ON true
+        WHERE q.round < 2),
+    found AS (SELECT f.found AS of FROM fronts AS f WHERE f.found IS NOT NULL LIMIT 1),
+    own AS (SELECT o.* FROM found AS f CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(f.of -> 'own') AS o(document_id pg_catalog.text, ordinal pg_catalog.int4, record pg_catalog.text,
+        standing pg_catalog.jsonb, extracted_fields pg_catalog.jsonb, unit_key pg_catalog.jsonb, memory_type pg_catalog.text)),
+    link AS (SELECT l.* FROM found AS f CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(f.of -> 'link') AS l(document_id pg_catalog.text, ordinal pg_catalog.int4, step pg_catalog.int4, link pg_catalog.jsonb)),
+    displacing_records AS (SELECT w.* FROM found AS f CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(f.of -> 'words') AS w(document_id pg_catalog.text, ordinal pg_catalog.int4, by_document pg_catalog.text,
+        by_record pg_catalog.text, words pg_catalog.int4, space pg_catalog.text, memory_id pg_catalog.text, passage_ordinal pg_catalog.int4, type_id pg_catalog.text, memory_type pg_catalog.text,
+        unit_key pg_catalog.jsonb, extracted_fields pg_catalog.jsonb, standing pg_catalog.jsonb))`;
+    // The records whose values a row gives, each with what fact it states, its type and its key's words, since a passage's text may state others,
+    // some of no record: the row's own, and of a row displaced those of the passage whose words displace it. A value those words give as the
+    // one that holds is theirs to say, but not that the row's own never did.
+    const factOf = (r: 'o' | 'h') => sql.raw(`pg_catalog.jsonb_build_object('type', ${r}.memory_type, 'key', ${r}.unit_key -> 2)`);
+    const movedRows = !moved ? sql`` : sql`,
+    given AS MATERIALIZED (
+        SELECT pg_catalog.row_number() OVER () AS id, g.* FROM (
+            SELECT o.document_id, o.ordinal, false AS displacing, o.record, o.extracted_fields AS fields, o.standing, ${factOf('o')} AS fact
+            FROM own AS o WHERE o.standing IS NOT NULL
+            UNION ALL
+            SELECT h.document_id, h.ordinal, true, h.memory_id, h.extracted_fields, COALESCE(h.standing, y.standing), ${factOf('h')}
+            FROM displacing_records AS h LEFT JOIN (SELECT p.* FROM ${placed('CROSS')} WHERE f.round = 2) AS y ON y.space = h.space AND y.record = h.memory_id
+            WHERE h.passage_ordinal = h.words AND COALESCE(h.standing, y.standing) IS NOT NULL) AS g),
+    ${toldIn(rule, sql`(g.displacing OR n.never OR COALESCE(pg_catalog.jsonb_array_length(n.now -> 'values'), 0) <> 1 OR NOT EXISTS (SELECT 1 FROM given AS w WHERE w.displacing
+                        AND w.document_id = g.document_id AND w.ordinal = g.ordinal AND w.standing ->> 8 = g.standing ->> 8 AND w.fields ->> v.field = n.now -> 'values' -> 0 ->> 'value'))`)},
+    moved AS (
+        SELECT g.document_id, g.ordinal, pg_catalog.jsonb_agg(${movedLine('g.displacing', 'g.fact')} ORDER BY g.displacing, g.fact::pg_catalog.text, g.record, t.field) AS entries
+        FROM told AS t JOIN given AS g ON g.id = t.id GROUP BY g.document_id, g.ordinal)${asked.sourced !== true ? sql`` : sql`,
+    -- The passages that state what holds now and are no row found, each once a row, by its document's own read facts.
+    moved_in AS (
+        SELECT q.document_id, q.ordinal, pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('by', w.document_id, 'ordinal', t.ordinal, 'text', t.text, 'ns', t.tier3_ns,
+                'entries', (SELECT u.unit_entries FROM (${units}) AS u WHERE u.document_id = w.document_id AND u.page = t.page), 'projectId', w.project_id, 'clusterId', w.cluster_id,
+                'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'spacePublication', w.space_publication) ORDER BY w.document_id, t.ordinal) AS passages
+        FROM (SELECT DISTINCT g.document_id, g.ordinal, n.now ->> 'by' AS by_document, (n.now ->> 'ordinal')::pg_catalog.int4 AS words
+                FROM told AS t JOIN given AS g ON g.id = t.id CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(t.now) AS n(now)
+                WHERE NOT EXISTS (SELECT 1 FROM r WHERE r.document_id = n.now ->> 'by' AND r.ordinal = (n.now ->> 'ordinal')::pg_catalog.int4)) AS q
+            CROSS JOIN LATERAL (SELECT * FROM (${docs}) AS y WHERE y.document_id = q.by_document OFFSET 0) AS w
+            CROSS JOIN LATERAL (SELECT * FROM (${texts}) AS y WHERE y.document_id = q.by_document AND y.ordinal = q.words OFFSET 0) AS t
+        GROUP BY q.document_id, q.ordinal)`}`;
+    return sql<Record<string, Held> | null>`(WITH RECURSIVE r AS ${rows},${moved ? sql` ${readableOnce(db, rule)},` : sql``}
+    ${replacementsOf(docs, grants, sql`${replacedAs(sql`r.document_id`, sql`r.version`, sql`r.owner_kind`, sql`r.owner_id`, sql`r.writer_key`, sql`r.cluster_id`)} FROM r`, sql`NULL::pg_catalog.text`,
+        sql`false`)},
+    ${moved ? readTwice : sql`standing AS MATERIALIZED (SELECT ${standingsOf(db, rule, sql`${ofRow} IN (SELECT r.document_id, r.ordinal FROM r)`)} AS s),
+    ${chain}`},
     -- What displaces a row: its chain's last link, with every link of the chain, the first what closed the row.
     displacement AS (
         SELECT l.document_id, l.ordinal, (pg_catalog.array_agg(l.link ORDER BY l.step DESC))[1]
             || pg_catalog.jsonb_build_object('links', pg_catalog.jsonb_agg(l.link ORDER BY l.step)) AS displaced
         FROM link AS l GROUP BY l.document_id, l.ordinal),
-    -- What holds now, the chain's last link read: its document, and its closing record where it is one.
-    current AS (
-        SELECT DISTINCT ON (l.document_id, l.ordinal) l.document_id, l.ordinal, l.link ->> 'by' AS by_document, l.link -> 'record' ->> 1 AS by_record${moved
-        ? sql`, (l.link ->> 'nowOrdinal')::pg_catalog.int4 AS words` : sql``}
-        FROM link AS l ORDER BY l.document_id, l.ordinal, l.step DESC),
-    ${displacingRecords}-- What stands beside a row's records in their units, each entry once, with its writer's read facts: its record's, else its document's;
+    -- What stands beside a row's records in their units, each entry once, with its writer's read facts: its record's, else its document's;
     -- beside a displaced row, what stands beside the statement that holds now, a memory's records' where that statement is a memory.
     beside AS (
         SELECT b.document_id, b.ordinal, pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('why', b.e ->> 0, 'field', b.e ->> 1, 'value', b.e ->> 2,

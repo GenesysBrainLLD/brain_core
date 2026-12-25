@@ -1425,6 +1425,13 @@ function movedCases(): HoldsCase[] {
                 search: { m1: { displacedBy: 'm2', now: 'Quay one is closed, and was patched.' }, m2: { displacedBy: null, now: null } },
                 moved: { s1: [['finding', 'a crack', 'now', ['patched', 'm2', '2040-03-05']], ['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
                     s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with a value found wrong left to the words that displace its row, which give the right one alone (displacementsOf, what is kept): a status
+        // that never was, given as what it was before.
+        { name: 'moved: a row displaced by a correction, whose words give the right value alone: that its own never held said still', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { text: 'Quay one is open.' }), at('m2', '05', 2, HARBOUR, { text: 'Quay one is closed.' })],
+            records: [berth('s1', 'm1', { status: 'open' }), berth('s2', 'm2', { status: 'closed' }, { kind: 'corrects', wrong: { status: 'open' } })],
+            expect: { units: { [ONE]: { front: { status: ['closed'] }, corrected: ['s1'] } }, search: { m1: { displacedBy: 'm2', now: 'Quay one is closed.' }, m2: { displacedBy: null, now: null } },
+                moved: { s1: [['status', 'open', 'never held, now', ['closed', 'm2', '2040-03-05']]] } } },
         // @lesson -- red with what another passage of a replacing memory states told of the words that displace a row (displacementsOf, the passage of
         // the words): a value those words never gave said no longer to hold in them.
         { name: 'moved: a row displaced by the first words of a memory that replaced it, whose body states a value moved since: told of its own alone', ...base,
@@ -1828,14 +1835,14 @@ function offTheFronts(c: HoldsCase, units: readonly UnitRow[], marks: Readonly<R
 
 /**
  * What a row tells the model no longer holds, by its records' marks: its own records' but a value the words that displace it give as what
- * holds now, then those words' own; each with its fact, its type and its key's words.
+ * holds now, unless its own never held, which those words do not say; then those words' own; each with its fact, its type and its key's words.
  */
 function toldOfRow(c: HoldsCase, marks: Readonly<Record<string, readonly Told[]>>, row: FoundPassage, docs: Docs): Array<ToldOf & { readonly told: Told }> {
     const memoryOf = new Map([...docs].map(([memory, d]) => [d.id, memory]));
     const on = (document: string, ordinal: number) => c.records.filter((r) => r.memory === memoryOf.get(document) && (r.place === 'body' ? 2 : 1) === ordinal);
     const words = row.displaced === null ? [] : on(row.displaced.by, row.displaced.nowOrdinal);
     const unit = (r: Rec) => rootedIn(c)(JSON.stringify(unitKeyOf(r, fieldsOf(r)) ?? r.id));
-    const given = (r: Rec, told: Told) => told.length === 4 && !told[2].endsWith('ended') && words.some((w) => unit(w) === unit(r) && w.values[told[0]] === told[3]![0]);
+    const given = (r: Rec, told: Told) => told.length === 4 && !told[2].endsWith('ended') && !told[2].startsWith('never held') && words.some((w) => unit(w) === unit(r) && w.values[told[0]] === told[3]![0]);
     const of = (records: readonly Rec[], displacing: boolean) => records.flatMap((r) => (marks[r.id] ?? []).filter((told) => displacing || !given(r, told)).map((told) => ({
         ...(displacing ? { of: 'displaced' as const } : {}), fact: { type: r.type, key: unitKeyOf(r, fieldsOf(r))?.[2] ?? null }, told })));
     return [...of(on(row.documentId, row.ordinal), false), ...of(words, true)];
@@ -2870,6 +2877,38 @@ test('@lesson the reader first: a later statement its reader may not read moves 
     await s.sql`UPDATE core.memories SET space_publication = ${s.sql.json(spacePublicationOf({ projectId: project, clusterId: SPACE, ownerId: 'ns-harbour', memoryId: record, sourceDigest: 'c'.repeat(64) }) as never)} WHERE project_id = ${project} AND memory_id = ${record}`;
     const key = delegatedNamespace({ kind: 'app', id: writerOf('ns-pier/agent').ownerId }, { spaceIds: [SPACE], readSpaceIds: [SPACE], readClear: 'forbidden' });
     assert.deepEqual(await toldTo(key), { told: [true, true, true, true, true], named: true, versions: [true, true, true], clear: [false] }, 'a key that reads masked alone');
+});
+
+// @lesson -- red with the units of the rows' own records read alone (storeReads.ts, displacementsOf, the second round of `fronts`): words that close one fact
+// and state another, moved since, given to a model as they stand, its later statement no row of the search; or with that statement told to one who
+// may not read it.
+test('@lesson the words that displace a row are read whole: a fact they state beside the one they close, moved since, is told so though no row found is of it -- of another key, of another type, at the end of a chain, of a memory that replaces another --, its passage among an answer\'s source; nothing of a later statement its reader may not read', async () => {
+    const berth = (id: string, memory: string, quay: string, status: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_item', key: { berth: quay }, values: { status }, ...more });
+    const note = { type: 'survey_note' };
+    const HARBOUR = 'ns-harbour/person';
+    const first = said('m1', HARBOUR, '2040-03-01', 1, 'Beacon: quay one is open.');
+    const last = (more: Partial<Memory> = {}) => said('m9', HARBOUR, '2040-03-09', 9, 'Two is shut.', more);
+    const [one, both, shut] = [berth('one', 'm1', 'quay one', 'open'), berth('both', 'm2', 'quay one', 'mended', { kind: 'changes' }), berth('shut', 'm9', 'quay two', 'shut', { kind: 'changes' })];
+    const told = (type: string) => [{ of: 'displaced', fact: { type, key: { berth: 'quay two' } }, told: ['status', 'open', 'now', ['shut', 'm9', '2040-03-09']] }];
+    const cases: ReadonlyArray<readonly [name: string, memories: readonly Memory[], records: readonly Rec[], displacedBy: string, told: readonly unknown[]]> = [
+        ['a fact of another key', [first, said('m2', HARBOUR, '2040-03-05', 2, 'One is mended, two is open.'), last()], [one, both, berth('two', 'm2', 'quay two', 'open'), shut], 'm2', told('survey_item')],
+        ['a fact of another type', [first, said('m2', HARBOUR, '2040-03-05', 2, 'One is mended, the note of two open.'), last()], [one, both, berth('two', 'm2', 'quay two', 'open', note), { ...shut, ...note }], 'm2', told('survey_note')],
+        ['at the end of a chain', [first, said('m2', HARBOUR, '2040-03-05', 2, 'One is mended, two was wet.'), said('m3', HARBOUR, '2040-03-06', 3, 'One is dredged, two is open.'), last()],
+            [one, both, berth('wet', 'm2', 'quay two', 'wet'), berth('dredged', 'm3', 'quay one', 'dredged', { kind: 'changes' }), berth('two', 'm3', 'quay two', 'open', { kind: 'changes' }), shut], 'm3', told('survey_item')],
+        ['of a memory that replaces another', [first, said('m2', HARBOUR, '2040-03-05', 2, 'Two is open.', { replaces: { memory: 'm1', because: 'changed' } }), last()], [berth('two', 'm2', 'quay two', 'open'), shut], 'm2', told('survey_item')],
+        ['a later statement its reader may not read', [first, said('m2', HARBOUR, '2040-03-05', 2, 'One is mended, two is open.'), last({ readers: [HARBOUR] })], [one, both, berth('two', 'm2', 'quay two', 'open'), shut], 'm2', []],
+    ];
+    for (const [n, [name, memories, records, by, expected]] of cases.entries()) {
+        const c: HoldsCase = { name: `the words that displace a row: ${name}`, reader: 'r', day: '2040-04-01', memories, records, expect: {} };
+        const { project, docs } = await worldOf(c, 9 * CASES.length + 20 + n);
+        const search = { ...readOf(c, project), question: 'beacon', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day };
+        const [[row, ...others], answering, client] = await Promise.all([searchPassages(s.db, { ...search, forModel: true }), searchPassagesAnswering(s.db, search), searchPassages(s.db, search)]);
+        assert.deepEqual([row?.documentId, others.length, row?.displaced?.by], [docs.get('m1')!.id, 0, docs.get(by)!.id], `${name}: the one row found, and what displaces it`);
+        const toldBeside = (found: FoundPassage) => ((modelRowOf(found).no_longer_holds ?? []) as Array<ToldOf>).map(({ of, fact, ...entry }) => ({ of, fact, told: toldBy([entry], docs)[0] }));
+        assert.deepEqual([toldBeside(row!), toldBeside(answering.rows[0]!)], [expected, expected], name);
+        assert.deepEqual([answering.source.passages.some((p) => p.documentId === docs.get('m9')!.id), JSON.stringify([row, answering]).includes(docs.get('m9')!.id)], [expected.length > 0, expected.length > 0], `${name}: its passage`);
+        assert.deepEqual([rowOf(row!, null), rowOf(answering.rows[0]!, null)], [rowOf(client[0]!, null), rowOf(client[0]!, null)], `${name}: a client's row the same, and nothing of it there`);
+    }
 });
 
 // @lesson -- red with a row, a record or a graph's edge left out of the model's reply for what it says no longer holds (answer/tools.ts, a search's rows;
