@@ -915,7 +915,9 @@ test('the Python SDK\'s job makes the anchor\'s environment with the gates\' own
     }
     const run = steps.findIndex((step) => step.includes('run: ./tools/ci'));
     assert.ok(run > steps.indexOf('*anchor-environment'), 'the suites after the environment');
-    for (const line of ['GENESYSBRAIN_CI_SHARD: python', 'GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python', 'GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json']) {
+    const pythons = steps.findIndex((step) => step.endsWith('\n        run: ./tools/sdk-pythons "$RUNNER_TEMP/pythons"'));
+    assert.ok(pythons !== -1 && pythons < run, 'and after those of each Python the package runs on');
+    for (const line of ['GENESYSBRAIN_CI_SHARD: python', 'GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python', 'GENESYSBRAIN_PYTHONS: ${{ runner.temp }}/pythons', 'GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json']) {
         assert.ok(steps[run]!.includes(`\n          ${line}`), `the part's step names ${line}`);
     }
     const upload = steps.findIndex((step) => step.includes('name: python-sdk-account-attempt-${{ github.run_attempt }}'));

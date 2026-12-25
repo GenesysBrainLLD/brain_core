@@ -441,12 +441,13 @@ jobs:
 
   # The Python SDK on the real core (tools/clients/pythonSdk.test.ts, and every suite the python part names: tools/tests/shards.ts),
   # which each shard skips for want of an interpreter: the anchor's environment made by the gates' job's own steps -- uv at its
-  # checked version, the runner's Python 3.11, the lock's wheels --, then ./tools/ci with its part named python, which refuses to run
-  # without GENESYSBRAIN_PYTHON; its account uploaded whatever happened, and read by the summary, red unless every test of the part
-  # ran green and none was skipped on this run's commit.
+  # checked version, the runner's Python 3.11, the lock's wheels --, and the same lock's on each Python that the SDK's package runs on,
+  # uv's own, which its version pins; then ./tools/ci with its part named python, which refuses to run without GENESYSBRAIN_PYTHON; its
+  # account uploaded whatever happened, and read by the summary, red unless every test of the part ran green and none was skipped on
+  # this run's commit.
   python-sdk:
     runs-on: ubuntu-24.04
-    # Until its own runs are measured: the dependencies' install, uv's download and the lock's sync, a suite of seconds.
+    # Some three minutes, of which uv's download of the Pythons is the part that another machine's speed decides.
     timeout-minutes: 10
     services:
       postgres: *postgres
@@ -459,11 +460,14 @@ jobs:
       - *uv-step
       - *python-3-11
       - *anchor-environment
-      - name: the Python SDK's suites, on the real core
+      - name: the Pythons the SDK's package runs on
+        run: ./tools/sdk-pythons "$RUNNER_TEMP/pythons"
+      - name: the Python SDK's suites, on the real core and on its package
         run: ./tools/ci
         env:
           GENESYSBRAIN_CI_SHARD: python
           GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python
+          GENESYSBRAIN_PYTHONS: ${{ runner.temp }}/pythons
           GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json
       - name: the job's account
         if: ${{ !cancelled() }}
