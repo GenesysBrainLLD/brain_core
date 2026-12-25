@@ -23,6 +23,9 @@ export const movedFrom = (row: { readonly moved: readonly FoundMoved[] }) => row
 /** The versions of those statements' documents, a line of whose words a reply shows: what an answer that gives it falls with. */
 export const movedVersions = (rows: ReadonlyArray<{ readonly moved: readonly FoundMoved[] }>): Array<readonly [documentId: string, version: number]> =>
     rows.flatMap(movedFrom).flatMap((from) => (from.version === null ? [] : [[from.by, from.version] as const]));
+/** The versions a list of records tells of its marks: those, and those of the documents of what closed a record and of what stands beside it (`named`). */
+export const markedVersions = (rows: ReadonlyArray<{ readonly moved: readonly FoundMoved[]; readonly named: ReadonlyArray<readonly [documentId: string, version: number]> }>):
+    Array<readonly [documentId: string, version: number]> => [...rows.flatMap((row) => row.named), ...movedVersions(rows)];
 
 /** The name a reply gives the state itself, of a type whose records state no value beside their key: no field of a catalog's form. */
 export const STATE_ITSELF = '_state';

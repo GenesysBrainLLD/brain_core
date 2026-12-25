@@ -2925,6 +2925,18 @@ const recordsIn = (reply: unknown): Array<Record<string, unknown>> => {
 const PIER = tagOf('ORGANIZATION', 'Saltmarsh');
 const pierBerth = (id: string, memory: string, values: Readonly<Record<string, string>>, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'survey_note', key: { berth: PIER }, values, ...more });
 const [PIER_A, PIER_B, PIER_C] = ['ns-tallow/agent', 'ns-quill/agent', 'ns-harbour/person'];
+/** What closes a statement of one writer's, or stands beside it: a case each, its first memory the statement, and the memories a mark of it names. */
+const PIER_CASES: ReadonlyArray<readonly [name: string, memories: readonly Memory[], records: readonly Rec[], named: readonly string[]]> = [
+    ['a rival value', [said('m1', PIER_A, '2040-03-01', 1, 'Open.'), said('m2', PIER_B, '2040-03-05', 2, 'Closed.')], [pierBerth('s1', 'm1', { status: 'open' }), pierBerth('s2', 'm2', { status: 'closed' })], ['m2']],
+    ['a challenge', [said('m1', PIER_A, '2040-03-01', 1, 'Open.'), said('m2', PIER_B, '2040-03-05', 2, 'Closed.')], [pierBerth('s1', 'm1', { status: 'open' }), pierBerth('s2', 'm2', { status: 'closed' }, { kind: 'changes' })], ['m2']],
+    ['an end known by its receipt alone', [said('m1', PIER_A, '2040-03-01', 1, 'Open.'), said('m2', PIER_B, '2040-03-05', 2, 'No more.', { said: false, statedAttested: false })],
+        [pierBerth('s1', 'm1', { status: 'open' }), pierBerth('s2', 'm2', {}, { kind: 'ends', ended: ['status'] })], ['m2']],
+    ['what closed it, itself closed since', [said('m1', PIER_A, '2040-03-01', 1, 'Open.'), said('m2', PIER_B, '2040-03-05', 2, 'Closed.'), said('m3', PIER_C, '2040-03-08', 3, 'Mended.')],
+        [['s1', 'm1', 'open'], ['s2', 'm2', 'closed'], ['s3', 'm3', 'mended']].map(([id, memory, status]) => pierBerth(id!, memory!, { status: status! }, { type: 'survey_item', kind: 'changes' })), ['m2', 'm3']],
+    ['a memory that replaced it, which states none of it', [said('m1', PIER_A, '2040-03-01', 1, 'Open.'), said('m2', PIER_A, '2040-03-05', 2, 'Nothing now.', { replaces: { memory: 'm1', because: 'changed' } })],
+        [pierBerth('s1', 'm1', { status: 'open' })], ['m2']],
+];
+
 // @lesson -- red with a model's list judged by the statements its filter leaves (storeReads.ts, standingsBeside): the status another writer changed read as in
 // front, and nothing said of it, by an identity's list and a graph's, while record_search says it; or with a client's judged so no more.
 test('@lesson a list narrowed to a writer or to a source shows a model fewer records, each judged by all its reader may read, as with no filter; a client\'s lists judge by what the filter leaves, as they did', async () => {
@@ -2945,6 +2957,59 @@ test('@lesson a list narrowed to a writer or to a source shows a model fewer rec
         const [nearest, ...lists] = await marksBy(filters, {});
         assert.deepEqual(nearest!.map(([id, standing]) => [id, standing]), [['n1', 'challenged'], ['s1', 'front']], 'to a client by meaning: by all, as it was');
         for (const list of lists) assert.deepEqual(list, [['n1', 'front', [], null], ['s1', 'front', [], null]], 'to a client: by what the filter leaves');
+    }
+});
+
+// @lesson -- red with a list telling no one the documents its marks name beside a value moved (storeReads.ts, markOf's `named`; search/tools.ts): an answer that
+// gives a rival's value, a challenge's, an end's day or the day a record was closed outlives the statement that said it.
+test('@lesson each list of a model\'s tells the version read of every document its marks name -- a rival value\'s, a challenge\'s, an end\'s, what closed a record though closed itself since, a memory that replaced it --, what a kept answer falls with; and its reply says no more for it', async () => {
+    for (const [n, [name, memories, records, named]] of PIER_CASES.entries()) {
+        const c: HoldsCase = { name: `what a mark names: ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories: memories.map((m) => (m.id === 'm2' ? { ...m, version: 3 } : m)), records };
+        const { project, docs } = await worldOf(c, 9 * CASES.length + 40 + n);
+        const read = { ...readOf(c, project), filters: { writers: [writerOf(PIER_A).ownerId] } };
+        const told = async (options: ToolOptions) => Promise.all(listsOf(read, PIER, { now: () => Date.parse(`${c.day}T12:00:00Z`), ...options }).map(async ([, list]) => {
+            const reply = await list();
+            assert.deepEqual(recordsIn(reply).map((record) => (record.id as readonly string[])[1]), [md5(`${c.name}/s1`)], `${name}: the one record shown`);
+            return reply;
+        }));
+        const versions: Array<readonly [string, number]> = [];
+        const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); } });
+        assert.deepEqual(replies, await told({ forModel: true }), `${name}: its reply the same, told or not`);
+        const counted = new Map<string, number>();
+        for (const [documentId, version] of versions) counted.set(`${documentId}:${version}`, (counted.get(`${documentId}:${version}`) ?? 0) + 1);
+        assert.deepEqual([...counted.keys()].sort(), named.map((m) => `${docs.get(m)!.id}:${docs.get(m)!.version}`).sort(), name);
+        assert.ok([...counted.values()].every((times) => times >= 3), `${name}: by each of the three lists`);
+    }
+});
+
+// @lesson -- red with the end a unit's row tells followed by nothing (storeReads.ts, frontOfUnit's `ending`; search/tools.ts, records): the row says the day a field
+// or an occurrence ended and names no statement that says it, and an answer that gives the day outlives it.
+test('@lesson the records tool tells the version read of each document that says an end its rows tell -- of a field, of the whole, a period\'s own, a memory\'s that replaced one, of an occurrence --, and none of an end to come, of another field, taken back or of another\'s that ended nothing; its reply names none', async () => {
+    const [H, item] = [PIER_C, { type: 'survey_item' }];
+    const open = [said('m1', H, '2040-03-01', 1, 'Open.'), pierBerth('s1', 'm1', { status: 'open', finding: 'a crack' }, item)] as const;
+    const off = (stated: string, ended: readonly string[], more: Partial<Memory> = {}, of: Partial<Rec> = {}) => [said('m2', H, stated, 2, 'No more.', more), pierBerth('off', 'm2', {}, { ...item, kind: 'ends', ended, ...of })] as const;
+    const meet = (id: string, memory: string, more: Partial<Rec> = {}): Rec => ({ id, memory, type: 'event', key: { name: 'survey', date: '2040-07-01', location: 'west room', participants: 'crew' }, values: { outcome: 'none yet' }, ...more });
+    const cases: ReadonlyArray<readonly [name: string, facts: ReadonlyArray<readonly [Memory, ...Rec[]]>, ending: readonly string[]]> = [
+        ['of a field', [open, off('2040-03-05', ['status'])], ['m2']],
+        ['of the whole', [open, off('2040-03-05', [])], ['m2']],
+        ['known by its receipt alone', [open, off('2040-03-05', ['status'], { said: false, statedAttested: false })], ['m2']],
+        ['a period\'s own', [[open[0], { ...open[1], period: ['2040-02-01', '2040-03-02'] }]], ['m1']],
+        ['a memory that replaced it', [open, [said('m2', H, '2040-03-05', 2, 'Nothing now.', { replaces: { memory: 'm1', because: 'changed' } })]], ['m2']],
+        ['of an occurrence', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'Called off.'), meet('off', 'm2', { values: {}, kind: 'ends' })]], ['m2']],
+        ['to come', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] })], []],
+        ['of one field, another\'s to come', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'Later.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-05-01', null] })]], ['m2']],
+        ['of one field, another\'s taken back', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('wrong', 'm3', {}, { ...item, kind: 'ends', ended: ['status'] })],
+            [said('m4', H, '2040-03-07', 4, 'No: that was a mistake.', { replaces: { memory: 'm3', because: 'wrong' } })]], ['m2']],
+        ['of nothing, another writer\'s without the mandate', [[open[0], { ...open[1], type: 'survey_note' }], [said('m2', PIER_B, '2040-03-05', 2, 'No more.'), pierBerth('off', 'm2', {}, { kind: 'ends', ended: ['status'] })]], []],
+    ];
+    for (const [n, [name, facts, ending]] of cases.entries()) {
+        const c: HoldsCase = { name: `an end the records tell: ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories: facts.map(([memory]) => ({ ...memory, version: memory.id === 'm2' ? 2 : 1 })), records: facts.flatMap(([, ...records]) => records) };
+        const { project, docs } = await worldOf(c, 9 * CASES.length + 50 + n);
+        const versions: string[] = [];
+        const ask = (options: ToolOptions) => records(s.db, readOf(c, project), { type: c.records[0]!.type }, { now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, ...options });
+        const reply = await ask({ onVersions: (told) => { versions.push(...told.map(([documentId, version]) => `${documentId}:${version}`)); } });
+        assert.deepEqual(reply, await ask({}), `${name}: its reply the same, told or not`);
+        assert.deepEqual([...new Set(versions)].sort(), ending.map((m) => `${docs.get(m)!.id}:${docs.get(m)!.version}`).sort(), name);
     }
 });
 

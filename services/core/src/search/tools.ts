@@ -23,7 +23,7 @@ import {
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
 import { creatorOf, dayBefore, dayOf, writtenForModel, writtenOf, type DayFacts, type Writer, type WrittenFacts } from './written.ts';
-import { STATE_ITSELF, movedFrom, movedVersions, noLongerHolds, withRoom } from './rows.ts';
+import { STATE_ITSELF, markedVersions, movedFrom, noLongerHolds, withRoom } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
 export const REPLY_CHARACTERS = 12_000;
@@ -193,7 +193,7 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; of the
  * version of each document whose passages or lines a reply shows, or a statement of which says that a value of a record it shows no longer
- * holds; and, once the reply is written, of the writer of each fragment it shows.
+ * holds, stands beside it, closed it or ended a unit it shows; and, once the reply is written, of the writer of each fragment it shows.
  */
 export type ToolOptions = {
     readonly now?: () => number;
@@ -703,7 +703,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         }
         // The page of units, each front formed by the rule of proof, its counts and whether a unit is left after it, of one statement.
         const page = await readUnitPage(db, { ...read, ...filter, generation, day: today, typeId: typed.typeId, keyFields: typed.keyFields, rows: RECORDS_PAGE,
-            walkMost: options.walkMost ?? WALK_US_MOST,
+            walkMost: options.walkMost ?? WALK_US_MOST, ...(options.onVersions === undefined ? {} : { ending: true as const }),
             ...(heldIn === undefined ? {} : { heldIn }),
             ...(resume === undefined ? {} : resume.part === undefined ? { after: resume.key[1] } : { at: resume.key[1] }) });
         const counts = page.counts;
@@ -761,7 +761,10 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const keys = new Map(rows.map((row, n): [UnitRow, Cursor] => [row, [typed.typeId, page.units[n]!.digest, generation]]));
         // A filter's walk that stopped before its page was full resumes after the last unit it examined, a row of the page or none.
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written),
-            (n) => options.onWriters?.([...writers.slice(0, n).flat(), ...(roles?.roles ?? []).slice(0, written.length).flatMap((r) => r.writers)]),
+            (n) => {
+                options.onWriters?.([...writers.slice(0, n).flat(), ...(roles?.roles ?? []).slice(0, written.length).flatMap((r) => r.writers)]);
+                options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.ending ?? []));
+            },
             page.next === null ? undefined : [typed.typeId, page.next, generation]);
     });
 }
@@ -978,7 +981,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             return pageOf(fitting, page.next !== null, (row) => row.id, after, built, (n) => {
                 const shown = page.rows.slice(0, n);
                 options.onWriters?.(shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]));
-                options.onVersions?.(movedVersions(shown));
+                options.onVersions?.(markedVersions(shown));
             });
         }
         if (asked.list === 'passages') {
@@ -1126,7 +1129,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         });
         const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
         options.onWriters?.([...shown.flatMap((row) => [recordWriter(row), ...movedFrom(row)]), ...wordsWriters(forms.slice(0, FORMS_SHOWN), formWriters)]);
-        options.onVersions?.(movedVersions(shown));
+        options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
     });
 }
@@ -1231,7 +1234,7 @@ export function recordSearch(db: Executor, read: StoreRead & ClassRead, call: Re
         const fitting = withRoom(found, (some) => weigh(reply(some)) <= REPLY_CHARACTERS);
         const shown = rows.filter((_, at) => fitting[at] !== null);
         options.onWriters?.(shown.flatMap((row) => [row, ...movedFrom(row)]));
-        options.onVersions?.(movedVersions(shown));
+        options.onVersions?.(markedVersions(shown));
         return reply(fitting.filter((record) => record !== null));
     });
 }

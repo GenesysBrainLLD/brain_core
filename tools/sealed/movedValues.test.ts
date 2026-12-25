@@ -53,14 +53,14 @@ const [EARLY, LATE] = [-720, 840];
  * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it
  * opens at, its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a
  * search of it; or by no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after
- * the first.
+ * the first. `apart`, no writer's word closes another's: a later one stands beside the first.
  */
-async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
+async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly apart?: true; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: FIRM, category: 'organization' }, { surface: KEEPER, category: 'person' }] }),
         ...(options.release === undefined ? {} : { release: options.release }) });
     if (options.release !== undefined) await releaseNames(world.h.scratch, PROJECT);
     const { bearer } = await world.h.signIn('owner', { use: 'admin' });
-    const declared = await world.proven(bearer, `/v1/projects/${PROJECT}/types`, GATE);
+    const declared = await world.proven(bearer, `/v1/projects/${PROJECT}/types`, { ...GATE, commonOrder: options.apart !== true });
     assert.equal(declared.status, 201, declared.text);
     const type = { id: (JSON.parse(declared.text) as { readonly typeId: string }).typeId, version: 1 };
     const agent = await world.issueKey({ appId: await world.newApp() });
@@ -279,6 +279,52 @@ test('@lesson an answer that gave the day a value ended, off a line under a row 
         assert.deepEqual([history.includes(day), history.includes(RETIRED_NOTES.deleted)], [false, true], history);
     }
 });
+
+/** A list's member, or a unit's row's, that says what stands beside G-7's first statement or when its minute ended, and the word of it an answer gives. */
+const BESIDE = (later: string) => new RegExp(`"challenged":\\[[^]*?\\{"field":"opens","value":"(430)","document":"${later}"`, 'u');
+const UNIT_ENDED = /"ended":\[\{"fields":\["opens"\],"day":"([0-9-]+)"/u;
+
+// @lesson -- red with the documents a list's marks name, or those that say an end a unit's row tells, told to no answer (search/tools.ts, markedVersions; storeReads.ts,
+// frontOfUnit's `ending`): the turn asked again, and its history, give another member's minute, or the day it ended, once that word is deleted or
+// its writer erased.
+for (const [what, tools, gone] of [['what stands beside a record, off each of its three lists', ['entity', 'graph', 'record_search'], 'deleted'], ['what stands beside a record, off each of its three lists', ['entity', 'graph', 'record_search'], 'erased'],
+    ['the day a value ended, off a row of the records tool that names no statement of it', ['records'], 'deleted'], ['the day a value ended, off a row of the records tool that names no statement of it', ['records'], 'erased']] as const) {
+    test(`@lesson an answer an agent gave of ${what}, falls with the statement that says it, ${gone === 'deleted' ? 'deleted' : 'its writer erased by their account'}: the turn asked again 410 answer_retired, its history the note`, WAITS, async (t) => {
+        const listed = tools.length > 1;
+        const { world, worker, older, later, firm, member } = await gateWorld(t, { by: 'another member', ...(listed ? { apart: true } : { ends: true }) });
+        await lampsWritten({ world, worker, member });
+        const [{ record }] = await world.h.scratch.sql<Array<{ record: string }>>`SELECT memory_id AS record FROM core.memories WHERE document_id = ${older}`;
+        // The search by meaning finds G-7's first record alone.
+        await world.h.scratch.sql`DELETE FROM core.record_vectors WHERE memory_id <> ${record}`;
+        const calls = { entity: { tag: firm, list: 'records' }, graph: { start: firm }, record_search: { query: QUESTION }, records: { type: GATE.name } };
+        const kept: Array<Awaited<ReturnType<SealedWorld['chatted']>> & { readonly thread: Parameters<SealedWorld['maskedHistory']>[1]; readonly told: string }> = [];
+        for (const tool of tools) {
+            let [step, told] = [0, 'nothing said'];
+            world.model.script = (attempt) => {
+                if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) };
+                if (step++ === 0) return { text: JSON.stringify(callWritten(tool, calls[tool])) };
+                const steps = attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:'));
+                assert.ok(!attempt.prompt.slice(0, attempt.prompt.indexOf('The steps so far:')).includes(older), 'the control: its first search found neither');
+                assert.equal(steps.includes(later), listed, `${tool}: whether its reply names the later statement's document`);
+                told = (listed ? BESIDE(later) : UNIT_ENDED).exec(steps)?.[1] ?? told;
+                return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(`Of G-7 the book says ${told}.`, [{ space: SPACE, record: record! }]).answer, remember: [], forget: [] } }) };
+            };
+            const thread = await world.conversation(member);
+            const turn = await world.chatted(member, thread, { text: OF_THE_LAMPS });
+            assert.deepEqual([turn.answer.status, (turn.result as unknown as Reply | undefined)?.answer.text], [200, `Of G-7 the book says ${told}.`], JSON.stringify(turn.answer.body));
+            assert.notEqual(told, 'nothing said', tool);
+            kept.push({ ...turn, thread, told });
+        }
+        world.h.clock.advance(61_000);
+        if (gone === 'deleted') assert.deepEqual(await eraseDocument(world.h.scratch.db, { projectId: PROJECT, documentId: later }), { erased: true });
+        else assert.equal(await (await accountErasure(t, world, 'another-member')).runner.pass(), 1);
+        for (const [n, { thread, told, message, idempotencyKey }] of kept.entries()) {
+            const again = await world.chatted(member, thread, { text: OF_THE_LAMPS }, { message, idempotencyKey });
+            const history = JSON.stringify((await world.maskedHistory(member, thread)).page?.data ?? null);
+            assert.deepEqual([again.answer.status, (again.answer.body as { readonly code?: string }).code, history.includes(`says ${told}`), history.includes(RETIRED_NOTES.deleted)], [410, 'answer_retired', false, true], `${tools[n]}: ${history}`);
+        }
+    });
+}
 
 // @lesson -- red with the records an answer's rows rested on read again for no name its text gives (storeReads.ts, readAnswerMaterial's
 // `identities`; serve.ts, namedBy; http/turnRoute.ts, a history's names): the keeper of now, whom a line or a list's mark alone names, handed to
