@@ -70,6 +70,8 @@ BACKOFF_FIRST_MS = 500
 BACKOFF_LAST_MS = 10_000
 # The refusals of a sealed request whose answer's Date corrects the clock, as client_proof_stale's does a request proof's.
 _SEALED_CLOCK_CODES = frozenset(("envelope_not_yet_valid", "envelope_expired"))
+# Of the codes whose action is retry, those a client takes for a request that wrote nothing (packages/surface/src/actions.ts, NOTHING_WRITTEN).
+_NOTHING_WRITTEN = frozenset(("accounts_unavailable", "masker_unavailable", "rate_limited", "request_timeout", "space_rekeying"))
 # A header value the client sends: visible ASCII, spaces within it alone, none around it, which a transport trims.
 _HEADER_VALUE = re.compile("[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?")
 # A bearer a header carries: visible ASCII and nothing else, no white space.
@@ -425,6 +427,25 @@ def _transport_failed(error, exhausted, document=None):
     return GenesysBrainError(
         "transport_failed", "retry", True, "The request did not reach the core, or its answer did not come back", None,
         detail=name if code is None else f"{name} {code}", exhausted=exhausted, document=document,
+    )
+
+
+# The actions whose step has a call asked again, or made as another.
+_ASKED_ANEW = ("retry", "use_new_idempotency_key", "use_new_memory_id", "ask_rows")
+
+
+def _perhaps_written(refusal):
+    """The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
+    (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a
+    step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before. The twin of the
+    TypeScript SDK's perhapsWritten."""
+    own, said = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
+    # A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
+    if said[1:] in own:
+        return refusal
+    return GenesysBrainError(
+        refusal.code, refusal.action, refusal.retryable, refusal.title, refusal.status, detail=refusal.detail, request_id=refusal.request_id, problem=refusal.problem,
+        exhausted=refusal.exhausted, document=refusal.document, next_step=said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}",
     )
 
 
@@ -992,7 +1013,8 @@ def _problem_of(status, headers, text):
         server = status >= 500
         return {
             "code": "unavailable" if server else "unexpected_answer", "action": "retry" if server else "none", "retryable": server, "status": status,
-            "title": "The core's answer is not a problem", "detail": f"status {status}", "request_id": request_id, "problem": None, "next_step": None,
+            "title": "The core's answer is not a problem", "detail": f"status {status}", "request_id": request_id, "problem": None,
+            "next_step": CLIENT_STEPS["front_unavailable"] if server else None,
         }
     fault = _problem_fault(problem, status)
     if fault is not None:
@@ -1250,7 +1272,21 @@ class GenesysBrain:
                 values[entry["name"]] = generate_reply_key()
         reply_key = next((values[entry["name"]] for entry in operation["inputs"] if entry["in"] == "reply"), None)
         header = _sealed_header(operation, values)
-        repeatable = operation["safe"] or operation["repeatable"] or idempotency_key is not None
+        tries = {"open": False}
+        try:
+            return self._tried(operation, values, credential, header, reply_key, answered, tries)
+        except GenesysBrainError as error:
+            # The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
+            if not tries["open"] or operation["safe"]:
+                raise
+            raise _perhaps_written(error) from None
+
+    def _tried(self, operation, values, credential, header, reply_key, answered, tries):
+        """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`
+        whether one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a
+        retryable refusal whose code is none of _NOTHING_WRITTEN. The last one's own refusal is told by its code's step. The twin of the
+        TypeScript SDK's #tried."""
+        repeatable = operation["safe"] or operation["repeatable"] or values.get("idempotencyKey") is not None
         attempt = 0
         corrected = False
         refreshed = False
@@ -1260,6 +1296,7 @@ class GenesysBrain:
             try:
                 answer = self._send(prepared)
             except Exception as error:
+                tries["open"] = True
                 if repeatable and attempt <= self._retries:
                     self._sleep(self._backoff(attempt))
                     continue
@@ -1267,7 +1304,11 @@ class GenesysBrain:
             if 200 <= answer.status < 300:
                 # The reply is opened against the proof that covered its key: the envelope's for a sealed body, the request's for a JSON one.
                 proof = prepared.headers.get("gb-envelope-proof" if operation["body"] == "sealed" else "gb-request-proof", "")
-                done = self._accepted(operation, answer, None if reply_key is None else (reply_key, proof))
+                try:
+                    done = self._accepted(operation, answer, None if reply_key is None else (reply_key, proof))
+                except GenesysBrainError:
+                    tries["open"] = True
+                    raise
                 if answered is not None:
                     answered(answer.status, dict(answer.headers))
                 binding = operation["keyBinding"]
@@ -1289,6 +1330,9 @@ class GenesysBrain:
             if refusal["retryable"] and repeatable and attempt <= self._retries:
                 after = _retry_after_ms(answer.headers.get("retry-after"))
                 if after is None or after <= MAX_RETRY_AFTER_MS:
+                    # The next try's answer speaks of the next try alone: of a write this one may have made it says nothing.
+                    if refusal["code"] not in _NOTHING_WRITTEN:
+                        tries["open"] = True
                     self._sleep(after if after is not None else self._backoff(attempt))
                     continue
             raise GenesysBrainError(

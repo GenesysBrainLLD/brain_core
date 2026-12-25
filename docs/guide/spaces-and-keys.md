@@ -38,11 +38,12 @@ their passages together, so that one Space's may take the places of another's ([
 
 A person who does not administer the project reads and writes a Space as its member. An administrator adds and removes members; a removal
 holds from its commit for every request admitted after it and for every reply in clear, but a search, or a call of an agent's tool, admitted
-before it is still answered, masked, on the Spaces it was admitted to ([Limits](limits.md#access)).
-A removal changes none of the member's rows: what they published to the Space stays read by its readers, and what they kept their own
-stays stored, read by no one while they are not a member -- the project's owner and its administrators included --, and theirs again if
-they are added back.
-The project's owner and its administrators read and write every Space of it.
+before it is still answered, masked, on the Spaces it was admitted to ([Limits](limits.md#access)). On the CLI, `gb --admin members add
+<subject>` and `gb --admin members remove <subject>` are of the Space their line names, `--space <spaceId>`, or of the folder's manifest's
+where it names one alone ([The working folder's manifest](cli.md#the-working-folders-manifest)). A removal changes none of the member's
+rows: what they published to the Space stays read by its readers, and what they kept their own stays stored, read by no one while they are
+not a member -- the project's owner and its administrators included --, and theirs again if they are added back. The project's owner and its
+administrators read and write every Space of it.
 
 ## Apps, keys and end users
 

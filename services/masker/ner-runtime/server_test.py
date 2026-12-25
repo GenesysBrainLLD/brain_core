@@ -2,8 +2,8 @@
 the weights nor torch are needed. The runtime serves while it loads and, until its identity is set, answers nothing but a refusal,
 503 {"error": "unavailable"}, at every step of the load, a barrier holding it there while every handler is asked; once loaded, every
 handler answers with the identity, the model in eval mode on its device and torch's threads set first. And server.py as a process:
-a load that fails said and the runtime ended; SIGTERM ending it while it loads. And the deploy's probe of a runtime's health
-(deploy/images/runtime-health.py), its status line read whole.
+a load that fails said and the runtime ended; told to end, whatever it is at, by SIGTERM or SIGINT and in any of its threads, ended at
+once. And the deploy's probe of a runtime's health (deploy/images/runtime-health.py), its status line read whole.
 The real model's job runs it on the runtime's own interpreter, on every change the gold set runs for (.github/workflows/ci.yml,
 tools/gold/scope.ts); by hand, with any Python 3.11:
   python -I services/masker/ner-runtime/server_test.py
@@ -13,6 +13,7 @@ import hashlib
 import http.client
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import os
 import shutil
@@ -40,6 +41,8 @@ STEPS = ("set_num_threads", "version gliner2", "from_pretrained", "eval", "to", 
 TEXT = "Ada Lovelace wrote it."
 # How long a test waits for the load to reach its barrier, or to end, and for an answer: a bound, never a delay.
 BOUND_S = 60
+# How long a runtime told to end may take to: far more than it takes, and far less than the grace of its pod.
+ENDS_S = 10
 UNAVAILABLE = (503, {"error": "unavailable"})
 
 
@@ -281,7 +284,7 @@ class Stubs:
         }
 
 
-class StartTest(Stubs, unittest.TestCase):
+class LoadingTest(Stubs, unittest.TestCase):
     def test_at_every_step_of_the_load_every_handler_refuses(self):
         for step in STEPS:
             with self.subTest(step=step):
@@ -484,6 +487,132 @@ class StartTest(unittest.TestCase):
                 break
             threading.Event().wait(0.05)
         self.assertEqual(ask(self.socket_path, "GET", "/health"), UNAVAILABLE, "the control: serving, still hashing its files")
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual(self.ended(proc), (0, ""))
+
+
+# server.py run as a process's main, its packages stubs whose one pass says it has begun and never ends; and one thread more, which gives
+# itself the signal it is told, or the main thread: the system may have any thread of a process take the process's.
+IN_ANOTHER_THREAD = """
+import contextlib, importlib.metadata, os, runpy, signal, sys, threading, time, types
+
+told, begun = int(sys.argv[1]), sys.argv[2]
+sys.argv = sys.argv[3:]
+# Its end late, as on a busy machine: whatever else the signal has a thread of it say or do comes first.
+leave = os._exit
+os._exit = lambda status: (time.sleep(0.2), leave(status))
+
+
+def give():
+    given = os.read(told, 2)
+    if not given:
+        os._exit(3)
+    signal.pthread_kill(threading.main_thread().ident if given[1] else threading.get_ident(), given[0])
+    threading.Event().wait()
+
+
+class Model:
+    def eval(self):
+        return self
+
+    def to(self, device):
+        return self
+
+    def extract_entities(self, *args, **kwargs):
+        open(begun, "x").close()
+        threading.Event().wait()
+
+
+sys.modules["torch"] = types.SimpleNamespace(__version__="0.0.0+stub", set_num_threads=lambda n: None,
+                                             inference_mode=contextlib.nullcontext)
+sys.modules["gliner2"] = types.SimpleNamespace(GLiNER2=types.SimpleNamespace(from_pretrained=lambda path: Model()))
+importlib.metadata.version = lambda name: "2.1.0"
+threading.Thread(target=give, daemon=True).start()
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+class EndTest(Stubs, unittest.TestCase):
+    """server.py as a process, told to end: ended at once, its status 0 and nothing said, whatever it is at and whichever of its threads
+    takes the signal; a SIGINT its start has it ignore leaves it as it was."""
+
+    def setUp(self):
+        super().setUp()
+        self.socket_path = os.path.join(self.dir, "s")
+        self.begun = os.path.join(self.dir, "begun")
+
+    def start(self, state="idle", sigint=signal.SIG_DFL):
+        """The process, at what it is to be told at: idle; in a pass; or loading, hashing a file too long to end. And the pipe that tells
+        its thread a signal. `sigint` is what its start has it do with a SIGINT, whatever this one's start has it do."""
+        manifest = dict(self.manifest)
+        if state == "loading":
+            with open(os.path.join(self.model_dir, "long"), "wb") as f:
+                f.truncate(16 << 30)
+            manifest["files"] = [{"path": "long", "sha256": "0" * 64}]
+        path = os.path.join(self.dir, "model.json")
+        with open(path, "w") as f:
+            json.dump(manifest, f)
+        told, tell = os.pipe()
+        self.addCleanup(os.close, tell)
+        proc = subprocess.Popen([sys.executable, "-I", "-c", IN_ANOTHER_THREAD, str(told), self.begun, os.path.join(HERE, "server.py"),
+                                 "--manifest", path, "--model-dir", self.model_dir, "--uds", self.socket_path],
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, sigint), pass_fds=(told,),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        os.close(told)
+
+        def stop():
+            if proc.poll() is None:
+                proc.kill()
+            proc.communicate()
+        self.addCleanup(stop)
+        self.wait(proc, lambda: self.health() == (503 if state == "loading" else 200))
+        if state == "in a pass":
+            def leave():
+                with contextlib.suppress(OSError, http.client.HTTPException):
+                    ask(self.socket_path, "POST", "/v1/detect", {"texts": [TEXT]})
+            threading.Thread(target=leave, daemon=True).start()
+            self.wait(proc, lambda: os.path.exists(self.begun))
+            os.unlink(self.begun)
+        return proc, tell
+
+    def health(self):
+        try:
+            return ask(self.socket_path, "GET", "/health")[0]
+        except OSError:
+            return None
+
+    def wait(self, proc, reached):
+        deadline = time.monotonic() + BOUND_S
+        while not reached():
+            self.assertTrue(proc.poll() is None and time.monotonic() < deadline, "the control: it got to where it is to be told")
+            time.sleep(0.02)
+
+    def ended(self, proc):
+        """Its status and what it said, once it has ended; one that goes on past the bound fails the test, killed."""
+        try:
+            _, said = proc.communicate(timeout=ENDS_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            self.fail("the runtime goes on %d s after it was told to end" % ENDS_S)
+        return proc.returncode, said.decode("utf-8")
+
+    def test_told_to_end_it_ends_at_once_whatever_it_is_at_whichever_of_its_threads_takes_the_signal(self):
+        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: with the runtime's
+        # end left to one, told to end it goes on, and its pod takes its whole grace.
+        for state, signum, main in itertools.product(("idle", "in a pass", "loading"), (signal.SIGTERM, signal.SIGINT), (False, True)):
+            with self.subTest(state=state, signal=signum.name, thread="the main" if main else "another"):
+                proc, tell = self.start(state)
+                os.write(tell, bytes([signum, main]))
+                self.assertEqual(self.ended(proc), (0, ""))
+
+    def test_a_sigint_its_start_has_it_ignore_is_left_to_the_start(self):
+        # As ./tools/up starts it: every process of a terminal's group hears its Ctrl-C, which is the command's to answer, the masker ended
+        # before what it asks (tools/product/up.ts).
+        proc, _ = self.start(sigint=signal.SIG_IGN)
+        proc.send_signal(signal.SIGINT)
+        time.sleep(0.5)
+        self.assertEqual((proc.poll(), self.health()), (None, 200))
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.ended(proc), (0, ""))
 

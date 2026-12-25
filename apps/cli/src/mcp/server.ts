@@ -13,13 +13,16 @@
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { MCP_WRITING, newMemoryId } from '../../../../packages/masker-wire/src/index.ts';
+import { NOTHING_WRITTEN } from '../../../../packages/surface/src/actions.ts';
 import { resolverOf, sortedJson, validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
 } from '../../../../packages/surface/src/mcp.ts';
-import { MCP_REFUSALS, PROBLEMS, toolArgumentsStep, versionRequested, type McpRefusal } from '../../../../packages/surface/src/problems.ts';
 import {
-    GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
+    INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
+} from '../../../../packages/surface/src/problems.ts';
+import {
+    CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
@@ -99,14 +102,17 @@ function metaProblem(params: unknown): Refusal | null {
     return null;
 }
 
+/** The ids of a call, kept for its arguments; and in `open` how many of the calls made under them may have written: under way, or ended with no word that nothing was. */
+type KeptIds = { readonly ids: Readonly<Record<string, string>>; readonly until: number; open: number };
+
 /**
  * The ids a call's operation mints -- its key, a UUIDv4, and a write's memory id -- made here for the call's arguments and kept for them
  * MCP_KEEPS_SECONDS, the two together: the same call asked again within them, its answer lost, finds its operation; other arguments, or
  * past them, other ids. The arguments are kept as a MAC under a secret of the process, never as they were written.
  */
-export function mintedFor(now: () => number): (tool: string, operation: ClientOperation, input: Readonly<Record<string, unknown>>) => Record<string, string> {
+export function mintedFor(now: () => number): (tool: string, operation: ClientOperation, input: Readonly<Record<string, unknown>>) => KeptIds {
     const secret = randomBytes(32);
-    const kept = new Map<string, { readonly ids: Record<string, string>; readonly until: number }>();
+    const kept = new Map<string, KeptIds>();
     return (tool, operation, input) => {
         const at = now();
         // Kept in the order they were minted, each for as long: the first still live ends the sweep.
@@ -115,16 +121,17 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
             kept.delete(call);
         }
         const minted = operation.inputs.filter((declared) => declared.minted && declared.in !== 'reply');
-        if (minted.length === 0) return {};
+        if (minted.length === 0) return { ids: {}, until: at, open: 0 };
         // An argument left out is its declared default: two calls the operation reads as one, `publishToSpace` false and none, are one call.
         const read = operation.inputs.filter((declared) => !declared.minted).map((declared) => input[declared.name] ?? (declared.schema as { readonly default?: Json }).default ?? null);
         // Its objects' keys sorted at every depth, arrays as they are: two calls of one content are one, whatever order a host wrote it in.
         const call = createHmac('sha256', secret).update(sortedJson([tool, ...read] as Json[])).digest('hex');
         const held = kept.get(call);
-        if (held !== undefined) return held.ids;
+        if (held !== undefined) return held;
         const ids = Object.fromEntries(minted.map((declared) => [declared.name, declared.in === 'header' ? randomUUID() : newMemoryId()]));
-        kept.set(call, { ids, until: at + MCP_KEEPS_SECONDS * 1000 });
-        return ids;
+        const entry = { ids, until: at + MCP_KEEPS_SECONDS * 1000, open: 0 };
+        kept.set(call, entry);
+        return entry;
     };
 }
 
@@ -151,6 +158,51 @@ async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readon
     return tools;
 }
 
+/** How long a call's ids are kept for its arguments (mintedFor), as its step says it. */
+const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
+
+/** Whether a refusal says of its call that nothing was written: the core refused it before it wrote, and the SDK says of none of its tries that it may have. */
+const wroteNothing = ({ code, nextStep }: GenesysBrainError): boolean => NOTHING_WRITTEN.has(code) && !(nextStep ?? '').includes(CLIENT_STEPS.perhaps_written);
+
+/**
+ * THE STEP OF A REFUSED CALL in this server's own words, where the tables' names what its tools take none of: an Idempotency-Key and an id,
+ * which it mints and keeps for a call's arguments (mintedFor), so that a write is said by its arguments, its time and the server's own run;
+ * the masker's certificates and a client to make anew, which it reads and makes at each call, its anchor's file read then; and Retry-After,
+ * which no refusal of its client carries. `unwritten` where nothing was, by the call or by the same one before it: it is called again, however
+ * long after. None where its code's step is its own.
+ */
+function calledAgain(tool: string, reads: boolean, unwritten: boolean, { code, action, problem, nextStep }: GenesysBrainError): string | undefined {
+    const read = `Call ${tool} again`;
+    const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
+        + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
+    // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
+    const said = nextStep?.indexOf(CLIENT_STEPS.perhaps_written) ?? -1;
+    const perhaps = !reads && (code === 'internal' || said >= 0 || (code === 'unavailable' && problem === null));
+    const steps: Readonly<Record<string, string>> = {
+        ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
+        unavailable: `${read} in a minute.`,
+        reply_signature_invalid: `${read}; if it persists, report it with the requestId: the signature of the rendering does not verify.`,
+        reply_signing_key_unknown: `${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.`,
+        anchor_malformed: `${read}; if it persists, report it to the operator: the masker's certificates are malformed, and nothing is sealed to a key they do not certify.`,
+        anchor_signature_invalid: `${read}; if it persists, report it to the operator: the signature of the masker's certificates does not verify, and is never trusted.`,
+        anchor_expired: `Set this machine's clock right, or ask the operator to renew the masker's certificates, then call ${tool} again.`,
+    };
+    const own = (): string | undefined => {
+        // A refusal the client made alone, as the SDK says its own table's (stepOfCode): never a peer's problem of that name.
+        if (problem === null && Object.hasOwn(steps, code)) return steps[code];
+        if (code === 'internal') return INTERNAL_AT_A_TOOL;
+        if (code === 'ingress_key_rotated') return `${read}: the masker's key changed meanwhile, and the call is then sealed to its current one.`;
+        if (code === 'idempotency_key_reused' && !perhaps) return `${read} once ${KEPT} have passed since the first call with these arguments: it is then another write.`;
+        if (action !== 'retry') return undefined;
+        const when = againWhen(code, 'a minute');
+        return unwritten ? `Nothing was written: call ${tool} again ${when}.` : `${read} ${when}${reads || perhaps ? '.' : `: ${same}`}`;
+    };
+    if (!perhaps) return own();
+    // First its cause's own step, this server's or the one the SDK says before that of the write, where it says one.
+    const first = own() ?? nextStep?.slice(0, said).trimEnd() ?? '';
+    return `${first}${first === '' ? '' : ' '}The write may have been made: ${same}`;
+}
+
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
 async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
     const tool = MCP_TOOLS.find((t) => t.name === params.name);
@@ -159,9 +211,9 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     const args = (params.arguments ?? {}) as Record<string, unknown>;
     const operation = OPERATIONS[tool.operationId as OperationId];
     // A refusal as the CLI prints it (output.ts, printRefusal), with the next step of its cause beside it: arguments that do not hold the
-    // tool's to give again by its input schema, any other its code's, the core's among them.
-    const refused = (error: GenesysBrainError) => {
-        const step = stepOf(error, toolArgumentsStep(tool.name));
+    // tool's to give again by its input schema, a call to make again in this server's words, any other its code's, the core's among them.
+    const refused = (error: GenesysBrainError, unwritten = false) => {
+        const step = calledAgain(tool.name, operation.safe, unwritten, error) ?? stepOf(error, toolArgumentsStep(tool.name));
         const problem = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
         return { isError: true, content: [{ type: 'text', text: jsonText(problem) }] };
     };
@@ -174,16 +226,21 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     withManifest(host.manifest ?? null, (name) => operation.inputs.some((declared) => declared.name === name), input);
     // A write's door's own defaults, before the ids are minted, so that a call that spells them out is the same call as one that leaves them out.
     if (tool.operationId === 'ingestMemory') for (const [name, value] of Object.entries(MCP_WRITING)) input[name] ??= value;
-    Object.assign(input, mint(tool.name, operation as ClientOperation, input));
+    const kept = mint(tool.name, operation as ClientOperation, input);
+    Object.assign(input, kept.ids);
+    kept.open += 1;
+    let client: GenesysBrain | null = null;
     try {
-        const client = await host.client(tool.operationId as OperationId);
+        client = await host.client(tool.operationId as OperationId);
         const answer = await client.call(tool.operationId as OperationId, input as never, { signal });
         heldToPrintedDepth(answer);
         // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it.
         return { content: [{ type: 'text', text: jsonText(answer) }], structuredContent: answer };
     } catch (error) {
-        if (error instanceof GenesysBrainError) return refused(error);
-        throw error;
+        if (!(error instanceof GenesysBrainError)) throw error;
+        // Nothing was written where no client was made to send it, or by the refusal's own word.
+        if (client === null || wroteNothing(error)) kept.open -= 1;
+        return refused(error, !operation.safe && kept.open === 0);
     }
 }
 
@@ -264,7 +321,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         } catch (error) {
             // A failure of the server's own is internal's, its next step that code's: a system call's by the call and its code, any other
             // by the code's title, none of its words (failureOf).
-            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: PROBLEMS.internal.nextStep }, data: { code: 'internal' } };
+            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: INTERNAL_AT_A_TOOL }, data: { code: 'internal' } };
             if (!controller.signal.aborted) fail(own, error instanceof Refused ? error.answer : failed);
         } finally {
             inFlight.delete(key);

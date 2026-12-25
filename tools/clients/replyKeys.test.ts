@@ -19,7 +19,7 @@ import { parseCertificate, thumbprint, type CertificateDocument } from '../../pa
 import { certify, jwkOf, mintTestAnchor, mintTestRoot, signRevocation } from '../../packages/anchor/src/testing/testAnchor.ts';
 import { SharedRereads } from '../../packages/client/src/anchor.ts';
 import { encodeFrame, encryptReply, readEnvelope, sealRendered, slotOf, type ReplySigner } from '../../packages/seal/src/index.ts';
-import { GenesysBrain, GenesysBrainError, MCP_PROTOCOL_VERSION, Secret, exportClientKey, generateClientKey, mergedAnchorState, type AnchorStateStore, type Certificates, type ClientOptions } from '../../packages/sdk/src/index.ts';
+import { CLIENT_STEPS, GenesysBrain, GenesysBrainError, MCP_PROTOCOL_VERSION, PROBLEMS, Secret, exportClientKey, generateClientKey, mergedAnchorState, type AnchorStateStore, type Certificates, type ClientOptions } from '../../packages/sdk/src/index.ts';
 import type { AnchorStateSnapshot } from '../../packages/client/src/anchor.ts';
 import { main } from '../../apps/cli/src/main.ts';
 
@@ -52,7 +52,7 @@ function forger(): ReplySigner {
     return { kid: thumbprint(jwkOf(publicKey)), sign: (bytes) => sign('sha256', bytes, { key: privateKey, dsaEncoding: 'ieee-p1363' }) };
 }
 
-/** The suite's core on 127.0.0.1: the certificates `served` gives, or its status; a sealed search's rows rendered and signed by `signer`. */
+/** The suite's core on 127.0.0.1: the certificates `served` gives, or its status; a sealed search's rows, or a turn's, rendered and signed by `signer`. */
 async function coreOf(t: TestContext, state: { served: CertificateDocument; failing?: boolean; signer: ReplySigner }) {
     const counts = { reads: 0 };
     const bodyOf = (request: IncomingMessage) => new Promise<string>((resolve) => {
@@ -72,9 +72,10 @@ async function coreOf(t: TestContext, state: { served: CertificateDocument; fail
             const proof = String(request.headers['gb-envelope-proof']);
             const plaintext = JSON.stringify({ data: [{ text: `TEST ${PERSON} signed.`, writtenAt: '2027-01-15', order: 1, source: 'document', speaker: 'person', mine: false, app: null, host: null, version: 1,
                 day: '2027-01-15', dayIs: 'bound', displaced: null, alsoSaid: [] }], partial: false, presentation: CLEAR });
-            const reply = encryptReply({ replyKey: envelope.header.rpk, operationId: 'search', proof, plaintext });
+            const operationId = String(request.url).endsWith('/messages') ? 'sendMessage' : 'search';
+            const reply = encryptReply({ replyKey: envelope.header.rpk, operationId, proof, plaintext });
             const frame = encodeFrame([{ place: 'text', index: 0, slots: [slotOf(PERSON, { value: 'TEST Zorabel Nuvvik' })] }]);
-            const rendered = sealRendered({ replyKey: envelope.header.rpk, operationId: 'search', proof, result: plaintext, frame }, state.signer);
+            const rendered = sealRendered({ replyKey: envelope.header.rpk, operationId, proof, result: plaintext, frame }, state.signer);
             response.writeHead(200, { 'content-type': 'application/json' });
             response.end(JSON.stringify({ reply, rendered }));
         });
@@ -108,6 +109,23 @@ function heldLock(path: string, pid: number): () => void {
     fs.linkSync(own, `${path}.lock`);
     return () => { rmSync(`${path}.lock`, { force: true }); rmSync(own, { force: true }); };
 }
+
+// @lesson -- red with a call that ends on the refusal of the certificates' read its reply needs saying that read's step alone (call,
+// packages/sdk/src/client.ts): to ask again, of a turn the core has taken. The control, a search refused the same way, says it.
+test('@lesson a turn the core accepted, whose reply needs certificates the core then refuses: its refusal is the read\'s and says that the turn may have been made, a search\'s its code\'s step', async (t) => {
+    const { roots, key } = material();
+    const state = { served: { certificates: [key('ingress-p256', 1).cert, key('reply-sign-p256', 1).cert] }, signer: forger(), failing: false };
+    const core = await coreOf(t, state);
+    const client = new GenesysBrain({ endpoint: originOf(), connect: core.connect, environment: 'dev', anchor: roots.spec, credential, now: () => NOW_MS, retries: 0 });
+    await client.ingressKey();
+    state.failing = true;
+    const stepOf = (asked: Promise<unknown>) => asked.then(() => 'answered', (error: unknown) => (error instanceof GenesysBrainError ? [error.code, error.status, error.nextStep] : String(error)));
+    const consent = { mode: 'clear' } as const;
+    assert.deepEqual(await stepOf(client.sendMessage({ projectId: PROJECT, spaceId: SPACE, conversationId: `conv_${'3'.repeat(24)}`, text: 'TEST who signed?', want: 'rows', consent })),
+        ['unavailable', 503, CLIENT_STEPS.perhaps_written]);
+    assert.deepEqual(await stepOf(client.search({ projectId: PROJECT, spaces: [SPACE], question: 'TEST who signed?', consent })), ['unavailable', 503, PROBLEMS.unavailable!.nextStep]);
+    assert.equal(core.counts.reads, 3, 'the control: the certificates read for the seal, then for each reply');
+});
 
 // @lesson -- red with a coordinator a client unless the caller hands one (packages/sdk/src/client.ts, sharedRereads): the clients of one
 // process each read the certificates for a run of forged heads and for a key rotated in.
