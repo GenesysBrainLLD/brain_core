@@ -23,6 +23,7 @@ import http.server
 import inspect
 import io
 import ipaddress
+import itertools
 import json
 import logging
 import math
@@ -2195,17 +2196,25 @@ class CallersStack(unittest.TestCase):
 
     def test_a_caller_nearly_out_of_its_recursion_limit_gets_its_recursion_error(self):
         """@lesson -- red with a RecursionError of the parse read as a verdict on the reply (client.py, _answer_json): a caller left fewer
-        frames under its limit than an answer at the bound needs got response_invalid, as if the core had sent one too deep. It gets
-        Python's RecursionError, where a shallow answer at the same depth of its stack is taken."""
-        deep = json.dumps({**QUEUED, "deep": json.loads(nested_text(ANSWER_MOST_DEPTH - 1))}).encode("utf-8")
+        frames under its limit than an answer at the bound needs got response_invalid, as if the core had sent one too deep. Once the answer
+        has come, with no frame left, then one, then two and so on, it gets Python's RecursionError until it gets the answer, its member more
+        taken, and never a refusal. How many it needs is each Python's own: from 3.12 on json parses in C, outside the limit."""
+        deep = answer(200, json.dumps({**QUEUED, "deep": json.loads(nested_text(ANSWER_MOST_DEPTH - 1))}).encode("utf-8"))
 
-        def called(body, left):
-            client, _ = client_of(Recorder(answer(200, body)), API_KEY)
-            depth, frame = 0, sys._getframe()
-            while frame is not None:
-                depth, frame = depth + 1, frame.f_back
+        def called(left):
+            def transport(request):
+                least = 1
+                while True:
+                    try:
+                        sys.setrecursionlimit(least)
+                        break
+                    except RecursionError:
+                        least += 1
+                sys.setrecursionlimit(least + left)
+                return deep
+
+            client, _ = client_of(transport, API_KEY)
             previous = sys.getrecursionlimit()
-            sys.setrecursionlimit(depth + left)
             try:
                 return client.get_job(**JOB_INPUTS) and "taken"
             except RecursionError:
@@ -2215,9 +2224,8 @@ class CallersStack(unittest.TestCase):
             finally:
                 sys.setrecursionlimit(previous)
 
-        left = next(n for n in range(10, 400) if called(json.dumps(QUEUED).encode("utf-8"), n) == "taken")
-        self.assertEqual([called(json.dumps(QUEUED).encode("utf-8"), left + 3), called(deep, left + 3)], ["taken", "RecursionError"])
-        self.assertEqual(called(deep, left + ANSWER_MOST_DEPTH + 40), "taken", "the control: with frames enough, read, its member more taken")
+        ends = [called(left) for left in range(400)]
+        self.assertEqual([end for end, _ in itertools.groupby(ends)], ["RecursionError", "taken"])
 
     def test_a_thread_of_64_kib_and_texts_900_deep_and_at_the_bound(self):
         at_the_bound = next(c for c in VECTORS["documents"] if c["name"].startswith("a page's acceptance nested ANSWER_MOST_DEPTH deep"))

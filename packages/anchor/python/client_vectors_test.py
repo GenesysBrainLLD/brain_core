@@ -860,17 +860,22 @@ class EachCheckAlone(unittest.TestCase):
             self.assertEqual(got, code, name)
             self.assertEqual(parsed.call_count, 2 if code[1] == "reply_malformed" else 4, f"{name}: the body, the reply's header, and the head's segments within their bound parsed")
 
-    def test_a_header_and_a_heads_segments_of_1_kib_nested_512_deep_on_a_thread_of_32_kib(self):
+    def test_a_header_and_a_heads_segments_of_1_kib_nested_512_deep_on_the_smallest_thread(self):
         """@lesson -- red with a reply's header or a head's segment parsed before its depth is read (reply.py, within_depth): 1 KiB of
-        brackets nests 512 deep, which a thread of 32 KiB cannot parse -- the process killed. Each is refused reply_malformed there."""
+        brackets nests 512 deep, which a thread of 32 KiB cannot parse: the process is killed or, from Python 3.14 on, which gives a thread
+        no less than some 50 KiB, the parse raises. Each is refused reply_malformed there."""
         deep = "[" * 512 + "]" * 512
         got = []
 
         def run():
             got.extend(outcome(body) for body in (body_of(reply=reply_with(header=deep)), body_of(protected=deep), body_of(payload=deep)))
 
-        previous = threading.stack_size(32 * 1024)
+        previous = threading.stack_size()
         try:
+            for kib in range(32, 1024, 4):
+                with contextlib.suppress(ValueError):
+                    threading.stack_size(kib * 1024)
+                    break
             thread = threading.Thread(target=run)
             thread.start()
         finally:
