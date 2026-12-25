@@ -24,6 +24,8 @@ import {
 import { PYTHON_PROJECT, pythonsNamed } from './testing/pythons.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
+/** What a path of this machine begins with; the temporary folder with its slash, since a comment may name `/tmp` itself. */
+const HERE = [REPO, homedir(), join(tmpdir(), '/')];
 const ENTRY = 'packages/sdk/src/package.ts';
 
 const folderOf = (t: TestContext): string => {
@@ -59,7 +61,7 @@ test('the TypeScript SDK\'s package holds the modules its entry reaches, as Java
     assert.deepEqual([...contents.keys()].sort(), [...[...reached].flatMap((file) => [file.replace(/\.ts$/u, '.js'), file.replace(/\.ts$/u, '.d.ts')]), 'LICENSE.md', 'NOTICE', 'README.md', 'package.json'].sort());
     assert.deepEqual([...contents.keys()].filter((path) => /\.test\.|\btesting\/|vectors/u.test(path)), []);
     for (const file of ['LICENSE.md', 'NOTICE']) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, file))), file);
-    for (const [path, held] of contents) for (const here of [REPO, homedir(), tmpdir()]) assert.ok(!held.includes(here), `${path} names ${here}`);
+    for (const [path, held] of contents) for (const here of HERE) assert.ok(!held.includes(here), `${path} names ${here}`);
     const { name, version, engines, license } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as Readonly<Record<string, unknown>>;
     assert.deepEqual(JSON.parse(String(contents.get('package.json'))), {
         name, version, description: 'The TypeScript SDK of GenesysBrain', license, type: 'module', engines,
@@ -231,7 +233,7 @@ test('the CLI\'s package holds the modules its process loads, as JavaScript, the
     assert.deepEqual([...contents.keys()].filter((path) => path.startsWith('node_modules/')).sort(), theirs.sort());
     for (const name of BROUGHT) assert.ok(contents.has(`node_modules/${name}/LICENSE`), name);
     for (const file of ['LICENSE.md', 'NOTICE']) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, file))), file);
-    for (const path of own) for (const here of [REPO, homedir(), tmpdir()]) assert.ok(!contents.get(path)?.includes(here), `${path} names ${here}`);
+    for (const path of own) for (const here of HERE) assert.ok(!contents.get(path)?.includes(here), `${path} names ${here}`);
     const { version, engines, license, dependencies } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly dependencies: Readonly<Record<string, string>>; readonly [member: string]: unknown };
     assert.deepEqual(JSON.parse(String(contents.get('package.json'))), {
         name: '@genesysbrain/cli', version, description: 'gb, the command line of GenesysBrain', license, type: 'module', engines, bin: { gb: 'apps/cli/src/gb.js' },
