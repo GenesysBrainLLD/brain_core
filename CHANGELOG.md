@@ -126,8 +126,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   value of a past period, a unit's history, the day a value holds since, a role, another form of a name, a table's first line, or a masked
   answer's computation on tables' lines, could stay in its turn and in its conversation's history once the document that said so was
   deleted, or a person it names erased. It is retired now, with the later answers of its conversation, whether or not its text uses what it
-  was shown. How many records a list holds still ties it to none of them. What a turn may replace or forget, and what a client reads, are
-  as they were.
+  was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
+  masking profile withholds it. How many records a list holds still ties an answer to none of them. What a turn may replace or forget, and
+  what a client reads, are as they were.
 - An answer in clear gives by its value a name that another writer wrote beside a row, and a name or an amount of the words that displace
   one. Where the search was narrowed to writers, or to a source, each came back `not_held`, and a row displaced by a statement out of the
   filter was left out, with what the answer rested on it for. So did a name that an agent read beside a record of a list, whether or not

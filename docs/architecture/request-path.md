@@ -877,8 +877,10 @@ The second read reads again what each row an answer shows rests on (`stillReads`
 
 A thread keeps with each answer the sources a deletion or an erasure finds it by (`walkOf` in
 `services/core/src/repositories/derivedAnswers.ts`): the writes and the documents' versions its model was shown, the facts its thread
-listed, and the catalog's versions it rests on. A document's deletion walks by its versions and its writes, a person's erasure by the
-writes that name them alone. So what a reply shows is kept by both, whether the answer uses it or not.
+listed, and the catalog's versions it rests on. A document's deletion walks by its versions and its writes. A person's erasure walks by the
+writes that name them, and by the versions before the current one of each document that names them (`erasePersonRows` in `storeErasure.ts`):
+nothing kept says whom an earlier version named. A change of the masking profile walks by the versions it withholds, those before them, and
+their writes (`settingsWritten` in `projects.ts`). So what a reply shows is kept by both, whether the answer uses it or not.
 
 Each tool of the agent tells what its reply shows, once the reply is written and cut to its room (`onShown`, `ToolOptions` in
 `services/core/src/search/tools.ts`; `agentTools` in `answer/tools.ts`; `privateTool` in `answer/private.ts`), and the first search's rows
@@ -887,21 +889,30 @@ where it is written (`Fragment` in `search/written.ts`): its document, the versi
 `storeReads.ts`), which a read looks up for a model's reply alone (`SaidAsked`). The next completion, whose prompt shows the reply, takes
 what was told into the answer's sources (`sentOf` in `answer/serve.ts`), whatever the completion's own source had room for: that one holds
 the newest rows' texts, within the masker's bounds. A reply no completion was shown adds nothing. What is cut from a reply is not told; a
-row given in parts is told with its first part.
+row given in parts is told with its first part, and a line of what no longer holds that is left to its field's name for want of room
+(`no_longer_holds_more`) with its row, since the name says that it moved.
 
 - **Each record a reply names is told.** Of what a reply gives with no record named, one that says it is: a role by a record that writes it,
-  a form of a name by the pairs that lead to it, a candidate by a passage of each of the two for each word they share.
+  a form of a name by the passage that writes the two as one, for each pair that leads to it, a candidate by a passage of each of the two for
+  each word they share.
+- **What marks a record is told where its own words do not say it** (`marksOf`, `readUnitHistory`): what closed it, found it wrong,
+  challenges it or stands beside it; the value of a challenger found wrong, which is that of what took its place (`stood` in
+  `frontOfUnit`); each word by which an occurrence is over or challenged (`over`); and, in a unit's history, the day it holds from where
+  another statement says it (`begun`), as a correction holds from the start of the one it corrects.
 - **A records unit row says more than the records it names** (`ToldOfUnit`, `frontOfUnit`): the unit's words, the day a value holds since or
-  is attested until, the day of the next change or of an occurrence, an end, and, with `held_in`, each value of the period, with what gave
-  it there and what closed it. The store tells a statement that says each, in no member of the reply.
-- **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total`, and the numbers of `places` tie an
-  answer to no document. A computation is made of its lines, and tells every line it read, one it counted among them; those of an earlier
-  result it computes on were told with that one's reply.
+  is attested until, the day of the next change or of an occurrence, an end, what closed, found wrong or challenges a record its lists name,
+  and, with `held_in`, each value of the period, with what gave it there and what closed it. The store tells a statement that says each, in
+  no member of the reply.
+- **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
+  neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
+  (`table_lines_no_record_holds`). A computation is made of its lines, and tells every line it read, one it counted among them, and the line
+  it took in the place of one its conditions keep; those of an earlier result it computes on were told with that one's reply.
 - **What the agent's first context lists is not told**: a document of that list, or a version of the catalog, is a source where the answer
   rests on it or names it (`rested`, `restedVersions`).
 
 What is told is so bounded by the replies. One holds 12,000 characters, and a computation takes the values of 2,000 lines at the most; a
-count of lines tells every line it counts, and a period asked of a unit each statement that makes a part of it.
+count of lines tells every line it counts, a period asked of a unit each statement that makes a part of it, and an occurrence over or
+challenged each word that says so.
 
 The versions kept stand in two runs, those the request's reads saw first (`SeenVersions`), then the others its replies showed words of;
 `versionsSeen`, beside the answer's member, says how many the first are where there are others (`answerKept` in

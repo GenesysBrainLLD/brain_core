@@ -19,8 +19,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   masking it again withholds those versions.
 - **A change of the profile that withholds versions says how many, not which**: their writers send them again to have them read; a page
   masked under the weaker profile and not built yet ends refused, `masked_under_a_weaker_profile`; and every answer that rested on a
-  version it withholds is retired, with the later answers of its thread, while the turns of a conversation stay as they were masked. No
-  read names them, to an administrator or to their writers: a withheld version answers no read until its document is sent again.
+  version it withholds, or on an earlier one of the same document, is retired, with the later answers of its thread, while the turns of a
+  conversation stay as they were masked. No read names them, to an administrator or to their writers: a withheld version answers no read
+  until its document is sent again.
 - **A category a project leaves in clear releases what the model reads only as that category**, even where it is something else; and
   what an organization's name, an e-mail address or a domain left in clear holds by nature stays in clear with it -- an organization's
   places; an e-mail's domain, organization and places; a domain's organization --, where it is not masked elsewhere in the write nor
@@ -720,6 +721,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   model's process, its texts and buffers with it.
 - **An answer goes with all it was shown, not with what its text uses**: an agent that reads a page of records for one value of one of them
   gives an answer that any document of that page retires, when it is deleted, with every later answer of the thread.
+- **A document sent again without a person's name keeps the answers given off the version that named them**: the erasure of that person
+  finds an answer by what is kept, and nothing kept says whom a version named once another took its place. Where the document still names
+  them, every answer given off its earlier versions goes. What an answer's own text holds of their name is written `[REDACTED]` either way.
 - **An answer given by 1.0.0 or 1.0.1 goes with the sources it was kept with, which may be fewer than its agent was shown**: of a page of
   records, a unit's history, the values of a period, an identity's summary, a table's first lines or a masked answer's computation, those
   releases kept a part of the documents shown. The deletion of another, or the erasure of a person it names, leaves the answer in its
