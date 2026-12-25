@@ -11,8 +11,8 @@ sealing, the proofs, the retries and the checks below.
 ## Installing them
 
 Each is a package, `genesysbrain`, among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from
-1.0.2 on, and one command adds it to a program, with no clone. It is on no registry: whatever npm or PyPI have by that name is somebody
-else's, so it is installed from the release's address, never by its name alone.
+1.0.2 on, and one command adds it to a program, with no clone. It is installed from its address there, or from the file fetched from that
+address, and never by its name alone.
 
 `RELEASE`, in the commands, is the release whose SDK the program takes, by its number alone, `1.0.2` for one. Each terminal is given it
 first:
@@ -27,15 +27,17 @@ answer](#what-a-later-release-may-answer)), and a later one is refused only what
 a value or a longer text or list in one. The document an installation serves names its release, `info.version` at `/v1/openapi.json`, which
 asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
 
-**TypeScript**, on Node 24 or 26:
+**TypeScript**, on Node 24 or 26, in the program's folder, the one with its `package.json`, which `npm init -y` writes in a new one:
 
 ```sh
 npm install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
 ```
 
-It is JavaScript with its types, for `import` and for `require`; it brings no other package, and nothing of it runs as it is installed. A
-program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or `moduleResolution` to `bundler`, and `@types/node`,
-20 or later (`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
+In a folder without a `package.json`, npm adds the package to the first folder above that has one; `npm init -y` asks nothing of the
+network. The package is JavaScript with its types, for `import` and for `require`; it brings no other package, and nothing of it runs as it
+is installed. A program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or `moduleResolution` to `bundler`, and
+`@types/node` from 20.16.10 on, or from 22.7.1 on where it is a 22 (`npm install --save-dev @types/node`), since the SDK's types name some
+of Node's.
 
 **Python**, on CPython 3.11 to 3.15, in the environment of the program:
 
@@ -44,10 +46,16 @@ pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$R
 ```
 
 In a project of uv's it is `uv add` before the same address. A program imports `genesysbrain` and `genesysbrain_client`; the package depends
-on `cryptography` alone, from 45.0.1 on: a program that has one of those versions keeps it. From Python 3.13 on, Python refuses a private
-authority whose certificate says no key usage, and a server's certificate that does not name its authority's key.
+on `cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project
+or its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
+certificate that does not name its authority's key.
 
-Each version of Node and of Python named here is kept to its own end of life. What is installed says its release itself:
+Where the environment has a `genesysbrain` from elsewhere, `pip uninstall genesysbrain` goes first: pip keeps the one that is there where
+both have the same number, and from an address it does not say so. `pip freeze` prints the address that the one there came from, and none
+for one installed by its name.
+
+Each version of Node and of Python named here is kept to its own end of life; the oldest TypeScript, `@types/node` and `cryptography` may
+rise in a minor release, whose notes say so. What is installed says its release itself:
 
 ```sh
 node -p 'require("genesysbrain").RELEASE'
@@ -261,9 +269,9 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>
 
 Each package holds it by the operation's name: `OPERATIONS`, with each input -- its name in either language, whether it is required, what
 it is -- and each answer's `schema`, under `responses`; and `SCHEMAS`, each schema those name. Where an answer comes encrypted, `schema` is
-the envelope that the SDK opens, and what the call returns is `reply.plaintext` beside it, `SearchResult` for a search. TypeScript's types
-say it too, `Inputs['search']` and `Outputs['search']`, and an editor shows them as a call is written. To read one, where the SDK is
-installed:
+the envelope that the SDK opens, and what the call returns is `reply.plaintext` beside it, `SearchResult` for a search. A later release may
+add to both: a program that reads them passes over what it does not know. TypeScript's types say it too, `Inputs['search']` and
+`Outputs['search']`, and an editor shows them as a call is written. To read one, where the SDK is installed:
 
 ```sh
 node -p 'JSON.stringify(require("genesysbrain").OPERATIONS.search, null, 2)'
