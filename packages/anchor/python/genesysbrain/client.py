@@ -428,6 +428,25 @@ def _transport_failed(error, exhausted, document=None):
     )
 
 
+# The actions whose step has a call asked again, or made as another.
+_ASKED_ANEW = ("retry", "use_new_idempotency_key", "use_new_memory_id", "ask_rows")
+
+
+def _perhaps_written(refusal):
+    """The refusal of a write one of whose tries had no answer the client could take, saying once that the write may have been made and how
+    it is sent again (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as
+    another. Such a step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+    The twin of the TypeScript SDK's perhapsWritten."""
+    own, said = refusal.next_step or "", CLIENT_STEPS["perhaps_written"]
+    # A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
+    if said[1:] in own:
+        return refusal
+    return GenesysBrainError(
+        refusal.code, refusal.action, refusal.retryable, refusal.title, refusal.status, detail=refusal.detail, request_id=refusal.request_id, problem=refusal.problem,
+        exhausted=refusal.exhausted, document=refusal.document, next_step=said if not own or refusal.action in _ASKED_ANEW else f"{own} {said}",
+    )
+
+
 def _header_value(operation, entry, value):
     """A header's value as the client sends it, or its refusal before any request: visible ASCII with no white space around it, and its
     declared grammar -- the operation's key refused by its name, malformed_idempotency_key, as the core refuses it --; on a sealed
@@ -1251,7 +1270,20 @@ class GenesysBrain:
                 values[entry["name"]] = generate_reply_key()
         reply_key = next((values[entry["name"]] for entry in operation["inputs"] if entry["in"] == "reply"), None)
         header = _sealed_header(operation, values)
-        repeatable = operation["safe"] or operation["repeatable"] or idempotency_key is not None
+        tries = {"unanswered": False}
+        try:
+            return self._tried(operation, values, credential, header, reply_key, answered, tries)
+        except GenesysBrainError as error:
+            # The core may have made the write of a try with no answer, whatever refused the tries after it: a refusal of the last says so.
+            if not tries["unanswered"] or operation["safe"]:
+                raise
+            raise _perhaps_written(error) from None
+
+    def _tried(self, operation, values, credential, header, reply_key, answered, tries):
+        """A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries`
+        whether one had no answer the client could take: none came, a front's page or an object that is no problem came, or a success the
+        client refuses. The twin of the TypeScript SDK's #tried."""
+        repeatable = operation["safe"] or operation["repeatable"] or values.get("idempotencyKey") is not None
         attempt = 0
         corrected = False
         refreshed = False
@@ -1261,6 +1293,7 @@ class GenesysBrain:
             try:
                 answer = self._send(prepared)
             except Exception as error:
+                tries["unanswered"] = True
                 if repeatable and attempt <= self._retries:
                     self._sleep(self._backoff(attempt))
                     continue
@@ -1268,7 +1301,11 @@ class GenesysBrain:
             if 200 <= answer.status < 300:
                 # The reply is opened against the proof that covered its key: the envelope's for a sealed body, the request's for a JSON one.
                 proof = prepared.headers.get("gb-envelope-proof" if operation["body"] == "sealed" else "gb-request-proof", "")
-                done = self._accepted(operation, answer, None if reply_key is None else (reply_key, proof))
+                try:
+                    done = self._accepted(operation, answer, None if reply_key is None else (reply_key, proof))
+                except GenesysBrainError:
+                    tries["unanswered"] = True
+                    raise
                 if answered is not None:
                     answered(answer.status, dict(answer.headers))
                 binding = operation["keyBinding"]
@@ -1276,6 +1313,8 @@ class GenesysBrain:
                     self._credential = replace(credential, client_key=values[binding["key"]])
                 return done
             refusal = _problem_of(answer.status, answer.headers, answer.text)
+            if refusal["problem"] is None:
+                tries["unanswered"] = True
             stale = refusal["code"] == "client_proof_stale" or (operation["body"] == "sealed" and refusal["code"] in _SEALED_CLOCK_CODES)
             if stale and not corrected and self._corrects(answer):
                 corrected = True

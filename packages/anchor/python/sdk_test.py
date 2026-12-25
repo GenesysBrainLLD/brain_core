@@ -368,22 +368,26 @@ UUID_V4 = re.compile("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 
 class Script:
-    """A transport of the suite's: the certificates' route answered with the file's document, each other request kept and answered with
-    the next scripted answer; a scripted throw raised as a refused connection whose message is the script's."""
+    """A transport of the suite's: each request kept and answered with the next scripted answer, and the certificates' route with its own,
+    `certificates` in their order, or the file's document; a scripted throw raised as a refused connection whose message is the script's."""
 
-    def __init__(self, answers):
+    def __init__(self, answers, certificates=()):
         self.answers = list(answers)
+        self.certificates = list(certificates)
         self.sent = []
         self.certificate_reads = 0
 
     def __call__(self, request):
         if request.url == ORIGIN + "/v1/masker/certificates":
             self.certificate_reads += 1
-            return answer(200, SEALING["certificates"])
-        self.sent.append(request)
-        if not self.answers:
-            raise AssertionError(f"TEST: a request past the case's answers: {request.method} {request.url}")
-        scripted = self.answers.pop(0)
+            scripted = self.certificates.pop(0) if self.certificates else None
+            if scripted is None:
+                return answer(200, SEALING["certificates"])
+        else:
+            self.sent.append(request)
+            if not self.answers:
+                raise AssertionError(f"TEST: a request past the case's answers: {request.method} {request.url}")
+            scripted = self.answers.pop(0)
         if "throws" in scripted:
             raise ConnectionRefusedError(errno.ECONNREFUSED, scripted["throws"])
         # A text written as it is, where the case gives one: a member written twice, which no JSON value holds.
@@ -396,10 +400,10 @@ class Script:
         return TransportAnswer(scripted["status"], dict(scripted["headers"]), body)
 
 
-def behaving_client(credential, answers, options=None):
+def behaving_client(credential, answers, options=None, certificates=()):
     """The SDK on a scripted transport, at the file's instant, sealing under the file's anchor unless `unanchored`; its waits recorded."""
     options = options or {}
-    script = Script(answers)
+    script = Script(answers, certificates)
     waits = []
     anchored = {} if options.get("unanchored") else {"environment": SEALING["environment"], "anchor": SEALING["anchor"]}
     client = GenesysBrain(
@@ -440,14 +444,14 @@ def iat_of(request):
     return decoded(request.body.decode("ascii").split(".")[0])["iat"]
 
 
-def outcome_of(test, raised, outcome, what, cause=None):
-    """The call's end as the file says it: none, or a refusal of its code, action, status and spending, and its step (step_of)."""
+def outcome_of(test, raised, outcome, what, cause=None, step=None):
+    """The call's end as the file says it: none, or a refusal of its code, action, status and spending, and its step, `step` or step_of's."""
     if "ok" in outcome:
         test.assertIsNone(raised, f"{what}: {raised!r}")
         return
     test.assertIsInstance(raised, GenesysBrainError, f"{what}: {raised!r}")
     test.assertEqual({"code": raised.code, "action": raised.action, "status": raised.status, "exhausted": raised.exhausted}, outcome, what)
-    test.assertEqual(raised.next_step, step_of(raised, cause), f"{what}: its step")
+    test.assertEqual(raised.next_step, step_of(raised, cause) if step is None else step, f"{what}: its step")
     says_its_step(test, raised)
 
 
@@ -515,14 +519,14 @@ class Behaviour(unittest.TestCase):
     """One test per case of the file's retries: the requests, the waits, the clock and the call's end, as the TypeScript SDK's."""
 
     def check(self, case):
-        client, script, waits = behaving_client(case["credential"], case["answers"], case["options"])
+        client, script, waits = behaving_client(case["credential"], case["answers"], case["options"], case.get("certificates", ()))
         raised, given = None, None
         try:
             given = client.call(case["operationId"], **python_inputs(case["operationId"], case["input"]))
         except GenesysBrainError as error:
             raised = error
         expected = case["expected"]
-        outcome_of(self, raised, expected["outcome"], case["name"], expected.get("cause"))
+        outcome_of(self, raised, expected["outcome"], case["name"], expected.get("cause"), expected.get("nextStep"))
         no_canary(self, raised, expected.get("canary"))
         if "answer" in expected:
             self.assertEqual(given, expected["answer"], "the answer, handed back as it came")
@@ -3435,6 +3439,29 @@ class Rereads(unittest.TestCase):
             return client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"})["data"][0]["values"][0]["value"]
         except GenesysBrainError as error:
             return error.code
+
+    def test_a_turn_accepted_whose_reply_needs_certificates_the_core_refuses_may_have_been_made(self):
+        """@lesson -- red with a call that ends on the refusal of the certificates' read its reply needs saying that read's step alone
+        (genesysbrain/client.py, call): to ask again, of a turn the core has taken. The control, a search refused the same way, says it."""
+        def transport(request):
+            if request.url.endswith("/messages"):
+                return TransportAnswer(200, {"Content-Type": "application/json"}, rendered_answer(request, "sendMessage", Rendered.ROWS, Rendered.SECTIONS[:1], *self.signer))
+            return self.served_by(request)
+
+        self.forge()
+        client, _ = client_of(transport, API_KEY, environment="dev", anchor=self.masker.anchor, retries=0)
+        client.ingress_key()
+        self.failing = True
+        asked = (
+            (lambda: client.send_message(project_id=PROJECT_ID, space_id=SPACE_ID, conversation_id="conv_" + "0a" * 12, want="rows", text="TEST who?", consent={"mode": "clear"}),
+             CLIENT_STEPS["perhaps_written"]),
+            (lambda: client.search(project_id=PROJECT_ID, spaces=[SPACE_ID], question="TEST who?", consent={"mode": "clear"}), PROBLEMS["unavailable"]["nextStep"]),
+        )
+        for ask, step in asked:
+            with self.assertRaises(GenesysBrainError) as raised:
+                ask()
+            self.assertEqual((raised.exception.code, raised.exception.status, raised.exception.next_step), ("unavailable", 503, step))
+        self.assertEqual(self.reads, 3, "the control: the certificates read for the seal, then for each reply")
 
     def test_the_clients_of_one_process_built_with_no_option_share_one_reread(self):
         """@lesson -- red with a coordinator a client unless the caller hands one (genesysbrain/client.py, _shared_rereads): clients

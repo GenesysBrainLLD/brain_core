@@ -605,7 +605,22 @@ export class GenesysBrain {
         // The reply key, the call's own: never exported, gone with the call.
         for (const input of operation.inputs) if (input.in === 'reply') values.set(input.name, await generateReplyKey());
         const header = sealedHeader(operation, values);
-        const repeatable = operation.safe || operation.repeatable || idempotencyKey !== undefined;
+        const tries = { unanswered: false };
+        try {
+            return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
+        } catch (error) {
+            // The core may have made the write of a try with no answer, whatever refused the tries after it: a refusal of the last says so.
+            throw tries.unanswered && !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error) : error;
+        }
+    }
+
+    /**
+     * A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries` whether
+     * one had no answer the client could take: none came, a front's page or an object that is no problem came, or a success the client refuses.
+     */
+    async #tried(operation: ClientOperation, values: ReadonlyMap<string, unknown>, credential: Credential | null, header: SealedHeader, options: CallOptions,
+        tries: { unanswered: boolean }): Promise<unknown> {
+        const repeatable = operation.safe || operation.repeatable || values.get('idempotencyKey') !== undefined;
         let attempt = 0;
         let corrected = false;
         let refreshed = false;
@@ -617,6 +632,7 @@ export class GenesysBrain {
                 answer = await this.#send(prepared, options.signal);
             } catch (error) {
                 if (options.signal?.aborted === true) throw error;
+                tries.unanswered = true;
                 if (repeatable && attempt <= this.#retries) {
                     await this.#sleep(this.#backoff(attempt));
                     continue;
@@ -627,15 +643,17 @@ export class GenesysBrain {
                 // The reply is opened against the proof that covered its key: the envelope's for a sealed body, the request's for a JSON one.
                 const replyKey = operation.inputs.find((input) => input.in === 'reply');
                 const proof = prepared.headers[operation.body === 'sealed' ? 'gb-envelope-proof' : 'gb-request-proof'] ?? '';
-                const done = await this.#accepted(operation, answer, replyKey === undefined ? null : { replyKey: values.get(replyKey.name) as KeyHeld, proof });
+                const done = await this.#accepted(operation, answer, replyKey === undefined ? null : { replyKey: values.get(replyKey.name) as KeyHeld, proof })
+                    .catch((error: unknown) => { tries.unanswered = true; throw error; });
                 options.answered?.(answer.status, answer.headers);
                 const binding = operation.keyBinding;
                 if (binding?.form === 'rotation' && credential !== null) {
                     this.#credential = { ...credential, clientKey: values.get(binding.key) as unknown as KeyHeld };
                 }
-                return done as Outputs[K];
+                return done;
             }
             const refusal = problemOf(answer);
+            if (refusal.problem === undefined) tries.unanswered = true;
             const stale = refusal.code === 'client_proof_stale' || (operation.body === 'sealed' && SEALED_CLOCK_CODES.has(refusal.code));
             if (stale && !corrected && this.#corrects(answer)) {
                 corrected = true;
@@ -1164,6 +1182,21 @@ function transportFailed(error: unknown, exhausted: boolean, document: DocumentS
         code: 'transport_failed' satisfies RefusalCode, action: 'retry', retryable: true, status: null, title: 'The request did not reach the core, or its answer did not come back',
         detail: code === null ? name : `${name} ${code}`, exhausted, document,
     });
+}
+
+/** The actions whose step has a call asked again, or made as another. */
+const ASKED_ANEW: ReadonlySet<ProblemAction> = new Set<ProblemAction>(['retry', 'use_new_idempotency_key', 'use_new_memory_id', 'ask_rows']);
+
+/**
+ * The refusal of a write one of whose tries had no answer the client could take, saying once that the write may have been made and how it is
+ * sent again (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another.
+ * Such a step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ */
+function perhapsWritten(refusal: GenesysBrainError): GenesysBrainError {
+    const [own, said] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];
+    // A refusal of the client's own of an answer says it already, at the start of a sentence or inside one.
+    if (own.includes(said.slice(1))) return refusal;
+    return new GenesysBrainError({ ...refusal, nextStep: own === '' || ASKED_ANEW.has(refusal.action) ? said : `${own} ${said}` });
 }
 
 /**

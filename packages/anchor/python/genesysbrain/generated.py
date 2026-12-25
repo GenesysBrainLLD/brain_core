@@ -22719,7 +22719,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "internal": {
         "action": "none",
-        "nextStep": "Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.",
+        "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one.",
         "retryable": False,
         "status": 500,
     },
@@ -23235,7 +23235,7 @@ CLIENT_PROBLEMS: dict[str, Any] = {
         "nextStep": "Read the masker's certificates again (getMaskerCertificates). Ask a read again; if it persists, report it with the requestId. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there.",
     },
     "reply_signing_key_unknown": {
-        "nextStep": "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.",
+        "nextStep": "Take the anchor's file as the installation has it now, and make the client anew from it. Ask a read again, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there.",
     },
     "reply_unauthentic": {
         "nextStep": "Ask a read again; if it persists, report it with the requestId: the reply does not open under the key minted for it. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there.",
@@ -23278,6 +23278,7 @@ CLIENT_STEPS: dict[str, str] = {
     "option_off_form": "Make the client, or the value the detail names, again with that value in the form the detail says, as its help lists it.",
     "page_beside_end_user": "Call the operation with a document's page or an end user, never both: a document is its app's.",
     "path_off_grammar": "Give the id the detail names as the core minted it, of the form the detail says.",
+    "perhaps_written": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there.",
     "spaces_missing": "Name the Spaces the read reads, 1 to 50 Spaces' ids, the one its envelope binds first.",
     "stop_declared_otherwise": "Give the speaker and the source the stop names, or none.",
     "stop_of_another_document": "Give back the stop with the sourceDoc it names, or with no sourceDoc.",

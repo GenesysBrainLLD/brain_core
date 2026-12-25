@@ -14359,6 +14359,1059 @@
     },
     "canary": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES"
    }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then masker_unavailable: the write may have been made, never that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try a front answered, a page, then a Retry-After past a minute: the write may have been made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "61"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "rate_limited",
+     "action": "retry",
+     "status": 429,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then a key that named another request: never to be sent under a new one",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/idempotency_key_reused",
+      "title": "idempotency_key_reused",
+      "status": 422,
+      "code": "idempotency_key_reused",
+      "action": "use_new_idempotency_key",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "idempotency_key_reused",
+     "action": "use_new_idempotency_key",
+     "status": 422,
+     "exhausted": false
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then a memory id taken: never to be written under another",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/memory_id_taken",
+      "title": "memory_id_taken",
+      "status": 409,
+      "code": "memory_id_taken",
+      "action": "use_new_memory_id",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "memory_id_taken",
+     "action": "use_new_memory_id",
+     "status": 409,
+     "exhausted": false
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a turn whose first try had no answer, then no model to answer it: never to ask for the rows alone, another turn",
+   "operationId": "sendMessage",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "conversationId": "conv_0a1b2c3d4e5f0a1b2c3d4e5f",
+    "text": "TEST: what did Ada sign?",
+    "want": "answer"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/answer_unavailable",
+      "title": "answer_unavailable",
+      "status": 503,
+      "code": "answer_unavailable",
+      "action": "ask_rows",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "answer_unavailable",
+     "action": "ask_rows",
+     "status": 503,
+     "exhausted": false
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a project whose creation's first try had no answer, then a credential ended: its step, then that the write may have been made",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/unauthorized",
+      "title": "unauthorized",
+      "status": 401,
+      "code": "unauthorized",
+      "action": "reauthenticate",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "unauthorized",
+     "action": "reauthenticate",
+     "status": 401,
+     "exhausted": false
+    },
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a project whose creation's first try a front answered, a page, then the core's own failure: its step, then that the write may have been made",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    },
+    {
+     "status": 500,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/internal",
+      "title": "internal",
+      "status": 500,
+      "code": "internal",
+      "action": "none",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "internal",
+     "action": "none",
+     "status": 500,
+     "exhausted": false
+    },
+    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a write declared repeatable, with no key, whose first try had no answer, then what it names is not there: its step, then that the write may have been made",
+   "operationId": "revokeKey",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "keyId": "key_fedcba987654fedcba987654"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/key_not_found",
+      "title": "key_not_found",
+      "status": 404,
+      "code": "key_not_found",
+      "action": "none",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "outcome": {
+     "code": "key_not_found",
+     "action": "none",
+     "status": 404,
+     "exhausted": false
+    },
+    "nextStep": "Name a key listKeys lists, by its keyId. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then a stale epoch, its retries spent: its step, then that the write may have been made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/stale_epoch",
+      "title": "stale_epoch",
+      "status": 409,
+      "code": "stale_epoch",
+      "action": "reseal",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "stale_epoch",
+     "action": "reseal",
+     "status": 409,
+     "exhausted": true
+    },
+    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then the masker's key rotated twice: the certificates read again once, its step, then that the write may have been made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/ingress_key_rotated",
+      "title": "ingress_key_rotated",
+      "status": 400,
+      "code": "ingress_key_rotated",
+      "action": "refresh_certificates",
+      "retryable": false
+     }
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/ingress_key_rotated",
+      "title": "ingress_key_rotated",
+      "status": 400,
+      "code": "ingress_key_rotated",
+      "action": "refresh_certificates",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 3,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 2,
+    "outcome": {
+     "code": "ingress_key_rotated",
+     "action": "refresh_certificates",
+     "status": 400,
+     "exhausted": true
+    },
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then the masker's key rotated and the certificates' read refused: the write may have been made, the read's own refusal kept",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/ingress_key_rotated",
+      "title": "ingress_key_rotated",
+      "status": 400,
+      "code": "ingress_key_rotated",
+      "action": "refresh_certificates",
+      "retryable": false
+     }
+    }
+   ],
+   "certificates": [
+    null,
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "61"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 2,
+    "outcome": {
+     "code": "rate_limited",
+     "action": "retry",
+     "status": 429,
+     "exhausted": false
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "an ingest whose first try had no answer, then the masker's key rotated and no certificate served: the client's own refusal, its step, then that the write may have been made",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/ingress_key_rotated",
+      "title": "ingress_key_rotated",
+      "status": 400,
+      "code": "ingress_key_rotated",
+      "action": "refresh_certificates",
+      "retryable": false
+     }
+    }
+   ],
+   "certificates": [
+    null,
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "certificates": [],
+      "rootRevocations": []
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 2,
+    "outcome": {
+     "code": "anchor_malformed",
+     "action": "none",
+     "status": null,
+     "exhausted": false
+    },
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a write whose first try had no answer, then a code no table names, its step the core's: that step, then that the write may have been made",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/test_unlisted_code",
+      "title": "test_unlisted_code",
+      "status": 403,
+      "code": "test_unlisted_code",
+      "action": "ask_admin",
+      "retryable": false,
+      "nextStep": "TEST: the step the core carries."
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "test_unlisted_code",
+     "action": "ask_admin",
+     "status": 403,
+     "exhausted": false
+    },
+    "nextStep": "TEST: the step the core carries. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a write whose first try had no answer, then a code no table names, with no step: that the write may have been made",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/test_unlisted_code",
+      "title": "test_unlisted_code",
+      "status": 403,
+      "code": "test_unlisted_code",
+      "action": "ask_admin",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "test_unlisted_code",
+     "action": "ask_admin",
+     "status": 403,
+     "exhausted": false
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a write none of whose tries had an answer: transport_failed, its own step",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "transport_failed",
+     "action": "retry",
+     "status": null,
+     "exhausted": true
+    },
+    "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a write whose first try had no answer, then a front's page: unavailable, the client's own step",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 502,
+     "headers": {
+      "content-type": "text/html"
+     },
+     "body": null,
+     "text": "<html><body>TEST: Bad Gateway</body></html>"
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "unavailable",
+     "action": "retry",
+     "status": 502,
+     "exhausted": true
+    },
+    "cause": "front_unavailable"
+   }
+  },
+  {
+   "name": "a write whose first try had no answer, then a 201 off its declared schema: response_invalid, its own step",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": {
+      "projectId": 17
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "response_invalid",
+     "action": "none",
+     "status": null,
+     "exhausted": false
+    },
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+   }
+  },
+  {
+   "name": "a search whose first try had no answer, then a Retry-After past a minute: its code's step, a read's",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "throws": "TEST transport failure gbk_TESTCANARYinamessage0123456789"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "61"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     500
+    ],
+    "clockOffsetMs": 0,
+    "canary": "gbk_TESTCANARYinamessage",
+    "certificateReads": 1,
+    "outcome": {
+     "code": "rate_limited",
+     "action": "retry",
+     "status": 429,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "an ingest each of whose tries the core refused: its code's step, that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    }
+   }
   }
  ],
  "heads": [
