@@ -5,6 +5,7 @@
 
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { OPERATIONS } from '../../../packages/sdk/src/index.ts';
 import type * as SdkEntry from '../../../packages/sdk/src/index.ts';
 import { ran, type Ran } from '../../rehearsal/children.ts';
 import { asJson, type Json } from '../../rehearsal/contracts.ts';
@@ -49,6 +50,11 @@ export class Clients {
     get named(): string {
         const release = (this.sdk as Partial<Sdk>).RELEASE;
         return `${this.root}, ${release === undefined ? 'whose clients name no release' : `of release ${release}`}`;
+    }
+
+    /** Whether an operation of this tree's is one these clients do not have, their release being the older one. */
+    lack(operation: string): boolean {
+        return Object.hasOwn(OPERATIONS, operation) && !Object.hasOwn(this.sdk.OPERATIONS, operation);
     }
 
     async #client(held: Held | null): Promise<InstanceType<Sdk['GenesysBrain']>> {

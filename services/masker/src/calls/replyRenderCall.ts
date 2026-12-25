@@ -5,8 +5,10 @@ import type { SelfWrap } from '../custody/types.ts';
 import type { EcPublicJwk } from '../../../../packages/anchor/src/index.ts';
 import type {
     ClearRendering, HistoryRendering, KeptReleased, LedgerSummary, ReleasedAnswerMember, ReleasedCandidates, RenderedOperation, ResultKind, SearchAnswerMember,
+    OpenedToolName, ToolOperationId,
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { CompletionCall } from './completion.ts';
+import type { ToolMaskCall } from './toolMask.ts';
 import type { TurnMaskCall } from './turnMask.ts';
 
 /**
@@ -46,6 +48,17 @@ export type HistoryRenderCall = {
     readonly replyKey: EcPublicJwk; readonly proof: string; readonly operationId: 'readHistory'; readonly result: string;
     readonly read: { readonly data: readonly HistoryMessage[] };
     readonly rendering: HistoryRendering;
+};
+
+/**
+ * An opened tool's reply's rendering, read: the envelope the masker admits again in place of a continuation and its context, the tool it
+ * names; the reply key, the proof, the masked reply's text and its tags, each once (packages/masker-wire, toolTagsIn), one at the least.
+ */
+export type ToolRenderCall = {
+    readonly envelope: string; readonly context: ToolMaskCall['context']; readonly tool: OpenedToolName;
+    readonly replyKey: EcPublicJwk; readonly proof: string; readonly operationId: ToolOperationId; readonly result: string;
+    readonly tags: readonly string[];
+    readonly rendering: ClearRendering;
 };
 
 /** A sealed reply a release completes: a rendering's members, the release's binding holding its continuation, its result's rows read. */

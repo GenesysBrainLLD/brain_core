@@ -489,8 +489,8 @@ lesson holds the list to what the images copy and to the files the guide names (
 
 **The program.** `./tools/installation` fills an installation by its public doors, keeps what every reading of it answers, and asks them all
 again later. It calls the clients of the clone `GENESYSBRAIN_INSTALLATION_CLIENTS` names, this tree's unless given, and says on its first
-line whose they are: read it, since nothing else tells one release's clients from the other's. It keeps what it wrote in a folder of its
-own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's and the report's.
+line whose they are: read it, since nothing else tells one release's clients from the other's. A reading by an operation those clients do
+not have, the newer release's own, is said and not asked. It keeps what it wrote in a folder of its own, `GENESYSBRAIN_INSTALLATION_KEPT`; its other settings are the rehearsal's, but for the counter's, the caps', Python's and the report's.
 What is wrong is a line, with its operation and its place, and an exit status of 1: a command that writes then keeps nothing, and the state
 before it stands, so that the next one says it again. Alone, it lists its commands. **The query** that `./tools/installation tables` writes
 is run by `psql` in the database, `psql -U postgres -d genesysbrain -v ON_ERROR_STOP=1 -At`: a line a table, with its rows and their digest,

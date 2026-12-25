@@ -38,6 +38,7 @@ const run = runWith({ ...PROJECT, ...MADE_SINCE });
 /** What a key or a data session may ask that is in no Space, or that no right of a key's or of a Space's keeps from it: each with why no list asks it. */
 const LEFT_OUT: Readonly<Record<string, string>> = {
     getCurrentCredential: 'of the credential itself, whatever project it is of', listSpaces: 'it answers whoever asks the Spaces it may read, none to a stranger', listTypes: "the catalog's, which is no Space's",
+    listConversations: "its caller's own of the whole project, no Space named",
     getJob: 'a job is none to whoever may not read it', createEndUser: "the app's own, which every key of it makes", deleteEndUser: "an end user's, whom her app alone names",
     askErasure: 'a request any member makes, or an app in the name of its end user', askVeto: 'a request any member makes, or an app in the name of its end user', getPersonRequest: "a request is its asker's alone",
 };

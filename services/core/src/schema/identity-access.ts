@@ -637,10 +637,10 @@ export const closingGrants = core.table("closing_grants", {
 
 /**
  * The administration's acts audited, one row each, chained to the statement that does the act: an app made, updated, removed or its host approved; a
- * key issued, rotated, adopted or revoked, or a subject's at once; a switch or a masking profile changed; an administrator or a member added or
+ * key issued, rotated, adopted or revoked, or a subject's at once; a switch or a masking profile changed; another owner, or an administrator or a member added or
  * removed; an erasure confirmed, a request closed; a closing grant given or deleted; a type's version declared, opened or closed. None written, none audited.
  */
-export const ADMINISTRATION_AUDIT_ACTIONS = ['app_created', 'app_updated', 'host_approval_changed', 'app_deleted', 'api_key_issued', 'api_key_rotated', 'api_key_adopted', 'api_key_revoked', 'api_keys_revoked_held_by', 'project_updated', 'exit_switch_changed', 'release_switch_changed', 'administrator_added', 'administrator_removed', 'member_added', 'member_removed', 'identities_linked', 'identities_vetoed', 'identities_unmerged', 'identities_unmerge_removed', 'person_erasure_confirmed', 'person_request_closed', 'closing_grant_created', 'closing_grant_deleted', 'type_declared', 'type_open', 'type_closed', 'masking_profile_changed'] as const;
+export const ADMINISTRATION_AUDIT_ACTIONS = ['app_created', 'app_updated', 'host_approval_changed', 'app_deleted', 'api_key_issued', 'api_key_rotated', 'api_key_adopted', 'api_key_revoked', 'api_keys_revoked_held_by', 'project_updated', 'exit_switch_changed', 'release_switch_changed', 'owner_changed', 'administrator_added', 'administrator_removed', 'member_added', 'member_removed', 'identities_linked', 'identities_vetoed', 'identities_unmerged', 'identities_unmerge_removed', 'person_erasure_confirmed', 'person_request_closed', 'closing_grant_created', 'closing_grant_deleted', 'type_declared', 'type_open', 'type_closed', 'masking_profile_changed'] as const;
 export type AdministrationAuditAction = typeof ADMINISTRATION_AUDIT_ACTIONS[number];
 
 /** The acts of the project's policy, a switch of its exit or of its release or a host's approval changed: each line keeps the state before and after. */

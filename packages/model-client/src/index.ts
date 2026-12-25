@@ -10,7 +10,7 @@ export {
 } from './client.ts';
 export {
     BINDING, ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut,
-    ModelNotServed, OUTCOMES, PROVIDER_CODES, bindsMore, failureOfAnswer, identifierOf, isFinalReplay, paramOf, systemCodeOf,
+    ModelNotServed, OUTCOMES, PROVIDER_CODES, bindsMore, failureOfAnswer, identifierOf, isCredentialRefused, isFinalReplay, paramOf, systemCodeOf,
     type FailureFacts, type Outcome,
 } from './outcomes.ts';
 export {

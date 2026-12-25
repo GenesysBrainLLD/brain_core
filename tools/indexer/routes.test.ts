@@ -60,6 +60,7 @@ test('one row a served operation, its method and path the declaration\'s, its ha
         'GET /v1/projects/{projectId}/apps core services/core/src/http/appRoutes.ts',
         'GET /v1/projects/{projectId}/apps/{appId} core services/core/src/http/appRoutes.ts',
         'GET /v1/projects/{projectId}/closing-grants core services/core/src/http/closingGrantRoutes.ts',
+        'GET /v1/projects/{projectId}/conversations core services/core/src/http/conversationListRoute.ts',
         'GET /v1/projects/{projectId}/jobs/{jobId} core services/core/src/http/jobRoute.ts',
         `GET /v1/projects/{projectId}/jobs/{jobId} edge ${EDGE_COMPOSITION}`,
         'GET /v1/projects/{projectId}/administrators core services/core/src/http/peopleRoutes.ts',

@@ -474,6 +474,19 @@ export const Conversation = component('Conversation', annotate(z.strictObject({
     createdAt: z.iso.datetime(),
 }), { description: 'A conversation, its author\'s alone: its id, the Space its turns read and remember in, its two choices, and when it was created.' }));
 
+/** A conversation as its author's list shows it: no word of its thread, which its history alone gives. */
+export const ListedConversation = component('ListedConversation', annotate(z.looseObject({
+    ...Conversation.shape,
+    lastPosition: annotate(z.number().int().min(0).max(THREAD_POSITION_MOST), {
+        description: "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
+    }),
+}), { description: "A conversation of the caller's own list: what its creation answered, and how far its thread goes." }));
+
+export const ConversationPage = component('ConversationPage', annotate(z.looseObject({
+    data: z.array(ListedConversation),
+    nextCursor: z.string().nullable(),
+}), { description: "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list." }));
+
 export const ChatPayload = component('ChatPayload', annotate(z.strictObject({
     text: annotate(z.string().min(1), {
         description: "The turn: what its speaker says, as written, in clear inside the envelope alone. The masker masks it once, for the thread "

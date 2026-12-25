@@ -670,13 +670,13 @@ function anyLineOf(db: Executor, read: StoreRead) {
 }
 
 /** A table's first line a read's counts show, of a table that names no column the read names, with its document's writer. */
-export type HeadWithout = { readonly head: string[]; readonly ownerKind: string; readonly ownerId: string; readonly speaker: string | null };
+export type HeadWithout = { readonly documentId: string; readonly tableNo: number; readonly version: number; readonly head: string[]; readonly ownerKind: string; readonly ownerId: string; readonly speaker: string | null };
 
-/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's writer. */
+/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's version and writer. */
 const headsWithoutOf = (headed: ReturnType<typeof namedLines>['headed'], without: SQL) => sql<HeadWithout[] | null>`(SELECT pg_catalog.jsonb_agg(
-    pg_catalog.jsonb_build_object('head', w.head, 'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'speaker', w.speaker) ORDER BY w.document_id, w.table_no) FROM (
+    pg_catalog.jsonb_build_object('documentId', w.document_id, 'tableNo', w.table_no, 'version', w.version, 'head', w.head, 'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'speaker', w.speaker) ORDER BY w.document_id, w.table_no) FROM (
     SELECT DISTINCT ${headed.documentId} AS document_id, ${headed.tableNo} AS table_no, pg_catalog.to_jsonb(${headed.head}) AS head, ${headed.ownerKind} AS owner_kind,
-        ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker
+        ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker, ${headed.version} AS version
     FROM ${headed} WHERE ${without} ORDER BY 1, 2 LIMIT 4) AS w)`;
 
 /**

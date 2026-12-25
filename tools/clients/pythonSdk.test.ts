@@ -216,13 +216,15 @@ test('@lesson the Python SDK writes records of a declared type by its id and ver
     skip: PYTHON === '' ? PYTHON_MISSING : false,
 }, async (t) => {
     const world = await clientsWorld(t, { double: NAMES });
+    // The records' day is the database's: the core's clock, which stands at the suite's, brought to it, or their unit is of a day to come.
+    world.h.clock.advance(Date.now() - world.h.clock.now());
     const { bearer, key } = await world.h.signIn(PERSON, { use: 'admin' });
     const admin = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' });
     const { projectId } = await admin.createProject({ name: 'TEST-python-typed' });
     const { spaceId } = await admin.createSpace({ projectId, name: 'survey' });
     const { appId } = await admin.createApp({ projectId, name: 'TEST-python-agent', kind: 'agent' }) as App;
     const agentKey = await generateClientKey({ extractable: true });
-    const issued = await admin.createKey({ projectId, appId, operations: ['ingest'], spaces: [spaceId], clientKey: agentKey }) as ApiKeyCreated;
+    const issued = await admin.createKey({ projectId, appId, operations: ['ingest', 'search'], spaces: [spaceId], clientKey: agentKey }) as ApiKeyCreated;
     const declared = await admin.declareType({
         projectId, name: 'survey_item', description: 'An item of a survey and whether it is still open.', unitKey: ['berth'], subject: [['berth']], succession: 'state',
         fields: [{ name: 'berth', type: 'string', description: 'The berth.', required: true }, { name: 'status', type: 'string', description: 'open or closed.', required: true }],
@@ -237,11 +239,24 @@ test('@lesson the Python SDK writes records of a declared type by its id and ver
         return JSON.parse(run.stdout) as { results?: Array<{ status: string; jobId?: string }>; refused?: { code: string; issues?: unknown } };
     };
     const worker = await world.worker(t);
-    const written = await ingested([{ berth: 'Berth 3', status: 'open' }]);
+    const written = await ingested([{ berth: 'Berth 3', status: `kept open by ${NAMES.names[0]!.surface}` }]);
     assert.equal(written.results?.[0]?.status, 'Accepted', JSON.stringify(written));
     await worker.ended(3);
     const [{ n }] = await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.memories WHERE type_id = ${declared.typeId}`;
     assert.equal(n, 1, 'its record, of the declared version');
+    // Its type's records and its unit's history read in clear, as the TypeScript SDK reads them: the tag in its row, its value beside.
+    const ts = world.sdk({ kind: 'apiKey', bearer: issued.apiKey, clientKey: agentKey } as never);
+    type Read = { readonly data: { readonly rows: Array<{ readonly front: { readonly status: Array<{ readonly said_by: Array<{ readonly id: [string, string] }> }> } }>; readonly values?: Array<{ readonly value?: string }> } };
+    const inClear = async (operation: string, call: Record<string, unknown>) => {
+        const run = await script(t, { ...settings, step: 'call', calls: [[operation, { spaces: [spaceId], consent: CLEAR, ...call }]] });
+        const read = (JSON.parse(run.stdout) as { results?: unknown[] }).results?.[0] as Read;
+        assert.deepEqual(read?.data.values?.map((v) => v.value), [NAMES.names[0]!.surface], run.stdout + run.stderr);
+        return read;
+    };
+    const records = await inClear('toolRecords', { type: 'survey_item' });
+    assert.deepEqual(records, await ts.toolRecords({ projectId, spaces: [spaceId], consent: CLEAR, type: 'survey_item' }));
+    const record = records.data.rows[0]!.front.status[0]!.said_by[0]!.id;
+    assert.deepEqual(await inClear('toolUnitHistory', { record }), await ts.toolUnitHistory({ projectId, spaces: [spaceId], consent: CLEAR, record }));
     const refused = await ingested([{ berth: 'Berth 4', status: 4 }]);
     assert.equal(refused.refused?.code, 'records_invalid', JSON.stringify(refused));
     // A value holding a tag of the grammar, of nothing the agent reads: declared in the header as the TypeScript SDK declares it (no
@@ -372,6 +387,11 @@ test('@lesson the Python SDK chats and reads a conversation again as the TypeScr
     assert.deepEqual([followed.items.map((item) => item.documentId), followed.fromStart], [[passage!.document_id], true], 'the Python SDK follows its Space');
     const followedOn = (await run(agent, { step: 'call', calls: [['readChanges', { spaces: [spaceId], cursor: followed.cursor }]] })).results?.[0] as unknown as Followed;
     assert.deepEqual([followedOn.items, followedOn.fromStart], [[], false], 'on from its cursor');
+    // Its page read in clear through the Python SDK: each tag once beside its value, the same as the TypeScript SDK gives it.
+    const asked = { spaces: [spaceId], doc: passage!.document_id, page: 1, consent: CLEAR };
+    const pageRead = (await run(agent, { step: 'call', calls: [['toolRead', asked]] })).results?.[0] as unknown as { data: { values?: Array<{ tag: string; value?: string }> } };
+    assert.deepEqual(pageRead, await ts.toolRead({ projectId, ...asked }), 'a page in clear, as the TypeScript SDK reads it');
+    assert.equal(pageRead.data.values?.find((v) => v.tag === tags.org)?.value, HISTORY_ORG, JSON.stringify(pageRead));
     const made = await run(agent, { step: 'call', calls: [['createConversation', { space_id: spaceId }]] });
     const conversationId = String(made.results?.[0]?.conversationId);
     assert.match(conversationId, /^conv_[0-9a-f]{24}$/u, JSON.stringify(made));
@@ -416,6 +436,12 @@ test('@lesson the Python SDK chats and reads a conversation again as the TypeScr
     const removed = await run(agent, { step: 'call', calls: [['deleteMessage', { ...ownThread, message_id: turn }], ['deleteConversation', ownThread]] });
     assert.equal(removed.results?.length, 2, JSON.stringify(removed.refused));
     assert.equal((await run(agent, { step: 'call', calls: [['readMaskedHistory', ownThread]] })).refused?.code, 'conversation_not_found', 'its own deleted: none');
+    // Its app's conversations, a page of one at a time, as the TypeScript SDK lists them: the two left, the deleted one gone.
+    const listed = (await run(agent, { step: 'pages', paged: ['listConversations', { limit: 1 }], most: 9 })).items as unknown as Array<{ conversationId: string }>;
+    const tsListed: unknown[] = [];
+    for await (const one of ts.paginate('listConversations', { projectId, limit: 1 })) if (tsListed.push(one) > 8) break;
+    assert.deepEqual([listed.map((c) => c.conversationId), listed], [[conversationId, keeping].sort(), tsListed], 'its conversations, as the TypeScript SDK lists them');
+    assert.deepEqual((await run(other, { step: 'pages', paged: ['listConversations', {}], most: 9 })).items, [], 'another app lists none of them');
     await world.h.scratch.sql`UPDATE core.api_keys SET space_ids = ${['space_' + '0'.repeat(24)]}::text[] WHERE key_id = ${agent.keyId}`;
     for (const operation of ['readHistory', 'readMaskedHistory']) {
         const lost = await run(agent, { step: 'call', calls: [[operation, operation === 'readHistory' ? { ...history, consent: CLEAR } : history]] });

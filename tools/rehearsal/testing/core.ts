@@ -88,7 +88,7 @@ function named(project: Project, caller: Caller, spaceId: unknown): void {
 /** What a key must be given to ask an operation; every other a key may ask takes nothing. */
 const KEYS_TAKE: Readonly<Record<string, string>> = {
     ingestMemory: 'ingest', getJob: 'ingest', deleteEndUser: 'ingest', search: 'search', readChanges: 'search', toolEntity: 'search', toolPrivate: 'search', toolRead: 'search', toolRecordSearch: 'search', toolRecords: 'search',
-    toolUnitHistory: 'search', createConversation: 'chat', sendMessage: 'chat', deleteMessage: 'chat', deleteConversation: 'chat', forgetFacts: 'chat', readHistory: 'history', readMaskedHistory: 'history',
+    toolUnitHistory: 'search', createConversation: 'chat', sendMessage: 'chat', deleteMessage: 'chat', deleteConversation: 'chat', forgetFacts: 'chat', readHistory: 'history', readMaskedHistory: 'history', listConversations: 'history',
 };
 
 /** Whether an operation on a project is its administration's: no key asks it. */

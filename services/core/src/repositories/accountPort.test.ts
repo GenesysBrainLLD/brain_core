@@ -9,9 +9,11 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
-    claimAccountPort, GONE_AGAIN_MS, keepAccountCursor, nextAccountPortDue, readProjectCounts, readProjectsGone, releaseAccountPort, writeStandings, type ProjectGone,
+    claimAccountPort, GONE_AGAIN_MS, keepAccountCursor, nextAccountPortDue, readProjectCounts, readFollowsDue, readProjectStatus, readProjectsGone, releaseAccountPort, writeStandings, type FollowDue, type ProjectGone,
 } from './accountPort.ts';
-import { ACCOUNTS_ACTOR, deleteProjectGone } from './deletions.ts';
+import { PostgresSessionStore } from './authenticationSessions.ts';
+import { ACCOUNTS_ACTOR } from './administration.ts';
+import { deleteProjectGone } from './deletions.ts';
 import { claimIngestJobsCounting, deferIngestJob, INGEST_JOBS_CHANNEL } from './ingestJobs.ts';
 import { DELETIONS_CHANNEL } from './stepAsks.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
@@ -26,7 +28,7 @@ const LEASE_MS = 60_000;
 const MINUTE_MS = 60_000;
 
 const statusOf = async (projectId: string) => (await s.sql<{ status: string }[]>`SELECT status FROM core.projects WHERE project_id = ${projectId}`)[0]?.status;
-const told = (w: StageWorld, standing: 'active' | 'suspended', incarnation = w.incarnation) => ({ project: w.projectId, incarnation, standing });
+const told = (w: StageWorld, standing: 'active' | 'read_only' | 'suspended', incarnation = w.incarnation) => ({ project: w.projectId, incarnation, standing });
 
 /** The port's lease, taken anew whatever the lessons before it left. */
 async function lease(): Promise<string> {
@@ -82,12 +84,17 @@ test('a standing is written on the live project of its id and incarnation, the p
         { project: `prj_${'0'.repeat(24)}`, incarnation: randomUUID(), standing: 'suspended' as const }];
     assert.equal(await writeStandings(s.db, randomUUID(), page), null, 'another lease');
     assert.deepEqual(await all(), ['active', 'active', 'inactive', 'active', 'active']);
-    assert.deepEqual(await writeStandings(s.db, held, page), { suspended: 1, activated: 0 });
+    assert.deepEqual(await writeStandings(s.db, held, page), { suspended: 1, readOnly: 0, activated: 0 });
     assert.deepEqual(await all(), ['suspended', 'active', 'inactive', 'active', 'active']);
-    assert.deepEqual(await writeStandings(s.db, held, page), { suspended: 0, activated: 0 }, 'the same page again');
-    assert.deepEqual(await writeStandings(s.db, held, [told(a, 'active'), told(inactive, 'active')]), { suspended: 0, activated: 1 });
+    assert.deepEqual(await writeStandings(s.db, held, page), { suspended: 0, readOnly: 0, activated: 0 }, 'the same page again');
+    assert.deepEqual(await writeStandings(s.db, held, [told(a, 'active'), told(inactive, 'active')]), { suspended: 0, readOnly: 0, activated: 1 });
     assert.deepEqual(await all(), ['active', 'active', 'inactive', 'active', 'active']);
-    assert.deepEqual(await writeStandings(s.db, held, []), { suspended: 0, activated: 0 }, 'an empty page, the port held');
+    for (const [from, to, came] of [['active', 'read_only', { suspended: 0, readOnly: 1, activated: 0 }], ['read_only', 'suspended', { suspended: 1, readOnly: 0, activated: 0 }],
+        ['suspended', 'read_only', { suspended: 0, readOnly: 1, activated: 0 }], ['read_only', 'active', { suspended: 0, readOnly: 0, activated: 1 }]] as const) {
+        assert.deepEqual([await statusOf(a.projectId), await writeStandings(s.db, held, [told(a, to), told(inactive, to)])], [from, came], `${from} to ${to}`);
+        assert.deepEqual([await statusOf(a.projectId), await statusOf(inactive.projectId)], [to, 'inactive']);
+    }
+    assert.deepEqual(await writeStandings(s.db, held, []), { suspended: 0, readOnly: 0, activated: 0 }, 'an empty page, the port held');
 });
 
 // @lesson -- red with the wait's beginning kept through a suspension (accountPort.ts, writeStandings, `waits`): a job that had waited before a
@@ -99,7 +106,7 @@ test('@lesson a job that waited before its project was suspended is claimed once
     await s.sql`UPDATE core.ingest_jobs SET waiting_since = pg_catalog.now() - interval '30 days', deferrals = 1 WHERE job_id = ${queued}`;
     const held = await lease();
     assert.equal(await toldWhile(INGEST_JOBS_CHANNEL, async () => {
-        assert.deepEqual(await writeStandings(s.db, held, [told(w, 'suspended'), told(other, 'suspended')]), { suspended: 2, activated: 0 });
+        assert.deepEqual(await writeStandings(s.db, held, [told(w, 'suspended'), told(other, 'suspended')]), { suspended: 2, readOnly: 0, activated: 0 });
     }), 0, 'a suspension wakes no one');
     assert.deepEqual((await claimIngestJobsCounting(s.db, AT, 10, LEASE)).jobs, [], 'suspended, unclaimed');
     assert.equal(await toldWhile(INGEST_JOBS_CHANNEL, () => writeStandings(s.db, held, [told(w, 'active'), told(other, 'active')])), 1, 'told once, at the commit');
@@ -171,4 +178,69 @@ test('the projects gone since a round began are read from their lines, whoever d
     };
     assert.deepEqual(await read(since), [after1, after2, within].sort());
     assert.deepEqual(await read(null), [after1, after2, within, before].sort());
+});
+
+const LEFT = T0;
+const HOUR_MS = 3_600_000;
+
+/** A grant of `subject` in the world's project, or a membership in its Space, given at `at`. */
+const granted = (w: StageWorld, subject: string, at: number) => s.sql`WITH u AS (INSERT INTO core.users (subject) VALUES (${subject}) ON CONFLICT DO NOTHING)
+    INSERT INTO core.project_admins (project_id, subject, granted_by, granted_at) VALUES (${w.projectId}, ${subject}, ${w.owner}, ${new Date(at)})`;
+const memberSince = (w: StageWorld, subject: string, at: number) => s.sql`UPDATE core.cluster_members SET added_at = ${new Date(at)} WHERE project_id = ${w.projectId} AND subject = ${subject}`;
+
+/** Who holds what in the world's project: its owner, the live grants, the live memberships. */
+async function people(w: StageWorld): Promise<unknown> {
+    const [row] = await s.sql<{ owner: string; admins: string[] | null; members: string[] | null }[]>`SELECT p.owner_id AS owner,
+        (SELECT array_agg(subject ORDER BY subject) FROM core.project_admins g WHERE g.project_id = p.project_id AND g.revoked_at IS NULL) AS admins,
+        (SELECT array_agg(subject ORDER BY subject) FROM core.cluster_members m WHERE m.project_id = p.project_id AND m.deleted_at IS NULL) AS members
+        FROM core.projects p WHERE p.project_id = ${w.projectId}`;
+    return [row!.owner, row!.admins ?? [], row!.members ?? []];
+}
+const lines = async (w: StageWorld) => (await s.sql<{ line: string }[]>`SELECT actor_kind || ' ' || actor_id || ' ' || action || ' ' || target_doc_path AS line
+    FROM core.audit_logs WHERE project_id = ${w.projectId}`).map((each) => each.line).sort();
+const follow = (leaseId: string, { subject, ...due }: FollowDue) => new PostgresSessionStore(s.db).forSubject(subject, 'revoke', (tx) => tx.followAccount({ ...due, leaseId, at: T0 + HOUR_MS }));
+
+test('an owner named in another\'s place, and who left the account: found by one read and written once, a line each of the account service\'s; told again nothing is due, and nothing else is touched', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [heir, leaver, stays] = ['TEST-heir', 'TEST-leaver', 'TEST-stays'].map((name) => `${name}-${w.projectId}`) as [string, string, string];
+    await granted(w, leaver, LEFT - HOUR_MS);
+    await granted(w, stays, LEFT - HOUR_MS);
+    await granted(w, w.owner, LEFT - HOUR_MS);
+    await memberSince(w, w.member, LEFT);
+    await memberSince(w, w.writer, LEFT + 1);
+    const at = { project: w.projectId, incarnation: w.incarnation };
+    const leavers = [w.owner, leaver, w.member, w.writer, `TEST-unknown-${w.projectId}`].map((subject) => ({ subject, leftAt: LEFT }));
+    const page = [{ ...at, owner: heir, leavers }];
+    const due = await readFollowsDue(s.db, page);
+    assert.deepEqual(due, [{ ...at, subject: leaver, owner: null, leftAt: LEFT }, { ...at, subject: w.member, owner: null, leftAt: LEFT }, { ...at, subject: w.owner, owner: heir, leftAt: LEFT }]
+        .sort((a, b) => (a.subject < b.subject ? -1 : 1)), 'the owner once for both; not who joined a Space after leaving, nor one it does not know');
+    const held = await lease();
+    const before = await people(w);
+    for (const each of due) assert.equal(await follow(randomUUID(), each), null, 'another lease');
+    assert.deepEqual([await people(w), await lines(w)], [before, []], 'nothing by a worker that lost the port');
+    const came = new Map<string, unknown>();
+    for (const each of due) came.set(each.subject, await follow(held, each));
+    assert.deepEqual([came.get(w.owner), came.get(leaver), came.get(w.member)],
+        [{ owner: true, grant: true, memberships: 0 }, { owner: false, grant: true, memberships: 0 }, { owner: false, grant: false, memberships: 1 }]);
+    assert.deepEqual(await people(w), [heir, [stays], [w.writer]]);
+    assert.deepEqual(await lines(w), [`system accounts administrator_removed project_admins:${leaver}`, `system accounts administrator_removed project_admins:${w.owner}`,
+        `system accounts member_removed cluster_members:default:${w.member}`, `system accounts owner_changed projects:${w.projectId}:${heir}`].sort());
+    assert.deepEqual(await readFollowsDue(s.db, page), [], 'told again');
+    for (const each of due) assert.deepEqual(await follow(held, each), { owner: false, grant: false, memberships: 0 }, 'written again');
+    assert.equal((await lines(w)).length, 4);
+});
+
+test('no owner told moves none, nor another incarnation, nor a project deleted; one told twice in a page has its last word; a grant given after they left stays', WAITS, async () => {
+    const [quiet, anew, gone, twice] = [await stageWorld(s), await stageWorld(s), await stageWorld(s), await stageWorld(s)];
+    await granted(quiet, 'TEST-returned', LEFT + 1);
+    await s.sql`UPDATE core.projects SET deleted_at = now() WHERE project_id = ${gone.projectId}`;
+    const at = (w: StageWorld, owner: string | null, incarnation = w.incarnation) => ({ project: w.projectId, incarnation, owner, leavers: [{ subject: 'TEST-returned', leftAt: LEFT }] });
+    assert.deepEqual(await readFollowsDue(s.db, []), []);
+    const due = await readFollowsDue(s.db, [at(quiet, null), at(anew, 'TEST-heir', randomUUID()), at(gone, 'TEST-heir'), at(twice, 'TEST-first'), at(twice, 'TEST-last')]);
+    assert.deepEqual(due, [{ project: twice.projectId, incarnation: twice.incarnation, subject: twice.owner, owner: 'TEST-last', leftAt: null }]);
+    const held = await lease();
+    for (const each of [{ ...due[0]!, incarnation: randomUUID() }, { ...due[0]!, subject: twice.writer }, { ...due[0]!, project: gone.projectId, incarnation: gone.incarnation, subject: gone.owner }]) {
+        assert.deepEqual(await follow(held, each), { owner: false, grant: false, memberships: 0 });
+    }
+    assert.deepEqual([await readProjectStatus(s.db, twice.project), await readProjectStatus(s.db, gone.project), await readProjectStatus(s.db, { id: twice.projectId, incarnation: randomUUID() })], ['active', null, null]);
 });

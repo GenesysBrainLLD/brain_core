@@ -9,14 +9,14 @@
 // set a reader would have to cut. A period's open end reads to the caller's today. A read that names no complete set says so.
 import { createHash } from 'node:crypto';
 import type { Executor } from '../../../../packages/db/src/index.ts';
-import { LINES_TYPE, LINE_FILTERS, TYPE_ID, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
+import { LINES_TYPE, LINE_FILTERS, TYPE_ID, slotTagsIn, type ToolCatalog } from '../../../../packages/masker-wire/src/index.ts';
 import { atPlace } from '../../../../packages/surface/src/index.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import {
     RECORD_SEARCH_K, TRAVERSAL_STEPS_MOST, dayAt, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory,
     readNamePairs, readPassagePlaces, readPassages, readRecordPlaces, readRoles, readTableLines, readTraversal, readTypes, readUnitPage, readWrittenAsOne, WALK_US_MOST,
     searchRecords, type Front, type FrontList, type HistoryStatement, type Standing, type UnitStored,
-    type CellCondition, type LineFilter, type LineKey, type Page, type PassageKey, type Period, type RecordFilter, type RecordKey,
+    type CellCondition, type CitedRow, type LineFilter, type LineKey, type Page, type PassageKey, type Period, type RecordFilter, type RecordKey,
     type ClassRead,
     type StoreRead,
 } from '../repositories/storeReads.ts';
@@ -76,12 +76,14 @@ export type RowWriting = {
     readonly written_at: string | null; readonly order: number | null; readonly source: string | null; readonly speaker: string | null; readonly mine: boolean;
     readonly app: string | null; readonly host: string | null; readonly version: number | null;
 } | { readonly written: string };
+/** Who said a value: the record stating it, the document it was read from beside it to a client, never to the model, and its writing. */
+export type SaidBy = { readonly id: Id; readonly document?: string } & Partial<RowWriting>;
 /**
  * A unit's value in front, as a records row shows it: the value, the day its latest statement was stated, whether that day is stated or only
  * a bound (a receipt), and who said it -- the records stating it, the newest first, each with its writing --, the rest counted.
  */
 export type FrontShown = { readonly value: string; readonly day: string | null; readonly day_is: 'stated' | 'bound';
-    readonly said_by: ReadonlyArray<{ readonly id: Id } & Partial<RowWriting>>; readonly said_by_total?: number };
+    readonly said_by: readonly SaidBy[]; readonly said_by_total?: number };
 /** A list behind a unit's front: how many statements it holds, and its newest three. */
 export type ListShown = { readonly count: number; readonly newest: Id[] };
 /** A value that held in the window `held_in` asks, as its statements write it, and a stretch of days of the window it held, the last inclusive. */
@@ -97,7 +99,7 @@ export type UnitRow = {
     readonly held_in?: Readonly<Record<string, HeldShown[]>>;
     readonly ended?: ReadonlyArray<{ readonly fields: string[]; readonly day: string | null; readonly undecided?: true }>;
     readonly occurrence?: { readonly status: string; readonly day: string | null; readonly count: readonly [number, number]; readonly challenged?: true;
-        readonly said_by: ReadonlyArray<{ readonly id: Id } & Partial<RowWriting>>; readonly said_by_total?: number };
+        readonly said_by: readonly SaidBy[]; readonly said_by_total?: number };
     readonly sources: number; readonly next_change: string | null;
     readonly challenged?: ListShown; readonly earlier?: ListShown; readonly corrected?: ListShown; readonly proposed?: ListShown;
     readonly planned?: ListShown; readonly unplaced?: ListShown;
@@ -122,6 +124,8 @@ export type TableLinesReply = {
 };
 export type PageReply = {
     readonly document: string; readonly page: number; readonly last_page: number | null; readonly complete: boolean; readonly next_cursor?: Cursor;
+    /** Before the document's first passages alone: its brief, none before it is written, and the days it covers, none where it states none. */
+    readonly brief?: unknown; readonly period?: Span | null;
     readonly passages: Array<{ readonly passage: number; readonly text?: string; readonly table?: number; readonly lines?: string[] }>;
     readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 } & RowWriting;
@@ -193,7 +197,8 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; of the
  * version of each document whose passages or lines a reply shows, or a statement of which says that a value of a record it shows no longer
- * holds, stands beside it, closed it, or ended a unit it shows or is to; and, once the reply is written, of the writer of each fragment it shows.
+ * holds, stands beside it, closed it, or ended a unit it shows or is to; and, once the reply is written, of the writer of each fragment it shows and
+ * of the rows it rests on, as an answer cites its own.
  */
 export type ToolOptions = {
     readonly now?: () => number;
@@ -202,6 +207,8 @@ export type ToolOptions = {
     readonly onRead?: (set: ReadSet) => void;
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
     readonly onWriters?: (writers: readonly Writer[]) => void;
+    /** Of a page, of records, of table lines and of a history: the rows whose texts the reply shows, a row in parts whole, each once. */
+    readonly onShown?: (rows: readonly CitedRow[]) => void;
     /** The agent's: each row's writing as the model reads it, one label, which names no app, client or instant. */
     readonly forModel?: true;
     /** What a filter of what holds may spend on a page's fronts: WALK_US_MOST unless the call gives a smaller bound, a walk of few units a page. */
@@ -408,13 +415,19 @@ const GONE_NOTE = '"part_gone" names the row the cursor resumed inside, which th
 const digestOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const sameKey = (a: readonly unknown[], b: readonly unknown[]) => JSON.stringify(a) === JSON.stringify(b);
 const isHighSurrogate = (unit: number) => unit >= 0xd800 && unit <= 0xdbff;
+/** Where a cut of a row's text at `at` falls inside a tag or a handle, the place it opens at, so that a part ends before it; else `at`. */
+function beforeTag(text: string, at: number): number {
+    const open = text.lastIndexOf('[', at - 1);
+    const close = open < 0 ? -1 : text.indexOf(']', open);
+    return close >= at && slotTagsIn(text.slice(open, close + 1))[0] === text.slice(open, close + 1) ? open : at;
+}
 
 /** A page's reply as a tool builds it: the rows it shows whole, whether any is left, where the next call starts, and a row's part. */
 type Build<T, R> = (shown: readonly T[], left: boolean, cursor: Cursor | undefined, part?: RowPart) => R;
 
 /**
  * A page's reply within REPLY_CHARACTERS: the most rows that fit whole, the next the first of the next page, `shown` told how many; a row no
- * reply holds alone, or one a cursor resumes inside, in parts, each the most of its text that fits, ending on a whole character, the cursor
+ * reply holds alone, or one a cursor resumes inside, in parts, each the most of its text that fits, ending on a whole character and in no tag, the cursor
  * naming the row, where its text resumes and a digest of the whole, by which a row changed between two parts is given again from its first.
  */
 function pageOf<T, R extends object>(rows: readonly T[], more: boolean, keyOf: (row: T) => Cursor, resume: Resume<Cursor> | undefined, built: Build<T, R>,
@@ -451,6 +464,8 @@ function pageOf<T, R extends object>(rows: readonly T[], more: boolean, keyOf: (
             if (weigh(reply(mid)) <= REPLY_CHARACTERS) fit = mid; else over = mid;
         }
         if (fit - from > 1 && isHighSurrogate(text.charCodeAt(fit - 1))) fit -= 1;
+        const whole = beforeTag(text, fit);
+        if (whole > from) fit = whole;
         // The lists of context leave a part room by contextRoom: a reply that holds no character of the row is a defect, never a loop.
         if (fit === from) throw new Error('a reply holds no character of a row given in parts');
         return reply(fit);
@@ -598,8 +613,23 @@ function heldInWindow(window: NonNullable<Front['window']>): Record<string, Held
     }));
 }
 
+/** The records `ids` names, each once, as an answer cites a record. */
+const citedRecords = (ids: readonly Id[]): CitedRow[] => [...new Map(ids.map((id) => [keyText(id), { spaceId: id[0], recordId: id[1] }])).values()];
+
+/** The records a unit's row names by their ids: those that state its front's values, or its occurrence, then its lists' newest. */
+const recordsOfUnit = (row: UnitRow): Id[] => [
+    ...Object.values(row.front).flatMap((values) => values.flatMap((v) => v.said_by.map((by) => by.id))), ...(row.occurrence?.said_by ?? []).map((by) => by.id),
+    ...[row.challenged, row.earlier, row.corrected, row.proposed, row.planned, row.unplaced].flatMap((list) => list?.newest ?? []),
+];
+
+/** The records a history's row names by their ids: its own, the one that closed it, those of what stands beside it. */
+const recordsOfStatement = (row: HistoryRow): Id[] => [
+    row.id, ...[row.closed_by?.record ?? null].flatMap((id) => (id === null ? [] : [id])),
+    ...[row.undecided, row.not_compared, row.challenged, row.challenges].flatMap((beside) => (beside ?? []).flatMap((b) => (b.record === undefined ? [] : [b.record]))),
+];
+
 /** A unit as a row shows it, its front's records with their writing (`saidBy`), its lists' newest by their ids. */
-function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => { readonly id: Id } & Partial<RowWriting>): UnitRow {
+function unitRowOf(unit: UnitStored, saidBy: (id: readonly [string, string]) => SaidBy): UnitRow {
     const f = unit.front;
     const front: Record<string, FrontShown[]> = {};
     const undecided: string[] = [];
@@ -726,7 +756,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
                 if (r === undefined) return { id: id as Id };
                 if (!told.has(keyText(id as Id))) own.push({ ownerKind: r.ownerKind, ownerId: r.ownerId, speaker: r.speaker });
                 told.add(keyText(id as Id));
-                return { id: id as Id, ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
+                return { id: id as Id, ...(options.forModel === true ? {} : { document: r.documentId }), ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
                     speaker: r.speaker, source: r.source, host: r.host, ownerKind: r.ownerKind,
                     ownerId: r.ownerId, version: r.version, mine: r.mine }, options) };
             };
@@ -763,6 +793,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written),
             (n) => {
                 options.onWriters?.([...writers.slice(0, n).flat(), ...(roles?.roles ?? []).slice(0, written.length).flatMap((r) => r.writers)]);
+                options.onShown?.(citedRecords(rows.slice(0, n).flatMap(recordsOfUnit)));
                 options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.ending ?? []));
             },
             page.next === null ? undefined : [typed.typeId, page.next, generation]);
@@ -797,8 +828,10 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
     options.onRead?.({ read: LINES_TYPE, conditions: { ...filter } });
     // The page, its counts and whether a line is left after it, of one statement.
     const page = await readCountedTableLines(db, { ...read, ...filter, take: { ...takeOf(after), rows: LINES_PAGE } });
-    options.onVersions?.(page.rows.map((row) => [row.documentId, row.version] as const));
     const counts = page.counts;
+    // The first lines of the tables that name no such column, up to four, each of its document's version as the lines are.
+    const without = counts.headsWithout ?? [];
+    options.onVersions?.([...page.rows, ...without].map((row) => [row.documentId, row.version] as const));
     const rows = page.rows.map((row) => ({ document: row.documentId, table: row.tableNo, line: row.lineNo, page: row.page, cells: row.cells }));
     const heads = new Map(page.rows.map((row) => [`${row.documentId}\u0000${row.tableNo}`,
         { document: row.documentId, table: row.tableNo, first_line: row.head, ...writingOf(row, options) }]));
@@ -815,16 +848,28 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
         tables: [...new Set(some.map((row) => `${row.document}\u0000${row.table}`))].map((key) => heads.get(key)!),
         rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
     });
-    // The first lines of the tables that name no such column, as many as leave the lines their room.
-    const without = counts.headsWithout ?? [];
+    // As many of those first lines as leave the lines their room.
     const firstLines = headThatFits(without.map((h) => h.head), (head) => weigh(reply([], true, undefined, undefined, head)) <= contextRoom(rows.length));
     return pageOf(rows, page.next !== null, (row) => [row.document, row.table, row.line], after, (some, left, next, part) => reply(some, left, next, part, firstLines),
-        (n) => options.onWriters?.([...page.rows.slice(0, n), ...without.slice(0, firstLines.length)]));
+        (n) => {
+            const [some, heads] = [page.rows.slice(0, n), without.slice(0, firstLines.length)];
+            options.onWriters?.([...some, ...heads]);
+            // Each line shown, and the first line of its table, which the reply shows beside its lines, and of each table it names none of.
+            const lines = [...some.flatMap((row) => [[row.documentId, row.tableNo, row.lineNo], [row.documentId, row.tableNo, 1]] as const), ...heads.map((h) => [h.documentId, h.tableNo, 1] as const)];
+            options.onShown?.([...new Map(lines.map((line) => [line.join(' '), line])).values()].map(([documentId, table, line]) => ({ documentId, table, line })));
+        });
 }
 
 // ------------------------------------------------------------------------------------------------------------- read a page
 
-/** A page of a document whole, in its order: a table line by line, each line with its number in its table; a long page in parts. */
+/** The document's brief and the days it covers, as a page read shows them before its first passages: a row of its own, its place 0. */
+type BriefRow = { readonly brief: unknown; readonly period: Span | null };
+const isBriefRow = (row: object): row is BriefRow => 'brief' in row;
+
+/**
+ * A page of a document whole, in its order: a table line by line, each line with its number in its table; a long page in parts. Before the
+ * document's first passages, its brief and its period, never to the answer's own agent, whose first context lists its documents' briefs.
+ */
 export function readPage(db: Executor, read: StoreRead, call: ToolCall, options: ToolOptions = {}): Promise<PageReply | ToolError> {
     return answer(async () => {
         const asked = onlyKeys(call, ['doc', 'page', 'passage', 'cursor'], 'a read of a page');
@@ -848,17 +893,24 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
         if (passages.length === 0) refuse(`"page" takes a page of the document "doc" names that holds a passage: give one from 1 to ${row.lastPage ?? 0}`);
         const lines = await everyRow((at) => readTableLines(db, { ...read, documentIds: [document], pages: page!, take: { after: at, rows: WHOLE } }));
         options.onVersions?.([...passages.map((p) => [p.documentId, p.version] as const), ...lines.map((line) => [line.documentId, line.version] as const)]);
-        const shown = from.map((p) => {
+        // The brief's version told beside the passages': one replaced between the two statements is seen at two, and renders nothing in clear.
+        const briefed = options.forModel !== true && passages[0]!.ordinal === 1 && (after === undefined || (after.part !== undefined && after.key[0] === 0));
+        if (briefed) options.onVersions?.([[row.documentId, row.version]]);
+        const pagePassages = from.map((p) => {
             if (!p.isTable) return { passage: p.ordinal, text: p.text };
             const own = lines.filter((line) => line.ordinal === p.ordinal);
             return { passage: p.ordinal, table: own[0]?.tableNo ?? 0, lines: own.map((line) => `${line.lineNo}: ${line.cells.join(' | ')}`) };
         });
         // The document's writing, of the version its passages were read at: one version the read holds, first of its day.
         const writing = writingOf({ ...passages[0]!, dayOrder: 1 }, options);
-        return pageOf(shown, false, (p) => [p.passage], after, (some, left, next, part): PageReply => ({
+        const shown: Array<BriefRow | (typeof pagePassages)[number]> = [...(briefed ? [{ brief: row.brief, period: spanOf(row.documentPeriod, row.documentPeriodLabel) }] : []), ...pagePassages];
+        return pageOf(shown, false, (p) => [isBriefRow(p) ? 0 : p.passage], after, (some, left, next, part): PageReply => ({
             document, page: page![0]!, last_page: row.lastPage, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
-            passages: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
-        }), (n) => { if (n > 0) options.onWriters?.([passages[0]!]); });
+            ...some.find(isBriefRow), passages: some.filter((p): p is (typeof pagePassages)[number] => !isBriefRow(p)), ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
+        }), (n) => {
+            if (n > 0) options.onWriters?.([passages[0]!]);
+            options.onShown?.(shown.slice(0, n).map((p) => (isBriefRow(p) ? { documentId: document } : { documentId: document, ordinal: p.passage })));
+        });
     });
 }
 
@@ -1203,7 +1255,10 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resumed, (some, left, cursor, part): HistoryReply => ({
             unit: page.words, day: today, total: page.total, returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             ...(changed ? { unit_changed: true as const, changed_note: CHANGED_NOTE } : {}), rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
-        }), (n) => options.onWriters?.(page.statements.slice(0, n).map((s): Writer => ({ ownerKind: s.ownerKind, ownerId: s.ownerId, speaker: s.speaker }))));
+        }), (n) => {
+            options.onWriters?.(page.statements.slice(0, n).map((s): Writer => ({ ownerKind: s.ownerKind, ownerId: s.ownerId, speaker: s.speaker })));
+            options.onShown?.(citedRecords(rows.slice(0, n).flatMap(recordsOfStatement)));
+        });
     });
 }
 

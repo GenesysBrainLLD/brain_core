@@ -58,4 +58,30 @@ ALTER TABLE "core"."deletion_audits" DROP CONSTRAINT "deletion_audits_actor_kind
     ADD CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
     ADD CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project'));`,
     },
+    {
+        // An author's conversations by their ids, which her list pages by: the index that finds them holds the id too.
+        from: 'genesysbrain schema 505b7cabb0ef10088936c71c2cf2db71f4c2ad038f70db605e0faae8556b8f28',
+        to: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
+        at: 'e0a98dd4e8aad2b2ceed83b3f6482180b61754c2',
+        sql: `DROP INDEX "core"."conversations_owner_idx";
+CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");`,
+    },
+    {
+        // What a job put back waits on at the model provider, which its state says.
+        from: 'genesysbrain schema c3006c417f1a566c5c9b2fe833dc345211807f6e4c398cf2ebe094a04815cf5b',
+        to: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
+        at: '0d12357234d0efb0eea9a2588fd4d4e5ffb6bea2',
+        sql: `ALTER TABLE "core"."ingest_jobs" ADD COLUMN "waiting_on" text,
+    ADD CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission'));`,
+    },
+    {
+        // What the account service says besides a suspension: a project its account is closing, read-only, and another owner, whose line the audit takes.
+        from: 'genesysbrain schema f4c431d511cb99b37b148736a6123eeeeb6182735a0ef58bfbfd62d187f0f18a',
+        to: 'genesysbrain schema a04d2ba7f8d8fee6175994f464265809f846e9b8a85f86998cd4cd10853d21be',
+        at: '826856f7ada0e8193a6b14b1ce4d60ca8325e884',
+        sql: `ALTER TABLE "core"."projects" DROP CONSTRAINT "projects_status_enum",
+    ADD CONSTRAINT "projects_status_enum" CHECK (status IN ('active','inactive','suspended','read_only'));
+ALTER TABLE "core"."audit_logs" DROP CONSTRAINT "audit_logs_action_chk",
+    ADD CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','owner_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','masking_profile_changed','served_in_clear'));`,
+    },
 ]);

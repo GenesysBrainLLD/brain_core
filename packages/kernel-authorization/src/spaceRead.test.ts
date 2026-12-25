@@ -324,3 +324,16 @@ test('no refusal of the closed set is about a deletion: a project\'s deletion is
     // ask: a refusal of a deletion under way would be decided on a fact no product path writes.
     assert.deepEqual(SPACE_READ_REFUSALS.filter((reason) => /delet/.test(reason)), []);
 });
+
+test('a read_only project answers a read that says it calls no model, as an active one does, and refuses one that does not say it: project_not_active, read-only', () => {
+    const f = facts([space('s1')], project({ status: 'read_only' }));
+    assert.equal(decideRequestRead(f, { ...asSubject(['s1']), callsNoModel: true }).admitted, true);
+    for (const request of [asSubject(['s1']), { ...asSubject(['s1']), callsNoModel: false }]) {
+        assert.deepEqual(decideRequestRead(f, request), { admitted: false, reason: 'project_not_active', readOnly: true });
+    }
+    const outside = facts([space('s1', { subjectIsMember: false })], project({ status: 'read_only' }));
+    assert.deepEqual(decideRequestRead(outside, { ...asSubject(['s1']), callsNoModel: true }), decideRequestRead(facts([space('s1', { subjectIsMember: false })], project()), asSubject(['s1'])), 'membership first, as ever');
+    for (const status of ['inactive', 'suspended', 'another']) {
+        assert.deepEqual(decideRequestRead(facts([space('s1')], project({ status })), { ...asSubject(['s1']), callsNoModel: true }), refused('project_not_active'), status);
+    }
+});

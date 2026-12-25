@@ -14,14 +14,14 @@ import type { Executor, Transaction } from '../../../../packages/db/src/index.ts
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { authenticationBarriers, authenticationSessions } from '../schema/index.ts';
 import type {
-    Delegated, Delegation, FamiliesClosed, FamilyKill, GrantEnded, HostCredentialIssue, HostCredentialIssued, KeyKilled, KeyRotation, KillAsked, MintStanding, NewSession,
+    AccountFollow, AccountFollowed, Delegated, Delegation, FamiliesClosed, FamilyKill, GrantEnded, HostCredentialIssue, HostCredentialIssued, KeyKilled, KeyRotation, KillAsked, MintStanding, NewSession,
     ReplacedUnderLock, Revocation, RevocationActor, Session, SessionKeyBinding, SessionProof, SessionRefusal, SessionStore, SubjectLock, SubjectTransaction,
 } from '../session/ports.ts';
 import { barrierOf, closeFamiliesOfSubject, deleteGrantsOfSubject, hostCredentialStatement } from './authorizationServer.ts';
 import { delegationStatement, killStatement, lockReplacedStatement, revokeHeldKeysStatement } from './delegation.ts';
 import { projectsHeldBy } from './discovery.ts';
 import { begunBeforeKill, clockValue, logoutOrder } from './logoutEpoch.ts';
-import { endGrantStatement } from './people.ts';
+import { endGrantStatement, followAccountStatement } from './people.ts';
 import { errorChain } from './postgresError.ts';
 import { live, liveSession, notRevoked, sessionKeysOf, subjectLock, underAnotherKey } from './sessionPredicate.ts';
 
@@ -181,6 +181,11 @@ class PostgresSubjectTransaction implements SubjectTransaction {
     async endGrant(end: KillAsked): Promise<GrantEnded> {
         this.#exclusive('endGrant');
         return endGrantStatement(this.#tx, this.#subject, end);
+    }
+
+    async followAccount(follow: AccountFollow): Promise<AccountFollowed | null> {
+        this.#exclusive('followAccount');
+        return followAccountStatement(this.#tx, this.#subject, follow);
     }
 
     async lockReplaced(proof: SessionProof, projectId: string, keyId: string, keyDigest: string): Promise<ReplacedUnderLock> {

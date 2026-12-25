@@ -447,7 +447,7 @@ const ROLES_V3: Variant[] = [
         onDecl('adoptKey, a creation, without a required Idempotency-Key')]),
     declaration('hole_job_always_only_state', 'ROLES', jobAlwaysOnlyState, [onDecl('getJob: jobId and state are not always present')]),
     declaration('hole_job_body_under_another_name', 'ROLES', (d) => { obj(sch(d, 'Job').properties).source = { type: 'object' }; }, [
-        onDecl("getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'source', 'state', 'version'] are not exactly its fields")], {
+        onDecl("getJob: the job status's properties ['attempts', 'documentId', 'enqueuedAt', 'finishedAt', 'jobId', 'kind', 'outcome', 'source', 'state', 'version', 'waitingOn'] are not exactly its fields")], {
         adapted: "the expected line's words in full: its start alone meets as well the line of the gate's closed list of the "
             + "job's fields (tools/surface/roles.ts, JOB_FIELDS), which would stand for this rule with this rule gone",
     }),

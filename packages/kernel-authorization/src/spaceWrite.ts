@@ -13,7 +13,7 @@ import { KEY_OPERATION_OF, keyMayDo, type ApiKeyCaller } from './spaceRead.ts';
 export type SpaceWriteFacts = {
     /** The live project row; `null` when it does not exist or is tombstoned. */
     readonly project: null | {
-        /** `projects.status`: 'active' | 'inactive' | 'suspended'. */
+        /** `projects.status`: 'active' | 'inactive' | 'suspended' | 'read_only'. */
         readonly status: string;
         /** `projects.state`: 'active' | 'frozen'. */
         readonly state: string;
@@ -62,7 +62,7 @@ export type SpaceWriteRequest =
 
 export type SpaceWriteDecision =
     | { readonly allowed: true; readonly currentEpoch: number }
-    | { readonly allowed: false; readonly reason: SpaceWriteRefusal; readonly currentEpoch?: number };
+    | { readonly allowed: false; readonly reason: SpaceWriteRefusal; readonly currentEpoch?: number; readonly readOnly?: true };
 
 /**
  * The order decides what a refused caller learns: a key is asked its operation, `ingest`, first; a subject neither an administrator nor a
@@ -82,7 +82,7 @@ export function decideSpaceWrite(facts: SpaceWriteFacts, request: SpaceWriteRequ
         ? request.caller.projectId === request.projectId && request.caller.spaceIds.includes(request.spaceId)
         : project.subjectIsOwner || project.subjectIsAdministrator || facts.subjectIsClusterMember;
     if (!writes) return { allowed: false, reason: 'not_a_member' };
-    if (project.status !== 'active') return { allowed: false, reason: 'project_not_active' };
+    if (project.status !== 'active') return { allowed: false, reason: 'project_not_active', ...(project.status === 'read_only' ? { readOnly: true as const } : {}) };
     if (project.state === 'frozen') return { allowed: false, reason: 'project_frozen' };
     if (cluster === null) return { allowed: false, reason: 'space_not_found' };
     if (cluster.state === 'rekeying') {

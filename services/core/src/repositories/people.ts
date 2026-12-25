@@ -11,9 +11,9 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import type { AdministrationAuditAction } from '../schema/index.ts';
-import type { GrantEnded, KillAsked, SessionProof } from '../session/ports.ts';
+import type { AccountFollow, AccountFollowed, GrantEnded, KillAsked, SessionProof } from '../session/ports.ts';
 import {
-    administrationCallerCte, administrationCallerOf, administratorOf, AGAIN_COLUMNS, CALLER_COLUMNS, callerAgain, instant, writeCallerOf,
+    ACCOUNTS_ACTOR, administrationCallerCte, administrationCallerOf, administratorOf, AGAIN_COLUMNS, CALLER_COLUMNS, callerAgain, instant, writeCallerOf,
     type AdministrationCaller, type AdministrationCallerRow, type WriteCallerRow,
 } from './administration.ts';
 import { errorChain } from './postgresError.ts';
@@ -56,11 +56,15 @@ const ownerOf = (subject: string): Administrator => Object.freeze({ subject, rol
 const grantOf = (json: GrantJson): Administrator => Object.freeze({ subject: json.subject, role: 'admin' as const, grantedBy: json.grantedBy, grantedAt: new Date(json.grantedAt) });
 const memberOf = (json: MemberJson): Member => Object.freeze({ subject: json.subject, addedBy: json.addedBy, addedAt: new Date(json.addedAt) });
 
-/** The audit line of an act on a person, chained to the rows `from` holds: of whom `by` names, on the row `collection` and `path` name. */
-function auditOf(action: AdministrationAuditAction, collection: 'project_admins' | 'cluster_members', from: string, by: string, path: string): SQL {
-    return sql.raw(`audit AS (
+/**
+ * The audit line of an act on a person, chained to the rows `from` holds: of whom `by` names, a person unless `kind` says the system, on the
+ * row `collection` and `path` name. Its CTE is `name`.
+ */
+function auditOf(action: AdministrationAuditAction, collection: 'project_admins' | 'cluster_members' | 'projects', from: string, by: string, path: string,
+    { kind = 'subject', name = 'audit' }: { readonly kind?: 'subject' | 'system'; readonly name?: string } = {}): SQL {
+    return sql.raw(`${name} AS (
     INSERT INTO core.audit_logs (project_id, actor_kind, actor_id, action, target_collection, target_doc_path)
-    SELECT w.project_id, 'subject', ${by}, '${action}', '${collection}', '${collection}:' || ${path} FROM ${from} w
+    SELECT w.project_id, '${kind}', ${by}, '${action}', '${collection}', '${collection}:' || ${path} FROM ${from} w
     RETURNING id
 )`);
 }
@@ -175,6 +179,51 @@ SELECT ${CALLER_COLUMNS}, (SELECT pg_catalog.count(*) FROM eligible)::pg_catalog
     EXISTS (SELECT 1 FROM project p WHERE p.owner_id = ${subject}) AS "owner", (SELECT pg_catalog.count(*) FROM ended)::pg_catalog.int4 AS "ended"
 FROM caller`);
     return { callerOk: (row?.callerOk ?? 0) > 0, caller: administrationCallerOf(row), owner: row?.owner === true, ended: (row?.ended ?? 0) > 0 };
+}
+
+/**
+ * What the account service says of `subject` in a live project, whose exclusive lock the transaction holds (session/ports.ts, followAccount):
+ * the port's lease read again and held, the project's row locked, then in one snapshot the owner it names in the subject's place, their account
+ * written where they never signed in; and, of one who left the account, the grant and the memberships in live Spaces given up to that instant,
+ * read to its millisecond; an audit line each, the account service's. Twice the same changes nothing: each part is the row's state, never an event.
+ */
+export async function followAccountStatement(tx: Executor, subject: string, { leaseId, project, incarnation, owner, leftAt, at }: AccountFollow): Promise<AccountFollowed | null> {
+    const past = leftAt === null ? sql`NULL::pg_catalog.timestamptz` : instant(leftAt + 1);
+    const [row] = await rowsOf<{ held: boolean; owner: boolean; grant: boolean; memberships: number }>(tx, sql`WITH held AS (
+    SELECT a.port_id FROM core.account_port a WHERE a.lease_id = ${leaseId}::pg_catalog.uuid FOR SHARE
+),
+project AS (
+    SELECT p.project_id, p.owner_id FROM core.projects p, held
+    WHERE p.project_id = ${project} AND p.incarnation_id = ${incarnation}::pg_catalog.uuid AND p.deleted_at IS NULL FOR NO KEY UPDATE OF p
+),
+follows AS (SELECT p.project_id, n.owner_id FROM project p, (SELECT ${owner}::pg_catalog.text AS owner_id) n WHERE p.owner_id = ${subject} AND n.owner_id <> p.owner_id),
+account AS (
+    INSERT INTO core.users (subject) SELECT f.owner_id FROM follows f ON CONFLICT (subject) DO NOTHING
+),
+moved AS (
+    UPDATE core.projects p SET owner_id = f.owner_id FROM follows f WHERE p.project_id = f.project_id
+    RETURNING p.project_id, p.owner_id
+),
+ended AS (
+    UPDATE core.project_admins g SET revoked_at = greatest(${instant(at)}, g.granted_at, (SELECT pg_catalog.max(k.created_at) + interval '1 microsecond'
+        FROM core.api_keys k WHERE k.project_id = ${project} AND k.held_by = ${subject})), revoked_by = ${ACCOUNTS_ACTOR.id}
+    FROM project p
+    WHERE g.project_id = p.project_id AND g.subject = ${subject} AND g.revoked_at IS NULL AND g.granted_at < ${past}
+    RETURNING g.project_id, g.subject, g.revoked_by
+),
+removed AS (
+    UPDATE core.cluster_members m SET deleted_at = greatest(${instant(at)}, m.added_at), deleted_by = ${ACCOUNTS_ACTOR.id}
+    FROM project p, core.clusters c
+    WHERE c.project_id = p.project_id AND c.deleted_at IS NULL AND m.project_id = c.project_id AND m.cluster_id = c.cluster_id
+        AND m.subject = ${subject} AND m.deleted_at IS NULL AND m.added_at < ${past}
+    RETURNING m.project_id, m.cluster_id, m.subject, m.deleted_by
+),
+${auditOf('owner_changed', 'projects', 'moved', `'${ACCOUNTS_ACTOR.id}'`, "w.project_id || ':' || w.owner_id", { kind: ACCOUNTS_ACTOR.kind, name: 'owner_audit' })},
+${auditOf('administrator_removed', 'project_admins', 'ended', 'w.revoked_by', 'w.subject', { kind: ACCOUNTS_ACTOR.kind, name: 'grant_audit' })},
+${auditOf('member_removed', 'cluster_members', 'removed', 'w.deleted_by', "w.cluster_id || ':' || w.subject", { kind: ACCOUNTS_ACTOR.kind, name: 'member_audit' })}
+SELECT EXISTS (SELECT 1 FROM held) AS "held", EXISTS (SELECT 1 FROM moved) AS "owner", EXISTS (SELECT 1 FROM ended) AS "grant",
+    (SELECT pg_catalog.count(*) FROM removed)::pg_catalog.int4 AS "memberships"`);
+    return row?.held === true ? { owner: row.owner, grant: row.grant, memberships: row.memberships } : null;
 }
 
 /** A page of a Space's members, and whether the Space is live in the project: no member of one that is not. */

@@ -114,3 +114,44 @@ test('a call its caller ends is the caller\'s end, not the service\'s silence', 
     ended.abort(reason);
     await assert.rejects(call, reason);
 });
+
+test('the owner and the leavers of a project: taken where they are told, an instant to its millisecond whatever its offset, and none where they are not; a malformed instant refuses the page whole', async () => {
+    const at = { project: PROJECT, incarnation: INCARNATION, standing: 'active' };
+    const page = (projects: readonly unknown[]) => answering({ status: 200, body: { cursor: 'c', more: false, projects, people: [] } });
+    page([{ ...at, owner: 'user-2', leavers: [{ subject: 'user-1', left_at: '2026-12-24T10:00:00.123456Z' }, { subject: 'user-3', left_at: '2026-12-24T12:00:00+02:00' }] }, { ...at, owner: null, leavers: [] }, at]);
+    assert.deepEqual((await client.changes(''))?.projects, [
+        { ...at, owner: 'user-2', leavers: [{ subject: 'user-1', left_at: Date.UTC(2026, 11, 24, 10, 0, 0, 123) }, { subject: 'user-3', left_at: Date.UTC(2026, 11, 24, 10) }] },
+        { ...at, owner: null, leavers: [] }, at,
+    ]);
+    for (const left_at of ['2026-12-24T10:00:00', 'yesterday', '0000-01-01T00:00:00Z', 5]) {
+        page([{ ...at, leavers: [{ subject: 'user-1', left_at }] }]);
+        await unavailable(client.changes(''), 'malformed_answer', String(left_at));
+    }
+});
+
+// @lesson -- red with a page past the bound refused as malformed: the leavers of an account are told on each of its projects, and once a page of
+// them passed the bound it was asked for again without end, no later change ever read.
+test('@lesson a page of changes past the bound is asked for again half as long, from the same cursor, and so are the pages after it to the last; one change past the bound alone is a malformed answer', async () => {
+    const leavers = Array.from({ length: 60 }, (_, n) => ({ subject: `user-${n}`.padEnd(36, 'x'), left_at: '2026-12-24T10:00:00.000000Z' }));
+    const all = Array.from({ length: 700 }, (_, n) => ({ project: `prj_${String(n).padStart(24, '0')}`, incarnation: INCARNATION, standing: 'active', owner: 'user-1', leavers }));
+    const asks = () => double.asked.map(({ path }) => { const q = new URL(path, 'http://double').searchParams; return `${q.get('after')}:${q.get('limit')}`; });
+    double.answer = ({ path }) => {
+        const q = new URL(path, 'http://double').searchParams;
+        const [from, limit] = [Number(q.get('after')), Number(q.get('limit'))];
+        const to = Math.min(from + limit, all.length);
+        return { status: 200, body: { cursor: String(to), more: to < all.length, projects: all.slice(from, to), people: [] } };
+    };
+    const read: string[] = [];
+    for (let cursor = ''; ;) {
+        const page = await client.changes(cursor);
+        read.push(...page!.projects.map((each) => each.project));
+        cursor = page!.cursor;
+        if (!page!.more) break;
+    }
+    assert.deepEqual(read, all.map((each) => each.project), 'each once, in order');
+    assert.deepEqual(asks(), [':500', ':250', ':125', '125:125', '250:125', '375:125', '500:125', '625:125']);
+    double.asked.length = 0;
+    double.answer = () => ({ status: 200, body: { cursor: 'c', more: false, projects: [], people: [], filler: 'x'.repeat(ANSWER_MOST_BYTES) } });
+    await unavailable(client.changes('c-1'), 'malformed_answer', 'one change past the bound');
+    assert.deepEqual([asks()[0], asks().at(-1), asks().length], ['c-1:500', 'c-1:1', 10], 'the next reading begins whole again');
+});

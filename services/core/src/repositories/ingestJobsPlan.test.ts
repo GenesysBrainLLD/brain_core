@@ -111,11 +111,11 @@ test('the claim of first stages alone, at 1, 8 and 20 places past a backlog of 9
     }
 });
 
-// The same queue, the walk's next sixteen projects suspended, their jobs due before every other's. @lesson -- red with the claim reading no
+// The same queue, the walk's next sixteen projects suspended, half of them, or read-only, their jobs due before every other's. @lesson -- red with the claim reading no
 // project's status (ingestJobs.ts, notWaiting): a suspended project's jobs were claimed, their model's calls paid, and refused at their commit.
-test('@lesson the claim past a suspended backlog due first takes the active projects\' jobs alone, and counts none of the suspended as passed over', async () => {
+test('@lesson the claim past a backlog of suspended and read-only projects due first takes the active projects\' jobs alone, and counts none of theirs as passed over', async () => {
     const waiting = Array.from({ length: 16 }, (_, i) => `prj_plan_${String(101 + i).padStart(4, '0')}`);
-    await s.sql`UPDATE core.projects SET status = 'suspended' WHERE project_id = ANY(${waiting})`;
+    await s.sql`UPDATE core.projects SET status = CASE WHEN project_id <= 'prj_plan_0108' THEN 'suspended' ELSE 'read_only' END WHERE project_id = ANY(${waiting})`;
     await s.sql`UPDATE core.ingest_jobs SET available_at = '2026-12-13T00:30:00Z' WHERE kind = 'stage' AND project_id = ANY(${waiting})`;
     await s.sql.unsafe('VACUUM ANALYZE core.ingest_jobs');
     const claim = async (limit: number) => {

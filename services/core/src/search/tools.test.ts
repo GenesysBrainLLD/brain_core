@@ -832,6 +832,64 @@ test('@lesson read: a page past one reply comes in parts, each within its charac
     }
 });
 
+// @lesson -- red with the brief left off a document's first passages, put on a page past them or told to the answer's own agent (tools.ts,
+// readPage), its version untold beside the passages', or a cursor past it giving it again.
+test('@lesson read: a document\'s first passages come with its brief and the days it covers, null where it has none; a page past them, a cursor past the brief and the answer\'s own agent get neither; the brief\'s version told beside its passages\'', async () => {
+    const doc = documentId(22);
+    await writeDocument({ id: doc, owner: WREN, published: true, period: ['2023-01-01', '2023-12-31', 'the year 2023'], records: [],
+        passages: [{ page: 1, text: 'An opening.' }, { page: 1, text: 'A second passage.' }, { page: 2, text: 'A close.' }] });
+    const told = async (call: Record<string, unknown>, options: ToolOptions = {}) => {
+        const versions: unknown[] = [];
+        const reply = await answered<PageReply>(readPage(s.db, AS_QUILL, { doc, ...call }, { ...options, onVersions: (some) => { versions.push(some); } }));
+        return [reply.passages.map((p) => p.passage), 'brief' in reply ? [reply.brief, reply.period] : null, versions];
+    };
+    const brief = [{ title: 'A register', kind: 'register' }, { from: '2023-01-01', to: '2023-12-31', label: 'the year 2023' }];
+    try {
+        const passages = [[doc, 1], [doc, 1]];
+        assert.deepEqual(await told({ page: 1 }), [[1, 2], brief, [passages, [[doc, 1]]]], 'the first page');
+        for (const passage of [1, 2]) assert.deepEqual(await told({ passage }), [[1, 2], brief, [[[doc, 1]], passages, [[doc, 1]]]], 'by a passage, whose page is read first');
+        assert.deepEqual(await told({ page: 2 }), [[3], null, [[[doc, 1]]]], 'a page past the first');
+        assert.deepEqual(await told({ page: 1, cursor: [0] }), [[1, 2], null, [passages]], 'past the brief');
+        assert.deepEqual(await told({ page: 1, cursor: [1] }), [[2], null, [passages]], 'past the first passage');
+        assert.deepEqual(await told({ page: 1 }, { forModel: true }), [[1, 2], null, [passages]], 'the answer\'s own agent');
+        const bare = await answered<PageReply>(readPage(s.db, AS_QUILL, { doc: D3, page: 1 }));
+        assert.deepEqual([bare.brief, bare.period], [null, null], 'a document of no brief says so');
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
+// @lesson -- red with a brief no reply holds cut or refused, not given in parts as a row is (tools.ts, readPage's BriefRow), or lost to the cursor that resumes inside it.
+test('@lesson read: a brief longer than a reply comes in parts before the document\'s passages; joined, the brief and its period as stored, then every passage once', async () => {
+    const doc = documentId(23);
+    await writeDocument({ id: doc, owner: WREN, published: true, period: ['2023-01-01', '2023-12-31', 'the year 2023'], records: [], passages: [{ page: 1, text: 'An opening.' }, { page: 1, text: 'A close.' }] });
+    const brief = { title: 'A register', kind: 'register', summary: prose(15_000) };
+    await s.sql`UPDATE core.documents SET brief = ${s.sql.json(brief)} WHERE project_id = ${PROJECT} AND document_id = ${doc}`;
+    try {
+        const { replies, rows } = await readWhole<PageReply>((cursor) => readPage(s.db, AS_QUILL, { doc, page: 1, ...withCursor(cursor) }), (reply) => reply.passages);
+        assert.deepEqual(replies.map((r) => r.part?.row), [[0], [0], undefined], 'two parts, then the passages');
+        assert.deepEqual(rows, [{ brief, period: { from: '2023-01-01', to: '2023-12-31', label: 'the year 2023' } }, { passage: 1, text: 'An opening.' }, { passage: 2, text: 'A close.' }]);
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
+// @lesson -- red with a row's part cut wherever its characters end (tools.ts, beforeTag): a tag cut in two is in neither part a tag, and a reader in clear gets no value for it.
+test('@lesson read: a passage in parts is cut in no tag and no handle: each part holds its own whole, joined the passage as written', async () => {
+    const doc = documentId(24);
+    const text = Array.from({ length: 700 }, (_, k) => (k % 2 === 0 ? PERSON(0xa24) : AMOUNT(k))).join(' ');
+    await writeDocument({ id: doc, owner: WREN, published: true, records: [], passages: [{ page: 1, text }] });
+    try {
+        const { replies, rows } = await readWhole<PageReply>((cursor) => readPage(s.db, AS_QUILL, { doc, page: 1, ...withCursor(cursor) }), (reply) => reply.passages);
+        const parts = replies.flatMap((r) => (r.part === undefined ? [] : [r.part.text]));
+        assert.ok(parts.length > 1, 'the control: more than one part');
+        for (const part of parts) assert.doesNotMatch(part.replace(/\[(?:PERSON|AMOUNT)_[0-9a-f_]+\]/g, ''), /PERSON|AMOUNT|_/, 'a tag cut');
+        assert.deepEqual((rows as PageReply['passages']).filter((r) => 'passage' in r).map((p) => p.text), [text]);
+    } finally {
+        await deleteDocument(doc);
+    }
+});
+
 // ------------------------------------------------------------------------------------------------------------- entity
 
 test('@lesson entity: where the memory holds a tag, at no generation that one alone -- its passages and records by document -- and its roles', async () => {
@@ -1997,6 +2055,29 @@ test('@lesson the forms a step on are reached through a pair the reader may read
     const pairs = async (read: StoreRead) => (await readWrittenAsOne(s.db, { ...read, forms: [hidden], take: { rows: 100 } })).rows.map((r) => [r.longForm, r.shortForm]);
     assert.deepEqual(await pairs(AS_QUILL), [], 'none: the pair that leads to them is of a document she may not read');
     assert.deepEqual(await pairs({ ...AS_QUILL, reader: subject(WREN) }), [[hidden, near], [near, 'NR']], 'the control: its writer reads both, a step on');
+});
+
+// @lesson -- red with a row a reply shows left out of the rows it rests on, or one it leaves out told (tools.ts, ToolOptions.onShown): a tag of a
+// row untold stays a tag where its reader asked it in clear (services/core/src/http/toolRoute.ts).
+test('@lesson each tool rendered in clear tells the rows its reply shows, each once, and none a page leaves out: a page its brief and passages, records those its row names by their ids, lines each with its table\'s first', async () => {
+    const shownBy = async <R>(run: (options: ToolOptions) => Promise<unknown>) => {
+        const rows: unknown[] = [];
+        const reply = await answered<R>(run({ onShown: (some) => { rows.push(...some); } }));
+        return { reply, rows };
+    };
+    const page = await shownBy<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 1 }, options));
+    assert.deepEqual(page.rows, [{ documentId: D1 }, ...page.reply.passages.map((p) => ({ documentId: D1, ordinal: p.passage }))], 'a first page: its brief, then its passages');
+    const past = await shownBy<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 2, cursor: [99] }, options));
+    assert.deepEqual(past.rows, [], 'a page past its last passage: none');
+    const units = await shownBy<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'agreement' }, options));
+    const named = new Set([...JSON.stringify(units.reply.rows).matchAll(/\["space-tools","([0-9a-f]{32})"\]/gu)].map((m) => m[1]!));
+    assert.ok(named.size > 0, 'the control: the rows name records');
+    assert.deepEqual((units.rows as Array<{ recordId: string }>).map((r) => r.recordId).sort(), [...named].sort(), 'records: each one its rows name by its id, once');
+    const lines = await shownBy<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: 'AMOUNT' } } }, options));
+    const keys = (lines.rows as Array<{ documentId: string; table: number; line: number }>).map((r) => `${r.documentId} ${r.table} ${r.line}`);
+    assert.equal(new Set(keys).size, keys.length, 'each line once');
+    assert.ok(lines.reply.rows.every((r) => keys.includes(`${r.document} ${r.table} ${r.line}`) && keys.includes(`${r.document} ${r.table} 1`)), 'each line shown, and its table\'s first');
+    assert.equal(keys.length, new Set([...lines.reply.rows.flatMap((r) => [`${r.document} ${r.table} ${r.line}`, `${r.document} ${r.table} 1`])]).size + lines.reply.their_first_lines!.length, 'and the first line of the table that names no such column');
 });
 
 // @lesson -- red with a reply's writers told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onWriters and

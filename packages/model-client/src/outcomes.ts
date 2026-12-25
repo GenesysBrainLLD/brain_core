@@ -126,6 +126,12 @@ export class ModelCallMisconfigured extends ModelCallFailure {
     }
 }
 
+/**
+ * Whether a failure is the credential's own refusal, a 401: a wrong key, or behind a gateway that admits each project by itself, a project it has
+ * not learned of yet or takes no more.
+ */
+export const isCredentialRefused = (failure: unknown): failure is ModelCallMisconfigured => failure instanceof ModelCallMisconfigured && failure.status === 401;
+
 /** The tenant is being erased: the work that meets it ends, its calls with it. */
 export class ModelCallStopped extends ModelCallFailure {
     constructor(facts: Partial<FailureFacts>, options?: ErrorOptions) {

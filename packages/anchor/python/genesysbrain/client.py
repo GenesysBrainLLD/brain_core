@@ -1699,6 +1699,10 @@ class GenesysBrain:
             replaced = payload.get("replaces") if op == "ingest" else None
             if isinstance(replaced, dict) and isinstance(replaced.get("document"), str):
                 headers["gb-replaces"] = replaced["document"]
+            # The rendering this client opens, named where the operation answers one only to who asks it: a client of 1.0.1 opens none there.
+            asked = next((response["reply"] for response in operation["responses"] if (response.get("reply") or {}).get("asked") is not None), None)
+            if asked is not None and values.get("consent", {}).get("mode") == "clear":
+                headers[asked["asked"].lower()] = asked["rendered"]
         if bearer is not None:
             headers["authorization"] = f"Bearer {bearer}"
         if operation["proof"] == "request" and credential is not None and bearer is not None:

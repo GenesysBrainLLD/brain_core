@@ -260,7 +260,7 @@ texts --, and both SDKs and the local MCP host hold a call to it, refusing one o
 sealed; the masker holds a cursor's Space closer, to one the call names, and the tool refuses any other text in its place. At most 16 texts in clear, all together within one question's
 length, or 413 `content_too_long`. The reply is `ToolResult` (`gbcrep/1`, below): `data`, the tool's reply masked as stored -- or
 `{ error }`, the call refused by the tool by the name of what it cannot read --, and `presentation`; asked in clear, masked all the
-same (`MODE_UNSUPPORTED`), but a plan's.
+same (`MODE_UNSUPPORTED`), but a plan's, a page's, records' and a history's.
 
 `private`'s payload is `{ spaces, steps }`: 1 to 16 steps (`PLAN_MOST_STEPS`), each the agent's computation by its form
 (`packages/masker-wire/src/plan.ts`, `planHolds`) -- an operation and the keys it reads, an operand an amount's tag, a plain number or
@@ -374,8 +374,13 @@ of `gbcrep/1`, its `presentation` `{ "requested": "app_encrypted.v1", "effective
 the masker's rendering of that masked result, sealed for the same reply key: its tags' values, which the core relays and cannot read.
 The operations it answers are the search (`search`), a turn
 (`sendMessage`), whose reply's places are a search's, a conversation's history (`readHistory`), an opened `private` call's plan
-(`toolPrivate`) and an administrator's list of identities (`listIdentities`), whose reply key the masker reads off the body the request's
-proof signs with the key the core verified it with. Their body is
+(`toolPrivate`), a page (`toolRead`), records (`toolRecords`), a unit's history (`toolUnitHistory`) and an administrator's list of
+identities (`listIdentities`), whose reply key the masker reads off the body the request's proof signs with the key the core verified it with.
+
+1.0.1 answered a page, records and a unit's history masked, whatever was asked, and its clients refuse any member beside `reply` there. So
+those three are rendered for a client that says it opens the rendering, `GB-Rendering: gbreply/1` beside the envelope; without it, or with
+another value, they are answered as 1.0.1 answered them, `MODE_UNSUPPORTED`. The SDKs send it where `consent.mode` is `clear`. No proof covers
+it: whoever takes it off on the way has the reply masked, and says so. The body of a rendered answer is
 
 ```
 body      = { "reply": compact of gbcrep/1, "rendered": { "head": head, "piece": piece } }

@@ -48,7 +48,7 @@ import { SESSION_KEY } from '../session/testing/boundClient.ts';
 import { CHAT_PURPOSES, MODEL_SETTINGS, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
 import { EVERY_MODEL } from '../../../../packages/model-client/src/testing/models.ts';
 import {
-    ACCOUNT_SWEEP_LOTS, createIngestWorker, INGEST_JOB_DEADLINE_MS, INGEST_JOB_DEFERRAL_LEAST_MS, INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS, INGEST_JOB_DEFERRAL_PAUSE_MS, INGEST_JOB_LEASE_MARGIN_MS,
+    ACCOUNT_SWEEP_LOTS, createIngestWorker, INGEST_JOB_DEADLINE_MS, INGEST_JOB_ADMISSION_PAUSE_MS, INGEST_JOB_DEFERRAL_LEAST_MS, INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS, INGEST_JOB_DEFERRAL_PAUSE_MS, INGEST_JOB_LEASE_MARGIN_MS,
     INGEST_JOB_RETRY_PAUSES_MS, INGEST_JOB_WAIT_HORIZON_LONGEST_MS, INGEST_JOB_WAIT_HORIZON_MS, INGEST_QUEUE_BATCH, INGEST_QUEUE_RETRY_PAUSE_MS, INGEST_QUEUE_SWEEP_INTERVAL_MS, INGEST_WORKER_RELEASE_MS, lasting,
     pauseMs, timeLeftMs, type IngestWorker, type IngestWorkerOptions,
     type JobEnded, type WorkerTimer,
@@ -263,8 +263,8 @@ async function passagesOf(projectId: string): Promise<Array<{ document_id: strin
 }
 
 async function jobRow(jobId: string) {
-    const [row] = await s.sql<Array<{ state: string; attempts: number; deferrals: number; busy_deferrals: number; request: unknown; outcome: unknown; available_at: Date }>>`
-        SELECT state, attempts, deferrals, busy_deferrals, request, outcome, available_at FROM core.ingest_jobs WHERE job_id = ${jobId}`;
+    const [row] = await s.sql<Array<{ state: string; attempts: number; deferrals: number; busy_deferrals: number; request: unknown; outcome: unknown; available_at: Date; waiting_on: string | null }>>`
+        SELECT state, attempts, deferrals, busy_deferrals, request, outcome, available_at, waiting_on FROM core.ingest_jobs WHERE job_id = ${jobId}`;
     return row;
 }
 
@@ -436,7 +436,7 @@ test('a third stage\'s records that cite no passage of their section are dropped
     assert.equal(w.logger.refusals().total, 0, 'a line the logger took whole');
 });
 
-test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project is suspended waits, unclaimed, and runs once it is active again', WAITS, async (t) => {
+test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project is suspended, or read-only, waits, unclaimed, and runs once it is active again', WAITS, async (t) => {
     await emptyQueue();
     const gone = await project();
     const replaced = await project();
@@ -461,6 +461,10 @@ test('a stage whose project is gone, or another incarnation, is abandoned when i
         const row = await jobRow(stages[i]!);
         assert.deepEqual([row.state, row.attempts], [state, attempts], 'the first two never tried again, the third never claimed');
     }
+    await s.sql`UPDATE core.projects SET status = 'read_only' WHERE project_id = ${suspended.projectId}`;
+    assert.deepEqual((await claimIngestJobsCounting(s.db, new Date(T0 + 60_000), 10, new Date(T0 + 120_000))).jobs, [], 'nor claimed once it is read-only');
+    const waits = await jobRow(stages[2]!);
+    assert.deepEqual([waits.state, waits.attempts], ['queued', 0], 'by the running worker neither');
     await s.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${suspended.projectId}`;
     await s.sql`SELECT pg_catalog.pg_notify(${INGEST_JOBS_CHANNEL}, '')`;
     await w.ended(3);
@@ -533,6 +537,7 @@ test('a quota refuses the call for a while: the stage goes back, its attempt not
     // @lesson -- the quota's refusal counted as an attempt: three quotas in a row end the job, its attempts spent on a wait.
     const row = await jobRow(stage);
     assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', 0, 1, T0 + 120_000], 'back in the queue, uncounted, at the answer\'s wait');
+    assert.equal(row.waiting_on, 'provider_quota', 'what its state\'s read says it waits on');
     const line = w.lines.find((one) => one.message === 'job_attempt_ended');
     assert.deepEqual([line?.severity, line?.state], ['NOTICE', 'deferred']);
     // Not before its wait; then claimed again, the same attempt's number, and answered.
@@ -545,6 +550,39 @@ test('a quota refuses the call for a while: the stage goes back, its attempt not
     w.timer.fireUpTo(Number.POSITIVE_INFINITY);
     await w.ended(2);
     assert.deepEqual([w.endings[1]?.jobId, w.endings[1]?.attempt, w.endings[1]?.state], [stage, 1, 'succeeded']);
+    assert.equal((await jobRow(stage)).waiting_on, null, 'it waits on nothing once taken');
+});
+
+// @lesson -- red where a gateway's 401 lasts whatever the installation: a project's first write, sent before the gateway has learned of the
+// project, fails for good at its first attempt, its content dropped.
+test('@lesson where the gateway admits each project by itself, its 401 puts the stage back: no attempt counted, ten seconds and then twice as long, its line a WARNING; it runs once the project is taken', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    let admitted = false;
+    const embeddings = embeddingsOf(() => (admitted ? { embed: true } : { misconfigured: '401: the project is not known' }));
+    const w = await worker(t, { admitsProjects: true, embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
+    await w.worker.start();
+    const j = job(p, 47);
+    await enqueueIngestJob(s.db, j, new Date(T0));
+    const stage = await stageOf(j);
+    let elapsed = 0;
+    for (const [i, pause] of [10_000, 20_000].entries()) {
+        await w.ended(i + 1);
+        assert.deepEqual(w.endings[i], { jobId: stage, attempt: 1, state: 'deferred', outcome: { failure: 'ModelCallMisconfigured', code: 'invalid_api_key' } });
+        elapsed += pause;
+        const row = await jobRow(stage);
+        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime(), row.waiting_on], ['queued', 0, i + 1, T0 + elapsed, 'provider_admission'], `deferral ${i + 1}`);
+        assert.equal((await jobRow(j.jobId)).state, 'held', 'its page held for it, its content kept');
+        admitted = i === 1;
+        w.setNow(elapsed);
+        w.timer.fireUpTo(Number.POSITIVE_INFINITY);
+    }
+    assert.equal(INGEST_JOB_ADMISSION_PAUSE_MS, 10_000);
+    const line = w.lines.find((one) => one.message === 'job_attempt_ended');
+    assert.deepEqual([line?.severity, line?.state], ['WARNING', 'deferred'], 'a wrong key looks the same: the operator is told');
+    assert.ok(!JSON.stringify(w.lines).includes('is not known'), 'nothing of the gateway\'s text');
+    await w.ended(3);
+    assert.deepEqual([w.endings[2]?.jobId, w.endings[2]?.attempt, w.endings[2]?.state], [stage, 1, 'succeeded']);
 });
 
 // @lesson -- the deferral's floor removed: a quota whose answer said retry-after 0 puts the job back available in the same

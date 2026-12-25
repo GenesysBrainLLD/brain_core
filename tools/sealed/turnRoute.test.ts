@@ -9,7 +9,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { KeyHeld } from '../../packages/client/src/index.ts';
 import { MAX_CONTENT_UNITS } from '../../packages/masker-wire/src/index.ts';
+import { QUOTA_SPENT } from '../../packages/surface/src/index.ts';
 import { callWritten, chatWritten } from '../../packages/masker-wire/src/testing/steps.ts';
+import { ModelCallDeferred } from '../../packages/model-client/src/index.ts';
 import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Attempt } from '../../packages/model-client/src/testing/transport.ts';
 import { spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { THREAD_HEAD } from '../../services/core/src/answer/prompts.ts';
@@ -18,6 +20,8 @@ import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.
 import { STAGE_RECORD, stageAnswer } from '../../services/core/src/ingest/document/testing/stageAnswers.ts';
 import { ANSWER_K } from '../../services/core/src/repositories/passageSearch.ts';
 import { todayOf } from '../../services/core/src/search/tools.ts';
+import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
+import { EMBEDDING_DIMENSIONS } from '../../services/core/src/schema/columns.ts';
 import { THREAD_TEXT_MOST } from '../../services/core/src/schema/conversations.ts';
 import { rows } from '../../services/core/src/http/testing/harness.ts';
 import { MaskerUnavailable } from '../../services/core/src/masker/channel.ts';
@@ -986,6 +990,27 @@ test('@lesson what a turn costs: the turn detected once; rows, 3 statements -- i
 // A turn's zone in its header (packages/seal, readEnvelope): one past UTC-12 or UTC+14, a fraction or no number refused 400 zone_invalid
 // before any statement, no masker called, nothing written. @lesson -- red with the core's route answering the reader's refusal as any
 // envelope's (problem.ts, refusedEnvelope): envelope_invalid.
+// @lesson -- red with the vector's failure answered by its name alone, or the turn written before its search failed (turnRoute.ts): a spent quota is
+// 500 internal, or a turn with no reply.
+test('@lesson a turn whose vector\'s quota is spent, or its answer\'s model\'s, is 503 unavailable, its detail saying who renews it, nothing written; asked again once it is renewed, it is answered', WAITS, async (t) => {
+    let spent = true;
+    const quota = () => new ModelCallDeferred({ status: 429, code: 'insufficient_quota' });
+    const world = await sealedWorld(t, { ner: ner(), embed: (masked) => (spent ? Promise.reject(quota()) : Promise.resolve(vectorOf(masked, EMBEDDING_DIMENSIONS))) });
+    const session = await world.signIn();
+    const conversationId = await world.conversation(session);
+    const seen = async (want: 'rows' | 'answer') => {
+        const { answer } = await world.chatted(session, conversationId, { text: QUESTION }, { want });
+        return [answer.status, answer.body.code, answer.body.detail];
+    };
+    assert.deepEqual(await seen('rows'), [503, 'unavailable', QUOTA_SPENT], 'its vector\'s');
+    spent = false;
+    world.model.script = (attempt) => (attempt.purpose === 'answer' ? { defer: null } : undefined);
+    assert.deepEqual(await seen('answer'), [503, 'unavailable', QUOTA_SPENT], 'its answer\'s model\'s');
+    assert.deepEqual(await messages(world), []);
+    world.model.script = null;
+    assert.equal((await seen('rows'))[0], 200, 'the control: renewed, the turn is taken');
+});
+
 test('@lesson a turn\'s zone off its bounds, a fraction or no number is refused 400 zone_invalid before any statement, no masker called, nothing written', WAITS, async (t) => {
     const { world, session, conversationId } = await withThePage(t);
     const before = world.calls.turn;
