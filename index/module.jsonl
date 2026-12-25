@@ -162,11 +162,14 @@
 {"path":"packages/model-client/src/testing/transport.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":127,"is_test":false}
 {"path":"packages/model-client/src/usage.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
 {"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1702,"is_test":false}
+{"path":"packages/sdk/src/commandTable.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":44,"is_test":false}
 {"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":140,"is_test":false}
-{"path":"packages/sdk/src/generated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":37103,"is_test":false}
-{"path":"packages/sdk/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":13,"is_test":false}
+{"path":"packages/sdk/src/generated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":26121,"is_test":false}
+{"path":"packages/sdk/src/generatedCommands.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":10986,"is_test":false}
+{"path":"packages/sdk/src/index.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":6,"is_test":false}
+{"path":"packages/sdk/src/package.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":15,"is_test":false}
 {"path":"packages/sdk/src/secret.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":79,"is_test":false}
-{"path":"packages/sdk/src/table.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":164,"is_test":false}
+{"path":"packages/sdk/src/table.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":124,"is_test":false}
 {"path":"packages/sdk/src/workflow.test.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":29,"is_test":true}
 {"path":"packages/seal/src/commitment.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":38,"is_test":false}
 {"path":"packages/seal/src/concatKdf.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":23,"is_test":false}
@@ -1181,7 +1184,7 @@
 {"path":"tools/clients/endUsers.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":192,"is_test":true}
 {"path":"tools/clients/erasures.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":114,"is_test":true}
 {"path":"tools/clients/feed.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":66,"is_test":true}
-{"path":"tools/clients/generate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":859,"is_test":false}
+{"path":"tools/clients/generate.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":870,"is_test":false}
 {"path":"tools/clients/generated.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":400,"is_test":true}
 {"path":"tools/clients/growths.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":372,"is_test":true}
 {"path":"tools/clients/identities.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":300,"is_test":true}
@@ -1548,7 +1551,7 @@
 {"path":"tools/rehearsal/children.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":114,"is_test":true}
 {"path":"tools/rehearsal/children.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":118,"is_test":false}
 {"path":"tools/rehearsal/contracts.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":98,"is_test":true}
-{"path":"tools/rehearsal/contracts.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":118,"is_test":false}
+{"path":"tools/rehearsal/contracts.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":119,"is_test":false}
 {"path":"tools/rehearsal/counter.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":391,"is_test":true}
 {"path":"tools/rehearsal/counter.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":319,"is_test":false}
 {"path":"tools/rehearsal/counting.test.ts","service":"tooling","layer":"gate","owner":"tooling/gate","loc":249,"is_test":true}
