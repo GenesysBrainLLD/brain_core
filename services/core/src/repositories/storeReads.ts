@@ -2051,15 +2051,15 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 WHEN ${covers} IS NOT NULL THEN pg_catalog.lower(${covers}) WHEN s.attested THEN s.day END`;
     const giving = (which: SQL, first?: SQL) => sql`(SELECT t.said FROM timed AS t WHERE ${which} ORDER BY ${first === undefined ? sql`` : sql`${first} DESC, `}t.wronged, t.day DESC, t.space, t.record LIMIT 1)`;
     const inWindow = told !== undefined && read.heldIn !== undefined;
-    // The window's values, each with the statement that held it and what closed that one: the kernel asked again of the same items, each a statement of its
-    // own, at a day past every other, where none stands in front and each says from when to when it held, closed by which item (`k`). Of the statements that
-    // held one value, those that reach a day none before them did (`w`), and of these where a stretch of it begins and ends (`h`).
+    // The window's values, each with the statement that held it and what closed that one, both by their places among the unit's (`nth`): the kernel asked again of
+    // the same items, each a statement of its own, at a day past every other, where none stands in front and each says from when to when it held, closed by which
+    // item (`k`). Of the statements that held one value, those that reach a day none before them did (`w`), and of these where a stretch of it begins and ends
+    // (`h`): begun on another day than its own statement's, by the one whose place that one took.
     const heldBy = sql`held_by AS MATERIALIZED (
         SELECT h.*, h.before IS NULL OR h.first > h.before + 1 AS begins, h.after IS NULL OR h.after > h.last + 1 AS ends
         FROM (SELECT w.*, pg_catalog.lag(w.last) OVER v AS before, pg_catalog.lead(w.first) OVER v AS after
             FROM (SELECT i.*, pg_catalog.max(i.last) OVER (PARTITION BY i.field, i.value ORDER BY i.first, i.last DESC, i.n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS reached
-                FROM (SELECT e.n, f.field[e.n] AS field, f.value[e.n] AS value, f.space[e.n] AS space, f.record[e.n] AS record, e.e ->> 5 AS by_document,
-                        f.space[(e.e ->> 6)::pg_catalog.int4] AS by_space, f.record[(e.e ->> 6)::pg_catalog.int4] AS by_record,
+                FROM (SELECT e.n, f.field[e.n] AS field, f.value[e.n] AS value, f.statement[e.n] AS statement, e.e ->> 5 AS by_document, f.statement[(e.e ->> 6)::pg_catalog.int4] AS by_statement,
                         GREATEST((e.e ->> 3)::pg_catalog.date, CASE WHEN f.period[e.n] IS NULL AND NOT f.attested[e.n] AND (f.kind[e.n] = 'changes' OR f.covers[e.n] IS NULL) THEN f.day[e.n] END, ${from}) AS first,
                         LEAST((e.e ->> 4)::pg_catalog.date, ${to}) - 1 AS last
                     FROM (SELECT ${unitFront((name) => sql.raw(name === 'statement' ? 'g.item' : name === 'record' ? 'g.item::pg_catalog.text[]' : `f."${name}"`),
@@ -2069,9 +2069,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                     WHERE e.e ->> 2 = 'earlier') AS i
                 WHERE i.first <= i.last) AS w
             WHERE w.reached IS NULL OR w.last > w.reached WINDOW v AS (PARTITION BY w.field, w.value ORDER BY w.first)) AS h)`;
-    const saidOf = (space: string, record: string) => sql.raw(`(SELECT t.said FROM timed AS t WHERE t.space = ${space} AND t.record = ${record})`);
     const toldOf = sql`(CASE WHEN ${told?.matches ?? sql`true`} THEN (WITH timed AS MATERIALIZED (
-            SELECT s.space, s.record, ${sql.raw(statementSaidIn('s'))} AS said, s.day, s.asserts, s.extracted_fields AS fields, s.mark_fields, s.unit_key -> 2 AS words, ${starts} AS starts,
+            SELECT s.space, s.record, (pg_catalog.dense_rank() OVER (ORDER BY s.space, s.record))::pg_catalog.int4 AS nth, ${sql.raw(statementSaidIn('s'))} AS said, s.day, s.asserts, s.extracted_fields AS fields, s.mark_fields, s.unit_key -> 2 AS words, ${starts} AS starts,
                 CASE WHEN NOT x.each AND ${ownPeriod} IS NULL AND s.asserts NOT IN ('changes', 'ends') THEN pg_catalog.upper(${covers}) END AS covered_to,
                 CASE WHEN x.each AND s.asserts NOT IN ('ends', 'proposes') THEN pg_catalog.lower(s.event_period) END AS occurs, COALESCE(p.because = 'wrong' AND p.mandated, false) AS wronged
             FROM st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id),
@@ -2083,16 +2082,17 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 UNION ALL SELECT ${giving(sql`t.words = ${u('words')}`)}
                 UNION ALL SELECT ${giving(sql`t.starts = d.day AND (d.field = '' OR t.fields ? d.field OR t.mark_fields ? d.field)`, sql`(COALESCE(t.fields ->> d.field, '') = d.value)`)}
                     FROM (SELECT e ->> 'field' AS field, e -> 'values' -> 0 ->> 'value' AS value, (e ->> 'since')::pg_catalog.date AS day FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e${inWindow ? sql`
-                        UNION ALL SELECT h.field, h.value, h.first FROM held_by AS h WHERE h.begins AND h.first > ${from}` : sql``}) AS d WHERE d.day IS NOT NULL
+                        UNION ALL SELECT h.field, h.value, h.first FROM held_by AS h JOIN timed AS o ON o.nth = h.statement
+                        WHERE h.begins AND h.first > ${from} AND h.first <> COALESCE(o.starts, o.day)` : sql``}) AS d WHERE d.day IS NOT NULL
                 UNION ALL SELECT ${giving(sql`t.covered_to = d.day AND d.values OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(COALESCE(t.fields ->> d.field, ''))`)}
                     FROM (SELECT e ->> 'field' AS field, pg_catalog.jsonb_path_query_array(e, '$.values[*].value') AS values, (e ->> 'attested_until')::pg_catalog.date AS day
                         FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e) AS d WHERE d.day IS NOT NULL
                 UNION ALL SELECT ${giving(sql`t.asserts <> 'proposes' AND d.day IN (t.starts, t.covered_to, t.occurs)`)}
                     FROM (VALUES ((f.front ->> 'next_change')::pg_catalog.date), ((f.front -> 'occurrence' ->> 'day')::pg_catalog.date)) AS d(day) WHERE d.day IS NOT NULL${inWindow ? sql`
-                UNION ALL SELECT ${saidOf('h.space', 'h.record')} FROM held_by AS h
-                UNION ALL SELECT COALESCE(${saidOf('h.by_space', 'h.by_record')}, (SELECT pg_catalog.jsonb_build_array(c.by_document, c.by_version, ${firstWriteOf(read.scope.projectId, 'c.by_document')})
+                UNION ALL SELECT t.said FROM held_by AS h JOIN timed AS t ON t.nth = h.statement
+                UNION ALL SELECT COALESCE(t.said, (SELECT pg_catalog.jsonb_build_array(c.by_document, c.by_version, ${firstWriteOf(read.scope.projectId, 'c.by_document')})
                         FROM chain AS c WHERE c.by_document = h.by_document LIMIT 1))
-                    FROM held_by AS h WHERE h.ends AND h.last < ${to} - 1 AND h.by_document IS NOT NULL` : sql``}) AS q WHERE q.said IS NOT NULL))) END)`;
+                    FROM held_by AS h LEFT JOIN timed AS t ON t.nth = h.by_statement WHERE h.ends AND h.last < ${to} - 1 AND h.by_document IS NOT NULL` : sql``}) AS q WHERE q.said IS NOT NULL))) END)`;
     // The tags its statements are found by: its records' own handles, and every identity its participants' classes hold, each root's class by
     // a probe of its own (a list of roots compared at once is read by no index); none for a key that names no identity. And its words
     // outside its lists, which a statement those tags find is held to before its places are filled: one naming the identity under other
