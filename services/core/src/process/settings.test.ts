@@ -173,6 +173,22 @@ test('the account port: off with both its settings empty, on with both, its path
     }
 });
 
+test('the account service\'s public address: told as it is given, byte for byte, none when empty; alone, not https or written otherwise than a URL is, refused by its name; the worker reads none', async (t) => {
+    const { file, mark } = valid;
+    const { accountsUrl, accountsKeyFile, accountsPublicUrl } = CORE_SETTINGS;
+    const on = { ...valid.environment, [accountsUrl]: 'https://accounts.example/internal/v1', [accountsKeyFile]: file('ak4', mark) };
+    const read = (value: string) => readApiSettings({ ...on, [accountsPublicUrl]: value }).accountsPublicUrl;
+    assert.equal(readApiSettings(on).accountsPublicUrl, null);
+    for (const [given, held] of [['', null], ['https://api.accounts.example', 'https://api.accounts.example'], ['https://api.accounts.example/', 'https://api.accounts.example/'],
+        ['https://accounts.example/people', 'https://accounts.example/people'], ['http://127.0.0.1:8080', 'http://127.0.0.1:8080']] as const) assert.equal(read(given), held);
+    refused('the port off', await ran(t, 'api', withValue(accountsPublicUrl, `https://${mark}.example`)), 'api', accountsUrl, 'missing');
+    for (const [value, reason] of [[mark, 'not_a_url'], [`http://${mark}.example`, 'not_https'], [`https://${mark}.example/?a=1`, 'not_a_url'], [`https://a:${mark}@accounts.example`, 'not_a_url'],
+        [`https://${mark}.EXAMPLE`, 'malformed'], [`https://${mark}.example:443`, 'malformed'], [`https://${mark}.example/a/../b`, 'malformed']] as const) {
+        refused(reason, await ran(t, 'api', { ...on, [accountsPublicUrl]: value }), 'api', accountsPublicUrl, reason);
+    }
+    assert.doesNotThrow(() => readWorkerSettings({ ...on, [accountsPublicUrl]: mark }));
+});
+
 test('a zone that is not UTC: refused by the variable that sets it, whatever the rest', async (t) => {
     t.after(() => { process.env.TZ = 'UTC'; });
     process.env.TZ = 'Europe/Rome';

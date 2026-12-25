@@ -82,8 +82,10 @@ export async function chain(caller: ChainCaller, scope: ChainScope): Promise<rea
         }
     }
     const emitted = asJson(scope.surface);
+    // Where an installation has an account service its document says the address, the one member no client was emitted with.
+    const document = Object.fromEntries(Object.entries(served).filter(([name]) => name !== 'x-gb-accounts'));
     checks.push(check('the server serves the surface the client was emitted from, document for document', {
-        'the same document': servedOperations([emitted]).length > 0 && sameJson(served, emitted),
+        'the same document': servedOperations([emitted]).length > 0 && sameJson(document, emitted),
     }, `client's ${String(asJson(emitted.info).version)}, server's ${String(version)}`));
     return checks;
 }

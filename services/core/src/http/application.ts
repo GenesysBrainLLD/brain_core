@@ -120,6 +120,8 @@ export type CoreApplicationOptions = {
     readonly ownerKey: Uint8Array;
     /** What asks the account service for a project's place, where the installation answers to one: null, said and never left out, and a project is created on the core's word alone. */
     readonly accounts: Pick<AccountsClient, 'askPlace'> | null;
+    /** The account service's address the description tells the clients (surface.ts): null, said and never left out, and it tells them of none. */
+    readonly accountsPublicUrl: string | null;
     /**
      * The hosted MCP's authorization server (oauthRoutes.ts): its issuer and the one resource it grants, the identity port's sign-in at
      * the provider and its user's state; the client metadata's fetch, the limit per address and the store that mints the provisional
@@ -209,7 +211,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 rotateClientKey: createRotationRoute({ database, origins: options.publicOrigins, now }),
                 getJob: createJobRoute({ database, reader, now, limiter, verifyRequestProof }),
                 getCurrentCredential: createCredentialRoute({ database, now, limiter, verifyRequestProof }),
-                getSurface: createSurfaceRoute(),
+                getSurface: createSurfaceRoute(options.accountsPublicUrl),
                 ingestMemory: createSealedIngestRoute({
                     database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter,
                     ...(options.decideWrite === undefined ? {} : { decide: options.decideWrite }),

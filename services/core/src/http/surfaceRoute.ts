@@ -6,9 +6,9 @@
 import type { Handler, RouteAnswer } from './server.ts';
 import { servedDescription } from './surface.ts';
 
-/** The description's route, getSurface. */
-export function createSurfaceRoute(): Handler {
-    const { bytes, etag } = servedDescription();
+/** The description's route, getSurface, telling the account service's address where the installation gives one. */
+export function createSurfaceRoute(accountsPublicUrl: string | null): Handler {
+    const { bytes, etag } = servedDescription(accountsPublicUrl);
     const answer: RouteAnswer = Object.freeze({ status: 200, headers: Object.freeze({ etag }), bytes, outcome: Object.freeze({ described: true }) });
     return Object.freeze({
         bodyLimitBytes: 0,

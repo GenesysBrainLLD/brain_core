@@ -125,6 +125,7 @@ export async function startApi(settings: ApiSettings, logger: CoreLogger): Promi
             admissionTicketKeyPrevious: settings.ticketKeyPrevious,
             ownerKey: settings.ownerKey,
             accounts: settings.accounts === null ? null : createAccountsClient({ service: settings.accounts }),
+            accountsPublicUrl: settings.accountsPublicUrl,
             authorizationServer: { ...settings.authorization, signIn: createProviderSignIn(provider, signIn), userState: createUserStateReader(provider, signIn) },
             timer: deadlines.timer,
             logger,

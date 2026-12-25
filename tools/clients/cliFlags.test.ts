@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GenesysBrainError, LOCAL_COMMANDS, OPERATIONS, SCHEMAS, type ClientInput, type ClientOperation, type OperationId } from '../../packages/sdk/src/index.ts';
 import { flagOf, parseFlags, readArgv, shellWords, tokensFrom, valueOf, type FlagSpec } from '../../apps/cli/src/args.ts';
+import { USE_FLAGS } from '../../apps/cli/src/commands/account.ts';
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { remove } from '../../apps/cli/src/commands/chat.ts';
@@ -39,7 +40,7 @@ function refusal(call: () => unknown): string {
 }
 
 /** The CLI's own commands that take flags of their own, each with those its parser reads. */
-const LOCAL: Readonly<Record<string, Flags>> = { 'gb init': INIT_FLAGS, 'gb profile add': PROFILE_FLAGS };
+const LOCAL: Readonly<Record<string, Flags>> = { 'gb init': INIT_FLAGS, 'gb profile add': PROFILE_FLAGS, 'gb account use': USE_FLAGS };
 
 /** The forms a line gives a flag in: a switch alone, negated and with its word; any other with its value, after a blank and after an equals sign. */
 const formsOf = ([flag, { kind }]: readonly [string, FlagSpec]): string[][] => (kind === 'switch'

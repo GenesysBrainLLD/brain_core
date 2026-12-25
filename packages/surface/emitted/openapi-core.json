@@ -9931,7 +9931,7 @@
   },
   "/v1/openapi.json": {
    "get": {
-    "description": "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served.",
+    "description": "The core's document as it is served: its operations, each with the requirements in force. Emitted once, never per request. The edge serves its own; the internal document is never served. Where the installation answers to an account service that people reach, its root carries x-gb-accounts, { url }: the address of that service's own API.",
     "operationId": "getSurface",
     "responses": {
      "200": {

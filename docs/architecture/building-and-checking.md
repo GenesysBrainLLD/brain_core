@@ -289,6 +289,7 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
 | `packages/sdk/src/generated.ts`, `packages/sdk/src/generatedCommands.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
+| `packages/sdk/src/accountGenerated.ts`, `packages/anchor/python/genesysbrain/account_generated.py` | `./tools/emit-clients`, from the account service's document, `packages/sdk/account-api.v1.json` | `tools/clients/generated.test.ts` |
 | the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |
@@ -301,8 +302,9 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `tools/identity-bench/base.json`, `tools/identity-bench/sequences.base.json`, `tools/identity-bench/sequences.judge.json` | the identity bench, by hand, on the real runtimes | its verdict and `tools/identity-bench/sequences.test.ts` |
 
 `./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json`, the problem table and what each
-call asks of a key (`KEY_OPERATION_OF`, `packages/kernel-authorization`), so it runs after `./tools/emit-surface`. A change of the DDL or
-the grants also needs its step, as [the data](data.md) says.
+call asks of a key (`KEY_OPERATION_OF`, `packages/kernel-authorization`), so it runs after `./tools/emit-surface`. The account service's
+document is its operator's own, pinned whole and never edited here: a newer one replaces it, and the generator refuses a shape it does
+not know (`tools/clients/account.ts`). A change of the DDL or the grants also needs its step, as [the data](data.md) says.
 
 **The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
 them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'
@@ -337,7 +339,8 @@ anchor's and the client's writers keep the file's keys and signatures while the 
 keys and signs every case anew: write them again without it unless new keys and signatures are meant. The SDK vectors' writer reads
 the generated table (`PROBLEMS`, `SCHEMAS`), so a change of the table can change its output.
 `tools/clients/sdkVectors.test.ts` and `packages/anchor/python/sdk_test.py` both read every case, so a change on one side alone is red on
-that side. The client's vectors run through `packages/client/src/vectors.test.ts` and its Python twin,
+that side; `packages/sdk/account-vectors.json`, written by hand, holds the account service's calls and signed messages the same way, read by
+`tools/clients/accountClient.test.ts` and `sdk_test.py`. The client's vectors run through `packages/client/src/vectors.test.ts` and its Python twin,
 `packages/anchor/python/client_vectors_test.py`. What each format is, is in [the formats](formats.md).
 
 ### The NER model's own data

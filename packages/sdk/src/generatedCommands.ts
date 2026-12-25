@@ -1420,6 +1420,33 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
  },
  {
   "calls": null,
+  "command": "gb account",
+  "description": "An operation of the installation's account service, where it has one: its accounts, projects, configurations, connections, keys, members and usage. gb account --help lists them. An installation with none is said, and nothing is called.",
+  "nextStep": "Sign in with gb auth login, or give a management key (GB_ACCOUNT_TOKEN), then keep the account it acts on with gb account use <account>.",
+  "stores": [],
+  "usage": "gb account <group> <name> [<id>]... [--<input> <value>]...",
+  "use": null
+ },
+ {
+  "calls": null,
+  "command": "gb account status",
+  "description": "The account service's address, or none; whether this profile is signed in to it, and to which accounts; the account and the project in use.",
+  "nextStep": "Keep one of the accounts it names with gb account use <account>, or sign in with gb auth login where it says signedIn false.",
+  "stores": [],
+  "usage": "gb account status",
+  "use": null
+ },
+ {
+  "calls": null,
+  "command": "gb account use",
+  "description": "Keeps the account, and a project of it, the gb account commands act on under this profile where a line names none. No secret, and no request.",
+  "nextStep": "Run the gb account commands without --account; a deletion still names what it deletes on its own line.",
+  "stores": [],
+  "usage": "gb account use <account> [--project <project>]",
+  "use": null
+ },
+ {
+  "calls": null,
   "command": "gb init",
   "description": "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.",
   "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space (--space) where the manifest names several.",

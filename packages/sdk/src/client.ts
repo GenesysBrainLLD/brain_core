@@ -31,6 +31,10 @@ import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type Documen
 import { CLIENT_STEPS, OPERATIONS, READ_SCHEMAS, RELEASE, SCHEMAS, type Certificates, type Inputs, type OperationId, type OperationMethodsOf, type Outputs } from './generated.ts';
 import { Secret, knowSecret } from './secret.ts';
 import type { ClientInput, ClientOperation, ClientResponse } from './table.ts';
+import { answerJson, answerUtf8, backoffMs, BEARER, givenOff, heldOptions, isFunction, jsonText, MAX_RETRY_AFTER_MS, NESTED_TITLE, NestedPastBound, offForm, platformCodeOf, retryAfterMs, reveal, strayPlace } from './wire.ts';
+import { AccountClient, heldAccountToken, type AccountToken } from './account.ts';
+
+export { platformCodeOf } from './wire.ts';
 
 /** A credential the client calls with: a bound session's bearer or an API key's, and the client's key it is bound to. */
 export type Credential = {
@@ -77,26 +81,6 @@ function raised(state: AnchorState, snapshot: AnchorStateSnapshot): void {
  * keeps what either saved that the other never read, as the CLI's file does, or the save of one drops a key the other kept.
  */
 export type CertificateStore = { load(): Certificates | null; save(document: Certificates): void };
-
-/** The title of an answer nested past what a client reads. */
-const NESTED_TITLE = 'The core\'s answer is nested deeper than a client reads';
-
-/** A JSON text of the core's nested past ANSWER_MOST_DEPTH, read as one that does not parse. */
-class NestedPastBound extends Error {
-    constructor() {
-        super(`nested past ${ANSWER_MOST_DEPTH} lists and objects`);
-        this.name = 'NestedPastBound';
-    }
-}
-
-/**
- * A JSON text of the core's as a client reads one: at most ANSWER_MOST_DEPTH lists and objects deep, its own the first, held to it before it
- * is parsed (withinDepth), as the Python SDK reads the same text -- a member written twice counted where each is written; deeper, NestedPastBound.
- */
-function answerJson(text: string): unknown {
-    if (!withinDepth(text, ANSWER_MOST_DEPTH)) throw new NestedPastBound();
-    return JSON.parse(text);
-}
 
 /** Whether a store gave back a document of texts: a list of certificates, and a list of revocations or none. */
 function keptDocument(kept: unknown): kept is Certificates {
@@ -150,6 +134,8 @@ export type ClientOptions = {
     readonly retries?: number;
     /** The jitter's randomness, in [0, 1). */
     readonly random?: () => number;
+    /** What the installation's account service knows the caller by, for `account`: a person's access token for its address, or a management key. */
+    readonly accountToken?: AccountToken | null;
 };
 
 /**
@@ -163,15 +149,6 @@ type Prepared = { readonly method: string; readonly target: string; readonly hea
 
 /** An answer as the client reads it. */
 type Answer = { readonly status: number; readonly headers: Headers; readonly text: string };
-
-/** The longest wait a Retry-After is honoured for: a longer one ends the call, the refusal its caller's. */
-const MAX_RETRY_AFTER_MS = 60_000;
-/**
- * The backoff's bounds: retry n waits from half to the whole of a ceiling of 1 s doubled n - 1 times and
- * stopped at 10 s, the jitter placing it, so that no wait is below 0.5 s nor above 10 s.
- */
-const BACKOFF_FIRST_MS = 500;
-const BACKOFF_LAST_MS = 10_000;
 
 /** What a refusal of an encrypted reply says, by its code: a code of the client's, after the answer, which the core made. */
 const REPLY_TITLES: Readonly<Record<ReplyRefusal, string>> = Object.freeze({
@@ -189,26 +166,11 @@ type Opening = { readonly replyKey: KeyHeld; readonly proof: string };
 
 const fatalUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** An answer's text as UTF-8's decoder reads it, one byte-order mark dropped as the Python SDK drops one: Response.text drops two. */
-const answerUtf8 = new TextDecoder();
-
 /** The refusals of a sealed request whose answer's Date corrects the clock, as client_proof_stale's does a request proof's. */
 const SEALED_CLOCK_CODES: ReadonlySet<string> = new Set(['envelope_not_yet_valid', 'envelope_expired']);
 
 /** A header value the client sends: visible ASCII, spaces within it alone, none around it, which a transport trims. */
 const HEADER_VALUE = /^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$/;
-
-/** A bearer a header carries: visible ASCII and nothing else, no white space. */
-const BEARER = /^[\x21-\x7e]+$/;
-
-/** An error's code a failure is named by: a system call's, EACCES; a resolver's, ENOTFOUND; Node's own, ERR_FS_FILE_TOO_LARGE. */
-const ERROR_CODE = /^[A-Z][A-Z0-9_]{0,63}$/;
-
-/** The code `error` carries where it is of the platform's form (ERROR_CODE), or null: never a text a library or a peer put in its place. */
-export function platformCodeOf(error: unknown): string | null {
-    const code = error !== null && typeof error === 'object' ? (error as { readonly code?: unknown }).code : undefined;
-    return typeof code === 'string' && ERROR_CODE.test(code) ? code : null;
-}
 
 /** What each request names the SDK by: nothing of the system, the runtime nor the person. */
 const SELF = userAgentOf('genesysbrain-typescript', RELEASE);
@@ -255,8 +217,6 @@ const SCHEMA_ROOT = { components: { schemas: SCHEMAS } } as unknown as Json;
 const resolveSchema = resolverOf(SCHEMA_ROOT);
 /** The same components as an answer and a refusal are read by, opened: never a request's, whose typing error is said. */
 const resolveRead = resolverOf({ components: { schemas: READ_SCHEMAS } } as unknown as Json);
-
-const reveal = (secret: Secret | string): string => (typeof secret === 'string' ? secret : secret.reveal());
 
 /** The methods of the client, one an operation, each its call, each with its operation's help: its summary and its next step. */
 export type OperationMethods = OperationMethodsOf<CallOptions>;
@@ -356,16 +316,10 @@ export const ADMITTED_MEMBERS: ReadonlySet<string> = new Set(Object.keys({
 /** A document's pages and the stop given back as the call sends them, each read once; or what it gives that it does not take, by its place. */
 type HeldDocument = { readonly refused: string } | { readonly pages: DocumentInput['pages']; readonly resume: DocumentStop | null };
 
-/** The first of an object's own members a set does not hold, by its place among them, never its name; null where it holds each. */
-function strayPlace(given: object, takes: ReadonlySet<string>): string | null {
-    const place = Object.keys(given).findIndex((name) => !takes.has(name));
-    return place === -1 ? null : atPlace(place);
-}
-
 /** The members a client's options take, every one of its type's: another refused by its place among them, as a call's input is. */
 const CLIENT_OPTIONS: ReadonlySet<string> = new Set(Object.keys({
     endpoint: true, credential: true, environment: true, anchor: true, anchorState: true, certificates: true, rereads: true, now: true, connect: true, fetch: true,
-    sleep: true, retries: true, random: true,
+    sleep: true, retries: true, random: true, accountToken: true,
 } satisfies Record<keyof ClientOptions, true>));
 
 /** The members a call's options take, every one of its type's. */
@@ -376,19 +330,6 @@ const PAGE_OPTIONS: ReadonlySet<string> = new Set(Object.keys({ credential: true
 
 /** The members a credential takes, every one of its type's. */
 const CREDENTIAL_MEMBERS: ReadonlySet<string> = new Set(Object.keys({ kind: true, bearer: true, clientKey: true, use: true } satisfies Record<keyof Credential, true>));
-
-/** A value the client is made with, or a call's own, of another form than its help says: refused by what it is and its form, never the value. */
-function offForm(detail: string): GenesysBrainError {
-    return refusedHere('invalid_request', 'fix_request', 'A client made of a value of another form', detail, { nextStep: CLIENT_STEPS.option_off_form });
-}
-
-/** Whether a value given -- neither undefined nor null, which the client takes as none -- is of another form than `holds` takes. */
-function givenOff(value: unknown, holds: (given: unknown) => boolean): boolean {
-    return value !== undefined && value !== null && !holds(value);
-}
-
-/** The form of each option the client calls: its clock, its wait, its randomness, its fetch, a call's listener and a walk's page. */
-const isFunction = (value: unknown): boolean => typeof value === 'function';
 
 /** A store as the client calls one, whatever its class: its load and its save functions. */
 const isStore = (store: unknown): boolean => isFunction((store as { readonly load?: unknown }).load) && isFunction((store as { readonly save?: unknown }).save);
@@ -401,13 +342,6 @@ function isRereads(rereads: unknown): boolean {
     const { reading, readAt, document } = rereads as { readonly reading?: unknown; readonly readAt?: unknown; readonly document?: unknown };
     return (reading === null || isFunction((reading as { readonly then?: unknown } | undefined)?.then)) && (readAt === null || typeof readAt === 'number')
         && (document === null || keptDocument(document));
-}
-
-/** Options as an object of the members `takes` alone, or refused: of another form, or a member it does not take by its place, never its name. */
-function heldOptions(options: unknown, takes: ReadonlySet<string>, named: string): void {
-    if (options === null || typeof options !== 'object') throw offForm(`${named}s are an object of the members its help lists`);
-    const stray = strayPlace(options, takes);
-    if (stray !== null) throw refusedHere('invalid_request', 'fix_request', 'An option it does not take', `${named} ${stray}, is none it takes`, { nextStep: CLIENT_STEPS.keyword_unknown });
 }
 
 /**
@@ -517,6 +451,8 @@ export class GenesysBrain {
     readonly #certificates: CertificateStore | null;
     /** The masker's reply-signing keys, by kid, from the certificates the anchor verified: what a rendering's head is opened with. */
     readonly #replyKeys: ReplyKeyDirectory | null;
+    /** The operations of the installation's account service, where it has one: who belongs to an account, its projects, its keys, its usage. */
+    readonly account: AccountClient;
     #offsetMs = 0;
     #ingress: IngressKey | null = null;
 
@@ -559,6 +495,9 @@ export class GenesysBrain {
         this.#replyKeys = this.#anchor === null || this.environment === null ? null
             : new ReplyKeyDirectory(this.#anchor, this.#anchorState, this.environment, () => this.call('getMaskerCertificates', {}),
                 options.rereads ?? sharedRereads(options.fetch ?? globalThis.fetch, this.endpoint, this.#connect), (document, now) => { this.#took(document, now, this.#kept()); });
+        this.account = new AccountClient({
+            token: heldAccountToken(options.accountToken), describe: () => this.call('getSurface', {}), fetch: this.#fetch, sleep: this.#sleep, retries: this.#retries, random: this.#random, self: SELF,
+        });
         for (const operationId of Object.keys(OPERATIONS) as OperationId[]) {
             Object.defineProperty(this, operationId, {
                 value: (input: unknown, callOptions?: CallOptions) => this.call(operationId, input as never, callOptions),
@@ -1062,7 +1001,7 @@ export class GenesysBrain {
             method: prepared.method, headers: { ...prepared.headers, [USER_AGENT]: SELF }, redirect: 'manual', ...(prepared.body === undefined ? {} : { body: prepared.body }),
             ...(signal === undefined ? {} : { signal }),
         });
-        return { status: response.status, headers: response.headers, text: answerUtf8.decode(await response.arrayBuffer()) };
+        return { status: response.status, headers: response.headers, text: answerUtf8(await response.arrayBuffer()) };
     }
 
     /**
@@ -1160,8 +1099,7 @@ export class GenesysBrain {
     }
 
     #backoff(attempt: number): number {
-        const ceiling = Math.min(BACKOFF_LAST_MS, 2 * BACKOFF_FIRST_MS * 2 ** (attempt - 1));
-        return Math.round(ceiling / 2 + (this.#random() * ceiling) / 2);
+        return backoffMs(attempt, this.#random);
     }
 }
 
@@ -1403,12 +1341,6 @@ function httpDateMs(value: string | null): number {
     return read.every((part, i) => part === parts[i]) ? at : Number.NaN;
 }
 
-/** A Retry-After in whole seconds, as the core sends it, in milliseconds; null for none or another form. */
-function retryAfterMs(value: string | null): number | null {
-    if (value === null || !/^\d{1,6}$/.test(value)) return null;
-    return Number(value) * 1000;
-}
-
 /**
  * A query's fields refused as the core refuses them before any statement, or null: each name one of the closed list its operation publishes
  * (x-gb-fields), unknown_field, none empty, malformed_parameter -- a job's, through the SDK, the CLI and the local MCP alike.
@@ -1546,31 +1478,6 @@ function padded(operation: ClientOperation, payload: Record<string, unknown>): R
             { nextStep: CLIENT_STEPS.mark_past_width });
     }
     return { ...payload, pad: '0'.repeat(room) };
-}
-
-/**
- * A value's JSON as JSON writes it as itself, each member read once, as the Python SDK's json: a text, a finite number, a truth value, null,
- * a list or an object (an object's, or of no prototype) of them, an object's member undefined no member; any other a TypeError, a toJSON read
- * nowhere. Each input is written by it once (asJson), a body or a payload of what it wrote by the platform's writer: none checked twice.
- */
-function jsonText(value: unknown): string {
-    const write = (item: unknown, member: boolean): string | undefined => {
-        if (typeof item === 'string' || typeof item === 'boolean' || item === null || (typeof item === 'number' && Number.isFinite(item))) return JSON.stringify(item);
-        if (item === undefined && member) return undefined;
-        if (Array.isArray(item)) {
-            const items: string[] = [];
-            for (let at = 0, length = item.length; at < length; at++) items.push(write(item[at], false) as string);
-            return `[${items.join(',')}]`;
-        }
-        if (![Object.prototype, null].includes(Object.getPrototypeOf(item))) throw new TypeError('a value JSON does not write as itself');
-        const members: string[] = [];
-        for (const name of Object.keys(item as object)) {
-            const written = write((item as Readonly<Record<string, unknown>>)[name], true);
-            if (written !== undefined) members.push(`${JSON.stringify(name)}:${written}`);
-        }
-        return `{${members.join(',')}}`;
-    };
-    return write(value, false) as string;
 }
 
 /**

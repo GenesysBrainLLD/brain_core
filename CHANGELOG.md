@@ -34,7 +34,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
 - **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
   `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
-- Nothing else to do: no setting is required or renamed, and with the two new ones empty nothing new is called.
+- Nothing else to do: no setting is required or renamed, and with the three new ones empty nothing new is called.
 
 ### Added
 
@@ -52,6 +52,16 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   installation answers to such a service. An installation that answers to none refuses it, `invalid_request`, as it refused it before.
 - `createProject` may refuse with `account_required`, whose `accounts` lists those to name one of, `not_an_account_member`, `plan_limit`,
   `account_suspended` or `accounts_unavailable`. Only an installation that answers to such a service does.
+- An account service with an API of its own for people is named to the clients: `GENESYSBRAIN_ACCOUNTS_PUBLIC_URL`, empty by default, gives
+  its address, which `GET /v1/openapi.json` then answers as `x-gb-accounts`. The core never calls it.
+- Both SDKs call that service's operations as `client.account`, with an account token of its own, `accountToken` (`account_token` in
+  Python), and check the messages it posts, `verifyAccountWebhook` (`verify_account_webhook`): [The
+  SDKs](docs/guide/sdks.md#an-account-service). Where the installation names no such service, a call is refused `account_service_none`, and
+  nothing is sent.
+- `gb account <group> <name>` calls the same operations, `gb account --help` lists them, `gb account status` says which account the commands
+  act on, and `gb account use` keeps one, and a project of it, under the profile. On such an installation `gb auth login` signs a person in
+  to the core and to the service at once, and `gb auth logout` out of both; on any other it does what it did
+  ([The CLI](docs/guide/cli.md#an-installations-account-service)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of

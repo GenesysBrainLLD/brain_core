@@ -59,6 +59,8 @@ export type ApiSettings = CoreSettings & {
     readonly public: ListenSettings;
     readonly internal: ListenSettings;
     readonly publicOrigins: readonly string[];
+    /** The address the account service's own API answers people at, told to the clients by the core's description (http/surface.ts); null, and they are told of none. */
+    readonly accountsPublicUrl: string | null;
     readonly maskerCertificates: CertificateDocument;
     readonly ticketKey: Uint8Array;
     /** The ticket key before its last routine rotation, which opens a follower's cursor sealed under it (http/feedCursor.ts); none where none is kept. */
@@ -145,18 +147,36 @@ function readChannel(environment: Environment): MaskerChannelOptions {
     return { origin, tls: readChannelTls(environment) };
 }
 
-/** The account service's address and this core's credential there, held as the models' are: both or neither, the one missing refused by its name. */
-function readAccounts(environment: Environment): AccountService | null {
-    const { accountsUrl, accountsKeyFile } = CORE_SETTINGS;
-    if (given(environment, accountsUrl) === null && given(environment, accountsKeyFile) === null) return null;
-    const address = required(environment, accountsUrl);
-    let baseUrl: string;
+/** An address of the account service, `name`'s, held as the models' is (packages/model-client, baseUrlOf). */
+function accountAddress(name: string, address: string): string {
     try {
-        baseUrl = baseUrlOf(address, accountsUrl);
+        return baseUrlOf(address, name);
     } catch (error) {
         // The models' client refuses by a class of its own, as readModels finds it.
         throw error instanceof ModelSettingRefused ? new StartRefused(error.setting, error.reason) : error;
     }
+}
+
+/**
+ * The address the account service's own API answers people at, or null for one the clients are told nothing of. As it is given, byte for
+ * byte, since a client asks its sign-in for exactly it (RFC 8707): one a URL's parser would write otherwise is refused, a last slash
+ * aside. Told only where the core answers to the service: alone, it is refused by the name of the address missing.
+ */
+function readAccountsPublicUrl(environment: Environment, accounts: AccountService | null): string | null {
+    const { accountsUrl, accountsPublicUrl } = CORE_SETTINGS;
+    const address = given(environment, accountsPublicUrl);
+    if (address === null) return null;
+    if (accounts === null) throw new StartRefused(accountsUrl, 'missing');
+    const parsed = accountAddress(accountsPublicUrl, address);
+    if (parsed !== address && parsed !== `${address}/`) throw new StartRefused(accountsPublicUrl, 'malformed');
+    return address;
+}
+
+/** The account service's address and this core's credential there, held as the models' are: both or neither, the one missing refused by its name. */
+function readAccounts(environment: Environment): AccountService | null {
+    const { accountsUrl, accountsKeyFile } = CORE_SETTINGS;
+    if (given(environment, accountsUrl) === null && given(environment, accountsKeyFile) === null) return null;
+    const baseUrl = accountAddress(accountsUrl, required(environment, accountsUrl));
     const key = secretLine(environment, accountsKeyFile);
     // The key goes into a header as it is, as the models' does.
     if (!/^[\x21-\x7e]{1,1024}$/.test(key)) throw new StartRefused(accountsKeyFile, 'malformed');
@@ -289,7 +309,7 @@ export function readApiSettings(environment: Environment): ApiSettings {
     const publicOrigins = readPublicOrigins(environment);
     const authorization = readAuthorization(environment, publicOrigins);
     return {
-        ...shared, public: publicListen, internal, publicOrigins, maskerCertificates: readCertificates(environment), ticketKey: readKey(environment, CORE_SETTINGS.ticketKeyFile),
+        ...shared, public: publicListen, internal, publicOrigins, accountsPublicUrl: readAccountsPublicUrl(environment, shared.accounts), maskerCertificates: readCertificates(environment), ticketKey: readKey(environment, CORE_SETTINGS.ticketKeyFile),
         ticketKeyPrevious: given(environment, CORE_SETTINGS.ticketKeyPreviousFile) === null ? null : readKey(environment, CORE_SETTINGS.ticketKeyPreviousFile),
         authorization, identity: readIdentity(environment, authorization.issuer),
     };
