@@ -1468,6 +1468,16 @@ function movedCases(): HoldsCase[] {
                 search: { m1: { displacedBy: 'm2', now: 'Quay one is closed, and was patched.' }, m2: { displacedBy: null, now: null } },
                 moved: { s1: [['finding', 'a crack', 'now', ['patched', 'm2', '2040-03-05']], ['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
                     s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
+        // @lesson -- red with a unit read again for a record of those words that stands nowhere in it (displacementsOf, the second round): each value of the row's
+        // told twice, and counted so among those left out.
+        { name: 'moved: a row displaced by words that also correct nothing: each value told once', ...base,
+            memories: [at('m1', '01', 1, HARBOUR, { text: 'Quay one is open, with a crack.' }), at('m2', '05', 2, HARBOUR, { text: 'Quay one is closed, and was patched. That was wrong.' }),
+                at('m3', '08', 3, HARBOUR, { text: 'Quay one opened again.' })],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { status: 'closed', finding: 'patched' }, changes), berth('blank1', 'm2', {}, { kind: 'corrects' }), berth('s3', 'm3', { status: 'reopened' }, changes)],
+            expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['patched'] }, earlier: ['s1'] } },
+                search: { m1: { displacedBy: 'm2', now: 'Quay one is closed, and was patched. That was wrong.' }, m2: { displacedBy: null, now: null } },
+                moved: { s1: [['finding', 'a crack', 'now', ['patched', 'm2', '2040-03-05']], ['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
+                    s2: [['status', 'closed', 'now', ['reopened', 'm3', '2040-03-08']]] } } },
         // @lesson -- red with a value found wrong left to the words that displace its row, which give the right one alone (displacementsOf, what is kept): a status
         // that never was, given as what it was before.
         { name: 'moved: a row displaced by a correction, whose words give the right value alone: that its own never held said still', ...base,

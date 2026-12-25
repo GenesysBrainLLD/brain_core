@@ -2177,7 +2177,7 @@ export function standingsOf(db: Executor, read: StoreRead & HoldsAt, condition: 
  */
 function frontsOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of?: SQL) {
     const units = unitsQuery(db, candidatesQuery(db, read, condition).as('listed')).as('u');
-    return sql`SELECT pg_catalog.md5(u.type_id || ' ' || u.ukey) AS n, pg_catalog.md5(u.type_id || ' ' || u.words_md5 || ' ' || u.roots) AS form,
+    return sql`SELECT pg_catalog.md5(u.type_id || ' ' || u.ukey) || ${round} AS n, pg_catalog.md5(u.type_id || ' ' || u.words_md5 || ' ' || u.roots) AS form,
             f.front -> 'standings' AS standings, f.against, f.again, f.items, f.numbers, f.nevers${of === undefined ? sql`` : sql`, f.fields`}
         FROM ${units} CROSS JOIN LATERAL ${frontOfUnit(db, read, true, false, of === undefined ? {} : { of })} AS f`;
 }
@@ -2502,7 +2502,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                             CROSS JOIN standing AS y) AS w)) AS found WHERE q.round = 1) AS h ON true
             LEFT JOIN LATERAL (${frontsOf(db, rule, sql`${ofRows(sql`(SELECT r.document_id, r.ordinal FROM r WHERE q.round = 0
                     UNION ALL SELECT w.by_document, w.words FROM pg_catalog.jsonb_to_recordset(h.found -> 'words') AS w(by_document pg_catalog.text, words pg_catalog.int4))`)}
-                AND NOT COALESCE(q.s ? ${name}, false)`)}) AS f ON true
+                AND NOT COALESCE(q.s ? ${name}, false)`, undefined, sql`q.round`)}) AS f ON true
         WHERE q.round < 2),
     found AS (SELECT f.found AS of FROM fronts AS f WHERE f.found IS NOT NULL LIMIT 1),
     own AS (SELECT o.* FROM found AS f CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(f.of -> 'own') AS o(document_id pg_catalog.text, ordinal pg_catalog.int4, record pg_catalog.text,
