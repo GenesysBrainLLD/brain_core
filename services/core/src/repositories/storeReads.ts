@@ -2257,11 +2257,11 @@ function toldIn(read: StoreRead & HoldsAt, kept?: SQL, also?: SQL): SQL {
             LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.records}) AS k WHERE k.cluster_id = r.of ->> 0 AND k.memory_id = r.of ->> 1 OFFSET 0) AS m ON true
             LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.docs}) AS k WHERE k.document_id = COALESCE(m.document_id, r.of ->> 0) OFFSET 0) AS w ON true)`;
 }
-/** Whether `held` and `mine` are two writes' values, never compared (search/rows.ts, toldForModel): each holds a tag of a write's own, an amount's, an address's or a date of birth's, and `held` one of a write `mine` names not. */
-const otherWrites = (held: SQL, mine: SQL) => {
-    const tag = sql.raw(`'${TIER3_TAG.pattern.replace('^', '').replace('(', '(?:').replace('[0-9a-f]{16}', '([0-9a-f]{16})').replace('$', '')}'`);
-    return sql`(${mine} ~ ${tag} AND EXISTS (SELECT 1 FROM pg_catalog.regexp_matches(${held}, ${tag}, 'g') AS w(write) WHERE pg_catalog.strpos(${mine}, '_' || w.write[1] || '_') = 0))`;
-};
+/** A write's own tag, an amount's, an address's or a date of birth's, wherever it stands in a text. */
+const TIER3_TAG_ANYWHERE = TIER3_TAG.pattern.replace(/^\^/, '').replace(/\$$/, '');
+/** Whether `held` and `mine` are two writes' values, which nobody compared (search/rows.ts, toldForModel): each holds such a tag, `held` one of a write `mine` names not. */
+const otherWrites = (held: SQL, mine: SQL) => sql`(${mine} ~ ${sql.raw(`'${TIER3_TAG_ANYWHERE}'`)} AND EXISTS (
+        SELECT 1 FROM pg_catalog.regexp_matches(${held}, ${sql.raw(`'(${TIER3_TAG_ANYWHERE})'`)}, 'g') AS t(m) WHERE pg_catalog.strpos(${mine}, '_' || pg_catalog.split_part(t.m[1], '_', 2) || '_') = 0))`;
 /** A row of `told`, `t`, as a list or a search's rows hold it (Moved), of a record of `displacing` and `fact`. */
 const movedLine = (displacing: string, fact: string) => sql.raw(`pg_catalog.jsonb_build_object('displacing', ${displacing}, 'fact', ${fact}, 'field', t.field, 'value', t.value,
                 'now', COALESCE(t.now, '[]'::pg_catalog.jsonb), 'since', t.since, 'notCompared', t.not_compared, 'never', t.never, 'ended', t.ended,
