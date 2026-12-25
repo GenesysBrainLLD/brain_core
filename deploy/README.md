@@ -665,9 +665,9 @@ any other name passes as given, `gpt-6.1-terra` and `gpt-6.2-sol` among them, a 
 first call says whether the address serves it, and a job whose model is not served ends failed at its first attempt (`ModelNotServed`).
 To check them first, from a clone of the source at the installation's release, its packages installed (`npm ci`):
 `./tools/models check --settings <file>` writes the settings it would run with, never the key, and exits 2 where one is missing or
-wrong; `./tools/models first-call --settings <file>` makes one call of each kind on an invented masked text -- the ingest's three, the
-answer's, the reasoning's and one embedding --, paid, with the model settings and the key's file that `<file>` names, as `.env.example`
-lists them (`tools/model-calls/cli.ts`).
+wrong; `./tools/models first-call --settings <file>` makes a call of each kind on an invented masked text -- the ingest's three, the
+answer's, the reasoning's and one embedding --, each paid, and tried again as the product's own are, with the model settings and the key's
+file that `<file>` names, as `.env.example` lists them (`tools/model-calls/cli.ts`).
 
 ## 6. An upgrade, and the schema's evolution
 
