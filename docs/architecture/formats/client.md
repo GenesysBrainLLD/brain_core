@@ -446,7 +446,7 @@ most and the description the core serves nineteen. Python's reader counts a text
 caller with fewer frames left under its limit than the bound gets Python's `RecursionError`, never a verdict. Past it, in both readers,
 a reply's plaintext and an answer in clear are `response_invalid`, a reply's body and its header `reply_malformed`, a problem is none,
 read by its status alone, and a page's answer no acceptance (`packages/sdk/vectors.json`, at the bound and a level past it; a limit of
-100,000 and a stack of 64 KiB, `packages/anchor/python/sdk_test.py`, `CallersStack`). What a reader took it walks off a stack;
+100,000 and a stack of 256 KiB, `packages/anchor/python/sdk_test.py`, `CallersStack`). What a reader took it walks off a stack;
 the CLI and the local MCP print every value of that depth whole, in text, JSON, NDJSON and the MCP, and refuse one handed them deeper
 with `output_too_deep`, never `internal`.
 

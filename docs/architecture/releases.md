@@ -18,7 +18,7 @@ The promise is what the documents of 1.0.0 say, and it binds from 1.0.0 to the e
 | --- | --- | --- | --- |
 | **The operations**, the core's and the edge's | An operation; an optional input; a wider bound or a value more in a request; an answer that grows, a new form keeping what every form has | An operation, an input or a member gone; an input required; a narrower bound in a request; another type, default or form of an id; a member newly required in an answer, which a newer SDK misses on an older server; a secret more in an answer that exists, which an older CLI would print | The words, but a sentence an answer declares as a constant; the order of members; `x-gb-round-trips` |
 | **The refusals** | A code, a member; a refusal of its own where there was a 500 | Another status, action or `retryable` of a code; another code for a case that had one, but for `internal` | `title`, `detail`, the messages; which of two faults is said first |
-| **The SDKs** | A method, an option; a value more in a type, though a TypeScript `switch` written to cover every value stops compiling until it names the new one | What [the guide's page](../guide/sdks.md) names, gone; a call that worked, refused; a version of Node or of Python dropped before its own end of life | The rest of what they export |
+| **The SDKs** | A method, an option; a value more in a type, though a TypeScript `switch` written to cover every value stops compiling until it names the new one; a Node, a Python or a `cryptography` more | What [the guide's page](../guide/sdks.md) names, gone, a package's name, its file's or its address among it; a call that worked, refused; a package that brings another, or, except in a minor, that takes a `cryptography`, a TypeScript or a `@types/node` less; a version of Node or of Python dropped before its own end of life | The rest of what they export; where a package holds each module |
 | **The CLI** | A command, a flag, a member of its JSON | Any of them gone; another exit status for the same refusal; another default | `--format text`, the standard error, the help's words |
 | **The MCP tools** | A tool, an optional argument, a revision of the protocol | Any of them gone | The descriptions; one that may move a model's choice is told in the changelog |
 | **What a client keeps**: the CLI's configuration, a folder's manifest, the credentials file, the keychain's item | A member or a line, from 1.1 on | An older one no longer read; a line of the credentials file renamed or gone | What the CLI keeps in its state folder |
@@ -39,7 +39,8 @@ it away, with its command and its tool, and the changelog says so; a patch may n
 - **A patch** fixes. It adds only where that is the fix itself: a refusal in place of a 500, an optional input, an operation with its
   command and its tool. In a 1.0.x no answer grows, not even where its schema leaves its object open, but for who asks for it with a new
   input: an SDK or the CLI of 1.0.0 refuses most of what would be new there, and a client of somebody's own may refuse the rest.
-- **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold.
+- **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold, or the oldest `cryptography`, TypeScript or
+  `@types/node` that an SDK's package takes, which the changelog tells.
 - **A major** breaks.
 
 A **fix** makes the product do what its documents say, or stop failing. A script may have come to rely on the fault: the fix still goes in a
@@ -199,7 +200,7 @@ looks for them.
 
 In this order. Run each command at the root of a whole clone, its tags fetched and `npm ci` run, with [what a local run
 needs](building-and-checking.md#what-a-local-run-needs). Write the last release, which the first line of `./tools/check-compare` names, in
-the place of `v1.0.0`, and the one being made in that of `1.0.1`. The block that publishes, the last of all, wants GitHub's own `gh` as
+the place of `v1.0.1`, and the one being made in that of `1.0.2`. The block that publishes, the last of all, wants GitHub's own `gh` as
 well, [installed](https://cli.github.com) and signed in (`gh auth login`) as somebody who may write to the repository.
 
 ### The commit that makes it
@@ -207,14 +208,14 @@ well, [installed](https://cli.github.com) and signed in (`gh auth login`) as som
 On a branch from `main`, whose own run is green, the number loses its `-dev`:
 
 ```sh
-npm version 1.0.1 --no-git-tag-version
+npm version 1.0.2 --no-git-tag-version
 ./tools/emit-surface && ./tools/emit-clients && ./tools/codemap-generate
 ```
 
-In `CHANGELOG.md`, Unreleased takes the number and the day, `## [1.0.1] - 2026-12-30`, and the file's end the number's link,
-`[1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1`, in the place of Unreleased's. The relative links of that
-section turn to the release's own tag, `https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/` before each path, since its notes are
-read away from the repository. All of it is one commit, `chore(release): make 1.0.1`. The branch is pushed and its pull request opened:
+In `CHANGELOG.md`, Unreleased takes the number and the day, `## [1.0.2] - 2026-12-30`, and the file's end the number's link,
+`[1.0.2]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.2`, in the place of Unreleased's. The relative links of that
+section turn to the release's own tag, `https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/` before each path, since its notes are
+read away from the repository. All of it is one commit, `chore(release): make 1.0.2`. The branch is pushed and its pull request opened:
 its run on GitHub is the first of the checks.
 
 ### The checks
@@ -225,12 +226,13 @@ On that commit, those of every push and those that a release alone is worth:
 | --- | --- | --- | --- |
 | The pull request's run: `./tools/ci`, and two jobs besides, `real-model` and `idp-live` | A rule of the code, a lesson, and by [the gate](#the-gate) whatever a document says | At every push | 11 minutes on GitHub |
 | `./tools/release-clients` | What no document says: a client in use that stops at the new server, a new client that stops at the last one, in the calls that the older release's lessons make | At each release | 5 minutes on a Mac of twelve cores, and as many again where 1.0.0 is not the last release |
+| `./tools/release-packages <a new folder>`, once more on each other Node that [the guide](../guide/sdks.md#installing-them) names | The TypeScript SDK's package on that Node, since the CI has one Node alone. It makes the packages that the release goes out with, which `./tools/ci` makes, installs and tries at every push, the Python SDK's on each Python that the guide names | At each release | 10 seconds a Node |
 | `./tools/release-bills <a new folder>` | Nothing: it makes files that the release goes out with, and `./tools/ci` holds them to the locks at every push | At each release | A second |
 | The Mac's guide, typed as it stands | A step of the page nobody has typed, and what the new release makes of an older one's data, and the older one again | Where the command below prints a file | Two hours by hand, some ten minutes of them the commands' |
 | The server's guide, typed as it stands | The same on a host with a GPU, whose images nothing else builds | When [its section](#the-check-of-an-upgrade-on-a-server) says | What the same section says |
 
 ```sh
-git diff --name-only v1.0.0 -- docs/guide/install-mac.md tools/up tools/renew-certificates tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
+git diff --name-only v1.0.1 -- docs/guide/install-mac.md tools/up tools/renew-certificates tools/product tools/gold/weights.ts tools/db/textsearch.sh services/core/db services/masker/ner-runtime services/masker/judge-runtime
 ```
 
 **`./tools/ci`** names in its red the gate or the lesson that failed: [Building and checking](building-and-checking.md) says what each gate
@@ -275,7 +277,19 @@ accepted or not; a lesson that neither way makes, such as one for each thing the
 it from both; the suites it names or counts as not run; the servers a suite starts in processes of their own, whose lessons are counted with
 those that say nothing though a failure of theirs is refused like any other; a double that a suite serves by the service's own module, which
 counts as the service; the releases between 1.0.0 and the last one; a program that calls the API by itself, which [the gate](#the-gate)
-keeps the documents for; and another Python than the gates', on which both releases' SDKs run.
+keeps the documents for; and another Python than the gates', on which both releases' SDKs run, from their sources and not from their
+packages.
+
+**The packages** (`tools/release/packages.ts`): the two SDKs as a program installs them, the TypeScript one an npm archive, which the lock's
+compiler makes of the modules, JavaScript with their types, and the Python one a wheel, which uv builds. Each holds the modules that its
+entry reaches (`packages/sdk/src/package.ts`; `genesysbrain` in `packages/anchor/python`), read from the imports, with the licence, the
+notices, a README and a manifest, and nothing else. A module in no folder that [the licence](../../LICENSE.md) names as client software
+stops it, and so does one that wants a package the SDK does not bring. Neither is left in the folder before both are proven, since GitHub
+lets nobody replace a release's file: installed in an empty folder, file for file what it was made of; loaded, its release read; and the
+clients' common vectors passed on what is installed. Nothing is downloaded. It prints how many files each installs and the digest of them
+all, the wheel's `RECORD` aside, which one tree gives on any machine; the archives are the same too where the programs that compress them are.
+To run it on another Node, put that Node first on the `PATH`, and in `GENESYSBRAIN_NODE_BIN` where that is set: it prints the same two
+digests.
 
 **The bills of materials** (`tools/release/bills.ts`): one file for each lock, in CycloneDX 1.5, made by the program that wrote the lock and
 held to it: every package once, at its version, and nothing else. The folder takes them all at once, or none. Nothing is installed or
@@ -294,6 +308,7 @@ holds, no bill says:
 | PgBouncer; Postgres with pgvector; pg_textsearch | `deploy/images/pooler/Dockerfile`; `tools/db/postgres.Dockerfile`; `tools/db/textsearch.sh` |
 | HAProxy; NVIDIA's device plugin | `deploy/kubernetes/kustomization.yaml`; `deploy/cluster/nvidia-device-plugin.yaml` |
 | The models' weights | The `model.json` of each runtime, `services/masker/ner-runtime/` and `services/masker/judge-runtime/` |
+| `cryptography`, in a program that has the Python SDK's package | The program's own lock: the package takes any from the oldest that `packages/anchor/python/pyproject.toml` names on, and the Python SDK's bill holds that folder's lock, which a clone runs on |
 | What a Mac has of its own: Node, Postgres, pgvector and uv | Sections 2, 4 and 5 of [its guide](../guide/install-mac.md); its Python is any 3.11 |
 | What a server's host has of its own: k3s and NVIDIA's container toolkit | Section 2 of [its guide](../../deploy/README.md); `buildah` and `crun` are those its Ubuntu gives, and NVIDIA's driver is the host's |
 
@@ -322,7 +337,7 @@ them goes out, by the name taken down here, whatever comes into `main` after it.
 a line's end in a release's notes as a break. This block writes it so, a table and a block of commands as they are:
 
 ```sh
-git show <the full name of the commit that passed>:CHANGELOG.md | awk '/^## \[/ { on = index($0, "## [1.0.1]") == 1; next } on' |
+git show <the full name of the commit that passed>:CHANGELOG.md | awk '/^## \[/ { on = index($0, "## [1.0.2]") == 1; next } on' |
   perl -0pe 's/^ *`{3}.*?^ *`{3}\n(*SKIP)(*FAIL)|(?<=[^\n])\n(?!\n|\z|#+ | *(`{3}|\||([-*]|\d+\.) ))\s*/ /gms' > <the notes>
 ```
 
@@ -337,58 +352,75 @@ release, so that whoever reads several finds the same thing in the same place:
 - `Way back:`, always: the oldest release that starts again on the data as this one leaves it, or `a copy alone`;
 - what holds for the texts already stored, and the settings that are new, where there are any.
 
-They end as every release's do, the bills by their names:
+They end as every release's do, the packages by their addresses and the bills by their names:
 
 ```markdown
+## The SDKs
+
+Each SDK of this version is a package among its files, which one command adds to a program. [The guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.2/docs/guide/sdks.md#installing-them) says how it is installed with no internet, and how its file is checked.
+
+- TypeScript, on Node 24 or 26: `npm install https://github.com/GenesysBrainLLD/brain_core/releases/download/v1.0.2/genesysbrain-1.0.2-typescript-sdk.tgz`
+- Python, on CPython 3.11 to 3.15: `pip install https://github.com/GenesysBrainLLD/brain_core/releases/download/v1.0.2/genesysbrain-1.0.2-py3-none-any.whl`
+
 ## Support
 
 Version 1.x receives security fixes until at least December 2031. The [support policy](https://genesysbrain.com/support.html) says which releases are supported and how to report a vulnerability.
 
-The software bills of materials (CycloneDX) of this version are among its files:
+The software bills of materials (CycloneDX) of this version are among its files. Those that name an SDK are of the SDK in a clone of the repository: its TypeScript package brings no other package, and its Python one takes the program's own `cryptography`.
 
-- The server, the command line and the TypeScript SDK: `genesysbrain-1.0.1-node.cdx.json`
-- The Python SDK: `genesysbrain-1.0.1-python-sdk.cdx.json`
-- The masker's judge model: `genesysbrain-1.0.1-masker-judge.cdx.json`
-- The masker's name-recognition model: `genesysbrain-1.0.1-masker-ner.cdx.json`, and with CUDA 13 `genesysbrain-1.0.1-masker-ner-cuda13.cdx.json`
+- The server, the command line and the TypeScript SDK: `genesysbrain-1.0.2-node.cdx.json`
+- The Python SDK: `genesysbrain-1.0.2-python-sdk.cdx.json`
+- The masker's judge model: `genesysbrain-1.0.2-masker-judge.cdx.json`
+- The masker's name-recognition model: `genesysbrain-1.0.2-masker-ner.cdx.json`, and with CUDA 13 `genesysbrain-1.0.2-masker-ner-cuda13.cdx.json`
 ```
 
 **The block that makes it.** A release is not changed once it is out: by the repository's setting of release immutability, GitHub keeps its
 tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
-releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the bills
-among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, both outside the
-clone:
+releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the packages
+and the bills among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, which
+it makes, both outside the clone:
 
 ```sh
-TAG=v1.0.1; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; BILLS=<a new folder>
+TAG=v1.0.2; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; FILES=<a folder that is not there yet>
 git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
-  [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && ./tools/release-bills "$BILLS" &&
-  [ "$(grep -oF "$(ls "$BILLS")" "$NOTES" | sort -u)" = "$(ls "$BILLS" | sort)" ] &&
+  [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && mkdir "$FILES" &&
+  ./tools/release-bills "$FILES/bills" && ./tools/release-packages "$FILES/packages" &&
+  NAMED=$({ basename -a "$FILES"/bills/*
+    basename -a "$FILES"/packages/* | sed "s|^|https://github.com/GenesysBrainLLD/brain_core/releases/download/$TAG/|"; } | sed 's/$/`/') &&
+  [ "$(grep -oF "$NAMED" "$NOTES" | sort -u)" = "$(printf '%s\n' "$NAMED" | sort)" ] &&
   git status --short && [ -z "$(git status --short)" ] &&
   { git ls-remote --exit-code https://github.com/GenesysBrainLLD/brain_core "refs/tags/$TAG"; [ $? -eq 2 ]; } &&
-  ls "$BILLS" && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
+  ls "$FILES"/bills "$FILES"/packages && git rev-parse HEAD &&
+  printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
   gh release create "$TAG" --repo GenesysBrainLLD/brain_core --target "$(git rev-parse HEAD)" --title "${TAG#v}" --notes-file "$NOTES" \
-    "$BILLS"/*.cdx.json
+    "$FILES"/bills/* "$FILES"/packages/*
 ```
 
-It asks before it publishes: answer `yes` where the commit is the one that passed. Each command runs only where the one before ended well,
-so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name this release; a bill failed,
-or the folder holds another try's; the notes are not there, or do not name the five files made, as another release's do not; the clone
-holds a change, which it lists; the tag is there already, and GitHub would give the release that tag's commit, whatever `--target` names; or
-GitHub did not answer, which does not say that there is no tag. Put that right, and run it again with another new folder.
+It asks before it publishes: answer `yes` where the commit is the one that passed, and the digests it printed of the two packages are those
+of [the checks](#the-checks). What goes out is the files it made and proved, and nothing that is beside them. Each command runs only where
+the one before ended well, so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name
+this release; the folder is there already, as another try leaves it; a bill or a package failed; the notes are not there, or lack a code
+span that ends with a bill's name or with a package's address, as another release's do; the clone holds a change, which it lists; the tag is
+there already, and GitHub would give the release that tag's commit, whatever `--target` names; or GitHub did not answer, which does not say
+that there is no tag. Put that right, and run it again with another folder that is not there yet.
 
 `gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
-the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.1^{commit}'` answers the commit, and the release's page says
-`Immutable` and holds the five files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
+the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.2^{commit}'` answers the commit, and the release's page says
+`Immutable` and holds those files under Assets. Where the release fixes a vulnerability, its advisory is published then, as
 [SECURITY.md](../../SECURITY.md) promises.
+
+Last, both SDKs are installed from the release's own addresses, as whoever reads the page does: in a new folder with no clone in it, by [the
+guide's commands](../guide/sdks.md#installing-them), those that read the release of what is installed and the one that checks a file among
+them. Nothing before the release sees those addresses.
 
 Where `gh` fails or is cut short, look for the tag first, by the first line below: where it prints one, the release is out. Where it prints
 nothing, a draft may be left, since `gh` tries to delete its own and may fail at that too ([its
 code](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/create/create.go)). The second line lists the drafts, which only who may write
-to the repository sees, by number and tag; the third deletes one, by its number: each that names `v1.0.1`, and no other. Then the block is
-run again.
+to the repository sees, by number and tag; the third deletes one, by its number: each that names `v1.0.2`, and no other. Then the block is
+run again, with another folder.
 
 ```sh
-git ls-remote https://github.com/GenesysBrainLLD/brain_core refs/tags/v1.0.1
+git ls-remote https://github.com/GenesysBrainLLD/brain_core refs/tags/v1.0.2
 gh api --paginate repos/GenesysBrainLLD/brain_core/releases --jq '.[] | select(.draft) | "\(.id) \(.tag_name)"'
 gh api --method DELETE repos/GenesysBrainLLD/brain_core/releases/<the number of that draft>
 ```
@@ -397,9 +429,9 @@ A release is never made again: a bad one is followed by another, and marked `[YA
 
 ### The commit after it
 
-It names the next number, `1.0.2-dev`, by the commands of [the commit that makes a release](#the-commit-that-makes-it), and opens an
+It names the next number, `1.0.3-dev`, by the commands of [the commit that makes a release](#the-commit-that-makes-it), and opens an
 Unreleased of its own in the changelog, above the release's section, its link at the file's end again:
-`[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.1...HEAD`. `tools/compare/accepted.json` is `[]` again, as [the
+`[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.2...HEAD`. `tools/compare/accepted.json` is `[]` again, as [the
 gate](#the-gate) asks. The branch goes to `main` like any other.
 
 ## What the product runs on

@@ -1,6 +1,7 @@
 // What an answer of a door's is held to before it counts as the installation's: the schema its operation, its command's output or its tool
-// declares (packages/sdk/src/generated.ts, packages/surface/emitted/mcp.json), a refusal a problem of the form the surface gives one, its
-// code the operation's own, with the status and the action the table of problems gives it. An answer that holds neither reached nothing.
+// declares (packages/sdk/src/generated.ts and generatedCommands.ts, packages/surface/emitted/mcp.json), a refusal a problem of the form the
+// surface gives one, its code the operation's own, with the status and the action the table of problems gives it. An answer that holds
+// neither reached nothing.
 
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

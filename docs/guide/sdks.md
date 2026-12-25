@@ -3,31 +3,96 @@
 This page covers the TypeScript SDK and the Python SDK: installing each, the client and the credential it calls with, each operation's
 call, what it returns and how it fails, what each takes of a later release, a reply in clear made readable, the pages of a list, a document
 sent page by page, what neither does, and the operations of an account service. The two are twins: each holds the same 73 operations of the
-core, the clients' table the surface's declaration emits (`packages/sdk/src/generated.ts`,
-`packages/anchor/python/genesysbrain/generated.py`), where each operation's inputs and answer are found, and each holds to the clients'
-common vectors (`packages/sdk/vectors.json`); neither calls the edge's operations, the sign-in's OAuth or the internal plane. An
-operation's inputs, its answer and its refusals are its own ([What an operation promises](promises.md)); the SDK adds the sealing, the
-proofs, the retries and the checks below.
+core, the clients' table the surface's declaration emits, where [each operation's inputs and
+answer](#what-each-operation-takes-and-answers) are found, and each holds to the clients' common vectors (`packages/sdk/vectors.json`);
+neither calls the edge's operations, the sign-in's OAuth or the internal plane. An operation's inputs, its answer and its refusals are its
+own ([What an operation promises](promises.md)); the SDK adds the sealing, the proofs, the retries and the checks below.
 
 ## Installing them
 
-Each is used from a clone of the repository at a release, by its tag, `git checkout v1.0.1` for release 1.0.1: the one the installation
-runs, or any other from 1.0.1 on. An earlier one takes what the installation's adds to an answer ([What a later release may
-answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the installation's: an operation, an input, or a
-value or a longer text or list in one. The document an installation serves names its release, `info.version`, which `gb describe` prints;
-1.0.0's says `2026-10-25`. The repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project
-of its own folder; each says its release as `RELEASE`.
+Each is a package, `genesysbrain`, among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from
+1.0.2 on, and one command adds it to a program, with no clone. It is installed from its address there, or from the file fetched from that
+address, and never by its name alone.
 
-- **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
-  TypeScript as it is.
-- **Python**: Python 3.11 and an environment made from `packages/anchor/python/uv.lock`, which holds one dependency, `cryptography`, and
-  what it pulls in; a program puts `packages/anchor/python` on its path and imports `genesysbrain`.
+`RELEASE`, in the commands, is the release whose SDK the program takes, by its number alone, `1.0.2` for one. Each terminal is given it
+first:
 
 ```sh
-UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 --project "$GB/genesysbrain/packages/anchor/python"
+RELEASE=<the release>
 ```
 
-(`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
+It is the one the installation runs, or any other from 1.0.2 on; for an installation of 1.0.0 or 1.0.1, which have no packages, it is 1.0.2
+or a later one. An earlier one than the installation's takes what the installation adds to an answer ([What a later release may
+answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the installation's: an operation, an input, or
+a value or a longer text or list in one. The document an installation serves names its release, `info.version` at `/v1/openapi.json`, which
+asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
+
+**TypeScript**, on Node 24 or 26, in the program's folder, the one with its `package.json`, which `npm init -y` writes in a new one:
+
+```sh
+npm install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
+```
+
+In a folder with no `package.json` and no `node_modules`, npm adds the package to the first folder above that has either; `npm init -y`
+works with no internet too. The package is JavaScript with its types, for `import` and for `require`; it brings no other package, and
+nothing of it runs as it is installed. A program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or
+`moduleResolution` to `bundler`, and `@types/node` from 20.16.10 on, or from 22.7.1 on where it is a 22
+(`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
+
+**Python**, on CPython 3.11 to 3.15, in the environment of the program:
+
+```sh
+pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
+```
+
+In a project of uv's it is `uv add` before the same address. A program imports `genesysbrain` and `genesysbrain_client`; the package depends
+on `cryptography` alone, from 45.0.1 on: pip keeps the one of those versions that is there, and uv may take a later one, unless the project
+or its lock holds it to one. From Python 3.13 on, Python refuses a private authority whose certificate says no key usage, and a server's
+certificate that does not name its authority's key.
+
+Where the environment has a `genesysbrain` from elsewhere, `pip uninstall genesysbrain` goes first: pip keeps the one that is there where
+both have the same number, and from an address it does not say so. `pip freeze` prints the address that the one there came from, and none
+for one installed by its name.
+
+Each version of Node and of Python named here is kept to its own end of life; the oldest TypeScript, `@types/node` and `cryptography` may
+rise in a minor release, whose notes say so. What is installed says its release itself:
+
+```sh
+node -p 'require("genesysbrain").RELEASE'
+python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
+```
+
+- **To go to a later release**, the same command with its number: the later package takes the place of the one that is there. npm and uv
+  write the address in the program's own files, with the file's digest in their lock; of pip's, `pip freeze` prints both, on a line for the
+  program's requirements.
+- **With no internet**, the files are fetched by the first two lines where there is some, for Python on the same system and the same Python,
+  and carried to the program's folder, where the others install them:
+
+  ```sh
+  curl -fLO "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
+  pip download --dest sdk "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
+  ```
+
+  ```sh
+  npm install --offline "./genesysbrain-$RELEASE-typescript-sdk.tgz"
+  pip install --no-index --find-links sdk "sdk/genesysbrain-$RELEASE-py3-none-any.whl"
+  ```
+- **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com),
+  signed in to GitHub (`gh auth login`), checks a file that was fetched against it:
+
+  ```sh
+  gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
+  ```
+- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
+  1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
+  Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
+  from that folder's lock:
+
+  ```sh
+  UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 --project "$GB/genesysbrain/packages/anchor/python"
+  ```
+
+  (`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
 
 ## The client
 
@@ -75,14 +140,13 @@ Each operation is a method of the client, named by its operationId, its inputs o
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-
-const { GenesysBrain, GenesysBrainError, importClientKeyPkcs8 } = await import(join(process.env.GB, 'genesysbrain/packages/sdk/src/index.ts'));
+import { GenesysBrain, GenesysBrainError, importClientKeyPkcs8 } from 'genesysbrain';
 
 // The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
 const config = JSON.parse(readFileSync(join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'genesysbrain/config.json'), 'utf8'));
 const manifest = JSON.parse(readFileSync('genesysbrain.json', 'utf8'));
 const profile = config.profiles[manifest.profile ?? config.default];
-const held = Object.fromEntries(readFileSync(process.env.GB_CREDENTIALS, 'utf8').split('\n')
+const held = Object.fromEntries(readFileSync(process.env.GB_CREDENTIALS!, 'utf8').split('\n')
     .filter((line) => /^[A-Z_]+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
 
 const client = new GenesysBrain({
@@ -90,10 +154,10 @@ const client = new GenesysBrain({
     environment: profile.environment,
     anchor: JSON.parse(readFileSync(profile.anchor, 'utf8')),
     connect: profile.connect,
-    credential: { kind: 'apiKey', bearer: held.GB_API_KEY, clientKey: await importClientKeyPkcs8(held.GB_CLIENT_KEY) },
+    credential: { kind: 'apiKey', bearer: held.GB_API_KEY!, clientKey: await importClientKeyPkcs8(held.GB_CLIENT_KEY!) },
 });
-const projectId = held.GB_PROJECT;
-const spaceId = process.argv[2];
+const projectId = held.GB_PROJECT!;
+const spaceId = process.argv[2]!;
 
 const accepted = await client.ingestMemory({ projectId, spaceId, content: 'Ostrava Freight moved its depot to Harbour Road.' });
 // Waited for while it is queued or running, to one of the states it ends in; in a state this program does not know, only while the answer
@@ -108,8 +172,8 @@ while (job.state === 'queued' || job.state === 'running' || (asked && !ended.inc
 }
 console.log('job', job.state, job.documentId, job.version);
 
-const found = await client.search({ projectId, spaces: [spaceId], question: 'Where is the depot of Ostrava Freight?', want: 'answer' });
-console.log('rows', found.data.length, 'answer', found.answer?.stated, found.answer?.text);
+const { data, answer } = await client.search({ projectId, spaces: [spaceId], question: 'Where is the depot of Ostrava Freight?', want: 'answer' });
+if (answer && 'text' in answer) console.log('rows', data.length, 'answer', answer.stated, answer.text);
 
 for await (const version of client.paginate('listTypes', { projectId })) console.log('type', version.name, version.version, version.origin);
 
@@ -121,7 +185,7 @@ try {
 }
 ```
 
-Saved as `first.mts` in that folder, it runs with the key's file and a Space of its write cone:
+Saved as `first.mts` in that folder, where the SDK is installed as above, it runs with the key's file and a Space of its write cone:
 
 ```sh
 GB_CREDENTIALS="$HOME/keys/agent-one.env" node first.mts <spaceId>
@@ -138,8 +202,7 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.join(os.environ["GB"], "genesysbrain", "packages", "anchor", "python"))
-from genesysbrain import Credential, GenesysBrain, GenesysBrainError, load_client_key_pkcs8  # noqa: E402
+from genesysbrain import Credential, GenesysBrain, GenesysBrainError, load_client_key_pkcs8
 
 # The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
 config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
@@ -192,10 +255,27 @@ except GenesysBrainError as error:
     print("refused", error.status, error.code, error.action, error.retryable, error.next_step)
 ```
 
-Saved as `first.py` in that folder, it runs on the environment made above:
+Saved as `first.py` in that folder, it runs on the environment the SDK is installed in. These lines make one there, with a `pip` of its own,
+on the Python 3.11 that uv has or fetches. `$GB/uv/uv` is the uv of [A local installation on a Mac](install-mac.md); on another machine it
+is a uv of yours, or the first line is `python3 -m venv .venv`, where that is Python 3.11 or later:
 
 ```sh
-GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <spaceId>
+"$GB/uv/uv" run --no-project --python 3.11 python -m venv .venv
+.venv/bin/pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
+GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>
+```
+
+## What each operation takes and answers
+
+Each package holds it by the operation's name: `OPERATIONS`, with each input -- its name in either language, whether it is required, what
+it is -- and each answer's `schema`, under `responses`; and `SCHEMAS`, each schema those name. Where an answer comes encrypted, `schema` is
+the envelope that the SDK opens, and what the call returns is `reply.plaintext` beside it, `SearchResult` for a search. A later release may
+add to both: a program that reads them passes over what it does not know. TypeScript's types say it too, `Inputs['search']` and
+`Outputs['search']`, and an editor shows them as a call is written. To read one, where the SDK is installed:
+
+```sh
+node -p 'JSON.stringify(require("genesysbrain").OPERATIONS.search, null, 2)'
+python -c 'import genesysbrain, json; print(json.dumps(genesysbrain.OPERATIONS["search"], indent=2))'
 ```
 
 ## What a call does
@@ -304,9 +384,10 @@ installation names the service's address in its description (`getSurface`, `x-gb
 `client.account`, by group and name; a base installation names none, and every call there is refused `account_service_none` with nothing
 sent. The client takes the account token beside its credential, `accountToken` (`account_token` in Python): a person's access token issued
 for the service's address (`client.account.address()`), a management key of the account, `gbm_...`, or a function that gives one, asked for
-each request. In TypeScript, with an `accountToken` read from where the program keeps it:
+each request. In TypeScript, with the token in a file of the program's own, `account.token`:
 
 ```ts
+const accountToken = () => readFileSync('account.token', 'utf8').trim();
 const people = new GenesysBrain({ endpoint: profile.endpoint, accountToken });
 const { items: accounts } = await people.account.accounts.list();
 for (const { id: account } of accounts) {
@@ -395,8 +476,7 @@ const changed = await client.ingestDocument({
 console.log('page', changed.pages[0]?.number, 'job', changed.pages[0]?.jobId);
 ```
 
-And with those of [Python](#python), the page given its number as a `DocumentPage` of `genesysbrain_client`, in the folder that holds
-`genesysbrain`:
+And with those of [Python](#python), the page given its number as a `DocumentPage` of `genesysbrain_client`, which the same package holds:
 
 ```python
 from genesysbrain_client import DocumentPage

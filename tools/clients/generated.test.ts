@@ -66,7 +66,7 @@ function editedServed(sources: GeneratorSources, edit: (served: Record<string, a
 
 test('the committed tables are the generator\'s output, byte for byte, in both languages, and so is the Python project\'s version', () => {
     const tables = generated();
-    assert.deepEqual([...tables.keys()].sort(), [GENERATED.python, GENERATED.typescript, ACCOUNT_GENERATED.python, ACCOUNT_GENERATED.typescript, ...Object.keys(PYTHON_PROJECT)].sort());
+    assert.deepEqual([...tables.keys()].sort(), [GENERATED.commands, GENERATED.python, GENERATED.typescript, ACCOUNT_GENERATED.python, ACCOUNT_GENERATED.typescript, ...Object.keys(PYTHON_PROJECT)].sort());
     for (const [path, text] of tables) assert.equal(committed(path), text, `${path} is not the generator's output: run ./tools/emit-clients`);
     // The positive control: the table holds every operation the core serves for the SDKs, by its id, and nothing else.
     const served = readSources().served as { paths: Record<string, Record<string, { operationId: string; tags?: string[] }>> };

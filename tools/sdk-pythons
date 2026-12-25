@@ -1,0 +1,16 @@
+#!/bin/sh
+# The environment of the Python SDK's lock on each Python that its package says it runs on (the classifiers of
+# packages/anchor/python/pyproject.toml), each by its version's name in a folder: tools/sdk-pythons <folder>. GENESYSBRAIN_PYTHONS then
+# names that folder to the tests, which run the SDK's suites on the package on each (tools/release/packagesPython.test.ts). The Pythons
+# are uv's own, which its version pins, whatever this machine has besides: uv, on the PATH, downloads those it has not yet.
+set -e
+if [ "$#" -ne 1 ]; then
+  echo 'usage: tools/sdk-pythons <folder>' >&2
+  exit 2
+fi
+PROJECT=$(cd "$(dirname "$0")/.." && pwd -P)/packages/anchor/python
+mkdir -p "$1"
+FOLDER=$(cd "$1" && pwd -P)
+for version in $(sed -n 's/^ *"Programming Language :: Python :: \(3\.[0-9]*\)",$/\1/p' "$PROJECT/pyproject.toml"); do
+  UV_PROJECT_ENVIRONMENT="$FOLDER/$version" uv sync --frozen --managed-python --python "$version" --project "$PROJECT"
+done

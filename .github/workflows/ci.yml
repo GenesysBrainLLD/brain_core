@@ -2,12 +2,12 @@
 # run at once, the files split by each one's time on the slowest runner seen (tools/tests/shards.ts): a runner's two vCPUs, one
 # core, ran two files at once at most 1.2 times faster than one at a time, their summed durations 1.5 to 1.7 times longer; the
 # shards' count keeps each shard, on that runner, two minutes inside the tests job's limit (tools/tests/shards.test.ts).
-# gates-only, the tests' shards and python-sdk, the Python SDK on the real core at every push, run their parts of ./tools/ci, the
-# script a developer runs, named by GENESYSBRAIN_CI_SHARD. real-model, the real model's gold set (tools/gold/), and idp-live, the
-# live identity provider (tools/idp/), start at every push and decide from the change whether their check must run, saying so when
-# it need not. `summary` reads every job's result and the accounts of the shards, real-model, idp-live and python-sdk, and is the check
-# to wait for: red unless every job before it is green and every test file ran in exactly one shard (tools/tests/summary.ts). Which
-# checks main requires is its administrator's setting on GitHub.
+# gates-only, the tests' shards and python-sdk, the Python SDK on the real core and as its package, run at every push their parts
+# of ./tools/ci, the script a developer runs, named by GENESYSBRAIN_CI_SHARD. real-model, the real model's gold set (tools/gold/),
+# and idp-live, the live identity provider (tools/idp/), start at every push and decide from the change whether their check must
+# run, saying so when it need not. `summary` reads every job's result and the accounts of the shards, real-model, idp-live and
+# python-sdk, and is the check to wait for: red unless every job before it is green and every test file ran in exactly one shard
+# (tools/tests/summary.ts). Which checks main requires is its administrator's setting on GitHub.
 
 name: ci
 
@@ -170,7 +170,7 @@ jobs:
         # The one place the number of shards is written: each shard reads it as strategy.job-total, the summary off
         # the accounts; tools/tests/summary.test.ts holds it to the count the margin asks, which tools/tests/shards.test.ts
         # reads. A shard more is the next step when the suite has grown.
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
     services:
       postgres: *postgres
     steps:
@@ -441,14 +441,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # The Python SDK on the real core (tools/clients/pythonSdk.test.ts, and every suite the python part names: tools/tests/shards.ts),
-  # which each shard skips for want of an interpreter: the anchor's environment made by the gates' job's own steps -- uv at its
-  # checked version, the runner's Python 3.11, the lock's wheels --, then ./tools/ci with its part named python, which refuses to run
-  # without GENESYSBRAIN_PYTHON; its account uploaded whatever happened, and read by the summary, red unless every test of the part
-  # ran green and none was skipped on this run's commit.
+  # The Python SDK on the real core and as its package (every suite the python part names: tools/tests/shards.ts), which each shard
+  # skips for want of an interpreter: the anchor's environment made by the gates' job's own steps -- uv at its checked version, the
+  # runner's Python 3.11, the lock's wheels --, and the same lock's on each Python that the SDK's package runs on, uv's own, which its
+  # version pins; then ./tools/ci with its part named python, which refuses to run without GENESYSBRAIN_PYTHON; its account uploaded
+  # whatever happened, and read by the summary, red unless every test of the part ran green and none was skipped on this run's commit.
   python-sdk:
     runs-on: ubuntu-24.04
-    # Until its own runs are measured: the dependencies' install, uv's download and the lock's sync, a suite of seconds.
+    # A few minutes, of which uv's download of the Pythons is the part that another machine's speed decides.
     timeout-minutes: 10
     services:
       postgres: *postgres
@@ -461,11 +461,14 @@ jobs:
       - *uv-step
       - *python-3-11
       - *anchor-environment
-      - name: the Python SDK's suites, on the real core
+      - name: the Pythons the SDK's package runs on
+        run: ./tools/sdk-pythons "$RUNNER_TEMP/pythons"
+      - name: the Python SDK's suites, on the real core and on its package
         run: ./tools/ci
         env:
           GENESYSBRAIN_CI_SHARD: python
           GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python
+          GENESYSBRAIN_PYTHONS: ${{ runner.temp }}/pythons
           GENESYSBRAIN_TEST_REPORT: ${{ runner.temp }}/python-sdk-report.json
       - name: the job's account
         if: ${{ !cancelled() }}

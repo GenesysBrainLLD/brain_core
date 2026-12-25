@@ -331,8 +331,10 @@ class _StrictHTTPHandler(urllib.request.HTTPHandler):
 
 
 class _StrictHTTPSHandler(urllib.request.HTTPSHandler):
-    def do_open(self, http_class, req, **http_conn_args):
-        return super().do_open(_StrictHTTPS, req, **http_conn_args)
+    def https_open(self, req):
+        """Given no TLS context, so that each connection makes its own of the trust the machine holds then: the handler's, from Python 3.12
+        on, is made with it, as this module is imported, and sees no certificate the program or the system gives later."""
+        return self.do_open(_StrictHTTPS, req)
 
 
 # No proxy of the environment's: a bearer goes to the endpoint, or to the loopback connect names, and nowhere else. Each answer's head

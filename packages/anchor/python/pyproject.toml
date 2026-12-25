@@ -1,15 +1,30 @@
-# The anchor's verifier in Python (genesysbrain_anchor/): its one dependency, pinned with its sha256 in uv.lock, and what
-# it pulls in. Installed with `uv sync --frozen` from this directory, never from an unlocked resolution; the gates' job in
-# CI does so and runs vectors_test.py on it. cryptography because Python's standard library has no ECDSA, and the
-# Python SDK needs it anyway to seal the envelope (ECDH P-256, AES-GCM, HKDF). The resolution takes nothing published
-# after exclude-newer, two weeks before the lock was made, so that no release younger than that enters it.
+# The Python SDK's project, for two things. The package a release holds among its files: ./tools/release-packages builds it with uv, and puts
+# beside this file the README.md, the LICENSE.md and the NOTICE it names. And the environment of whoever uses the SDK from a clone, of the
+# gates and of CI: `uv sync --frozen` makes it from uv.lock, where each wheel has its sha256, never from an unlocked resolution, and with
+# `package = false` it installs the dependency alone.
+#
+# One dependency, cryptography, since Python's standard library has no P-256, no AES-GCM and no HKDF: a range, because the program that adds
+# the SDK may have a version of its own, from the oldest on which every suite passes. One before 45 loads a PKCS#8 key whose public point is
+# not its private scalar's, which the clients' vectors refuse; 45.0.0 was withdrawn. The lock pins one, and what it pulls in, nothing
+# published after exclude-newer, two weeks before it was made, so that no release younger than that enters it. Each classifier of a Python
+# is one the suites run on; requires-python has no upper bound.
 [project]
-name = "genesysbrain-anchor"
+name = "genesysbrain"
 version = "1.1.0.dev0"
+description = "The Python SDK of GenesysBrain"
+readme = "README.md"
 license = "LicenseRef-brain-core-1.0"
-requires-python = "==3.11.*"
+license-files = ["LICENSE.md", "NOTICE"]
+requires-python = ">=3.11"
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
-    "cryptography==50.0.2",
+    "cryptography>=45.0.1",
 ]
 
 [tool.uv]

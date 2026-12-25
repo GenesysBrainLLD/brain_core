@@ -45,8 +45,9 @@ const PS_MS = 5_000;
  */
 export const PROCESS_MARK = 'GENESYSBRAIN_TEST_PROCESS';
 // Node gives a process 2 GB of heap on a machine under 15 GB, the indexer's suites hold the whole tree in theirs, and the runner runs
-// one file at a time: each file's process is given 3 GB on node --test's command line, whence it reaches it, NODE_OPTIONS untouched.
-export const HEAP_ARGUMENT = '--max-old-space-size=3072';
+// one file at a time: each file's process is given 4 GB on node --test's command line, whence it reaches it, NODE_OPTIONS untouched.
+// At 3 GB one of those suites ran out of it on the runner (tools/indexer/testing/usageSandboxRefusals.test.ts).
+export const HEAP_ARGUMENT = '--max-old-space-size=4096';
 /**
  * The test files that hold the tree: the indexer's suites index a copy of it in their process, some 3 GB each, and
  * tools/script.test.ts runs its generator as a child. A run takes them first, TREE_AT_ONCE at once at most, then the rest.
