@@ -165,6 +165,26 @@ test('@lesson a page holds its rows within its characters, weighed as written: t
     assert.ok(pages.some((p) => p.rows.length === 2), 'two short rows came on one page');
 });
 
+// @lesson -- red with what says where a row's words are written weighed with the row (storeReads.ts, paged's `weighed`): a page of fewer rows than its characters
+// hold as a client reads them, its cursor moved, for what no reply shows.
+test('@lesson a page weighs its rows without what says where their words are written, read or not: the write of a passage, of a line and of its table\'s first, of a form and the version it is read off, of a record', async () => {
+    type Rows = Promise<{ readonly rows: readonly object[] }>;
+    const beside = ['participants', 'participantsOfRecord', 'classRoles', 'standing', 'moved', 'named', 'document', 'saidIn', 'recordVersion', 'write'];
+    const reads: ReadonlyArray<readonly [name: string, aside: readonly string[], page: (take: { readonly rows: number; readonly characters?: number }) => Rows]> = [
+        ['passages', ['write'], (take) => readPassages(s.db, { ...read, documentIds: DOCUMENTS, take })],
+        ['passages with their count', ['write'], (take) => readCountedPassages(s.db, { ...read, documentIds: DOCUMENTS, take })],
+        ['lines', ['write', 'headWrite'], (take) => readCountedTableLines(s.db, { ...read, documentIds: DOCUMENTS, saidIn: true, take })],
+        ['forms', ['write', 'version'], (take) => readWrittenAsOne(s.db, { ...read, forms: ['QW', 'ZX'], saidIn: true, take })],
+        ['records', beside, (take) => readCountedRecords(s.db, { ...read, typeName: 'event', documents: true, take })],
+    ];
+    for (const [name, aside, page] of reads) {
+        const { rows } = await page({ rows: 1_000 });
+        assert.ok(rows.length > 3 && aside.some((member) => member in rows[0]!), `the control: ${name}: ${rows.length} rows`);
+        const weight = rows.slice(0, 3).reduce((n, row) => n + JSON.stringify(Object.fromEntries(Object.entries(row).filter(([member]) => !aside.includes(member)))).length, 0);
+        assert.deepEqual([(await page({ rows: 1_000, characters: weight })).rows.length, (await page({ rows: 1_000, characters: weight - 1 })).rows.length], [3, 2], `${name}: three rows of ${weight} characters`);
+    }
+});
+
 test('@lesson a page resumes after a key of its own read alone: a key of another shape, or holding what a column cannot store, is refused', async () => {
     for (const [what, after] of [['a key of another read', ['doc']], ['a place that is no whole number', [DOCUMENTS[0], 1.5]],
         ['a document holding a NUL', ['doc_\u0000', 1]], ['a key that is no list', 'doc']] as const) {

@@ -19,9 +19,11 @@ import { worldStageAnswer } from './testing/worker.ts';
 import { PROJECT, SPACE, sealedWorld, type SealedWorld } from './testing/world.ts';
 
 const WAITS = { timeout: 280_000 };
+/** Past every time a request is given. */
+const PAST_ANY_REQUEST_MS = 600_000;
 /** A house a case is of, so that no reply on one shows what another's pages say. */
 const HOUSES = ['Halvercombe Lettings', 'Tidemark Lodge', 'Brindlewick Stores', 'Corvane Ferries', 'Duskwater Mill', 'Ellerby Chandlers', 'Fennimore Quarry', 'Gossamer Yards',
-    'Harrowgate Tannery', 'Inchmere Salt', 'Jessamy Works', 'Kittering Barge', 'Lorimer Foundry', 'Marrowby Looms'] as const;
+    'Harrowgate Tannery', 'Inchmere Salt', 'Jessamy Works', 'Kittering Barge', 'Lorimer Foundry', 'Marrowby Looms', 'Netherby Smithy'] as const;
 /** Persons who share a surname two by two; and one whom a page names beside what it says of a house, erased by her tag. */
 const [KEEPER, COUSIN, WARDEN, NEPHEW, SCRIBE] = ['Wendeline Okkerby', 'Isolde Okkerby', 'Barnaby Quillfeather', 'Theodora Quillfeather', 'Leocadia Fernsby'] as const;
 const NAMES = [...HOUSES.map((surface) => ({ surface, category: 'organization' as const })), ...[KEEPER, COUSIN, WARDEN, NEPHEW, SCRIBE].map((surface) => ({ surface, category: 'person' as const }))];
@@ -63,7 +65,7 @@ async function aWorld(t: TestContext) {
     for (const type of [GATE, TASTING]) assert.equal((await world.proven(bearer, `/v1/projects/${PROJECT}/types`, type)).status, 201);
     const worker = await world.worker(t, { models: { transport: providerDouble(stages), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
     await rows(world.h).member(PROJECT, SPACE, 'another-member');
-    const [writer, member] = [await world.signIn('another-member'), await world.signIn()];
+    let [writer, member] = [await world.signIn('another-member'), await world.signIn()];
     let page = 0;
     /** A page of the memory, once its stages end: its words, and what they write of it. */
     const put = async (words: string, script: Script = {}, over: Parameters<SealedWorld['ingest']>[2] = {}): Promise<string> => {
@@ -86,8 +88,13 @@ async function aWorld(t: TestContext) {
     await worker.settled();
     const tag = (name: string) => { const type = name.includes(' Okkerby') || name.includes(' Quillfeather') || name === SCRIBE ? 'PERSON' : 'ORGANIZATION'; return `[${type}_${world.identityOfName(type, name)}]`; };
     const recordOf = async (document: string) => (await world.h.scratch.sql<Array<{ id: string }>>`SELECT memory_id AS id FROM core.memories WHERE document_id = ${document}`)[0]!.id;
-    /** By meaning, a search finds the lamps alone and the nearest records are those of `document`: a vector's draws are of its text, and any may stand near a question's. */
-    const nearest = async (document: string) => {
+    /**
+     * The world once its pages are written: asked two days after the last was received, so that every word of them is of a day past; and, by meaning, a search finds
+     * the lamps alone and the nearest records are those of `document`, since a vector's draws are of its text and any may stand near a question's.
+     */
+    const ready = async (document: string) => {
+        world.h.clock.advance(Math.max(0, Date.now() + 2 * 86_400_000 - world.h.clock.now()));
+        [writer, member] = [await world.signIn('another-member'), await world.signIn()];
         await world.h.scratch.sql`UPDATE core.passage_lexicon SET embedding = NULL, embedding_model = NULL WHERE document_id <> ALL(${lamps})`;
         await world.h.scratch.sql`DELETE FROM core.record_vectors WHERE memory_id <> ${await recordOf(document)}`;
     };
@@ -99,7 +106,8 @@ async function aWorld(t: TestContext) {
             if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('No row says.', [], [], [], 'unknown')) };
             const call = calls[step++];
             if (call !== undefined) return { text: JSON.stringify(callWritten(call[0], call[1])) };
-            told = said.exec(attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:')))?.[1];
+            // Off its replies, or, with no call made, off its first context.
+            told = said.exec(calls.length === 0 ? attempt.prompt : attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:')))?.[1];
             return { text: JSON.stringify({ ...answerWritten(''), answer: { ...answerWritten(`The book says ${told ?? 'nothing'}.`, more.rows ?? [1]).answer, remember: more.remember ?? [], forget: [] } }) };
         };
         const thread = await world.conversation(member);
@@ -114,7 +122,7 @@ async function aWorld(t: TestContext) {
         const [first] = await world.h.scratch.sql<Array<{ shown: string }>>`SELECT shown::text AS shown FROM core.conversation_messages WHERE role = 'turn' AND conversation_id = ${thread} ORDER BY position DESC LIMIT 1`;
         return { told, turn, thread, again, found: first!.shown };
     };
-    return { world, member, put, replaced, tag, recordOf, nearest, asked };
+    return { world, get member() { return member; }, put, replaced, tag, recordOf, ready, asked };
 }
 type World = Awaited<ReturnType<typeof aWorld>>;
 /** What a case writes: the page that says the thing its answer gives, the agent's calls, and where their replies show it. */
@@ -143,9 +151,9 @@ const computed = (name: string, call: Readonly<Record<string, unknown>>, said: R
         return { target: of === 'tolls' ? lines : others, calls: [['private', { ...call, rows: { ...call.rows as object, doc: [lines, others] } }]], said, rows: [{ step: 1 }] };
     } }));
 
-const NEAREST = 'record_search: a record';
+const NEAREST = 'record_search: a record, by a version replaced since';
 const CASES: readonly Case[] = [
-    { name: NEAREST, given: async (w, n) => ({ target: await kept(w, n, HOUSES[0], { statement: `Gate ${mark(n)} opens at ${400 + n}.` }), calls: [['record_search', { query: `Gate ${mark(n)} opens at ${400 + n}.` }]], said: new RegExp(`"statement":"Gate ${mark(n)} opens at (\\d+)\\."`, 'u') }) },
+    { name: NEAREST, goes: 'replaced, then deleted', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0], { statement: `Gate ${mark(n)} opens at ${400 + n}.` }), calls: [['record_search', { query: `Gate ${mark(n)} opens at ${400 + n}.` }]], said: new RegExp(`"statement":"Gate ${mark(n)} opens at (\\d+)\\."`, 'u') }) },
     // The records tool: a row's records, and what it says that no record it names does.
     { name: 'records: a value, its record named', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
     { name: 'records: the same, by a version replaced since', goes: 'replaced, then deleted', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
@@ -232,6 +240,25 @@ const CASES: readonly Case[] = [
         await months(w, n);
         return { target, calls: [gateOf(n, { held_in: [day(10), day(20)] })], said: /"held_in":\{"opens":\[\{"value":"(400)"/u };
     } },
+    { name: 'records: the day a value ended, by a memory that names the person erased, replaced it and states nothing', goes: SCRIBE, given: async (w, n) => {
+        const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] }, { source: 'said', speaker: 'person' });
+        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [gateOf(n)], said: /"ended":\[\{"fields":\["opens"\],"day":"(\d{4}-\d\d-\d\d)"/u };
+    } },
+    { name: 'records: the day a value of a past period stopped, by such a memory', goes: SCRIBE, given: async (w, n) => {
+        const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] }, { source: 'said', speaker: 'person' });
+        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [gateOf(n, { held_in: [day(10), '2031-01-01'] })],
+            said: /"held_in":\{"opens":\[\{"value":"415","from":"2026-01-10","to":"(\d{4}-\d\d-\d\d)"/u };
+    } },
+    { name: 'unit_history: what closed a statement, such a memory', goes: SCRIBE, given: async (w, n) => {
+        const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' } }] }, { source: 'said', speaker: 'person' });
+        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [['unit_history', { record: [SPACE, await w.recordOf(first)] }]],
+            said: /"closed_by":\{"record":null,"document":"(doc_[0-9a-f]{32})"/u };
+    } },
+    { name: 'entity: what closed a record, such a memory', goes: SCRIBE, given: async (w, n) => {
+        const first = await w.put(`${HOUSES[14]} keeps a gate.`, { records: [{ fields: { gate: mark(n), opens: '415' }, participants: [{ tag: w.tag(HOUSES[14]), role: 'keeper' }] }] }, { source: 'said', speaker: 'person' });
+        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [['entity', { tag: w.tag(HOUSES[14]), list: 'records' }]],
+            said: /"proved_by":\[\{"document":"(doc_[0-9a-f]{32})"/u };
+    } },
     // What an answer was shown nothing of: it stays.
     { name: 'records: a statement its row counts and does not name', stays: true, given: async (w, n) => {
         const words = async (k: number) => w.put('Of a gate.', { issued: day(k), records: [{ fields: { gate: mark(n), opens: '415' }, from: day(k) }] });
@@ -255,7 +282,7 @@ test('@lesson an answer goes when what a tool showed its model goes, whichever t
     const w = await aWorld(t);
     const given: Given[] = [];
     for (const [n, c] of CASES.entries()) given.push(await c.given(w, n));
-    await w.nearest(given[CASES.findIndex((c) => c.name === NEAREST)]!.target);
+    await w.ready(given[CASES.findIndex((c) => c.name === NEAREST)]!.target);
     const answered: Array<Awaited<ReturnType<World['asked']>>> = [];
     for (const [n, c] of CASES.entries()) {
         const { target, calls, said, rows: rested } = given[n]!;
@@ -283,6 +310,44 @@ test('@lesson an answer goes when what a tool showed its model goes, whichever t
     }
 });
 
+// @lesson -- red with what an agent's first context shows of an identity the question names told to no answer's sources (services/core/src/answer/serve.ts,
+// summariesOf's `onShown`): a role its summary lists, given by an answer that calls no tool, outliving the record that writes it.
+test('@lesson an answer goes with what its agent\'s first context shows of an identity the question names, no tool called', WAITS, async (t) => {
+    const w = await aWorld(t);
+    const house = HOUSES[0];
+    for (let k = 0; k < ANSWER_K; k++) await w.put(`The quorvantine lamp ${k} of ${house} is lit at dusk, the lamp.`);
+    const target = await kept(w, 1, house, { participants: [{ tag: w.tag(house), role: 'sluice warden' }] });
+    await w.world.h.scratch.sql`UPDATE core.passage_lexicon SET embedding = NULL, embedding_model = NULL WHERE document_id = ${target}`;
+    const one = await w.asked([], /"role":"(sluice warden)"/u, {}, { text: `Which quorvantine lamps of ${house} are lit at dusk?` });
+    assert.ok(!one.found.includes(target), 'the control: its first search found lamps alone');
+    assert.deepEqual([(await one.again()).status, (await one.again()).gives], [200, true], 'the control: before');
+    w.world.h.clock.advance(61_000);
+    assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: target }), { erased: true });
+    assert.deepEqual([(await one.again()).status, (await one.again()).gives], [410, false]);
+});
+
+// @lesson -- red with what a reply shows taken for a source as the reply is written, not as a completion shows it (services/core/src/answer/serve.ts, composedOf and
+// sentOf): an answer kept from before a reply no model read, gone with the reply's page.
+test('@lesson a reply no completion showed its model takes no answer with it: a direct answer kept, the request\'s time run out before the agent\'s next step, stays when the page the reply showed goes', WAITS, async (t) => {
+    const w = await aWorld(t);
+    const target = await kept(w, 1, HOUSES[0], { participants: [{ tag: w.tag(HOUSES[0]), role: 'sluice warden' }] });
+    await w.ready(target);
+    let steps = 0;
+    w.world.model.script = (attempt) => {
+        if (attempt.purpose === 'answer') return { text: JSON.stringify(chatWritten('The lamps are lit at dusk.', [1], [], [], 'memory', ['who keeps the sluice'])) };
+        steps += 1;
+        // The agent's first step: once its tool answers, no time is left for the next.
+        w.world.h.clock.advance(PAST_ANY_REQUEST_MS);
+        return { text: JSON.stringify(callWritten('entity', { tag: w.tag(HOUSES[0]) })) };
+    };
+    const thread = await w.world.conversation(w.member);
+    const turn = await w.world.chatted(w.member, thread, { text: `${QUESTION} And who keeps the sluice?` });
+    assert.deepEqual([turn.answer.status, (turn.result as unknown as { readonly answer: { readonly text: string } }).answer.text, steps], [200, 'The lamps are lit at dusk.', 1], JSON.stringify(turn.answer.body));
+    assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: target }), { erased: true });
+    const history = JSON.stringify((await w.world.maskedHistory(w.member, thread)).page?.data ?? null);
+    assert.ok(history.includes('The lamps are lit at dusk.'), 'the answer stays');
+});
+
 type Remembered = { readonly memory: { readonly remembered: ReadonlyArray<{ readonly replaces?: { readonly document: string }; readonly replacement?: string }> } };
 // @lesson -- red with a fact bound to what it replaces at a version a reply alone showed words of (services/core/src/http/turnRoute.ts, shownOf: `sources.versions`,
 // never `shown`), or at none its reads saw (services/core/src/search/tools.ts, ToolOptions.onVersions): which memories a turn may replace moved by what its answer falls with.
@@ -291,7 +356,7 @@ test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more 
     const house = HOUSES[0];
     const target = await kept(w, 1, house, {}, 'painted the winch a dull vermilion.');
     const other = await w.put('The capstan is painted a dull ochre.');
-    await w.nearest(target);
+    await w.ready(target);
     const record = await w.recordOf(target);
     const FACT = 'The pennant is green now.';
     const reads: ReadonlyArray<readonly [what: string, call: Call, said: RegExp, document: string, replacement: string]> = [
@@ -319,7 +384,7 @@ test('@lesson what an answer keeps of what it was shown, beside what its reads s
     const house = HOUSES[0];
     const tables = [await w.put(`Tolls.\nPayer | Toll\n${house} | 17`), await w.put(`Tolls.\nPayer | Toll\n${house} | 23`)];
     const [first] = tables;
-    await w.nearest(await kept(w, 1, HOUSES[1]));
+    await w.ready(await kept(w, 1, HOUSES[1]));
     const { thread, again } = await w.asked([['private', { op: 'sum', rows: { doc: tables, value: 'Toll', distinct: 'Payer' } }]], /"units_stated_twice":\[\{"unit":"(\[ORGANIZATION_[0-9a-f]{16}\])"/u, {},
         { rows: [{ document: first!, table: 1, line: 2 }] });
     const [row] = await w.world.h.scratch.sql<Array<{ versions: string[]; seen: number }>>`SELECT source_versions AS versions, (answer ->> 'versionsSeen')::int AS seen FROM core.conversation_messages
@@ -332,4 +397,22 @@ test('@lesson what an answer keeps of what it was shown, beside what its reads s
     w.world.h.clock.advance(61_000);
     assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: tables[1]! }), { erased: true });
     assert.deepEqual([(await again()).status, (await again()).gives], [410, false], 'and the answer goes with a table of the two');
+});
+
+// @lesson -- red with a turn asked again, or a history, that reads by every version its row keeps (services/core/src/repositories/conversationTurns.ts, versionsSeen):
+// a document its replies showed at another version than its reads saw read as one seen at two, whose names no reply in clear hands on.
+test('@lesson a turn asked again in clear, and its history, read by the first versions its row counts as those its reads saw, whatever more it keeps', WAITS, async (t) => {
+    const w = await aWorld(t);
+    const house = HOUSES[0];
+    const target = await w.put(`${house} painted the winch a dull vermilion.`);
+    await w.ready(await kept(w, 1, HOUSES[1]));
+    const { turn, thread } = await w.asked([['entity', { tag: w.tag(house), list: 'passages' }]], /"text":"[^"]*(\[ORGANIZATION_[0-9a-f]{16}\]) painted/u, { consent: 'clear' }, { rows: [{ document: target, passage: 1 }] });
+    type Valued = { readonly values?: ReadonlyArray<{ readonly tag: string; readonly value?: string; readonly reason?: string }> };
+    const named = (values: Valued | undefined) => (values?.values ?? []).filter((v) => v.tag === w.tag(house)).map((v) => v.value ?? v.reason);
+    const again = async () => named(((await w.world.chatted(w.member, thread, { text: QUESTION }, { message: turn.message, idempotencyKey: turn.idempotencyKey, consent: 'clear' })).rendered as { readonly answer?: Valued } | null)?.answer);
+    const history = async () => named((await w.world.history(w.member, thread)).rendered?.data[1] as Valued | undefined);
+    assert.deepEqual([await again(), await history()], [[house], [house]], 'the control: the name of the passage it rests on');
+    await w.world.h.scratch.sql`UPDATE core.conversation_messages SET answer = answer || pg_catalog.jsonb_build_object('versionsSeen', pg_catalog.cardinality(source_versions)),
+        source_versions = source_versions || ARRAY[${`${target}:7`}] WHERE role = 'answer' AND conversation_id = ${thread}`;
+    assert.deepEqual([await again(), await history()], [[house], [house]], 'the same, one more version kept past those counted');
 });

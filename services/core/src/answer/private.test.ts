@@ -731,6 +731,9 @@ test('@lesson a computation is told where every line its result is made of is wr
     await writeDocument({ id: long, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ...Array.from({ length: 9 }, (_, k) => [`Lot ${k}`, '1'])], ns: null });
     const ninth = documentId(0x4f1);
     await writeDocument({ id: ninth, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ['Lot 10', '1']], ns: null });
+    // One lot of six buyers, one value: a unit labelled six times, four of its lines shown.
+    const labels = Array.from({ length: 6 }, (_, k) => documentId(0x4f2 + k));
+    for (const [k, id] of labels.entries()) await writeDocument({ id, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value', 'Buyer'], ['Lot 99', '7', `Buyer ${k}`]], ns: null });
     const cases: ReadonlyArray<readonly [name: string, read: StoreRead, call: Record<string, unknown>, from: ReadonlyArray<readonly [string, number, string | null]>]> = [
         ['a sum, and a table that names no such column', AS_QUILL, { op: 'sum', rows: { doc: [D.y2023, D.y2024], value: 'value' } }, [n2023, n2024]],
         ['a sum past the eight cells it shows', AS_EDITIONS, { op: 'sum', rows: { doc: [long, ninth], value: 'Value' } }, pair([long, ninth])],
@@ -740,6 +743,7 @@ test('@lesson a computation is told where every line its result is made of is wr
         ['a unit stated twice', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, pair(RECEIVED.once)],
         ['a line that repeats a unit', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.oneLabel], ...lots } }, pair(RECEIVED.oneLabel)],
         ['a label its conditions leave out', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled], ...lots, cell: { Buyer: 'Ardent Mill' } } }, pair(RECEIVED.labelled)],
+        ['the labels it shows, of a unit of more', AS_EDITIONS, { op: 'sum', rows: { doc: labels, ...lots, cell: { Buyer: 'Buyer 5' } } }, pair(labels.slice(2))],
         ['a line of another unit\'s, whose conditions keep none of it', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled, ...RECEIVED.oneLabel], ...lots, cell: { Lot: 'Lot 61' } } }, pair(RECEIVED.oneLabel)],
     ];
     const inOrder = (from: ReadonlyArray<readonly unknown[]>) => from.map((one) => JSON.stringify(one)).sort();

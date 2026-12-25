@@ -2086,14 +2086,15 @@ async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (
     }
     const text = JSON.stringify(reply);
     for (const [document, by] of told) if (mine.has(document)) for (const write of by) assert.ok(write !== null && writes.get(document)!.has(write), `${document} told in a write of its own, not ${String(write)}`);
-    return { reply, text, shown: [...mine].flatMap(([document, words]) => (words.some((word) => text.includes(word)) ? [document] : [])).sort(), told: [...told.keys()].filter((document) => mine.has(document)).sort() };
+    return { reply, text, shown: [...mine].flatMap(([document, words]) => (words.some((word) => text.includes(word)) ? [document] : [])).sort(), told: [...told.keys()].filter((document) => mine.has(document)).sort(),
+        writes: (document: string) => [...told.get(document) ?? []].sort() };
 }
 
 // @lesson -- red with a reply that shows a document's words and tells nothing of it (tools.ts, each tool's `onShown`), a form, a role, a candidate, a table's
 // first line or an identity a graph was cut at among them: an answer that gives them outlives the document; or with a reply told of a document it read and
 // shows nothing of -- a row past its room, a form past those it lists, a line of a table left out --: an answer that goes with words it was never shown.
 test('@lesson a model\'s reply is told of each document whose words it shows, by the version and the write they come from, whichever tool shows them -- a passage, a record, a role, a form written as one and a step on, a candidate, a table\'s line and its first, a record a graph is cut after --, and of no other', async () => {
-    const [START, NEAR_IT, HER, SHARES, FIRST_NAME] = [ORG(0x700), ORG(0x701), PERSON(0x702), PERSON(0x703), PERSON(0x704)];
+    const [START, NEAR_IT, HER, SHARES, FIRST_NAME, OF_MANY, NAMESAKE] = [ORG(0x700), ORG(0x701), PERSON(0x702), PERSON(0x703), PERSON(0x704), ORG(0x705), PERSON(0x706)];
     const id = (n: number) => documentId(0x700 + n);
     const surname = lookupKey('okkerby');
     const [wendeline, isolde] = [lookupKey('wendeline'), lookupKey('isolde')];
@@ -2104,10 +2105,12 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
     const docs = [
         doc(1, ['vermilion', 'sluice warden'], { passages: [{ page: 1, text: `${START} painted the winch vermilion.` }], records: [keeping('vermilion', 'sluice warden')] }),
         doc(2, ['VRML'], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
-        doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
+        // Written as one on the page's second passage, the first naming one of the two alone.
+        doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} again.` }, { page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
         doc(4, ['NRML'], { passages: [{ page: 1, text: `${NEAR_IT} (NRML).` }], forms: [[NEAR_IT, 'NRML']] }),
         doc(5, ['Lampkeeper'], { passages: [{ page: 1, table: { no: 1, lines: [['Berth', 'Lampkeeper'], ['first', 'the elder']] } }] }),
-        doc(6, ['Tollward', 'ketch'], { passages: [{ page: 1, table: { no: 1, lines: [['Tollward', 'Toll'], ['barge', '17'], ['ketch', '23']] } }] }),
+        // A table of two passages, its first line on the one, the rest on the other.
+        doc(6, ['Tollward', 'ketch'], { passages: [{ page: 1, table: { no: 1, lines: [['Tollward', 'Toll'], ['barge', '17'], ['ketch', '23']] } }, { page: 1, text: 'barge | 17\nketch | 23' }] }),
         doc(7, [HER, 'wended'], { passages: [{ page: 1, text: `${HER} wended.`, lookup: name(HER, wendeline) }] }),
         doc(8, [SHARES], { passages: [{ page: 1, text: `${SHARES} waited.`, lookup: name(SHARES, isolde) }] }),
         doc(9, [FIRST_NAME], { passages: [{ page: 1, text: `${FIRST_NAME} waited.`, lookup: [{ key: wendeline, anchor: FIRST_NAME, component: 'first' }] }] }),
@@ -2116,9 +2119,18 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         // Two passages of more than half a reply each, and a record of more than a reply.
         doc(11, ['ochre'], { passages: [{ page: 1, text: `${START} ${'ochre and '.repeat(700)}` }] }),
         doc(12, ['umber'], { passages: [{ page: 1, text: `${START} ${'umber and '.repeat(700)}` }] }),
+        // More words written as one with a house than a reply lists, more persons of a surname, and more who share a first name.
+        ...Array.from({ length: 9 }, (_, k) => { const word = `FRM${String.fromCharCode(65 + k)}`; return doc(0x20 + k, [word], { passages: [{ page: 1, text: `${OF_MANY} (${word}).` }], forms: [[OF_MANY, word]] }); }),
+        // A word a step on, through a name the list has no room for: the page that writes the two names as one leads to it.
+        doc(0x2a, ['AAAB'], { passages: [{ page: 1, text: `${OF_MANY} (${ORG(0x707)}).` }], forms: [[OF_MANY, ORG(0x707)]] }),
+        doc(0x2b, ['AAAB'], { passages: [{ page: 1, text: `${ORG(0x707)} (AAAB).` }], forms: [[ORG(0x707), 'AAAB']] }),
+        doc(0x30, [NAMESAKE, 'fernsby'], { passages: [{ page: 1, text: `${NAMESAKE} stood by, of the fernsby.`, lookup: [{ key: lookupKey('fernsby'), anchor: NAMESAKE, component: 'surname' }, { key: lookupKey('leocadia'), anchor: NAMESAKE, component: 'first' }] }] }),
+        ...Array.from({ length: 9 }, (_, k) => doc(0x31 + k, [PERSON(0x730 + k)], { passages: [{ page: 1, text: `${PERSON(0x730 + k)} stood by.`, lookup: [{ key: lookupKey('fernsby'), anchor: PERSON(0x730 + k), component: 'surname' }] }] })),
+        ...Array.from({ length: 5 }, (_, k) => doc(0x41 + k, [PERSON(0x740 + k)], { passages: [{ page: 1, text: `${PERSON(0x740 + k)} stood by.`, lookup: [{ key: lookupKey('leocadia'), anchor: PERSON(0x740 + k), component: 'first' }] }] })),
         doc(13, ['a sienna', 'night warden'], { records: [keeping('a sienna', 'night warden', { fields: { topic: 'the long keeping', finding: 'a sienna hue, '.repeat(1_000) } })] }),
     ];
     for (const [spec] of docs) await writeDocument(spec);
+    await s.sql`UPDATE core.table_lines SET ordinal = 2 WHERE project_id = ${PROJECT} AND document_id = ${id(6)} AND line_no > 1`;
     // Each passage in a write of its own, as its page's.
     for (const row of await s.sql<Array<{ document_id: string; ordinal: number }>>`SELECT document_id, ordinal FROM core.passages WHERE project_id = ${PROJECT} AND document_id = ANY(${docs.map(([spec]) => spec.id)})`) {
         const ns = createHash('sha256').update(`${row.document_id}/${row.ordinal}`).digest('hex').slice(0, 16);
@@ -2132,6 +2144,9 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         ['an identity\'s summary: its roles, its forms and a step on', (o) => entity(s.db, AS_QUILL, { tag: START }, o), [1, 2, 3, 4, 13]],
         ['a person\'s summary: who shares a word of her name, and hers', (o) => entity(s.db, AS_QUILL, { tag: HER }, o), [7, 8, 9]],
         ['the list of who does', (o) => entity(s.db, AS_QUILL, { tag: HER, list: 'candidates' }, o), [7, 8, 9]],
+        ['the forms a summary lists, of more', (o) => entity(s.db, AS_QUILL, { tag: OF_MANY }, o), [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x2a, 0x2b]],
+        ['the forms a graph lists, of more', (o) => graph(s.db, AS_QUILL, { start: OF_MANY }, o), [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x2a, 0x2b]],
+        ['those a summary lists who share a surname, and a first name, of more', (o) => entity(s.db, AS_QUILL, { tag: NAMESAKE }, o), [0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x41, 0x42, 0x43, 0x44]],
         ['an identity\'s passages, those that fit', (o) => entity(s.db, AS_QUILL, { tag: START, list: 'passages' }, o), [1, 2, 3, 11]],
         ['an identity\'s records', (o) => entity(s.db, AS_QUILL, { tag: START, list: 'records' }, o), [1, 13]],
         ['a graph: its edges and the forms', (o) => graph(s.db, AS_QUILL, { start: START }, o), [1, 2, 3, 4, 13]],
@@ -2143,6 +2158,10 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         ['a page of a table', (o) => readPage(s.db, AS_QUILL, { doc: id(6), page: 1 }, o), [6]],
         ['the nearest records, but one no reply holds', (o) => recordSearch(s.db, AS_QUILL, { vector, embeddingModel: EMBEDDING_SPACE_STAMP }, o), [1]],
     ];
+    const passageWrite = (n: number, ordinal: number) => createHash('sha256').update(`${id(n)}/${ordinal}`).digest('hex').slice(0, 16);
+    const written = (of: string) => cases.find(([what]) => what === of)![1];
+    assert.deepEqual((await run(written('an identity\'s summary: its roles, its forms and a step on'))).writes(id(3)), [passageWrite(3, 2)], 'a form by the passage that writes it as one with the other');
+    assert.deepEqual((await run(written('table lines of a table, another\'s left out'))).writes(id(6)), [passageWrite(6, 1), passageWrite(6, 2)].sort(), 'a line by its passage, and its table\'s first by its own');
     for (const [what, call, expected] of cases) {
         const { shown, told, text } = await run(call);
         assert.deepEqual(shown, expected.map(id), `the control: ${what}: ${text.slice(0, 1500)}`);

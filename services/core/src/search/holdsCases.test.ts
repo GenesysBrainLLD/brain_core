@@ -32,7 +32,7 @@ import { memoriesRead } from '../repositories/testing/memoriesRead.ts';
 import { keptRowOf } from '../repositories/conversationTurns.ts';
 import { sessionProof } from '../repositories/testing/classesWorld.ts';
 import { searchWorld } from '../repositories/testing/searchWorld.ts';
-import { agentTools, besideDocuments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
+import { agentTools, besideDocuments, foundFragments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
 import { stillRead } from '../http/clearRendering.ts';
 
 type Kind = 'states' | 'changes' | 'ends' | 'corrects' | 'proposes';
@@ -1933,7 +1933,8 @@ async function followed(c: HoldsCase, docs: ReadonlyMap<string, { readonly id: s
         for (const [document, version, write] of fragments.flatMap((f) => f.saidIn)) {
             const memory = memoryOf.get(document)!;
             assert.equal(version, docs.get(memory)!.version, `${memory} at the version read`);
-            assert.ok(write === null || [...memoryOfRecord].some(([id, of]) => of === memory && id.endsWith(write)), `${memory} in a write of its own, ${String(write)}`);
+            // Its records' or its brief's: a page of these worlds names none.
+            assert.ok(write === null || write === md5(`brief/${document}`).slice(0, 16) || [...memoryOfRecord].some(([id, of]) => of === memory && id.endsWith(write)), `${memory} in a write of its own, ${String(write)}`);
             told.add(memory);
         }
     } });
@@ -1980,7 +1981,10 @@ async function outliving(c: HoldsCase, project: string, recordOf: ReadonlyMap<st
     const readable = [...recordOf].filter(([, record]) => docs.get(c.records.find((r) => r.id === record)!.memory)!.published);
     const histories = readable.slice(0, 3).map(async ([id, record]) => unnamed(`the history of ${record}`, await followed(c, docs, recordOf, (options) => unitHistory(s.db, read, { record: [SPACE, id] }, options))));
     const nearest = followed(c, docs, recordOf, (options) => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)).then((found) => unnamed('record_search', found));
-    return (await Promise.all([...units, ...histories, nearest])).flat();
+    // A search's rows as its model reads them: each document a row names by its id or by a record's.
+    const found = searchPassages(s.db, { ...read, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true })
+        .then(async (rows) => unnamed('a search', await followed(c, docs, recordOf, async (options) => { options.onShown!(foundFragments(rows)); return rows.map(modelRowOf); })));
+    return (await Promise.all([...units, ...histories, nearest, found])).flat();
 }
 
 before(async () => {
@@ -3146,7 +3150,13 @@ test('@lesson each list of a model\'s tells the version read of every document i
             return reply;
         }));
         const versions: Array<readonly [string, number]> = [];
-        const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); } });
+        const writes = new Map<string, Set<string | null>>();
+        const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); }, onShown: (fragments) => {
+            for (const [documentId, , write] of fragments.flatMap((f) => f.saidIn)) writes.set(documentId, (writes.get(documentId) ?? new Set()).add(write));
+        } });
+        // A statement's words are in its record's write; a memory's that states nothing, in its page's, which these worlds name none of.
+        const writeOf = (m: string) => { const of = records.find((r) => r.memory === m); return of === undefined ? null : md5(`${c.name}/${of.id}`).slice(-16); };
+        assert.deepEqual([...writes].map(([documentId, of]) => [documentId, [...of]]).sort(), ['m1', ...named].map((m) => [docs.get(m)!.id, [writeOf(m)]]).sort(), `${name}: each told in its own write`);
         assert.deepEqual(replies, await told({ forModel: true }), `${name}: its reply the same, told or not`);
         const counted = new Map<string, number>();
         for (const [documentId, version] of versions) counted.set(`${documentId}:${version}`, (counted.get(`${documentId}:${version}`) ?? 0) + 1);
@@ -3234,17 +3244,31 @@ test('@lesson the records tool is told, beside the records a row names, one stat
     const [H, item] = [PIER_C, { type: 'survey_item' }];
     const fact = (id: string, stated: string, ticket: number, values: Readonly<Record<string, string>>, period?: Rec['period'], more: Partial<Memory> = {}, of: Partial<Rec> = {}) =>
         [said(id, H, stated, ticket, 'Of the berth.', more), pierBerth(`${id}s`, id, values, { ...item, ...(period === undefined ? {} : { period }), ...of })] as const;
-    // Four values of the spring, each closing the one before, whose records take the row's three places of the newest.
-    const spring = [2, 3, 4, 5].map((month, i) => fact(`later${month}`, `2040-0${month}-01`, 20 + i, { status: `of month ${month}` }, [`2040-0${month}-01`, null], {}, { kind: 'changes' }));
+    // Five values from February on, each closing the one before: the last in front, three more in the row's places of the newest, and the first of them, which
+    // closed what held in January, named nowhere.
+    const spring = [2, 3, 4, 5, 6].map((month, i) => fact(`later${month}`, `2040-0${month}-01`, 20 + i, { status: `of month ${month}` }, [`2040-0${month}-01`, null], {}, { kind: 'changes' }));
+    const note = { type: 'survey_note' };
     const January = ['2040-01-10', '2040-01-20'] as const;
     const open = (id: string, day: string, ticket: number, until: string | null = null) => fact(id, `2040-01-${day}`, ticket, { status: 'open' }, [`2040-01-${day}`, until]);
-    const cases: ReadonlyArray<readonly [name: string, facts: ReadonlyArray<readonly [Memory, ...Rec[]]>, beside: readonly string[], window?: readonly [string, string]]> = [
+    const cases: ReadonlyArray<readonly [name: string, facts: ReadonlyArray<readonly [Memory, ...Rec[]]>, beside: readonly string[], window?: readonly [string, string] | undefined, type?: string]> = [
         ['nothing but what its records say', [fact('m1', '2040-03-01', 1, { status: 'open' }), fact('m2', '2040-03-05', 2, { finding: 'a crack' })], []],
         ['since when, by the first of five', ['01', '02', '03', '04', '05'].map((day, i) => open(`m${i + 1}`, day, i + 1)), ['m1']],
+        ['since when, by the first to give the value, not another value\'s from the same day', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note),
+            fact('m0', '2040-02-01', 2, { status: 'shut' }, ['2040-01-01', null], { writer: PIER_A }, note),
+            ...['03', '04', '05'].map((day, i) => fact(`m${i + 3}`, `2040-02-${day}`, i + 3, { status: 'open' }, [`2040-02-${day}`, null], {}, note))], ['m1'], undefined, 'survey_note'],
+        ['until when, by a document that covers the value in front, not a value found wrong', [fact('m1', '2039-01-15', 1, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }),
+            fact('m0', '2039-05-15', 5, { status: 'shut' }, undefined, { said: false, covers: ['2039-01-01', '2039-07-01'] }), [said('mw', H, '2039-06-01', 6, 'A mistake.', { replaces: { memory: 'm0', because: 'wrong' } })] as const,
+            ...['04', '03', '02'].map((month, i) => fact(`m${i + 2}`, `2039-0${i + 2}-15`, i + 2, { status: 'open' }, undefined, { said: false, covers: ['2039-01-01', `2039-${month}-01`] }))], ['m1']],
         ['until when, by the document that covers it longest', ['07', '06', '05', '04'].map((month, i) => fact(`m${i + 1}`, `2039-0${i + 1}-15`, i + 1, { status: 'open' }, undefined,
             { said: false, covers: ['2039-01-01', `2039-${month}-01`] })), ['m1']],
         ['the next change, by the first of five plans', [fact('m0', '2040-01-01', 1, { status: 'open' }), ...[2, 3, 4, 5, 6].map((month, i) =>
             fact(`m${i + 1}`, `2040-03-0${i + 1}`, i + 2, { status: `of month ${month}` }, [`2041-0${month}-01`, null], {}, { kind: 'changes' }))], ['m1']],
+        ['the next change, by the end of what a document covers', [fact('m1', '2040-01-05', 1, { status: 'open' }, undefined, { said: false, covers: ['2040-01-01', '2041-03-01'] }),
+            ...['06', '07', '08'].map((day, i) => fact(`m${i + 2}`, `2040-01-${day}`, i + 2, { status: 'open' }))], ['m1']],
+        ['the day a value ended, by the word that ended it', [fact('m1', '2040-03-01', 1, { status: 'open' }), fact('m2', '2040-03-05', 2, {}, undefined, {}, { kind: 'ends', ended: ['status'] })], ['m2']],
+        ['the next change, by a plan and not by a proposal of its day', [fact('m0', '2040-01-01', 1, { status: 'open' }), ...[2, 3, 4, 5, 6].map((month, i) =>
+            fact(`m${i + 1}`, `2040-03-0${i + 1}`, i + 2, { status: `of month ${month}` }, [`2041-0${month}-01`, null], {}, { kind: 'changes' })),
+            fact('mp', '2040-04-01', 9, { status: 'mended' }, ['2041-02-01', null], {}, { kind: 'proposes' })], ['m1']],
         ['the unit\'s words, by the end alone that names it', [fact('m1', '2040-03-01', 1, {}, undefined, {}, { kind: 'ends', ended: [] })], ['m1']],
         ['a window\'s value', [open('m1', '01', 1), ...spring], ['m1'], January],
         ['a window\'s value, by one of the two that held it all through', [open('m1', '01', 1), open('m2', '05', 2), ...spring], ['m1'], January],
@@ -3254,18 +3278,33 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         ['the day it stopped, by the word that ended it', [open('m1', '01', 1), fact('m2', '2040-01-15', 2, {}, ['2040-01-15', null], {}, { kind: 'ends', ended: ['status'] }), ...spring], ['m1', 'm2'], January],
         ['the day it stopped, by a memory that replaced it and states nothing', [open('m1', '01', 1), [said('m2', H, '2040-01-15', 2, 'Never mind it.', { replaces: { memory: 'm1', because: 'changed' } })] as const, ...spring], ['m1', 'm2'], January],
         ['a window\'s value known by a receipt alone, from its day', [fact('m1', '2040-01-12', 1, { status: 'open' }, undefined, { said: false, statedAttested: false }), ...spring], ['m1'], January],
+        ['nothing of a value known by a receipt after the window', [fact('m0', '2040-01-25', 3, { status: 'shut' }, undefined, { said: false, statedAttested: false, writer: PIER_A }, note),
+            open('m1', '01', 1).map((x) => ('type' in x ? { ...x, ...note } : x)) as unknown as readonly [Memory, Rec], ...spring.map(([m, r]) => [m, { ...r, ...note }] as const)], ['m1'], January, 'survey_note'],
+        ['nothing of a value found wrong, from the window\'s first day', [...['06', '05', '04', '03'].map((day, i) => fact(`w${i}`, `2040-01-${day}`, i + 2, { status: `mistake ${i}` }, [i === 3 ? '2040-01-10' : `2040-01-${day}`, null], { writer: PIER_B }, note)),
+            ...[0, 1, 2, 3].map((i) => [said(`r${i}`, PIER_B, '2040-01-08', i + 8, 'A mistake.', { replaces: { memory: `w${i}`, because: 'wrong' } })] as const),
+            fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note), ...spring.map(([m, r]) => [m, { ...r, ...note }] as const)], ['m1'], January, 'survey_note'],
+        ['a window\'s values, two that stood beside each other', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note), fact('m0', '2040-01-02', 2, { status: 'shut' }, ['2040-01-01', null], { writer: PIER_A }, note),
+            ...spring.map(([m, r]) => [m, { ...r, ...note }] as const), ...spring.map(([m, r]) => [{ ...m, id: `${m.id}a`, writer: PIER_A, ticket: m.ticket + 10 }, { ...r, id: `${r.id}a`, memory: `${m.id}a`, ...note }] as const)], ['m0', 'm1'], January, 'survey_note'],
+        ['nothing of the day a value is taken over on, within the days it held', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', '2040-01-12']), fact('w0', '2040-01-02', 2, { status: 'a mistake' }, ['2040-01-12', null]),
+            fact('m2', '2040-01-20', 3, { status: 'open' }, undefined, { replaces: { memory: 'w0', because: 'wrong' } }), ...[1, 2, 3].flatMap((n) => [fact(`w${n}`, `2040-01-2${n}`, n + 3, { status: `mistake ${n}` }, undefined, { writer: PIER_A }),
+                [said(`r${n}`, PIER_A, '2040-01-26', n + 7, 'A mistake.', { replaces: { memory: `w${n}`, because: 'wrong' } })] as const]), ...spring], ['m1', 'm2'], January],
+        ['nothing of an end that a value said again the same day passes over', [open('m1', '01', 1), fact('m0', '2040-01-14', 2, {}, ['2040-01-15', null], {}, { kind: 'ends', ended: ['status'] }),
+            fact('m2', '2040-01-15', 3, { status: 'open' }, ['2040-01-15', null], {}, { kind: 'changes' }), ...spring], ['m1', 'm2'], January],
+        ['the day a window\'s value holds from, by the one whose place a memory that found it wrong takes', [fact('m1', '2040-01-12', 1, { status: 'open' }, ['2040-01-12', null]),
+            fact('m2', '2040-01-25', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }), ...[1, 2, 3].flatMap((n) => [fact(`w${n}`, `2040-01-2${n}`, n + 3, { status: `mistake ${n}` }, undefined, { writer: PIER_A }),
+                [said(`r${n}`, PIER_A, '2040-01-26', n + 7, 'A mistake.', { replaces: { memory: `w${n}`, because: 'wrong' } })] as const]), ...spring], ['m1', 'm2'], January],
         ['no day of a window, a value that ended before it', [open('m0', '01', 1, '2040-01-05'), open('m1', '06', 2), ...spring], ['m1'], January],
         ['since when, by the statement whose place a memory that found it wrong takes', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null]),
-            fact('m2', '2040-02-01', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }),
+            fact('m2', '2040-02-01', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }), fact('mf', '2040-02-20', 19, { finding: 'a crack' }, ['2040-01-01', null], { writer: PIER_A }),
             ...[3, 4, 5].map((n) => fact(`m${n}`, `2040-02-0${n}`, n, { status: `mistake ${n}` }, undefined, { writer: PIER_A })),
             ...[3, 4, 5].map((n) => fact(`r${n}`, `2040-02-1${n}`, n + 10, { finding: 'a crack' }, undefined, { writer: PIER_A, replaces: { memory: `m${n}`, because: 'wrong' } }))], ['m1']],
     ];
-    for (const [n, [name, facts, beside, window]] of cases.entries()) {
-        const c: HoldsCase = { name: `what a row says beside its records: ${name}`, reader: 'r', day: '2040-06-01', expect: {}, memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) };
+    for (const [n, [name, facts, beside, window, type = 'survey_item']] of cases.entries()) {
+        const c: HoldsCase = { name: `what a row says beside its records: ${name}`, reader: 'r', day: '2040-07-01', expect: {}, memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) };
         const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 100 + n);
-        const { reply, told, named } = await followed(c, docs, recordOf, (options) => records(s.db, readOf(c, project), { type: 'survey_item', ...(window === undefined ? {} : { where: { held_in: window } }) }, options));
+        const { reply, told, named } = await followed(c, docs, recordOf, (options) => records(s.db, readOf(c, project), { type, ...(window === undefined ? {} : { where: { held_in: window } }) }, options));
         const row = (reply as RecordsReply).rows[0]!;
-        assert.deepEqual([(reply as RecordsReply).rows.length, unsaid(c, 'survey_item', row, told, window)], [1, []], `${name}: ${JSON.stringify(row)}`);
+        assert.deepEqual([(reply as RecordsReply).rows.length, unsaid(c, type, row, told, window)], [1, []], `${name}: ${JSON.stringify(row)}`);
         assert.deepEqual([[...told].filter((memory) => !named.has(memory)).sort(), [...named].filter((memory) => !told.has(memory))], [beside, []], `${name}: ${JSON.stringify(row)}`);
     }
 });
