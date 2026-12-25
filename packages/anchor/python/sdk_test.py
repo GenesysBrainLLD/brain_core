@@ -23,6 +23,7 @@ import http.server
 import inspect
 import io
 import ipaddress
+import itertools
 import json
 import logging
 import math
@@ -621,8 +622,10 @@ class Heads(unittest.TestCase):
 
 class HeadsOverHttps(unittest.TestCase):
     def test_each_head_is_read_over_https_as_over_http(self):
-        """the endpoint's own scheme: each case of the file's heads served over TLS, under a certificate of the suite's for 127.0.0.1 the
-        process trusts for the run alone (SSL_CERT_FILE), to the same end as over http"""
+        """@lesson -- red with one TLS context for the process's whole life, made as the SDK is imported (genesysbrain/client.py,
+        _StrictHTTPSHandler), as urllib's handler makes it from Python 3.12 on: a certificate trusted since is not. The endpoint's own
+        scheme: each case of the file's heads served over TLS, under a certificate of the suite's for 127.0.0.1 the process trusts for the
+        run alone (SSL_CERT_FILE), to the same end as over http."""
         key = ec.generate_private_key(ec.SECP256R1())
         name = x509.Name([x509.NameAttribute(x509.oid.NameOID.COMMON_NAME, "TEST loopback")])
         now = datetime.datetime.now(datetime.timezone.utc)
@@ -645,13 +648,15 @@ class HeadsOverHttps(unittest.TestCase):
 
 
 def not_json():
-    """Every value of this language json cannot write, its writer's depth past among them: each put in turn where an input of the file
-    holds the mark of one. A datetime and a Secret among them, which the TypeScript SDK's twins, a Date and its Secret, are refused as."""
-    cycle, deep = [], []
+    """Each kind of value the writer refuses, including a list whose iteration exhausts the caller's recursion limit.
+    A fixed depth cannot force this error: how far the writer goes depends on the interpreter and its stack."""
+    class OutOfFrames(list):
+        def __iter__(self):
+            raise RecursionError("TEST: no frame left while writing the list")
+
+    cycle = []
     cycle.append(cycle)
-    for _ in range(100_000):
-        deep = [deep]
-    return [float("nan"), float("inf"), float("-inf"), {"TEST"}, b"TEST", object(), cycle, {("TEST",): 1}, deep,
+    return [float("nan"), float("inf"), float("-inf"), {"TEST"}, b"TEST", object(), cycle, {("TEST",): 1}, OutOfFrames([0]),
             datetime.datetime.fromtimestamp(NOW_MS / 1000, datetime.timezone.utc), Secret("TEST-secret-value-0001"),
             {3: "TEST", "3": "TEST"}, {"TEST": [{True: 1, "true": 2}]}, {None: 1, "null": 2}, {1.5: 1, "1.5": 2}]
 
@@ -2162,10 +2167,8 @@ def nested_text(levels):
 
 
 class CallersStack(unittest.TestCase):
-    """@lesson -- red with a text of the core's parsed before its depth is read (within_depth): past ANSWER_MOST_DEPTH, a caller's
-    recursion limit raised to 100,000 lets the parse recurse till the process's stack ends at 99,000 levels, and a thread of 64 KiB
-    ends it at 900 -- the process killed, where TypeScript refuses. Whatever the caller's limit or stack, a text past the bound is refused
-    with its code, a certificate's past a body's two objects anchor_malformed, and one at the bound is read on that thread."""
+    """@lesson -- red with a text of the core's parsed before its depth is read (within_depth). Observe the parser even where
+    it has room to finish: a refusal after parsing is too late. Also read an answer at the bound on a small thread."""
 
     def refused(self, work):
         """The code `work` is refused with, or None: a GenesysBrainError's, a ReplyRefused's or an AnchorRefused's."""
@@ -2179,8 +2182,17 @@ class CallersStack(unittest.TestCase):
         """An answer in clear, a reply's body and a reply's plaintext, each `levels` deep, and a certificate's payload: the codes."""
         client, _ = client_of(Recorder(answer(200, nested_text(levels).encode("utf-8"))), API_KEY)
         certificate = f"{encode_base64url(nested_text(min(levels, 1_000)).encode('utf-8'))}.{encode_base64url(bytes(64))}"
-        return [self.refused(lambda: client.get_job(**JOB_INPUTS)), self.refused(lambda: open_reply(nested_text(levels), None, "search", "")),
-                self.refused(lambda: SearchAnswers.searched(self, nested_text(levels))), self.refused(lambda: parse_certificate(certificate))]
+        forbidden = {nested_text(levels), nested_text(min(levels, 1_000))}
+        loads = json.loads
+
+        def checked(text, *args, **kwargs):
+            if text in forbidden:
+                self.fail("a text past its depth bound reached the JSON parser")
+            return loads(text, *args, **kwargs)
+
+        with unittest.mock.patch.object(json, "loads", checked):
+            return [self.refused(lambda: client.get_job(**JOB_INPUTS)), self.refused(lambda: open_reply(nested_text(levels), None, "search", "")),
+                    self.refused(lambda: SearchAnswers.searched(self, nested_text(levels))), self.refused(lambda: parse_certificate(certificate))]
 
     def test_a_recursion_limit_of_100000_and_texts_99000_deep(self):
         previous = sys.getrecursionlimit()
@@ -2193,17 +2205,25 @@ class CallersStack(unittest.TestCase):
 
     def test_a_caller_nearly_out_of_its_recursion_limit_gets_its_recursion_error(self):
         """@lesson -- red with a RecursionError of the parse read as a verdict on the reply (client.py, _answer_json): a caller left fewer
-        frames under its limit than an answer at the bound needs got response_invalid, as if the core had sent one too deep. It gets
-        Python's RecursionError, where a shallow answer at the same depth of its stack is taken."""
-        deep = json.dumps({**QUEUED, "deep": json.loads(nested_text(ANSWER_MOST_DEPTH - 1))}).encode("utf-8")
+        frames under its limit than an answer at the bound needs got response_invalid, as if the core had sent one too deep. Once the answer
+        has come, with no frame left, then one, then two and so on, it gets Python's RecursionError until it gets the answer, its member more
+        taken, and never a refusal. How many it needs is each Python's own: from 3.12 on json parses in C, outside the limit."""
+        deep = answer(200, json.dumps({**QUEUED, "deep": json.loads(nested_text(ANSWER_MOST_DEPTH - 1))}).encode("utf-8"))
 
-        def called(body, left):
-            client, _ = client_of(Recorder(answer(200, body)), API_KEY)
-            depth, frame = 0, sys._getframe()
-            while frame is not None:
-                depth, frame = depth + 1, frame.f_back
+        def called(left):
+            def transport(request):
+                least = 1
+                while True:
+                    try:
+                        sys.setrecursionlimit(least)
+                        break
+                    except RecursionError:
+                        least += 1
+                sys.setrecursionlimit(least + left)
+                return deep
+
+            client, _ = client_of(transport, API_KEY)
             previous = sys.getrecursionlimit()
-            sys.setrecursionlimit(depth + left)
             try:
                 return client.get_job(**JOB_INPUTS) and "taken"
             except RecursionError:
@@ -2213,11 +2233,10 @@ class CallersStack(unittest.TestCase):
             finally:
                 sys.setrecursionlimit(previous)
 
-        left = next(n for n in range(10, 400) if called(json.dumps(QUEUED).encode("utf-8"), n) == "taken")
-        self.assertEqual([called(json.dumps(QUEUED).encode("utf-8"), left + 3), called(deep, left + 3)], ["taken", "RecursionError"])
-        self.assertEqual(called(deep, left + ANSWER_MOST_DEPTH + 40), "taken", "the control: with frames enough, read, its member more taken")
+        ends = [called(left) for left in range(400)]
+        self.assertEqual([end for end, _ in itertools.groupby(ends)], ["RecursionError", "taken"])
 
-    def test_a_thread_of_64_kib_and_texts_900_deep_and_at_the_bound(self):
+    def test_a_thread_of_256_kib_and_texts_900_deep_and_at_the_bound(self):
         at_the_bound = next(c for c in VECTORS["documents"] if c["name"].startswith("a page's acceptance nested ANSWER_MOST_DEPTH deep"))
         outcome = []
 
@@ -2229,7 +2248,7 @@ class CallersStack(unittest.TestCase):
             except BaseException as error:  # noqa: BLE001 -- what the thread raised, held to its assertion below
                 outcome.append(error)
 
-        previous = threading.stack_size(64 * 1024)
+        previous = threading.stack_size(256 * 1024)
         try:
             thread = threading.Thread(target=run)
             thread.start()
