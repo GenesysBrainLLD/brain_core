@@ -16,6 +16,7 @@ import { clientSoftware } from '../clients/clientSoftware.ts';
 import { BILLS } from './bills.ts';
 import { NotMade } from './made.ts';
 import { contentsOf, digestOf, installedByNpm, typescriptContents, typescriptPackage, typescriptProven, typescriptVectors, writePackages } from './packages.ts';
+import { PYTHON_PROJECT, pythonsNamed } from './testing/pythons.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const ENTRY = 'packages/sdk/src/package.ts';
@@ -220,17 +221,12 @@ test('where one package is not made, neither is left, nor anything beside them',
     await assert.rejects(writePackages(REPO, join(folder, 'temporary'), join(folder, 'no-python')), refused(/ is not empty: a file of another release left in it would go out with these: give a new folder$/u));
 });
 
-/** The versions of Python that the SDK's project says it runs on, in their order. */
-const pythons = (project: string): readonly string[] => project.split('\n').flatMap((line) => /^ {4}"Programming Language :: Python :: (.+)",$/u.exec(line)?.[1] ?? []);
-const PYTHON_PROJECT = join(REPO, 'packages', 'anchor', 'python', 'pyproject.toml');
-
 test('the guide and the notes of a release name each Python that the Python SDK\'s project says it runs on, and the guide the oldest cryptography it takes', () => {
-    const project = readFileSync(PYTHON_PROJECT, 'utf8');
-    const versions = pythons(project);
+    const versions = pythonsNamed();
     const [guide, notes] = ['docs/guide/sdks.md', 'docs/architecture/releases.md'].map((path) => readFileSync(join(REPO, path), 'utf8')) as [string, string];
     const between = `on CPython ${versions[0]} to ${versions.at(-1)}`;
     assert.ok(guide.includes(`**Python**, ${between},`) && notes.includes(`\n- Python, ${between}: \`pip install `), between);
-    assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(project)?.[1]} on:`), 'the range');
+    assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(readFileSync(PYTHON_PROJECT, 'utf8'))?.[1]} on:`), 'the range');
 });
 
 test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and hands on the files it made and nothing beside them', (t) => {
@@ -275,7 +271,7 @@ test('the Python SDK\'s environments are made from its lock, one for each Python
     writeFileSync(join(folder, 'uv'), '#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT $*"\n', { mode: 0o755 });
     const run = (...given: readonly string[]) => spawnSync(join(REPO, 'tools', 'sdk-pythons'), given, { cwd: folder, encoding: 'utf8', env: { ...process.env, PATH: `${folder}:${process.env.PATH}` } });
     const project = dirname(PYTHON_PROJECT);
-    const versions = pythons(readFileSync(PYTHON_PROJECT, 'utf8'));
+    const versions = pythonsNamed();
     assert.ok(versions.length > 1 && versions.every((version) => /^3\.\d+$/u.test(version)), versions.join(' '));
     assert.equal(run('each').stdout, versions.map((version) => `${join(folder, 'each', version)} sync --frozen --managed-python --python ${version} --project ${project}\n`).join(''));
     assert.deepEqual([run().status, run().stderr], [2, 'usage: tools/sdk-pythons <folder>\n']);

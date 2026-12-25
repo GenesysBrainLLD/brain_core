@@ -19,6 +19,7 @@ import { NotMade, output } from './made.ts';
 import {
     contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, typescriptPackage, wheelIn, writePackages,
 } from './packages.ts';
+import { pythonsNamed } from './testing/pythons.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const PROJECT = 'packages/anchor/python';
@@ -32,9 +33,6 @@ const folderOf = (t: TestContext): string => {
     return folder;
 };
 const refused = (words: RegExp) => (error: unknown): boolean => error instanceof NotMade && words.test(error.message);
-
-/** The versions of Python the SDK's project says it runs on. */
-const said = (): readonly string[] => [...readFileSync(join(REPO, PROJECT, 'pyproject.toml'), 'utf8').matchAll(/"Programming Language :: Python :: (3\.\d+)"/gu)].map(([, version]) => version as string);
 
 test('the packages\' command leaves in its folder the two packages of the release the tree is, by the names of the guide\'s addresses, each run by its language\'s installer, and prints the digest of what each holds', { skip }, (t) => {
     const folder = join(folderOf(t), 'packages');
@@ -203,7 +201,7 @@ test('whoever has either package alone reads in it, by the guide\'s command, wha
 });
 
 test('the Python SDK\'s suites pass on the wheel on each Python its project says it runs on, as many lessons on each', { skip: PYTHONS === '' ? PYTHONS_MISSING : skip }, async (t) => {
-    const versions = said();
+    const versions = pythonsNamed();
     assert.deepEqual([versions[0], readdirSync(PYTHONS).sort()], ['3.11', [...versions].sort()], 'an environment for each version, and for no other');
     const below = folderOf(t);
     const { archive } = pythonPackage(REPO, below, PYTHON);

@@ -10127,6 +10127,7 @@
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/release/bills.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/release/made.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/release/packages.ts","kind":"import"}
+{"from_module":"tools/release/packages.test.ts","to_module":"tools/release/testing/pythons.ts","kind":"import"}
 {"from_module":"tools/release/packages.ts","to_module":"tools/clients/clientSoftware.ts","kind":"import"}
 {"from_module":"tools/release/packages.ts","to_module":"tools/clients/generate.ts","kind":"import"}
 {"from_module":"tools/release/packages.ts","to_module":"tools/compare/release.ts","kind":"import"}
@@ -10139,6 +10140,7 @@
 {"from_module":"tools/release/packagesPython.test.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/packagesPython.test.ts","to_module":"tools/release/made.ts","kind":"import"}
 {"from_module":"tools/release/packagesPython.test.ts","to_module":"tools/release/packages.ts","kind":"import"}
+{"from_module":"tools/release/packagesPython.test.ts","to_module":"tools/release/testing/pythons.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/files.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/indexer/testing/child.ts","kind":"import"}
 {"from_module":"tools/script.test.ts","to_module":"tools/script.ts","kind":"import"}

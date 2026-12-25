@@ -4966,11 +4966,13 @@
 {"test_file":"tools/release/packages.test.ts","module":"tools/release/bills.ts","kind":"spec"}
 {"test_file":"tools/release/packages.test.ts","module":"tools/release/made.ts","kind":"spec"}
 {"test_file":"tools/release/packages.test.ts","module":"tools/release/packages.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/testing/pythons.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/clients/generate.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/clients/testing/python.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/compare/release.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/made.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/packages.ts","kind":"spec"}
+{"test_file":"tools/release/packagesPython.test.ts","module":"tools/release/testing/pythons.ts","kind":"spec"}
 {"test_file":"tools/script.test.ts","module":"tools/files.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/indexer/testing/child.ts","kind":"lesson"}
 {"test_file":"tools/script.test.ts","module":"tools/script.ts","kind":"lesson"}
