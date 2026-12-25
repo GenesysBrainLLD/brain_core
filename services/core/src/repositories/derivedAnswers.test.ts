@@ -162,8 +162,9 @@ function parametersOf(detail: string): Array<string | null> {
 
 // @lesson -- red with an index of the sources dropped (tier3_namespaces_sources_idx, conversation_messages_source_writes_idx, _source_versions_idx,
 // _source_facts_idx or _source_types_idx), or a level, or a deletion's own rows, read by a condition no index serves: the walk then reads every
-// namespace or every message; or with a list of versions or facts handed as a parameter (derivedAnswers.ts, listed), whose hundreds the planner holds every message against.
-test('@lesson the walk reads each level by an index of the sources: the derived writes by tier3_namespaces_sources_idx, the answers by their writes\', their versions\', their facts\' and their types\' indexes, a deletion\'s own rows by their places, no table read whole, on a project of many, however many versions and facts a deletion took', WAITS, async () => {
+// namespace or every message; or with a list of writes, versions, facts or types handed whole to the index's condition (derivedAnswers.ts, restingOn), whose hundreds the planner
+// holds every message against, or in parts the planner may hold every message of a small project against, each of them (its OFFSET 0).
+test('@lesson the walk reads each level by an index of the sources: the derived writes by tier3_namespaces_sources_idx, the answers by their writes\', their versions\', their facts\' and their types\' indexes, a deletion\'s own rows by their places, no table read whole, on a project of a thousand answers or of many, however many writes, versions, facts and types a deletion took', WAITS, async () => {
     const w = await stageWorld(s);
     await s.sql`INSERT INTO core.tier3_namespaces (project_id, cluster_id, ns, owner_kind, memory_id, masked_by, sources, generating_call)
         SELECT ${w.projectId}, ${w.clusterId}, pg_catalog.substr(pg_catalog.md5('n' || i), 1, 16), 'family', pg_catalog.md5('m' || i), 'TEST masker',
@@ -173,15 +174,17 @@ test('@lesson the walk reads each level by an index of the sources: the derived 
         SELECT ${w.projectId}, ${w.clusterId}, 'conv_' || pg_catalog.substr(pg_catalog.md5('c' || i), 1, 24), 'subject', ${w.writer}, 'subject', ${w.writer},
             pg_catalog.md5('k' || i) || pg_catalog.md5('K' || i), pg_catalog.md5('f' || i) || pg_catalog.md5('F' || i), false, false, 20
         FROM pg_catalog.generate_series(1, 2000) AS i`;
-    await s.sql`INSERT INTO core.conversation_messages (project_id, cluster_id, conversation_id, position, role, family_id, text, answer, source_writes, source_versions, source_facts,
-        source_types)
-        SELECT ${w.projectId}, ${w.clusterId}, 'conv_' || pg_catalog.substr(pg_catalog.md5('c' || (i % 2000 + 1)), 1, 24), i / 2000 * 2 + 2, 'answer',
-            '8' || pg_catalog.substr(pg_catalog.md5('a' || i), 2), 'An answer.', '{"member":{"text":"An answer."}}',
-            ARRAY[pg_catalog.substr(pg_catalog.md5('n' || (i % 6000 + 1)), 1, 16)], ARRAY['doc_' || pg_catalog.md5('d' || (i % 3000)) || ':1'],
-            CASE WHEN i % 4 = 0 THEN ARRAY['9' || pg_catalog.substr(pg_catalog.md5('f' || (i % 5000)), 2)] ELSE '{}' END,
-            CASE WHEN i % 5 = 0 THEN ARRAY['typ_' || pg_catalog.substr(pg_catalog.md5('t' || (i % 40)), 1, 24) || ':1'] ELSE '{}' END
-        FROM pg_catalog.generate_series(0, 19999) AS i`;
-    await s.sql`ANALYZE core.tier3_namespaces, core.conversation_messages`;
+    const answered = async (from: number, to: number) => {
+        await s.sql`INSERT INTO core.conversation_messages (project_id, cluster_id, conversation_id, position, role, family_id, text, answer, source_writes, source_versions, source_facts,
+            source_types)
+            SELECT ${w.projectId}, ${w.clusterId}, 'conv_' || pg_catalog.substr(pg_catalog.md5('c' || (i % 2000 + 1)), 1, 24), i / 2000 * 2 + 2, 'answer',
+                '8' || pg_catalog.substr(pg_catalog.md5('a' || i), 2), 'An answer.', '{"member":{"text":"An answer."}}',
+                ARRAY[pg_catalog.substr(pg_catalog.md5('n' || (i % 6000 + 1)), 1, 16)], ARRAY['doc_' || pg_catalog.md5('d' || (i % 3000)) || ':1'],
+                CASE WHEN i % 4 = 0 THEN ARRAY['9' || pg_catalog.substr(pg_catalog.md5('f' || (i % 5000)), 2)] ELSE '{}' END,
+                CASE WHEN i % 5 = 0 THEN ARRAY['typ_' || pg_catalog.substr(pg_catalog.md5('t' || (i % 40)), 1, 24) || ':1'] ELSE '{}' END
+            FROM pg_catalog.generate_series(${from}::int, ${to}::int) AS i`;
+        await s.sql`ANALYZE core.tier3_namespaces, core.conversation_messages`;
+    };
     const url = new URL(maintenanceUrl());
     url.pathname = `/${s.name}`;
     const log = await statementLog(url.toString());
@@ -195,31 +198,34 @@ test('@lesson the walk reads each level by an index of the sources: the derived 
             WHERE m.project_id = ${w.projectId} AND m.cluster_id = ${w.clusterId} AND m.conversation_id = ${conversation} AND m.position IN (2, 4)`;
         const taken = { writes: [first], versions: [`doc_${'0'.repeat(32)}:1`], facts: [`9${'0'.repeat(31)}`], copies: [], types: [`typ_${'0'.repeat(24)}:1`] };
         const ids = Array.from({ length: 500 }, (_, i) => i.toString(16).padStart(31, '0'));
-        const many = { ...taken, versions: ids.map((id) => `doc_0${id}:1`), facts: ids.map((id) => `9${id}`) };
-        await product.db.transaction(async (tx) => {
-            await retireDerived(tx, w.projectId, taken, 'deleted');
-            await retireDerived(tx, w.projectId, taken, 'deleted', own);
-            await retireDerived(tx, w.projectId, many, 'deleted');
-            tx.rollback();
-        }).catch(() => undefined);
-        const walks = log.logged().filter((l) => l.statement.includes('core.tier3_namespaces') && l.statement.includes('conversation_messages'));
-        assert.equal(walks.length, 3, 'the control: the walks\' statements logged');
-        for (const walk of walks) {
-            const text = walk.statement.replace(/^(execute [^:]*|statement): /u, '');
-            const [plan] = await s.sql.unsafe<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>(`EXPLAIN (FORMAT JSON) ${text}`, parametersOf(walk.detail));
-            const reads: Array<[string | null, string, string | null]> = [];
-            const visit = (node: PlanNode) => {
-                if (node['Relation Name'] !== undefined || node['Index Name'] !== undefined) reads.push([node['Relation Name'] ?? null, node['Node Type'], node['Index Name'] ?? null]);
-                for (const child of node.Plans ?? []) visit(child);
-            };
-            visit(plan!['QUERY PLAN'][0]!.Plan);
-            const indexes = new Set(reads.map(([, , index]) => index));
-            for (const index of ['tier3_namespaces_sources_idx', 'conversation_messages_source_writes_idx', 'conversation_messages_source_versions_idx',
-                'conversation_messages_source_facts_idx', 'conversation_messages_source_types_idx']) {
-                assert.ok(indexes.has(index), `${index} read: ${JSON.stringify(reads)}`);
+        const many = { ...taken, writes: ids.map((id) => id.slice(-16)), versions: ids.map((id) => `doc_0${id}:1`), facts: ids.map((id) => `9${id}`), types: ids.map((id) => `typ_${id.slice(-24)}:1`) };
+        let seen = 0;
+        for (const [from, to, asked] of [[0, 999, [[many]]], [1_000, 19_999, [[taken], [taken, own], [many]]]] as const) {
+            await answered(from, to);
+            await product.db.transaction(async (tx) => {
+                for (const [what, rows] of asked) await retireDerived(tx, w.projectId, what, 'deleted', rows);
+                tx.rollback();
+            }).catch(() => undefined);
+            const walks = log.logged().filter((l) => l.statement.includes('core.tier3_namespaces') && l.statement.includes('conversation_messages')).slice(seen);
+            seen += walks.length;
+            assert.equal(walks.length, asked.length, 'the control: the walks\' statements logged');
+            for (const walk of walks) {
+                const text = walk.statement.replace(/^(execute [^:]*|statement): /u, '');
+                const [plan] = await s.sql.unsafe<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>(`EXPLAIN (FORMAT JSON) ${text}`, parametersOf(walk.detail));
+                const reads: Array<[string | null, string, string | null]> = [];
+                const visit = (node: PlanNode) => {
+                    if (node['Relation Name'] !== undefined || node['Index Name'] !== undefined) reads.push([node['Relation Name'] ?? null, node['Node Type'], node['Index Name'] ?? null]);
+                    for (const child of node.Plans ?? []) visit(child);
+                };
+                visit(plan!['QUERY PLAN'][0]!.Plan);
+                const indexes = new Set(reads.map(([, , index]) => index));
+                for (const index of ['tier3_namespaces_sources_idx', 'conversation_messages_source_writes_idx', 'conversation_messages_source_versions_idx',
+                    'conversation_messages_source_facts_idx', 'conversation_messages_source_types_idx']) {
+                    assert.ok(indexes.has(index), `${index} read: ${JSON.stringify(reads)}`);
+                }
+                assert.deepEqual(reads.filter(([relation, type]) => type === 'Seq Scan' && (relation === 'conversation_messages' || relation === 'tier3_namespaces')), [],
+                    `no table of the walk read whole: ${JSON.stringify(reads)}`);
             }
-            assert.deepEqual(reads.filter(([relation, type]) => type === 'Seq Scan' && (relation === 'conversation_messages' || relation === 'tier3_namespaces')), [],
-                `no table of the walk read whole: ${JSON.stringify(reads)}`);
         }
     } finally {
         await product.close();
