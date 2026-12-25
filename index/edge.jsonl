@@ -905,7 +905,7 @@
 {"from_module":"services/core/src/answer/private.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.test.ts","to_module":"services/core/src/schema/masking-registry.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.test.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
-{"from_module":"services/core/src/answer/private.test.ts","to_module":"services/core/src/search/written.ts","kind":"import-type"}
+{"from_module":"services/core/src/answer/private.test.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.ts","to_module":"packages/surface/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/answer/contract.ts","kind":"import-type"}
@@ -913,7 +913,7 @@
 {"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/masker/channel.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import"}
 {"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
-{"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/search/written.ts","kind":"import-type"}
+{"from_module":"services/core/src/answer/private.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/answer/prompts.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/prompts.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/answer/prompts.ts","to_module":"services/core/src/ingest/document/derived.ts","kind":"import"}
@@ -997,7 +997,7 @@
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import-type"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/search/rows.ts","kind":"import"}
 {"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
-{"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/search/written.ts","kind":"import-type"}
+{"from_module":"services/core/src/answer/tools.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/bearer/bearerSecret.test.ts","to_module":"services/core/src/bearer/bearerSecret.ts","kind":"import"}
 {"from_module":"services/core/src/catalog/contractFault.ts","to_module":"packages/masker-wire/src/typed.ts","kind":"import"}
 {"from_module":"services/core/src/catalog/contractFault.ts","to_module":"services/core/src/catalog/contractRule.ts","kind":"import-type"}
@@ -4734,6 +4734,7 @@
 {"from_module":"services/core/src/search/history.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/history.test.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
 {"from_module":"services/core/src/search/history.test.ts","to_module":"tools/tests/testing/recordDocument.ts","kind":"import"}
+{"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"services/core/src/answer/prompts.ts","kind":"import"}
@@ -4759,6 +4760,7 @@
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"services/core/src/search/lexical.ts","kind":"import"}
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"services/core/src/search/rows.ts","kind":"import"}
 {"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
+{"from_module":"services/core/src/search/holdsCases.test.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/search/lexical.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/lexical.test.ts","to_module":"services/core/src/search/lexical.ts","kind":"import"}
 {"from_module":"services/core/src/search/lexical.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
@@ -4797,7 +4799,7 @@
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/search/tools.ts","kind":"import"}
-{"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/search/written.ts","kind":"import-type"}
+{"from_module":"services/core/src/search/tools.test.ts","to_module":"services/core/src/search/written.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.test.ts","to_module":"tools/tests/testing/recordDocument.ts","kind":"import"}
 {"from_module":"services/core/src/search/tools.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/search/tools.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
@@ -10166,8 +10168,11 @@
 {"from_module":"tools/sealed/amountWorlds.test.ts","to_module":"services/masker/src/model/testing/releaseDouble.ts","kind":"import"}
 {"from_module":"tools/sealed/amountWorlds.test.ts","to_module":"tools/sealed/testing/twoWorlds.ts","kind":"import"}
 {"from_module":"tools/sealed/amountWorlds.test.ts","to_module":"tools/sealed/testing/world.ts","kind":"import"}
+{"from_module":"tools/sealed/answerSources.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/sealed/answerSources.test.ts","to_module":"packages/masker-wire/src/testing/steps.ts","kind":"import"}
 {"from_module":"tools/sealed/answerSources.test.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import"}
+{"from_module":"tools/sealed/answerSources.test.ts","to_module":"services/core/src/answer/agent.ts","kind":"import"}
+{"from_module":"tools/sealed/answerSources.test.ts","to_module":"services/core/src/answer/private.ts","kind":"import"}
 {"from_module":"tools/sealed/answerSources.test.ts","to_module":"services/core/src/http/testing/harness.ts","kind":"import"}
 {"from_module":"tools/sealed/answerSources.test.ts","to_module":"services/core/src/ingest/document/testing/stageAnswers.ts","kind":"import"}
 {"from_module":"tools/sealed/answerSources.test.ts","to_module":"services/core/src/repositories/derivedAnswers.ts","kind":"import"}
