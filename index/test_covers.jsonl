@@ -1052,6 +1052,9 @@
 {"test_file":"services/core/src/repositories/authorizationServer.test.ts","module":"services/core/src/session/ports.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/authorizationServer.test.ts","module":"services/core/src/session/subjectSessions.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/authorizationServer.test.ts","module":"services/core/src/worker/ingestWorker.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/conversationTurns.test.ts","module":"services/core/src/repositories/conversationTurns.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/conversationTurns.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/conversationTurns.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/copiedMaterial.test.ts","module":"packages/kernel-authorization/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/copiedMaterial.test.ts","module":"services/core/src/repositories/copiedMaterial.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/copiedMaterial.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}

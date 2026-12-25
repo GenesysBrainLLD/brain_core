@@ -506,7 +506,8 @@
 {"path":"services/core/src/repositories/chatDeletions.ts","service":"core","layer":"data","owner":"core/data","loc":337,"is_test":false}
 {"path":"services/core/src/repositories/clearMaterial.ts","service":"core","layer":"data","owner":"core/data","loc":263,"is_test":false}
 {"path":"services/core/src/repositories/closingGrants.ts","service":"core","layer":"data","owner":"core/data","loc":188,"is_test":false}
-{"path":"services/core/src/repositories/conversationTurns.ts","service":"core","layer":"data","owner":"core/data","loc":349,"is_test":false}
+{"path":"services/core/src/repositories/conversationTurns.test.ts","service":"core","layer":"data","owner":"core/data","loc":39,"is_test":true}
+{"path":"services/core/src/repositories/conversationTurns.ts","service":"core","layer":"data","owner":"core/data","loc":351,"is_test":false}
 {"path":"services/core/src/repositories/conversations.ts","service":"core","layer":"data","owner":"core/data","loc":105,"is_test":false}
 {"path":"services/core/src/repositories/copiedMaterial.test.ts","service":"core","layer":"data","owner":"core/data","loc":146,"is_test":true}
 {"path":"services/core/src/repositories/copiedMaterial.ts","service":"core","layer":"data","owner":"core/data","loc":178,"is_test":false}
