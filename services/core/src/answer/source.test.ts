@@ -51,6 +51,20 @@ test('@lesson an answer\'s sources take the writes its completion sent that its 
     assert.deepEqual(source.recorded(shown.rows, listed, sent), [1, 2, 3, 4, 6].map(ns), 'a listed brief a reply showed: its own write and its sources\', as any row\'s');
 });
 
+// @lesson -- red with a completion's source read under the filters its search named (source.ts, RequestSource.read): the text of a statement shown beside a
+// row, whoever wrote it, and the write its amounts are of, are none of it, and an answer that writes one is sent back as of a tag nobody showed.
+test('@lesson what a completion\'s model was shown is read by its reader\'s rule alone, none of the filters the request named: the texts and the writes they name', async () => {
+    const source = new RequestSource(FOUND);
+    const shown = new ShownRows();
+    shown.add({ kind: 'passage', documentId: 'doc_b', ordinal: 1 });
+    const asked: StoreRead[] = [];
+    await source.read(null as never, { ...READ, filters: { writers: ['app_a'], source: 'said' } }, shown, {
+        source: async (_: unknown, read: StoreRead) => { asked.push(read); return { passages: [{ documentId: 'doc_b', ordinal: 1, page: 1, text: 'TEST B page.', namespace: ns(3), entries: [], clear: false }], lines: [], records: [], briefs: [] }; },
+        writes: async (_: unknown, read: StoreRead) => { asked.push(read); return { writes: [write(3)], sourceKeys: [] }; },
+    } as unknown as Parameters<RequestSource['read']>[3]);
+    assert.deepEqual(asked.map((read) => [read.reader, read.scope, 'filters' in read]), [[READ.reader, READ.scope, false], [READ.reader, READ.scope, false]]);
+});
+
 // @lesson -- red with a version of the catalog read as a source (source.ts, RequestSource.read): a completion whose rows unread are versions the
 // first context listed asks a statement that reads nothing, and its source a text of none.
 test('@lesson a version of the catalog the first context lists is no source: a completion whose unread rows are versions alone asks no read', async () => {

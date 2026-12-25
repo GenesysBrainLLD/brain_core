@@ -1178,8 +1178,10 @@ const pageWritingOf = (db: Executor) => db.select({ ns: passages.tier3Ns }).from
  * After an answer's model, before its release, or for a turn asked again, in one statement, what its rendering in clear reads (clearMaterial.ts)
  * as this read still reads it -- passages, lines, records, documents, supports, under the read rule; the writes its tags and handles read where a
  * readable row names each (witnessesOf); wraps, levels, cards --, its audit line, and a release's tags the levels still let out (releasedTags).
+ * Under the rule alone, never the filters a search named: they narrowed the rows it found, and what stands beside a row, displaces it or
+ * holds in its place is told whoever wrote it.
  */
-export async function readAnswerMaterial(db: Executor, read: StoreRead, names: AnswerNames, clear: ClearRead): Promise<AnswerRows & {
+export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreRead, names: AnswerNames, clear: ClearRead): Promise<AnswerRows & {
     readonly material: ClearMaterial; readonly releasedTags: readonly string[]; readonly releaseLine: string | null;
 }> {
     const passageKeys = [...names.shown, ...names.restsOn.flatMap((row) => ('ordinal' in row ? [row] : []))];
@@ -1195,6 +1197,7 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
         for (const [documentId, version] of result.documents) resultDocuments.push([result.handle, documentId, version]);
     }
     const documentIds = [...new Set([...names.documents.map(([documentId]) => documentId), ...resultDocuments.map(([, documentId]) => documentId)])];
+    const read: StoreRead = { reader, scope };
     checkRead(read, [...passageKeys.map((p) => p.documentId), ...lineKeys.map((l) => l.documentId), ...recordKeys.flatMap((r) => [r.spaceId, r.recordId]), ...briefKeys,
         ...besideKeys.flatMap((r) => [r.spaceId, r.recordId]), ...supportKeys.flat(), ...names.namespaces,
         ...names.results.map((r) => r.handle), ...resultWrites.map(([, ns]) => ns), ...names.cards, ...names.identities, ...documentIds, ...names.versions.map(([documentId]) => documentId),
@@ -1214,7 +1217,7 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
         textNs: passages.tier3Ns, briefNs: documents.briefNs, text: passages.text, briefText: sql<string | null>`${documents.brief}::pg_catalog.text`.as('brief_text'),
         clear: clearColumn(DOCUMENT_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),
     }).from(passages).innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId)))
-        .where(and(eq(passages.projectId, projectId), ...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
+        .where(and(eq(passages.projectId, projectId), ...readRuleConditions(DOCUMENT_READ_COLUMNS, reader, scope),
             sql`(${passages.documentId}, ${passages.ordinal}) IN (${asked})`,
             // Of the version the request's reads saw alone: a page replaced while the model ran hands on nothing of the version read.
             sql`(${documents.documentId}, ${documents.version}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts(names.versions.map(([documentId]) => documentId))}),
@@ -1223,7 +1226,7 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
     const briefsRead = db.$with('answer_briefs').as(db.select({
         ...documentFactsAs, version: documents.version, briefNs: documents.briefNs, briefText: sql<string | null>`${documents.brief}::pg_catalog.text`.as('brief_text'),
         clear: clearColumn(DOCUMENT_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),
-    }).from(documents).where(and(eq(documents.projectId, projectId), ...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
+    }).from(documents).where(and(eq(documents.projectId, projectId), ...readRuleConditions(DOCUMENT_READ_COLUMNS, reader, scope),
         anyOf(documents.documentId, briefKeys),
         sql`(${documents.documentId}, ${documents.version}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts(names.versions.map(([documentId]) => documentId))}),
             pg_catalog.unnest(${counts(names.versions.map(([, version]) => version))})))`)));
@@ -1231,12 +1234,10 @@ export async function readAnswerMaterial(db: Executor, read: StoreRead, names: A
         ...memoryReadFactColumns, spacePublication: jsonbAsStored(memories.spacePublication).as('space_publication'), writing: memories.tier3Ns,
         texts: sql<string>`pg_catalog.concat_ws(' ', ${memories.content}, ${memories.evidence}, ${memories.extractedFields}::pg_catalog.text)`.as('record_texts'),
         clear: clearColumn(MEMORY_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),
-    }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters),
+    }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, reader, scope),
         sql`(${memories.clusterId}, ${memories.memoryId}) IN (SELECT * FROM ROWS FROM (pg_catalog.unnest(${texts(recordKeys.map((r) => r.spaceId))}), pg_catalog.unnest(${texts(recordKeys.map((r) => r.recordId))})))`)));
     // The records of what stands beside the rows shown, and those a row rested on that name an identity the answer does, as what holds now in the
-    // place of a value of the row: for the writes each value is rendered by, its own and its page's; no row an answer rests on, no card's
-    // evidence. Read, as the documents and the records beneath, whatever the search's filters, which narrow the rows found and never what is
-    // told beside them.
+    // place of a value of the row: for the writes each value is rendered by, its own and its page's; no row an answer rests on, no card's evidence.
     const besideRead = db.$with('answer_beside').as(db.select({
         ...memoryReadFactColumns, spacePublication: jsonbAsStored(memories.spacePublication).as('space_publication'), writing: memories.tier3Ns,
         pageWriting: sql<string | null>`(${pageWritingOf(db)})`.as('page_writing'), clear: clearColumn(MEMORY_READ_COLUMNS, read.reader, read.scope.clusterIds).as('clear'),

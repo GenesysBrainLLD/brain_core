@@ -127,14 +127,15 @@ export class RequestSource {
     /**
      * Reads the source of the rows shown that no read read yet -- their texts and their units' entries, one statement -- and the writes their
      * texts name that none read yet, each where a row the reader may read names it (readNamedWrites, one statement); none where none is. A version
-     * of the catalog is no source: a type holds no name and no value.
+     * of the catalog is no source: a type holds no name and no value. By the rule alone, never the filters the request named: they narrowed the
+     * rows found, and a row shown beside one, whoever wrote it, is its model's source like any.
      */
-    async read(db: Executor, read: StoreRead, shown: ShownRows, reads: { readonly source: typeof readSearchSource; readonly writes: typeof readNamedWrites } = { source: readSearchSource, writes: readNamedWrites }): Promise<void> {
+    async read(db: Executor, { reader, scope }: StoreRead, shown: ShownRows, reads: { readonly source: typeof readSearchSource; readonly writes: typeof readNamedWrites } = { source: readSearchSource, writes: readNamedWrites }): Promise<void> {
         const unread = shown.rows.filter((row) => row.kind !== 'type' && !this.#texts.has(shownKey(row)));
         if (unread.length === 0) return;
         const of = <K extends ShownRow['kind']>(kind: K) => unread.filter((row): row is Extract<ShownRow, { kind: K }> => row.kind === kind);
         const found = await reads.source(db, {
-            ...read,
+            reader, scope,
             passages: of('passage').map(({ documentId, ordinal }) => ({ documentId, ordinal })),
             lines: of('line').map(({ documentId, tableNo, lineNo }) => ({ documentId, tableNo, lineNo })),
             briefs: of('brief').map(({ documentId }) => documentId),
@@ -170,7 +171,7 @@ export class RequestSource {
         const namespaces = [...new Set([...this.#texts.values()].flatMap((list) => list.flatMap((text) => [...text.namespaces, ...(text.named ?? [])])))].filter((ns) => !this.#asked.has(ns));
         if (namespaces.length === 0) return;
         for (const ns of namespaces) this.#asked.add(ns);
-        this.#keep(await reads.writes(db, { ...read, namespaces }));
+        this.#keep(await reads.writes(db, { reader, scope, namespaces }));
     }
 
     /**

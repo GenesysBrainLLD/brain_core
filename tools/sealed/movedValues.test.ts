@@ -53,9 +53,10 @@ const [EARLY, LATE] = [-720, 840];
  * A world of gates of one basin, as many as a search's rows: one of them, G-7, stated whole by an agent, and moved since -- the minute it
  * opens at, its toll and its keeper -- by the same agent's later word, or by another member's, which names no basin and so is no row of a
  * search of it; or by no one yet; or said by another member to open no more. It is read a day after the last of those words, or two after
- * the first. `apart`, no writer's word closes another's: a later one stands beside the first.
+ * the first. `apart`, no writer's word closes another's: a later one stands beside the first; `whole`, the later one moves its basin too.
  */
-async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly apart?: true; readonly release?: ReturnType<typeof releaseDouble> } = {}) {
+async function gateWorld(t: TestContext, options: { readonly by?: 'another member' | 'no one'; readonly ends?: true; readonly apart?: true; readonly whole?: true;
+    readonly release?: ReturnType<typeof releaseDouble> } = {}) {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [{ surface: FIRM, category: 'organization' }, { surface: KEEPER, category: 'person' }] }),
         ...(options.release === undefined ? {} : { release: options.release }) });
     if (options.release !== undefined) await releaseNames(world.h.scratch, PROJECT);
@@ -85,7 +86,8 @@ async function gateWorld(t: TestContext, options: { readonly by?: 'another membe
         await worker.settled();
         return (said.body as { readonly documentId: string }).documentId;
     };
-    const later = options.by === 'no one' ? 'none' : options.ends === true ? await word() : await write(writer, [{ gate: 'G-7', opens: 430, toll: 'EUR 14.50', keeper: KEEPER }], LATE);
+    const later = options.by === 'no one' ? 'none' : options.ends === true ? await word()
+        : await write(writer, [{ gate: 'G-7', ...(options.whole === true ? { basin: 'the south sluice' } : {}), opens: 430, toll: 'EUR 14.50', keeper: KEEPER }], LATE);
     const [{ day }] = await world.h.scratch.sql<Array<{ day: string }>>`SELECT pg_catalog.max(stated_day + CASE WHEN document_id = ${later} THEN 0 ELSE 1 END)::pg_catalog.text AS day
         FROM core.documents WHERE document_id IN (${older}, ${later})`;
     world.h.clock.advance(Date.parse(`${day}T12:00:00Z`) + 86_400_000 - world.h.clock.now());
@@ -103,7 +105,7 @@ async function lampsWritten({ world, worker, member }: Pick<Awaited<ReturnType<t
 type Row = { readonly documentId: string; readonly displaced: unknown };
 type Answer = {
     readonly text: string; readonly reasoned: boolean; readonly restsOn: ReadonlyArray<Record<string, unknown>>;
-    readonly values?: ReadonlyArray<{ readonly tag: string; readonly value?: string }>;
+    readonly values?: ReadonlyArray<{ readonly tag: string; readonly value?: string; readonly reason?: string }>;
 };
 type Reply = { readonly data: readonly Row[]; readonly answer: Answer };
 
@@ -365,6 +367,78 @@ test('@lesson an answer in clear gives by its value a name only what holds now w
     };
     const { answer } = (await world.searched(member, { question: OF_THE_LAMPS, spaces: [SPACE], want: 'answer' }, 'clear')).result as unknown as Reply;
     assert.deepEqual([answer.reasoned, answer.values?.map((v) => v.value)], [true, [KEEPER]], JSON.stringify(answer));
+});
+
+/** Who asks for the gates' answers in clear: a member, a key of the first statement's app that reads its Space as it is published, and one whose cone reads it masked alone. */
+async function askersOf({ world, older, member }: Awaited<ReturnType<typeof gateWorld>>) {
+    const [{ app }] = await world.h.scratch.sql<Array<{ app: string }>>`SELECT owner_id AS app FROM core.documents WHERE document_id = ${older}`;
+    const keyed = (readClearPolicy: 'on_request' | 'forbidden') => world.issueKey({ appId: app, spaceIds: [SPACE], readSpaceIds: [SPACE], readClearPolicy, operations: ['ingest', 'search'] });
+    return { app: app!, member, key: await keyed('on_request'), masked: await keyed('forbidden') };
+}
+
+// @lesson -- red with the write of what an answer gives, or the record it rests on, looked for under the filters its search named (storeReads.ts,
+// readAnswerMaterial), or with what an agent was shown, or computes with, read under them (answer/source.ts, RequestSource.read; answer/private.ts, writesOf):
+// narrowed to the first statement's writer, the toll another member wrote, told beside the row, is handed back `not_held`, the agent's answer that gives it
+// sent back as of a tag nobody showed, its difference refused, and the record that states it no row the answer rests on. And with that write handed whoever
+// its reader is: a key whose cone reads the Space masked alone is given no value.
+test('@lesson an amount only what holds now writes, told beside a row of the one writer a search was narrowed to, is given in clear as with no filter, to a member and to a key: by the direct answer, by an agent off its own searches, of passages and of records, and in what it computes; to a key that reads the Space masked alone, never', WAITS, async (t) => {
+    const gates = await gateWorld(t, { by: 'another member' });
+    const { world, worker, older, later } = gates;
+    const { app, member, key, masked } = await askersOf(gates);
+    // Lamps of the filter's writer too, so that no first search of them finds a gate.
+    await lampsWritten({ world, worker, member: key });
+    const records = Object.fromEntries((await world.h.scratch.sql<Array<{ document: string; record: string }>>`SELECT document_id AS document, memory_id AS record FROM core.memories
+        WHERE document_id IN (${older}, ${later})`).map((r) => [r.document, { space: SPACE, record: r.record }]));
+    const asked = async (asker: Asker, question: string, narrowed: Readonly<Record<string, unknown>>) =>
+        (await world.searched(asker, { question, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
+    const given = ({ data, answer }: Reply) => [data.some((row) => row.documentId === later), answer.values?.map((v) => v.value ?? v.reason), answer.restsOn];
+    const direct = () => answering(world, (prompt) => directWritten(`G-7 costs ${nowIn(prompt, older, 'toll')}.`, [numberOf(prompt, older)]));
+    const agent = (tool: 'search' | 'record_search', rests: readonly unknown[]) => {
+        let [step, now, was] = [0, 'nothing said', 'nothing said'];
+        world.model.script = (attempt) => {
+            if (attempt.purpose === 'answer') return { text: JSON.stringify(directWritten('No row says.', [], 'unknown')) };
+            const steps = attempt.prompt.slice(attempt.prompt.indexOf('The steps so far:'));
+            assert.ok(!attempt.prompt.slice(0, attempt.prompt.indexOf('The steps so far:')).includes(older), 'the control: its first search found no gate');
+            step += 1;
+            if (step === 1) return { text: JSON.stringify(callWritten(tool, { query: QUESTION })) };
+            [, was, now] = /"field":"toll","value":"([^"]*)","now":\[\{"value":"([^"]*)"/u.exec(steps) ?? [undefined, was, now];
+            if (step === 2) return { text: JSON.stringify(callWritten('private', { op: 'difference', values: [now, was] })) };
+            const more = /"result":"([^"]*)"/u.exec(steps)?.[1] ?? 'nothing computed';
+            return { text: JSON.stringify(answerWritten(`G-7 costs ${now}, ${more} more.`, rests)) };
+        };
+    };
+    for (const narrowed of [{}, { writers: [app] }]) {
+        for (const [who, asker] of [['member', member], ['key', key]] as const) {
+            direct();
+            assert.deepEqual(given(await asked(asker, QUESTION, narrowed)), [false, ['EUR 14.50'], [{ documentId: older, ordinal: 1 }]], JSON.stringify([who, narrowed, 'direct']));
+            // Off a search of passages, the first statement's; off one of records, that record and the one its mark says holds now.
+            for (const [tool, rests, shown] of [['search', [{ document: older, passage: 1 }], [{ documentId: older, ordinal: 1 }]],
+                ['record_search', [records[older], records[later]], [records[older], records[later]].map((r) => ({ spaceId: r!.space, recordId: r!.record }))]] as const) {
+                agent(tool, rests);
+                const { answer } = await asked(asker, OF_THE_LAMPS, narrowed);
+                assert.deepEqual([answer.reasoned, answer.values?.map((v) => v.value ?? v.reason), answer.restsOn], [true, ['EUR 14.50', '2.5 EUR'], shown], JSON.stringify([who, narrowed, tool, answer]));
+            }
+        }
+        direct();
+        assert.deepEqual(given(await asked(masked, QUESTION, narrowed)), [false, ['not_held'], [{ documentId: older, ordinal: 1 }]], JSON.stringify(['masked', narrowed]));
+    }
+});
+
+// @lesson -- red with a link of what displaces a row read again under the filters its search named (storeReads.ts, readAnswerMaterial; http/clearRendering.ts,
+// stillRead): the row its filter found, displaced by another member's word, falls from the rows of an answer in clear and from what it rests on.
+test('@lesson a row of the one writer a search was narrowed to, displaced by another\'s word, stays among the rows of an answer in clear with that word, as with no filter, and the answer rests on it and gives its amount, to a member and to a key', WAITS, async (t) => {
+    const gates = await gateWorld(t, { by: 'another member', whole: true });
+    const { world, older, later } = gates;
+    const { app, member, key } = await askersOf(gates);
+    answering(world, (prompt) => directWritten(`G-7 costs ${/displaced by document [^]*?toll: (\[AMOUNT_\w+\])/u.exec(prompt.slice(prompt.indexOf(`] document ${older}, page`)))?.[1] ?? 'nothing said'}.`, [numberOf(prompt, older)]));
+    for (const narrowed of [{}, { writers: [app] }]) {
+        for (const [who, asker] of [['member', member], ['key', key]] as const) {
+            const { data, answer } = (await world.searched(asker, { question: QUESTION, spaces: [SPACE], want: 'answer', ...narrowed }, 'clear')).result as unknown as Reply;
+            const row = data.find((r) => r.documentId === older) as (Row & { readonly displaced: { readonly by: string; readonly now: string } | null }) | undefined;
+            assert.deepEqual([row?.displaced?.by, answer.values?.map((v) => v.value ?? v.reason), answer.restsOn], [later, ['EUR 14.50'], [{ documentId: older, ordinal: 1 }]],
+                JSON.stringify([who, narrowed, data.length, answer]));
+        }
+    }
 });
 
 test('the same answer, once its reader leaves the Space: neither the turn asked again nor its history', WAITS, async (t) => {
