@@ -2075,6 +2075,24 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
     }
 });
 
+// @lesson -- red with who wrote a role and where worked out for a client's read, which is told of neither (tools.ts, saidFor; storeReads.ts, readRoles).
+test('@lesson a role\'s writers and where one writes it are asked of the store for a reply that tells them, and for no client\'s: the same roles either way', async () => {
+    const read = { ...AS_QUILL, participant: TWO_ROLES };
+    const [told, untold] = [await readRoles(s.db, { ...read, saidIn: true }), await readRoles(s.db, read)];
+    assert.ok(told.roles.length > 1 && told.roles.every((r) => r.writers.length > 0 && r.saidIn !== null), 'the control: asked, each role with both');
+    assert.deepEqual(untold, { ...told, roles: told.roles.map((r) => ({ ...r, writers: [], saidIn: null })) });
+    const calls: ReadonlyArray<readonly [what: string, call: (db: Executor, options: ToolOptions) => Promise<unknown>]> = [['an identity\'s summary', (db, o) => entity(db, AS_QUILL, { tag: TWO_ROLES }, o)],
+        ['the roles its records write, where none has the one asked', (db, o) => records(db, AS_QUILL, { type: 'event', where: { participant: TWO_ROLES, role: 'nobody at all' } }, o)]];
+    for (const [what, call] of calls) {
+        /** The statements that read the roles, those that ask who wrote them, and those that ask where. */
+        const asks = async (options: ToolOptions) => {
+            const sent = (await sentAllBy(s, async (db) => assert.ok(!('error' in (await call(db, options) as object)), what))).map(({ sql }) => sql).filter((sql) => sql.includes('group by "core"."record_participants"."role"'));
+            return [sent.length, sent.filter((sql) => sql.includes('jsonb_agg(DISTINCT')).length, sent.filter((sql) => sql.includes('min(ARRAY[')).length];
+        };
+        assert.deepEqual([await asks({}), await asks({ forModel: true, onShown: () => {} })], [[1, 0, 0], [1, 1, 1]], what);
+    }
+});
+
 /** The texts a reply holds, however deep, but what it names beside a count alone: where an identity stands (`places`), the tables no record holds the lines of. */
 const textsOf = (value: unknown): string[] => (typeof value === 'string' ? [value] : value === null || typeof value !== 'object' ? []
     : Object.entries(value).flatMap(([key, one]) => (key === 'places' || key === 'table_lines_no_record_holds' ? [] : textsOf(one))));
