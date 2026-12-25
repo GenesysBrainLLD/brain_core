@@ -1970,8 +1970,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 OR GREATEST(pg_catalog.lower(${ownPeriod}), s.day, pg_catalog.lower(${covers})) > LEAST(s.day, ${day})) AS speaks,
             (s.asserts = 'corrects' OR p.because IS NOT NULL OR GREATEST(pg_catalog.lower(${ownPeriod}), pg_catalog.lower(${covers})) > s.day) AS doubts` : sql``;
     // Of a front that tells an end, of a field or of the occurrence (`over`), or the day of one to come (`next`), each document that says it, with its version:
-    // a statement of an end, of the whole or of one of those fields by the day, or on that day to come; one whose own period is past; and a memory that replaced
-    // one as changed, or, of an occurrence that is over, as wrong.
+    // a statement of an end, of the whole or of one of those fields by the day, or on that day to come; one whose own period is past, or ends on that day; and a
+    // memory that replaced one of a fact as changed, or, of an occurrence that is over, as wrong.
     const endDay = sql`COALESCE(pg_catalog.lower(${ownPeriod}), s.day)`;
     const says = sql`(n.over OR '' = ANY(n.fields) OR s.extracted_fields ?| n.fields)`;
     const endedBy = sql`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version))
@@ -1980,10 +1980,10 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             CROSS JOIN st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id
             CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
                         AND CASE WHEN ${endDay} > ${day} THEN ${endDay} = n.next
-                            ELSE n.over OR s.mark_fields ?| n.fields OR (s.mark_fields = '{}' AND pg_catalog.cardinality(n.fields) > 0) END) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}))
+                            ELSE n.over OR s.mark_fields ?| n.fields OR (s.mark_fields = '{}' AND pg_catalog.cardinality(n.fields) > 0) END) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}) OR pg_catalog.upper(${ownPeriod}) = n.next)
                 UNION ALL SELECT p.by_document, (SELECT c.by_version FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1)
-                    WHERE (p.because = 'changed' OR n.over) AND p.mandated AND p.day <= ${day} AND ${says}) AS e
-        WHERE n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0)`;
+                    WHERE (p.because = 'changed' OR n.over) AND s.asserts NOT IN ('ends', 'proposes') AND p.mandated AND p.day <= ${day} AND ${says}) AS e
+        WHERE e.version IS NOT NULL AND (n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0))`;
     // The tags its statements are found by: its records' own handles, and every identity its participants' classes hold, each root's class by
     // a probe of its own (a list of roots compared at once is read by no index); none for a key that names no identity. And its words
     // outside its lists, which a statement those tags find is held to before its places are filled: one naming the identity under other

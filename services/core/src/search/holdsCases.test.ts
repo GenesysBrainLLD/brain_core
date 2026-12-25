@@ -3073,10 +3073,11 @@ test('@lesson each list of a model\'s tells the version read of every document i
     }
 });
 
-// @lesson -- red with a version told of a document its reader reads none of (storeReads.ts, markOf): a source of no version among a turn's, which its row refuses.
-test('@lesson a mark that names a record whose document its reader may not read tells no version of it', async () => {
-    const [name, memories, records] = PIER_CASES[0]!;
-    const c: HoldsCase = { name: `a document its reader may not read: ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories, records };
+// @lesson -- red with a version told of a document its reader reads none of (storeReads.ts, markOf; frontOfUnit's `ending`): a source of no version among a turn's,
+// which its row refuses.
+test('@lesson a mark that names a record whose document its reader may not read tells no version of it, and neither does the end such a record says', async () => {
+    const [, memories, stated] = PIER_CASES[0]!;
+    const c: HoldsCase = { name: 'a document its reader may not read', reader: 'r', day: '2040-04-01', expect: {}, memories, records: stated };
     const { project, docs } = await worldOf(c, 9 * CASES.length + 48);
     await s.sql`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${project} AND document_id = ${docs.get('m2')!.id}`;
     const versions: unknown[] = [];
@@ -3085,6 +3086,13 @@ test('@lesson a mark that names a record whose document its reader may not read 
         assert.deepEqual((first?.undecided as ReadonlyArray<{ readonly value: string }>).map((b) => b.value), ['closed'], 'the control: what stands beside it, shown');
     }
     assert.deepEqual([...new Set(versions.map((v) => JSON.stringify(v)))], [JSON.stringify([docs.get('m1')!.id, docs.get('m1')!.version])]);
+    const ended: HoldsCase = { ...c, name: 'an end whose document its reader may not read', memories: ['m1', 'm2'].map((id, i) => said(id, PIER_C, `2040-03-0${i + 1}`, i + 1, 'Of the berth.')),
+        records: [pierBerth('s1', 'm1', { status: 'open' }, { type: 'survey_item' }), pierBerth('off', 'm2', {}, { type: 'survey_item', kind: 'ends', ended: ['status'], period: ['2040-03-05', null] })] };
+    const of = await worldOf(ended, 9 * CASES.length + 49);
+    await s.sql`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${of.project} AND document_id = ${of.docs.get('m2')!.id}`;
+    versions.length = 0;
+    const reply = await records(s.db, readOf(ended, of.project), { type: 'survey_item' }, { now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onVersions: (more) => { versions.push(...more); } }) as RecordsReply;
+    assert.deepEqual([(reply.rows[0] as UnitRow).ended?.map((e) => [e.fields, e.day]), versions], [[[['status'], '2040-03-05']], []]);
 });
 
 // @lesson -- red with the end a unit's row tells followed by nothing (storeReads.ts, frontOfUnit's `ending`; search/tools.ts, records): the row says the day a field
@@ -3102,10 +3110,15 @@ test('@lesson the records tool tells the version read of each document that says
         ['a memory that replaced it', [open, [said('m2', H, '2040-03-05', 2, 'Nothing now.', { replaces: { memory: 'm1', because: 'changed' } })]], ['m2']],
         ['of an occurrence', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'Called off.'), meet('off', 'm2', { values: {}, kind: 'ends' })]], ['m2']],
         ['of an occurrence, its one report a mistake, by a memory that says nothing of it', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'We do not.', { replaces: { memory: 'm1', because: 'wrong' } })]], ['m2']],
+        ['of an occurrence, a first word that it is off, and a proposal of it, taken back', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'Called off.'), meet('off', 'm2', { values: {}, kind: 'ends' })],
+            [said('m3', H, '2040-03-06', 3, 'No, that was a mistake.', { replaces: { memory: 'm2', because: 'wrong' } })], [said('m4', H, '2040-03-07', 4, 'We may meet twice.'), meet('twice', 'm4', { kind: 'proposes' })],
+            [said('m5', H, '2040-03-08', 5, 'Or not.', { replaces: { memory: 'm4', because: 'changed' } })], [said('m6', H, '2040-03-09', 6, 'Called off.'), meet('again', 'm6', { values: {}, kind: 'ends' })]], ['m6']],
         ['of no occurrence, one report of two a mistake', [[said('m1', H, '2040-03-01', 1, 'We meet.'), meet('meet', 'm1')], [said('m2', H, '2040-03-05', 2, 'We do not.', { replaces: { memory: 'm1', because: 'wrong' } })],
             [said('m3', PIER_A, '2040-03-06', 3, 'We meet.'), meet('again', 'm3')]], []],
         ['to come', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] })], ['m2']],
         ['of the whole, to come', [open, off('2040-03-05', [], {}, { period: ['2040-05-01', null] })], ['m2']],
+        ['to come, by the period of a statement its row does not name', [[open[0], { ...open[1], values: { status: 'open' }, period: ['2040-02-01', '2040-05-01'] }],
+            ...['m2', 'm3', 'm4'].map((id, i) => [said(id, H, `2040-03-0${i + 2}`, i + 2, 'Open.'), pierBerth(`${id}s`, id, { status: 'open' }, item)] as const)], ['m1']],
         ['to come, another\'s further off', [open, off('2040-03-05', ['status'], {}, { period: ['2040-05-01', null] }), [said('m3', H, '2040-03-06', 3, 'And mended by June.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-06-01', null] })]], ['m2']],
         ['of the whole, said again since, another\'s to come', [open, off('2040-03-05', []), [said('m3', H, '2040-03-06', 3, 'Open again.'), pierBerth('again', 'm3', { status: 'open', finding: 'a crack' }, { ...item, kind: 'changes' })],
             [said('m4', H, '2040-03-07', 4, 'To May.'), pierBerth('later', 'm4', {}, { ...item, kind: 'ends', ended: ['status'], period: ['2040-05-01', null] })]], ['m4']],
