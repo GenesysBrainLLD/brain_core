@@ -4,7 +4,8 @@
 // flow (RFC 8252; OAuth 2.1; OIDC Core 3.1): PKCE with S256, which the library makes, a redirect to a port of 127.0.0.1 opened for the
 // one request, the system's browser, and the nonce the caller gives, the commitment to the client's key. It answers the ID token, which
 // the core verifies, and its issuer and subject as the library decoded them, the writer a document's plan is bound to: a name, never a
-// verification. It refreshes no provider's token: a session that ends is signed in again. A SIGN-IN THAT DOES NOT FINISH is refused by
+// verification. A session of the core's that ends is signed in again. WHERE THE INSTALLATION HAS AN ACCOUNT SERVICE the one sign-in asks
+// for its tokens too, the service's address the resource (RFC 8707), and these alone are renewed. A SIGN-IN THAT DOES NOT FINISH is refused by
 // its cause, `restart_login`, in the CLI's words and the fields it admits -- a code an RFC registers, a system's code --, never a
 // library's message, a provider's text or the issuer's address, which quote what the CLI was handed.
 
@@ -39,6 +40,22 @@ export type SignIn = {
     /** Opens the authorization URL in the system's browser, or hands it to the person: the CLI's. */
     readonly open: (url: string) => Promise<void> | void;
     readonly signal?: AbortSignal;
+    /** The account service's tokens asked with the ID token: its address, as the core's description writes it, and whether they may be renewed. */
+    readonly account?: { readonly resource: string; readonly renewed: boolean; readonly now: () => number };
+};
+
+/** The tokens a sign-in gave for the account service, as the keychain holds them. Never printed. */
+export type AccountTokens = {
+    readonly format: 'gb-account-tokens/1';
+    readonly access: string;
+    /** Null where the provider gave none: the sign-in is made again at the access token's end. */
+    readonly refresh: string | null;
+    /** The access token's end, in milliseconds since the epoch. */
+    readonly expiresAt: number;
+    /** The address the tokens are for, byte for byte as the sign-in named it. */
+    readonly resource: string;
+    /** The person's subject at the provider, which a renewal's answer must name again. */
+    readonly subject: string;
 };
 
 /** A sign-in the flow did not finish, `why` the CLI's words of its cause: `restart_login`, exit 3, its step to sign in again. */
@@ -57,8 +74,46 @@ function libraryFailure(error: unknown): string {
     return `the provider could not be reached, or answered otherwise than the flow asks${failed === null ? '' : `: ${failed}`}`;
 }
 
+/** The library's client of the provider, its resource on the authorization and on the token request alike. */
+const clientFor = (at: Pick<SignIn, 'issuer' | 'clientId'>, redirectUri: string, scope: string, resource: string | undefined): OidcClient => new OidcClient({
+    authority: at.issuer, client_id: at.clientId, redirect_uri: redirectUri, response_type: 'code', scope, ...(resource === undefined ? {} : { resource, extraTokenParams: { resource } }),
+    stateStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }), loadUserInfo: false,
+});
+
+/** The account service's tokens off a token answer; one with no access token or no end is no answer of the flow's. A renewal that names no next refresh token keeps `refresh`. */
+function tokensOf(answer: { readonly access_token?: string; readonly refresh_token?: string; readonly expires_in?: number }, resource: string, subject: string, refresh: string | null, now: () => number): AccountTokens {
+    if (typeof answer.access_token !== 'string' || answer.access_token === '' || typeof answer.expires_in !== 'number') throw notFinished('the provider answered no access token for the account service, or one with no end');
+    return { format: 'gb-account-tokens/1', access: answer.access_token, refresh: answer.refresh_token ?? refresh, expiresAt: now() + answer.expires_in * 1000, resource, subject };
+}
+
+/** The account service's tokens renewed by their refresh token, which the provider takes once; refused, the person signs in again. */
+export async function renewThroughProvider({ issuer, clientId, tokens, now }: Pick<SignIn, 'issuer' | 'clientId'> & { readonly tokens: AccountTokens; readonly now: () => number }): Promise<AccountTokens> {
+    try {
+        const client = clientFor({ issuer, clientId }, `http://127.0.0.1${CALLBACK_PATH}`, 'openid email offline_access', tokens.resource);
+        const answer = await client.useRefreshToken({
+            resource: tokens.resource, timeoutInSeconds: 30,
+            state: { refresh_token: tokens.refresh!, session_state: null, profile: { sub: tokens.subject, iss: issuer, aud: clientId, exp: 0, iat: 0 } },
+        });
+        // The library holds an ID token's person to a kept ID token alone, and none is kept: held here to the sign-in's.
+        if (answer.profile.sub !== tokens.subject) throw notFinished('the provider renewed the account service\'s tokens for another person');
+        return tokensOf(answer, tokens.resource, tokens.subject, tokens.refresh, now);
+    } catch (error) {
+        if (error instanceof GenesysBrainError) throw error;
+        throw notFinished(libraryFailure(error));
+    }
+}
+
+/** A refresh token given up at the provider, where it takes one back: the tokens it gave end with it. */
+export async function revokeThroughProvider({ issuer, clientId, refresh }: Pick<SignIn, 'issuer' | 'clientId'> & { readonly refresh: string }): Promise<void> {
+    try {
+        await clientFor({ issuer, clientId }, `http://127.0.0.1${CALLBACK_PATH}`, 'openid', undefined).revokeToken(refresh, 'refresh_token');
+    } catch (error) {
+        throw notFinished(libraryFailure(error));
+    }
+}
+
 /** The authorization code flow, to its ID token, and the issuer and the subject it names. */
-export async function signInThroughProvider(request: SignIn): Promise<{ readonly idToken: string; readonly issuer: string; readonly subject: string }> {
+export async function signInThroughProvider(request: SignIn): Promise<{ readonly idToken: string; readonly issuer: string; readonly subject: string; readonly account: AccountTokens | null }> {
     let answered: ((url: string) => void) | null = null;
     let failed: ((error: Error) => void) | null = null;
     const redirected = new Promise<string>((resolve, reject) => { answered = resolve; failed = reject; });
@@ -79,10 +134,9 @@ export async function signInThroughProvider(request: SignIn): Promise<{ readonly
     request.signal?.addEventListener('abort', abort, { once: true });
     try {
         const redirectUri = `http://127.0.0.1:${(server.address() as { port: number }).port}${CALLBACK_PATH}`;
-        const client = new OidcClient({
-            authority: request.issuer, client_id: request.clientId, redirect_uri: redirectUri, response_type: 'code', scope: 'openid',
-            stateStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }), loadUserInfo: false,
-        });
+        const { account } = request;
+        const scope = account === undefined ? 'openid' : `openid email${account.renewed ? ' offline_access' : ''}`;
+        const client = clientFor(request, redirectUri, scope, account?.resource);
         const signin = await client.createSigninRequest({ nonce: request.nonce });
         await request.open(signin.url);
         const back = await redirected;
@@ -92,7 +146,7 @@ export async function signInThroughProvider(request: SignIn): Promise<{ readonly
         if (typeof response.id_token !== 'string' || response.id_token === '') throw notFinished('the provider answered no ID token');
         const { iss, sub } = response.profile as { readonly iss?: unknown; readonly sub?: unknown };
         if (typeof iss !== 'string' || iss === '' || typeof sub !== 'string' || sub === '') throw notFinished('the provider\'s ID token names no issuer or no subject');
-        return { idToken: response.id_token, issuer: iss, subject: sub };
+        return { idToken: response.id_token, issuer: iss, subject: sub, account: account === undefined ? null : tokensOf(response, account.resource, sub, null, account.now) };
     } catch (error) {
         if (error instanceof GenesysBrainError) throw error;
         throw notFinished(libraryFailure(error));

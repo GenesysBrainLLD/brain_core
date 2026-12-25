@@ -36,4 +36,26 @@ ALTER TABLE "core"."conversations" ADD COLUMN "generation" bigint NOT NULL DEFAU
         at: '09e15d59cfd91a3d8cc6a8da5289541a77c224d3',
         sql: '',
     },
+    {
+        // The account port's one row; and a project's deletion the account service told, its line's actor the system's.
+        from: 'genesysbrain schema d24c5b7a9e1ef6bc7b82a3d65a62d251d2c981e29daeebdd70f3f506410404f2',
+        to: 'genesysbrain schema 505b7cabb0ef10088936c71c2cf2db71f4c2ad038f70db605e0faae8556b8f28',
+        at: 'ec20c66cc3bc62a13f95042787e14b98f03d0871',
+        sql: `CREATE TABLE "core"."account_port" (
+    "port_id" boolean NOT NULL,
+    "cursor" text NOT NULL DEFAULT '',
+    "changes_due_at" timestamp with time zone NOT NULL,
+    "counts_due_at" timestamp with time zone NOT NULL,
+    "counted_at" timestamp with time zone,
+    "lease_id" uuid,
+    "lease_expires_at" timestamp with time zone,
+    CONSTRAINT "account_port_pk" PRIMARY KEY ("port_id"),
+    CONSTRAINT "account_port_one_row_chk" CHECK (port_id),
+    CONSTRAINT "account_port_lease_chk" CHECK ((lease_id IS NULL) = (lease_expires_at IS NULL))
+);
+ALTER TABLE "core"."deletion_audits" DROP CONSTRAINT "deletion_audits_actor_kind_chk",
+    DROP CONSTRAINT "deletion_audits_actor_of_kind_chk",
+    ADD CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
+    ADD CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project'));`,
+    },
 ]);

@@ -415,7 +415,8 @@ test('@lesson gb auth logout: a keychain past its bound before the request refus
         let reads = 0;
         const keychain: Keychain = {
             write: async () => {},
-            read: async () => {
+            read: async (account) => {
+                if (account !== sessionAccount('TEST')) return null;
                 reads += 1;
                 if (phase === 'the read before the request' || (phase === 'the read again after the answer' && reads === 2)) return pastItsBound();
                 return Buffer.from(JSON.stringify(session), 'utf8').toString('base64url');

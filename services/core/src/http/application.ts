@@ -28,6 +28,8 @@ import { createDeletionRoutes } from './deletionRoutes.ts';
 import { createChatDeletionRoutes } from './chatDeletionRoutes.ts';
 import { createAuthenticationExchange } from './authenticationExchange.ts';
 import { createMaskerCertificatesRoute, servedIngressKids } from './certificatesRoute.ts';
+import type { AccountsClient } from '../accounts/client.ts';
+import { createProjectRegistrar } from '../accounts/registration.ts';
 import { createProjectRoute, createSpaceRoute } from './creationRoutes.ts';
 import { createDiscoveryRoute } from './discoveryRoute.ts';
 import { createEdgeRoutes } from './edgeRoutes.ts';
@@ -116,6 +118,10 @@ export type CoreApplicationOptions = {
     readonly admissionTicketKeyPrevious?: Uint8Array | null;
     /** The key the change rows' owners are derived under (repositories/changeOwners.ts), the worker's too. */
     readonly ownerKey: Uint8Array;
+    /** What asks the account service for a project's place, where the installation answers to one: null, said and never left out, and a project is created on the core's word alone. */
+    readonly accounts: Pick<AccountsClient, 'askPlace'> | null;
+    /** The account service's address the description tells the clients (surface.ts): null, said and never left out, and it tells them of none. */
+    readonly accountsPublicUrl: string | null;
     /**
      * The hosted MCP's authorization server (oauthRoutes.ts): its issuer and the one resource it grants, the identity port's sign-in at
      * the provider and its user's state; the client metadata's fetch, the limit per address and the store that mints the provisional
@@ -170,9 +176,9 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const edgeList = createEdgeIdentityListRoute({ database, now });
     // A question's vector, its text cut told on a line of the request it is for; or why its model gave none, what the request is answered by.
     const queryEmbedding = {
-        embed: async (masked: string, project: { readonly id: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
+        embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
             let unread: Unread | null = null;
-            const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
+            const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
             return vector ?? unread;
         },
         embeddingModel: queryEmbedder.embeddingModel,
@@ -205,7 +211,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 rotateClientKey: createRotationRoute({ database, origins: options.publicOrigins, now }),
                 getJob: createJobRoute({ database, reader, now, limiter, verifyRequestProof }),
                 getCurrentCredential: createCredentialRoute({ database, now, limiter, verifyRequestProof }),
-                getSurface: createSurfaceRoute(),
+                getSurface: createSurfaceRoute(options.accountsPublicUrl),
                 ingestMemory: createSealedIngestRoute({
                     database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter,
                     ...(options.decideWrite === undefined ? {} : { decide: options.decideWrite }),
@@ -232,7 +238,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 revokeKey: keys.revokeKey,
                 adoptKey: keys.adoptKey,
                 revokeKeysHeldBy: keys.revokeKeysHeldBy,
-                createProject: createProjectRoute({ ...creation, ...(options.mintProjectId === undefined ? {} : { mintId: options.mintProjectId }) }),
+                createProject: createProjectRoute({ ...creation, registrar: options.accounts === null ? null : createProjectRegistrar(options.accounts, options.ownerKey), ...(options.mintProjectId === undefined ? {} : { mintId: options.mintProjectId }) }),
                 createSpace: createSpaceRoute({ ...creation, ...(options.mintSpaceId === undefined ? {} : { mintId: options.mintSpaceId }) }),
                 updateProject: createProjectSettingsRoute(administration),
                 getPolicy: policy.getPolicy,

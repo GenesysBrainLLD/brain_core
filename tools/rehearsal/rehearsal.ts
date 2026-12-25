@@ -217,7 +217,7 @@ export class Rehearsal {
 
     /** The run's project on a command that takes one and names none. */
     #scope(argv: readonly string[]): readonly string[] {
-        return argv.includes('--project') || argv.includes('--project-id') || ['auth', 'projects', 'masker', 'describe'].includes(argv[0] as string) ? [] : ['--project', this.project];
+        return argv.includes('--project') || argv.includes('--project-id') || ['auth', 'projects', 'masker', 'describe', 'account'].includes(argv[0] as string) ? [] : ['--project', this.project];
     }
 
     /** A command that must succeed: what it printed, or the step stops, saying which and why. */

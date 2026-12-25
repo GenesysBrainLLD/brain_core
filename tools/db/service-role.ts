@@ -81,13 +81,16 @@ import { getKeyStatement, listKeysStatement, readBarAccount, readDelegationAfter
 import { readProjectCreation, readSpaceCreation, writeProject, writeSpace } from '../../services/core/src/repositories/creations.ts';
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
 import { sweepAccounts } from '../../services/core/src/repositories/accountSweep.ts';
+import {
+    claimAccountPort, keepAccountCursor, nextAccountPortDue, readProjectCounts, readProjectsGone, releaseAccountPort, writeStandings,
+} from '../../services/core/src/repositories/accountPort.ts';
 import { sweepAuditLogs } from '../../services/core/src/repositories/auditSweep.ts';
 import { sweepSignIns } from '../../services/core/src/repositories/signInSweep.ts';
 import { releaseAudited } from '../../services/core/src/repositories/releaseAudits.ts';
 import { changePolicy, readPolicy } from '../../services/core/src/repositories/policy.ts';
 import { updateProjectSettings } from '../../services/core/src/repositories/projects.ts';
 import {
-    DeletionFailure, DELETION_KEPT_MS, deleteProject, deleteSpace, earliestDue, nextDeletionDue, purgeDeletedProject, purgeDeletedSpace, purgeEndUserStep, PurgeStepFailure, putOffPurge,
+    DeletionFailure, DELETION_KEPT_MS, deleteProject, deleteProjectGone, deleteSpace, earliestDue, nextDeletionDue, purgeDeletedProject, purgeDeletedSpace, purgeEndUserStep, PurgeStepFailure, putOffPurge,
 } from '../../services/core/src/repositories/deletions.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/core/src/worker/ingestWorker.ts';
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
@@ -280,6 +283,8 @@ const POLICY_BEARER = 'gbs_service-role-policy-session-of-forty-three-';
 const DELETIONS_BEARER = 'gbs_service-role-deletions-session-of-forty-th';
 const GONE_PROJECT = 'prj-service-role-gone';
 const GONE_SPACE = 'space-service-role-gone';
+/** The project the account port's step suspends, counts and tells gone. */
+const TOLD_PROJECT = 'prj-service-role-told';
 /** A Space of the project with a document, which the worker deletes once it is marked. */
 const TYPED_SPACE = 'space-service-role-typed';
 const TYPED_DOCUMENT = `doc_${'78'.repeat(16)}`;
@@ -1387,6 +1392,33 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             document.erased && document.caller?.session !== null && document.caller?.session !== undefined && document.caller.administers ? undefined : `the document's deletion answered ${JSON.stringify(document)}, where the Space holds it`,
         );
     });
+    // The account port, on a project of its own: every row the step writes goes at its end, or with the cleanup where a control refused it.
+    await run(STEP.accountPort, async () => {
+        const at = Date.now();
+        await db.execute(sql`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES (${TOLD_PROJECT}, ${SUBJECT}, 'Told')`);
+        const [{ incarnation: told }] = await db.execute<{ incarnation: string }>(sql`SELECT incarnation_id AS incarnation FROM core.projects WHERE project_id = ${TOLD_PROJECT}`);
+        const claim = await claimAccountPort(db, at, 60_000);
+        if (claim === null) return 'the port was not taken, where no worker holds it';
+        const another = await claimAccountPort(db, at, 60_000);
+        const kept = await keepAccountCursor(db, claim.leaseId, 'c-1', at, 60_000);
+        const suspended = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'suspended' }]);
+        const activated = await writeStandings(db, claim.leaseId, [{ project: TOLD_PROJECT, incarnation: told, standing: 'active' }]);
+        const counts = await readProjectCounts(db, '', 500);
+        const deleted = await deleteProjectGone(db, TOLD_PROJECT, told, at);
+        const gone = [...await readProjectsGone(db, null, null, 500), ...await readProjectsGone(db, at, randomUUID(), 1)];
+        const lost = await releaseAccountPort(db, randomUUID(), {});
+        const released = await releaseAccountPort(db, claim.leaseId, { changesDueAt: at + 1_000, countsDueAt: at + 2_000, countedAt: at });
+        const due = await nextAccountPortDue(db);
+        await db.execute(sql`DELETE FROM core.account_port`);
+        await db.execute(sql`DELETE FROM core.projects WHERE project_id = ${TOLD_PROJECT}`);
+        await db.execute(sql`DELETE FROM core.deletion_audits WHERE project_ref = ${TOLD_PROJECT}`);
+        return first(
+            another === null && kept && !lost && released && due === at + 1_000 ? undefined : `the port answered ${JSON.stringify([another, kept, lost, released, due])}`,
+            suspended?.suspended === 1 && activated?.activated === 1 ? undefined : `the standings answered ${JSON.stringify([suspended, activated])}`,
+            counts.some((each) => each.project === TOLD_PROJECT && each.incarnation === told && each.spaces === 0) && deleted && gone.some((each) => each.project === TOLD_PROJECT) ? undefined
+                : `the counts and the projects gone answered ${JSON.stringify([counts, deleted, gone])}`,
+        );
+    });
     await run(STEP.people, async () => {
         // An administrator's session of its own, logged out at the end; the person's grant and membership are the project's, deleted with it.
         const adminProof = { tokenHash: bearerSecretHash(PEOPLE_BEARER), at: SESSION_AT.getTime() + 1_000, thumbprint: KEY_THUMBPRINT };
@@ -1525,14 +1557,14 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const projectOperation = { keyDigest: '5e'.repeat(32), fingerprint: '5a'.repeat(32) };
         const spaceOperation = { keyDigest: '5b'.repeat(32), fingerprint: '5c'.repeat(32) };
         const project = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: MADE_PROJECT, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
+            proof: creator, projectId: MADE_PROJECT, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(41) },
         }));
         // The operation again under another id: the row its operation names is another's, and nothing is written, the root neither.
         const taken = await db.transaction((tx) => writeProject(tx, {
-            proof: creator, projectId: `${MADE_PROJECT}-again`, name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
+            proof: creator, projectId: `${MADE_PROJECT}-again`, incarnation: randomUUID(), name: 'A project made', operation: projectOperation, root: { keyId: WRAP_KID, ciphertext: wrapBytes(42) },
         }));
         const stolen = await db.transaction((tx) => writeProject(tx, {
-            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, name: 'A project made',
+            proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, incarnation: randomUUID(), name: 'A project made',
             operation: { keyDigest: '5d'.repeat(32), fingerprint: '5a'.repeat(32) }, root: { keyId: WRAP_KID, ciphertext: wrapBytes(43) },
         }));
         const space = await db.transaction((tx) => writeSpace(tx, {
@@ -3093,9 +3125,10 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         for (const statement of [
             sql`DELETE FROM core.clusters WHERE project_id = ${PROJECT}`,
             sql`DELETE FROM core.projects WHERE project_id = ${PROJECT}`,
-            sql`DELETE FROM core.projects WHERE project_id = ${GONE_PROJECT}`,
+            sql`DELETE FROM core.projects WHERE project_id IN (${GONE_PROJECT}, ${TOLD_PROJECT})`,
+            sql`DELETE FROM core.account_port`,
             sql`DELETE FROM core.release_audits WHERE project_ref = ${PROJECT}`,
-            sql`DELETE FROM core.deletion_audits WHERE project_ref IN (${PROJECT}, ${GONE_PROJECT})`,
+            sql`DELETE FROM core.deletion_audits WHERE project_ref IN (${PROJECT}, ${GONE_PROJECT}, ${TOLD_PROJECT})`,
             sql`DELETE FROM core.users WHERE subject = ${SUBJECT}`,
             sql`DELETE FROM core.users WHERE subject IN (${SECOND_SUBJECT}, ${PERSON}, ${LEAVER})`,
             sql`DELETE FROM core.authentication_sessions WHERE subject IN (${SUBJECT}, ${LEAVER})`,
@@ -3122,7 +3155,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             + (SELECT count(*) FROM core.project_admins) + (SELECT count(*) FROM core.projects) + (SELECT count(*) FROM core.users)
             + (SELECT count(*) FROM core.authentication_sessions) + (SELECT count(*) FROM core.authentication_barriers) + (SELECT count(*) FROM core.oauth_refresh_families)
             + (SELECT count(*) FROM core.oauth_refresh_tokens) + (SELECT count(*) FROM core.oauth_codes) + (SELECT count(*) FROM core.oauth_authorizations)
-            + (SELECT count(*) FROM core.logout_epochs) + (SELECT count(*) FROM core.logout_clock)
+            + (SELECT count(*) FROM core.logout_epochs) + (SELECT count(*) FROM core.logout_clock) + (SELECT count(*) FROM core.account_port)
             + (SELECT count(*) FROM core.apps) + (SELECT count(*) FROM core.api_keys) + (SELECT count(*) FROM core.end_users) + (SELECT count(*) FROM core.enclave_wraps)
             + (SELECT count(*) FROM core.person_requests) + (SELECT count(*) FROM core.deletion_audits)
             + (SELECT count(*) FROM core.entity_identity) + (SELECT count(*) FROM core.entity_values) + (SELECT count(*) FROM core.tier3_namespaces)

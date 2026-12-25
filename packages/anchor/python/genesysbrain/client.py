@@ -71,7 +71,7 @@ BACKOFF_LAST_MS = 10_000
 # The refusals of a sealed request whose answer's Date corrects the clock, as client_proof_stale's does a request proof's.
 _SEALED_CLOCK_CODES = frozenset(("envelope_not_yet_valid", "envelope_expired"))
 # Of the codes whose action is retry, those a client takes for a request that wrote nothing (packages/surface/src/actions.ts, NOTHING_WRITTEN).
-_NOTHING_WRITTEN = frozenset(("masker_unavailable", "rate_limited", "request_timeout", "space_rekeying"))
+_NOTHING_WRITTEN = frozenset(("accounts_unavailable", "masker_unavailable", "rate_limited", "request_timeout", "space_rekeying"))
 # A header value the client sends: visible ASCII, spaces within it alone, none around it, which a transport trims.
 _HEADER_VALUE = re.compile("[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?")
 # A bearer a header carries: visible ASCII and nothing else, no white space.
@@ -1165,16 +1165,31 @@ class _Answer:
     text: str
 
 
+def _read_answer(answer):
+    """What a transport handed back, as the client reads it: its headers by their lowercase names, its body's text as UTF-8."""
+    if isinstance(answer, dict):
+        answer = TransportAnswer(answer["status"], answer["headers"], answer["body"])
+    if not isinstance(answer.status, int) or isinstance(answer.status, bool):
+        raise TypeError("the transport answered no status")
+    data = answer.body.encode("utf-8") if isinstance(answer.body, str) else bytes(answer.body or b"")
+    text = data.decode("utf-8", errors="replace")
+    # A byte-order mark is dropped, as the platform's decoder drops one.
+    text = text[1:] if text.startswith("﻿") else text
+    return _Answer(answer.status, {str(name).lower(): value for name, value in dict(answer.headers or {}).items()}, text)
+
+
 class GenesysBrain:
     """The client of the operations the core serves: `endpoint` its canonical origin, what the proofs name; `credential` a Credential;
     `environment` and `anchor` (docs/architecture/formats/anchor.md), both required to seal; `anchor_state` a store of load() and save(snapshot) of
     the anchor's hot state, memory unless given, one two processes keep saving the merge of what it holds, atomically; `now` the clock in
     epoch ms; `connect` a loopback URL the bytes go to; `transport` a TransportRequest's function to a TransportAnswer, urllib's unless given;
-    `sleep` a retry's wait in ms; `retries` past a request's first; `random` the jitter in [0, 1); `rereads` the process's unless given."""
+    `sleep` a retry's wait in ms; `retries` past a request's first; `random` the jitter in [0, 1); `rereads` the process's unless given;
+    `account_token` what the installation's account service knows the caller by, for `account`: a person's access token for its address, a
+    management key, or a function that gives one."""
 
     @_by_place("GenesysBrain")
     def __init__(self, endpoint, credential=None, environment=None, anchor=None, anchor_state=None, now=None, connect=None, transport=None, sleep=None, retries=3,
-                 random=None, rereads=None):
+                 random=None, rereads=None, account_token=None):
         problem = origin_problem(endpoint)
         if problem is not None:
             raise _off_form(f"the endpoint is not a canonical origin: {problem}")
@@ -1196,6 +1211,9 @@ class GenesysBrain:
             raise _off_form("the anchor's state is kept in a store: its load and its save functions")
         if rereads is not None and not _is_rereads(rereads):
             raise _off_form("the rereads shared hold none or the reread running, none or when the last began, a number, and none or what it read, a document of texts")
+        # The account service's client is made of this module's own parts, so it is read here, once this module is whole.
+        from .account import AccountClient, held_account_token
+
         self.endpoint = endpoint
         self.environment = environment
         self._credential = credential
@@ -1206,6 +1224,8 @@ class GenesysBrain:
         self._sleep = sleep if sleep is not None else (lambda ms: time.sleep(ms / 1000))
         self._retries = retries
         self._random = random if random is not None else _random.random
+        # The operations of the installation's account service, where it has one: who belongs to an account, its projects, its keys, its usage.
+        self.account = AccountClient(held_account_token(account_token), lambda: self.call("getSurface"), self._transport, self._sleep, retries, self._backoff)
         try:
             self._anchor = None if anchor is None else compile_anchor(anchor)
         except ValueError as error:
@@ -1687,16 +1707,7 @@ class GenesysBrain:
 
     def _send(self, prepared):
         """The request sent to the connection's origin; its answer, its headers by their lowercase names, its body's text as UTF-8."""
-        answer = self._transport(TransportRequest(prepared.method, self._connect + prepared.target, {**prepared.headers, "user-agent": _SELF}, prepared.body))
-        if isinstance(answer, dict):
-            answer = TransportAnswer(answer["status"], answer["headers"], answer["body"])
-        if not isinstance(answer.status, int) or isinstance(answer.status, bool):
-            raise TypeError("the transport answered no status")
-        data = answer.body.encode("utf-8") if isinstance(answer.body, str) else bytes(answer.body or b"")
-        text = data.decode("utf-8", errors="replace")
-        # A byte-order mark is dropped, as the platform's decoder drops one.
-        text = text[1:] if text.startswith("﻿") else text
-        return _Answer(answer.status, {str(name).lower(): value for name, value in dict(answer.headers or {}).items()}, text)
+        return _read_answer(self._transport(TransportRequest(prepared.method, self._connect + prepared.target, {**prepared.headers, "user-agent": _SELF}, prepared.body)))
 
     def _document_answer(self, answer, clock):
         """A page's answer as the document flow reads it: its body parsed, or None; an envelope refused for the clock correcting it once,

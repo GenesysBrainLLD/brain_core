@@ -1,9 +1,10 @@
 #!/bin/sh
 # Writes the clients' tables from the surface's emissions and what each call asks of a key: packages/sdk/src/generated.ts for the
 # TypeScript SDK, generatedCommands.ts beside it for the CLI and the local MCP, which read both, and
-# packages/anchor/python/genesysbrain/generated.py for the Python SDK. Run it after an
-# emission changes (./tools/emit-surface), or KEY_OPERATION_OF does (packages/kernel-authorization), and commit what it writes:
-# tools/clients/generated.test.ts refuses a committed table that is not this output. Deterministic.
+# packages/anchor/python/genesysbrain/generated.py for the Python SDK. Run it after an emission changes (./tools/emit-surface), or
+# KEY_OPERATION_OF does (packages/kernel-authorization), or the account service's document (packages/sdk/account-api.v1.json, whose tables
+# are accountGenerated.ts and account_generated.py beside them), and commit what it writes: tools/clients/generated.test.ts refuses a
+# committed table that is not this output. Deterministic.
 set -e
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 cd "$DIR"

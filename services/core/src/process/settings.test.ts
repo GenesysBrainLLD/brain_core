@@ -21,7 +21,7 @@ import { CORE_SETTINGS, ENVIRONMENT_FILE, IDENTITY_SECRET, IDENTITY_SETTINGS, MO
 import { runApi } from './api.ts';
 import type { Owned } from './own.ts';
 import { runSchema } from './schema.ts';
-import { POOL_SIZE, TICKET_KEY_LEAST_BYTES, readApiSettings } from './settings.ts';
+import { POOL_SIZE, TICKET_KEY_LEAST_BYTES, readApiSettings, readWorkerSettings } from './settings.ts';
 import { testEnvironment, type TestEnvironment } from './testing/environment.ts';
 import { runWorker } from './worker.ts';
 
@@ -129,6 +129,8 @@ test('a setting malformed, out of its range or another\'s: refused by its name a
         [CORE_SETTINGS.maskerCertificatesFile, file('m3', JSON.stringify({ certificates: [], [mark]: 1 })), 'malformed'],
         [CORE_SETTINGS.ticketKeyFile, file('t1', `${mark} ${'A'.repeat(43)}`), 'malformed'], [CORE_SETTINGS.ticketKeyFile, file('t2', 'A'.repeat(42)), 'too_short'],
         [CORE_SETTINGS.ownerKeyFile, file('w1', `${mark} ${'A'.repeat(43)}`), 'malformed'], [CORE_SETTINGS.ownerKeyFile, file('w2', 'A'.repeat(42)), 'too_short'],
+        [CORE_SETTINGS.accountsUrl, `http://${mark}.example`, 'not_https'], [CORE_SETTINGS.accountsUrl, mark, 'not_a_url'], [CORE_SETTINGS.accountsUrl, `https://a:${mark}@accounts.example`, 'not_a_url'],
+        [CORE_SETTINGS.accountsUrl, `https://${mark}.example/?a=1`, 'not_a_url'], [CORE_SETTINGS.accountsUrl, `https://${mark}.example:25`, 'unusable_port'],
         [CORE_SETTINGS.authorizationIssuer, `https://other.${mark}.example`, 'another_origin'],
         [CORE_SETTINGS.authorizationResource, mark, 'malformed'], [CORE_SETTINGS.authorizationResource, `http://${mark}.example/mcp`, 'not_https'],
         [CORE_SETTINGS.authorizationResource, `https://${mark}.example`, 'malformed'], [CORE_SETTINGS.authorizationResource, `https://${mark}.example/`, 'malformed'],
@@ -154,6 +156,37 @@ test('a setting malformed, out of its range or another\'s: refused by its name a
     }
     // The two listeners on one port: the second could not be up beside the first.
     refused('one port', await ran(t, 'api', { ...valid.environment, [CORE_SETTINGS.publicPort]: '4443', [CORE_SETTINGS.internalPort]: '4443' }), 'api', CORE_SETTINGS.internalPort, 'same_port');
+});
+
+test('the account port: off with both its settings empty, on with both, its path kept; one without the other, or a credential no header holds, refused by its name in both processes', async (t) => {
+    const { file, mark } = valid;
+    const { accountsUrl, accountsKeyFile } = CORE_SETTINGS;
+    const url = 'https://accounts.example/internal/v1';
+    const on = (key: string) => ({ ...valid.environment, [accountsUrl]: url, [accountsKeyFile]: key });
+    assert.equal(readWorkerSettings(valid.environment).accounts, null);
+    assert.equal(readApiSettings({ ...valid.environment, [accountsUrl]: '', [accountsKeyFile]: '' }).accounts, null);
+    for (const read of [readWorkerSettings, readApiSettings]) assert.deepEqual(read(on(file('ak1', `${mark}\n`))).accounts, { baseUrl: url, key: mark });
+    for (const name of ['api', 'worker'] as const) {
+        refused('no key', await ran(t, name, withValue(accountsUrl, url)), name, accountsKeyFile, 'missing');
+        refused('no address', await ran(t, name, withValue(accountsKeyFile, file('ak2', mark))), name, accountsUrl, 'missing');
+        refused('a key with a blank', await ran(t, name, on(file('ak3', `${mark} ${mark}`))), name, accountsKeyFile, 'malformed');
+    }
+});
+
+test('the account service\'s public address: told as it is given, byte for byte, none when empty; alone, not https or written otherwise than a URL is, refused by its name; the worker reads none', async (t) => {
+    const { file, mark } = valid;
+    const { accountsUrl, accountsKeyFile, accountsPublicUrl } = CORE_SETTINGS;
+    const on = { ...valid.environment, [accountsUrl]: 'https://accounts.example/internal/v1', [accountsKeyFile]: file('ak4', mark) };
+    const read = (value: string) => readApiSettings({ ...on, [accountsPublicUrl]: value }).accountsPublicUrl;
+    assert.equal(readApiSettings(on).accountsPublicUrl, null);
+    for (const [given, held] of [['', null], ['https://api.accounts.example', 'https://api.accounts.example'], ['https://api.accounts.example/', 'https://api.accounts.example/'],
+        ['https://accounts.example/people', 'https://accounts.example/people'], ['http://127.0.0.1:8080', 'http://127.0.0.1:8080']] as const) assert.equal(read(given), held);
+    refused('the port off', await ran(t, 'api', withValue(accountsPublicUrl, `https://${mark}.example`)), 'api', accountsUrl, 'missing');
+    for (const [value, reason] of [[mark, 'not_a_url'], [`http://${mark}.example`, 'not_https'], [`https://${mark}.example/?a=1`, 'not_a_url'], [`https://a:${mark}@accounts.example`, 'not_a_url'],
+        [`https://${mark}.EXAMPLE`, 'malformed'], [`https://${mark}.example:443`, 'malformed'], [`https://${mark}.example/a/../b`, 'malformed']] as const) {
+        refused(reason, await ran(t, 'api', { ...on, [accountsPublicUrl]: value }), 'api', accountsPublicUrl, reason);
+    }
+    assert.doesNotThrow(() => readWorkerSettings({ ...on, [accountsPublicUrl]: mark }));
 });
 
 test('a zone that is not UTC: refused by the variable that sets it, whatever the rest', async (t) => {

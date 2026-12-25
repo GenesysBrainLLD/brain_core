@@ -15,7 +15,8 @@ import { join } from 'node:path';
 import { OPENED_TOOL_NAMES, toolOperationId } from '../../../../packages/masker-wire/src/tools.ts';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
 import { SessionExchangeBound } from '../../../../packages/surface/src/index.ts';
-import { servedDeclaration } from './surface.ts';
+import { servedDeclaration, servedDescription } from './surface.ts';
+import { createSurfaceRoute } from './surfaceRoute.ts';
 import { refusal, startHarness, type Harness, type Listener } from './testing/harness.ts';
 
 let h: Harness;
@@ -109,6 +110,17 @@ test('GET /v1/openapi.json answers the committed served document, byte for byte,
     assert.equal(response.headers.get('etag'), `"${createHash('sha256').update(COMMITTED).digest('base64url')}"`);
     assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
     assert.deepEqual(statements(), []);
+});
+
+test('GET /v1/openapi.json of an installation whose account service people reach: the committed document and that service\'s address on its root, nothing else moved, under an ETag of its own', async () => {
+    const url = 'https://api.accounts.example/people';
+    const told = servedDescription(url);
+    const { 'x-gb-accounts': accounts, ...rest } = JSON.parse(Buffer.from(told.bytes).toString('utf8')) as Record<string, unknown>;
+    assert.deepEqual([accounts, rest], [{ url }, JSON.parse(COMMITTED.toString('utf8'))]);
+    assert.equal(told.etag, `"${createHash('sha256').update(told.bytes).digest('base64url')}"`);
+    const answer = await createSurfaceRoute(url).handle({} as never);
+    assert.deepEqual([answer.bytes, answer.headers?.etag], [told.bytes, told.etag]);
+    assert.ok(Buffer.from(servedDescription(null).bytes).equals(COMMITTED), 'told of none, the committed document still');
 });
 
 /** What a raw connection to the public listener reads once it has written `bytes`, until the server closes it; ended with its test. */

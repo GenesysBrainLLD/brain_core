@@ -1,27 +1,23 @@
 // `codemap check` and `codemap verify` give no verdict about a tree they have not indexed: every invariant is a query over the committed
 // manifests, so a check compares the committed index with a fresh generation first and refuses, 3, where they differ, printing what does;
-// `--as-is` judges the bytes as they are and says so. Here the comparison itself, empty on a fresh index and naming what a module changes,
-// and `--as-is` stopped by a manifest it cannot read; the invariants the checks read: driftInvariants.test.ts. Each condition is built in
-// a sandbox copy of the four scan roots (tools/indexer/testing/driftSandbox.ts), since on a clean tree both print the same.
+// `--as-is` judges the bytes as they are and says so. Here the comparison itself, empty on a fresh index, and `--as-is` stopped by a
+// manifest it cannot read; what a new module changes, named: driftChanged.test.ts; the invariants the checks read: driftInvariants.test.ts.
+// Each condition is built in a sandbox copy of the four scan roots (tools/indexer/testing/driftSandbox.ts), since on a clean tree both
+// print the same.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { buildDb } from './db.ts';
 import { indexDrift } from './drift.ts';
-import { codemap, ID, ROGUE, sandboxCopy, unreadable } from './testing/driftSandbox.ts';
+import { codemap, ID, sandboxCopy, unreadable } from './testing/driftSandbox.ts';
 
-test('the drift comparison is empty on a fresh index and names what a new module changes', () => {
+test('the drift comparison is empty on a fresh index', () => {
     const dir = sandboxCopy();
     try {
         assert.deepEqual(indexDrift(dir, join(dir, 'index')), []);
-        writeFileSync(join(dir, ROGUE), 'export function canReadMemory(): boolean { return true; }\n');
-        const problems = indexDrift(dir, join(dir, 'index')).join('\n');
-        assert.match(problems, /module\.jsonl: \+1 -0/);
-        assert.match(problems, /symbol\.jsonl: \+1 -0/);
-        assert.match(problems, /rogueAuthorization/);
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

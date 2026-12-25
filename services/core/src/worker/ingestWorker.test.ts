@@ -436,7 +436,7 @@ test('a third stage\'s records that cite no passage of their section are dropped
     assert.equal(w.logger.refusals().total, 0, 'a line the logger took whole');
 });
 
-test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project takes no writes is the kernel\'s to refuse, at its commit', WAITS, async (t) => {
+test('a stage whose project is gone, or another incarnation, is abandoned when it starts, no vector or model asked; one whose project is suspended waits, unclaimed, and runs once it is active again', WAITS, async (t) => {
     await emptyQueue();
     const gone = await project();
     const replaced = await project();
@@ -451,19 +451,48 @@ test('a stage whose project is gone, or another incarnation, is abandoned when i
     const embeddings = embeddingDouble();
     const w = await worker(t, { models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
     await w.worker.start();
-    await w.ended(3);
+    await w.ended(2);
     const reasons = new Map(w.endings.map((e) => [e.jobId, [e.state, e.outcome]]));
     assert.deepEqual(reasons.get(stages[0]!), ['abandoned', { reason: 'project_gone' }]);
     assert.deepEqual(reasons.get(stages[1]!), ['abandoned', { reason: 'project_replaced' }]);
-    // Whether a project takes writes is decided once, by the kernel, at the commit: its refusal lasts.
-    assert.deepEqual(reasons.get(stages[2]!), ['refused', { reason: 'project_not_active' }]);
-    assert.equal(embeddings.requests.length, 1, 'the suspended project\'s passages\' vectors, paid before the refusal');
-    assert.ok(embeddings.requests.every((r) => r.caller === `${PASSAGES}${suspended.projectId}`), `no vector asked for the other two: ${embeddings.requests.map((r) => r.caller)}`);
-    assert.equal(transport.attempts.length, 0, 'no model asked: no stage of theirs came after the first');
-    for (const [i, state] of ['abandoned', 'abandoned', 'refused'].entries()) {
+    assert.equal(embeddings.requests.length, 0, 'no vector asked for the three');
+    assert.equal(transport.attempts.length, 0, 'no model asked');
+    for (const [i, [state, attempts]] of ([['abandoned', 1], ['abandoned', 1], ['queued', 0]] as const).entries()) {
         const row = await jobRow(stages[i]!);
-        assert.deepEqual([row.state, row.attempts], [state, 1], 'never tried again');
+        assert.deepEqual([row.state, row.attempts], [state, attempts], 'the first two never tried again, the third never claimed');
     }
+    await s.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${suspended.projectId}`;
+    await s.sql`SELECT pg_catalog.pg_notify(${INGEST_JOBS_CHANNEL}, '')`;
+    await w.ended(3);
+    assert.deepEqual([w.endings[2]!.jobId, w.endings[2]!.state], [stages[2], 'succeeded'], 'active again: its job goes on');
+    assert.ok(embeddings.requests.every((r) => r.caller === `${PASSAGES}${suspended.projectId}`), 'the vectors its own alone');
+});
+
+// @lesson -- red with the commit's gate ending the stage of a project suspended while it ran (documentStages.ts, StageProjectWaiting): the
+// job refused, project_not_active, its version lost to a project that was active again an hour later.
+test('@lesson a project suspended while its stage runs: the stage writes nothing, its job back in the queue with no attempt counted, and it goes on once the project is active again', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const j = job(p, 5);
+    await enqueueIngestJob(s.db, j, new Date(T0));
+    const stage = await stageOf(j);
+    const vectors = embeddingDouble();
+    const transport: EmbeddingTransport = {
+        async embeddings(request, options) {
+            if (vectors.requests.length === 0) await s.sql`UPDATE core.projects SET status = 'suspended' WHERE project_id = ${p.projectId}`;
+            return vectors.embeddings(request, options);
+        },
+    };
+    const w = await worker(t, { embeddings: { transport, embeddingModelName: 'text-embedding-3-large' } });
+    await w.worker.start();
+    await w.ended(1);
+    assert.deepEqual([w.endings[0]!.jobId, w.endings[0]!.state], [stage, 'released']);
+    const waiting = await jobRow(stage);
+    assert.deepEqual([waiting.state, waiting.attempts], ['queued', 0]);
+    await s.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${p.projectId}`;
+    await s.sql`SELECT pg_catalog.pg_notify(${INGEST_JOBS_CHANNEL}, '')`;
+    await w.ended(2);
+    assert.deepEqual([w.endings[1]!.jobId, w.endings[1]!.state], [stage, 'succeeded']);
 });
 
 // @lesson -- red with the claim reading no Space's mark (repositories/ingestJobs.ts, claimIngestJobsCounting, space_live_now; ingestWorker.ts,

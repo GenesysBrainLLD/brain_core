@@ -2,7 +2,7 @@
 
 This page covers `gb`, the command line of GenesysBrain: installing it, its profiles, signing in and the administrator's session, the
 credentials it calls with, the working folder's manifest, what it prints and how it fails, and each group of its commands with what it
-does. Every command but five is an operation of the API, and its help says what that operation says ([What an operation
+does. Every command but its own, named at this page's end, is an operation of the API, and its help says what that operation says ([What an operation
 promises](promises.md)): `gb --help` lists them all, `gb <command> --help` gives one with its flags and the refusals it may answer. A program
 that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
 
@@ -118,6 +118,32 @@ neither is refused, `credential_missing`: give an agent a key's file, and check 
 calls as that key. A key never administers: it issues no key, app or policy -- the CLI calls such an operation with a session alone, and the
 SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--out` writes, lines `NAME=value`, at 0600 and the user's alone.
 
+## An installation's account service
+
+An installation may answer to an account service of its operator's ([The SDKs](sdks.md#an-account-service)): `gb account` calls it, every
+operation a command, `gb account <group> <name>`, its inputs the flags of their names. `gb account --help` lists them, and an installation
+with no such service says so, nothing sent. There `gb auth login` signs a person in to both at once, the service's tokens kept in an item
+of the keychain of their own, renewed as they end and given up by `gb auth logout`; with `--out` the file holds the access token alone,
+which ends within minutes. Automation gives a management key of the account in `GB_ACCOUNT_TOKEN`, or in the file `GB_CREDENTIALS` names.
+
+The first steps on such an installation, each id the one the command before printed:
+
+```sh
+gb auth login
+gb account status
+gb account use <account>
+gb account projects list
+gb account use <account> --project <project>
+gb account members list
+gb account usage totals --by project
+```
+
+A project is made at the installation, `gb --admin projects create`, and the service lists it once it is. `gb account use` keeps, under
+the profile, the account and the project the other commands act on where their line names none; a deletion names what it deletes on its
+own line. `--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
+`--credential -`, never off the line; and a key the service mints goes to a new file, `--out <path>`, which such a command requires, and
+is never printed.
+
 ## The working folder's manifest
 
 `gb init --project <projectId> [--app <appId>] [--space <spaceId>]...` writes `genesysbrain.json` in the folder: the project, the app, up to
@@ -228,8 +254,9 @@ in](#signing-in-and-the-administrators-session) names, whatever their label.
 | `masker` | `certificates` | The masker's certificates, which the CLI verifies with the profile's anchor before it seals. |
 | `describe` | `describe` | The surface's description; `gb describe <command>` one command. |
 
-And the five of its own: `gb --admin`, above; `gb shell`, a person's shell of the data plane, one command a line; `gb init`, the manifest;
-`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)).
+And those of its own: `gb --admin`, above; `gb shell`, a person's shell of the data plane, one command a line; `gb init`, the manifest;
+`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)); and `gb account`, the operations
+of an installation's account service.
 
 A write's text, a question, a turn and a tool's call are read from the file `--file` names, `-` for the standard input; a memory's text may
 also be given by `--content`. What a command line holds, another user of the machine may read in its process list, and a shell's history

@@ -207,7 +207,7 @@ function heldToTheRelease(archive: string, said: string, release: string): void 
 const TYPESCRIPT_SUITES = ['packages/anchor/src/vectors.test.ts', 'packages/client/src/vectors.test.ts', 'tools/clients/sdkVectors.test.ts'];
 const PYTHON_SUITES = ['vectors_test.py', 'client_vectors_test.py', 'sdk_test.py'].map((suite) => `${PYTHON_PROJECT}/${suite}`);
 /** What the Python ones read of the repository, beside the modules they are next to. */
-const READ_BY_PYTHON = [...['anchor', 'client', 'sdk'].map((name) => `packages/${name}/vectors.json`), 'docs/architecture/formats/client.md', PYTHON_GUARD];
+const READ_BY_PYTHON = [...['anchor', 'client', 'sdk'].map((name) => `packages/${name}/vectors.json`), 'packages/sdk/account-vectors.json', 'docs/architecture/formats/client.md', PYTHON_GUARD];
 
 /** The number a program printed on a line of this form, none where it printed no such line. */
 const counted = (said: string, line: RegExp): number => Number(line.exec(said)?.[1] ?? 0);

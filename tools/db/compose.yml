@@ -13,6 +13,9 @@ services:
       context: ../..
       dockerfile: tools/db/postgres.Dockerfile
     image: genesysbrain-db:pg17-pgvector-0.8.7-pg_textsearch-1.5.1
+    # An init as process 1, not Postgres: a health check Docker gives up on under load is then the init's to reap. Orphaned to Postgres,
+    # its exit reads as a crash of one of the server's own processes, and the server restarts under the suites.
+    init: true
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

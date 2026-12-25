@@ -4,7 +4,7 @@
 // (RFC 9457): `type` and `title` per code, `status`, and for a machine `code`, the stable identifier an agent and the SDKs read, `action`, a closed
 // set, `retryable`, whether the SAME request, asked again, may succeed, after Retry-After when one is sent -- one that must change is not, as
 // stale_epoch, answered by sealing again --, and `nextStep`, the code's. Its extras are typed by code: `issues`, `spacePositions`,
-// `readSpacePositions`, `writerPositions`, `currentEpoch`, `state`, `openVersion` and `heir`. Never content, a secret or a message of a process
+// `readSpacePositions`, `writerPositions`, `currentEpoch`, `state`, `openVersion`, `heir` and `accounts`. Never content, a secret or a message of a process
 // inside. THE 401s: one decided from the request alone -- the credential's prefix, the request proof absent, stale or not verifying, the masker's
 // channel -- is a code of its own; one that depends on what the store holds is the one `unauthorized`, which says nothing of it, its reason the
 // answer's outcome, never the wire. NOT_ON_THE_WIRE holds the codes that do not travel, each with what answers in its place, refused in a declaration.
@@ -135,6 +135,16 @@ export const PROBLEMS = Object.freeze({
     project_not_found: spec(404, 'none', false, 'No such project', 'Name a project listProjects lists, by its projectId.'),
     not_a_member: spec(403, 'ask_admin', false, 'Not a member',
         "Name a Space the credential reads: a person asks the project's administrator to add her (addMember), a key's holder asks for a key whose cones name it (createKey)."),
+    account_required: spec(409, 'fix_request', false, 'The project needs an account named',
+        "Create the project again naming one of the accounts this answer lists (accounts), by its id, as its account."),
+    not_an_account_member: spec(403, 'ask_admin', false, 'No role in the account that creates projects',
+        'Ask who administers the account for a role that creates projects, or name another account of yours.'),
+    plan_limit: spec(409, 'ask_admin', false, "The account's plan holds no more projects",
+        "Delete a project the account no longer needs (deleteProject), or ask who administers the account for a plan that holds more."),
+    account_suspended: spec(403, 'ask_admin', false, 'The account is suspended',
+        'Ask who administers the account to settle what suspended it: it creates no project until then.'),
+    accounts_unavailable: spec(503, 'retry', true, 'The account service is unavailable',
+        'Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.'),
     project_not_active: spec(403, 'ask_admin', false, 'The project is not active',
         "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again."),
     project_frozen: spec(423, 'ask_admin', false, 'The project is frozen',
@@ -356,6 +366,8 @@ export const CLIENT_PROBLEMS = Object.freeze({
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),
+    account_service_none: client(
+        'Ask the operator whether the installation has an account service: its description (getSurface) names none, so it has no accounts to call.'),
     anchor_malformed: client(
         "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify."),
     anchor_signature_invalid: client(
@@ -403,6 +415,21 @@ export const CLIENT_STEPS = Object.freeze({
     front_unavailable: `Ask a read again later; a ${PERHAPS_WRITTEN}`,
     perhaps_written: `A ${PERHAPS_WRITTEN}`,
     document_unsendable: "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
+    account_address_off: "Report it to the operator: the address of the account service the core's description gives is none a client sends a credential to.",
+    account_no_operation: "Call an operation of the account service by its id, a group and a name as projects.list, from the client's table (ACCOUNT_OPERATIONS).",
+    account_no_page: 'Walk an operation of the account service that answers a page of items and next, by its id, and call any other once.',
+    account_input_unknown: 'Call the operation with the inputs it takes alone (ACCOUNT_OPERATIONS): the one at the place the detail names is none of them.',
+    account_input_off: 'Give the input the detail names in the form the detail says, as the operation declares it (ACCOUNT_OPERATIONS).',
+    account_token_missing: "Give the client an account token: a person's access token for the account service's address, or a management key of the account.",
+    account_token_off: "Give the account token as it was issued, a person's access token or a management key, with no white space around it: a credential of the core is never sent to the account service.",
+    account_refused_token: "Sign in again for the account service's address, or give a management key that is neither revoked nor expired.",
+    account_refused_role: 'Ask an administrator of the account for the role the operation takes, or for the change itself.',
+    account_refused_missing: 'Check each id against the lists of the account the caller belongs to: one of another account reads as missing.',
+    account_refused_state: 'Read what the operation names again, then settle what the detail says, or ask with what was read.',
+    account_refused_request: 'Give the operation what the detail says, then call it again.',
+    account_refused_rate: "Wait for the answer's Retry-After, then call it again, fewer at once.",
+    account_unanswered: 'Ask again once the account service is reachable: read first whether a write was done, since it may have been.',
+    account_answer_off: 'Check what answers at the address of the account service, a proxy among them, and whether a write was done, before asking again.',
 } satisfies Record<string, string>);
 
 export type ClientCause = keyof typeof CLIENT_STEPS;
