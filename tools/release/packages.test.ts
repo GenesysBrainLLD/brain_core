@@ -82,8 +82,22 @@ test('one tree gives one archive, byte for byte, wherever it is cloned and whate
     assert.ok(made[0]?.equals(made[1] as Buffer));
 });
 
-test('npm adds the package beside a program\'s own and brings no other; a program meets by its name what the SDK gives, without the tables of the CLI and of the MCP server, which a clone\'s entry gives', (t) => {
-    const { folder, made } = program(t);
+/** A file read by the compiler with these options, strict and no library's types taken on trust. */
+function compiled(file: string, options: object): ts.Program {
+    const { options: read, errors } = ts.convertCompilerOptionsFromJson({ target: 'es2024', strict: true, skipLibCheck: false, noEmit: true, types: ['node'], ...options }, dirname(file));
+    assert.deepEqual(errors, []);
+    return ts.createProgram([file], read);
+}
+
+/** The names a module gives, its types' among them. */
+function namesOf(file: string): readonly string[] {
+    const read = compiled(file, { module: 'nodenext', allowImportingTsExtensions: true });
+    const checker = read.getTypeChecker();
+    return checker.getExportsOfModule(checker.getSymbolAtLocation(read.getSourceFile(file) as ts.SourceFile) as ts.Symbol).map(({ name }) => name).sort();
+}
+
+test('npm adds the package beside a program\'s own and brings no other; a program meets by its name what the SDK gives, types too, without the tables of the CLI and of the MCP server, which a clone\'s entry gives', (t) => {
+    const { folder, made, installed } = program(t);
     const beside = join(folder, 'beside');
     mkdirSync(join(folder, 'another'));
     writeFileSync(join(folder, 'another', 'package.json'), JSON.stringify({ name: 'another', version: '1.0.0' }));
@@ -92,19 +106,18 @@ test('npm adds the package beside a program\'s own and brings no other; a progra
     installedByNpm(REPO, made.archive, beside);
     assert.deepEqual(readdirSync(join(beside, 'node_modules')).filter((name) => !name.startsWith('.')).sort(), ['another', 'genesysbrain']);
     assert.deepEqual(digestOf(contentsOf(join(beside, 'node_modules', 'genesysbrain'))), digestOf(made.contents));
-    const given = createRequire(join(beside, 'program.js'))('genesysbrain') as Readonly<Record<string, unknown>>;
-    assert.deepEqual(Object.keys(clone).filter((name) => !(name in given)).sort(), ['CLI_COMMANDS', 'LOCAL_COMMANDS', 'MCP_KEEPS_SECONDS', 'MCP_PROTOCOL_VERSION', 'MCP_TOOLS']);
-    assert.deepEqual(Object.keys(given).filter((name) => !(name in clone)), []);
+    const TABLES = ['CLI_COMMANDS', 'CliCommandView', 'CliOutput', 'LOCAL_COMMANDS', 'LocalCommandView', 'MCP_KEEPS_SECONDS', 'MCP_PROTOCOL_VERSION', 'MCP_TOOLS', 'McpToolView'];
+    const [every, its] = [namesOf(join(REPO, 'packages', 'sdk', 'src', 'index.ts')), namesOf(join(installed, 'packages', 'sdk', 'src', 'package.d.ts'))];
+    assert.deepEqual([every.filter((name) => TABLES.includes(name)), every.filter((name) => !TABLES.includes(name))], [TABLES, its]);
+    const given = createRequire(join(beside, 'program.js'))('genesysbrain') as object;
+    assert.deepEqual(Object.keys(given).sort(), Object.keys(clone).filter((name) => !TABLES.includes(name)).sort());
 });
 
-/** What a compiler says of a program's file, as one with these options reads it, no library's types taken on trust. */
-function told(file: string, options: ts.CompilerOptions): readonly string[] {
-    const { options: read, errors } = ts.convertCompilerOptionsFromJson({ target: 'es2024', strict: true, skipLibCheck: false, noEmit: true, types: ['node'], ...options }, dirname(file));
-    assert.deepEqual(errors, []);
-    return ts.getPreEmitDiagnostics(ts.createProgram([file], read)).map((one) => `${one.file === undefined ? '' : one.file.fileName.slice(dirname(file).length + 1)} ${ts.flattenDiagnosticMessageText(one.messageText, ' ')}`);
-}
+/** What the compiler says of a program's file with these options. */
+const told = (file: string, options: object): readonly string[] =>
+    ts.getPreEmitDiagnostics(compiled(file, options)).map((one) => `${one.file === undefined ? '' : one.file.fileName.slice(dirname(file).length + 1)} ${ts.flattenDiagnosticMessageText(one.messageText, ' ')}`);
 
-test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s; an input of another type is refused', (t) => {
+test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s; what an operation takes and answers has the types that the guide names, and an input of another is refused', (t) => {
     const { folder } = program(t);
     const guide = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
     const [first, ...others] = [...guide.matchAll(/^```ts\n([^]*?)^```$/gmu)].map(([, block]) => block as string);
@@ -113,10 +126,18 @@ test('the guide\'s TypeScript programs typecheck on the package, strict and with
     writeFileSync(file, [first, ...others].join('\n'));
     mkdirSync(join(folder, 'program', 'node_modules', '@types'), { recursive: true });
     symlinkSync(join(REPO, 'node_modules', '@types', 'node'), join(folder, 'program', 'node_modules', '@types', 'node'));
-    const WAYS = [{ module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] }] as unknown as readonly ts.CompilerOptions[];
+    const WAYS = [{ module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] }] as const;
     for (const way of WAYS) assert.deepEqual(told(file, way), [], JSON.stringify(way));
-    writeFileSync(file, `${first}\nawait client.search({ projectId, spaces: 'one', question: 'Which?' });\n`);
-    assert.deepEqual(told(file, WAYS[0] as ts.CompilerOptions), ['first.mts Type \'string\' is not assignable to type \'readonly string[]\'.']);
+    assert.ok(["`Inputs['search']`", "`Outputs['search']`"].every((type) => guide.includes(type)), 'the types the guide names');
+    writeFileSync(file, `${first}
+import type { Inputs, Outputs } from 'genesysbrain';
+{
+    const asked: Inputs['search'] = { projectId, spaces: [spaceId], question: 'Which?' };
+    const found: Outputs['search'] = await client.search(asked);
+    await client.search({ ...asked, spaces: 'one' });
+}
+`);
+    assert.deepEqual(told(file, WAYS[0]), ['first.mts Type \'string\' is not assignable to type \'readonly string[]\'.']);
 });
 
 /** A tree of its own, whose licence lets anyone take packages/sdk alone: the entry's text, and other files. */
