@@ -2062,7 +2062,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 WHEN s.asserts IN ('changes', 'ends') THEN CASE WHEN s.attested THEN s.day END WHEN ${covers} IS NOT NULL THEN pg_catalog.lower(${covers}) WHEN s.attested THEN s.day END`;
     const timed = sql`timed AS MATERIALIZED (
             SELECT s.space, s.record, s.document_id AS document, (pg_catalog.dense_rank() OVER (ORDER BY s.space, s.record))::pg_catalog.int4 AS nth, ${sql.raw(statementSaidIn('s'))} AS said, s.day,
-                LEAST(s.day, pg_catalog.lower(${ownPeriod}), pg_catalog.lower(${covers})) AS earliest, GREATEST(s.day, pg_catalog.lower(${ownPeriod}), pg_catalog.lower(${covers})) AS latest,
+                LEAST(s.day, CASE WHEN ${ownPeriod} IS NOT NULL THEN COALESCE(pg_catalog.lower(${ownPeriod}), '-infinity') END, pg_catalog.lower(${covers})) AS earliest, GREATEST(s.day, pg_catalog.lower(${ownPeriod}), pg_catalog.lower(${covers})) AS latest,
                 s.asserts, s.extracted_fields AS fields, s.mark_fields, s.unit_key -> 2 AS words, ${starts} AS starts,
                 CASE WHEN NOT x.each AND ${ownPeriod} IS NULL AND s.asserts NOT IN ('changes', 'ends', 'proposes') THEN pg_catalog.upper(${covers}) END AS covered_to,
                 CASE WHEN x.each AND s.asserts NOT IN ('ends', 'proposes') THEN pg_catalog.lower(s.event_period) END AS occurs, COALESCE(p.because = 'wrong' AND p.mandated, false) AS wronged
@@ -2103,24 +2103,33 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             UNION ALL SELECT p.by_document, NULL FROM st AS s JOIN replaced AS p ON p.of_document = s.document_id
                 WHERE s.asserts NOT IN ('ends', 'proposes') AND NOT p.mandated AND NOT EXISTS (SELECT 1 FROM st AS o LEFT JOIN replaced AS q ON q.of_document = o.document_id AND q.day <= ${day}
                     WHERE o.asserts NOT IN ('ends', 'proposes') AND q.of_document IS NULL)`;
-    // What marks the records a told row's lists name, by the document and the record of each: what closed or found wrong each value of one of `earlier` or
-    // `corrected`, by the day or before it was to hold from, an occurrence's report by the memory that took its place; what challenges one of `challenged`, the kernel asked for the standings at
-    // the day, where another's word challenges one alone; and what challenges an occurrence, whose reports carry no such entry.
     const listed = (list: string, record: string) => sql.raw(`(f.front #> '{${list},newest}') @> pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_array(${record}))`);
-    // Whether one the row names not may have: a memory that took another's place; or a statement that speaks of a day no earlier than one of those records does, since
-    // what closes a statement, corrects it or challenges it was said no earlier than it was, or holds from after it did. Else each that did is a record of the row's.
+    // The items at the day of the statements `challenged` names and of those that may challenge one: any but a plain claim, which speaks of its own day alone, where
+    // its memory takes no other's place and no one corrects a value of its field. The standings at the day set each value in front beside every other, and hundreds
+    // of such claims would each stand beside all the rest.
+    const contested = sql`(SELECT ${sql.join(FRONT_ITEMS.map((name) => sql.raw(`pg_catalog.array_agg(z."${name === 'stated' ? 'nth' : name}" ORDER BY z.n) AS "${name}"`)), sql`, `)}
+            FROM (SELECT y.*, (pg_catalog.row_number() OVER (PARTITION BY y.field ORDER BY y.stated))::pg_catalog.int4 AS nth
+                FROM ROWS FROM (${sql.raw(FRONT_ITEMS.map((name) => `pg_catalog.unnest(f."${name}")`).join(', '))}) WITH ORDINALITY AS y(${sql.raw(FRONT_ITEMS.map((name) => `"${name}"`).join(', '))}, n)
+                WHERE y.kind <> 'states' OR y.period IS NOT NULL OR y.covers IS NOT NULL OR y.document = ANY (f.replaced_by) OR ${listed('challenged', 'y.space, y.record')}
+                    OR y.field IN (SELECT q.field FROM ROWS FROM (pg_catalog.unnest(f.field), pg_catalog.unnest(f.kind)) AS q(field, kind) WHERE q.kind = 'corrects')) AS z)`;
+    // Whether one the row names not may have closed, found wrong or challenged a record its lists name: a memory that took another's place; or a statement that speaks
+    // of a day no earlier than one of those records does, since what closes a statement, corrects it or challenges it was said no earlier than it was, or holds from
+    // after it began to. Else each that did is a record the row names.
     const hidden = sql`hidden AS MATERIALIZED (
         SELECT EXISTS (SELECT 1 FROM replaced) OR COALESCE((SELECT pg_catalog.max(t.latest) FROM timed AS t WHERE t.asserts <> 'proposes' AND pg_catalog.jsonb_build_array(t.space, t.record) NOT IN (
                 SELECT e FROM pg_catalog.jsonb_path_query(f.front, ${sql.raw(`'lax $.front[*].values[*].records[0 to ${SAID_BY_SHOWN - 1}]'`)}) AS e
                 UNION ALL SELECT e FROM pg_catalog.jsonb_path_query(f.front, 'lax $.*.newest[*]') AS e))
             >= (SELECT pg_catalog.min(t.earliest) FROM timed AS t WHERE ${listed('earlier', 't.space, t.record')} OR ${listed('corrected', 't.space, t.record')} OR ${listed('challenged', 't.space, t.record')}), false) AS may)`;
+    // What marks the records a told row's lists name, by the document and the record of each: what closed or found wrong each value of one of `earlier` or
+    // `corrected`, by the day or before it was to hold from, an occurrence's report by the memory that took its place; what challenges one of `challenged`; and
+    // what challenges an occurrence, whose reports carry no such entry.
     const marking = sql`marking AS (
         SELECT a.by_document AS document, c.record FROM alone AS a JOIN timed AS o ON o.nth = a.statement LEFT JOIN timed AS c ON c.nth = a.by_statement
             WHERE a.by_document IS NOT NULL AND (a.standing = 'corrected' OR a.until <= GREATEST(${day}, a.begun)) AND (${listed('earlier', 'o.space, o.record')} OR ${listed('corrected', 'o.space, o.record')})
         UNION SELECT p.by_document, NULL FROM replaced AS p JOIN timed AS o ON o.document = p.of_document
             WHERE f.each AND p.mandated AND (p.because = 'wrong' OR p.day <= ${day}) AND (${listed('earlier', 'o.space, o.record')} OR ${listed('corrected', 'o.space, o.record')})
-        UNION SELECT b.b ->> 5, b.b ->> 4 FROM (SELECT ${unitFront((name) => sql.raw(`f."${name}"`), { ...ask, heldFrom: sql`NULL`, heldTo: sql`NULL`, each: sql`false`, ...shaped('f'), standings: true })} -> 'standings' AS standings
-                WHERE (f.front #>> '{challenged,count}')::pg_catalog.int4 > 0 AND NOT f.each AND (SELECT h.may FROM hidden AS h) OFFSET 0) AS k
+        UNION SELECT b.b ->> 5, b.b ->> 4 FROM (SELECT ${unitFront((name) => sql.raw(`c."${name}"`), { ...ask, heldFrom: sql`NULL`, heldTo: sql`NULL`, each: sql`false`, ...shaped('f'), standings: true })} -> 'standings' AS standings
+                FROM ${contested} AS c WHERE (f.front #>> '{challenged,count}')::pg_catalog.int4 > 0 AND NOT f.each AND (SELECT h.may FROM hidden AS h) OFFSET 0) AS k
             CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(k.standings) AS e(e) CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(e.e -> 9) AS b(b)
             WHERE b.b ->> 0 = 'challenged' AND ${listed('challenged', 'e.e -> 0, e.e -> 1')}
         UNION SELECT u.document, u.record FROM (${undoing}) AS u WHERE f.front #>> '{occurrence,challenged}' = 'true')`;

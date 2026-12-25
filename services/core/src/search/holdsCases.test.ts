@@ -3340,6 +3340,10 @@ test('@lesson the records tool is told, beside the records a row names, one stat
     const note = { type: 'survey_note' };
     const January = ['2040-01-10', '2040-01-20'] as const;
     const open = (id: string, day: string, ticket: number, until: string | null = null) => fact(id, `2040-01-${day}`, ticket, { status: 'open' }, [`2040-01-${day}`, until]);
+    // One writer's value, said again since, and four that say another between the two, which its writer may not close it by: the row names the newest three.
+    const fourOf = (period: ((n: number) => Rec['period']) | undefined, more: (n: number) => Partial<Memory>, of: Partial<Rec>): ReadonlyArray<readonly [Memory, ...Rec[]]> => [
+        fact('m1', '2040-01-01', 1, { status: 'open' }, undefined, { writer: PIER_A }, note), fact('m2', '2040-05-01', 9, { status: 'open' }, undefined, { writer: PIER_A }, note),
+        ...[1, 2, 3, 4].map((n) => fact(`b${n}`, `2040-02-0${n}`, n + 1, { status: 'shut' }, period?.(n), { writer: PIER_B, ...more(n) }, { ...note, ...of }))];
     const cases: ReadonlyArray<readonly [name: string, facts: ReadonlyArray<readonly [Memory, ...Rec[]]>, beside: readonly string[], window?: readonly [string, string] | undefined, type?: string]> = [
         ['nothing but what its records say', [fact('m1', '2040-03-01', 1, { status: 'open' }), fact('m2', '2040-03-05', 2, { finding: 'a crack' })], []],
         ['since when, by the first of five', ['01', '02', '03', '04', '05'].map((day, i) => open(`m${i + 1}`, day, i + 1)), ['m1']],
@@ -3402,8 +3406,16 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         ['what is to close a statement before the day it was to hold from', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-12-01', null]), [said('m2', H, '2040-08-01', 2, 'Not then.', { replaces: { memory: 'm1', because: 'changed' } })] as const, fact('m3', '2040-01-02', 3, { finding: 'a crack' })], ['m2']],
         ['what challenges a record in front, a memory with no mandate', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null], {}, note), [said('m2', PIER_A, '2040-01-15', 2, 'It is moved.', { replaces: { memory: 'm1', because: 'changed' } })] as const],
             ['m2'], undefined, 'survey_note'],
+        ['what challenges a record in front, the first change of it', fourOf(undefined, () => ({}), { kind: 'changes' }), ['b1'], undefined, 'survey_note'],
+        ['what challenges a record in front, the first start of another value', fourOf((n) => [`2040-02-0${n}`, null], () => ({}), {}), ['b1'], undefined, 'survey_note'],
+        ['what challenges a record in front, the first passed period of another value', fourOf(undefined, (n) => ({ said: false, covers: [`2040-02-0${n}`, `2040-03-0${n}`] }), {}), ['b1'], undefined, 'survey_note'],
+        ['what challenges a correction, an end with no mandate', [fact('m1', '2040-02-04', 1, { status: 'shut' }, undefined, {}, note), fact('m2', '2040-03-07', 2, { status: 'mended' }, undefined, { said: false }, { ...note, kind: 'corrects', wrong: { status: 'shut' } }),
+            fact('m3', '2040-02-20', 3, {}, ['2040-02-07', null], { writer: PIER_A }, { ...note, kind: 'ends', ended: ['status'] })], ['m3'], undefined, 'survey_note'],
+        ['what challenges a record in front, a change found wrong, by the value that took its place', [fact('m1', '2040-01-01', 1, { status: 'open' }, undefined, { writer: PIER_A }, note), fact('m0', '2040-05-01', 20, { status: 'open' }, undefined, { writer: PIER_A }, note), fact('m2', '2040-01-05', 2, { status: 'shut' }, undefined, { writer: PIER_B }, { ...note, kind: 'changes' }),
+            fact('m3', '2040-01-08', 3, { status: 'mended' }, undefined, { writer: PIER_B, replaces: { memory: 'm2', because: 'wrong' } }, note), ...[1, 2, 3].flatMap((n) => [fact(`w${n}`, `2040-01-2${n}`, n + 3, { finding: `mistake ${n}` }, undefined, {}, note),
+                [said(`r${n}`, H, '2040-01-26', n + 7, 'A mistake.', { replaces: { memory: `w${n}`, because: 'wrong' } })] as const])], ['m2', 'r1', 'r2', 'r3'], undefined, 'survey_note'],
         ['nothing of the records that one its lists name challenges, more than the row names', [fact('z', '2040-01-03', 6, { finding: 'a crack' }, undefined, {}, note), [said('z2', H, '2040-01-04', 7, 'Never mind it.', { replaces: { memory: 'z', because: 'wrong' } })] as const,
-            ...['1', '2', '3', '4', '5'].map((k, i) => fact(`a${k}`, `2040-01-0${k}`, i + 1, { status: 'open' }, undefined, { writer: `ns-quay${k}/agent` }, note)),
+            ...['1', '2', '3', '4', '5'].map((k, i) => fact(`a${k}`, `2040-01-0${k}`, i + 1, { status: 'open' }, undefined, { writer: `ns-quay${k}/agent` }, { ...note, kind: 'changes' })),
             fact('b', '2040-01-10', 8, { status: 'shut' }, undefined, { writer: PIER_B }, { ...note, kind: 'changes' }), fact('c', '2040-01-12', 9, { status: 'mended' }, undefined, { writer: PIER_A }, { ...note, kind: 'changes' })], ['z2'], undefined, 'survey_note'],
         ['what challenges an occurrence, another\'s word that it is off', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const, [said('m2', PIER_B, '2040-01-15', 2, 'The survey is off.'), survey('m2', 'ends')] as const], ['m2'], undefined, 'event'],
         ['what challenges an occurrence, another\'s memory in the place of its one report', [[said('m1', PIER_A, '2040-01-05', 1, 'The survey is on 1 September.'), survey('m1')] as const, [said('m2', PIER_B, '2040-01-15', 2, 'It is moved.', { replaces: { memory: 'm1', because: 'changed' } })] as const],
@@ -3434,15 +3446,20 @@ test('@lesson the records tool is told, beside the records a row names, one stat
 
 // @lesson -- red with the kernel asked for the standings of a unit's row at the day it is read, each value in front beside every other (storeReads.ts, frontOfUnit's `alone` and `marking`), or
 // with a history that looks for where each of those is written through the unit's every statement (readUnitHistory's `written`): the invoices of one supplier read in seconds, or in none.
-test('@lesson a unit of two hundred values in front beside each other, amounts of as many writes, costs a model its page and its history no more than a few times what they cost a client', async () => {
-    const c: HoldsCase = { name: 'a unit of many values in front', reader: 'r', day: '2041-06-01', expect: {},
-        memories: Array.from({ length: 200 }, (_, n) => said(`m${n}`, PIER_C, nextDay('2040-03-01', n), n + 1, `Of the berth, ${n}.`, { said: false })),
-        records: Array.from({ length: 200 }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: amountOf(`[AMOUNT_write${n}_1]`) })) };
-    const { project, recordOf } = await worldOf(c, 9 * CASES.length + 280);
-    const read = readOf(c, project);
-    const now = () => Date.parse(`${c.day}T12:00:00Z`);
-    const calls: ReadonlyArray<readonly [string, (options: ToolOptions) => Promise<unknown>]> = [['its page', (options) => records(s.db, read, { type: 'survey_note' }, { now, ...options })],
-        ['its history', (options) => unitHistory(s.db, read, { record: [SPACE, [...recordOf.keys()][0]!] }, { now, ...options })]];
+test('@lesson a unit of two hundred values in front beside each other, amounts of as many writes, costs a model its page, another\'s change challenging each and one found wrong, or neither, and its history no more than a few times what they cost a client', async () => {
+    const unit = async (name: string, n: number, more: ReadonlyArray<readonly [Memory, ...Rec[]]>) => {
+        const c: HoldsCase = { name, reader: 'r', day: '2041-06-01', expect: {},
+            memories: [...Array.from({ length: 200 }, (_, n) => said(`m${n}`, PIER_C, nextDay('2040-03-01', n), n + 1, `Of the berth, ${n}.`, { said: false })), ...more.map(([memory]) => memory)],
+            records: [...Array.from({ length: 200 }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: amountOf(`[AMOUNT_write${n}_1]`) })), ...more.flatMap(([, ...records]) => records)] };
+        const { project, recordOf } = await worldOf(c, 9 * CASES.length + 280 + n);
+        return { read: readOf(c, project), now: () => Date.parse(`${c.day}T12:00:00Z`), first: [...recordOf.keys()][0]! };
+    };
+    const [alone, challenged] = [await unit('a unit of many values in front', 0, []),
+        await unit('a unit of many values in front, each challenged and one found wrong', 1, [fact('x', '2041-01-01', 300, { status: 'none of them' }, undefined, { writer: PIER_A }, { type: 'survey_note', kind: 'changes' }),
+            [said('w', PIER_C, '2041-01-02', 301, 'Never the fourth.', { replaces: { memory: 'm3', because: 'wrong' } })]])];
+    const calls: ReadonlyArray<readonly [string, (options: ToolOptions) => Promise<unknown>]> = [['its page', (options) => records(s.db, alone.read, { type: 'survey_note' }, { now: alone.now, ...options })],
+        ['its page, each value challenged', (options) => records(s.db, challenged.read, { type: 'survey_note' }, { now: challenged.now, ...options })],
+        ['its history', (options) => unitHistory(s.db, alone.read, { record: [SPACE, alone.first] }, { now: alone.now, ...options })]];
     for (const [what, call] of calls) {
         const times = { model: Infinity, client: Infinity };
         for (let run = 0; run < 3; run++) for (const [who, options] of [['client', {}], ['model', { forModel: true, onShown: () => {} }]] as const) {
