@@ -193,7 +193,7 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; and, once the
  * reply is written, of each fragment it shows, by its writers and by where its words come from (written.ts, Fragment): what is cut to the reply's
- * room is not told, a row given in parts is told by its first part. And, apart, of the version of each document whose passages or lines a tool
+ * room is not told; a row given in parts is told by its first part, and with what of it no longer holds, a line left to its field's name too. And, apart, of the version of each document whose passages or lines a tool
  * read, or a statement of which says that a value of a record it shows no longer holds, stands beside it, closed it, or ended a unit it shows or
  * is to: the versions a turn's fact replaces at and a turn asked again reads by (http/turnRoute.ts), fewer than those a reply's words come from.
  */
@@ -837,7 +837,7 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
     return pageOf(rows, page.next !== null, (row) => [row.document, row.table, row.line], after, (some, left, next, part) => reply(some, left, next, part, firstLines),
         // Each line shown, its table's first line with it, which `tables` carries once; and each first line of a table that names no such column.
         (n) => options.onShown?.([...page.rows.slice(0, n).map((row): Fragment => ({ writers: [row], saidIn: [passageSaidIn(row), [row.documentId, row.version, row.headWrite]] })),
-            ...without.slice(0, firstLines.length).map((h): Fragment => ({ writers: [h], saidIn: [h.saidIn] }))]));
+            ...without.slice(0, firstLines.length).map((h): Fragment => ({ writers: [h], saidIn: h.saidIn === undefined ? [] : [h.saidIn] }))]));
 }
 
 // ------------------------------------------------------------------------------------------------------------- read a page

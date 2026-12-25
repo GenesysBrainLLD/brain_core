@@ -21,7 +21,7 @@ import {
 import { interleavedClient } from './testing/interleaved.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { sourceFingerprint } from './testing/sourceFingerprint.ts';
-import { documentOfRecord, recordOnDocument } from '../../../../tools/tests/testing/recordDocument.ts';
+import { recordOnDocument } from '../../../../tools/tests/testing/recordDocument.ts';
 
 let s: ScratchDatabase;
 const PROJECT = 'prj-pages';
@@ -251,10 +251,8 @@ test('@lesson a page read with its counts is one statement, so of one snapshot: 
             const [one, two, three] = [participant(1), participant(2), participant(3)];
             assert.deepEqual(reached.rows.map((r) => [r.level, r.memoryId, r.via, r.participants?.map((p) => p.participant), r.participantsOfRecord]),
                 [[1, RECORDS[0], [one], [one, two], 3], [1, RECORDS[1], [one], [one, two], 3], [2, RECORDS[2], [two, three], [one, two], 3], [2, RECORDS[3], [two, three], [one, two], 3]]);
-            // Each cut named by the record it is after, and by where that record is written.
-            const after = (record: string) => ({ after: [SPACE, record], saidIn: [documentOfRecord(PROJECT, record), 1, WRITE] });
-            assert.deepEqual([reached.counts.levels, reached.counts.reached], [[{ from: 1, cut: [{ entity: one, records: 5, ...after(RECORDS[1]!) }] },
-                { from: 2, cut: [{ entity: two, records: 3, ...after(RECORDS[3]!) }, { entity: three, records: 3, ...after(RECORDS[3]!) }] }], 2]);
+            assert.deepEqual([reached.counts.levels, reached.counts.reached], [[{ from: 1, cut: [{ entity: one, records: 5, after: [SPACE, RECORDS[1]] }] },
+                { from: 2, cut: [{ entity: two, records: 3, after: [SPACE, RECORDS[3]] }, { entity: three, records: 3, after: [SPACE, RECORDS[3]] }] }], 2]);
         }
     } finally {
         await client.close();

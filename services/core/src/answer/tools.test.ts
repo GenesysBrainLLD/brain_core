@@ -463,10 +463,15 @@ test('@lesson an answer\'s reads hold what stands beside each row, what holds no
     assert.deepEqual([foundVersions([ended]), writers(ended).length, foundRecords([ended]), besideDocuments(ended), supportOfFound(ended)],
         [[[ROW, 2], [ENDING, 1], [RIVAL, 3]], 3, [['space', 'rec-end']], [[ENDING, 1], [RIVAL, 3]], [{ kind: 'record', clusterId: 'space', memoryId: 'rec-end' }]], 'of what ended it');
     assert.deepEqual(saidIn(ended).slice(1), [[[ENDING, 1, 'c3'.repeat(8)]], [[RIVAL, 3, 'd4'.repeat(8)]]], 'and where each of them is written');
-    // A row's document's brief, each copy its fold kept, whose day the row gives, and the words that displace it.
+    // A row's document's brief, each copy its fold kept, whose day the row gives, and the words that displace it, by a link before them.
     const [COPY, LATER] = [`doc_${'4'.repeat(32)}`, `doc_${'5'.repeat(32)}`];
     const link = { ...page, by: LATER, version: 4, nowNs: 'e5'.repeat(8), nowOrdinal: 1, record: null };
-    const whole = { ...alone, beside: [], brief: { title: 'The hut' }, briefNs: 'f6'.repeat(8), alsoSaid: [{ ...page, documentId: COPY, ordinal: 1, version: 7 }],
-        displaced: { ...link, links: [link] } } as unknown as FoundPassage;
-    assert.deepEqual(saidIn(whole), [[[ROW, 2, 'a1'.repeat(8)], [ROW, 2, 'f6'.repeat(8)], [COPY, 7, null]], [[LATER, 4, 'e5'.repeat(8)]]], 'its words, its brief\'s, its copy\'s; what displaces it');
+    const before = { ...link, by: RIVAL, version: 3, nowNs: 'd4'.repeat(8) };
+    const whole = { ...alone, beside: [], brief: { title: 'The hut' }, briefNs: 'f6'.repeat(8), alsoSaid: [{ ...page, documentId: COPY, ordinal: 1, version: 7, write: 'a7'.repeat(8) }],
+        displaced: { ...link, links: [before, link] } } as unknown as FoundPassage;
+    assert.deepEqual(saidIn(whole), [[[ROW, 2, 'a1'.repeat(8)], [ROW, 2, 'f6'.repeat(8)], [COPY, 7, 'a7'.repeat(8)]], [[RIVAL, 3, 'd4'.repeat(8)], [LATER, 4, 'e5'.repeat(8)]]],
+        'its words, its brief\'s, its copy\'s; what displaces it, each link of it');
+    // The value of a challenger found wrong is another's words; and a line of what no longer holds gives a value of the row's record.
+    const given = { ...alone, beside: [{ ...rival as object, valueIn: [ENDING, 1, 'c3'.repeat(8)] }], moved: [{ field: 'office', value: 'west hut', now: [], rests: [], saidIn: [ROW, 2, 'b8'.repeat(8)] }] } as unknown as FoundPassage;
+    assert.deepEqual(saidIn(given).slice(1), [[[RIVAL, 3, 'b2'.repeat(8)], [ENDING, 1, 'c3'.repeat(8)]], [[ROW, 2, 'b8'.repeat(8)]]], 'a value beside it, where it is given; its record, whose value a line gives');
 });

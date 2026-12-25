@@ -20,8 +20,9 @@ export type FoundMoved = DecidedMoved;
 export type FoundNow = FoundMoved['now'][number];
 /** Every statement that what of a row or a record no longer holds rests on: those of what holds now, and the others that say so (storeReads.ts, Moved). */
 export const movedFrom = (row: { readonly moved: readonly FoundMoved[] }) => row.moved.flatMap((m) => [...m.now, ...m.rests]);
-/** Each of those statements as a reply that shows a line of them tells it. */
-export const movedFragments = (row: { readonly moved: readonly FoundMoved[] }): Fragment[] => movedFrom(row).map((from) => ({ writers: [from], saidIn: from.saidIn === null ? [] : [from.saidIn] }));
+/** Each of those statements as a reply that shows a line of them tells it, and the record whose value a line of a search's row gives. */
+export const movedFragments = (row: { readonly moved: readonly FoundMoved[] }): Fragment[] => [...movedFrom(row).map((from): Fragment => ({ writers: [from], saidIn: from.saidIn === null ? [] : [from.saidIn] })),
+    ...row.moved.flatMap((m): Fragment[] => (m.saidIn == null ? [] : [{ writers: [], saidIn: [m.saidIn] }]))];
 /** The versions of those statements' documents, a line of whose words a reply shows. */
 export const movedVersions = (rows: ReadonlyArray<{ readonly moved: readonly FoundMoved[] }>): Array<readonly [documentId: string, version: number]> =>
     rows.flatMap(movedFrom).flatMap((from) => (from.version === null ? [] : [[from.by, from.version] as const]));

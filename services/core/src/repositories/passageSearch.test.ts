@@ -122,22 +122,22 @@ test('@lesson a search to be answered finds the rows the search finds, and reads
     assert.deepEqual(answering.source.briefs.map((b) => b.documentId), [...new Set(rows.filter((r) => r.brief !== null).map((r) => r.documentId))], 'a document\'s brief once');
 });
 
-// @lesson -- red with a row found that says no write its words or its document's brief were masked in (passageSearch.ts, placeOf and rowColumns): what an answer
-// given of them falls with, once a person they name is erased (answer/tools.ts, foundFragments).
-test('@lesson a row found says the write its words were masked in and its document\'s brief\'s, as the store holds them, to a search and to one to be answered alike', WAITS, async () => {
+// @lesson -- red with a row found that says no write its words, its document's brief or a copy of its words were masked in (passageSearch.ts, placeOf, rowColumns and
+// fusedOf): what an answer given of them falls with, once a person they name is erased (answer/tools.ts, foundFragments).
+test('@lesson a row found says the write its words were masked in, its document\'s brief\'s and each copy\'s of its words, as the store holds them, to a search and to one to be answered alike', WAITS, async () => {
     const w = await stageWorld(s);
-    const both = await written(w, 'TEST The heron survey of the marsh.');
-    // Two writes of its own, as a page received in parts leaves them: its passage's and its brief's.
-    const [page, brief] = ['a1'.repeat(8), 'b2'.repeat(8)] as const;
-    for (const ns of [page, brief]) {
+    const [copy, both] = [await written(w, 'TEST The heron survey of the marsh.'), await written(w, 'TEST The heron survey of the marsh.')];
+    // Two writes of its own, as a page received in parts leaves them: its passage's and its brief's; and its copy's.
+    const [page, brief, before] = ['a1'.repeat(8), 'b2'.repeat(8), 'c3'.repeat(8)] as const;
+    for (const ns of [page, brief, before]) {
         await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: w.projectId, ns, owner_kind: 'family', cluster_id: w.clusterId, memory_id: ns.repeat(2), masked_by: 'TEST' })}`;
     }
-    await s.sql`UPDATE core.passages SET tier3_ns = ${page} WHERE project_id = ${w.projectId} AND document_id = ${both.documentId}`;
+    for (const [{ documentId }, ns] of [[both, page], [copy, before]] as const) await s.sql`UPDATE core.passages SET tier3_ns = ${ns} WHERE project_id = ${w.projectId} AND document_id = ${documentId}`;
     await s.sql`UPDATE core.documents SET stage = 2, erasure_mark = ${[1, 2, 0]}, brief = ${s.sql.json({ title: 'A survey' })}, brief_ns = ${brief},
         brief_residue = ${s.sql.json({ unread: 0, dropped: 0, tooLong: 0, bare: 0, cut: 0, said: 0 })} WHERE project_id = ${w.projectId} AND document_id = ${both.documentId}`;
     const search = asked(w, subject(w.member), 'heron survey', 'TEST The heron survey of the marsh.');
     for (const rows of [await searchPassages(s.db, search), await searchPassages(s.db, { ...search, forModel: true }), (await searchPassagesAnswering(s.db, search)).rows]) {
-        assert.deepEqual(rows.map((row) => [row.documentId, row.textNs, row.briefNs]), [[both.documentId, page, brief]]);
+        assert.deepEqual(rows.map((row) => [row.documentId, row.textNs, row.briefNs, row.alsoSaid.map((also) => [also.documentId, also.write])]), [[both.documentId, page, brief, [[copy.documentId, before]]]]);
     }
 });
 

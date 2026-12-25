@@ -83,14 +83,14 @@ export const foundVersions = (found: readonly FoundPassage[]): Array<readonly [d
 
 /**
  * What rows found show, as the reply or the prompt that shows them tells it (search/written.ts, Fragment): each row's words, with its document's
- * brief and each copy its writer's same words folded into it, whose day the row gives; the words that displace it; each value beside it; and each
- * statement that says what of it no longer holds.
+ * brief and each copy its writer's same words folded into it, whose day the row gives; the words that displace it, with each link that leads to them,
+ * whose day theirs may be; each value beside it; and each statement that says what of it no longer holds, with the record whose value that is.
  */
 export const foundFragments = (found: readonly FoundPassage[]): Fragment[] => found.flatMap((row): Fragment[] => [
     { writers: [row], saidIn: [[row.documentId, row.version, row.textNs], ...(row.brief === null || row.brief === undefined ? [] : [[row.documentId, row.version, row.briefNs] as const]),
-        ...row.alsoSaid.map((copy) => [copy.documentId, copy.version, null] as const)] },
-    ...(row.displaced === null ? [] : [{ writers: [row.displaced], saidIn: [[row.displaced.by, row.displaced.version, row.displaced.nowNs] as const] }]),
-    ...row.beside.map((b): Fragment => ({ writers: [b], saidIn: b.saidIn === null ? [] : [b.saidIn] })), ...movedFragments(row)]);
+        ...row.alsoSaid.map((copy) => [copy.documentId, copy.version, copy.write ?? null] as const)] },
+    ...(row.displaced === null ? [] : [{ writers: [row.displaced], saidIn: row.displaced.links.map((link) => [link.by, link.version, link.nowNs] as const) }]),
+    ...row.beside.map((b): Fragment => ({ writers: [b], saidIn: [b.saidIn, b.valueIn ?? null].filter((from) => from !== null) })), ...movedFragments(row)]);
 
 /** A refusal of a tool's, which the model reads and the step counts: never an answer. */
 export type ToolRefusal = { readonly error: string };

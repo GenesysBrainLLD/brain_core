@@ -184,7 +184,7 @@ const fusedColumns = () => ({
 export type AlsoSaid = {
     readonly projectId: string; readonly clusterId: string; readonly documentId: string; readonly ownerKind: string; readonly ownerId: string;
     readonly spacePublication: unknown; readonly ordinal: number; readonly version: number; readonly day: string | null; readonly dayStated: boolean | null;
-    readonly sourceDoc: string;
+    readonly sourceDoc: string; readonly write?: string | null;
 };
 
 /** The places' columns: a row's address and score, what its fold kept beside it, and what its displacement reads of its document. */
@@ -237,7 +237,7 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
             .as('candidate_copy'),
         also: sql<AlsoSaid>`pg_catalog.jsonb_build_object('projectId', ${documents.projectId}, 'clusterId', ${documents.clusterId}, 'documentId', ${documents.documentId},
             'ownerKind', ${documents.ownerKind}, 'ownerId', ${documents.ownerId}, 'spacePublication', ${documents.spacePublication}, 'ordinal', ${passages.ordinal},
-            'version', ${passages.version}, 'day', ${documents.statedDay}, 'dayStated', ${documents.dayStated}, 'sourceDoc', ${documents.sourceDoc})`.as('candidate_also'),
+            'version', ${passages.version}, 'day', ${documents.statedDay}, 'dayStated', ${documents.dayStated}, 'sourceDoc', ${documents.sourceDoc}, 'write', ${passages.tier3Ns})`.as('candidate_also'),
     }).from(fused)
         .innerJoin(passages, and(eq(passages.projectId, projectId), eq(passages.documentId, fused.documentId), eq(passages.ordinal, fused.ordinal)))
         .innerJoin(documents, ofTheDocument)

@@ -375,7 +375,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     const taken = new Map<string, number>();
     for (const line of rows) taken.set(line.documentId, line.version);
     const shown: Fragment[] = [{ writers: [...writers, ...(counts.statedTwice ?? []).flatMap((unit) => unit.values), ...(counts.labelledTwice ?? []).flatMap((unit) => unit.lines)],
-        saidIn: saidIn ?? [] }, ...(counts.headsWithout ?? []).map((h): Fragment => ({ writers: [h], saidIn: [h.saidIn] }))];
+        saidIn: saidIn ?? [] }, ...(counts.headsWithout ?? []).map((h): Fragment => ({ writers: [h], saidIn: h.saidIn === undefined ? [] : [h.saidIn] }))];
     return { rows: listed, said, ...(counted && !valued ? { count: counts.taken } : {}), documents: [...taken], matched: counts.matched ?? [], shown };
 }
 
