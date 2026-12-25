@@ -829,9 +829,11 @@ function columnNamesOf(read: LinesAsRows): unknown[] {
  * The lines a read of table lines takes past their table's first, of its shape, in the order each first stage committed their versions (a version
  * received, not committed, moves none), LINES_AS_ROWS_MOST and one at most; of a unit its one value's latest stated line (unit_front.sql), none of
  * several values; counts naming those units, those of one value under other labels, and four first lines of tables naming no column the read names.
+ * Asked, the write of each line whose value it hands on, and of each it shows of a unit; of one it only counts, its document's version alone.
  */
 export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRows & Pick<HoldsAt, 'day'> & SaidAsked) {
     checkRead(read, [...lineNames(read), ...columnNamesOf(read), read.day]);
+    const asked = read.saidIn === true;
     const named = namedLines(db, read);
     const { headed, hasColumns, shaped } = named;
     const valueAt = read.value === undefined ? undefined : columnAt(headed.head, read.value);
@@ -903,7 +905,7 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         version: sql<number>`document_version`.as('document_version'),
     }).as(sql`SELECT f.front_unit AS unit_key, c.unit, pg_catalog.jsonb_build_object('projectId', c.project_id, 'clusterId', c.cluster_id, 'documentId', c.document_id,
             'ownerKind', c.owner_kind, 'ownerId', c.owner_id, 'spacePublication', c.space_publication, 'speaker', c.speaker, 'tableNo', c.table_no,
-            'lineNo', c.line_no, 'cell', c.value, 'day', c.document_day) AS line,
+            'lineNo', c.line_no, 'cell', c.value, 'day', c.document_day${asked ? sql`, 'version', c.version, 'ordinal', c.ordinal` : sql``}) AS line,
             (pg_catalog.dense_rank() OVER (ORDER BY f.front_unit))::pg_catalog.int4 AS unit_nth, v.nth::pg_catalog.int4 AS value_nth,
             pg_catalog.jsonb_array_length(f.front_values) AS values_total, c.version AS document_version
         FROM ${fronts} AS f CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(f.front_values) WITH ORDINALITY AS v(value, nth)
@@ -919,7 +921,7 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         FROM (SELECT p.unit_key, p.unit, pg_catalog.jsonb_build_object('projectId', p.project_id, 'clusterId', p.cluster_id, 'documentId', p.document_id,
                 'ownerKind', p.owner_kind, 'ownerId', p.owner_id, 'spacePublication', p.space_publication, 'speaker', p.speaker, 'tableNo', p.table_no,
                 'lineNo', p.line_no, 'cell', p.value, 'labels', pg_catalog.to_jsonb(p.labels), 'day', p.document_day,
-                'holds', CASE WHEN p.place = 1 THEN 'taken' WHEN p.superseded THEN 'superseded' ELSE 'same' END) AS line,
+                'holds', CASE WHEN p.place = 1 THEN 'taken' WHEN p.superseded THEN 'superseded' ELSE 'same' END${asked ? sql`, 'version', p.version, 'ordinal', p.ordinal` : sql``}) AS line,
                 (pg_catalog.row_number() OVER (PARTITION BY p.unit_key ORDER BY p.stated))::pg_catalog.int4 AS line_nth,
                 (pg_catalog.count(*) OVER (PARTITION BY p.unit_key))::pg_catalog.int4 AS lines_total
             FROM (SELECT DISTINCT ON (q.unit_key, q.labels) q.* FROM ${placed} AS q WHERE q.place IN (1, 2) AND q.unit_key IS NOT NULL
@@ -928,8 +930,13 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
     // The rows in the order their versions were received, then the census's: what a computation takes, in an order no minted id decides.
     const page = db.$with('page').as(db.select(fieldsOf(placed, [...LINE_ROW_FIELDS, 'versionTicket'] as const)).from(placed).where(and(eq(placed.place, 1), placed.matched))
         .orderBy(asc(placed.versionTicket), asc(placed.documentId), asc(placed.tableNo), asc(placed.lineNo)).limit(LINES_AS_ROWS_MOST + 1));
+    // The write a line's passage was masked in, by its document and its place, columns of a row or members of a line: of a line whose value is handed on, and
+    // of one shown. One lookup each by its key, a few thousand at the most; of a line only counted, of which nothing is given but that it is there, none.
+    const written = (documentId: string, ordinal: string) => sql`(${writeOfPassage(db, read.scope.projectId, documentId, ordinal)})`;
+    const shownLine = (line: string) => (!asked ? sql.raw(line) : sql`${sql.raw(line)} || pg_catalog.jsonb_build_object('write', ${written(`(${line} ->> 'documentId')`, `(${line} ->> 'ordinal')::pg_catalog.int4`)})`);
     const numberedPage = db.$with('numbered').as(db.select({
         ...fieldsOf(page, [...LINE_ROW_FIELDS, 'versionTicket'] as const), nth: nthOf([page.versionTicket, page.documentId, page.tableNo, page.lineNo]),
+        write: (asked && read.value !== undefined ? sql<string | null>`${written('page.document_id', 'page.ordinal')}` : sql<string | null>`NULL::pg_catalog.text`).as('line_write'),
     }).from(page));
     const placedAt = (place: number) => sql<number>`(SELECT pg_catalog.count(*) FROM ${placed} WHERE ${placed.place} = ${sql.raw(String(place))} AND ${placed.matched})::pg_catalog.int4`;
     const counts = db.$with('counts').as(db.select({
@@ -940,13 +947,13 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         statedTwice: sql<StatedTwice[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('unit', u.unit, 'values', u.shown, 'valuesTotal', u.values_total)
             ORDER BY u.unit_nth) FROM (
             SELECT w.unit_nth, (pg_catalog.array_agg(w.unit ORDER BY w.value_nth))[1] AS unit, pg_catalog.min(w.values_total) AS values_total,
-                pg_catalog.jsonb_agg(w.line ORDER BY w.value_nth) FILTER (WHERE w.value_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
+                pg_catalog.jsonb_agg(${shownLine('w.line')} ORDER BY w.value_nth) FILTER (WHERE w.value_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
             FROM ${twice} AS w WHERE w.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 GROUP BY w.unit_nth) AS u)`.as('stated_twice'),
         unitsStatedTwice: sql<number>`(SELECT pg_catalog.count(DISTINCT w.unit_key) FROM ${twice} AS w)::pg_catalog.int4`.as('units_stated_twice'),
         labelledTwice: sql<LabelledTwice[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('unit', u.unit, 'lines', u.shown, 'linesTotal', u.lines_total)
             ORDER BY u.unit_nth) FROM (
             SELECT r.unit_nth, (pg_catalog.array_agg(r.unit ORDER BY r.line_nth))[1] AS unit, pg_catalog.min(r.lines_total) AS lines_total,
-                pg_catalog.jsonb_agg(r.line ORDER BY r.line_nth) FILTER (WHERE r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
+                pg_catalog.jsonb_agg(${shownLine('r.line')} ORDER BY r.line_nth) FILTER (WHERE r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4) AS shown
             FROM ${relabelled} AS r WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 GROUP BY r.unit_nth) AS u)`.as('labelled_twice'),
         unitsLabelledTwice: sql<number>`(SELECT pg_catalog.count(DISTINCT r.unit_key) FROM ${relabelled} AS r)::pg_catalog.int4`.as('units_labelled_twice'),
         // Every document a line of the read is of, by the version read: taken or repeating a unit, as the cells' conditions keep it, or a
@@ -954,38 +961,32 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         matched: sql<Array<[string, number]> | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version)) FROM (
             SELECT c.document_id, c.version FROM ${placed} AS c WHERE c.matched AND c.place IN (1, 2)
             UNION SELECT w.line ->> 'documentId', w.document_version FROM ${twice} AS w) AS x)`.as('matched'),
-        // Where the words of those lines come from, and of the others a reply counts or shows: one of a later day, and two that the cells' conditions may leave out,
-        // one shown of a unit labelled otherwise and the one taken in the place of a line they keep. Each passage's write read once by its key, fenced, never the
-        // project's passages read whole.
-        saidIn: (read.saidIn !== true ? sql<SaidIn[] | null>`NULL::pg_catalog.jsonb` : sql<SaidIn[] | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version, w.write)) FROM (
-            SELECT DISTINCT c.document_id, c.version, c.ordinal FROM ${placed} AS c WHERE c.place = 1 OR (c.matched AND c.place IN (2, 4))
-                OR (c.document_id, c.table_no, c.line_no) IN (SELECT t.line ->> 'documentId', (t.line ->> 'tableNo')::pg_catalog.int4, (t.line ->> 'lineNo')::pg_catalog.int4 FROM ${twice} AS t
-                    UNION SELECT r.line ->> 'documentId', (r.line ->> 'tableNo')::pg_catalog.int4, (r.line ->> 'lineNo')::pg_catalog.int4 FROM ${relabelled} AS r
-                    WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 AND r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4)) AS x
-            LEFT JOIN LATERAL (SELECT (${writeOfPassage(db, read.scope.projectId, 'x.document_id', 'x.ordinal')}) AS write OFFSET 0) AS w ON true)`).as('said_in'),
+        // And, asked, the documents of the others its counts are made of, by the version read: of a line of a later day, and of the one taken in the place of a
+        // line the cells' conditions keep, which they may leave out.
+        beside: (!asked ? sql<Array<[string, number]> | null>`NULL::pg_catalog.jsonb` : sql<Array<[string, number]> | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(c.document_id, c.version))
+            FROM ${placed} AS c WHERE (c.place = 1 AND NOT c.matched) OR (c.place = 4 AND c.matched))`).as('beside_matched'),
         ...FIRST,
     }).from(headed));
     const { rows, counts: tallies } = countedPage(await db.with(named.lines, named.headed, candidates, fronts, placed, twice, relabelled, page, numberedPage, counts)
         .select({
             counts: fieldsOf(counts, ['taken', 'repeated', 'later', 'tablesWithout', 'otherShape', 'headsWithout', 'statedTwice', 'unitsStatedTwice', 'labelledTwice',
-                'unitsLabelledTwice', 'matched', 'saidIn', 'one'] as const),
-            numbered: fieldsOf(numberedPage, [...LINE_ROW_FIELDS, 'nth'] as const),
+                'unitsLabelledTwice', 'matched', 'beside', 'one'] as const),
+            numbered: fieldsOf(numberedPage, [...LINE_ROW_FIELDS, 'write', 'nth'] as const),
         }).from(counts)
         .fullJoin(numberedPage, eq(numberedPage.nth, counts.one))
         .orderBy(asc(numberedPage.versionTicket), asc(numberedPage.documentId), asc(numberedPage.tableNo), asc(numberedPage.lineNo)));
     // Every line a unit stated twice or labelled otherwise names is a row of a document the statement read under the rule: the kernel decides each again.
     for (const unit of tallies.statedTwice ?? []) readableRows(unit.values, documentReadFacts, read);
     for (const unit of tallies.labelledTwice ?? []) readableRows(unit.lines, documentReadFacts, read);
-    const { saidIn, ...sums } = tallies;
-    return { rows: readableRows(rows, documentReadFacts, read), counts: sums, saidIn };
+    return { rows: readableRows(rows, documentReadFacts, read), counts: tallies };
 }
 /** The units a read shows at most of those stated twice, and of each unit its values: provisional. */
 export const TWICE_SHOWN = 4;
-/** A line as a unit stated twice names it: its document's facts and declared speaker, its address, its value's cell as stored, its document's day. */
+/** A line as a unit stated twice names it: its document's facts and declared speaker, its address, its value's cell as stored, its document's day; and, asked, its document's version and its write. */
 export type StatedLine = {
     readonly projectId: string; readonly clusterId: string; readonly documentId: string; readonly ownerKind: string; readonly ownerId: string;
     readonly spacePublication: unknown; readonly speaker: string | null; readonly tableNo: number; readonly lineNo: number; readonly cell: string | null;
-    readonly day: string | null;
+    readonly day: string | null; readonly version?: number; readonly write?: string | null;
 };
 /** A unit whose lines give values no proof orders at the day: its text as stored, each value's latest stated line, the latest stated first, how many. */
 export type StatedTwice = { readonly unit: string; readonly values: readonly StatedLine[]; readonly valuesTotal: number };

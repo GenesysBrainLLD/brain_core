@@ -23,7 +23,7 @@ import { sentAllBy, sentBy } from '../repositories/testing/vectorPlans.ts';
 import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
 import { entity, todayOf, type ReadSet } from '../search/tools.ts';
-import type { Writer } from '../search/written.ts';
+import { placesIn, writerIn, type Writer } from '../search/written.ts';
 import { runAgent, type AgentAnswer, type AgentInput } from './agent.ts';
 import type { PlanDeps, PrivateDeps, ResultLedger } from './contract.ts';
 import type { Complete } from './direct.ts';
@@ -703,7 +703,7 @@ test('@lesson a computation tells the writer of every line its reply shows -- th
     await editionsSpace();
     const run = async (call: Record<string, unknown>, read: StoreRead = AS_QUILL) => {
         const writers: Writer[] = [];
-        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { writers.push(...some.flatMap((f) => f.writers)); } }), ledgerOf(), call));
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { writers.push(...some.map(writerIn)); } }), ledgerOf(), call));
         return { reply, writers: writers.map((w) => [w.ownerKind, w.ownerId, w.speaker]) };
     };
     const WREN_WROTE = ['subject', WREN, 'person'];
@@ -719,13 +719,14 @@ test('@lesson a computation tells the writer of every line its reply shows -- th
     assert.equal(kept.writers.length, (kept.reply.rows as unknown[]).length + 8, 'the rows shown alone, beside the first cells');
 });
 
-// @lesson -- red with a computation's lines told by their writers alone, or those its reply writes alone (storeReads.ts, readLinesAsRows's `saidIn`; private.ts,
-// linesOf's `shown`): the document of a line summed, counted or kept, of one that repeats a unit, of each value of a unit stated twice, of a label the cells'
-// conditions leave out, of a table left out by its first line -- an answer that gives the result outlives them --; or with one it took nothing of told.
-test('@lesson a computation is told where every line its result is made of is written, each document at its version and in its passage\'s write -- summed past the cells it shows, counted, repeating a unit, of a unit stated twice, a label its conditions leave out, a first line it left out --, and nowhere else', async () => {
+// @lesson -- red with a computation told otherwise than its result is made (storeReads.ts, readLinesAsRows's `matched`, `beside` and each line's `write`;
+// private.ts, linesOf's `shown` and `madeOf`): the document of a line summed, counted or kept, of one that repeats a unit, of each value of a unit stated twice,
+// of a label the cells' conditions leave out, of a table left out by its first line -- an answer that gives the result outlives them --; the write of a line whose
+// value it took or shows, by which the erasure of a person that line names finds the answer; with one it took nothing of told; or with the write of a line it only
+// counted, looked up line by line and kept beside its version, whose person's erasure would take a number nobody's name is in.
+test('@lesson a computation is told by its version each document its result is made of a line of -- summed past the cells it shows, counted, repeating a unit, of a unit stated twice, a label its conditions leave out, a first line it left out --, and by its write each line whose value it took or shows, never one it only counted; and nothing else', async () => {
     await editionsSpace();
-    const [n2023, n2024] = [[D.y2023, 1, NS.y2023], [D.y2024, 1, NS.y2024]] as const;
-    const pair = (ids: readonly string[]) => ids.map((id) => [id, 1, null] as const);
+    const at = (ids: readonly string[]) => ids.map((id) => `${id}:1`);
     const lots = { value: 'Value', distinct: 'Lot', label: 'Buyer' };
     const long = documentId(0x4f0);
     await writeDocument({ id: long, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ...Array.from({ length: 9 }, (_, k) => [`Lot ${k}`, '1'])], ns: null });
@@ -734,29 +735,70 @@ test('@lesson a computation is told where every line its result is made of is wr
     // One lot of six buyers, one value: a unit labelled six times, four of its lines shown.
     const labels = Array.from({ length: 6 }, (_, k) => documentId(0x4f2 + k));
     for (const [k, id] of labels.entries()) await writeDocument({ id, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value', 'Buyer'], ['Lot 99', '7', `Buyer ${k}`]], ns: null });
-    // A lot of a document issued past the day read.
-    const later = documentId(0x4f8);
+    // A lot of a document issued past the day read; and two lines whose cells hold no value.
+    const [later, blank] = [documentId(0x4f8), documentId(0x4f9)];
     await writeDocument({ id: later, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ['Lot 71', '3']], ns: null, issued: '2028-01-15' });
-    const cases: ReadonlyArray<readonly [name: string, read: StoreRead, call: Record<string, unknown>, from: ReadonlyArray<readonly [string, number, string | null]>]> = [
-        ['a sum, and a table that names no such column', AS_QUILL, { op: 'sum', rows: { doc: [D.y2023, D.y2024], value: 'value' } }, [n2023, n2024]],
-        ['a sum past the eight cells it shows', AS_EDITIONS, { op: 'sum', rows: { doc: [long, ninth], value: 'Value' } }, pair([long, ninth])],
-        ['a count of the lines a condition keeps', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Lot: 'Lot 9' } } }, [n2024]],
-        ['a selection, whose result no reply holds', AS_QUILL, { op: 'top', n: 1, rows: { doc: D.y2023, value: 'value' } }, [n2023]],
-        ['a selection of plain numbers', AS_EDITIONS, { op: 'top', n: 1, rows: { doc: [...RECEIVED.six].slice(0, 2), value: 'Value' } }, pair([...RECEIVED.six].slice(0, 2))],
-        ['a unit stated twice', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, pair(RECEIVED.once)],
-        ['a line that repeats a unit', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.oneLabel], ...lots } }, pair(RECEIVED.oneLabel)],
-        ['a label its conditions leave out', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled], ...lots, cell: { Buyer: 'Ardent Mill' } } }, pair(RECEIVED.labelled)],
-        ['a line its conditions keep, and the one of its unit taken in its place, which they leave out', AS_EDITIONS, { op: 'count', rows: { doc: [...RECEIVED.labelled], distinct: 'Lot', cell: { Buyer: 'Quarry Hall' } } }, pair(RECEIVED.labelled)],
-        ['a line of a later day, which it counts and takes not', AS_EDITIONS, { op: 'count', rows: { doc: [later], distinct: 'Lot' } }, pair([later])],
-        ['the labels it shows, of a unit of more', AS_EDITIONS, { op: 'sum', rows: { doc: labels, ...lots, cell: { Buyer: 'Buyer 5' } } }, pair(labels.slice(2))],
-        ['a line of another unit\'s, whose conditions keep none of it', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled, ...RECEIVED.oneLabel], ...lots, cell: { Lot: 'Lot 61' } } }, pair(RECEIVED.oneLabel)],
+    await writeDocument({ id: blank, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ['Lot 72', 'none given']], ns: null });
+    // Each passage in a write of its own.
+    const mine = [long, ninth, ...labels, later, blank, ...RECEIVED.six.slice(0, 2), ...RECEIVED.once, ...RECEIVED.oneLabel, ...RECEIVED.labelled];
+    const writeOf = new Map<string, string>([[D.y2023, NS.y2023], [D.y2024, NS.y2024], ...mine.map((id, k) => [id, namespace(0x900 + k)] as const)]);
+    for (const id of mine) {
+        await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: PROJECT, ns: writeOf.get(id)!, owner_kind: 'family', cluster_id: EDITIONS, memory_id: id.slice(4), masked_by: 'TEST' })}`;
+        await s.sql`UPDATE core.passages SET tier3_ns = ${writeOf.get(id)!} WHERE project_id = ${PROJECT} AND document_id = ${id}`;
+    }
+    // A unit's line taken is its latest stated's, of the version received last.
+    const taken = RECEIVED.oneLabel[1];
+    const cases: ReadonlyArray<readonly [name: string, read: StoreRead, call: Record<string, unknown>, of: readonly string[], writes: readonly string[]]> = [
+        ['a sum, and a table that names no such column', AS_QUILL, { op: 'sum', rows: { doc: [D.y2023, D.y2024], value: 'value' } }, [D.y2023, D.y2024], [D.y2023, D.y2024]],
+        ['a sum past the eight cells it shows', AS_EDITIONS, { op: 'sum', rows: { doc: [long, ninth], value: 'Value' } }, [long, ninth], [long, ninth]],
+        ['a sum, and a line whose cell holds no value', AS_EDITIONS, { op: 'sum', rows: { doc: [ninth, blank], value: 'Value' } }, [ninth, blank], [ninth]],
+        ['a count of the lines a condition keeps', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Lot: 'Lot 9' } } }, [D.y2024], []],
+        ['a count, and a table that names no such column', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Amount: 'n/a' } } }, [D.y2023, D.y2024], [D.y2023]],
+        ['a selection, whose result no reply holds', AS_QUILL, { op: 'top', n: 1, rows: { doc: D.y2023, value: 'value' } }, [D.y2023], [D.y2023]],
+        ['a selection of plain numbers', AS_EDITIONS, { op: 'top', n: 1, rows: { doc: [...RECEIVED.six].slice(0, 2), value: 'Value' } }, RECEIVED.six.slice(0, 2), RECEIVED.six.slice(0, 2)],
+        ['a unit stated twice', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, RECEIVED.once, RECEIVED.once],
+        ['a unit stated twice, counted', AS_EDITIONS, { op: 'count', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, RECEIVED.once, RECEIVED.once],
+        ['a line that repeats a unit', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.oneLabel], ...lots } }, RECEIVED.oneLabel, [taken]],
+        ['a label its conditions leave out', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled], ...lots, cell: { Buyer: 'Ardent Mill' } } }, RECEIVED.labelled, RECEIVED.labelled],
+        ['a line its conditions keep, and the one of its unit taken in its place, which they leave out', AS_EDITIONS, { op: 'count', rows: { doc: [...RECEIVED.labelled], distinct: 'Lot', cell: { Buyer: 'Quarry Hall' } } }, RECEIVED.labelled, []],
+        ['a line of a later day, which it counts and takes not', AS_EDITIONS, { op: 'count', rows: { doc: [later], distinct: 'Lot' } }, [later], []],
+        ['the labels it shows, of a unit of more', AS_EDITIONS, { op: 'sum', rows: { doc: labels, ...lots, cell: { Buyer: 'Buyer 5' } } }, labels.slice(2), labels.slice(2)],
+        ['a line of another unit\'s, whose conditions keep none of it', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled, ...RECEIVED.oneLabel], ...lots, cell: { Lot: 'Lot 61' } } }, RECEIVED.oneLabel, [taken]],
     ];
-    const inOrder = (from: ReadonlyArray<readonly unknown[]>) => from.map((one) => JSON.stringify(one)).sort();
-    for (const [name, read, call, from] of cases) {
-        const told: Array<readonly unknown[]> = [];
-        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { told.push(...some.flatMap((f) => f.saidIn)); } }), ledgerOf(), call));
-        assert.deepEqual(reply, await answered(privateTool(depsOf(computeDouble(RN), { read }), ledgerOf(), call)), `${name}: its reply the same, told or not`);
-        assert.deepEqual([...new Set(inOrder(told))], inOrder(from), `${name}: ${JSON.stringify(reply)}`);
+    try {
+        for (const [name, read, call, of, by] of cases) {
+            const [versions, writes] = [new Set<string>(), new Set<string>()];
+            const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => {
+                for (const [document, version, write, ...writer] of placesIn(some)) { versions.add(`${document}:${version}`); if (write !== null) writes.add(write); assert.deepEqual(writer, ['subject', WREN, 'person'], name); }
+            }, onMadeOf: (lines) => { for (const [document, version] of lines.versions) versions.add(`${document}:${version}`); for (const write of lines.writes) writes.add(write); } }), ledgerOf(), call));
+            assert.deepEqual(reply, await answered(privateTool(depsOf(computeDouble(RN), { read }), ledgerOf(), call)), `${name}: its reply the same, told or not`);
+            assert.deepEqual([[...versions].sort(), [...writes].sort()], [at(of).sort(), by.map((id) => writeOf.get(id)!).sort()], `${name}: ${JSON.stringify(reply)}`);
+        }
+    } finally {
+        await s.sql`UPDATE core.passages SET tier3_ns = NULL WHERE project_id = ${PROJECT} AND document_id = ANY(${mine})`;
+        await s.sql`DELETE FROM core.tier3_namespaces WHERE project_id = ${PROJECT} AND ns = ANY(${mine.map((id) => writeOf.get(id)!)})`;
+    }
+});
+
+// @lesson -- red with the write of each line a computation counts looked up, told of or not (storeReads.ts, readLinesAsRows): a count of the lines of some hundreds of thousands of
+// documents past its statement's time, and its turn refused.
+test('@lesson a count of lines reads no passage for the write of one it only counts, however many they are; a sum reads that of each line it takes the value of, once', async () => {
+    await editionsSpace();
+    const lines = Array.from({ length: 12 }, (_, k) => documentId(0x510 + k));
+    for (const [k, id] of lines.entries()) await writeDocument({ id, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], [`Lot ${200 + k}`, String(k)]], ns: null });
+    type Ran = { readonly 'Relation Name'?: string; readonly 'Actual Loops'?: number; readonly Plans?: readonly Ran[] };
+    const passagesRead = (step: Ran): number => (step['Relation Name'] === 'passages' ? step['Actual Loops'] ?? 0 : 0) + (step.Plans ?? []).reduce((n, child) => n + passagesRead(child), 0);
+    /** How many times the statement that reads the lines of `call` read a passage. */
+    const read = async (call: Record<string, unknown>) => {
+        const sent = await sentAllBy(s, async (db) => answered(privateTool(depsOf(computeDouble(RN), { db, read: AS_EDITIONS, onShown: () => {}, onMadeOf: () => {} }), ledgerOf(), call)));
+        const [lines, ...more] = sent.filter(({ sql }) => sql.includes('table_lines'));
+        assert.equal(more.length, 0, 'the control: one statement reads the lines');
+        const [ran] = await s.sql.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${lines!.sql}`, lines!.params as never[]);
+        return passagesRead((ran!['QUERY PLAN'] as Array<{ readonly Plan: Ran }>)[0]!.Plan);
+    };
+    for (const some of [lines.slice(0, 3), lines]) {
+        assert.equal(await read({ op: 'count', rows: { doc: some, cell: { Lot: some.map((_, k) => `Lot ${200 + k}`) } } }), 0, `a count of ${some.length} lines`);
+        assert.equal(await read({ op: 'sum', rows: { doc: some, value: 'Value' } }), some.length, `the control: a sum of ${some.length}`);
     }
 });
 

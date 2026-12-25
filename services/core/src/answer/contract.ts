@@ -73,6 +73,12 @@ export type ResultLedger = {
     next(): number;
 };
 
+/**
+ * The lines a computation's result is made of: the version of the document of each one it counted, whatever a count says of it -- taken, repeating a unit, of a
+ * later day --, since a number of lines is nobody's words; and the write of each whose value it took, which the result gives something of.
+ */
+export type MadeOf = { readonly versions: ReadonlyArray<readonly [documentId: string, version: number]>; readonly writes: readonly string[] };
+
 /** What the computation's tool works with: the request's read, its continuation, what results are sealed under, and the masker. */
 export type PrivateDeps = {
     readonly db: Executor;
@@ -90,11 +96,10 @@ export type PrivateDeps = {
     readonly traceId?: string;
     /** The milliseconds the masker may take for the call: the request's time left, less the agent's own. */
     readonly budgetMs: () => number;
-    /**
-     * Told, once the reply is written, of what it shows of tables' lines (search/written.ts, Fragment): the writers of every cell, first line or label it
-     * writes, and where every line it computed on is written, one it counted or summed too, since its result is made of them all.
-     */
+    /** Told, once the reply is written, of what it shows of tables' lines (search/written.ts, Fragment): of every line, first line or label it writes a cell of. */
     readonly onShown?: (fragments: readonly Fragment[]) => void;
+    /** And of the lines its result is made of, whether it shows them or not. */
+    readonly onMadeOf?: (lines: MadeOf) => void;
     /**
      * A plan's step (private.ts, planTool), its number: its computation held for the plan's one call, answered its handle and its form's kind
      * and size; the tags the plan's steps name so far, by namespace, each with where it stands, which a step's count of writes adds to and its

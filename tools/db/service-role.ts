@@ -782,13 +782,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                                         (${PROJECT}, ${COMPUTE_DOCUMENT}, 1, 2, 1, 1, ${sql.param(['Lot 1', COMPUTE_AMOUNT])}::pg_catalog.text[])`);
         });
         try {
-            const line = (value: string | null, unit: string | null, labels: readonly string[]) => ({
+            const line = (value: string | null, unit: string | null, labels: readonly string[], write: string | null) => ({
                 projectId: PROJECT, clusterId: SPACE, documentId: COMPUTE_DOCUMENT, ownerKind: 'subject', ownerId: SUBJECT, spacePublication: null, speaker: 'person', version: 1,
-                tableNo: 1, lineNo: 2, page: 1, ordinal: 1, value, unit, labels, mine: true,
+                tableNo: 1, lineNo: 2, page: 1, ordinal: 1, value, unit, labels, write, mine: true,
             });
             const counts = (taken: number, tablesWithout: number, headsWithout: unknown) => ({
                 taken, repeated: 0, later: 0, tablesWithout, otherShape: 0, headsWithout, statedTwice: null, unitsStatedTwice: 0, labelledTwice: null, unitsLabelledTwice: 0,
-                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]],
+                matched: taken === 0 ? null : [[COMPUTE_DOCUMENT, 1]], beside: null,
             });
             const every = await readLinesAsRows(db, {
                 ...read, day: '2026-11-19', documentIds: [COMPUTE_DOCUMENT], pages: [1], tables: [1], containsAll: ['lot'], containsAny: ['LOT', 'nobody'],
@@ -813,11 +813,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 JSON.stringify(released.writes) === JSON.stringify(named.writes) && typeof released.release?.released === 'string'
                     ? undefined : `the writes a plan in clear reads, and its release ${JSON.stringify(released)}`,
                 planLines[0]?.n === 1 ? undefined : `${String(planLines[0]?.n)} audit line(s) of the plan in clear, where its statement wrote one`,
-                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT])], counts: counts(1, 0, null), saidIn: [[COMPUTE_DOCUMENT, 1, COMPUTE_NS]] })
+                JSON.stringify(every) === JSON.stringify({ rows: [line(COMPUTE_AMOUNT, COMPUTE_AMOUNT, ['Lot 1', COMPUTE_AMOUNT], COMPUTE_NS)], counts: counts(1, 0, null) })
                     ? undefined : `the line taken with every key read ${JSON.stringify(every)}`,
-                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'])], counts: counts(1, 0, null), saidIn: null })
+                JSON.stringify(bare) === JSON.stringify({ rows: [line(null, null, ['Lot 1'], null)], counts: counts(1, 0, null) })
                     ? undefined : `the lines taken with no key read ${JSON.stringify(bare)}`,
-                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'], ownerId: SUBJECT, speaker: 'person', ownerKind: 'subject' }]), saidIn: null })
+                JSON.stringify(nameless) === JSON.stringify({ rows: [], counts: counts(0, 1, [{ head: ['Lot', 'Value'] }]) })
                     ? undefined : `a column no table names read ${JSON.stringify(nameless)}`,
                 JSON.stringify(named) === JSON.stringify({
                     writes: [{ memoryId: MEMORY_ID, namespace: COMPUTE_NS, space: SPACE, dictionary: [COMPUTE_PIECE.toString('base64url')] }],
