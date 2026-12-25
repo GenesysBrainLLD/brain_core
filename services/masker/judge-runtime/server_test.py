@@ -3,14 +3,18 @@ thread of the test's own running the real one's loop. The runtime serves while i
 is set: each stub is a step of the load, at which a barrier holds it while every handler is asked. Then the pass itself, the chat
 template asked as the manifest says, one sequence, the softmax's two answers and their ratio; every bound of the wire; a client that
 leaves, or a deadline that passes, during its pass ending the model's process, one that leaves while it waits never read; a load that
-fails putting the runtime down, saying why; and server.py as its start runs it, its model's process ended mid-load with it. The real
-model's job runs it on the runtime's own interpreter (.github/workflows/ci.yml); by hand, with any Python 3.11:
+fails putting the runtime down, saying why; and server.py as its start runs it: told to end, whatever it is at, by SIGTERM or SIGINT and
+in any of its threads, ended at once, its model's process with it. The real model's job runs it on the runtime's own interpreter
+(.github/workflows/ci.yml); by hand, with any Python 3.11:
   python -I tools/tests/confinement.py services/masker/judge-runtime/server_test.py
 """
+import contextlib
+import errno
 import hashlib
 import http.client
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import math
 import os
@@ -44,6 +48,8 @@ ANSWER_IDS = {"A": 7, "B": 11}
 TEXT = "Name 1: Alice Walker\nPassage 1a: met «Alice Walker» there."
 # How long a test waits for the load, an answer or a request to queue: a bound, never a delay.
 BOUND_S = 60
+# How long a runtime told to end may take to: far more than it takes, and far less than the grace of its pod.
+ENDS_S = 10
 UNAVAILABLE = (503, {"error": "unavailable"})
 JUDGE_SHA256 = "ed6dc99c983898716b8508074cdff779dc758151ade1792d61e237f2cd42ed23"
 PROPOSER_SHA256 = "bf6c49effb3e481709a528eb7384d0ea24c0a930bfd6c3d3e3a34694f8ea4dd4"
@@ -474,7 +480,7 @@ class ManifestTest(unittest.TestCase):
             self.assertNotIn(named, source)
 
 
-class StartTest(Stubs, unittest.TestCase):
+class LoadingTest(Stubs, unittest.TestCase):
     def test_at_every_step_of_the_load_every_handler_refuses(self):
         for step in STEPS:
             with self.subTest(step=step):
@@ -840,13 +846,45 @@ class PassTest(Stubs, unittest.TestCase):
         self.assertEqual(ask(self.socket_path, "POST", "/v1/score", {"text": TEXT}, )[0], 200)
 
 
+class FrontEndTest(unittest.TestCase):
+    """The front once the runtime is told to end: what it has started is ended, nothing more is started, and none of it is a load that
+    failed."""
+
+    def test_a_model_s_process_being_started_as_the_runtime_ends_is_ended_and_none_is_started_after(self):
+        # @lesson -- a pass ended with its client has another model's process start: with the front's end not waiting for one being made, a
+        # runtime told to end at that moment leaves it behind.
+        starts, downs, ends = [], [], []
+        starting, let, ended = threading.Event(), threading.Event(), threading.Event()
+
+        def start():
+            starts.append(1)
+            starting.set()
+            self.assertTrue(let.wait(BOUND_S))
+            return types.SimpleNamespace(next=lambda timeout: None if ended.wait(BOUND_S) else self.fail("never ended"),
+                                         end=lambda: ends.append(1) or ended.set())
+
+        front = server.Front(read_manifest(), start, downs.append)
+        launched = threading.Thread(target=front.launch, daemon=True)
+        launched.start()
+        self.assertTrue(starting.wait(BOUND_S))
+        stopped = threading.Thread(target=front.stop, daemon=True)
+        stopped.start()
+        time.sleep(0.2)
+        let.set()
+        for thread in (stopped, launched):
+            thread.join(ENDS_S)
+            self.assertFalse(thread.is_alive())
+        front.launch()
+        self.assertEqual((starts, ends, downs), ([1], [1], []))
+
+
 class ModelProcessTest(Stubs, unittest.TestCase):
     """The model's process as server.py runs it, its requests and answers handed in and out here: once a request is answered, nothing
     of its loop holds its text or its answer; and the pipe's lines read off its descriptor, nothing of a line kept once the next is asked."""
 
     def test_once_a_request_is_answered_nothing_of_the_model_s_process_holds_its_text_or_its_answer(self):
-        # @lesson -- the loop kept the last request's line, its JSON and its answer bound until another came, which may be never: her text
-        # held in the model's process after her erasure ended.
+        # @lesson -- red with the last request's line, its JSON or its answer kept bound until another comes, which may be never: a person's
+        # text is held in the model's process once their erasure has ended.
         self.reply = '{"groups": [[1, 2]]} Quill Ardent'
         marks = ("Zelda Fenwick", "Quill Ardent")
         said, held = [], []
@@ -903,7 +941,11 @@ class ChildTest(unittest.TestCase):
     def manifest(self, size):
         model_dir = os.path.join(self.dir, "model")
         os.makedirs(model_dir, exist_ok=True)
-        with open(os.path.join(model_dir, "model.safetensors"), "wb") as f:
+        # Made anew, never written over: what a start that failed its test left there may be a named pipe that nothing reads any more.
+        weights = os.path.join(model_dir, "model.safetensors")
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(weights)
+        with open(weights, "wb") as f:
             f.truncate(size)
         manifest = dict(read_manifest(), files=[{"path": "model.safetensors", "sha256": "0" * 64, "bytes": size}])
         path = os.path.join(self.dir, "model.json")
@@ -926,13 +968,80 @@ class ChildTest(unittest.TestCase):
         self.assertEqual(child.next(BOUND_S), None)
 
 
+# server.py run as a process's main, its model's process the program named, if one is; and one thread more, which gives itself the signal it
+# is told, or the main thread: the system may have any thread of a process take the process's.
+IN_ANOTHER_THREAD = """
+import os, runpy, signal, subprocess, sys, threading, time
+
+told, model = int(sys.argv[1]), sys.argv[2]
+sys.argv = sys.argv[3:]
+popen = subprocess.Popen
+# Its end late, as on a busy machine: whatever else the signal has a thread of it say or do comes first.
+leave = os._exit
+os._exit = lambda status: (time.sleep(0.2), leave(status))
+
+
+def give():
+    given = os.read(told, 2)
+    if not given:
+        os._exit(3)
+    signal.pthread_kill(threading.main_thread().ident if given[1] else threading.get_ident(), given[0])
+    threading.Event().wait()
+
+
+if model:
+    subprocess.Popen = lambda command, **given: popen([command[0], "-I", model, *command[3:]], **given)
+threading.Thread(target=give, daemon=True).start()
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+# A model's process with no model: ready at once; its one pass says it has begun, and ends with its requests' pipe alone.
+MODEL = """
+import os
+
+os.write(1, b'{"ready": {"fingerprint": "stub"}}' + bytes([10]))
+if os.read(0, 1):
+    open(__file__ + ".begun", "x").close()
+    while os.read(0, 4096):
+        pass
+"""
+
+# server.py run as a process's main, and a signal given at one call of its start, named by its module and its name: before the call to every
+# process of its group, itself the only one; or to its model's process alone, once the call has made it and before it has run a line.
+AT_A_CALL = """
+import importlib, os, runpy, sys, time
+
+module, name, signum, whom = importlib.import_module(sys.argv[1]), sys.argv[2], int(sys.argv[3]), sys.argv[4]
+sys.argv = sys.argv[5:]
+call, leave = getattr(module, name), os._exit
+# Its end late, as on a busy machine: whatever else its start does comes first.
+os._exit = lambda status: (time.sleep(0.5), leave(status))
+
+
+def told(*given, **named):
+    setattr(module, name, call)
+    if whom == "its group":
+        os.killpg(0, signum)
+    made = call(*given, **named)
+    if whom == "its model's process":
+        os.kill(made.pid, signum)
+    return made
+
+
+setattr(module, name, told)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
 class StartTest(unittest.TestCase):
     """server.py as its start runs it, with no model here: a model's process whose load fails, the runtime down with status 1 and why on
-    its standard error, one line; SIGTERM ending the runtime with status 0, the model's process that was hashing its files with it."""
+    its standard error, one line; told to end, from the first line of its start on, the runtime ended at once, its status 0 and nothing
+    said, its model's process with it, whatever it is at and whichever of its threads takes the signal. A SIGINT its start has it ignore
+    leaves it as it was, and a signal given to its model's process, from the moment that is made, ends neither."""
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="judgestart")
         self.addCleanup(shutil.rmtree, self.dir, True)
+        self.addCleanup(self.end_models)
         self.socket_path = os.path.join(self.dir, "s")
 
     def start(self, size):
@@ -942,20 +1051,26 @@ class StartTest(unittest.TestCase):
         self.addCleanup(lambda: proc.poll() is None and proc.kill())
         return proc
 
-    def ended(self, proc):
+    def ended(self, proc, bound=BOUND_S):
         """Its status and what it said, once it has ended; a runtime alive past the bound fails the test, killed."""
         try:
-            _, said = proc.communicate(timeout=BOUND_S)
+            _, said = proc.communicate(timeout=bound)
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
-            self.fail("the runtime was still alive %d s after its start" % BOUND_S)
+            self.fail("the runtime was still alive %d s later" % bound)
         return proc.returncode, said.decode("utf-8")
 
     def models(self):
         """The model's processes of this test's runtime still running, by the manifest's path on their command lines."""
         listed = subprocess.run(["ps", "-A", "-o", "pid=,args="], capture_output=True, text=True, check=True).stdout
         return [line for line in listed.splitlines() if "--child" in line and self.dir in line]
+
+    def end_models(self):
+        """What a start that failed its test left on, ended: no next one waits for it, and none is left once the test ends."""
+        for line in self.models():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(int(line.split()[0]), signal.SIGKILL)
 
     def test_a_load_that_fails_puts_the_runtime_down_saying_why_on_one_line(self):
         self.assertEqual(self.ended(self.start(16)),
@@ -971,6 +1086,125 @@ class StartTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.ended(proc), (0, ""))
         self.assertEqual(self.models(), [])
+
+    def told_starting(self, module, name, signum, whom):
+        """The runtime, given the signal at that call of its start, its model's process hashing a file too long to end: in a group of its
+        own, and whatever this one's start does with a SIGINT, with its own way of taking one."""
+        self.end_models()
+        path, model_dir = ChildTest.manifest(self, 16 << 30)
+        proc = subprocess.Popen([sys.executable, "-I", "-c", AT_A_CALL, module, name, str(int(signum)), whom, os.path.join(HERE, "server.py"),
+                                 "--manifest", path, "--model-dir", model_dir, "--uds", self.socket_path], start_new_session=True,
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        return proc
+
+    def test_told_to_end_as_it_starts_it_ends_at_once_and_starts_nothing_more(self):
+        # @lesson -- red with the signals asked for once the manifest is read: told before, the runtime dies of the signal, and as a
+        # container's first process it is not told at all. Red too with a start that goes on once it is told: a model's process is left behind.
+        for (call, at), signum in itertools.product({("argparse", "ArgumentParser"): "at its first line", ("json", "load"): "reading its manifest",
+                                                     ("subprocess", "Popen"): "making its model's process"}.items(), (signal.SIGTERM, signal.SIGINT)):
+            with self.subTest(at=at, signal=signum.name):
+                self.assertEqual((self.ended(self.told_starting(*call, signum, "its group"), ENDS_S), self.models()), ((0, ""), []))
+
+    def test_a_signal_given_to_its_model_s_process_the_moment_it_is_made_is_no_load_that_failed(self):
+        # @lesson -- red with the model's process ignoring the signals itself, once it runs: one given to the runtime's group before that ends
+        # it, and the runtime, where it is not told first, says a load that failed and ends with status 1.
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(signal=signum.name):
+                proc = self.told_starting("subprocess", "Popen", signum, "its model's process")
+                self.wait(proc, lambda: self.health() == 503 and len(self.models()) == 1)
+                time.sleep(0.5)
+                self.assertEqual((proc.poll(), len(self.models())), (None, 1), "still loading")
+                proc.send_signal(signum)
+                self.assertEqual((self.ended(proc, ENDS_S), self.models()), ((0, ""), []))
+
+    def told_at(self, state, sigint=signal.SIG_DFL):
+        """The runtime, at what it is to be told at: idle; in a pass; or loading, its model's process at its file, a named pipe that never
+        ends. And the pipe that tells its thread a signal. `sigint` is what its start has it do with a SIGINT, whatever this one's start has
+        it do."""
+        self.end_models()
+        path, model_dir = ChildTest.manifest(self, 16)
+        weights = os.path.join(model_dir, "model.safetensors")
+        if state == "loading":
+            os.unlink(weights)
+            os.mkfifo(weights)
+        model = os.path.join(self.dir, "model.py")
+        with open(model, "w", encoding="utf-8") as f:
+            f.write(MODEL)
+        told, tell = os.pipe()
+        self.addCleanup(os.close, tell)
+        proc = subprocess.Popen([sys.executable, "-I", "-c", IN_ANOTHER_THREAD, str(told), "" if state == "loading" else model,
+                                 os.path.join(HERE, "server.py"), "--manifest", path, "--model-dir", model_dir, "--uds", self.socket_path],
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, sigint), pass_fds=(told,),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        os.close(told)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        self.wait(proc, lambda: self.health() == (503 if state == "loading" else 200) and len(self.models()) == 1)
+        if state == "loading":
+            self.wait(proc, lambda: self.read_by_its_process(weights))
+        if state == "in a pass":
+            def leave():
+                with contextlib.suppress(OSError, http.client.HTTPException):
+                    ask(self.socket_path, "POST", "/v1/score", {"text": TEXT})
+            threading.Thread(target=leave, daemon=True).start()
+            self.wait(proc, lambda: os.path.exists(model + ".begun"))
+            os.unlink(model + ".begun")
+        return proc, tell
+
+    def read_by_its_process(self, weights):
+        """Whether the model's process has come to its file, the named pipe: opened to be written, it is refused until something reads it.
+        Held open then, to the test's end, and its name free for another start's."""
+        try:
+            held = os.open(weights, os.O_WRONLY | os.O_NONBLOCK)
+        except OSError as error:
+            self.assertEqual(error.errno, errno.ENXIO)
+            return False
+        self.addCleanup(os.close, held)
+        os.unlink(weights)
+        return True
+
+    def health(self):
+        try:
+            return ask(self.socket_path, "GET", "/health")[0]
+        except OSError:
+            return None
+
+    def wait(self, proc, reached):
+        deadline = time.monotonic() + BOUND_S
+        while not reached():
+            self.assertTrue(proc.poll() is None and time.monotonic() < deadline, "the control: it got to where it is to be told")
+            time.sleep(0.02)
+
+    def test_told_to_end_it_ends_at_once_whatever_it_is_at_whichever_of_its_threads_takes_the_signal(self):
+        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: with the runtime's
+        # end left to one, told to end it goes on, and its pod takes its whole grace.
+        for state, signum, main in itertools.product(("idle", "in a pass", "loading"), (signal.SIGTERM, signal.SIGINT), (False, True)):
+            with self.subTest(state=state, signal=signum.name, thread="the main" if main else "another"):
+                proc, tell = self.told_at(state)
+                os.write(tell, bytes([signum, main]))
+                self.assertEqual((self.ended(proc, ENDS_S), self.models()), ((0, ""), []))
+
+    def test_a_sigint_its_start_has_it_ignore_is_left_to_the_start(self):
+        # As ./tools/up starts it: every process of a terminal's group hears its Ctrl-C, which is the command's to answer, the masker ended
+        # before what it asks (tools/product/up.ts).
+        proc, _ = self.told_at("idle", sigint=signal.SIG_IGN)
+        proc.send_signal(signal.SIGINT)
+        time.sleep(0.5)
+        self.assertEqual((proc.poll(), self.health(), len(self.models())), (None, 200, 1))
+        proc.send_signal(signal.SIGTERM)
+        self.assertEqual((self.ended(proc, ENDS_S), self.models()), ((0, ""), []))
+
+    def test_a_signal_given_to_both_of_its_processes_as_it_loads_is_no_load_that_failed(self):
+        # The model's process, told first and alone: one that ended by itself would have the runtime say so, and end with status 1.
+        proc, _ = self.told_at("loading")
+        (model,) = (int(line.split()[0]) for line in self.models())
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            os.kill(model, signum)
+        time.sleep(0.5)
+        self.assertEqual((proc.poll(), len(self.models())), (None, 1))
+        proc.send_signal(signal.SIGINT)
+        self.assertEqual((self.ended(proc, ENDS_S), self.models()), ((0, ""), []))
 
 
 if __name__ == "__main__":

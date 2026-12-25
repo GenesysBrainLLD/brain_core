@@ -3,15 +3,15 @@
 // replication from the lessons, and the real one is proven where a server runs. A series not read refuses the copy before it starts.
 //
 // @lesson -- red where a copy starts on a series not read, where its archive is not pg_basebackup's own, where a failed or stopped
-// pg_basebackup passes for done or hides why, where its words are not kept to their last 8192 characters, or where the points it said
-// are lost.
+// pg_basebackup passes for done or hides why, where a stop reads as the archive's end, where its words are not kept to their last 8192
+// characters, or where the points it said are lost.
 
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { serverSource } from './copies.ts';
+import { SourceFailed, serverSource } from './copies.ts';
 import { DOUBLE } from './testing/serverDouble.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'gb-source-'));
@@ -53,10 +53,14 @@ test('@lesson a pg_basebackup that fails, is stopped or is not there: never done
         assert.ok(Date.now() < by, 'the double never said it waits');
         await new Promise((r) => setTimeout(r, 10));
     }
+    const refused = assert.rejects(read, (error: unknown) => error instanceof SourceFailed && error.message === 'the database\'s copy was given up');
     stopped.stop();
-    await read;
+    await refused;
     const ended = await stopped.ended;
     assert.deepEqual([ended.ok, ended.why], [false, 'pg_basebackup ended SIGTERM: pg_basebackup: base backup completed']);
+    const unread = await serverSource('genesysbrain copies', envOf(both, { [DOUBLE.backupExit]: 'stopped' }));
+    unread.stop();
+    assert.equal((await unread.ended).ok, false, 'one whose archive nobody reads stops alike');
     const none = await serverSource('genesysbrain copies', envOf(bins(['psql'])));
     const gone = await none.ended;
     assert.deepEqual([gone.ok, gone.points], [false, {}]);

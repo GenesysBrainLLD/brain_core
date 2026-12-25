@@ -3649,6 +3649,7 @@
 {"test_file":"tools/clients/cliClear.test.ts","module":"tools/clients/testing/person.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliClear.test.ts","module":"tools/clients/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"apps/cli/src/args.ts","kind":"lesson"}
+{"test_file":"tools/clients/cliDeletions.test.ts","module":"apps/cli/src/commands/chat.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"apps/cli/src/context.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/cliDeletions.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
@@ -3882,6 +3883,7 @@
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/sdk/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/seal/src/testing/ids.ts","kind":"lesson"}
+{"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/actions.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/index.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"packages/surface/src/mcp.ts","kind":"lesson"}
 {"test_file":"tools/clients/nextSteps.test.ts","module":"services/masker/src/edge/answers.ts","kind":"lesson"}

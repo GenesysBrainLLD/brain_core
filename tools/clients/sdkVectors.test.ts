@@ -320,11 +320,11 @@ type Behaviour = {
     }>;
     readonly retries: ReadonlyArray<{
         readonly name: string; readonly operationId: string; readonly credential: CredentialVector | null; readonly input: Record<string, Json>;
-        readonly options: { readonly random: number; readonly retries?: number }; readonly answers: readonly Scripted[];
+        readonly options: { readonly random: number; readonly retries?: number }; readonly answers: readonly Scripted[]; readonly certificates?: ReadonlyArray<Scripted | null>;
         readonly expected: {
             readonly requests: number; readonly certificateReads?: number; readonly waits: readonly number[]; readonly clockOffsetMs: number; readonly iats?: readonly number[];
             readonly sameIdempotencyKey?: true; readonly sameMemoryId?: true; readonly outcome: Outcome; readonly canary?: string; readonly requestId?: string | null;
-            readonly detail?: string; readonly answer?: Json; readonly problem?: Json;
+            readonly detail?: string; readonly cause?: ClientCause; readonly nextStep?: string; readonly answer?: Json; readonly problem?: Json;
         };
     }>;
     readonly heads: ReadonlyArray<{
@@ -393,19 +393,21 @@ function opened(compact: string): { readonly header: Record<string, Json>; reado
     return { header, payload: JSON.parse(Buffer.from(plaintext).toString('utf8')) as Record<string, Json> };
 }
 
-/** A fetch of the suite's: the certificates' route answered with the file's document, each other request with the next scripted answer. */
-function scriptedFetch(answers: readonly Scripted[]): { readonly fetch: typeof globalThis.fetch; readonly sent: Sent[]; readonly certificateReads: () => number } {
+/**
+ * A fetch of the suite's: each request answered with the next scripted answer, and the certificates' route with its own, `certificates` in
+ * their order, or the file's document.
+ */
+function scriptedFetch(answers: readonly Scripted[], certificates: ReadonlyArray<Scripted | null> = []): { readonly fetch: typeof globalThis.fetch; readonly sent: Sent[]; readonly certificateReads: () => number } {
     const sent: Sent[] = [];
     let reads = 0;
     let next = 0;
     const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
         const request = { method: String(init?.method), url: String(url), headers: { ...(init?.headers as Record<string, string>) }, body: init?.body as string | undefined };
-        if (request.url === `${vectors.origin}/v1/masker/certificates`) {
-            reads += 1;
-            return new Response(JSON.stringify(behaviour.sealing.certificates), { status: 200, headers: { 'content-type': 'application/json' } });
-        }
-        sent.push(request);
-        const answer = answers[next++];
+        const certificate = request.url === `${vectors.origin}/v1/masker/certificates`;
+        const served = certificate ? certificates[reads++] ?? null : null;
+        if (certificate && served === null) return new Response(JSON.stringify(behaviour.sealing.certificates), { status: 200, headers: { 'content-type': 'application/json' } });
+        if (!certificate) sent.push(request);
+        const answer = served ?? answers[next++];
         if (answer === undefined) throw new Error(`TEST: a request past the case's ${answers.length} answers`);
         if ('throws' in answer) throw Object.assign(new TypeError(answer.throws), { cause: Object.assign(new Error(answer.throws), { code: 'ECONNREFUSED' }) });
         if (answer.encrypted !== undefined) return new Response(encryptedFor(request, answer.encrypted.operationId, answer.body, answer.encrypted.proof, answer.text), { status: answer.status, headers: answer.headers });
@@ -415,8 +417,9 @@ function scriptedFetch(answers: readonly Scripted[]): { readonly fetch: typeof g
 }
 
 /** The SDK on a scripted fetch, at the file's instant, sealing under the file's anchor unless `unanchored`; its waits recorded. */
-async function behavingClient(credential: CredentialVector | null, answers: readonly Scripted[], options: { readonly random?: number; readonly retries?: number; readonly unanchored?: true } = {}) {
-    const script = scriptedFetch(answers);
+async function behavingClient(credential: CredentialVector | null, answers: readonly Scripted[], options: { readonly random?: number; readonly retries?: number; readonly unanchored?: true } = {},
+    certificates?: ReadonlyArray<Scripted | null>) {
+    const script = scriptedFetch(answers, certificates);
     const waits: number[] = [];
     const client = new GenesysBrain({
         endpoint: vectors.origin, now: () => vectors.nowMs, fetch: script.fetch, sleep: async (ms) => { waits.push(ms); }, random: () => options.random ?? 0,
@@ -434,15 +437,15 @@ function iatOf(request: Sent): number {
     return (decoded((request.body as string).split('.')[0] as string) as { iat: number }).iat;
 }
 
-/** The call's end as the file says it: none, or a refusal of its code, action, status and spending, and its step (stepOf). */
-function assertOutcome(error: unknown, outcome: Outcome, what: string, cause?: ClientCause): void {
+/** The call's end as the file says it: none, or a refusal of its code, action, status and spending, and its step, `step` or stepOf's. */
+function assertOutcome(error: unknown, outcome: Outcome, what: string, cause?: ClientCause, step?: string): void {
     if ('ok' in outcome) {
         assert.equal(error, null, `${what}: ${String(error)}`);
         return;
     }
     assert.ok(error instanceof GenesysBrainError, `${what}: ${String(error)}`);
     assert.deepEqual({ code: error.code, action: error.action, status: error.status, exhausted: error.exhausted }, outcome, what);
-    assert.equal(error.nextStep, stepOf(error, cause), `${what}: its step`);
+    assert.equal(error.nextStep, step ?? stepOf(error, cause), `${what}: its step`);
     assertSaysItsStep(error);
 }
 
@@ -585,11 +588,11 @@ for (const c of behaviour.sealed) {
 
 /** A retry case of the file run, its requests, waits and the clock's correction held to what it expects. */
 async function checkRetry(c: (typeof behaviour.retries)[number]): Promise<void> {
-    const { client, sent, waits, certificateReads } = await behavingClient(c.credential, c.answers, c.options);
+    const { client, sent, waits, certificateReads } = await behavingClient(c.credential, c.answers, c.options, c.certificates);
     let answer: unknown;
     const error = await client.call(c.operationId as OperationId, c.input as never).then((value) => { answer = value; return null; }, (e: unknown) => e);
     const e = c.expected;
-    assertOutcome(error, e.outcome, c.name);
+    assertOutcome(error, e.outcome, c.name, e.cause, e.nextStep);
     if (e.answer !== undefined) assert.deepEqual(answer, e.answer, 'the answer, handed back as it came');
     if (e.problem !== undefined) assert.deepEqual((error as GenesysBrainError).problem, e.problem, 'what the refusal keeps of the problem');
     assertNoCanary(error, e.canary);

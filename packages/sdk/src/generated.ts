@@ -22905,7 +22905,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "internal": {
   "action": "none",
-  "nextStep": "Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.",
+  "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one.",
   "retryable": false,
   "status": 500
  },
@@ -23455,7 +23455,7 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Name a path in a folder the user may write, on a disk with room, then run the command again."
  },
  "output_too_deep": {
-  "nextStep": "Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one."
+  "nextStep": "Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "profile_exists": {
   "nextStep": "Add it under another name, or write over the one there with --force."
@@ -23464,40 +23464,40 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
   "nextStep": "Add a profile with gb profile add <name> --endpoint <origin> --environment <prod|staging|dev> --issuer <url> --client-id <id> --anchor <file>, or name one the configuration holds with --profile or GB_PROFILE."
  },
  "projection_invalid": {
-  "nextStep": "Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed."
+  "nextStep": "Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_alg_unsupported": {
-  "nextStep": "Use a client of the core's release: the reply is of an algorithm or a profile this one does not open."
+  "nextStep": "Use a client of the core's release: the reply is of an algorithm or a profile this one does not open. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_malformed": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the answer is no reply the client opens, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_not_for_request": {
-  "nextStep": "Ask again: the reply answers another request, which the client never takes for this one."
+  "nextStep": "Ask a read again: the reply answers another request, which the client never takes for this one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_not_for_result": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_signature_invalid": {
-  "nextStep": "Read the masker's certificates again (getMaskerCertificates), and ask again; if it persists, report it with the requestId."
+  "nextStep": "Read the masker's certificates again (getMaskerCertificates). Ask a read again; if it persists, report it with the requestId. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_signing_key_unknown": {
-  "nextStep": "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."
+  "nextStep": "Take the anchor's file as the installation has it now, and make the client anew from it. Ask a read again, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "reply_unauthentic": {
-  "nextStep": "Ask again; if it persists, report it with the requestId: the reply does not open under the key minted for it."
+  "nextStep": "Ask a read again; if it persists, report it with the requestId: the reply does not open under the key minted for it. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "response_invalid": {
-  "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken."
+  "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "restart_login": {
   "nextStep": "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."
  },
  "transport_failed": {
-  "nextStep": "Ask again once the core is reachable: a write under the same Idempotency-Key is the same write."
+  "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "unexpected_answer": {
-  "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem, then ask again."
+  "nextStep": "Check what answers at the endpoint, a proxy's page in the place of the core's problem. Ask a read again once the core answers there. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
  },
  "usage": {
   "nextStep": "Give the line again as the help of the command it names prints it (gb <command> --help); gb --help lists the commands."
@@ -23509,6 +23509,7 @@ export type ClientCause =
     | "copies_past_most"
     | "document_off_form"
     | "document_unsendable"
+    | "front_unavailable"
     | "header_off_form"
     | "input_minted"
     | "input_missing"
@@ -23524,6 +23525,7 @@ export type ClientCause =
     | "option_off_form"
     | "page_beside_end_user"
     | "path_off_grammar"
+    | "perhaps_written"
     | "spaces_missing"
     | "stop_declared_otherwise"
     | "stop_of_another_document"
@@ -23534,6 +23536,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "copies_past_most": "Copy into one write no more tags of masked reads than the detail says, its content and its records together, and the others into another write.",
  "document_off_form": "Give the document as the SDK takes it: the members it, its pages and its stop take alone, one page at least, and no end user, a document being its app's.",
  "document_unsendable": "Give the document as the detail says: each page's text within its bound and of text a row holds, its numbers, ids and keys of their forms.",
+ "front_unavailable": "Ask a read again later; a write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed.",
  "header_off_form": "Give the header's value the detail names as its declaration holds it: visible ASCII, no white space around it, of its grammar.",
  "input_minted": "Call the operation without the input the detail names: the client mints it for each call.",
  "input_missing": "Call the operation again with the input the detail names, which it requires.",
@@ -23549,6 +23552,7 @@ export const CLIENT_STEPS: Readonly<Record<ClientCause, string>> = {
  "option_off_form": "Make the client, or the value the detail names, again with that value in the form the detail says, as its help lists it.",
  "page_beside_end_user": "Call the operation with a document's page or an end user, never both: a document is its app's.",
  "path_off_grammar": "Give the id the detail names as the core minted it, of the form the detail says.",
+ "perhaps_written": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed.",
  "spaces_missing": "Name the Spaces the read reads, 1 to 50 Spaces' ids, the one its envelope binds first.",
  "stop_declared_otherwise": "Give the speaker and the source the stop names, or none.",
  "stop_of_another_document": "Give back the stop with the sourceDoc it names, or with no sourceDoc.",
@@ -24973,7 +24977,7 @@ export const LOCAL_COMMANDS: readonly LocalCommandView[] = JSON.parse(`[
   "calls": null,
   "command": "gb init",
   "description": "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.",
-  "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does.",
+  "nextStep": "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a person's access to it, names the Space (--space) where the manifest names several.",
   "stores": [],
   "usage": "gb init --project <projectId> [--app <appId>] [--space <spaceId>]... [--spaces <spaceId>,...] [--force]",
   "use": null
@@ -26482,7 +26486,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
    "idempotentHint": true,
    "readOnlyHint": false
   },
-  "description": "Writes a memory into a Space: answers the jobId, which genesysbrain_get_job follows, the document and the version it was received into, and, where it names one, whether it bound the memory it replaces. A memory's history lives across memories: a change or a correction is a new memory with replaces -- the document a search's row names, because changed or wrong --, which replaces that whole memory, a fact of it that still holds written again, and keeps it with why it went. A memory written again under its id, from the CLI and the SDKs, loses its past; a document is sent page by page from them too. A typed write names a declared type's version, its typeId and version from genesysbrain_types, and carries records of its fields in place of content: a value of another kind, a required field left out or a field the type does not hold is refused, each by its path; prose is its own write. The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments 300 seconds: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them, another. An argument left out is its default. A key writes in its spaces alone: in a Space it only reads, of its readSpaces, write in one of its spaces instead, or ask an administrator for a new key whose spaces name it.",
+  "description": "Writes a memory into a Space: answers the jobId, which genesysbrain_get_job follows, the document and the version it was received into, and, where it names one, whether it bound the memory it replaces. A memory's history lives across memories: a change or a correction is a new memory with replaces -- the document a search's row names, because changed or wrong --, which replaces that whole memory, a fact of it that still holds written again, and keeps it with why it went. A memory written again under its id, from the CLI and the SDKs, loses its past; a document is sent page by page from them too. A typed write names a declared type's version, its typeId and version from genesysbrain_types, and carries records of its fields in place of content: a value of another kind, a required field left out or a field the type does not hold is refused, each by its path; prose is its own write. The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments 300 seconds, in its process alone: the same call asked again within them of a server that goes on running, its answer lost, is the same operation; other arguments, past them, or once the server is started again, another. An argument left out is its default. A key writes in its spaces alone: in a Space it only reads, of its readSpaces, write in one of its spaces instead, or ask an administrator for a new key whose spaces name it.",
   "inputSchema": {
    "$defs": {
     "ConsentMasked": {
