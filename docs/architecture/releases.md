@@ -286,9 +286,10 @@ entry reaches (`packages/sdk/src/package.ts`; `genesysbrain` in `packages/anchor
 notices, a README and a manifest, and nothing else. A module in no folder that [the licence](../../LICENSE.md) names as client software
 stops it, and so does one that wants a package the SDK does not bring. Neither is left in the folder before both are proven, since GitHub
 lets nobody replace a release's file: installed in an empty folder, file for file what it was made of; loaded, its release read; and the
-clients' common vectors passed on what is installed. Nothing is downloaded. It prints how many files each holds and the digest of them all,
-which one tree gives on any machine; the archives are the same too where the programs that compress them are. To run it on another Node,
-put that Node first on the `PATH`, and in `GENESYSBRAIN_NODE_BIN` where that is set: it prints the same two digests.
+clients' common vectors passed on what is installed. Nothing is downloaded. It prints how many files each installs and the digest of them
+all, the wheel's `RECORD` aside, which one tree gives on any machine; the archives are the same too where the programs that compress them are.
+To run it on another Node, put that Node first on the `PATH`, and in `GENESYSBRAIN_NODE_BIN` where that is set: it prints the same two
+digests.
 
 **The bills of materials** (`tools/release/bills.ts`): one file for each lock, in CycloneDX 1.5, made by the program that wrote the lock and
 held to it: every package once, at its version, and nothing else. The folder takes them all at once, or none. Nothing is installed or
@@ -365,7 +366,7 @@ Each SDK of this version is a package among its files, which one command adds to
 
 Version 1.x receives security fixes until at least December 2031. The [support policy](https://genesysbrain.com/support.html) says which releases are supported and how to report a vulnerability.
 
-The software bills of materials (CycloneDX) of this version are among its files:
+The software bills of materials (CycloneDX) of this version are among its files. Those that name an SDK are of the SDK in a clone of the repository: its TypeScript package brings no other package, and its Python one takes the program's own `cryptography`.
 
 - The server, the command line and the TypeScript SDK: `genesysbrain-1.0.2-node.cdx.json`
 - The Python SDK: `genesysbrain-1.0.2-python-sdk.cdx.json`
