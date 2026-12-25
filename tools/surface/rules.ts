@@ -932,7 +932,10 @@ export function checkSource(src: Source, outcomes: WorkerOutcomes | null, units:
         if (!PROOF.has(op['x-gb-proof'] as string)) problem(src.name, w, 'x-gb-proof' in op ? `x-gb-proof ${repr(op['x-gb-proof'])} not in its closed set` : 'no x-gb-proof');
         for (const flag of ['x-gb-sealed', 'x-gb-safe', 'x-gb-repeatable', 'x-gb-masked-input']) if (flag in op && typeof op[flag] !== 'boolean') problem(src.name, w, `${flag} is not a boolean`);
         for (const view of ['x-gb-cli', 'x-gb-mcp']) if (view in op && !(op[view] === false || (typeof op[view] === 'string' && op[view]))) problem(src.name, w, `${view} is neither a name nor false`);
-        for (const k of ['x-gb-unit', 'x-gb-round-trips', 'x-gb-next-step']) if (!saysSomething(op[k])) problem(src.name, w, `no ${k}`);
+        for (const k of ['x-gb-round-trips', 'x-gb-next-step']) if (!saysSomething(op[k])) problem(src.name, w, `no ${k}`);
+        // The unit is the declaration's own: every operation there names one, and no document does.
+        if (src.kind === 'declaration' && !saysSomething(op['x-gb-unit'])) problem(src.name, w, 'no x-gb-unit');
+        if (src.kind === 'openapi' && 'x-gb-unit' in op) problem(src.name, w, "x-gb-unit in a document: the unit is the declaration's own, which no caller of the API reads");
         if (op['x-gb-sealed'] && 'x-gb-sealed-payload' in op && src.resolve(op['x-gb-sealed-payload']) === undefined) problem(src.name, w, 'x-gb-sealed-payload does not resolve');
         checkUnits(src, op, w, built, problem);
         let errors = op['x-gb-errors'] as Json | undefined;

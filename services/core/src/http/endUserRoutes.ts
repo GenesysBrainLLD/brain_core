@@ -10,7 +10,7 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { DatabaseHandle } from '../../../../packages/db/src/index.ts';
-import { END_USER_FORMAT, keyMayDo } from '../../../../packages/kernel-authorization/src/index.ts';
+import { END_USER_FORMAT, KEY_OPERATION_OF, keyMayDo } from '../../../../packages/kernel-authorization/src/index.ts';
 import { isApiKeyBearer, proveApiKey, type ApiKeyProof } from '../keys/apiKeys.ts';
 import { DELETIONS_CHANNEL } from '../repositories/stepAsks.ts';
 import {
@@ -80,7 +80,7 @@ export function createEndUserRoute(options: EndUserRouteOptions): Handler {
             const early = admitted(headers);
             return 'answer' in early ? early.answer : null;
         },
-        async handle({ method, target, headers, params, signal }: RouteRequest): Promise<RouteAnswer> {
+        async handle({ method, target, headers, params, signal, calledWith }: RouteRequest): Promise<RouteAnswer> {
             const operation = admitted(headers);
             if ('answer' in operation) return operation.answer;
             const bearer = presentedBearer(headers) as string;
@@ -103,6 +103,7 @@ export function createEndUserRoute(options: EndUserRouteOptions): Handler {
             } catch (error) {
                 return error instanceof EndUserStoreFailure ? statementFailure(error.name, error.code) : thrown(error);
             }
+            if (read.key !== null) calledWith?.(read.key.keyId);
             const refusal = keyRefusal(read, projectId);
             if (refusal !== null) return refusal;
             const pastApp = read.key === null ? null : pastAppRate(limiter, read.key);
@@ -153,11 +154,12 @@ export function createDeleteEndUserRoute(options: Omit<EndUserRouteOptions, 'min
             try {
                 const read = await readEndUserDeletion(db, proof, endUserId);
                 if (read.key === null) return unauthorized(read.reason);
+                request.calledWith?.(read.key.keyId);
                 const pastApp = pastAppRate(options.limiter, read.key);
                 if (pastApp !== null) return pastApp;
                 // What she wrote goes with her: a key's write capability is asked, before anything of the project it names, as of any write of its own.
                 const { projectId: ofKey, spaceIds, readSpaceIds, operations } = read.key;
-                if (!keyMayDo({ kind: 'api_key', projectId: ofKey, spaceIds, readSpaceIds, operations }, 'ingest')) return refused('operation_not_permitted');
+                if (!keyMayDo({ kind: 'api_key', projectId: ofKey, spaceIds, readSpaceIds, operations }, KEY_OPERATION_OF.deleteEndUser)) return refused('operation_not_permitted');
                 if (ofKey !== projectId) return refused('not_a_member');
                 if (!read.minted) return refused('end_user_not_found');
                 const marked = await markEndUserDeleted(db, proof, projectId, endUserId, DELETIONS_CHANNEL);

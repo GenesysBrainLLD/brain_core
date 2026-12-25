@@ -63,7 +63,7 @@ function toolOperation(name: OpenedToolName): Operation {
         },
         'x-gb-plane': 'core',
         'x-gb-unit': 'IR-4',
-        'x-gb-stability': 'preview',
+        'x-gb-stability': 'stable',
         'x-gb-credential': 'bound',
         'x-gb-sealed': true,
         'x-gb-sealed-payload': `#/components/schemas/${toolPayloadId(name)}`,
@@ -79,6 +79,8 @@ function toolOperation(name: OpenedToolName): Operation {
             'unbound_credential_edge_only', 'unauthorized', 'not_a_member', 'operation_not_permitted', 'project_not_found', 'project_not_active',
             'space_not_found', 'content_too_long', 'masker_unavailable', 'unavailable', 'rate_limited', 'deadline_exceeded',
             'end_user_mismatch', 'end_user_not_found', 'data_session_required', 'unstorable_text',
+            // The one tool whose call needs the vector of its words.
+            ...(name === 'record_search' ? ['model_provider_refused'] : []),
         ],
         'x-gb-session-use': 'data',
     };

@@ -1,20 +1,25 @@
-// The local MCP server, `gb mcp serve`: the CLI as an MCP server on stdio, revision 2026-07-28, stateless -- no `initialize`, no session;
-// each request carries its protocol's version and the client's capabilities in its `_meta`. Its tools are the MCP view's over the
-// operations the core serves (packages/surface/emitted/mcp.json, through the generated table), their definitions the view's byte for byte.
+// The local MCP server, `gb mcp serve`: the CLI as an MCP server on stdio, of both the protocol's eras (packages/surface/src/mcp.ts) -- revision
+// 2026-07-28, stateless, each request carrying its version and the client's capabilities in its `_meta`; and the older ones, for the life of
+// the process once a host opened with `initialize` --, the revision choosing how a message is read and how its answer is dressed, and nothing
+// else. Its tools are the MCP view's over the operations the core serves (packages/surface/emitted/mcp.json, through the generated table),
+// their definitions the view's byte for byte; its list holds those its caller may call, a key asked of the core once a list and never at a call.
 // A call runs its operation through the SDK with the data plane's credential, sealed as the CLI seals; the project and the Spaces it names
 // none of are the working folder's manifest's; its key and a write's memory id are minted here, never the model's, and kept for its
 // arguments (mintedFor). STDOUT CARRIES MCP ALONE, one JSON-RPC message a line, as the CLI writes its JSON: no secret, the controls
 // escaped. A protocol's error is a JSON-RPC error, its next step in its data; a tool's -- an input outside its schema, a refusal of the
 // core's -- is the tool's result with `isError`, its problem's code, action and next step in its text, so that the model corrects itself.
-// AN ID IS ANSWERED AS IT WAS SENT: a number's own text, read off the line and written back verbatim, and a cancellation names its request
-// by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
+// AN ID IS ANSWERED AS IT WAS SENT (packages/surface/src/mcp.ts, idWritten): a number's own text, read off the line and written back verbatim,
+// and a cancellation names its request by that text; a number JSON reads as no finite one is no id a request carries, refused with none.
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { MCP_WRITING, newMemoryId } from '../../../../packages/masker-wire/src/index.ts';
 import { resolverOf, sortedJson, validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
+import {
+    MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
+} from '../../../../packages/surface/src/mcp.ts';
 import { MCP_REFUSALS, PROBLEMS, toolArgumentsStep, versionRequested, type McpRefusal } from '../../../../packages/surface/src/problems.ts';
 import {
-    GenesysBrainError, MCP_KEEPS_SECONDS, MCP_PROTOCOL_VERSION, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
+    GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
@@ -27,10 +32,17 @@ export type McpHost = {
     readonly signal: AbortSignal;
     /** The SDK's client for `operationId`, with the credential the CLI calls it with. */
     readonly client: (operationId: OperationId) => Promise<GenesysBrain>;
+    /**
+     * The SDK's client with the key a call is made with, one that retries nothing, as under --no-retry; null where there is none, a call then a
+     * person's: no session is looked for. `signal` ends what reads the key. Absent, as in a suite's host, no key.
+     */
+    readonly key?: (signal: AbortSignal) => Promise<GenesysBrain | null>;
     /** The working folder's manifest, whose project and Spaces a call that names none takes, as the CLI's commands do. */
     readonly manifest?: Manifest | null;
     /** Epoch milliseconds, which the minted ids are kept by: `Date.now` unless given. */
     readonly now?: () => number;
+    /** A signal that aborts `ms` milliseconds on, which a list's wait for its caller is bound by: `AbortSignal.timeout` unless given. */
+    readonly endsIn?: (ms: number) => AbortSignal;
     readonly version: string;
 };
 
@@ -40,52 +52,26 @@ export const RPC = Object.freeze({
     unsupportedProtocolVersion: -32022,
 });
 
-/** How long a client may keep the server's description and its tools: the life of the process, which the binary fixes. */
-const TTL_MS = 3_600_000;
+/** How long a host may keep the server's description, the same for everyone: the life of the process, which the binary fixes. */
+const DESCRIPTION_KEPT = Object.freeze({ ttlMs: 3_600_000, cacheScope: 'public' });
+
+/**
+ * How long a host may keep a list of tools, one caller's: minutes, since another command may put another credential in the profile meanwhile;
+ * and no time at all for one made without knowing its caller, which it may ask again at once.
+ */
+const LIST_KEPT = Object.freeze({ ttlMs: 300_000, cacheScope: 'private' });
+const LIST_UNKEPT = Object.freeze({ ttlMs: 0, cacheScope: 'private' });
+
+/**
+ * The most a list waits for what its caller may call: past what a core within reach takes to answer one read, a first connection's handshakes
+ * among it, and well within the few seconds a host gives a request, past which it would have no list at all.
+ */
+export const CALLER_WAIT_MS = 2_000;
+
+/** Why a request in flight is aborted where its host gave it up, which is answered nothing; the stdin's end aborts with none. */
+const CANCELLED = Symbol('cancelled');
 
 type Message = { readonly jsonrpc?: unknown; readonly id?: unknown; readonly method?: unknown; readonly params?: unknown };
-
-const SERVER_INFO = (version: string) => ({ 'io.modelcontextprotocol/serverInfo': { name: 'genesysbrain', version } });
-
-/**
- * Whether a request's id is one MCP's RequestId takes: a string, or a finite number -- JSON reads 1e400 as Infinity, which JSON writes
- * as null, an id a request cannot carry. A finite one is answered with its own text, never its double's (Read, asWritten).
- */
-function isRequestId(id: unknown): id is string | number {
-    return typeof id === 'string' || (typeof id === 'number' && Number.isFinite(id));
-}
-
-/** JSON.rawJSON, which the lib this tree compiles against does not declare yet (Node 24 has it): a value JSON writes as the text given. */
-const rawJson = (JSON as unknown as { readonly rawJSON: (text: string) => unknown }).rawJSON;
-
-/** A line read: its message, and a member's value as the host wrote it. */
-type Read = { readonly message: unknown; asWritten(holder: unknown, name: string): unknown };
-
-/**
- * A line read as JSON, each number's source text kept by the object that holds it and its member's name, as Node's reviver hands it
- * over (its `context.source`): a member's value as the host wrote it is, for a number, that text written back verbatim -- the text a
- * double does not keep: it reads 9007199254740993, 1e-400 and 1.0 as 9007199254740992, 0 and 1 --, and anything else as JSON read it.
- */
-function readLine(line: string): Read {
-    const sources = new WeakMap<object, Map<string, string>>();
-    const message: unknown = JSON.parse(line, function keep(this: unknown, name: string, value: unknown, context?: { readonly source?: string }) {
-        if (typeof value === 'number' && typeof context?.source === 'string' && this !== null && typeof this === 'object') {
-            const held = sources.get(this) ?? new Map<string, string>();
-            held.set(name, context.source);
-            sources.set(this, held);
-        }
-        return value;
-    });
-    return {
-        message,
-        asWritten(holder, name) {
-            if (holder === null || typeof holder !== 'object') return undefined;
-            const value = (holder as Readonly<Record<string, unknown>>)[name];
-            const source = typeof value === 'number' ? sources.get(holder)?.get(name) : undefined;
-            return source === undefined ? value : rawJson(source);
-        },
-    };
-}
 
 /** A tool as `tools/list` lists it: the view's definition, its name, description, schemas and annotations. */
 export function toolDefinition(tool: McpToolView): Readonly<Record<string, unknown>> {
@@ -107,11 +93,9 @@ class Refused extends Error {
 
 /** Why a request's `_meta` does not carry what a request of 2026-07-28 must, or null. */
 function metaProblem(params: unknown): Refusal | null {
-    const meta = params !== null && typeof params === 'object' ? (params as { _meta?: unknown })._meta : undefined;
-    const version = meta !== null && typeof meta === 'object' ? (meta as Record<string, unknown>)['io.modelcontextprotocol/protocolVersion'] : undefined;
-    const capabilities = meta !== null && typeof meta === 'object' ? (meta as Record<string, unknown>)['io.modelcontextprotocol/clientCapabilities'] : undefined;
-    if (typeof version !== 'string' || capabilities === null || typeof capabilities !== 'object') return { code: RPC.invalidParams, refusal: MCP_REFUSALS.meta, data: { supported: [MCP_PROTOCOL_VERSION] } };
-    if (version !== MCP_PROTOCOL_VERSION) return { code: RPC.unsupportedProtocolVersion, refusal: MCP_REFUSALS.version, data: { supported: [MCP_PROTOCOL_VERSION], requested: versionRequested(version) } };
+    const version = revisionCarried(params);
+    if (version === null) return { code: RPC.invalidParams, refusal: MCP_REFUSALS.meta, data: { supported: MCP_REVISIONS } };
+    if (version !== MCP_REVISION) return { code: RPC.unsupportedProtocolVersion, refusal: MCP_REFUSALS.version, data: { supported: MCP_REVISIONS, requested: versionRequested(version) } };
     return null;
 }
 
@@ -144,8 +128,31 @@ export function mintedFor(now: () => number): (tool: string, operation: ClientOp
     };
 }
 
+/**
+ * The tools the server's caller may call: a key's by its operations, as the core answers of it (`gb auth status`; McpToolView, keyOperation: what
+ * the core refuses a key by); every one where no key calls, since a person may call each, asked of nobody. Asked with no retry, whose pause
+ * would hold the list and the process past its end. Null where that cannot be known -- a key that does not read, a core away or busy, no
+ * answer in CALLER_WAIT_MS, the list given up meanwhile --, whatever stopped it: a list fails for none of them.
+ */
+async function toolsOfCaller(host: McpHost, signal: AbortSignal): Promise<readonly McpToolView[] | null> {
+    const bound = AbortSignal.any([signal, (host.endsIn ?? AbortSignal.timeout)(CALLER_WAIT_MS)]);
+    const ended = new Promise<null>((resolve) => { bound.addEventListener('abort', () => resolve(null), { once: true }); });
+    const key = host.key?.(bound) ?? Promise.resolve(null);
+    const asked = async () => {
+        const client = await key;
+        if (client === null) return MCP_TOOLS;
+        const { operations } = await client.call('getCurrentCredential', {}, { signal: bound });
+        return operations === undefined ? null : MCP_TOOLS.filter(({ keyOperation }) => keyOperation === null || operations.some((operation) => operation === keyOperation));
+    };
+    const tools = await Promise.race([asked().catch(() => null), ended]);
+    // What reads the key ends with the bound, a keychain's tool that waits on a person among it, and its end is waited for: none outlives its
+    // list, nor the process.
+    await key.catch(() => null);
+    return tools;
+}
+
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
-async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Record<string, unknown>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
+async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<Readonly<Record<string, unknown>>> {
     const tool = MCP_TOOLS.find((t) => t.name === params.name);
     // A tool this server does not hold named by its place, params.name, never as written: the host's text, a model's among it.
     if (tool === undefined) throw new Refused({ code: RPC.invalidParams, refusal: MCP_REFUSALS.tool });
@@ -156,7 +163,7 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
     const refused = (error: GenesysBrainError) => {
         const step = stepOf(error, toolArgumentsStep(tool.name));
         const problem = { ...printedProblem(error), ...(step === null ? {} : { nextStep: step }) };
-        return { resultType: 'complete', isError: true, content: [{ type: 'text', text: jsonText(problem) }], _meta: SERVER_INFO(host.version) };
+        return { isError: true, content: [{ type: 'text', text: jsonText(problem) }] };
     };
     const errors = validate(args as Json, tool.inputSchema as Json, resolverOf(tool.inputSchema as Json), '$', 0, false);
     if (errors.length > 0) return refused(refusedHere('invalid_request', 'fix_request', 'The tool\'s arguments do not hold its input schema', errors.slice(0, 3).join('; ')));
@@ -173,7 +180,7 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
         const answer = await client.call(tool.operationId as OperationId, input as never, { signal });
         heldToPrintedDepth(answer);
         // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it.
-        return { resultType: 'complete', content: [{ type: 'text', text: jsonText(answer) }], structuredContent: answer, _meta: SERVER_INFO(host.version) };
+        return { content: [{ type: 'text', text: jsonText(answer) }], structuredContent: answer };
     } catch (error) {
         if (error instanceof GenesysBrainError) return refused(error);
         throw error;
@@ -183,6 +190,9 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
 /** The server, until its stdin closes: 0. */
 export async function serveMcp(host: McpHost): Promise<number> {
     const mint = mintedFor(host.now ?? Date.now);
+    const serverInfo = { name: 'genesysbrain', version: host.version };
+    // Whether a host opened with an `initialize`: from then on a message whose _meta names no revision is an older one's.
+    let opened = false;
     const inFlight = new Map<string, AbortController>();
     const pending = new Set<Promise<void>>();
     // Every message as the CLI writes its JSON: no secret the process knows in it, the controls JSON leaves raw as escapes.
@@ -194,11 +204,11 @@ export async function serveMcp(host: McpHost): Promise<number> {
         ...(id === undefined ? {} : { id }), error: { code, message: refusal.message, data: { ...data, nextStep: refusal.nextStep } },
     });
 
-    const handle = async (read: Read): Promise<void> => {
+    const handle = async (read: McpRead): Promise<void> => {
         const message = read.message as Message;
         const { id, method, params } = message;
         // The request's id as the host wrote it, where it is one a request may carry; undefined where it is not.
-        const own = isRequestId(id) ? read.asWritten(message, 'id') : undefined;
+        const own = idWritten(read, 'id');
         // A response -- a result or an error, no method -- is no request: stdio's client writes none to its server (MCP 2026-07-28,
         // basic/transports/stdio), and none is answered. Every message is JSON-RPC 2.0's and says so; a request that does not is
         // refused, a notification that does not is no message.
@@ -210,32 +220,47 @@ export async function serveMcp(host: McpHost): Promise<number> {
         if (typeof method !== 'string') return fail(own, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.notJsonRpc });
         const notification = id === undefined;
         if (notification) {
-            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(read.asWritten(params, 'requestId')))?.abort();
+            if (method === 'notifications/cancelled') inFlight.get(JSON.stringify(idWritten(read, 'params', 'requestId')))?.abort(CANCELLED);
             return;
         }
         if (own === undefined) return fail(undefined, { code: RPC.invalidRequest, refusal: MCP_REFUSALS.id });
-        if (method === 'initialize') {
-            const requested = versionRequested(params !== null && typeof params === 'object' ? (params as { protocolVersion?: unknown }).protocolVersion : undefined);
-            return fail(own, { code: RPC.unsupportedProtocolVersion, refusal: MCP_REFUSALS.initialize, data: { supported: [MCP_PROTOCOL_VERSION], requested } });
+        // Today's revision where the request's _meta names one. Without it, an older host's `initialize` -- or its ping, the one request it
+        // may send before --, and whatever comes once it opened; anything else lacks what a request of today's carries.
+        const older = !namesRevision(params) && (opened || method === 'initialize' || method === 'ping');
+        const dressed = (result: Readonly<Record<string, unknown>>, kept?: Readonly<Record<string, unknown>>) => (older ? result : todaysResult(result, serverInfo, kept));
+        if (older) {
+            if (method === 'ping') return send({ id: own, result: {} });
+            if (method === 'initialize') {
+                const result = initialized(params, serverInfo);
+                if (result === null) return fail(own, { code: RPC.invalidParams, refusal: MCP_REFUSALS.opening, data: { supported: MCP_REVISIONS } });
+                opened = true;
+                return send({ id: own, result });
+            }
+        } else {
+            if (method === 'initialize') {
+                const requested = versionRequested((params as { readonly protocolVersion?: unknown }).protocolVersion);
+                return fail(own, { code: RPC.unsupportedProtocolVersion, refusal: MCP_REFUSALS.initialize, data: { supported: MCP_REVISIONS, requested } });
+            }
+            const problem = metaProblem(params);
+            if (problem !== null) return fail(own, problem);
+            if (method === 'server/discover') return send({ id: own, result: dressed({ supportedVersions: MCP_REVISIONS, capabilities: MCP_CAPABILITIES }, DESCRIPTION_KEPT) });
         }
-        const problem = metaProblem(params);
-        if (problem !== null) return fail(own, problem);
         const key = JSON.stringify(own);
         const controller = new AbortController();
         inFlight.set(key, controller);
         try {
-            if (method === 'server/discover') {
-                return send({ id: own, result: { resultType: 'complete', supportedVersions: [MCP_PROTOCOL_VERSION], capabilities: { tools: {} }, ttlMs: TTL_MS, cacheScope: 'public', _meta: SERVER_INFO(host.version) } });
-            }
             if (method === 'tools/list') {
-                return send({ id: own, result: { resultType: 'complete', tools: MCP_TOOLS.map(toolDefinition), ttlMs: TTL_MS, cacheScope: 'public', _meta: SERVER_INFO(host.version) } });
+                const tools = await toolsOfCaller(host, controller.signal);
+                if (controller.signal.reason === CANCELLED) return;
+                return send({ id: own, result: dressed({ tools: (tools ?? MCP_TOOLS).map(toolDefinition) }, tools === null ? LIST_UNKEPT : LIST_KEPT) });
             }
             if (method === 'tools/call') {
-                const result = await callTool(host, mint, params as Record<string, unknown>, controller.signal);
-                if (!controller.signal.aborted) send({ id: own, result });
+                // Params that are no object name no tool, as an empty one's do.
+                const result = await callTool(host, mint, params !== null && typeof params === 'object' ? params as Readonly<Record<string, unknown>> : {}, controller.signal);
+                if (!controller.signal.aborted) send({ id: own, result: dressed(result) });
                 return;
             }
-            return fail(own, { code: RPC.methodNotFound, refusal: MCP_REFUSALS.method });
+            return fail(own, { code: RPC.methodNotFound, refusal: older ? MCP_REFUSALS.olderMethod : MCP_REFUSALS.method });
         } catch (error) {
             // A failure of the server's own is internal's, its next step that code's: a system call's by the call and its code, any other
             // by the code's title, none of its words (failureOf).
@@ -249,9 +274,9 @@ export async function serveMcp(host: McpHost): Promise<number> {
     for await (const line of host.lines()) {
         if (host.signal.aborted) break;
         if (line.trim() === '') continue;
-        let read: Read;
+        let read: McpRead;
         try {
-            read = readLine(line);
+            read = readMessage(line);
         } catch {
             fail(undefined, { code: RPC.parseError, refusal: MCP_REFUSALS.notJson });
             continue;

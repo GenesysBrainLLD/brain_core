@@ -16,16 +16,28 @@ Every operation declares its stability, `x-gb-stability`, one of four:
   one served (`packages/surface/src/served.ts`, `tools/surface/gate.ts`).
 - **`internal`**: an operation of the internal plane, the core's listener for the masker alone. It is in no public document, and is no CLI
   command and no MCP tool (`tools/surface/rules.ts`).
-- **`preview`** and **`stable`**: served, in the public documents, at every door that declares them. In this version two operations are
-  `stable`, the sign-in's exchange (`createSession`) and its logout (`deleteCurrentSession`), and every other served operation is
-  `preview`.
+- **`stable`**: served, in the public documents, at every door that declares it, and promised for the whole of 1.x. Every operation this
+  version serves is `stable`.
+- **`preview`**: served as a `stable` one is, and promised less: a minor release may change it or take it away, and its notes say so. It is
+  for a new operation alone. 1.0.0 marked so 83 of the 85 it serves, and promised the same of them all.
 
-What a served operation promises holds for `preview` and `stable` alike, and is what this page says: its path, its inputs, its answers and
-its refusals as its declaration states them, which the clients are made from and checked against. The repository's code treats the two
-levels the same: no gate, server or client reads the difference. The served document's convention says that `/v1` takes additive changes
-alone and that a withdrawal is announced with `Deprecation` and `Sunset`; no operation is withdrawn in this version, and no check in the
-code holds a later one to it. The server and the SDKs leave together in this release: an SDK refuses a form it does not know where the
-declaration closes a union ([The two SDKs](sdks.md)).
+What a `stable` operation promises is what this page says: its path, its inputs, its answers and its refusals as its declaration states
+them. The clients are made from that declaration, and hold an answer to what it requires: the type of each member, the members that are
+always there, the form of an id, a day or a tag. A later 1.x keeps every one of them, and may add: an optional input, a refusal's code, and
+from 1.1 on a member, a value or a form of an answer, a longer text or list ([Releases, compatibility and upgrades](releases.md)). A gate of
+the repository compares the documents of each change with the last release's, and refuses what would break a program of it
+(`tools/compare/`; [what it holds](../architecture/releases.md#the-gate)).
+
+Nothing promised is withdrawn before 2.0, but for what the fix of a vulnerability may, rarely, have to break. A withdrawal is told at least
+twelve months before: in the changelog, under Deprecated; in the served document, `deprecated: true`, and so in the help; and, for a whole
+operation, in its answers' `Deprecation` header and, once the day is fixed, their `Sunset`. None is withdrawn in this version.
+
+An SDK of 1.0.1 or later takes what a later 1.x release adds to an answer -- a member, a value, a form of a union -- and hands it on as it
+came; one of 1.0.0 may refuse the whole answer, `response_invalid`, once its write is done ([What a later release may
+answer](sdks.md#what-a-later-release-may-answer)). So do the CLI and the local MCP server of each, but for the four commands of the CLI that
+make or adopt a credential, which from 1.0.1 on leave out what they do not know and say how many members that is ([The
+CLI](cli.md#what-it-prints)). No 1.0.x sends such an answer, and from 1.1 on a server may: a program of 1.0.0 goes to 1.0.1 or later before
+its server goes to 1.1.
 
 ## Refusals
 
@@ -54,31 +66,39 @@ sealing again.
 | `reseal` | Seal the request again, now, or to the epoch the answer names. | `envelope_expired`, `envelope_not_yet_valid`, `stale_epoch` |
 | `refresh_certificates` | Read the masker's certificates again, and seal to its current key. | `ingress_key_rotated` |
 | `ask_rows` | Ask for the rows alone (`"want": "rows"`) meanwhile. | `answer_unavailable` |
-| `ask_admin` | Ask an administrator of the project. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted` |
+| `ask_admin` | Ask an administrator of the project; whoever runs the installation where it is `model_provider_refused`. | `not_a_member`, `project_not_active`, `project_frozen`, `operation_not_permitted`, `model_provider_refused` 503 |
 | `list_spaces` | Name a Space `listSpaces` lists. | `space_not_found` |
 | `close_version` | Send the open version's pages, or name it closed. | `version_open` |
 | `use_new_memory_id` | Write under another memory id. | `memory_id_taken`, `memory_id_reserved` |
 
-The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a
-profile or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that does
-not hold its declared schema (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry the answer's status: an
-answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status alone, `unavailable`,
-retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is
-no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
+The clients make refusals of their own, before a request or of an answer they cannot take, each with its next step and no status: a profile
+or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that lacks what its
+declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Two of them carry
+the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read by its status
+alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a
+2xx, a body that is no JSON where its operation declares one is `response_invalid`, or `reply_malformed` where that answer is encrypted.
 
 ## A 503 to be sent again
 
 Three refusals of status 503 are to be sent again, as they are: `deadline_exceeded`, the request's deadline passed; `masker_unavailable`,
-nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired
-answer met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which
-makes it the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. One 503
-is not: `answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are
-answered meanwhile.
+nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
+met it meanwhile ([The chat](chat.md)). Each is asked again after its `Retry-After`, a write under the same Idempotency-Key, which makes it
+the same write; the CLI and the SDKs do so themselves where they may, as [The two SDKs](sdks.md#what-a-call-does) say. The hosted MCP, whose
+host holds no such key, says of a write what it knows of it ([The MCP](mcp.md#the-hosted-server)). Two 503s are not.
+`answer_unavailable` says that the answer cannot be made here, its model not configured or stopped, and the rows alone are answered
+meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls -- its key or the key's scope, its
+account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and tells its person, and whoever runs the
+installation puts it right.
 
-A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask. Where the embeddings model gives no
-vector, the request is refused `503 unavailable` with its `Retry-After`, to be asked again: it is never answered from the question's words
-alone. Where the provider refuses the key or the address, they are answered `500 internal`. A write's job waits while the provider's quota
-is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
+A search, a chat's turn and the agents' `record_search` tool each need the vector of what they ask, and none of them is ever answered from
+the question's words alone. Where the embeddings model gives no vector -- the provider out of reach, overloaded, past a rate or a spent
+quota --, the request is refused `503 unavailable` with its `Retry-After`, or `503 deadline_exceeded` where the provider keeps it past the
+request's own deadline, to be asked again; where the provider refuses the installation's calls, `503 model_provider_refused`. Where it
+refuses the call for another reason, a model or a path it does not serve among them, the code is `unavailable` still, and its `detail` says
+that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
+the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
+say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
+passes a week ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 
@@ -100,8 +120,9 @@ is spent, and fails where that wait passes a week ([Limits](limits.md#writes)).
 - **A body** past its route's bound is refused, `413 body_too_large`. An operation that declares its bound (`x-gb-body-most`) -- in this
   version a type's declaration alone -- has a body past it refused by the clients before they send it; every other route's bound is the
   server's alone.
-- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator
-  sets one; past either, `429 rate_limited`, with the seconds to wait. The deadlines and the other bounds are [Limits](limits.md)'s.
+- **The rate**: a credential's requests are limited by kind, and a key's by its app's limit of requests a minute where an administrator sets
+  one; past either, `429 rate_limited`, with the seconds to wait. The edge first limits the address a request comes from. The deadlines and
+  the other bounds are [Limits](limits.md)'s.
 
 ## A request sent twice
 
@@ -135,15 +156,22 @@ request made, the job's row among it, the key is free again, and a request under
 ## After a restore
 
 An installation on a server may be restored from its copies to an earlier point ([`deploy/README.md`](../../deploy/README.md), section
-10). What it held after that point is gone from it, and what was deleted, erased or taken away after it is back, unless its operator asks
-it again before the restored installation opens to its users ([Deletion](deletion.md)). A client meets five things:
+10), or put back, from an upgrade, to the copy made before it (section 6). What it held after that point is gone from it, and what was
+deleted, erased or taken away after it is back, unless its operator asks it again before the restored installation opens to its users
+([Deletion](deletion.md)). A client meets five things:
 - **The feed**: a cursor read before the restore is refused once, `400 invalid_request`, its issue `invalid_cursor`; the reader asks again
   with no cursor, reads its Spaces' changes from the start, and keeps the new cursor.
 - **The sign-ins under way, and the requests whose admission ticket was in flight,** are refused once, and asked again.
 - **A request sent twice**: what an operation kept of a request is what the restore kept: a job, a receipt or a write made after its
   point is gone, and the same request is then a new one. Read what holds before sending a write again.
-- **Its version** is the one its copy was made at, which a client's clone follows ([The two SDKs](sdks.md#installing-them)).
-- **Its profile**: a restore on TEST material gives the masker a new anchor, which every client takes in the place of the old; one beside
-  the installation it was copied from takes names, a port and certificates of its own, which a profile names anew.
+- **Its version** is the one its copy was made at. A program stays as it is: what came after that version is not there to call.
+- **Its profile**, where the installation is made again from its copies: one on TEST material gives the masker a new anchor, which every
+  client takes in the place of the old; one beside the installation it was copied from takes names, a port and certificates of its own,
+  which a profile names anew.
 
-A local installation on a Mac keeps no copies ([A local installation on a Mac](install-mac.md)), and meets none of this.
+A local installation on a Mac keeps no copies but the one its user makes before [an upgrade](install-mac.md#11-upgrading) and what going
+back to it, or forward again, set aside, until the user removes them. Put back to that copy, it has lost and has again the same things, its
+ticket key made anew as a server's is, and a client meets the first four of the five, but for the hosted MCP's sign-ins, of which a Mac has
+none: its cursor is refused there too, once. It meets another anchor too where the masker's certificates were renewed after the copy was
+made, or in the copy itself: the file its profile names holds it, and a program that was running [reads it
+again](install-mac.md#renewing-its-certificates).

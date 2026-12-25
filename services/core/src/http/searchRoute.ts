@@ -11,6 +11,7 @@
 import {
     ANSWER_REQUEST_MS, EXIT_FAMILIES, MODEL_REFUSALS, SEALED_CLEAR, exitsOf, narrowedPolicy, type QuestionMaskAnswer, type ReplyRenderAnswer, type VocabularySummary,
 } from '../../../../packages/masker-wire/src/index.ts';
+import { isVector, type QuestionVector } from '../embedding/queryEmbedder.ts';
 import type { RequestLines } from '../log/coreLogger.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
 import { refusalAnswer } from '../masker/refusals.ts';
@@ -23,7 +24,7 @@ import { PassageSearchFailure } from '../repositories/statementFailures.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { serveAnswer, type ComputationTool, type ServedAnswer } from '../answer/serve.ts';
 import { rowOf, type FoundPassage } from '../search/rows.ts';
-import { internal, maskerDeadline, maskerUnavailable, rateLimited, statementFailure, thrown, unavailable, withdrawn } from './answers.ts';
+import { internal, maskerDeadline, maskerUnavailable, noVector, rateLimited, statementFailure, thrown, withdrawn } from './answers.ts';
 import { problem, refused } from './problem.ts';
 import { holdsUnstorableCharacter } from '../ingest/contract.ts';
 import { answerRenderingOf, renderingOf, stillRead } from './clearRendering.ts';
@@ -38,8 +39,8 @@ export type SearchRouteOptions = SealedReadOptions & {
     readonly masker: Pick<MaskerChannel, 'questionMask' | 'completion' | 'compute' | 'replyRender' | 'releaseAdmit' | 'release'>;
     /** What an answer and its reason call beside the masker: the computation, the core's own unless a suite gives its own. */
     readonly answers?: { readonly computation?: ComputationTool };
-    /** The masked question's vector in the embedding space the passages are stored in, `embeddingModel`, told the request's lines; null where none came back. */
-    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<readonly number[] | null>;
+    /** The masked question's vector in the embedding space the passages are stored in, `embeddingModel`, told the request's lines; or why none came back. */
+    readonly embed: (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined) => Promise<QuestionVector>;
     readonly embeddingModel: string;
 };
 
@@ -140,13 +141,13 @@ export function createSearchRoute(options: SearchRouteOptions): Handler {
             const { scope } = decided;
             // The masked question no row could hold, a NUL or a lone surrogate, as the edge's body is refused before its handler.
             if (holdsUnstorableCharacter(asked.masked)) return refused('unstorable_text');
-            let vector: readonly number[] | null;
+            let vector: QuestionVector;
             try {
                 vector = await options.embed(asked.masked, project, signal, lines);
             } catch (error) {
                 return thrown(error);
             }
-            if (vector === null) return unavailable({ failure: 'no_vector' });
+            if (!isVector(vector)) return noVector(vector);
             // Asked in clear and let out: rows, the search's one statement reads what their rendering reads too, the levels again, and writes the
             // request's audit line, released to be rendered (clearMaterial.ts); an answer or its reason, one statement after its model (serve.ts).
             const { presentation } = asked;

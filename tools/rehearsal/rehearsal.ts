@@ -102,8 +102,11 @@ export const PAGES_MOST = 60;
 export class Waited extends Error {}
 
 /** The line that gives the CLI a profile of the installation, its default or, with its keychain named, one whose session is kept there. */
-export const profileOf = (s: RehearsalSettings, name = 'rehearsal', more: readonly string[] = ['--default']): readonly string[] => ['profile', 'add', name, '--endpoint', s.core,
+export const profileOf = (s: Pick<RehearsalSettings, 'core' | 'environment' | 'issuer' | 'appClient' | 'anchorFile'>, name = 'rehearsal', more: readonly string[] = ['--default']): readonly string[] => ['profile', 'add', name, '--endpoint', s.core,
     '--environment', s.environment, '--issuer', s.issuer, '--client-id', s.appClient, '--anchor', s.anchorFile, ...more];
+
+/** Where a Linux system's keychain answers, on the bus of its user's session: the names `secret-tool` finds that bus by, given to the CLI where the run has them. */
+export const SESSION_BUS = ['DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR'] as const;
 
 export type RehearsalParts = { readonly settings: RehearsalSettings; readonly installed: Installed; readonly halt: Halt; readonly ledger: Ledger; /** The run's folder. */ readonly work: string; readonly run: string; readonly browser: string };
 
@@ -132,6 +135,7 @@ export class Rehearsal {
         mkdirSync(home, { recursive: true, mode: 0o700 });
         const env = {
             PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: home, TZ: 'UTC', LANG: 'C.UTF-8', BROWSER: parts.browser,
+            ...Object.fromEntries(SESSION_BUS.flatMap((name) => { const held = process.env[name]; return held === undefined ? [] : [[name, held]]; })),
             ...(parts.settings.caFile === null ? {} : { NODE_EXTRA_CA_CERTS: parts.settings.caFile }),
             // The names given an address, reached there by the CLI, the local MCP and the browser the CLI runs, which inherits its environment.
             ...preloadOf(parts.settings.hosts),

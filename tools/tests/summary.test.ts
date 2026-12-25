@@ -395,13 +395,13 @@ test('the workflow\'s jobs are read whatever the spelling of their key -- bare, 
     assert.throws(() => workflowJobs(`name: ci\njobs:\n  bare:\n${steps}  {odd}: 1\n`), /^Error: a line of the workflow's jobs this does not read as a job:   \{odd\}: 1$/);
 });
 
-test('the tests job runs thirty-two shards, what the margin asks, each shard named by its index and the job\'s total', () => {
+test('the tests job runs thirty-five shards, what the margin asks, each shard named by its index and the job\'s total', () => {
     // The matrix is the one copy the run reads -- each shard as strategy.job-total, the summary off the accounts --, so a matrix of
     // another size would run green, and only a reader of the summary's account would see it: this holds it to the count the margin
     // asks (tools/tests/shards.test.ts reads the margin).
     const tests = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('tests') ?? [];
     const matrix = tests.map((l) => /^ {8}shard: \[(.*)\]$/.exec(l)?.[1]).filter((m) => m !== undefined);
-    assert.deepEqual(matrix, ['1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32'], 'thirty-two shards, each named once, in order');
+    assert.deepEqual(matrix, ['1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35'], 'thirty-five shards, each named once, in order');
     assert.ok(tests.includes('          GENESYSBRAIN_CI_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}'), 'a shard knows its total from the matrix alone');
 });
 

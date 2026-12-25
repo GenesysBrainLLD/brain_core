@@ -9,6 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { APP_REDIRECT_URI, cookieHeader, cookiesAfter, loginFormOf } from '../idp/keycloak.ts';
 import { knowSecret } from '../../packages/sdk/src/index.ts';
+import { keptJson } from './contracts.ts';
 
 /** A person the rehearsal made at the issuer: her name there, her subject, and the file that holds what signs her in. */
 export type Person = { readonly label: string; readonly username: string; readonly subject: string; readonly file: string };
@@ -86,7 +87,7 @@ function returned(at: SignInAt, back: URL, returnsTo: string, state: string): UR
  * them, its login form filled where it serves one, her cookies kept in her file. The address she is sent back to, held, not yet followed.
  */
 export async function signedIn(file: string, start: string, returnsTo: string): Promise<URL> {
-    const held = JSON.parse(readFileSync(file, 'utf8')) as PersonFile;
+    const held = keptJson<PersonFile>(file);
     knowSecret(held.password);
     const { state } = requestOf(held, start, returnsTo);
     const origin = new URL(held.issuer).origin;

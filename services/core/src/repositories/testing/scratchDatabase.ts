@@ -83,6 +83,16 @@ export function foreignObjects(rows: readonly CatalogObject[], isLive: (pid: num
 }
 
 /**
+ * What foreignObjects finds on a cluster, `read` one reading of it. Where it finds something, the cluster is read once more, whole, and that
+ * reading alone is judged: a suite beside this one may have dropped its database and ended between the reading and the look for its process,
+ * and is in the second no more. An object of the second alone came in between, and is as foreign as any.
+ */
+export async function foreignIn(read: () => Promise<readonly CatalogObject[]>, isLive: (pid: number) => boolean): Promise<string[]> {
+    const found = foreignObjects(await read(), isLive);
+    return found.length === 0 ? found : foreignObjects(await read(), isLive);
+}
+
+/**
  * The roles a suite gave its database's name that nothing depends on any more, dropped: the delivered service role, which every Space made
  * in the cluster while it is there grants to (services/core/db/space_lexicon.sql), so that it goes with the last database that held a grant.
  */
@@ -150,7 +160,7 @@ export async function createScratchDatabase(options: { install?: boolean; client
     const name = `${SCRATCH_PREFIX}${process.pid}_${randomInt(0x1_0000_0000).toString(16).padStart(8, '0')}`;
     let repositories: { db: Database; close: () => Promise<void> } | undefined;
     try {
-        const foreign = foreignObjects(await catalogObjects(admin), processIsLive);
+        const foreign = await foreignIn(() => catalogObjects(admin), processIsLive);
         if (foreign.length > 0) {
             throw new Error(`${maintenanceUrl().replace(/:[^:@/]*@/, ':***@')} is not an empty cluster: it holds `
                 + `${foreign.join(', ')}. These suites create and drop databases, and will not do it on a cluster `

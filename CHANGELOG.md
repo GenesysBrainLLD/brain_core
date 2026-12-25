@@ -1,0 +1,271 @@
+# Changelog
+
+Every change of brain_core that whoever installs, calls or runs it would notice, release by release. The form is [Keep a Changelog
+1.1.0](https://keepachangelog.com/en/1.1.0/)'s, the numbers [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)'s. What a
+release may change, how to upgrade and how to go back is [Releases, compatibility and upgrades](docs/guide/releases.md).
+
+## [Unreleased]
+
+### Upgrade notes
+
+- **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and the core at its first start brings the
+  database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
+- **An installation on a Mac stops 90 days after its first start**, when its masker's certificates end, and starts no more until they are
+  renewed: one made on the day 1.0.0 came out stops on 22 March 2027. Before that day or after it, [upgrade
+  it](docs/guide/install-mac.md#11-upgrading), then [renew them](docs/guide/install-mac.md#renewing-its-certificates): nothing of what it
+  holds is lost, and the upgrade alone does not renew them. [The Mac's guide](docs/guide/install-mac.md#its-certificates-last-90-days) has
+  the line that prints the day; from this release on, each start says it.
+- **After a renewal**, start again each program of yours on the SDKs that was running, and replace each copy you made of the anchor,
+  `masker/test-anchor.json`. `gb` and its local MCP server need nothing done. Where such a program was refused a reply,
+  `reply_signing_key_unknown`, the core has done what the call asked: [look at what is
+  there](docs/guide/install-mac.md#renewing-its-certificates) before you send a write again.
+- **Going back to 1.0.0 or 1.0.1** gives the certificates of the copy again, and those releases cannot renew them: where they have ended, or
+  soon will, [renew them in the copy](docs/guide/install-mac.md#going-back) before the clone goes back; the same section says how to renew
+  them once it has.
+- **On a server** there is no certificate to renew so: its keys and certificates come from its owner's ceremony. A trial on TEST material
+  still ends 90 days after [its material was made](deploy/README.md#4-the-installations-own-folder).
+- **A program that takes a `500`, or exit status 1 of `gb`, for a model provider that refuses the installation's key**: read
+  `503 model_provider_refused` in its place, and exit status 4 (below, under Fixed).
+- Nothing else to do: no setting is required or renamed, and with the three new ones empty nothing new is called.
+
+### Added
+
+- An installation can answer to an account service of its operator's own, off by default: `GENESYSBRAIN_ACCOUNTS_URL` and
+  `GENESYSBRAIN_ACCOUNTS_KEY_FILE`, both or neither. The service is asked before a project is created, says which projects are suspended or
+  gone and which people are barred, and is told each project's Spaces, documents and bytes. [`deploy/README.md`, section
+  7](deploy/README.md#7-what-the-processes-ask-of-the-deployment), describes it.
+- `createProject` takes an optional `account`, and `gb projects create` its `--account`: the account the project belongs to, where the
+  installation answers to such a service. An installation that answers to none refuses it, `invalid_request`, as it refused it before.
+- `createProject` may refuse with `account_required`, whose `accounts` lists those to name one of, `not_an_account_member`, `plan_limit`,
+  `account_suspended` or `accounts_unavailable`. Only an installation that answers to such a service does.
+- An account service with an API of its own for people is named to the clients: `GENESYSBRAIN_ACCOUNTS_PUBLIC_URL`, empty by default, gives
+  its address, which `GET /v1/openapi.json` then answers as `x-gb-accounts`. The core never calls it.
+- Both SDKs call that service's operations as `client.account`, with an account token of its own, `accountToken` (`account_token` in
+  Python), and check the messages it posts, `verifyAccountWebhook` (`verify_account_webhook`): [The
+  SDKs](docs/guide/sdks.md#an-account-service). Where the installation names no such service, a call is refused `account_service_none`, and
+  nothing is sent.
+- `gb account <group> <name>` calls the same operations, `gb account --help` lists them, `gb account status` says which account the commands
+  act on, and `gb account use` keeps one, and a project of it, under the profile. On such an installation `gb auth login` signs a person in
+  to the core and to the service at once, and `gb auth logout` out of both; on any other it does what it did
+  ([The CLI](docs/guide/cli.md#an-installations-account-service)).
+- `./tools/build-packages <folder>` makes both SDKs and `gb` into packages that a program installs with no clone, each beside its bill of
+  materials ([Installing them](docs/guide/sdks.md#installing-them)). None is on a public registry yet.
+- Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
+  `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
+  refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
+  `2025-03-26`, and the HTTP+SSE transport of `2024-11-05` ([MCP](docs/guide/mcp.md#the-protocol)).
+- The guide says what a search already admitted reads again, and what it does not, when its reader's rights, the project or the Space change
+  before the reply ([Limits](docs/guide/limits.md#access)); and that the edge's limits per address come before any tool of the hosted MCP,
+  whose hosts all have one address behind the installation's front ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- `./tools/renew-certificates <folder>`, beside `./tools/up`: with the product stopped, it certifies the masker's keys of a Mac's
+  installation for 90 days from the day it is run, before their certificates end or after it, as many times as you like. The keys, the
+  documents and all that is built of them stay as they are. Cut short, by a full disk or by the power, it loses nothing: run it again.
+
+### Changed
+
+- The queued work of a project that is not active waits until the project is active again. It was claimed, and refused, before.
+- The embedding of a search's question names its project to the model provider's gateway, as a document's already did.
+- Each start of `./tools/up` says until when the masker's certificates hold, and the command that renews them; from two weeks before, it
+  warns of it, and a product that is on prints the warning again once a day. A start after their end is refused before any process of the
+  product comes up, and names the command. Where they end while the product runs, the last line of `./tools/up` says the same. Before, the
+  masker's own line, `masker_certificates_failed` or `masker_key_uncertified`, was all there was to read.
+- The next step of three refusals the clients make themselves says what cures each. For `anchor_root_unknown` and `anchor_root_revoked` it
+  is the anchor's file as it is now, or the operator's new one, and a client made anew from it. For `reply_signing_key_unknown` it no longer
+  says to ask again: the core has done what the call asked, and a write sent again under another Idempotency-Key would be made twice.
+
+### Fixed
+
+- Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
+  and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
+  asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,
+  and its next step is to stop and tell whoever runs the installation. `gb` exits with 4. Where it is the model that writes an answer that
+  is refused, the answer is `503 answer_unavailable`, as before. A refusal that lasts for another reason, a model or a path the provider
+  does not serve among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+- The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
+  own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
+- The next step of a job's read, in `gb jobs get --help`, `gb describe` and both servers' `genesysbrain_get_job`, says what a write whose
+  job failed with `ModelCallMisconfigured` or `ModelCallStopped` asks: to stop, to tell whoever runs the installation, and once the provider
+  takes the calls again to send the write under a new idempotency key, since the same key gives the failed job back.
+- From the simple REST and the hosted MCP a write copies 64 tags of masked reads, as [the guide](docs/guide/masking.md) says. Past 56, or 53
+  on a connector's page, or some 15 where the Space's key turned while the request was open, it was refused with no reason given. A 65th is
+  still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
+- The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
+  nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
+- The hosted MCP says what is known of a write it cannot confirm. Its refusals sent a host to ask again under the same Idempotency-Key,
+  which no host of its holds: the call made again was another write. Where the write may have been made, its answer lost or its deadline
+  passed, the next step now is to wait a minute and look for it with `genesysbrain_search` before sending it again; where nothing reached
+  the queue, it says that nothing was written. A call to make again, one past its rate among them, says after how many seconds, since a
+  tool's result has no `Retry-After`, or once the Space's rekeying ends. The codes and their actions are the same
+  ([MCP](docs/guide/mcp.md#the-hosted-server)).
+- The local MCP server lists the tools its credential may call. A key of `search` alone was offered `genesysbrain_ingest`, which the core
+  refuses it, and a key of `ingest` alone nine tools that read. Where no key calls, every tool is listed and nobody is asked, since a person
+  may call them all; so is every tool where what a key may call is not known within two seconds, and that list may be asked again at once. A
+  host of `2026-07-28` may keep the list five minutes, for that credential alone, where it was told an hour, for anyone. The list reads the
+  key where a tool's call does: in the keychain, for a folder whose manifest names an app, unless a variable or a file gives the key. Unlock
+  that keychain before the host starts ([MCP](docs/guide/mcp.md#what-a-key-lets-them-do)).
+- `gb` ends as soon as its command does, and `gb mcp serve` once its input closes. A connection to the core still being made, for a request
+  interrupted or given up, held the process up to ten seconds.
+- `./tools/up` makes no new keys beside a database its folder already has. Where the folder's `material` was gone it made some, which opened
+  nothing of what the database held wrapped, and wrote on under them. It refuses now, and says to put `material` back from the latest copy
+  of the folder; so it does where `material` lacks one of the files a start cannot do without, naming it.
+- A folder that has never opened a database, given by `GENESYSBRAIN_UP_DATABASE` the name of one that another folder's keys have wrapped
+  something of, came up on it under keys of its own, which open nothing of what was there. `./tools/up` refuses it now, and changes nothing
+  of either.
+- A folder that had lost its file `database` alone came up on a new and empty database, and wrote over the address of the one it had. It
+  finds that one by its address now, and writes its name again.
+- Two starts of this release, or a start and a renewal, asked at once on a folder whose last run was killed no longer both take it. A start
+  of 1.0.0 or 1.0.1 at the same moment still may: stop the product, in every terminal, before you upgrade it.
+- [The Mac's guide](docs/guide/install-mac.md#11-upgrading): where the folder's file `database` could not be read, the block that upgrades
+  on a server of one's own copied the server's default database in the place of the product's, and went on. It stops now before it copies. A
+  copy already made so says which database it is of, on the line `dbname:` of `pg_restore -l "$B/database"`, and going back stops at it
+  before it touches anything in use. The packages follow only a server that has started, and going back or forward moves nothing unless
+  `pg_ctl` says that no server runs on the data. Where a checkout leaves the clone with files of two releases, as after the power went or on
+  a full disk, the upgrade, going back and going forward stop, and a block puts the clone right.
+
+## [1.0.1] - 2026-12-24
+
+### Upgrade notes
+
+- **Bring your programs to 1.0.1 before any installation goes to 1.1.0 or later.** An SDK, a CLI or a local MCP server of 1.0.0 may stop at
+  an answer a later release adds something to: in most places it refuses the whole answer, after the write is done. From 1.0.1 on they take
+  it. No 1.0.x release sends such an answer, so nothing stops today; the core's log now says with which client, and of which release, each
+  API key calls (below).
+- **Give each choice on a value a default.** A program that branches on a job's `state`, a row's `writer` or a refusal's `action` may meet,
+  from 1.1.0 on, a value it has no branch for. Where you wait for a job until one of four states, wait instead while it is `queued` or
+  `running`, and in a state you do not know only while the answer carries `Retry-After`: the two programs of [the SDKs'
+  guide](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/sdks.md) do.
+- **A client you generated from `/v1/openapi.json`** with a generator that refuses what the document does not name: tell the generator to
+  ignore it.
+- **On a server, type the guide's block of the node ports again, on each host**, as root: the last of [section
+  2](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#2-a-single-host). The rules that 1.0.0's guide made there
+  drop some of the answers your pods wait for (below, under Fixed): the block takes them away and leaves the new ones, and the core may go
+  on running.
+- **The images are tagged by release.** `TAG=$(git describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')` gives `v1.0.1` at
+  the release's tag, where `git rev-parse` gave the commit's digits. Build under it and set it in your kustomization, as at any upgrade. A
+  tag of your own takes no part in it, unless the pattern takes it for a release's -- a `v`, then three parts with a point between them,
+  each begun by a digit --: keep such a one out of the clone you build from. Copies of the installation's folder made before keep their
+  names, and [a restore](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#10-the-restore) checks out either; it
+  builds the images under the version its copy names.
+- Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
+
+### Added
+
+- The guide says what a release may change, how to upgrade and go back, and how to learn of a fix: [Releases, compatibility and
+  upgrades](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/releases.md).
+  [SECURITY.md](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/SECURITY.md) says how to report a vulnerability, what we answer
+  and when, and until when 1.x gets fixes.
+
+### Changed
+
+- Every operation the core and the edge serve is marked `stable` in their documents (`x-gb-stability`): 83 were marked `preview`, and 1.0.0
+  promised the same of both. From now on `preview` marks a new operation alone, which a minor release may still change or take away.
+- The SDKs and the CLI name themselves and their release in the standard `User-Agent`, as `genesysbrain-python/1.0.1`: nothing of the
+  system, the runtime or the person. It stays in the log of whoever runs the installation; nothing is sent to us.
+- The core's log line of a request, `http_answered`, says in `caller` which of these clients sent it, of which release, and the id of the
+  API key it called with. A person's line names no one: it says the client alone, and not even that beside an id that leads to a person,
+  such as the job of a write. [`deploy/README.md`, section
+  7](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#7-what-the-processes-ask-of-the-deployment), gives the
+  command that lists each key by the client and the release its requests named, or alone where they named none, as those of a client of
+  1.0.0 do.
+- On a server, [the
+  upgrade](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) starts from a
+  copy, with a way to make one by hand, stops at the first command that fails, says what to do then, and how to go back.
+- On a Mac, [the upgrade](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/install-mac.md#11-upgrading) makes its copy
+  only once no server runs on the data. [Going
+  back](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.1/docs/guide/install-mac.md#going-back) is now a block of commands too: it
+  keeps what the newer release left until you remove it, and the page says how to go on, or to give up, wherever it stops. The core's ticket
+  key is then made anew, as on a server: whoever follows the feed is refused once, and reads it again from the start. On a Postgres of yours
+  the page gives the commands that copy the database and put it back, its comment with it, without which the product refuses to start.
+
+### Removed
+
+- `x-gb-unit` from the served documents: a name of the project's own work, which no program reads.
+
+### Fixed
+
+- On a server, the rules that keep Kubernetes's node ports from the outside let in what answers a pod. The host sends a pod's connections and
+  DNS questions out from ports it takes at random, one in 23 of them a node port, and what came back to one was dropped: one connection in 23
+  that a pod opened to the outside, a call to the model provider among them, waited until its time ran out, and one DNS question in 23 had no
+  answer.
+- On a server, the images start whatever the umask their source was checked out under. The guide makes an installation's secrets under
+  `umask 077`: a source moved to another release in that same shell gave images whose processes could not read their own files, and the core
+  ended at its start with `permission denied`.
+- The watch's sidecar beside the database ends when its pod is told to: it went on until the pod's grace was over. With the watch on and no
+  copies, the database is back up to half a minute sooner whenever its pod starts again; with the copies on, their own sidecar still holds
+  that pod for the whole of its grace, 30 s. The sidecar beside the masker ends too, but that pod still takes its whole grace, 120 s, for one
+  of its own runtimes.
+- The rehearsal runs against a model provider whose certificate is of an authority of your own: its counter trusts what the core and the
+  masker trust, where each such run ended at its first call. And it runs on Linux: the CLI is given the session's bus, without which it
+  found no keychain there.
+- Both SDKs take what a later release adds to an answer -- a member, a value, a form, a longer text -- and hand it to the program as it
+  came, where in most places they refused the whole answer. They still refuse an answer that lacks a member it must have, or holds one of
+  another type or an id of another form.
+- Both SDKs, the CLI and the local MCP server read a refusal the same way: one member more, or a list longer than the document says, no
+  longer hides its `code`, and an action they do not know reads as `none`. The CLI ends 7 on such a refusal where it is `retryable`, so that
+  a program still knows to ask again.
+- The CLI's commands that make or adopt a credential (`gb auth login`, `gb auth edge-token`, `gb keys create`, `gb keys adopt`) print the
+  members they know, and say how many they left out, never which: what they do not know may be a secret.
+- A `genesysbrain.json` that holds a member the CLI does not know no longer stops every command in its folder: the CLI says the member by
+  its place, and what to do of it, and goes on by the others.
+- `gb memories ingest --document` refuses a plan of its own that holds a member it does not know, which it followed as though the member
+  were not there. A document 1.0.0's CLI left half sent is resumed all the same.
+- `gb jobs get --wait` and `gb memories ingest --wait` no longer wait for ever on a job that ended in a state they do not know.
+- On a Mac, `gb` no longer ends now and then with `internal`, `write failed: ENOTCONN`, as it reads or writes the keychain: the system's
+  tool had answered already, and `gb` takes its answer.
+- The MCP tools' output schemas, of the local server and of the hosted one, take what a later release adds, for a host that holds an answer
+  to them. They still list every value and form this release answers.
+- The product says one release everywhere: `info.version` of the served documents, `gb --version`, both MCP servers, both SDKs (`RELEASE`)
+  and the Python project. The documents gave a date, `2026-10-25`, by which an installation of 1.0.0 is known.
+
+## [1.0.0] - 2026-12-22
+
+The first public release of GenesysBrain, a memory for agents and people that you install and run yourself.
+
+A program or a person writes a text into a Space of a project. The masker, a service of its own, reads it first and hides the names and
+personal values it finds behind tags. From the masked text the core builds the passages a search finds, the answers a model writes from
+them, and the typed records the text states. Agents share that memory through typed writes and a feed of changes, and people talk with it
+in a chat that remembers what they said.
+
+Before you install: an installation calls a model provider, OpenAI's API or a gateway compatible with it, with a key of yours; one on a
+Mac [stops 90 days after its first
+start](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/install-mac.md#it-stops-90-days-after-its-first-start), and
+does not start again. [Limits](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/limits.md) says what the product does
+not do, or does only in part.
+
+Version 1.x gets security fixes until December 2031 at the least, as [our support policy](https://genesysbrain.com/support.html) says. The
+software bills of materials of this release (CycloneDX) are in [its notes on
+GitHub](https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0).
+
+### Added
+
+- The server: the core, and the masker with its two local models, on Postgres with pgvector and pg_textsearch, with OpenID Connect for
+  identity.
+- The clients: the command line `gb`, the TypeScript and Python SDKs, and two MCP servers, one that runs on your machine and one that the
+  installation hosts.
+- Two ways to install it: [on a Mac](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/install-mac.md) with Apple
+  silicon, for personal use and evaluation; [on a Linux
+  host](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md) with an NVIDIA GPU, for organisations. [Start
+  here](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/start-here.md) goes from an empty machine to a first answer.
+
+The repository opened on 21 December 2026, and this release holds what was fixed the day after. Whoever installed from a clone older than
+commit `ec20c66c` follows the guide's upgrade, [on a
+server](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#6-an-upgrade-and-the-schemas-evolution) or [on a
+Mac](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/docs/guide/install-mac.md#11-upgrading), and the upgrade notes of
+[#2](https://github.com/GenesysBrainLLD/brain_core/pull/2) and [#3](https://github.com/GenesysBrainLLD/brain_core/pull/3). The database's
+schema, the API, the SDKs and the command line are the same in both.
+
+### Fixed
+
+- Postgres goes to 17.12. Earlier releases could, rarely, lose a row from a GIN index, and the product finds the rows of a person's
+  erasure by such an index: the upgrade rebuilds these indexes.
+
+### Security
+
+- Node, HAProxy, the base images, `drizzle-orm`, `filelock` and `zod` go to releases that fix known vulnerabilities.
+- A server's monitoring verifies the certificate of each address it asks, and of its mail server. If your certificates come from an
+  authority of your own, [give it that authority
+  too](https://github.com/GenesysBrainLLD/brain_core/blob/v1.0.0/deploy/README.md#11-the-watch-and-its-alerts), or its checks turn red.
+
+[Unreleased]: https://github.com/GenesysBrainLLD/brain_core/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.1
+[1.0.0]: https://github.com/GenesysBrainLLD/brain_core/releases/tag/v1.0.0

@@ -18,7 +18,7 @@ import {
     type EdgeJobRequest, type EdgeSearchAdmitAnswer, type EdgeSearchAdmitRequest, type EdgeSearchAnswer, type EdgeSearchRequest, type EdgeSpacesAnswer, type EdgeSpacesRequest,
 } from '../../../../packages/masker-wire/src/index.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { ANSWER_DETAILS } from '../../../../packages/surface/src/problems.ts';
+import { CORE_DETAILS } from '../../../../packages/surface/src/problems.ts';
 
 /**
  * The most bytes of a core's answer the edge reads: a search's in clear is the largest, its rows' writings each at its pieces' bound, over
@@ -30,18 +30,20 @@ export const CORE_CALL_DEADLINE_MS = 10_000;
 /** The search's call for an answer or its reason: a call's own, and the answer's deadline at the core past it (ANSWER_REQUEST_MS). */
 export const CORE_ANSWER_CALL_DEADLINE_MS = CORE_CALL_DEADLINE_MS + ANSWER_REQUEST_MS;
 
-/** The core could not be asked, or answered nothing of the wire's. */
+/** The core could not be asked, or answered nothing of the wire's; `sent`, whether the call may have reached it, their connection once made. */
 export class CoreUnavailable extends Error {
-    constructor() {
+    readonly sent: boolean;
+    constructor(sent = true) {
         super('the core is unavailable');
         this.name = 'CoreUnavailable';
+        this.sent = sent;
     }
 }
 
 /** What the core refused: its status, its problem's code, and the extras the edge passes on: a version open, the positions of the Spaces a read gate refused. */
 export type CoreRefusal = {
     readonly status: number; readonly code: string; readonly openVersion?: string; readonly spacePositions?: readonly number[]; readonly issues?: readonly CoreIssue[];
-    /** What to do next where an answer's model did not answer, as the core wrote it: one of the surface's texts (ANSWER_DETAILS), never another. */
+    /** What to do next where a model did not answer or was refused, as the core wrote it: one of the surface's texts (CORE_DETAILS), never another. */
     readonly detail?: string;
 };
 
@@ -110,7 +112,7 @@ function refusalOf(status: number, parsed: unknown): CoreRefusal | null {
     const passed = code === 'invalid_request' ? issuesOf(issues) : null;
     return {
         status, code, ...(typeof openVersion === 'string' && VERSION_ID.test(openVersion) ? { openVersion } : {}), ...(positions === null ? {} : { spacePositions: positions }),
-        ...(passed === null ? {} : { issues: passed }), ...(typeof detail === 'string' && ANSWER_DETAILS.includes(detail) ? { detail } : {}),
+        ...(passed === null ? {} : { issues: passed }), ...(typeof detail === 'string' && CORE_DETAILS.includes(detail) ? { detail } : {}),
     };
 }
 
@@ -124,12 +126,13 @@ export function createEdgeCore(options: EdgeCoreOptions): EdgeCore {
         const headers = { 'content-type': 'application/json', 'content-length': String(payload.length), ...extra };
         options.observe?.({ path, headers, body: payload });
         let settled = false;
+        let sent = false;
         let request: ClientRequest | null = null;
         const unavailable = () => {
             if (settled) return;
             settled = true;
             disarm();
-            reject(new CoreUnavailable());
+            reject(new CoreUnavailable(sent));
         };
         const disarm = options.timer(ms, () => {
             request?.destroy();
@@ -186,6 +189,8 @@ export function createEdgeCore(options: EdgeCoreOptions): EdgeCore {
             unavailable();
             return;
         }
+        // Nothing of the call leaves before its connection's handshake ends, the core's certificate taken.
+        request.once('socket', (socket) => { socket.once('secureConnect', () => { sent = true; }); });
         request.on('error', unavailable);
         request.end(payload);
     });

@@ -11,11 +11,14 @@ import { builtinModules } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
+import { pep440 } from '../clients/generate.ts';
 import { writeSbom } from './sbom.ts';
 
 export const REPO = resolve(import.meta.dirname, '..', '..');
 const PYTHON = join(REPO, 'packages', 'anchor', 'python');
 export const PYTHON_MODULES = ['genesysbrain', 'genesysbrain_client', 'genesysbrain_anchor'] as const;
+/** The version as the wheel has it, in the form PEP 440 gives it. */
+export const WHEEL_VERSION = pep440(CLI_VERSION);
 /** The files each package gives whoever gets it, as LICENSE.md asks. */
 export const NOTICES = ['LICENSE.md', 'NOTICE'] as const;
 
@@ -92,7 +95,7 @@ function buildPython(out: string): Made {
     cpSync(join(PYTHON, 'README.md'), join(stage, 'README.md'));
     writeFileSync(join(stage, 'pyproject.toml'), `[project]
 name = "genesysbrain"
-version = "${CLI_VERSION}"
+version = "${WHEEL_VERSION}"
 description = "${description}"
 readme = "README.md"
 license = "LicenseRef-brain-core-1.0"
@@ -113,8 +116,8 @@ module-name = [${PYTHON_MODULES.map((module) => `"${module}"`).join(', ')}]
 `);
     // uv holds its own backend, so that a build of this range of versions fetches none.
     execFileSync('uv', ['build', '--wheel', '--offline', '--no-config', '--out-dir', out, stage], { stdio: ['ignore', 'ignore', 'inherit'] });
-    const file = join(out, `genesysbrain-${CLI_VERSION}-py3-none-any.whl`);
-    return { file, sbom: writeSbom({ ecosystem: 'pypi', name: 'genesysbrain', version: CLI_VERSION, description, program: false, dependencies: ['cryptography'], file }, join(out, `genesysbrain-${CLI_VERSION}.cdx.json`)) };
+    const file = join(out, `genesysbrain-${WHEEL_VERSION}-py3-none-any.whl`);
+    return { file, sbom: writeSbom({ ecosystem: 'pypi', name: 'genesysbrain', version: WHEEL_VERSION, description, program: false, dependencies: ['cryptography'], file }, join(out, `genesysbrain-${WHEEL_VERSION}.cdx.json`)) };
 }
 
 export type Built = { readonly npm: Readonly<Record<string, Made>>; readonly wheel: Made };

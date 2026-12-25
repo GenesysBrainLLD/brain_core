@@ -12,13 +12,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
 import type { WorldWorker } from '../sealed/testing/worker.ts';
 import { clientsWorld, REPO, type ClientsWorld } from './testing/world.ts';
 
 const SECRET_FORMS = /gb[ske]_[A-Za-z0-9_-]{20,}/;
+
+const SCRIPT = join(REPO, 'tools', 'clients', 'testing', 'bridge.sh');
 
 /** The line the script shows when the stream gave its first state: the worker starts then. */
 const FIRST_STATE = 'stream: line 1 queued';
@@ -64,7 +67,7 @@ test('the CLI bridge: a POSIX shell program with no SDK runs gb from its PATH, f
 
     const dir = join(world.home, 'bridge');
     mkdirSync(dir, { mode: 0o700 });
-    const script = spawn('sh', [join(REPO, 'tools', 'clients', 'testing', 'bridge.sh')], {
+    const script = spawn('sh', [SCRIPT], {
         cwd: world.workdir,
         env: world.env({
             PATH: [join(REPO, 'apps', 'cli', 'bin'), process.env.PATH ?? ''].join(delimiter),
@@ -126,5 +129,36 @@ test('the CLI bridge: a POSIX shell program with no SDK runs gb from its PATH, f
     for (const text of kept) {
         assert.doesNotMatch(text, SECRET_FORMS);
         for (const secret of secrets) assert.equal(text.includes(secret), false);
+    }
+});
+
+// @lesson -- red with a state the program does not know taken for no state, or for no end (testing/bridge.sh, the stream): it calls cut short the
+// stream of a job that ended, once a later release's jobs have a state more. Its `gb` here is a stand-in, which prints such a stream.
+test('@lesson the program shows a state it does not know as it shows the others and, where the stream ends there, takes it for an end it cannot name; a stream that ends queued or running is cut short, however gb ended', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gb-bridge-'));
+    const job = `job_${'0'.repeat(32)}`;
+    try {
+        const streamed = (states: readonly string[], status = 0): readonly string[] => {
+            writeFileSync(join(dir, 'gb'), `#!/bin/sh
+case "$1 \${2:-}" in
+    --version*) echo '{"name":"gb","version":"1.9.0"}' ;;
+    describe*) echo "{\\"command\\":\\"gb $2 $3\\"}" ;;
+    'memories ingest') echo '{"status":"Accepted","jobId":"${job}","state":"queued","repeated":false}' ;;
+    'jobs get') for state in ${states.join(' ')}; do echo "{\\"jobId\\":\\"${job}\\",\\"state\\":\\"$state\\"}"; done; exit ${status} ;;
+esac
+`, { mode: 0o700 });
+            const { stdout } = spawnSync('sh', [SCRIPT], {
+                env: { PATH: [dir, process.env.PATH ?? ''].join(delimiter), BRIDGE_DIR: dir, BRIDGE_OTHER_SPACE: 'TEST', BRIDGE_REVOKED: 'TEST' }, encoding: 'utf8',
+            });
+            return stdout.split('\n').filter((line) => line.startsWith('stream: ') || line.includes('the stream ended'));
+        };
+        assert.deepEqual(streamed(['queued', 'postponed', 'archived']),
+            ['stream: line 1 queued', 'stream: line 2 postponed', 'stream: line 3 archived', 'stream: closed at line 3 by a state this program does not know']);
+        for (const [last, status] of [['queued', 0], ['running', 143]] as const) {
+            assert.equal(streamed(['postponed', last], status).at(-1), `bridge: FAIL the stream ended without the job's end, its last state ${last}: incomplete`);
+        }
+        assert.equal(streamed(['queued', 'postponed'], 143).at(-1), 'bridge: FAIL the stream ended 143');
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
     }
 });

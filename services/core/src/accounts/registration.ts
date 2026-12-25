@@ -15,15 +15,15 @@ const LABEL = 'gb/1/project-registration';
 /** What names a project before it is: its creator, the digest of the creation's Idempotency-Key, and the account it names, where it names one. */
 export type RegistrationRequest = { readonly subject: string; readonly keyDigest: string; readonly account?: string };
 
-export type ProjectRegistrar = Pick<AccountsClient, 'register'> & {
+export type ProjectRegistrar = Pick<AccountsClient, 'askPlace'> & {
     /** The project's id, prj_ and 24 lowercase hex, and its incarnation, a UUIDv4's form: the same for the same request. */
     identify(request: RegistrationRequest): AccountProject;
 };
 
-export function createProjectRegistrar(client: Pick<AccountsClient, 'register'>, ownerKey: Uint8Array): ProjectRegistrar {
+export function createProjectRegistrar(client: Pick<AccountsClient, 'askPlace'>, ownerKey: Uint8Array): ProjectRegistrar {
     const derived = createSecretKey(Buffer.from(hkdfSync('sha256', ownerKey, Buffer.alloc(0), LABEL, 32)));
     return Object.freeze({
-        register: client.register,
+        askPlace: client.askPlace,
         identify({ subject, keyDigest, account }: RegistrationRequest) {
             const digest = createHmac('sha256', derived).update(JSON.stringify([subject, keyDigest, account ?? null]), 'utf8').digest();
             const uuid = Buffer.from(digest.subarray(12, 28));

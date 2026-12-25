@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
+import { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -38,6 +39,20 @@ test('a tool that ends before it reads its stdin: the broken pipe is its answer,
     // The control: a tool that reads its stdin gets it whole.
     const read = await runTool('/bin/sh', ['-c', 'wc -c'], 'TEST'.repeat(1024));
     assert.equal(read.stdout.trim(), String(4 * 1024));
+});
+
+// @lesson -- red with ENOTCONN taken for a failure of the CLI's own (apps/cli/src/store.ts, runTool): macOS answers so, at times, a write to a
+// program that is just ending, and EPIPE the rest of the times, and `gb` then ended with `internal`. Which of the two comes is the moment's:
+// the pipe's error is given here, beside the tool's own end.
+test('@lesson the pipe of a tool that is gone breaks by either of its two names, and the tool\'s status is its answer; any other error of the pipe is refused', async (t) => {
+    const { end } = Socket.prototype;
+    t.mock.method(Socket.prototype, 'end', function (this: Socket, ...given: readonly unknown[]) {
+        const code = /^TEST-(E[A-Z]+)$/.exec(String(given[0]))?.[1];
+        if (code !== undefined) queueMicrotask(() => this.emit('error', Object.assign(new Error(`write ${code}`), { code })));
+        return Reflect.apply(end, this, given) as Socket;
+    });
+    const run = (code: string) => runTool('/bin/sh', ['-c', 'exit 3'], `TEST-${code}`).then(({ status }) => status, (error: NodeJS.ErrnoException) => `refused: ${error.code}`);
+    assert.deepEqual([await run('EPIPE'), await run('ENOTCONN'), await run('EIO')], [3, 3, 'refused: EIO']);
 });
 
 test('a tool is handed no credential of the CLI\'s environment, and the rest as it is', async (t) => {
@@ -153,6 +168,48 @@ test('@lesson every call of a keychain -- macOS\'s security and the Secret Servi
     await sleep(10);
     assert.deepEqual(stopped.sort(), ['/usr/bin/security -i: SIGKILL', '/usr/bin/security -i: SIGKILL', '/usr/bin/security delete-generic-password: SIGKILL',
         '/usr/bin/security find-generic-password: SIGKILL', 'secret-tool clear: SIGKILL', 'secret-tool lookup: SIGKILL', 'secret-tool store: SIGKILL'], 'each tool stopped');
+});
+
+// @lesson -- red with a read of the keychain its caller gave up left running, or rejected before its tool has ended (apps/cli/src/store.ts, runTool): the
+// process that gave it up goes, and the tool stays, for a dialog perhaps; or with a tool started for a caller gone already.
+test('@lesson a read of a keychain -- macOS\'s and the Secret Service\'s -- given up by its signal: its tool sent SIGKILL, the read rejected with the signal\'s reason once the tool has ended and not before; under a signal already aborted no tool is started; one that answered leaves the signal nothing to stop, and a write takes none', async (t) => {
+    const stopped: string[] = [];
+    let ends: Array<(status: number | null) => void> = [];
+    const spawned = t.mock.method(childProcess, 'spawn', ((command: string, args: string[]) => {
+        const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough(), stderr: new PassThrough() });
+        ends.push((status) => { child.emit('exit', status); child.emit('close', status); });
+        return Object.assign(child, { kill: (signal: string) => { stopped.push(`${command} ${args[0]}: ${signal}`); return true; } });
+    }) as never);
+    syncBuiltinESMExports();
+    t.after(() => { spawned.mock.restore(); syncBuiltinESMExports(); });
+    const turns = async () => { for (let turn = 0; turn < 5; turn += 1) await new Promise((resolve) => { setImmediate(resolve); }); };
+    for (const [platform, reader] of [['darwin', '/usr/bin/security find-generic-password'], ['linux', 'secret-tool lookup']] as const) {
+        const keychain = systemKeychain(platform, null)!;
+        [stopped.length, ends] = [0, []];
+        const given = new AbortController();
+        let outcome: unknown = 'waiting';
+        const read = keychain.read('TEST/key', given.signal).then(() => { outcome = 'answered'; }, (error: unknown) => { outcome = error; });
+        const reason = new Error('TEST: the list was given up');
+        given.abort(reason);
+        await turns();
+        assert.deepEqual([stopped, outcome], [[`${reader}: SIGKILL`], 'waiting'], `${platform}: told to end, and waited for`);
+        ends[0]!(null);
+        await read;
+        assert.equal(outcome, reason, `${platform}: rejected with the signal's reason, its tool ended`);
+        assert.equal(await keychain.read('TEST/key', given.signal).then(() => 'answered', (error: unknown) => error), reason);
+        assert.equal(ends.length, 1, `${platform}: no tool started for who is gone`);
+        // The controls: a tool that answered, its caller given up after; and a write, of a signal that aborts nothing.
+        const later = new AbortController();
+        const answered = keychain.read('TEST/key', later.signal);
+        ends[1]!(platform === 'darwin' ? 44 : 1);
+        assert.equal(await answered, null, `${platform}: no item`);
+        const write = (keychain.write as (account: string, value: string, signal?: AbortSignal) => Promise<void>)('TEST/key', 'TEST', later.signal);
+        later.abort(reason);
+        await turns();
+        assert.deepEqual(stopped, [`${reader}: SIGKILL`], `${platform}: nothing more to stop, the write goes on`);
+        ends[2]!(0);
+        await write;
+    }
 });
 
 /** Why a suite here makes no keychain: the files are macOS's, and `security` is. */

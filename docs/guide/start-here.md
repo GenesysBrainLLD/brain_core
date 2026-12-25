@@ -9,9 +9,9 @@ how it works is [What it is and how it works](how-it-works.md). The product's si
 Two ways, each its own guide:
 - **A Mac**, for personal use and evaluation, without containers: [A local installation on a Mac](install-mac.md), its sections 1 to 9.
   Its start prints the line of the CLI's profile for it, and its person signs in at the identity provider's double. An installation made
-  this way stops 90 days after its first start, and no step renews it on its keys: its documents and its keys stay in its folder and
-  its database, which are not to be removed, out of any start's reach ([It stops 90 days after its first
-  start](install-mac.md#it-stops-90-days-after-its-first-start)).
+  this way stops 90 days after its first start, unless its certificates have been renewed by then: each start says the day, and the
+  command that renews them, before that day or after it, for 90 days from when it is run ([Its certificates last 90
+  days](install-mac.md#its-certificates-last-90-days)).
 - **A server**, Linux with an NVIDIA GPU, with containers, for organisations: [`deploy/README.md`](../../deploy/README.md), which also
   says how its state is copied off the machine, restored and watched (sections 9 to 11). Whoever runs it gives each user what a profile
   names: the core's origin, the masker's environment, the people's issuer and the CLI's client at it, and the anchor, the file the clients
@@ -22,8 +22,8 @@ Two ways, each its own guide:
 The CLI is `gb`, the repository's `apps/cli/bin/gb`, run by the repository's Node. A profile names the installation; the sign-in opens the
 browser at the identity provider, and keeps the session, an hour, in the system's keychain ([The CLI](cli.md)). With a server's
 installation, the user's machine needs Git, Node 24 and its npm, a browser, and a keychain or a file in its place; it takes a clone of
-the repository at the server's commit, with its packages (`npm ci`), and `apps/cli/bin` on the `PATH`, then `gb profile add` with the
-values its operator gives and `gb auth login` ([profiles](cli.md#profiles), [signing
+the repository at the server's release, checked out by its tag, with its packages (`npm ci`), and `apps/cli/bin` on the `PATH`, then `gb
+profile add` with the values its operator gives and `gb auth login` ([profiles](cli.md#profiles), [signing
 in](cli.md#signing-in-and-the-administrators-session)). On a Mac installation the environment of its section 6 puts `gb` on the `PATH`,
 and its section 9 adds the profile and signs in; in a new terminal:
 

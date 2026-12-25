@@ -191,9 +191,9 @@ type ReadAgain = { readonly refusal: RouteAnswer | null; readonly found: RouteAn
 const ProjectCreateAlone = ProjectCreate.omit({ account: true });
 
 /** A place asked of the account service for the project: null where it gives one; its refusal, or its absence, as the creation answers it. */
-async function placeRefused(registrar: ProjectRegistrar, asked: Parameters<ProjectRegistrar['register']>[0], signal: AbortSignal): Promise<RouteAnswer | null> {
+async function placeRefused(registrar: ProjectRegistrar, asked: Parameters<ProjectRegistrar['askPlace']>[0], signal: AbortSignal): Promise<RouteAnswer | null> {
     try {
-        const answer = await registrar.register(asked, signal);
+        const answer = await registrar.askPlace(asked, signal);
         if (answer.allowed) return null;
         if (answer.code === 'account_required') return refused('account_required', { accounts: answer.accounts });
         return refused(answer.code === 'not_a_member' ? 'not_an_account_member' : answer.code);

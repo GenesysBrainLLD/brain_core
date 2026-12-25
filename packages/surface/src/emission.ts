@@ -7,7 +7,10 @@
 // they have opened it with the private key they hold in memory. What each emission must hold, the gate says (tools/surface/views.ts).
 
 import type { DeclarationDocument, Json } from './describe.ts';
+import { resolverOf } from './jsonSchema.ts';
+import { opened } from './opened.ts';
 import { projectDocument } from './served.ts';
+import { WIDER_FORMS } from './widerForms.ts';
 
 type JsonObject = { [key: string]: Json };
 
@@ -22,6 +25,12 @@ export const EMISSIONS_DIRECTORY = 'packages/surface/emitted';
 const SOURCE = 'packages/surface/src/declaration.ts';
 
 const POINTER_KEYS = new Set(['x-gb-sealed-payload', 'x-gb-fields-of']);
+
+/**
+ * What a declared operation says that its document does not: the method and the path, which the document's own structure says, and the
+ * unit that builds it, which the gate and the projection read off the declaration and no caller of the API has a use for.
+ */
+const DECLARATIONS_OWN: ReadonlySet<string> = new Set(['method', 'path', 'x-gb-unit']);
 
 function isObject(value: unknown): value is JsonObject {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -133,7 +142,7 @@ export function buildDocument(declaration: DeclarationDocument, plane: string): 
     const tags = new Set<string>();
     for (const operation of operationsOf(declaration).filter((o) => o['x-gb-plane'] === plane)) {
         const emitted: JsonObject = {};
-        for (const [key, value] of Object.entries(operation)) if (key !== 'method' && key !== 'path') emitted[key] = copy(value);
+        for (const [key, value] of Object.entries(operation)) if (!DECLARATIONS_OWN.has(key)) emitted[key] = copy(value);
         emitted.servers = [copy(spec.server)];
         const item = (paths[operation.path] ?? {}) as JsonObject;
         item[operation.method] = emitted;
@@ -430,8 +439,11 @@ export function buildMcp(declaration: DeclarationDocument): JsonObject {
         };
         // A result of no JSON is the gate's to refuse, by its operation's rules: the tool says none.
         const output = toolOutput(declaration, operation);
+        // Opened, since a host may hold an answer to it: what a later release's holds beside stops none, and a model still reads each value
+        // and each form a release knows.
         if (output !== null) {
-            entry.outputSchema = bundle(declaration, { type: 'object', allOf: [output] });
+            const answered = bundle(declaration, { type: 'object', allOf: [output] });
+            entry.outputSchema = opened(answered, { resolve: resolverOf(answered), wider: WIDER_FORMS, known: true });
         }
         tools.push(entry);
     }

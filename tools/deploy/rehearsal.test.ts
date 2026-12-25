@@ -72,11 +72,14 @@ test('the overlay names every file the component is made of, its folder and the 
     const code = container(COUNTER, 'counter').volumeMounts.find((m: Manifest) => m.name === 'code') as Manifest;
     assert.equal(made('ConfigMap', volume('code').configMap.name).files[code.subPath], 'counter.ts');
     assert.deepEqual(container(COUNTER, 'counter').envFrom.map((e: Manifest) => made('ConfigMap', e.configMapRef.name).envs), [['counter.env']]);
-    for (const patch of PATCHES) {
-        const spec = patch.spec.template.spec;
-        const trust = spec.containers[0].env.find((e: Manifest) => e.name === 'NODE_EXTRA_CA_CERTS').value as string;
-        assert.equal(dirname(trust), spec.containers[0].volumeMounts[0].mountPath, `${idOf(patch)}: its trust where it is mounted`);
-        assert.ok(basename(trust) in made('ConfigMap', spec.volumes[0].configMap.name).files, `${idOf(patch)}: its trust`);
+    // The counter too: the provider it calls in their place may have a certificate of the installation's own authority.
+    for (const pod of [...PATCHES, counter('Deployment')]) {
+        const { containers: [own], volumes } = pod.spec.template.spec;
+        const trust = own.env.find((e: Manifest) => e.name === 'NODE_EXTRA_CA_CERTS')?.value as string | undefined;
+        const mount = own.volumeMounts.find((m: Manifest) => m.name === 'rehearsal-trust') as Manifest | undefined;
+        assert.ok(trust !== undefined && dirname(trust) === mount?.mountPath, `${idOf(pod)}: its trust where it is mounted`);
+        const { configMap } = volumes.find((v: Manifest) => v.name === mount?.name) as Manifest;
+        assert.ok(basename(trust) in made('ConfigMap', configMap.name).files, `${idOf(pod)}: its trust`);
     }
 });
 
@@ -244,8 +247,9 @@ async function counterOf(t: TestContext, overlay: string): Promise<{ readonly po
     const given = Object.fromEntries(readFileSync(join(overlay, 'counter.env'), 'utf8').split('\n').filter((line) => /^[A-Z]/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1).replace(/^<.*>$/, '7')]));
     for (let tries = 1; ; tries += 1) {
         const [port, control] = [await freePort(), await freePort()];
-        const settings = { ...given, ...Object.fromEntries(env.map(({ name, value }) => [name, value.replace(/^\/run\/counter\/own\/(.+)$/, (_, key: string) => join(overlay, files[key] ?? 'none'))])) };
-        assert.deepEqual(Object.keys(settings).filter((name) => name !== 'TZ').sort(), Object.values(COUNTER_SETTINGS).sort(), 'every setting the counter reads, and no other');
+        const settings = { ...given, ...Object.fromEntries(env.map(({ name, value }) => [name, value.replace(/^\/run\/counter\/own\/(.+)$/, (_, key: string) => join(overlay, files[key] ?? 'none'))
+            .replace(/^\/etc\/genesysbrain\/rehearsal\//, `${overlay}/`)])) };
+        assert.deepEqual(Object.keys(settings).filter((name) => !['TZ', 'NODE_EXTRA_CA_CERTS'].includes(name)).sort(), Object.values(COUNTER_SETTINGS).sort(), 'every setting the counter reads, and no other');
         const process = started(t, command.slice(1).map((word) => word.replaceAll('/opt/genesysbrain/', `${tree}/`)), { ...settings, [COUNTER_SETTINGS.port]: String(port), [COUNTER_SETTINGS.controlPort]: String(control) });
         const line = await process.first;
         if (line !== '') {

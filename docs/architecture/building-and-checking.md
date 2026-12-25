@@ -13,14 +13,15 @@ There is no build step but the packages' (gate 17) and no test framework. Node r
 | Need | How to have it | What reads it |
 | --- | --- | --- |
 | Node 24 | `GENESYSBRAIN_NODE_BIN` names the runtime; else the `node` on the `PATH`; else the Node runtime VS Code bundles on a Mac | `tools/node`, which every command runs through |
-| The dependencies | `npm ci`, from `package-lock.json` | every command |
+| The dependencies | `npm ci`, from `package-lock.json` | every command but the gates that read the text alone, `tools/check-english` and `tools/check-pointers` among them |
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | `tools/python-suites`, gate 17 and the `python` part |
-| `npm` and `uv` | on the `PATH`, uv 0.13.5 as the CI pins it | gate 17, which builds and installs the packages with them, off the network |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gates 17 and 18, `tools/python-suites`, the `python` part and `./tools/release-clients` |
+| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | gate 18, `./tools/release-bills`, and its suite among `tools/python-suites` |
+| `npm` | on the `PATH` | gate 18, which builds and installs the packages with it and uv, off the network |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
-| The whole history | a clone that is not shallow | gate 8, which reads every commit message; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
+| The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
 | Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
@@ -144,14 +145,16 @@ in the module's header: a process of another language than Python, a native addo
 | 14 | `./tools/check-additive` | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) |
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
-| 17 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone, and its bill of materials names what was installed with it (`tools/packages/check.ts`) |
+| 17 | `./tools/check-compare` | The public documents break nobody who has the last release, as its tag holds it; in a 1.0.x no answer grows; the changelog tells each change a program may meet; and the last release's SDKs read every answer the tree's core may give them ([below](#gate-17-the-last-release)) |
+| 18 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone, and its bill of materials names what was installed with it (`tools/packages/check.ts`) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
-(`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
-SDK's suite and the guard's own lessons, each through `tools/tests/confinement.py`, whatever the others did. With no
-`GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be green of nothing. Gates 8, 10 and 11 choose their files among
-those git lists and does not ignore, tracked or not (`repoFiles` in `tools/files.ts`), so a file just written is read before it is
-staged; [the text gates](#the-text-gates-8-10-and-11) say which files each reads.
+(`tools/indexer/freshShared.test.ts`). After gate 18, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
+SDK's suite, the guard's own lessons and those of [a release's bills of materials](releases.md#the-checks), each through
+`tools/tests/confinement.py`, whatever the others did. With no `GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be
+green of nothing. Gates 8, 10 and 11 choose their files among those git lists and does not ignore, tracked or not (`repoFiles` in
+`tools/files.ts`), so a file just written is read before it is staged; [the text gates](#the-text-gates-8-10-and-11) say which files each
+reads.
 
 ### The index: gates 4 and 5+6
 
@@ -225,7 +228,12 @@ documents, the documents the core and the edge serve, and the CLI's and the MCP'
 that is not UTF-8, and holds the declaration and every document to the surface's rules (`tools/surface/rules.ts`). `GET
 /v1/openapi.json` answers the committed served document byte for byte (`services/core/src/http/surface.ts`).
 
-- **Every operation and every refusal says its next step.** Gate 16 refuses an operation with no `x-gb-unit`, `x-gb-round-trips` or
+Each operation of the declaration names in `x-gb-unit` the unit of the product it belongs to, from which the served documents are
+projected (`packages/surface/src/served.ts`), and in `method` and `path` where it stands. These are the declaration's own: the emitter
+writes none of them among an operation's members (`DECLARATIONS_OWN` in `packages/surface/src/emission.ts`), and gate 16 refuses an
+`x-gb-unit` that is absent from the declaration, or present in a document.
+
+- **Every operation and every refusal says its next step.** Gate 16 refuses an operation with no `x-gb-round-trips` or
   `x-gb-next-step`, a text of white space counting as none (`saysSomething` in `packages/surface/src/jsonSchema.ts`), and the clients'
   generator refuses an operation with no next step. Each code of `PROBLEMS`, each code a client makes alone (`CLIENT_PROBLEMS`), each
   cause of an SDK's own refusal (`CLIENT_STEPS`) and each refusal of MCP's protocol (`MCP_REFUSALS`) carries a step
@@ -246,6 +254,26 @@ that is not UTF-8, and holds the declaration and every document to the surface's
 - **A component is embedded as it is, or with a note (`annotatedRef`).** One given a bound of the place's own, as `Component.max(9)`, is
   written with that bound beside the component's `$ref`, which gate 16 refuses: such a place writes its own schema.
 
+### Gate 17: the last release
+
+[What a release may change](releases.md) is the policy, and [its section on the gate](releases.md#the-gate) says which release is the last,
+what each verdict means and what each refusal asks. `./tools/check-compare` is the gate: it needs the last release's tag behind the head,
+and `GENESYSBRAIN_PYTHON`, without which it refuses, half a reading being none. Its files, in `tools/compare/`:
+
+- `check.ts` runs it on a tree, and says what passed and how many answers were read.
+- `release.ts` reads which release the tree is on its way to, which is the last, what the changelog tells and what a person accepted
+  (`accepted.json`), and takes the last release's `package.json` and `packages/` out of git into a temporary folder.
+- `documents.ts` and `schemas.ts` compare the four public documents, and give each difference its rule in `rules.ts`, where its verdict
+  stands. A schema is read by its side, a request's or an answer's, once for each: the same difference is worth two things there. A part no
+  rule reads is said to have changed, for a person to read, and never passes in silence. A trial at random, the same at each run
+  (`random.test.ts`), holds the comparison to the validator the SDKs carry.
+- `answers.ts` makes the answers from the tree's core document: each operation's least one, and one for every member, value and form it may
+  hold, and for every length and number, at its bound or past any; a text that has a `pattern` is written from it alone (`texts.ts`, which
+  the comparison asks too whether a later pattern takes what the earlier did). What the masker renders of an encrypted answer it does not
+  write.
+- `readers.ts` and `read.py` hand the answers to the last release's two SDKs, through their public clients, as the core would answer.
+- `gate.ts` holds the findings to the policy, and the two halves to each other.
+
 ## The generated files
 
 What a generator writes is committed with its source, and the table says what holds each copy. A copy held byte for byte is one its
@@ -258,8 +286,9 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | `index/*.jsonl` | `./tools/codemap-generate` | gate 4 |
 | `services/core/db/ddl.sql`, `services/core/db/grants.sql`, `services/core/db/type_contract_ok.sql`, `services/core/src/catalog/contractFault.ts`, `tools/db/type-contract-vectors.sql` | `./tools/emit-ddl` | gate 15 |
 | The seven documents of `packages/surface/emitted/` | `./tools/emit-surface` | gate 16 |
-| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions | `tools/clients/generated.test.ts` |
+| `packages/sdk/src/generated.ts`, `packages/anchor/python/genesysbrain/generated.py` | `./tools/emit-clients`, from the emissions and what each call asks of a key | `tools/clients/generated.test.ts` |
 | `packages/sdk/src/accountGenerated.ts`, `packages/anchor/python/genesysbrain/account_generated.py` | `./tools/emit-clients`, from the account service's document, `packages/sdk/account-api.v1.json` | `tools/clients/generated.test.ts` |
+| the Python project's `version`, in `packages/anchor/python/pyproject.toml` and its `uv.lock` | `./tools/emit-clients`, from the release | `tools/clients/generated.test.ts`, `tools/clients/release.test.ts` |
 | `tools/tests/durations.json` | `./tools/node tools/tests/table.ts time`, `draw` or `add` | `tools/tests/shards.test.ts` |
 | `packages/sdk/vectors.json` | `./tools/node tools/clients/vectors.ts` | `tools/clients/sdkVectors.test.ts`, byte for byte |
 | `packages/anchor/vectors.json` | `./tools/node packages/anchor/src/testing/vectors.ts` | `packages/anchor/src/vectors.test.ts`, byte for byte |
@@ -270,9 +299,23 @@ mint new keys and randomized signatures for what the file does not hold (below).
 | The NER model's own data | below | below |
 | `tools/identity-bench/base.json`, `tools/identity-bench/sequences.base.json`, `tools/identity-bench/sequences.judge.json` | the identity bench, by hand, on the real runtimes | its verdict and `tools/identity-bench/sequences.test.ts` |
 
-`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json` and the problem table, so it
-runs after `./tools/emit-surface`. The account service's document is its operator's own, pinned whole and never edited here: a newer one
-replaces it, and the generator refuses a shape it does not know (`tools/clients/account.ts`). A change of the DDL or the grants also needs its step, as [the data](data.md) says.
+`./tools/emit-clients` (`tools/clients/generate.ts`) reads `openapi-served.json`, `cli.json` and `mcp.json`, the problem table and what each
+call asks of a key (`KEY_OPERATION_OF`, `packages/kernel-authorization`), so it runs after `./tools/emit-surface`. The account service's
+document is its operator's own, pinned whole and never edited here: a newer one replaces it, and the generator refuses a shape it does
+not know (`tools/clients/account.ts`). A change of the DDL or the grants also needs its step, as [the data](data.md) says.
+
+**The release** is written in one place, `version` in `package.json`, which `package-lock.json` repeats: three numbers, and `-dev` after
+them between two releases. `packages/surface/src/release.ts` reads it for the documents' `info.version`; from the served one the clients'
+tables take it, and from them both SDKs (`RELEASE`), the CLI and the local MCP server; the hosted one takes it from the edge's document;
+the Python project holds it in PEP 440's form, `1.0.1.dev0`. A new number is written there and in the lock, then `./tools/emit-surface` and
+`./tools/emit-clients` are run; `tools/clients/release.test.ts` refuses a place that holds another.
+
+**The clients' tables hold the answers' schemas twice.** `SCHEMAS` is the surface's own, closed, which a request is held to and the views
+print. `READ_SCHEMAS` is what an answer and a refusal are held to: the same components opened (`packages/surface/src/opened.ts`), so that a
+later release may add to an answer and no client stops: no list of values, no constant, no bound and no closed object; the types, the
+required members and the texts' patterns kept; of a union, what every form asks. Two patterns that are a list written as a form, an
+identity's tag and a row's writer, are read by a wider one (`packages/surface/src/widerForms.ts`). The output schemas of the MCP's tools
+are opened the same way, what is known listed beside.
 
 ### The DDL and the type contract
 
@@ -409,10 +452,9 @@ a signal: remove them by hand. Its scratch databases stay too, and the next run 
 - **Scratch databases.** A suite that needs a database calls `createScratchDatabase`
   (`services/core/src/repositories/testing/scratchDatabase.ts`): a database of its own, named
   `genesysbrain_repository_test_<pid>_<hex>`, the delivered `ddl.sql` installed, dropped on the way out. Its guard refuses a cluster
-  holding anything `initdb` did not make, but a scratch database whose process still runs. It reads the cluster's catalogue once, then
-  asks whether each scratch database's process is alive: a suite that drops its database and exits between the two leaves a name whose
-  process is gone, and the guard refuses the cluster. The next run is green. The CI runs one file at a time, so two files' databases
-  never meet there; a run of several files at once can meet it.
+  holding anything `initdb` did not make, but a scratch database whose process still runs. It reads the cluster's catalogue, then asks
+  whether each scratch database's process is alive. Where it finds something foreign it does both once more, and the second time alone
+  decides (`foreignIn`): in a run of several files at once, a suite may have dropped its database and ended between the two.
 - **A port nothing answers.** The lessons' doubles listen on port 0 and hold their port while a lesson asks them. A port that nothing
   answers is one held by a connection its closed listener accepted (`tools/watch/testing/closedPort.ts`): Linux gives it to no socket
   that asks for any port, but macOS lets a bind with `SO_REUSEADDR` take it, so a process that binds it while the lesson runs answers in
@@ -631,8 +673,18 @@ commit `main` does not hold is refused. Its three jobs follow one another:
 
 ## Checks run by hand
 
-None of these is a job of the CI, which runs their lessons on the doubles. A run on the real models costs money, and a run on a corpus
-reads one that is never in the repository nor on a runner.
+None of these is a job of the CI, which runs their lessons, on the doubles where they have any. A run on the real models costs money, and a
+run on a corpus reads one that is never in the repository nor on a runner.
+
+### Before a release: `./tools/release-clients` and `./tools/release-bills`
+
+`./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
+server, and 1.0.0's too where that is another; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each
+is due, what it says and what its red asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci`
+does, its cluster empty, and npm's registry where the older release's lock names other packages; it takes some five minutes for each of the
+two releases: that is why no push runs it. At every push the CI runs the lessons of what the two decide (`tools/release/clients/` and
+`tools/release/bills.test.ts`), on small repositories made there, and makes the bills of the tree twice, each held to its lock
+(`tools/release/bills_test.py`).
 
 ### The product on its doubles: `./tools/up`
 
@@ -644,6 +696,15 @@ or a model, it runs the suites' doubles of them: their answers are canned, and a
 `answer_unavailable`. Told to stop, it ends all it started. That server then holds a database and the core's two roles, so the checks
 need a cluster of their own. [A local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the
 settings, the sign-in.
+
+The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
+A start warns of that end from two weeks before, and once a day while it is on. `./tools/renew-certificates <folder>`
+(`tools/product/renew.ts`), with the product stopped, certifies the same keys for 90 days from then
+([anchor.md](formats/anchor.md#the-validities)). The two commands of a tree that has both hold the folder one at a time
+(`tools/product/folder.ts`): by the marks in it, and by the system's list of processes, which says whose run is there still; where that list
+tells nothing, a marked folder is refused. A start of 1.0.0 or 1.0.1 looks at one of those marks alone. Neither command makes keys for a
+folder that has lost its own: they alone open what its database holds. For the same reason a folder that has come up on no database yet
+refuses one that holds what other keys have wrapped (`tools/product/database.ts`).
 
 ### The model calls: `./tools/models`
 
@@ -666,6 +727,14 @@ line, and count again with `--again`. `./tools/prove --again <options.json>` cou
 folder, the questions' file it asked, held to the sha256 the run kept, and the core's database `./tools/up`'s folder names, its server
 on. The options are `ProofOptions` (`tools/final-proof/run.ts`). What each count is, is the code's: `standing` and `outcomeOf` in
 `tools/final-proof/count.ts`, `causeOf` in `run.ts`, the inventory in `occurrences.ts`, the readings in `readings.ts`.
+
+### An upgrade on a server: `./tools/installation`
+
+Before a release that changes what a server runs, someone installs the last one on a server, fills it, takes it to the new one, back, and
+forward again by the server's guide. `./tools/installation` (`tools/release/installation/run.ts`) writes in the installation what a
+customer's comes to hold and reads all of it again at each turn, by either release's clients; `./tools/installation tables` writes the
+query an operator reads the database by. When a release owes it, what it needs and its turns are in [the check of an upgrade on a
+server](releases.md#the-check-of-an-upgrade-on-a-server).
 
 ### The identity bench
 

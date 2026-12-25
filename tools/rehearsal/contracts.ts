@@ -3,7 +3,7 @@
 // code the operation's own, with the status and the action the table of problems gives it. An answer that holds neither reached nothing.
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { resolverOf, validate, type Json as SchemaJson } from '../../packages/surface/src/jsonSchema.ts';
 import { CLI_COMMANDS, OPERATIONS, PROBLEMS, SCHEMAS, redactJson, type ClientOperation, type ClientResponse } from '../../packages/sdk/src/index.ts';
 
@@ -13,6 +13,16 @@ export type Json = Readonly<Record<string, unknown>>;
 export const asJson = (value: unknown): Json => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {});
 export const listOf = (value: unknown): readonly Json[] => (Array.isArray(value) ? value.map(asJson) : []);
 export const texts = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+/** A file a program keeps for itself, read back: one that is no JSON is said by its name, never by the parser's words, which quote a piece of what it holds. */
+export function keptJson<T>(path: string): T {
+    const text = readFileSync(path, 'utf8');
+    try {
+        return JSON.parse(text) as T;
+    } catch {
+        throw new Error(`${basename(path)}, which the program keeps for itself, is no JSON: it is not read`);
+    }
+}
 
 /** A document this checkout's surface emits, as it emits it. */
 export const emitted = (name: string): Json => JSON.parse(readFileSync(join(REPO, 'packages/surface/emitted', name), 'utf8')) as Json;
@@ -69,23 +79,32 @@ export function isOutputOf(command: string, printed: unknown): boolean {
         : holdsOne(view.operationId, printed, responsesOf(view.operationId).filter((r) => r.status === output.status))));
 }
 
-/** Whether `structured` is what the tool `name` of `server` declares it answers. */
+/**
+ * Whether `structured` is what the tool `name` of `server` answers: of the output schema its server lists, which a host holds it to, and to
+ * the member what its operation declares, as an answer at every other door is. The schema alone takes what a later release may add
+ * (packages/surface/src/opened.ts), and so would take of this one what it declares nowhere.
+ */
 export function isResultOf(name: string, server: 'local' | 'hosted', structured: unknown): boolean {
     const tool = MCP_VIEW.find((t) => t.name === name && t.server === server);
-    return tool !== undefined && validate(structured as SchemaJson, tool.outputSchema, resolverOf(tool.outputSchema)).length === 0;
+    return tool !== undefined && validate(structured as SchemaJson, tool.outputSchema, resolverOf(tool.outputSchema)).length === 0
+        && tool.operations.some(({ operationId }) => (server === 'local' ? isReplyOf(operationId, structured) : isEdgeAnswerOf(operationId, structured, /^2\d\d$/)));
 }
 
-/** Whether `body` is what the edge declares it answers `operation` with, its 200's. */
-export function isEdgeReplyOf(operation: string, body: unknown): boolean {
+/** Whether `body` is what the edge declares it answers `operation` with at a status `at` takes. */
+function isEdgeAnswerOf(operation: string, body: unknown, at: RegExp): boolean {
     for (const methods of Object.values(asJson(EDGE.paths))) {
         for (const declared of Object.values(asJson(methods))) {
             if (asJson(declared).operationId !== operation) continue;
-            const schema = asJson(asJson(asJson(asJson(asJson(declared).responses)['200']).content)['application/json']).schema;
+            const answered = Object.entries(asJson(asJson(declared).responses)).find(([status]) => at.test(status))?.[1];
+            const schema = asJson(asJson(asJson(answered).content)['application/json']).schema;
             return schema !== undefined && validate(body as SchemaJson, schema as SchemaJson, resolverOf(EDGE as SchemaJson)).length === 0;
         }
     }
     return false;
 }
+
+/** Whether `body` is what the edge declares it answers `operation` with, its 200's. */
+export const isEdgeReplyOf = (operation: string, body: unknown): boolean => isEdgeAnswerOf(operation, body, /^200$/);
 
 /**
  * Whether `problem` is a refusal the installation answered: a problem of the surface's form, its status and its action those of its code,

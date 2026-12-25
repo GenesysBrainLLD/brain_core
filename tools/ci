@@ -46,8 +46,9 @@ run() {
 # Each gate is the machine form of a rule a careful reading can miss. Gate 13 runs the schema on an empty database, so it
 # needs a server (./tools/db-up); gate 14 holds each added table to a declared type; gate 15 holds the DDL to the schema's
 # rendering, byte for byte; gate 16 holds the surface's declaration and every emission to its rules (tools/surface/); gate 17
-# builds the packages and runs them from an empty folder, so it needs npm and uv; gate 1 keeps anything ignored untracked. The Python
-# suites run whatever the gates did.
+# holds the public documents to the last release's, read from its tag, and asks that release's SDKs to read what they allow
+# (tools/compare/); gate 18 builds the packages and runs them from an empty folder, so it needs npm and uv; gate 1 keeps anything
+# ignored untracked. The Python suites run whatever the gates did.
 if [ "$gates" = 1 ]; then
   run "gate 1  gitignore is not contradicted by the index" "$DIR/tools/check-gitignore"
   run "gate 2  service boundaries"                         "$DIR/tools/check-boundaries"
@@ -67,7 +68,8 @@ if [ "$gates" = 1 ]; then
   run "gate 14 every additive table declares its type"     "$DIR/tools/check-additive"
   run "gate 15 the DDL is the schema's emission"           "$DIR/tools/check-ddl"
   run "gate 16 the surface holds its contract"             "$DIR/tools/check-surface"
-  run "gate 17 the packages install and run with no clone" "$DIR/tools/check-packages"
+  run "gate 17 no release breaks who has the last one"     "$DIR/tools/check-compare"
+  run "gate 18 the packages install and run with no clone" "$DIR/tools/check-packages"
   run "the Python suites of the gates' part"                "$DIR/tools/python-suites"
 fi
 if [ "$tests" = 1 ]; then

@@ -1,10 +1,10 @@
 # A local installation on a Mac
 
-This page covers installing GenesysBrain on one Mac, without containers: the 90 days such an installation lasts; what the Mac needs; what to
+This page covers installing GenesysBrain on one Mac, without containers: the 90 days its certificates last; what the Mac needs; what to
 install and how -- Node, a Postgres with what the schema needs, the masker's two Python runtimes and their models' weights; how the
-installation is configured, given a model provider's key, started, stopped, upgraded and removed; and what such an installation does not do
-that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA GPU, is
-[`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
+installation is configured, given a model provider's key, started, stopped, given new certificates, upgraded and removed; and what such an
+installation does not do that a server does. The installation for organisations and commercial customers, on a Linux host with an NVIDIA
+GPU, is [`deploy/README.md`](../../deploy/README.md). What the licence allows an installation of this kind is said by
 [`LICENSE.md`](../../LICENSE.md), in its sections [Personal Use](../../LICENSE.md#personal-use) and
 [Evaluation](../../LICENSE.md#evaluation) among the others.
 
@@ -15,18 +15,38 @@ worker, the masker with its edge, and the masker's two model runtimes -- the NER
 judge, which says whether two names are one -- on a Postgres server of the Mac's own. It runs in the foreground of a terminal and keeps
 what it holds in a folder and in a database of that folder's own, which the next start finds.
 
-## It stops 90 days after its first start
+## Its certificates last 90 days
 
-An installation made by this page lasts 90 days. Its first start makes the masker's keys in its folder, TEST material, and certifies them
-for 90 days from that moment, under a TEST root whose private key is not kept (`services/masker/src/custody/testing/provision.ts`). The
-masker checks its certificates every 60 seconds: at its first check once the 90 days have ended it stops, and `./tools/up` stops every
-process of the installation with it. Nothing in the installation warns before that day: note the day of its first start. No start succeeds
-after: the masker refuses to start, `masker_key_uncertified`. What the installation holds stays where it was -- the documents and all that
-is built of them in its database, and in its folder's `material` the keys that open what the database holds wrapped
-(`services/masker/src/custody/gbwrap.ts`), the masker's backup and the key that opens it --, beyond the reach of any start and of every step
-of this page. Remove neither; never give that database another folder's material; never take a copy of the database alone for a copy of the
-installation. No step of the repository certifies those keys again: a new folder is a new installation, with new keys and a database
-of its own, and nothing of the old one's. What personal use and evaluation allow is [`LICENSE.md`](../../LICENSE.md)'s.
+An installation's first start makes the masker's keys in its folder, TEST material, and certifies them for 90 days from that moment, under a
+TEST root whose private key is not kept (`services/masker/src/custody/testing/provision.ts`). The masker checks its certificates every 60
+seconds: at its first check once the 90 days have ended it stops, and `./tools/up` stops every process of the installation with it. No start
+succeeds after, until the same keys are certified again. Nothing is lost by it: the documents, and all that is built of them, stay in the
+database, and the keys that open what it holds stay in the folder's `material`.
+
+**One command certifies those keys again, for 90 days from the day you run it**, before their end or after it, as many times as you like:
+[Renewing its certificates](#renewing-its-certificates), in section 8. Each start says the day they end and the command. From two weeks
+before, it warns of it, at each start and, while the product is on, once a day in its terminal.
+
+**An installation of 1.0.0 or 1.0.1** says no day, and has no such command. This prints when its certificates end, 90 days after its first
+start or, where a later release has renewed them, after that:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+node -p 'new Date(JSON.parse(Buffer.from(JSON.parse(fs.readFileSync(process.argv[1])).certificates[0].split(".")[0], "base64url")).exp * 1000).toUTCString()' \
+  "$GB/up/material/masker/test-secrets.json"
+```
+
+From then on each start ends with `up: masker ended as it started: exit 1`, the masker's refusal, `masker_key_uncertified`, a few lines
+above. [Upgrade it](#11-upgrading), before that day or after it, then renew its certificates. One that went back to those releases from a
+later one has a block at the end of [Going back](#going-back).
+
+Never remove the folder's `material`, nor give its database another folder's: those keys alone open what the database holds wrapped
+(`services/masker/src/custody/gbwrap.ts`). A start that does not find one it needs refuses, naming it, and makes none in its place: put
+`material` back from the latest copy of the folder, then make the core's ticket key anew, by the block [Going back](#going-back) has for it,
+which costs whoever follows the feed one refusal. **On 1.0.0 and 1.0.1, a start that finds no `material` makes new keys and comes up**: they
+open nothing of what was there, and what is written then opens under them alone. There, put `material` back before any start. A new folder
+is a new installation, with new keys and a database of its own, and nothing of the old one's. What personal use and evaluation allow is
+[`LICENSE.md`](../../LICENSE.md)'s.
 
 ## What the Mac needs
 
@@ -82,13 +102,14 @@ that reads a character of 17.0 otherwise (`packages/gbtag/src/unicode.ts`). Node
 
 ## 3. The repository
 
-A clone of the repository, from the address it is published at, checked out at the commit to install, and its packages from its lock:
+A clone of the repository, from the address it is published at, checked out at the release to install, by its tag -- `v1.0.1` is release
+1.0.1 --, and its packages from its lock:
 
 ```sh
 cd "$GB"
 git clone <the repository's address> genesysbrain
 cd genesysbrain
-git checkout <the commit to install>
+git checkout <the release's tag>
 npm ci --no-audit --no-fund
 ```
 
@@ -245,16 +266,54 @@ Its first run makes the folder `$GB/up`, the TEST keys and certificates of the m
 server `DATABASE_URL` names, its schema made; a later run finds them. It says which database it is on, and whether the identity provider
 and the models are yours or its doubles -- the identity provider is its double here, where no setting names yours --, then each process as
 it comes up: the API, the two runtimes, which load their weights, the masker with its edge, the worker. Last, it prints the line of the
-CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, and the edge's address.
+CLI's profile for this installation, the file that holds the subject and the password of the person who signs in, the edge's address, and
+until when the masker's certificates hold, with the command that renews them.
 
 **Ctrl-C** in its terminal stops it all: the API and the worker first, then the masker, then the runtimes, each given its time to end, and
 what is left 90 seconds after is killed (`tools/product/up.ts`); wait for the command to end before you stop the server. So does the
-terminal's end, however it comes. A run killed outright can leave its processes: the next start names them and refuses until they are
-gone, `a run of the folder was killed, and left its processes: kill …`. The same command starts it again, on the same folder and the same
-database.
+terminal's end, however it comes. A run killed outright can leave its processes: the next start refuses until they are gone, `a run of the
+folder was killed, and processes it named are there still: …`, and says how to tell which are this folder's. The same command starts it
+again, on the same folder and the same database.
 
 The server itself stops with `pg_ctl -D "$GB/postgres-data" stop`, and starts again with `pg_ctl -D "$GB/postgres-data" -l
 "$GB/postgres.log" -w start` before the next start of the product.
+
+### Renewing its certificates
+
+Each start prints until when the masker's certificates hold, `up: the masker's certificates hold until …`. From two weeks before, it prints
+a warning instead, `up: WARNING: the masker's certificates end on …`, and a product that is on prints it again once a day. Within a minute
+of that moment the masker stops, what it is answering given its time, and the rest of the product after it, as by Ctrl-C; a request that had
+still to ask the masker is refused. The last line is `up: masker ended: …`, and each start after is refused, `up: the masker's certificates
+ended on …`. Before that day or after it, with the product stopped (Ctrl-C) and the server running, as for any start, this certifies the
+masker's keys for 90 days from now, then starts the product:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && ./tools/renew-certificates "$GB/up" && ./tools/up "$GB/up" --settings "$GB/settings.env"
+```
+
+The keys stay the same, and so does all that the folder and its database hold. Three files of `$GB/up/material` change: the certificates, in
+the masker's file and in the core's, and the anchor the clients verify them with, `masker/test-anchor.json`. Each is written beside the one
+there, and none takes its place before all three are whole. Where the command is cut short, by a full disk or by the power, nothing is
+lost: run it again.
+
+After a renewal, by who reads the anchor:
+
+- **`gb`, and the local MCP server**, one that a host keeps running too: nothing to do. They read the file again at each command, and at
+  each call of a tool.
+- **A program of yours on one of the SDKs** that was running: start it again, so that it reads the file and makes its client anew. Until
+  then, a client that has not read the masker's certificates yet is refused at its first call that needs them: a sealed one,
+  `anchor_root_unknown`, before it is sent; `listIdentities` in clear, which seals nothing, `reply_signing_key_unknown`. One that has read
+  them goes on until they end; its replies in clear are then refused, `reply_signing_key_unknown`. A program that starts after the renewal
+  goes on by itself, with the stores it keeps.
+- **A copy of the anchor**, on this Mac or elsewhere: replace it with the file as it is now. A program that reads the old one is refused, by
+  the same codes: at once, or, where it keeps the certificates in a store, as the TypeScript client may, once those have ended.
+
+**Where a reply was refused, `reply_signing_key_unknown`, the core has done what the call asked**: a `sendMessage` so refused may have
+written its turn, and asked anew would write it a second time. So read the anchor's file again, make the client anew, and look at what is
+there, as the conversation's messages for a turn; then send again only the same request, under the Idempotency-Key and the message's id it
+had, which answers its first outcome and writes nothing more. A call that gave neither cannot be sent again so, since the client mints new
+ones for each ([The two SDKs](sdks.md#what-a-call-does)): what is there says whether anything is left to ask.
 
 ## 9. Signing in
 
@@ -269,9 +328,9 @@ gb auth login
 
 The CLI keeps the session in the login keychain, or in a keychain of its own where `--keychain <file>` is added to the line the start
 printed; and its profiles and its state in the folders [The CLI](cli.md#profiles) names. It gives each run of the keychain's tool 5 seconds,
-too few for a dialog that asks to unlock the keychain: unlock a locked keychain before the command (`security unlock-keychain`, its file
-named for a keychain of its own). What a command past them answers, and how a sign-in so refused recovers, [The
-CLI](cli.md#signing-in-and-the-administrators-session) says.
+or two where the local MCP server's list of tools reads a key, too few for a dialog that asks to unlock the keychain: unlock a locked
+keychain before the command (`security unlock-keychain`, its file named for a keychain of its own). What a command past them answers, and
+how a sign-in so refused recovers, [The CLI](cli.md#signing-in-and-the-administrators-session) says.
 
 Where the settings name an identity provider of yours, the line the start prints holds `<the CLI's client at the provider>` for
 `--client-id`: put the id of the CLI's client at your provider in its place before you run it. `gb profile add` takes any text there, and
@@ -304,42 +363,97 @@ cost more.
 
 ## 11. Upgrading
 
-Stop the product (Ctrl-C). Before the clone changes commit, keep a copy to go back to, made with the product and the server stopped, in a
-folder named after the commit it belongs to: the folder `$GB/up` and the server's data, neither of any use without the other, copied, and
-the Node and the Postgres they run on, moved there, so that the new commit's go into folders of their own. On a server of yours the fifth
-line is `mkdir "$B" && cp -Rp "$GB/up" "$B/" && mv "$GB/node" "$B/" &&`, and that server's own means copy its database, in the place of this
-section's two `pg_ctl` lines. Where `$B` is there already, as after a refused upgrade from the same commit, move it aside first: `mkdir`
-refuses a folder that is there, and the block stops at it, the clone still at its commit. A fetch that fails, or a commit it does not find,
-stops it before `$B` is made.
+Stop the product (Ctrl-C). Before the clone changes release, keep a copy to go back to, made with the product and the server stopped, in a
+folder named after the release it belongs to, by its tag: the folder `$GB/up` and the server's data, neither of any use without the other,
+copied, and the Node and the Postgres they run on, moved there, so that the new release's go into folders of their own.
+
+The block stops the server, where it runs, and goes on only once `pg_ctl status` ends 3: none runs on that data. Where the server does not
+stop, `pg_ctl` says so, and nothing is copied nor moved: find what holds it, and run the block again. A fetch that fails, or a tag it does
+not find, stops the block before `$B` is made. Where `git checkout` alone fails, as on a file you changed in the clone, all before it is
+done: settle what git names, and run `git -C "$GB/genesysbrain" checkout <the new release's tag>` alone.
+
+Where git names a file of its own, in `.git`, or files of the clone that you never changed, here or in a block below, a checkout was cut
+short, as by the power, by a full disk or by a folder you may not write in, and the clone may hold files of both releases, even where git
+went on to say where `HEAD` is. Put the cause right first, as by making room. With no other git at work there, this then takes git's locks
+away and puts back the files of the release the clone is at; what differed, a change of yours too, git keeps in its stash. Then do what the
+page says of that block:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
-pg_ctl -D "$GB/postgres-data" stop
-B="$GB/before-$(git -C "$GB/genesysbrain" rev-parse --short HEAD)"; NEW=<the new commit>
-cd "$GB/genesysbrain" && git fetch && git rev-parse --verify "$NEW^{commit}" &&
-  mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
-  git checkout "$NEW"
+find "$GB/genesysbrain/.git" -name '*.lock' -delete && git -C "$GB/genesysbrain" stash push --include-untracked
 ```
 
+A file you had changed comes back from there by `git -C "$GB/genesysbrain" checkout 'stash@{0}' -- <file>`. Where the block fails too, as
+where the power left git's own files torn, make the clone again, for it holds nothing of the installation: move it away, by `mv
+"$GB/genesysbrain" "$GB/genesysbrain-torn"`, and run [section 3](#3-the-repository)'s block with the tag of the release it was at, as `git
+-C "$GB/genesysbrain-torn" describe --tags` says it.
+
+Run again, or run where an earlier upgrade from the same release left its folders, the block stops before it moves anything: `mkdir` says
+that `$B` is there, `ls` names the folder that a way back set aside, or `pg_ctl` is not found. `ls "$GB" "$B"` then tells which it is:
+
+- **No `node` in `$B`**: a copy cut short, as by a full disk, and all it was made of is still in use. Take it away, `rm -rf "$B"`, make
+  room, and run the block again.
+- **`node` in `$B`, and none in `$GB`**: this upgrade's own copy, and whole. Do not run the block again, nor give `$B` another name:
+  `mv "$GB/postgres" "$B/"` where that one is still in `$GB`, then settle what git names and run
+  `git -C "$GB/genesysbrain" checkout <the new release's tag>` alone.
+- **`node` in both**: an earlier upgrade's copy. Give it another name, one that says when, `mv "$B" "$B-$(date +%Y%m%d%H%M%S)"`; and one to
+  the folder set aside too, where there is one, `mv "$AFTER" "$AFTER-$(date +%Y%m%d%H%M%S)"`. Then run the block again.
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+B="$GB/before-$(git -C "$GB/genesysbrain" describe --tags --always --abbrev=12 --match 'v[0-9]*.[0-9]*.[0-9]*')"; NEW=<the new release's tag>
+AFTER="$GB/after-${B##*/before-}"
+pg_ctl -D "$GB/postgres-data" stop
+pg_ctl -D "$GB/postgres-data" status > /dev/null; [ $? -eq 3 ] &&
+  cd "$GB/genesysbrain" && git fetch --tags && git rev-parse --verify "$NEW^{commit}" && ! ls -d "$AFTER" 2> /dev/null &&
+  mkdir "$B" && cp -Rp "$GB/up" "$GB/postgres-data" "$B/" && mv "$GB/node" "$GB/postgres" "$B/" &&
+  WAS="$(git status --porcelain -uno)" && git checkout "$NEW" && [ "$(git status --porcelain -uno)" = "$WAS" ]
+```
+
+On a server of yours leave out the lines of this section that name `pg_ctl`, and have that server's `pg_dump` and `pg_restore` on the `PATH`
+beside its `psql`. These three lines take the place of the one that begins with `mkdir`: the copy of the database is a file of `$B` that you
+alone can read, read to its end as soon as it is made.
+
+```sh
+  DB="$(cat "$GB/up/database")" && [ -n "$DB" ] && mkdir "$B" && cp -Rp "$GB/up" "$B/" &&
+  (umask 077 && pg_dump -Fc -d "${DATABASE_URL%/*}/$DB" -f "$B/database") &&
+  pg_restore -f /dev/null "$B/database" && mv "$GB/node" "$B/" &&
+```
+
+The folder's file `database` names the database to copy. Where it cannot be read or is empty, the block stops before `$B` is made, and
+nothing is copied, moved or checked out: without a name, `pg_dump` would copy the server's default database in its place. Put the name back
+from the address in the file beside it, by this line, which prints it, and run the block again. Start nothing before: 1.0.0 and 1.0.1 come
+up on a new and empty database where that file is not there.
+
+```sh
+(umask 077 && DB="$(cat "$GB/up/database-url")" && DB="${DB##*/}" && [ -n "$DB" ] && printf '%s\n' "$DB" > "$GB/up/database.making" &&
+  mv -f "$GB/up/database.making" "$GB/up/database" && printf '%s\n' "$DB")
+```
+
+Where it prints none, since that file is lost or empty too, `psql "$DATABASE_URL" -c '\l'` lists the server's databases: the installation's
+is named `genesysbrain_up_` and sixteen letters or digits, unless you gave it a name of its own. Write that name in `$GB/up/database`.
+
 Once it has ended, this block is not run again for the same upgrade, unless you have gone back, as below: where a later step fails, run that
-step's own block again. Run twice, it would name `$B` after the new commit and move the new Postgres there, and `$B` would no longer say
+step's own block again. Run twice, it would name `$B` after the new release and move the new Postgres there, and `$B` would no longer say
 which one came before, which a step below asks. In a new terminal, read `env.sh` and set `B` to the `$GB/before-` folder this block made.
 
-Then two blocks of this page as the new commit holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
+Then two blocks of this page as the new release holds it, `docs/guide/install-mac.md` in the clone: [section 2](#2-node-24)'s, which puts the
 Node it names in place, and [section 4](#4-postgres-17-with-pgvector-and-pg_textsearch)'s first, which builds the Postgres it names, with
 pgvector and pg_textsearch, libraries in C, built again for it. The server's data stays where it is: a Postgres 17 opens what another 17
 wrote. On a server of yours leave section 4's block out: note what `SHOW server_version` answers, then bring that server to the Postgres the
-page names by its own means, both extensions built again for it. Then the server, and the packages and the runtimes at the new commit's
-locks; a weights' file the manifest still names is kept where it is right:
+page names by its own means, both extensions built again for it. Then the server and the packages:
 
 ```sh
-pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start
-cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
-UV_PROJECT_ENVIRONMENT="$GB/ner/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/ner-runtime
-UV_PROJECT_ENVIRONMENT="$GB/judge/venv" "$GB/uv/uv" sync --frozen --python 3.11 --project services/masker/judge-runtime
-./tools/node tools/gold/weights.ts fetch "$GB/ner/weights"
-./tools/node tools/gold/weights.ts fetch "$GB/judge/weights" services/masker/judge-runtime/model.json
+{ pg_ctl -D "$GB/postgres-data" status > /dev/null || pg_ctl -D "$GB/postgres-data" -l "$GB/postgres.log" -w start; } &&
+  cd "$GB/genesysbrain" && npm ci --no-audit --no-fund
 ```
+
+Where the server does not start, `$GB/postgres.log` says why, and the packages are not touched. Where `npm` stops, as without the network,
+what it leaves of them is not whole. Either way the clone, the folder and the database stay as they are: put right what it said, and run
+the block again, to its end, before any start.
+
+And [section 5](#5-the-maskers-two-runtimes)'s block, again as the new release holds it: it puts in place the uv it names, and brings the
+two runtimes to the new release's locks and weights, a file of the weights kept where it is still right.
 
 Where the Postgres before was older than 17.12, as `"$B/postgres/bin/postgres" --version` says, or what you noted of a server of yours,
 rebuild the database's GIN indexes, once, before the product starts: those releases could lose a row from such an index, or lead it to
@@ -350,11 +464,15 @@ restore, no other index; their warning on incremental backups is not for the cop
 older one, read the notes of the releases between too.
 
 ```sh
-psql "${DATABASE_URL%/*}/$(cat "$GB/up/database")" -v ON_ERROR_STOP=1 <<'EOF'
+DB="$(cat "$GB/up/database")" && [ -n "$DB" ] && psql "${DATABASE_URL%/*}/$DB" -v ON_ERROR_STOP=1 <<'EOF'
 SELECT format('REINDEX INDEX %s', i.indexrelid::regclass) FROM pg_index i
   JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am a ON a.oid = c.relam WHERE a.amname = 'gin' \gexec
 EOF
 ```
+
+It prints `REINDEX` for each index it has rebuilt. Where the folder's file `database` cannot be read or is empty, it prints none and rebuilds
+none: put the name back by the line above that writes it from the address, and run the block again. Run it again, too, wherever it stopped:
+an index it had not ended is as it was.
 
 Then the start, as in [section 8](#8-starting-and-stopping):
 
@@ -362,14 +480,206 @@ Then the start, as in [section 8](#8-starting-and-stopping):
 cd "$GB/genesysbrain" && ./tools/up "$GB/up" --settings "$GB/settings.env"
 ```
 
-It brings the folder's database to the new commit's schema, its rows kept, where the new commit's steps lead from the schema it holds
+It brings the folder's database to the new release's schema, its rows kept, where the new release's steps lead from the schema it holds
 (`services/core/src/process/schema.ts`); where none does, it refuses before any write, `the database <name> holds a schema no step of this
 tree leads from: give another folder`, and you go back, as below. Do not follow its last words: a new folder is a new installation, and the
 documents stay in the old one's database.
 
-**Going back** is the copy put in place: with the product and the server stopped, its `up`, `postgres-data`, `node` and `postgres` in the
-place of `$GB`'s -- on a server of yours, its `up` and `node`, and the database put back by that server's own means --, and the clone at the
-commit it names, its packages and its runtimes brought to their locks by the lines above.
+An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
+them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this
+one has ended, with a start that comes up.
+
+### Going back
+
+Going back puts the copy in the place of what the newer release left, and the clone at the release the copy names. It costs you, each time:
+
+- **What was written after the copy**: the older release starts without it. What was deleted, erased or revoked after the copy is back: ask
+  each again, from your own record of them. Whoever signed in after the copy signs in again.
+- **A renewal made after the copy, or in the copy itself**: the masker's certificates, and their anchor, are those of the copy, for as long
+  as they hold. Each program on an SDK that was running is started again, and each copy of the anchor replaced, as after [a
+  renewal](#renewing-its-certificates).
+- **One refusal to whoever follows the feed**, `400 invalid_request`, its issue `invalid_cursor`: they read its changes again from the
+  start, since the core's ticket key is made anew. Under the old key, a follower that had read past the copy would miss, in silence, what is
+  written next. The new key refuses once the edge's tickets in flight too, which are asked again. What else it changes is the hosted MCP's,
+  which a Mac has not ([the server's guide](../../deploy/README.md), section 4, "The ticket key").
+
+What the newer release left is kept, in a folder named `$GB/after-` and the copy's tag and, on a server of yours, in a database named the
+same way: from then on it alone holds what was written after the copy, and it goes last of all, when you say so.
+
+A copy that was made long ago may hold certificates that have ended, or soon will, on which the older release does not start; and 1.0.0 and
+1.0.1 have no command to renew them. So first, while the clone is still at the newer release, renew them in the copy itself, whose keys and
+documents stay as they are:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+cd "$GB/genesysbrain" && SAID="$(./tools/renew-certificates "$GB/before-<the release before>/up")" && printf '%s\n' "$SAID" | sed -n 1p
+```
+
+It prints until when they now hold, and leaves out the rest of what the command says: what it says of the anchor holds once you have gone
+back, as above; and never start the product on a copy where it is, since it names the database in use. Where it prints no such day,
+it says why, and the copy holds what it held: put that right, and run the block again before you go back.
+
+Follow this page to its end as the newer release holds it, though the clone goes back: `git show <the newer release's
+tag>:docs/guide/install-mac.md`. Stop the product, then run this block, which sets the names the next ones use, `B` being the folder the
+upgrade's block made; each new terminal needs it again. `exchange <one> <other>` puts in use those of the four folders, `up`, the server's
+data, Node and Postgres, that `<one>` holds, and moves what was in use into `<other>`. It moves nothing unless `pg_ctl status` says that no
+server runs on that data, or the data is not there, as where a run was cut short; and run again it goes on from where it stopped. `clone_at
+<tag>` puts the clone at a release; where git could not write a file, or the clone is there already and files of it differ, as a checkout
+cut short leaves them, it names them and stops:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+B="$GB/before-<the release before>"; TAG="${B##*/before-}"; AFTER="$GB/after-$TAG"
+exchange() {
+  [ ! -e "$GB/postgres-data" ] || { "$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" status; [ $? -eq 3 ]; } || return 1
+  for one in up postgres-data node postgres; do
+    if [ -e "$1/$one" ]; then
+      { [ ! -e "$GB/$one" ] || mv "$GB/$one" "$2/"; } && mv "$1/$one" "$GB/" || return
+    fi
+  done
+}
+clone_at() (
+  cd "$GB/genesysbrain" && WAS="$(git status --porcelain -uno)" || exit
+  { git diff-tree --quiet HEAD "$1" && [ -n "$WAS" ]; } ||
+    { git checkout "$1" && [ "$(git status --porcelain -uno)" = "$WAS" ] && exit; }
+  git status --porcelain -uno; exit 1
+)
+```
+
+Then this block goes back, where the server is this page's own: on one of yours it does nothing, and the two blocks after it take its place.
+It copies `$B`, which you keep for as long as `$AFTER` is there, before it touches anything in use; the exchange after it takes no room:
+
+```sh
+"$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
+[ -d "$B/postgres-data" ] && mkdir "$AFTER" && cp -Rp "$B" "$AFTER/copy" &&
+  exchange "$AFTER/copy" "$AFTER" && clone_at "$TAG" && rm -rf "$AFTER/copy"
+```
+
+On a server of yours, run the names above without the line of `pg_ctl`, then this, in each new terminal too. `restore` gives the database in
+use another name, `$DB-after-$TAG`, and puts the copy's in its place; run again after it was cut short, it names what it had put back
+`$DB-part-` and the moment, and puts the copy back anew. It drops none. The last line prints the name of the database, `$DB`. Where it
+prints none, nothing has changed, and `$B/up/database` cannot be read or is empty: put the name back by the upgrade's line for it, `$B/up`
+in the place of `$GB/up`, and run this again before you go on:
+
+```sh
+restore() {
+  [ -e "$AFTER/copy/database" ] || return 0
+  psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -v db="$DB" -v after="$DB-after-$TAG" -v part="$DB-part-$(date +%Y%m%d%H%M%S)" <<'EOF' &&
+SELECT EXISTS (SELECT FROM pg_database WHERE datname = :'db') AS there,
+  CASE WHEN EXISTS (SELECT FROM pg_database WHERE datname = :'after') THEN :'part' ELSE :'after' END AS aside \gset
+\if :there
+ALTER DATABASE :"db" RENAME TO :"aside";
+\endif
+EOF
+    pg_restore --create --exit-on-error -d "$DATABASE_URL" "$AFTER/copy/database" &&
+    psql "${DATABASE_URL%/*}/$DB" -X -v ON_ERROR_STOP=1 -c ANALYZE && rm "$AFTER/copy/database"
+}
+DB="$(cat "$B/up/database")" && [ -n "$DB" ] && printf '%s\n' "$DB"
+```
+
+Then this block goes back. Before it touches anything in use it reads the copy of the database to its end, and that it is of `$DB`, on the
+line `dbname:` it prints:
+
+```sh
+mkdir "$AFTER" && [ "$(psql "$DATABASE_URL" -XAtc "SELECT count(*) FROM pg_database WHERE datname = '${DB:?}-after-$TAG'")" = 0 ] &&
+  cp -Rp "$B" "$AFTER/copy" && pg_restore -f /dev/null "$AFTER/copy/database" &&
+  pg_restore -l "$AFTER/copy/database" | grep -x ";  *dbname: $DB" &&
+  exchange "$AFTER/copy" "$AFTER" && restore && clone_at "$TAG" && rm -rf "$AFTER/copy"
+```
+
+Wherever it stops, on either server, run `ls "$AFTER"`, and do what the line below that matches it says. This takes the folder away:
+`rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"`. The copy goes with it, and what the Finder may have left there; it stops where
+the folder holds anything else. Not to go back after all, start the server and the product as in section 8 where that line says that nothing
+has changed; elsewhere, go forward again by the second way below.
+
+- **No such folder, or nothing in it**: nothing has changed. Put right what the block said, take the folder away where there is one, and run
+  the block again. On a server of yours, where it said nothing, an earlier way back left a database named `$DB-after-$TAG`: give it another
+  name first, `psql "$DATABASE_URL" -c "ALTER DATABASE \"$DB-after-$TAG\" RENAME TO \"$DB-after-$TAG-$(date +%Y%m%d%H%M%S)\""`.
+- **`copy` alone**: nothing has changed, and `copy` is a copy of `$B`, cut short perhaps, as by a full disk. Take the folder away in either
+  case, then make room, or end what keeps the server running or `pg_ctl` from telling that none runs, and run the block again. On a server
+  of yours, a copy that `pg_restore` cannot read, or that is of another database, as 1.0.1's upgrade made it where it could not read the
+  name, leads nowhere: start the product as it is.
+- **`copy` and more**: the copy was whole, and the exchange had begun. Of the four folders, those beside `copy` are the newer release's, and
+  those still in it the older one's, yet to be put in use. Do not start the product. Put right what the block said, as of a file you changed
+  in the clone, of what a checkout cut short left, by the block above for it, or, on a server of yours, of who is connected to the database,
+  and run its last line again.
+- **No `copy`**: the way back went to its end, and the folder holds all that the newer release left, and may be the only one that does. Do
+  not run the block again: go on below.
+
+The older release then needs what the newer one did: the server and the packages, by the upgrade's block for them, and section 5's block as
+the clone now holds it. Last, before the product's start, the core's ticket key, which the start would keep as it finds it in the folder. It
+is made only where the last line says `the ticket key is made`; run it again until it does:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+(cd "$GB/up/material/core" && umask 077 && head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n' > ticket-key &&
+  [ "$(wc -c < ticket-key)" -eq 43 ]) && echo 'the ticket key is made'
+```
+
+Then the start, as in section 8. Once the older release answers, and nobody wants any more what was written after the copy, `rm -rf
+"$AFTER"`. On a server of yours drop `$DB-after-$TAG` then too, by section 12's line that drops one, and at any time what has `-part-` in
+its name; `psql "$DATABASE_URL" -c '\l'` lists them. Until then they go on holding what you delete from the installation.
+
+**Back on 1.0.0 or 1.0.1**, which say no day and have no command, the certificates end all the same. Before that day or after it, with the
+product stopped, this renews them by the newer release's command, run from a clone of that release made for it, `$GB/renewing`, and then
+taken away. The clone in use stays at the older release with its packages, and the database is not asked:
+
+```sh
+. "$HOME/genesysbrain/env.sh"
+rm -rf "${GB:?}/renewing" && git clone --branch <the newer release's tag> "$GB/genesysbrain" "$GB/renewing" &&
+  (cd "$GB/renewing" && npm ci --no-audit --no-fund && ./tools/renew-certificates "$GB/up") && rm -rf "$GB/renewing"
+```
+
+Wherever it stops, the installation starts as it did before or, where they were renewed by then, on the new certificates. Put right what the
+block said, and run it again: it takes away first what an earlier run left of `$GB/renewing`, as `rm -rf "$GB/renewing"` does where you
+leave it at that. Then the start, as in section 8.
+
+### Forward again
+
+There are two ways, and they lead to different data:
+
+- **The upgrade made again**, on what is in use now: this section from its start, which has `$B` and `$AFTER` take other names. What was
+  written on the newer release before you went back is not in it, and stays set aside.
+- **What the newer release left, put back in use**, with its Node, its Postgres and its commit. It is also how to give up going back, from a
+  stop of its block or from any step after it. What was written on the older release since is not in it, and goes into a folder named
+  `$GB/since-` and the moment, one for each run of the block, yours to remove once nobody wants it. What was deleted, erased or revoked
+  there since is back: ask each again. And whoever has followed the feed there since is refused once more.
+
+The second way, with the product stopped and the names above read, has ended once there is no `$AFTER`. Where it stops before that, put
+right what it said and run it again, to its end, before anything else: it goes on from where it stopped. On a server of yours this block
+does nothing, and the one after it takes its place:
+
+```sh
+"$B/postgres/bin/pg_ctl" -D "$GB/postgres-data" stop
+SINCE="$GB/since-$(date +%Y%m%d%H%M%S)"; [ -d "$AFTER" ] && [ -d "$B/postgres-data" ] && mkdir "$SINCE" &&
+  exchange "$AFTER" "$SINCE" && clone_at <the newer release's tag> &&
+  rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"
+```
+
+On a server of yours, it gives the database in use the folder's name after its own, `-since-` and the moment, to be dropped when the folder
+goes; and to the one set aside its own name again:
+
+```sh
+SINCE="$GB/since-$(date +%Y%m%d%H%M%S)"; [ -d "$AFTER" ] && [ -n "${DB:?}" ] && mkdir "$SINCE" &&
+  psql "$DATABASE_URL" -X1 -v ON_ERROR_STOP=1 -v db="$DB" -v after="$DB-after-$TAG" -v since="$DB-${SINCE##*/}" -f - <<'EOF' &&
+SELECT EXISTS (SELECT FROM pg_database WHERE datname = :'db') AS there,
+  EXISTS (SELECT FROM pg_database WHERE datname = :'after') AS aside \gset
+\if :aside
+\if :there
+ALTER DATABASE :"db" RENAME TO :"since";
+\endif
+ALTER DATABASE :"after" RENAME TO :"db";
+\endif
+EOF
+  exchange "$AFTER" "$SINCE" && clone_at <the newer release's tag> &&
+  rm -rf "$AFTER/copy" "$AFTER/.DS_Store" && rmdir "$AFTER"
+```
+
+Then the server and the packages, by the upgrade's block for them, section 5's block as the clone now holds it, and the start. The ticket
+key came back with `up`, and is not made anew; so did the newer release's certificates and their anchor, for which each program on an SDK
+that was running is started again, and each copy of the anchor replaced. Where the upgrade had stopped before its own Node or Postgres was
+in place, the older release's is in use still: move that folder into the `since-` one, and go on with the upgrade from the block that puts
+it in place.
 
 ## 12. Removing it
 
@@ -382,10 +692,11 @@ pg_ctl -D "$GB/postgres-data" stop
 rm -rf "$GB"
 ```
 
-Where the server is one of yours instead, kept, take this installation's database off it alone, by its name: the folder's file `database`
-holds it, and each start printed it, `the database <name> on <host>:<port>`. Check it against the installation you mean -- the server and
-the port `DATABASE_URL` names, and the server's list of its databases -- then drop that database alone, its name given once and quoted as
-an identifier, psql stopping at the first error:
+Where the server is one of yours instead, kept, take off it this installation's databases alone, by their names: the folder's file
+`database` holds the one in use, and each start printed it, `the database <name> on <host>:<port>`; one that section 11 set aside has that
+name, followed by `-after-`, `-since-` or `-part-`. Check each against the installation you mean -- the server and the port `DATABASE_URL`
+names, and the server's list of its databases -- then drop it by the last line, run once for each, the name given once and quoted as an
+identifier, psql stopping at the first error:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -411,9 +722,9 @@ uv's cache and the Python it fetched stay in `~/.cache/uv` and `~/.local/share/u
 
 ## What it does not do that a server does
 
-- **Its keys are TEST keys, and stop it after 90 days.** The masker's keys and their certificates are TEST material, made by the
-  folder's first run ([It stops 90 days after its first start](#it-stops-90-days-after-its-first-start)); a server's come from its owner's
-  ceremony ([`deploy/README.md`](../../deploy/README.md), section 4).
+- **Its keys are TEST keys, whose certificates you renew every 90 days.** The masker's keys and their certificates are TEST material, made
+  by the folder's first run ([Its certificates last 90 days](#its-certificates-last-90-days)); a server's come from its owner's ceremony
+  ([`deploy/README.md`](../../deploy/README.md), section 4).
 - **One person signs in**, the identity provider's double's `person`, unless the settings name an identity provider of yours by the core's
   `GENESYSBRAIN_OIDC_*` settings (`.env.example`), whose people then sign in. Apps, their keys and their end users are made as on any
   installation. A person is the provider's `sub` claim, kept byte for byte as the account's key, whichever provider issued it: what is made

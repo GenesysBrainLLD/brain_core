@@ -3,7 +3,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../genesysbrain/deploy/kubernetes     # the source at the commit the images are built from
+  - ../genesysbrain/deploy/kubernetes     # the source the images are built from
 configMapGenerator:
   - { name: core, namespace: genesysbrain, envs: [core.env] }
   - { name: masker, namespace: genesysbrain, envs: [masker.env] }
@@ -44,9 +44,9 @@ secretGenerator:
     namespace: genesysbrain
     files: [core.pem=secrets/front/core.pem]                # the core's host name's chain, leaf first, then its key
 images:
-  - { name: genesysbrain/database, newName: localhost/genesysbrain/database, newTag: <commit> }
-  - { name: genesysbrain/pooler, newName: localhost/genesysbrain/pooler, newTag: <commit> }
-  - { name: genesysbrain/core, newName: localhost/genesysbrain/core, newTag: <commit> }
-  - { name: genesysbrain/masker, newName: localhost/genesysbrain/masker, newTag: <commit> }
-  - { name: genesysbrain/ner, newName: localhost/genesysbrain/ner, newTag: <commit> }
-  - { name: genesysbrain/judge, newName: localhost/genesysbrain/judge, newTag: <commit> }
+  - { name: genesysbrain/database, newName: localhost/genesysbrain/database, newTag: <tag> }
+  - { name: genesysbrain/pooler, newName: localhost/genesysbrain/pooler, newTag: <tag> }
+  - { name: genesysbrain/core, newName: localhost/genesysbrain/core, newTag: <tag> }
+  - { name: genesysbrain/masker, newName: localhost/genesysbrain/masker, newTag: <tag> }
+  - { name: genesysbrain/ner, newName: localhost/genesysbrain/ner, newTag: <tag> }
+  - { name: genesysbrain/judge, newName: localhost/genesysbrain/judge, newTag: <tag> }

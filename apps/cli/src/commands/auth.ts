@@ -19,7 +19,7 @@ import {
     CredentialNotStored, clientOf, clockOf, commandLine, credentialOf, instantOf, outputFor, personOf, recoveryFile, reserveDestination, type CommandRun, type Context, type Handler,
     type Io,
 } from '../context.ts';
-import { EXIT, failureSaid, printDiagnostic, printResult, printStepOf, projectionOf, whole } from '../output.ts';
+import { EXIT, failureSaid, printDiagnostic, printProjection, printStepOf, whole } from '../output.ts';
 import {
     CREDENTIALS_FILE, KEYCHAIN_SERVICE, edgeTokenAccount, readCredentialFile, readFromKeychain, sessionAccount, storeInKeychain, type Stored, type StoredCredential,
 } from '../store.ts';
@@ -176,7 +176,7 @@ export const login: Handler = {
                     printDiagnostic(ctx.io.streams)`gb: signed in to the core; the keychain did not confirm the account service's tokens, and gb account needs a sign-in again: ${failureSaid(error)}`;
                 }
             }
-            printResult(ctx.io.streams, ctx.format, projectionOf(outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored));
+            printProjection(ctx.io.streams, ctx.format, outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored);
             return EXIT.ok;
         } finally {
             destination.release();
@@ -296,7 +296,7 @@ export const edgeToken: Handler = {
                 throw new CredentialNotStored({ credential: { kind: 'edgeToken', audience: 'edge-rest', expiresAt: instantOf(created.expiresAt) }, replaced: null, ...recovery },
                     destination.where(account), error, said);
             }
-            printResult(ctx.io.streams, ctx.format, projectionOf(outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored));
+            printProjection(ctx.io.streams, ctx.format, outputFor(run.pattern.view, run.status()), created as unknown as Record<string, unknown>, stored);
             return EXIT.ok;
         } finally {
             destination.release();

@@ -45,7 +45,7 @@ const ifMatch = (): Parameter => ({
 
 const administration = {
     'x-gb-plane': 'core',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'bound-session',
     'x-gb-sealed': false,
     'x-gb-proof': 'request',
@@ -634,7 +634,7 @@ export const getMaskerCertificates: Operation = {
     responses: { '200': { description: 'The certificates.', headers: etag(), content: json(Certificates) }, ...boundaryProblem() },
     'x-gb-plane': 'core',
     'x-gb-unit': '4-bis/1',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'none',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',
@@ -859,7 +859,7 @@ export const edgeListIdentities: Operation = {
     },
     'x-gb-plane': 'edge',
     'x-gb-unit': 'classes',
-    'x-gb-stability': 'preview',
+    'x-gb-stability': 'stable',
     'x-gb-credential': 'unbound',
     'x-gb-sealed': false,
     'x-gb-proof': 'none',

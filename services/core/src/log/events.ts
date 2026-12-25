@@ -4,9 +4,10 @@
 // problem table, the declaration's operations, the identity port's refusals of a token, the job's states, the connection codes --,
 // and Node's methods are Node's; what no module lists as a set is listed here. WHAT A LINE HOLDS, by construction: ids the server
 // mints (LINE_IDS, below, each with its minter), codes from closed sets, counts and durations, and flags -- never a path or a query as
-// a request sent it, a header's value, a body, a row's text, an issue's message, an error's message, a bearer, a key, a subject, an
-// end user, a project's or a Space's id, or an id a client mints, which no table below can name: a memory's id passes its grammar and
-// the client mints it. services/core/src/log/events.test.ts holds every id field to the list.
+// a request sent it, a header's value -- a client of the product's own is a code and its release's numbers (CALLER) --, a body, a row's
+// text, an issue's message, an error's message, a bearer, a key, a subject, an end user, a project's or a Space's id, or an id a client
+// mints, which no table below can name: a memory's id passes its grammar and the client mints it. services/core/src/log/events.test.ts
+// holds every id field to the list.
 
 import http from 'node:http';
 import { TOKEN_REJECTION_REASONS } from '../../../../packages/auth-server/src/index.ts';
@@ -15,8 +16,10 @@ import { COUNT, DURATION, FLAG, code, id, record } from '../../../../packages/ke
 import { SPACE_READ_REFUSALS } from '../../../../packages/kernel-authorization/src/index.ts';
 import { ABANDON_REASONS, JOB_STATES, PROBLEMS, SURFACE, type ProblemCode } from '../../../../packages/surface/src/index.ts';
 import { JOB_ID, KEY_ID } from '../../../../packages/surface/src/schemas/common.ts';
+import { CLIENT_NAMES } from '../../../../packages/surface/src/userAgent.ts';
 import { DEGRADED_REASONS, MASKER_REFUSALS, QUESTION_WANTS } from '../../../../packages/masker-wire/src/index.ts';
 import { ACCOUNTS_FAILURES } from '../accounts/client.ts';
+import { OUTCOMES, PROVIDER_CODES } from '../../../../packages/model-client/src/index.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { INVALID_REQUEST_REASONS } from '../http/problem.ts';
 import { REJECTION_STATUS } from '../ingest/contract.ts';
@@ -142,7 +145,7 @@ export const LINE_IDS = Object.freeze({
     // request's path names.
     job: id(JOB_ID),
     // A key's: `key_` and 12 bytes of a CSPRNG, minted where a key is issued, rotated or adopted (services/core/src/http/keyRoutes.ts,
-    // mintKeyId). A credential's line names the key the bearer's digest found.
+    // mintKeyId). A credential's line names the key the bearer's digest found, and an answer's the key its request called with.
     key: id(KEY_ID),
     // A session's: its row's uuid, gen_random_uuid() at its insert (authentication_sessions.session_id). The exchange's line names the
     // session it minted.
@@ -222,6 +225,9 @@ const OUTCOME = record({
     handles: COUNT,
     maskerCalls: COUNT,
     declined: code(['model_refused']),
+    // Where a question had no vector: what the call of its model came to, the status of the provider's answer where one came, and the provider's own
+    // code, one of those its client lists, never a word of the answer (http/answers.ts, noVector).
+    provider: record({ outcome: code(OUTCOMES), status: COUNT, code: code(PROVIDER_CODES) }),
     rememberFailed: code([...MASKER_REFUSALS, 'masker_unavailable', 'model_unusable']),
     // The prompts it was asked under, the one digest this build's answers carry (answer/prompts.ts, PROMPT_DIGEST).
     prompt: code([PROMPT_DIGEST]),
@@ -238,6 +244,20 @@ const OUTCOME = record({
     view: code(['none', 'same', 'narrowed', 'truncated']),
     early: FLAG,
 });
+
+/**
+ * Who a request came from, as its answer's line says it, so that whoever runs an installation sees with which client, of which release, each
+ * key calls: a client of the product's own by its name and its release's numbers, where its User-Agent is its own to the last character
+ * (packages/surface/src/userAgent.ts), nothing of any other; and the key a key's request called with, by its id. Never a session's id, nor
+ * whose it is; and where no key calls, no client beside an id of the outcome's (OUTCOME_IDS).
+ */
+const CALLER = record({ client: code(CLIENT_NAMES), release: record({ major: COUNT, minor: COUNT, patch: COUNT, dev: FLAG }), key: LINE_IDS.key });
+
+/**
+ * The members of an outcome that name something by its id: the session minted, the job of a write, the key made, the audit line of a request in
+ * clear. Its row in the database says whose request it was, so that a client named beside it would be a person's (http/server.ts, logged).
+ */
+export const OUTCOME_IDS: readonly string[] = Object.freeze(Object.entries(OUTCOME.fields).filter(([, { kind }]) => kind === 'id').map(([name]) => name));
 
 /**
  * A job's outcome as an attempt's line holds it: its counts and closed codes, never a pointer, a field's name or a memory's id. Its
@@ -282,6 +302,7 @@ export const CORE_EVENTS = Object.freeze({
         status: COUNT,
         durationMs: DURATION,
         written: FLAG,
+        caller: CALLER,
         problem: code(PROBLEM_CODES),
         outcome: OUTCOME,
         pool: POOL,

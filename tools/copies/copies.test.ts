@@ -20,6 +20,7 @@ import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { MASKER_SECRETS_FORMAT } from '../../services/masker/src/custody/types.ts';
+import { guideBlock } from '../deploy/testing/guide.ts';
 import { COPIES_KEY_TYPE, identityOf, opened, recipientOf, sourceOf, whole, type Identity } from './age.ts';
 import { resolvedIn } from './configuration.ts';
 import { FolderRefused, READ_PAST, archiveHistories, archiveLog, copyFolder, copyWhole, fetchLog, folderCopiesOf, heldOutByContent, labelPoints, prune, readCopy, seriesOf, stampOf, timeOfStamp, wholeRecord, wholesOf,
@@ -1341,12 +1342,79 @@ test('@lesson the folder\'s copy\'s version, its database image\'s tag: the root
     assert.equal(await named(only(`resources: [base]\n${image('newName: localhost/genesysbrain/database')}`, [nested])), 'folder/20261218T110000.000Z-nested1');
     assert.equal(await named(only(`resources: [base]\n${image('newTag: root1')}`, [nested])), 'folder/20261218T110000.000Z-root1', 'the root\'s first');
     for (const [text, why] of [[image('newName: localhost/genesysbrain/database'), /no tag of the image genesysbrain\/database/],
-        ['resources: [../genesysbrain/deploy/kubernetes]\n', /no tag of the image/], [image('newTag: <commit>'), /not one of Docker's/],
+        ['resources: [../genesysbrain/deploy/kubernetes]\n', /no tag of the image/], [image('newTag: <tag>'), /not one of Docker's/],
         [image(`newTag: ${'v'.repeat(129)}`), /not one of Docker's/], [image('newTag: .v1'), /not one of Docker's/], [image('newTag: 0755'), /not a string/],
-        [image(`digest: "sha256:${'ab'.repeat(32)}"`), /^kustomization\.yaml: the image genesysbrain\/database named by its digest alone, where its newTag must be the commit it was built from/]] as const) {
+        [image(`digest: "sha256:${'ab'.repeat(32)}"`), /^kustomization\.yaml: the image genesysbrain\/database named by its digest alone, where its newTag must be the tag it was built under/]] as const) {
         const place = heldPlace();
         await assert.rejects(copyFolder(place, recipient, sourceOf(only(text)), [], AT), (error: unknown) => error instanceof FolderRefused && why.test(error.message));
         assert.deepEqual(place.puts, [], String(why));
+    }
+});
+
+// @lesson -- red with the images' tag taken off the commit alone (deploy/README.md, section 3), so that an installation of a release names no
+// release; with one of whoever installs in the release's place, which a restore's clone does not hold; with a tag the folder's copy or a
+// restore's `git checkout` does not take; or with a restore's images under the name git gives that day (section 10), another than the folder's
+// once the commit has a tag of its own, so that its pods find no image.
+test('@lesson the tag the guide builds the images under -- the release\'s own at its tag, git\'s name for a commit past it, the commit\'s twelve digits in a clone with no release\'s tag, whatever tags of their own whoever installs put there -- names the folder\'s copy; git checks the source out by the version read back from that name in a clone of the releases\' tags alone, and a restore builds under that version, whatever tags came since', async () => {
+    const root = scratch();
+    const { recipient } = keys();
+    const [line = ''] = /^TAG=.*$/mu.exec(guideBlock('TAG=$(')) ?? [];
+    // The guide for a Mac names what it keeps before an upgrade by the same words.
+    const [, onAMac = ''] = /^B="\$GB\/before-\$\(git -C "\$GB\/genesysbrain" (describe .*)\)"; NEW=/mu.exec(readFileSync(join(import.meta.dirname, '../../docs/guide/install-mac.md'), 'utf8')) ?? [];
+    assert.equal(`TAG=$(git ${onAMac})`, line);
+    const git = (at: string, ...args: string[]): string => {
+        const run = spawnSync('git', ['-C', at, '-c', 'user.name=TEST', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
+        assert.equal(run.status, 0, `git ${args.join(' ')}: ${run.stderr}`);
+        return run.stdout.trim();
+    };
+    const tagIn = (at: string, by = line): string => spawnSync('sh', ['-eu', '-c', `${by}\nprintf %s "$TAG"`], { cwd: at, encoding: 'utf8' }).stdout;
+    // The line a restore writes in its place (section 10, step 2).
+    const [, restoring = ''] = /^2\. \*\*A host\*\*[^`]*`(TAG=<version>)`/mu.exec(readFileSync(join(import.meta.dirname, '../../deploy/README.md'), 'utf8')) ?? [];
+    assert.notEqual(restoring, '', 'the step says the tag its images are built under');
+    try {
+        const source = join(root, 'source');
+        mkdirSync(source);
+        git(source, 'init', '-q', '-b', 'main');
+        const commit = (text: string): string => {
+            writeFileSync(join(source, 'file'), text);
+            git(source, 'add', 'file');
+            git(source, 'commit', '-q', '-m', text);
+            return git(source, 'rev-parse', 'HEAD');
+        };
+        // Tags of whoever installs beside the releases', annotated: git names a commit by one of these first.
+        const own = (at: string, name: string) => git(at, 'tag', '-a', name, '-m', 'TEST');
+        const released = commit('TEST the release');
+        git(source, 'tag', 'v1.0.1');
+        own(source, 'site-build');
+        const built: Array<readonly [string, string, string]> = [[source, tagIn(source), released]];
+        const past = commit('TEST a commit past it');
+        own(source, 'v3-test');
+        const tagless = join(root, 'tagless');
+        git(root, 'clone', '-q', '--no-tags', source, tagless);
+        own(tagless, 'site-build');
+        built.push([source, tagIn(source), past], [tagless, tagIn(tagless), past]);
+        // A restore's clone: the releases' tags, and none of theirs.
+        const fresh = join(root, 'fresh');
+        git(root, 'clone', '-q', '--no-tags', source, fresh);
+        git(fresh, 'fetch', '-q', '--no-tags', 'origin', 'tag', 'v1.0.1');
+        assert.deepEqual(built.map(([, tag]) => tag), ['v1.0.1', `v1.0.1-1-g${past.slice(0, 12)}`, past.slice(0, 12)]);
+        // The commit past the release tagged once the images were built: git names it otherwise from then on.
+        git(source, 'tag', 'v1.0.2');
+        assert.equal(tagIn(source), 'v1.0.2');
+        for (const [at, tag, head] of built) {
+            const tar = Buffer.concat([entryOf('kustomization.yaml', `images:\n  - { name: genesysbrain/database, newTag: "${tag}" }\n`, '0'), Buffer.alloc(1024)]);
+            const { name } = await copyFolder(heldPlace(), recipient, sourceOf(tar), [], AT);
+            assert.equal(name, `folder/20261218T110000.000Z-${tag}`);
+            const [copy] = folderCopiesOf([`${name}/data`, `${name}/done`].map((held) => ({ name: held, size: 1 }) as unknown as Held));
+            assert.equal(copy?.version, tag);
+            for (const clone of [at, fresh]) {
+                git(clone, 'checkout', '-q', String(copy?.version));
+                assert.equal(git(clone, 'rev-parse', 'HEAD'), head, tag);
+                assert.equal(tagIn(clone, restoring.replace('<version>', String(copy?.version))), tag);
+            }
+        }
+    } finally {
+        rmSync(root, { recursive: true, force: true });
     }
 });
 

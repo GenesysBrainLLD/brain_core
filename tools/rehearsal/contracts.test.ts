@@ -56,6 +56,17 @@ test("a tool's reply is what its own server declares it answers, and the edge's 
     }
     assert.equal(isResultOf('genesysbrain_types', 'local', { data: [], nextCursor: null }), true);
     assert.equal(isResultOf('genesysbrain_types', 'hosted', { data: [], nextCursor: null }), false, 'a tool that server does not have');
+    // @lesson -- red with a tool's reply held to its published schema alone (contracts.ts, isResultOf), which takes what a later release may add: a
+    // state, or a release, that this release declares nowhere counted as the installation's.
+    const job = { jobId: `job_${'0'.repeat(32)}`, state: 'queued' };
+    const written = { status: 'Accepted', jobId: job.jobId, state: 'queued', repeated: false };
+    for (const server of ['local', 'hosted'] as const) {
+        assert.equal(isResultOf('genesysbrain_get_job', server, job), true, server);
+        for (const later of [{ ...job, state: 'postponed' }, { ...job, later: true }]) assert.equal(isResultOf('genesysbrain_get_job', server, later), false, `${server} ${JSON.stringify(later)}`);
+        assert.equal(isResultOf('genesysbrain_spaces', server, { data: [{ ...SPACE, release: { ...SPACE.release, PERSON: 'later' } }] }), false, server);
+        assert.equal(isResultOf('genesysbrain_ingest', server, written), true, `${server}: a 202`);
+        assert.equal(isResultOf('genesysbrain_ingest', server, { ...written, state: 'postponed' }), false, server);
+    }
     assert.equal(isEdgeReplyOf('edgeListSpaces', { data: [SPACE] }), true);
     for (const value of NOT) assert.equal(isEdgeReplyOf('edgeListSpaces', value), false, JSON.stringify(value));
     assert.equal(isEdgeReplyOf('listSpaces', { data: [SPACE] }), false, 'an operation of the core, not of the edge');

@@ -72,10 +72,11 @@ from genesysbrain_client.reply import ReplyRefused, open_reply  # noqa: E402
 
 import genesysbrain  # noqa: E402
 from genesysbrain import (  # noqa: E402
-    CLIENT_PROBLEMS, CLIENT_STEPS, OPERATION_METHODS, OPERATIONS, PROBLEMS, REDACTED, SCHEMAS, Credential, GenesysBrain, GenesysBrainError, Secret, TransportAnswer, TransportRequest,
-    connect_problem, merged_anchor_state, python_name, refused_here, render, urllib_transport,
+    CLIENT_PROBLEMS, CLIENT_STEPS, OPERATION_METHODS, OPERATIONS, PROBLEMS, REDACTED, RELEASE, SCHEMAS, Credential, GenesysBrain, GenesysBrainError, Secret, TransportAnswer,
+    TransportRequest, connect_problem, merged_anchor_state, python_name, refused_here, render, urllib_transport,
 )
 from genesysbrain.client import whole_problem  # noqa: E402
+from genesysbrain.generated import READ_SCHEMAS  # noqa: E402
 from genesysbrain.validate import resolver_of, validate  # noqa: E402
 
 with open(os.path.join(HERE, "..", "..", "sdk", "vectors.json"), encoding="utf-8") as file:
@@ -87,6 +88,10 @@ NOW_MS = VECTORS["nowMs"]
 PROOF_MARK = VECTORS["proofMark"]
 REPLY_KEY_MARK = VECTORS["replyKeyMark"]
 RESOLVE = resolver_of({"components": {"schemas": SCHEMAS}})
+# The same components as the SDK reads an answer and a refusal by, opened.
+RESOLVE_READ = resolver_of({"components": {"schemas": READ_SCHEMAS}})
+# What each of the SDK's requests names it by.
+SELF = f"genesysbrain-python/{RELEASE}"
 
 
 def encrypted_for(request, operation_id, plaintext, proof=None, reply_key=None):
@@ -201,13 +206,17 @@ def called(case):
 
 
 class Validation(unittest.TestCase):
-    """One test per case of the file's validation, named by it: the verdict of the validator the SDK reads every answer with."""
+    """One test per case of the file's validation, named by it: the verdict of the validator the SDK reads every answer with, by the declared
+    schema and, of an answer or a refusal, by the opened one it is read by."""
 
 
 def _validation_test(case):
     def test(self):
         instance = json.loads(case["text"]) if "text" in case else case["instance"]
         self.assertEqual(len(validate(instance, case["schema"], RESOLVE)) == 0, case["valid"], case["name"])
+        # What the SDK makes of an answer or a refusal, by the opened schema it reads one by.
+        if "taken" in case:
+            self.assertEqual(len(validate(instance, case["schema"], RESOLVE_READ)) == 0, case["taken"], case["name"])
 
     test.__doc__ = f"validation: {case['name']}"
     return test
@@ -224,6 +233,7 @@ class Requests(unittest.TestCase):
         self.assertEqual(request.method, expected["method"])
         self.assertEqual(request.url, ORIGIN + expected["target"])
         self.assertEqual(sorted(request.headers), expected["headers"])
+        self.assertEqual(request.headers["user-agent"], SELF, "its User-Agent, the SDK's name and release and nothing else")
         for name, value in expected["values"].items():
             self.assertEqual(request.headers[name], value, name)
         body = None if request.body is None else json.loads(request.body)
@@ -481,6 +491,7 @@ class Sealed(unittest.TestCase):
         request = script.sent[0]
         self.assertEqual((request.method, request.url), (expected["method"], ORIGIN + expected["target"]))
         self.assertEqual(sorted(request.headers), expected["headers"])
+        self.assertEqual(request.headers["user-agent"], SELF, "its User-Agent, the SDK's name and release and nothing else")
         for name, value in expected["values"].items():
             self.assertEqual(request.headers[name], value, name)
         header, payload = opened(request.body.decode("ascii"))
@@ -506,14 +517,18 @@ class Behaviour(unittest.TestCase):
 
     def check(self, case):
         client, script, waits = behaving_client(case["credential"], case["answers"], case["options"])
-        raised = None
+        raised, given = None, None
         try:
-            client.call(case["operationId"], **python_inputs(case["operationId"], case["input"]))
+            given = client.call(case["operationId"], **python_inputs(case["operationId"], case["input"]))
         except GenesysBrainError as error:
             raised = error
         expected = case["expected"]
         outcome_of(self, raised, expected["outcome"], case["name"])
         no_canary(self, raised, expected.get("canary"))
+        if "answer" in expected:
+            self.assertEqual(given, expected["answer"], "the answer, handed back as it came")
+        if "problem" in expected:
+            self.assertEqual(raised.problem, expected["problem"], "what the refusal keeps of the problem")
         if "requestId" in expected:
             self.assertEqual(raised.request_id, expected["requestId"], "the request's id its step has its caller report it with")
         if "detail" in expected:
@@ -1698,24 +1713,29 @@ class Retries(unittest.TestCase):
 
 class Answers(unittest.TestCase):
     def test_an_answer_off_its_schema_is_response_invalid(self):
-        """a job off its schema, a status the operation does not declare, a body that is no JSON, NaN: response_invalid"""
-        for given in (answer(200, {"jobId": JOB_ID}), answer(201, QUEUED), answer(200, b"{not json"), answer(200, b'{"jobId": NaN, "state": "queued"}'),
-                      answer(200, {**QUEUED, "body": "TEST"})):
+        """a job without its state, a job's id of another form, a status the operation does not declare, a body that is no JSON, NaN:
+        response_invalid; a member more, a later release's: taken"""
+        for given in (answer(200, {"jobId": JOB_ID}), answer(200, {**QUEUED, "jobId": "TEST"}), answer(201, QUEUED), answer(200, b"{not json"),
+                      answer(200, b'{"jobId": NaN, "state": "queued"}')):
             client, _ = client_of(Recorder(given), API_KEY)
             with self.assertRaises(GenesysBrainError, msg=given.body) as raised:
                 client.get_job(**JOB_INPUTS)
             self.assertEqual((raised.exception.code, raised.exception.action, raised.exception.status), ("response_invalid", "none", None))
+        client, _ = client_of(Recorder(answer(200, {**QUEUED, "body": "TEST"})), API_KEY)
+        self.assertEqual(client.get_job(**JOB_INPUTS), {**QUEUED, "body": "TEST"})
 
     def test_the_spaces_list_says_each_spaces_release(self):
         """the Spaces' list under a key and a data session alike: each Space beside its project's release of names, handed back as the core
-        wrote it, before any search marks a name; a Space without its release, a family left out or a level no switch has, response_invalid"""
+        wrote it, before any search marks a name, a level no switch has today among them; a Space without its release or a family left out,
+        response_invalid"""
         release = {"PERSON": "forbidden", "ORGANIZATION": "on_request", "LOCATION": "forbidden"}
         listed = {"data": [{"spaceId": SPACE_ID, "name": "notes", "release": release}]}
+        later = {"data": [{"spaceId": SPACE_ID, "name": "notes", "release": {**release, "PERSON": "allowed"}}]}
         for credential in (API_KEY, Credential("session", SESSION.bearer, SESSION.client_key, "data")):
-            client, _ = client_of(Recorder(answer(200, listed)), credential)
-            self.assertEqual(client.list_spaces(project_id=PROJECT_ID), listed, credential.kind)
-        for space in ({"spaceId": SPACE_ID, "name": "notes"}, {"spaceId": SPACE_ID, "name": "notes", "release": {"PERSON": "forbidden", "ORGANIZATION": "on_request"}},
-                      {"spaceId": SPACE_ID, "name": "notes", "release": {**release, "PERSON": "allowed"}}):
+            for given in (listed, later):
+                client, _ = client_of(Recorder(answer(200, given)), credential)
+                self.assertEqual(client.list_spaces(project_id=PROJECT_ID), given, credential.kind)
+        for space in ({"spaceId": SPACE_ID, "name": "notes"}, {"spaceId": SPACE_ID, "name": "notes", "release": {"PERSON": "forbidden", "ORGANIZATION": "on_request"}}):
             client, _ = client_of(Recorder(answer(200, {"data": [space]})), API_KEY)
             with self.assertRaises(GenesysBrainError, msg=str(space)) as raised:
                 client.list_spaces(project_id=PROJECT_ID)
@@ -1860,7 +1880,7 @@ class NextSteps(unittest.TestCase):
 
 class SearchAnswers(unittest.TestCase):
     """A sealed search's reply opened under the call's reply key and held to SearchResult: the reply whole, its answer member where the
-    core wrote one, exactly its members; an answer member of another shape refused, response_invalid."""
+    core wrote one, exactly its members; one of a shape no release answers refused, response_invalid."""
 
     REPLY = {
         "data": [{"text": "TEST [PERSON_0123456789abcdef] row", **WRITTEN}], "partial": False, "presentation": {"requested": "masked", "effective": "masked"},
@@ -2035,20 +2055,24 @@ class SearchAnswers(unittest.TestCase):
         rows = {name: value for name, value in self.REPLY.items() if name != "answer"}
         self.assertEqual(self.searched(rows, want="rows")[0], rows, "rows: no member (the control)")
 
-    def test_an_answer_member_of_another_shape_is_response_invalid(self):
-        """a member more, one missing, a handle of another form, a resting row or step of no shape, a want of rows, a partial read of no shape: response_invalid"""
+    def test_an_answer_member_of_no_release_is_response_invalid_and_a_later_ones_is_taken(self):
+        """an answer without what both its forms hold, or one of another type: response_invalid; a member, a want, a resting row or a form no
+        release had: handed back as it came"""
         member = self.REPLY["answer"]
         for what, other in (
-            ("a member more", {**member, "clear": "TEST"}), ("no handles", {name: value for name, value in member.items() if name != "handles"}),
-            ("a handle of another form", {**member, "handles": ["RESULT_1"]}), ("a resting row of no shape", {**member, "restsOn": [{"documentId": "doc_TEST", "ordinal": 0}]}),
-            ("a want of rows", {**member, "want": "rows"}), ("a completeness of no boolean", {**member, "complete": "yes"}),
-            ("a completeness null", {**member, "complete": None}), ("no partial reads", {name: value for name, value in member.items() if name != "partialReads"}),
-            ("a partial read of another tool", {**member, "partialReads": [{"step": 1, "tool": "answer", "why": "cut"}]}),
-            ("a resting step 0", {**member, "restsOn": [{"step": 0}]}),
+            ("no want", {name: value for name, value in member.items() if name != "want"}), ("no steps", {name: value for name, value in member.items() if name != "steps"}),
+            ("a want of no text", {**member, "want": 1}), ("a reasoned of no boolean", {**member, "reasoned": "yes"}), ("no object", "TEST"),
         ):
             with self.assertRaises(GenesysBrainError, msg=what) as raised:
                 self.searched({**self.REPLY, "answer": other})
             self.assertEqual((raised.exception.code, raised.exception.status), ("response_invalid", None), what)
+        for what, other in (
+            ("a member more", {**member, "clear": "TEST"}), ("another want", {**member, "want": "summary"}),
+            ("a resting row of a form more", {**member, "restsOn": [{"conversationId": "TEST"}]}),
+            ("a partial read of another tool", {**member, "partialReads": [{"step": 1, "tool": "answer", "why": "cut"}]}),
+            ("a form more", {"want": "answer", "reasoned": False, "steps": 0, "later": {"text": "TEST"}}),
+        ):
+            self.assertEqual(self.searched({**self.REPLY, "answer": other})[0], {**self.REPLY, "answer": other}, what)
 
 
 # ------------------------------------------------------------------ the anchor, and a sealed request
@@ -2194,7 +2218,7 @@ class CallersStack(unittest.TestCase):
         end = "RecursionError" if sys.version_info < (3, 12) else "response_invalid"
         left = next(n for n in range(10, 400) if called(json.dumps(QUEUED).encode("utf-8"), n) == "taken")
         self.assertEqual([called(json.dumps(QUEUED).encode("utf-8"), left + 3), called(deep, left + 3)], ["taken", end])
-        self.assertEqual(called(deep, left + ANSWER_MOST_DEPTH + 40), "response_invalid", "the control: with frames enough, read and held to its schema")
+        self.assertEqual(called(deep, left + ANSWER_MOST_DEPTH + 40), "taken", "the control: with frames enough, read, its member more taken")
 
     def test_a_thread_of_64_kib_and_texts_900_deep_and_at_the_bound(self):
         at_the_bound = next(c for c in VECTORS["documents"] if c["name"].startswith("a page's acceptance nested ANSWER_MOST_DEPTH deep"))
@@ -3046,6 +3070,31 @@ class Problems(unittest.TestCase):
         self.assertEqual(error.detail, "ingestMemory 202: an answer off its declared schema, 1 error", "the detail counts the errors, never a member's name or value")
         for form, text in printed_forms(error).items():
             self.assertNotIn(bearer, text, form)
+
+    def test_a_page_accepted_naming_its_document_or_its_version_alone_is_no_acceptance(self):
+        """@lesson -- red with a success the document's flow does not take read as a problem (genesysbrain/client.py, ingest_document): the
+        program is told that the core refused the page, where it answered one the client cannot read. A page answered 202 that names its
+        document or its version alone, or a version below none: the document stopped there, response_invalid, said of the core's answer;
+        one that names both, or neither, is an acceptance."""
+        document = f"doc_{'0a' * 16}"
+        masker = TestMasker()
+        certificate, _ = masker.certificate(1)
+
+        def ingested(named):
+            transport = masker_transport({"certificates": [certificate]}, answer(202, {**ACCEPTED, **named}))
+            client, _ = client_of(transport, API_KEY, environment="dev", anchor=masker.anchor)
+            return client.ingest_document(project_id=PROJECT_ID, space_id=SPACE_ID, pages=["TEST: page one."])
+
+        for what, named in (("its document alone", {"documentId": document}), ("its version alone", {"version": 1}), ("a version below none", {"documentId": document, "version": -1})):
+            with self.assertRaises(GenesysBrainError, msg=what) as raised:
+                ingested(named)
+            error = raised.exception
+            self.assertEqual((error.code, error.action, error.status, error.document["page"], error.document["ingested"]), ("response_invalid", "none", None, 1, []), what)
+            self.assertEqual(error.title, "The core's answer does not hold its declared schema", what)
+            self.assertEqual(error.detail, "ingestMemory 202: an answer that names its document or its version alone, or one the client cannot read", what)
+        for named in ({"documentId": document, "version": 1}, {}):
+            page = ingested(named).pages[0]
+            self.assertEqual((page.document_id, page.version), (named.get("documentId"), named.get("version")), "the control")
 
     def test_a_document_stop_holding_a_known_secret_is_redacted(self):
         """a document stopped at a page a caller gave a key the process knows as a secret, a lowercase UUIDv4: the stop holds none of it"""

@@ -21,7 +21,7 @@ afterEach(() => { double.asked.length = 0; double.answer = () => NONE; });
 after(async () => { await double?.close(); });
 
 const answering = (answer: Answer) => { double.answer = () => answer; };
-const register = (account?: string) => client.register({ project: PROJECT, incarnation: INCARNATION, subject: 'user-1', name: 'Notes', ...(account === undefined ? {} : { account }) });
+const askPlace = (account?: string) => client.askPlace({ project: PROJECT, incarnation: INCARNATION, subject: 'user-1', name: 'Notes', ...(account === undefined ? {} : { account }) });
 
 /** The call refused as AccountsUnavailable, by `reason`, its message naming nothing of the service. */
 async function unavailable(call: Promise<unknown>, reason: string, what: string): Promise<void> {
@@ -37,9 +37,9 @@ async function unavailable(call: Promise<unknown>, reason: string, what: string)
 test('a registration: a PUT of the project under the address\'s own path, with the credential, and the account where one is named; 200 and 201 both allow it, members it does not know ignored', async () => {
     for (const status of [200, 201]) {
         answering({ status, body: { account: 'acc_1', added: 'later' } });
-        assert.deepEqual(await register(), { allowed: true });
+        assert.deepEqual(await askPlace(), { allowed: true });
     }
-    await register('acc_1');
+    await askPlace('acc_1');
     const body = { incarnation: INCARNATION, subject: 'user-1', name: 'Notes' };
     const asked = { method: 'PUT', path: `/core/v1/projects/${PROJECT}`, authorization: 'Bearer test-account-credential' };
     assert.deepEqual(double.asked, [{ ...asked, body }, { ...asked, body }, { ...asked, body: { ...body, account: 'acc_1' } }]);
@@ -48,10 +48,10 @@ test('a registration: a PUT of the project under the address\'s own path, with t
 test('a registration refused: each code of the contract under its status, the accounts to choose from with account_required', async () => {
     for (const [status, code] of [[403, 'not_a_member'], [403, 'account_suspended'], [409, 'plan_limit']] as const) {
         answering({ status, body: { error: { code, message: 'words of the service' } } });
-        assert.deepEqual(await register(), { allowed: false, code });
+        assert.deepEqual(await askPlace(), { allowed: false, code });
     }
     answering({ status: 409, body: { error: { code: 'account_required' }, accounts: [{ id: 'acc_1', name: 'One', plan: 'x' }, { id: 'acc_2', name: 'Two' }] } });
-    assert.deepEqual(await register(), { allowed: false, code: 'account_required', accounts: [{ id: 'acc_1', name: 'One' }, { id: 'acc_2', name: 'Two' }] });
+    assert.deepEqual(await askPlace(), { allowed: false, code: 'account_required', accounts: [{ id: 'acc_1', name: 'One' }, { id: 'acc_2', name: 'Two' }] });
 });
 
 test('a registration answered by nothing of the contract is the service unavailable: no refusal and no permission is read in it', async () => {
@@ -71,7 +71,7 @@ test('a registration answered by nothing of the contract is the service unavaila
     ];
     for (const [what, answer, reason] of cases) {
         answering(answer);
-        await unavailable(register(), reason, what);
+        await unavailable(askPlace(), reason, what);
     }
     assert.equal(double.asked.length, cases.length, 'each asked once');
 });

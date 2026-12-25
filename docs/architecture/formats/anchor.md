@@ -291,6 +291,13 @@ certificate could sign a new one at every expiry. The test roots' tool (`package
 `DEFAULT_VALIDITY_DAYS`) signs for these by default, and the development provisioning tool
 (`services/masker/src/custody/testing/provision.ts`, `VALIDITY_DAYS`) always.
 
+**TEST keys certified again.** The provisioning tool keeps no root's private key, so a Mac's installation gets its next certificates under a
+fresh TEST root (`renewDev`, there; `./tools/renew-certificates`, [the Mac's guide](../../guide/install-mac.md#renewing-its-certificates)).
+Its anchor, the file a profile names, then pins the fresh root beside those that signed the certificates the renewal found, all live, as
+the release after a loss of `Rp` does: wherever a renewal is cut short, what is in place verifies until the end of the certificates that were
+there, and past it once a renewal has gone to its end. A certificate's `ver` is one past the highest found of its use, its `min_ver` 1: a
+client's kept state takes it, and takes the earlier ones too where a copy of the installation's folder is put back.
+
 ## The codes
 
 | Code | When |

@@ -328,7 +328,7 @@ test('the Python suites of the gates\' part run each through the twin with -I, i
     chmodSync(stand, 0o755);
     const { suites } = suitesOf(readFileSync(join(REPO, 'tools', 'python-suites'), 'utf8'));
     assert.deepEqual(suites, ['packages/anchor/python/vectors_test.py', 'packages/anchor/python/client_vectors_test.py', 'packages/anchor/python/sdk_test.py',
-        'tools/tests/confinement_test.py']);
+        'tools/tests/confinement_test.py', 'tools/release/bills_test.py']);
     const red = await outside({ GENESYSBRAIN_PYTHON: stand }, [], ['/bin/sh', join(REPO, 'tools', 'python-suites')]);
     assert.equal(red.code, 1, red.err);
     assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n'), suites.map((suite) => `-I ${PYTHON_GUARD} ${suite}`), 'each suite, in order, the one after the red too');

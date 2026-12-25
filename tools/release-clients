@@ -1,0 +1,13 @@
+#!/bin/sh
+# The clients of the last release, and of the one that began the major, on this tree's server, and this tree's on theirs, by their own
+# lessons: what is run before a release (tools/release/clients/check.ts, and docs/architecture/releases.md for what each line asks). It
+# takes some minutes, on an empty cluster that DATABASE_URL names; the Python SDK runs on the anchor's environment GENESYSBRAIN_PYTHON
+# names, and with none named it refuses: its lessons would be skipped.
+set -e
+DIR=$(cd "$(dirname "$0")/.." && pwd -P)
+cd "$DIR"
+if [ -z "${GENESYSBRAIN_PYTHON:-}" ]; then
+  echo "release-clients: GENESYSBRAIN_PYTHON names no interpreter: the anchor's environment (docs/architecture/building-and-checking.md)" >&2
+  exit 2
+fi
+exec "$DIR/tools/node" "$DIR/tools/release/clients/check.ts"

@@ -1,5 +1,6 @@
-// The clients' common vectors (packages/sdk/vectors.json) through the TypeScript SDK (packages/sdk): every answer of the file read
-// to its verdict by the validator the SDK reads every answer with; every request the SDK prepares of the file's inputs, captured by
+// The clients' common vectors (packages/sdk/vectors.json) through the TypeScript SDK (packages/sdk): every instance of the file read
+// to its verdict by the validator the SDK reads every answer with, against its declared schema and, of an answer or a refusal, against the
+// opened one the SDK takes it by; every request the SDK prepares of the file's inputs, captured by
 // an injected fetch and held to the file -- its method, its target, its headers, its body, and each proof decoded, its segments the
 // canonical JSON of what they hold, its signature verified, and the request read by the server's own reader of its kind
 // (packages/seal) --; every secret of an answer printed in no form the file lists; and connect's rule. The Python SDK passes the same
@@ -21,9 +22,10 @@ import { projectIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { importClientKey, type KeyHeld, type PrivateKeyJwk, type PublicKeyJwk } from '../../packages/client/src/index.ts';
 import { clientKeyProofHolds, encryptReply, envelopeContentOf, exchangeProofHolds, readReplyKey, verifyRequestProof, verifyRotationProofs } from '../../packages/seal/src/index.ts';
 import {
-    CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, OPERATIONS, PROBLEMS, REDACTED, SCHEMAS, Secret, connectProblem, mergedAnchorState, type ClientCause, type Credential,
+    CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, OPERATIONS, PROBLEMS, REDACTED, RELEASE, SCHEMAS, Secret, connectProblem, mergedAnchorState, type ClientCause, type Credential,
     type OperationId, type PagedOperationId,
 } from '../../packages/sdk/src/index.ts';
+import { READ_SCHEMAS } from '../../packages/sdk/src/generated.ts';
 import { SURFACE } from '../../packages/surface/src/index.ts';
 import { resolverOf, validate, type Json } from '../../packages/surface/src/jsonSchema.ts';
 import { REPEATABLE_WRITES, SAFE_OPS, SECRET_OPS } from '../surface/roles.ts';
@@ -64,7 +66,7 @@ type Vectors = {
     readonly notJsonMark: string;
     readonly functionMark: string;
     readonly promiseMark: string;
-    readonly validation: ReadonlyArray<{ readonly name: string; readonly schema: Json; readonly instance?: Json; readonly text?: string; readonly valid: boolean }>;
+    readonly validation: ReadonlyArray<{ readonly name: string; readonly schema: Json; readonly instance?: Json; readonly text?: string; readonly valid: boolean; readonly taken?: boolean }>;
     readonly requests: readonly RequestCase[];
     readonly secrets: { readonly cases: readonly SecretCase[]; readonly forms: { readonly typescript: readonly Form[]; readonly python: readonly Form[] } };
     readonly connect: { readonly accepted: readonly string[]; readonly refused: ReadonlyArray<{ readonly name: string; readonly connect: string }> };
@@ -78,6 +80,10 @@ function encryptedFor(request: { readonly headers: Record<string, string>; reado
     return JSON.stringify({ reply: encryptReply({ replyKey, operationId, proof: proof ?? (request.headers['gb-request-proof'] as string), plaintext: text ?? JSON.stringify(plaintext) }) });
 }
 const resolve = resolverOf({ components: { schemas: SCHEMAS } } as unknown as Json);
+/** The same components as the SDK reads an answer and a refusal by, opened. */
+const resolveRead = resolverOf({ components: { schemas: READ_SCHEMAS } } as unknown as Json);
+/** What each of the SDK's requests names it by. */
+const SELF = `genesysbrain-typescript/${RELEASE}`;
 const publicOf = ({ kty, crv, x, y }: VectorKey): PublicKeyJwk => ({ kty, crv, x, y });
 const keyOf = (name: string): Promise<KeyHeld> => importClientKey(vectors.keys[name] as VectorKey);
 const sha = (bytes: string | Uint8Array): string => createHash('sha256').update(bytes).digest('base64url');
@@ -144,9 +150,19 @@ test('validation: every case\'s verdict, by the validator the SDK reads every an
     assert.deepEqual(wrong, []);
 });
 
-test('validation: a job\'s answer the SDK reads is the answer the validator reads, and one off its schema is response_invalid', async () => {
+// @lesson -- red with an answer read against its declared schema (packages/sdk/src/client.ts, resolveRead), or with its opened one asking less than
+// every release answers (packages/surface/src/opened.ts): a member a later server adds refused every answer that held it, its write done; or
+// an answer without its job, or of a job whose id is a text of no job's, was handed to the program as one.
+test('@lesson validation: what an SDK makes of each case of an answer and of a refusal, by the opened schemas both SDKs read one by: every instance of its declared schema taken; of the others, refused where a member every release answers is missing, or a value is of another type or a text of another form, and taken where a later release may answer the like', () => {
+    const read = vectors.validation.filter((c) => c.taken !== undefined);
+    assert.ok(read.some((c) => c.taken === true && !c.valid) && read.some((c) => c.taken === false), 'cases of both kinds');
+    assert.deepEqual(read.filter((c) => c.valid && c.taken !== true).map((c) => c.name), [], 'an instance of its declared schema is taken');
+    assert.deepEqual(read.filter((c) => (validate(c.instance, c.schema, resolveRead).length === 0) !== c.taken).map((c) => c.name), []);
+});
+
+test('validation: a job\'s answer the SDK reads is the answer the validator reads, and one without what every release answers is response_invalid', async () => {
     const job = vectors.validation.find((c) => c.name.startsWith('a job succeeded') && c.valid);
-    const off = vectors.validation.find((c) => c.name === 'a job past its attempts');
+    const off = vectors.validation.find((c) => c.name === 'a job with no state');
     assert.ok(job !== undefined && off !== undefined);
     const credential = { kind: 'apiKey' as const, bearer: 'gbk_TEST', key: 'client' };
     const read = async (body: Json) => (await clientOf({ operationId: 'getJob', credential, input: {}, keys: {}, answer: { status: 200, body } })).client
@@ -165,6 +181,7 @@ for (const c of vectors.requests) {
         assert.equal(request.method, e.method);
         assert.equal(request.url, `${vectors.origin}${e.target}`);
         assert.deepEqual(Object.keys(request.headers).sort(), [...e.headers]);
+        assert.equal(request.headers['user-agent'], SELF, 'its User-Agent, the SDK\'s name and release and nothing else');
         for (const [name, value] of Object.entries(e.values)) assert.equal(request.headers[name], value, name);
         const body = request.body === undefined ? null : JSON.parse(request.body) as Record<string, Json>;
         const proofs = new Map<string, string>();
@@ -307,7 +324,7 @@ type Behaviour = {
         readonly expected: {
             readonly requests: number; readonly certificateReads?: number; readonly waits: readonly number[]; readonly clockOffsetMs: number; readonly iats?: readonly number[];
             readonly sameIdempotencyKey?: true; readonly sameMemoryId?: true; readonly outcome: Outcome; readonly canary?: string; readonly requestId?: string | null;
-            readonly detail?: string;
+            readonly detail?: string; readonly answer?: Json; readonly problem?: Json;
         };
     }>;
     readonly heads: ReadonlyArray<{
@@ -544,6 +561,7 @@ for (const c of behaviour.sealed) {
         assert.equal(request.method, e.method);
         assert.equal(request.url, `${vectors.origin}${e.target}`);
         assert.deepEqual(Object.keys(request.headers).sort(), [...e.headers]);
+        assert.equal(request.headers['user-agent'], SELF, 'its User-Agent, the SDK\'s name and release and nothing else');
         for (const [name, value] of Object.entries(e.values)) assert.equal(request.headers[name], value, name);
         const { header, payload } = opened(request.body as string);
         const random = Object.fromEntries(e.envelope.random.map((name) => [name, header[name]]));
@@ -568,9 +586,12 @@ for (const c of behaviour.sealed) {
 /** A retry case of the file run, its requests, waits and the clock's correction held to what it expects. */
 async function checkRetry(c: (typeof behaviour.retries)[number]): Promise<void> {
     const { client, sent, waits, certificateReads } = await behavingClient(c.credential, c.answers, c.options);
-    const error = await client.call(c.operationId as OperationId, c.input as never).then(() => null, (e: unknown) => e);
+    let answer: unknown;
+    const error = await client.call(c.operationId as OperationId, c.input as never).then((value) => { answer = value; return null; }, (e: unknown) => e);
     const e = c.expected;
     assertOutcome(error, e.outcome, c.name);
+    if (e.answer !== undefined) assert.deepEqual(answer, e.answer, 'the answer, handed back as it came');
+    if (e.problem !== undefined) assert.deepEqual((error as GenesysBrainError).problem, e.problem, 'what the refusal keeps of the problem');
     assertNoCanary(error, e.canary);
     if (e.requestId !== undefined) assert.equal((error as GenesysBrainError).requestId, e.requestId, 'the request\'s id its step has its caller report it with');
     if (e.detail !== undefined) assert.equal((error as GenesysBrainError).detail, e.detail, 'the detail, as the other language says it');

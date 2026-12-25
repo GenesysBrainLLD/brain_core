@@ -14,6 +14,7 @@ import https from 'node:https';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ANSWER_REQUEST_MS, JOB_FIELDS_MAX_CHARACTERS, JOB_ID } from '../../../../packages/masker-wire/src/index.ts';
 import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../../../packages/seal/src/index.ts';
+import { readMessage } from '../../../../packages/surface/src/mcp.ts';
 import { EDGE_CODES, unknownParameter } from '../../../../packages/surface/src/problems.ts';
 import { mintTraceId } from '../../../../packages/line-writer/src/index.ts';
 import type { IngestCallDeps } from '../calls/ingestMask.ts';
@@ -23,7 +24,7 @@ import { PAYLOAD_MAX_CONTAINERS, PAYLOAD_MAX_DEPTH } from '../envelope/payload.t
 import type { EdgeRoute } from '../log/events.ts';
 import type { MaskerLogger } from '../log/maskerLogger.ts';
 import type { DeadlineTimer } from '../server/scheduler.ts';
-import { EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
+import { DEADLINE_PASSED, EDGE_RETRY_AFTER_SECONDS, invalidRequest, problem, unavailable, write, type EdgeAnswer } from './answers.ts';
 import type { EdgeCore } from './core.ts';
 import { createEdgeLimits, EDGE_LIMITS, type EdgeLimitValues } from './limits.ts';
 import { idempotencyKeyOf, namesEndUser, pageOf, presentedCredential, readEdgeIdentityList, readEdgeIngest, readEdgeSearch, refusedMedia, repeatedField } from './request.ts';
@@ -104,13 +105,13 @@ const underMcp = (path: string): boolean => path === MCP_PATH || path.startsWith
 
 /**
  * A request's target, read once: its path and its query; `own`, a refusal of the edge's own as its route answers one; `identify`, what
- * the hosted MCP tells the request's id once it read it; and its clock, an ingest's (work.ts, EdgeClock).
+ * the hosted MCP tells the request's id, as its host wrote it, once it read it; and its clock, an ingest's (work.ts, EdgeClock).
  */
 type Target = {
     readonly path: string;
     readonly query: string | undefined;
     readonly own: (answered: EdgeAnswer) => EdgeAnswer;
-    readonly identify: (id: string | number | undefined) => void;
+    readonly identify: (id: unknown) => void;
     readonly clock: EdgeClock;
 };
 
@@ -218,18 +219,19 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
     const perAddress = new Map<string, number>();
     const connectionOf = (socket: { readonly remoteAddress?: string | undefined; readonly remotePort?: number | undefined }) => `${socket.remoteAddress ?? ''} ${socket.remotePort ?? 0}`;
 
-    /** A body read as JSON within the edge's bounds, its client invited to send it when it waits to be, or the refusal. */
-    const jsonBody = async (req: IncomingMessage, invite: () => void): Promise<{ readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly answer: EdgeAnswer }> => {
+    /** A body within the edge's bounds as `read` reads its text, its client invited to send it when it waits to be, or the refusal. */
+    const bodyAs = async <T>(read: (text: string) => T, req: IncomingMessage, invite: () => void): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly answer: EdgeAnswer }> => {
         const bytes = await readBody(req, bodyLimitBytes, invite);
         if (bytes === 'gone') return { ok: false, answer: problem('internal') };
         if (bytes === null) return { ok: false, answer: { ...problem('body_too_large'), headers: { connection: 'close' } } };
         if (!structureWithin(bytes, PAYLOAD_MAX_DEPTH, PAYLOAD_MAX_CONTAINERS)) return { ok: false, answer: problem('body_too_complex') };
         try {
-            return { ok: true, value: JSON.parse(strict.decode(bytes)) };
+            return { ok: true, value: read(strict.decode(bytes)) };
         } catch {
             return { ok: false, answer: problem('malformed_body') };
         }
     };
+    const jsonBody = (req: IncomingMessage, invite: () => void) => bodyAs((text): unknown => JSON.parse(text), req, invite);
 
     /** The route a path names, its parameters within their grammars; or why none answers. */
     const routeOf = (path: string): { readonly spec: RouteSpec; readonly params: Readonly<Record<string, string>> } | { readonly answer: EdgeAnswer } | null => {
@@ -304,7 +306,7 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
         if (spec.route === 'edge_resource_metadata') return spent({ status: 200, bytes: resourceMetadata });
         if (spec.route === 'edge_mcp') {
             // The hosted MCP's answers as it wrote them: its 401 is its authorization's, the challenge its next step.
-            const served = await mcp.serve({ headers: req.headers, body: () => jsonBody(req, invite), lengthen, identify: at.identify, clock: at.clock }, signal);
+            const served = await mcp.serve({ headers: req.headers, body: () => bodyAs(readMessage, req, invite), lengthen, identify: at.identify, clock: at.clock }, signal);
             return { answer: served.answer, route: spec.route, coreCalls: served.coreCalls };
         }
         const credential = presentedCredential(req.headers, 'Bearer');
@@ -409,13 +411,13 @@ export async function startEdgeServer(options: EdgeOptions, shared: EdgeShared):
         // request's id once the hosted MCP read it (mcp/server.ts, rpcRefusal); on any other route, the problem.
         const [path = '', query] = (req.url ?? '').split('?', 2) as [string, string | undefined];
         const atMcp = underMcp(path);
-        let id: string | number | undefined;
+        let id: unknown;
         const own = (answered: EdgeAnswer) => (atMcp ? rpcRefusal(answered, id) : answered);
         // The request's deadline: its work's signal aborted, and the 503 at once, or the answer its work names for it there.
         let word: EdgeAnswer | null = null;
         const passed = () => {
             abort.abort();
-            respond({ answer: own(word ?? problem('deadline_exceeded', {}, { 'retry-after': String(EDGE_RETRY_AFTER_SECONDS) })), route: 'no_route', coreCalls: 0 });
+            respond({ answer: own(word ?? DEADLINE_PASSED), route: 'no_route', coreCalls: 0 });
         };
         let disarm = timer(deadlineMs, passed);
         // Once, to an answer's deadline from the request's arrival: the timer armed again for what is left of it.

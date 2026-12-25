@@ -8,7 +8,7 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { connect, createServer, type AddressInfo } from 'node:net';
+import { connect, createServer, Socket, type AddressInfo } from 'node:net';
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { connectDatabase } from '../../../../../packages/db/src/index.ts';
@@ -217,4 +217,18 @@ test('a statement sent behind an Execute of its own batch is refused its hold an
     socket.write(Buffer.concat([...statement('UPDATE a SET n = 1 /* a lesson\'s first statement */'), ...statement('UPDATE a SET n = 2 /* a lesson\'s second statement */'), message('S')]));
     const answer = await within(reached.then(() => 'held', (refused: Error) => refused.message), 5_000, 'neither held nor refused');
     assert.ok(answer.includes('a lesson\'s second statement') && /behind another the server has not answered/.test(answer), answer);
+});
+
+test('both relays forward replies without waiting for a delayed acknowledgement', async (t) => {
+    const ports = new Set([h.log.url, h.relay!.url].map((url) => Number(new URL(url).port)));
+    const enable = Socket.prototype.setNoDelay;
+    t.mock.method(Socket.prototype, 'setNoDelay', function (this: Socket, yes = true) {
+        if (yes && this.localPort !== undefined) ports.delete(this.localPort);
+        return enable.call(this, yes);
+    });
+    const connection = postgres(h.relay!.url, { max: 1, onnotice: () => {} });
+    try {
+        await connection`select 1`;
+        assert.equal(ports.size, 0);
+    } finally { await connection.end(); }
 });

@@ -59,7 +59,9 @@ jobs:
           POSTGRES_DB: postgres
         ports:
           - 54329:5432
+        # --init, as tools/db/compose.yml's: a health check given up on is not the server's to reap.
         options: >-
+          --init
           --health-cmd "pg_isready --quiet --username=postgres --dbname=postgres"
           --health-interval 1s
           --health-timeout 3s
@@ -73,8 +75,8 @@ jobs:
       - &checkout
         uses: actions/checkout@v5
         with:
-          # The English gate reads every commit message reachable from HEAD, so a
-          # shallow clone would silently check fewer of them.
+          # The whole history, with its tags: the English gate reads every commit message reachable from HEAD, of which a shallow clone
+          # would silently check fewer, and gate 17 compares the tree with the last release's tag.
           fetch-depth: 0
 
       # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and
@@ -122,7 +124,8 @@ jobs:
 
       # The anchor's environment, made before the gates: the gates' part runs the Python suites the shards cannot, whatever the gates
       # did (tools/python-suites): uv at its pinned version, its archive checked against the release's sha256 (the real model's job
-      # runs this same block), the runner's Python 3.11, the lock's wheels each checked against its sha256.
+      # runs this same block), which the bills of materials' suite takes from the PATH, the runner's Python 3.11, the lock's wheels
+      # each checked against its sha256.
       - &uv-step
         name: uv 0.13.5
         if: ${{ !cancelled() }}
@@ -167,7 +170,7 @@ jobs:
         # The one place the number of shards is written: each shard reads it as strategy.job-total, the summary off
         # the accounts; tools/tests/summary.test.ts holds it to the count the margin asks, which tools/tests/shards.test.ts
         # reads. A shard more is the next step when the suite has grown.
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
     services:
       postgres: *postgres
     steps:

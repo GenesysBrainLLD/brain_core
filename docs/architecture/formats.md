@@ -117,9 +117,10 @@ are a fragment of a keyed hash, not a value.
 ## The stamp masked_by
 
 The masker stamps every family it writes with `masked_by` (`services/masker/src/maskedBy.ts`, `MaskedBy`): what masked it, and against
-what state of its project, so that a mix of maskers shows and a remasking finds what to redo. Its one canonical text, JSON with its keys
-sorted at every level and no whitespace, makes two stamps one masker only when they are equal byte for byte. Each field is one whose
-change masks a text otherwise or mints other ids, and `maskedBy.test.ts` holds each:
+what state of its project, so that two maskers are told apart and a query can list the texts an older one masked; no code masks a stored
+text again ([what is already stored](releases.md#what-is-already-stored)). Its one canonical text, JSON with its keys sorted at every level
+and no whitespace, makes two stamps one masker only when they are equal byte for byte. Each field is one whose change masks a text
+otherwise or mints other ids, and `maskedBy.test.ts` holds each:
 
 | Field | What it records |
 | --- | --- |
