@@ -14412,7 +14412,7 @@
      "status": 503,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14472,7 +14472,7 @@
      "status": 429,
      "exhausted": true
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14526,7 +14526,7 @@
      "status": 422,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14580,7 +14580,7 @@
      "status": 409,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14635,7 +14635,7 @@
      "status": 503,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14686,7 +14686,7 @@
      "status": 401,
      "exhausted": false
     },
-    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14742,7 +14742,7 @@
      "status": 500,
      "exhausted": false
     },
-    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its requestId, where the refusal names one. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14793,7 +14793,7 @@
      "status": 404,
      "exhausted": false
     },
-    "nextStep": "Name a key listKeys lists, by its keyId. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Name a key listKeys lists, by its keyId. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14848,7 +14848,7 @@
      "status": 409,
      "exhausted": true
     },
-    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Seal the request again to the Space's current epoch, which this answer names (currentEpoch). A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14916,7 +14916,7 @@
      "status": 400,
      "exhausted": true
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates), and seal to its current ingress key. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -14988,7 +14988,7 @@
      "status": 429,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -15055,7 +15055,7 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Read the masker's certificates again (getMaskerCertificates); if they stay malformed, report it to the operator: the client seals to no key they do not certify. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -15107,7 +15107,7 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "TEST: the step the core carries. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "TEST: the step the core carries. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -15158,7 +15158,7 @@
      "status": 403,
      "exhausted": false
     },
-    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -15199,7 +15199,7 @@
      "status": null,
      "exhausted": true
     },
-    "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Ask a read again once the core is reachable. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {

@@ -294,8 +294,12 @@ export const doorSteps = ({ read, written, anew }: DoorWords) => Object.freeze({
     anchor_root_revoked: `Ask the operator for the anchor that holds the new main root, which signs the masker's certificates in the place of the revoked one, and ${anew}.`,
 });
 
-/** What the SDKs and the CLI say of a write the core may have made: under its key and its ids the same write, under others another; one with none, looked for first. */
-const PERHAPS_WRITTEN = 'write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there.';
+/**
+ * What the SDKs and the CLI say of a write the core may have made: under its key and its ids the same write, under others another; one with none,
+ * looked for first, a memory not taken for missing because it is not found, since no read finds one that waits to be indexed.
+ */
+const PERHAPS_WRITTEN = 'write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; '
+    + 'a memory not found may still be waiting to be indexed.';
 
 const CLIENTS: DoorWords = { read: 'Ask a read again', written: ` A ${PERHAPS_WRITTEN}`, anew: 'make the client anew from it' };
 
