@@ -800,15 +800,20 @@ displaced it, each link's passage and record, at that read (`allowedFound` in `p
 `services/core/src/http/clearRendering.ts`, `supportOfFound` in `services/core/src/answer/tools.ts`). A row with a link its reader cannot
 read is left out, never shown standing or displaced by another link, and an answer resting on it does not stand.
 
-What a model is told of a row's values that no longer hold (`movedOf` in `storeReads.ts`) is no member of the row a reply shows, nor of the
+What a model is told of a row's values that no longer hold (`toldIn` in `storeReads.ts`) is no member of the row a reply shows, nor of the
 one a thread keeps (`keptRowOf` in `services/core/src/repositories/conversationTurns.ts`), and is read for a model alone. The answer keeps
 what it was told by. Each statement that says what holds now, since when, or that a value ended or never held, is among what its row rested
 on, by its record and its document (`supportOfFound`, `besideDocuments` in `answer/tools.ts`), and that document's version is among the
 answer's sources (`foundVersions`), with the write of each passage that states what holds now (`showFound`). So the deletion of any of
 them retires the answer, with every later one of its thread, and an answer in clear does not stand on the row where its second read no
-longer reads one. That second read holds what stands beside a row to the reader's rule alone: a search's filters narrow its rows. Of the
-records a row rested on, it reads the write of those that name an identity the answer's text names, and of no other (`identities` in
-`readAnswerMaterial`): by it that name is rendered, in the reply, for the turn asked again and in the thread's history.
+longer reads one.
+
+That second read, and each read of a completion's source past the first search's (`RequestSource` in `answer/source.ts`), hold what they
+read to the reader's rule alone: a search's filters narrowed the rows it found, and what stands beside a row, displaces it or holds in its
+place was shown whoever wrote it. The second read reads the write of each value the answer's text gives by a tag of its own, an amount's,
+an address's or a date of birth's (`namespaces` in `readAnswerMaterial`); the write of each record that stands beside a row the answer
+shows, whatever the text names (`beside`); and, of the other records its rows rested on, the write of those that name an identity the text
+names, and of no other (`identities`). By these each is rendered, in the reply, for the turn asked again and in the thread's history.
 
 A released answer a thread keeps is sealed by the masker for its workspace, Space, answer, conversation, turn, owner and the families
 its release showed (`gbc/1` kind 7, `services/masker/src/codec/gbc1.ts`). It opens (`keptTail`, `replyRender.ts`) only for the
@@ -859,8 +864,11 @@ The second read reads again what each row an answer shows rests on (`stillReads`
   the version it finds (`[document, null]`), where a search row's documents are held to the version read.
 - A record's mark names, to the model, what holds now in the place of each of its values that no longer does (`no_longer_holds`), with its
   record and its document, and the other statements that say so (`proved_by`): the second read reads each again, the document at the version
-  it finds. Each record that states what holds now is a source of the completions after it, and the version of each one's document is told
-  as a search's rows' are (`movedVersions` in `search/rows.ts`).
+  it finds. Each record that states what holds now is a source of the completions after it.
+- The version of each document a record's mark names -- of what says that a value no longer holds, of what stands beside the record, of what
+  closed it -- is told as a search's rows' are (`markedVersions` in `search/rows.ts`), and is among the answer's sources: the deletion of
+  one of them retires it. A records unit row that says a value ended names no statement of it, and the core tells the versions of those that
+  say so all the same (`ending`, `frontOfUnit` in `storeReads.ts`), in no member of the reply.
 - A records unit row names its front's `said_by` and each list's newest records. A front formed of more records than those
   (`said_by_total`, a list's `count`) is held to the records the row names alone.
 - A `unit_history` row's `[Space, id]` is read again whole.

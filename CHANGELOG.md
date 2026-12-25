@@ -51,14 +51,21 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
-- An answer is no longer written from a value that another has taken the place of as if it still held. Where a later statement moved one
-  value of a fact and left another standing -- a loan returned, its borrower the same --, the model read the older statement as one that
-  held whole: a direct answer could count a returned book among those on loan, or give two prices for one article. Each row now tells the
-  model which of its values no longer hold and what holds now in their place, or the day they ended, by the rule that already decides it
-  for the records tool; and so do the agent's own searches and lists of records. If you asked for a reasoned answer, or read the rows
-  yourself, only to avoid this, you can ask for an answer again. The rows, the tools' replies and every client are as they were: a program
-  that reads the rows takes a field's current value from the records tool, as before ([What holds
+- The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
+  and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
+  answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no
+  longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
+  the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
+  asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
+  current value takes it from the records tool, as before. The rows, the tools' replies and every client are as they were ([What holds
   now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+- An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
+  a list of records, or the day a value ended, off the records tool, it stayed in its turn and in its conversation's history once the
+  statement that said so was deleted, or its writer erased. It is retired with that statement now, as an answer is with any source of its
+  own.
+- An answer in clear to a search narrowed to writers, or to a source, gives what stands beside its rows as it does with no filter. An
+  amount that another writer wrote came back `not_held`, and a row displaced by a statement out of the filter was left out, with what the
+  answer rested on it for.
 - Where the model provider refuses the installation's key or its account, or its address sends the calls elsewhere, a search, a chat's turn
   and the agents' `record_search` tool, each of which needs the vector of its question, say so. They were answered `500 internal`, to be
   asked again later, and they are refused `503 model_provider_refused`, at every door: its action is `ask_admin`, no client sends it again,
