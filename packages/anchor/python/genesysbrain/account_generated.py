@@ -2618,6 +2618,18 @@ ACCOUNT_GROUPS: dict[str, dict[str, str]] = {
 ACCOUNT_SCHEMAS: dict[str, Any] = {
     "Account": {
         "properties": {
+            "closing": {
+                "description": "Set while closing: read_only, its projects can still be read and exported from the core; suspended, staff suspended the account and they cannot",
+                "enum": [
+                    "read_only",
+                    "suspended",
+                    None,
+                ],
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
             "country": {
                 "type": "string",
             },
@@ -2733,6 +2745,7 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
             "status",
             "members",
             "purge_at",
+            "closing",
             "created_at",
             "updated_at",
         ],
@@ -5103,6 +5116,7 @@ ACCOUNT_SCHEMAS: dict[str, Any] = {
 
 
 class Account(TypedDict, total=False):
+    closing: Required[Optional[Literal["read_only", "suspended"]]]
     country: Required[str]
     created_at: Required[str]
     developer_project_cap: Required[Optional[dict[str, Any]]]

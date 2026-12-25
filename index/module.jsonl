@@ -165,7 +165,7 @@
 {"path":"packages/model-client/src/testing/transport.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":127,"is_test":false}
 {"path":"packages/model-client/src/usage.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":51,"is_test":false}
 {"path":"packages/sdk/src/account.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":287,"is_test":false}
-{"path":"packages/sdk/src/accountGenerated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":6006,"is_test":false}
+{"path":"packages/sdk/src/accountGenerated.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":6020,"is_test":false}
 {"path":"packages/sdk/src/client.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":1612,"is_test":false}
 {"path":"packages/sdk/src/commandTable.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":44,"is_test":false}
 {"path":"packages/sdk/src/errors.ts","service":"shared-package","layer":"contract","owner":"shared-package/contract","loc":140,"is_test":false}
