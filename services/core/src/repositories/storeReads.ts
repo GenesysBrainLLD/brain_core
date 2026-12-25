@@ -954,10 +954,11 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         matched: sql<Array<[string, number]> | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version)) FROM (
             SELECT c.document_id, c.version FROM ${placed} AS c WHERE c.matched AND c.place IN (1, 2)
             UNION SELECT w.line ->> 'documentId', w.document_version FROM ${twice} AS w) AS x)`.as('matched'),
-        // Where the words of those lines come from, and of two more that the cells' conditions may leave out: one shown of a unit labelled otherwise, and the one
-        // taken in the place of a line they keep. Each passage's write read once by its key, fenced, never the project's passages read whole.
+        // Where the words of those lines come from, and of the others a reply counts or shows: one of a later day, and two that the cells' conditions may leave out,
+        // one shown of a unit labelled otherwise and the one taken in the place of a line they keep. Each passage's write read once by its key, fenced, never the
+        // project's passages read whole.
         saidIn: (read.saidIn !== true ? sql<SaidIn[] | null>`NULL::pg_catalog.jsonb` : sql<SaidIn[] | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version, w.write)) FROM (
-            SELECT DISTINCT c.document_id, c.version, c.ordinal FROM ${placed} AS c WHERE c.place = 1 OR (c.matched AND c.place = 2)
+            SELECT DISTINCT c.document_id, c.version, c.ordinal FROM ${placed} AS c WHERE c.place = 1 OR (c.matched AND c.place IN (2, 4))
                 OR (c.document_id, c.table_no, c.line_no) IN (SELECT t.line ->> 'documentId', (t.line ->> 'tableNo')::pg_catalog.int4, (t.line ->> 'lineNo')::pg_catalog.int4 FROM ${twice} AS t
                     UNION SELECT r.line ->> 'documentId', (r.line ->> 'tableNo')::pg_catalog.int4, (r.line ->> 'lineNo')::pg_catalog.int4 FROM ${relabelled} AS r
                     WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 AND r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4)) AS x
