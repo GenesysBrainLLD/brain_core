@@ -3297,6 +3297,8 @@ test('@lesson the records tool is told, beside the records a row names, one stat
         ['the day a window\'s value holds from, by the one whose place a memory that found it wrong takes', [fact('m1', '2040-01-12', 1, { status: 'open' }, ['2040-01-12', null]),
             fact('m2', '2040-01-25', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }), ...[1, 2, 3].flatMap((n) => [fact(`w${n}`, `2040-01-2${n}`, n + 3, { status: `mistake ${n}` }, undefined, { writer: PIER_A }),
                 [said(`r${n}`, PIER_A, '2040-01-26', n + 7, 'A mistake.', { replaces: { memory: `w${n}`, because: 'wrong' } })] as const]), ...spring], ['m1', 'm2'], January],
+        ['the day a window\'s value holds from, by the one that held it, of two that start it that day', [fact('m1', '2040-01-13', 1, { status: 'open' }, ['2040-01-12', null]), fact('m2', '2040-01-14', 2, { status: 'open' }, ['2040-01-12', '2040-01-16']), ...spring],
+            ['m1'], January],
         ['no day of a window, a value that ended before it', [open('m0', '01', 1, '2040-01-05'), open('m1', '06', 2), ...spring], ['m1'], January],
         ['since when, by the statement whose place a memory that found it wrong takes', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null]),
             fact('m2', '2040-02-01', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }), fact('mf', '2040-02-20', 19, { finding: 'a crack' }, ['2040-01-01', null], { writer: PIER_A }),
