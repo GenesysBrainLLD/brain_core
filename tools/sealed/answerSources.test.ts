@@ -355,11 +355,15 @@ test('@lesson a reply no completion showed its model takes no answer with it: a 
 type Remembered = { readonly memory: { readonly remembered: ReadonlyArray<{ readonly replaces?: { readonly document: string }; readonly replacement?: string }> } };
 // @lesson -- red with a fact bound to what it replaces at a version a reply alone showed words of (services/core/src/http/turnRoute.ts, shownOf: `sources.versions`,
 // never `shown`), or at none its reads saw (services/core/src/search/tools.ts, ToolOptions.onVersions): which memories a turn may replace moved by what its answer falls with.
-test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more its replies are told of: the document of a search\'s row, of an identity\'s passage or of a page read, bound; that of a record of a list, of a graph\'s edge or of a unit\'s history, or one no reply shows, not bound; masked and in clear alike', WAITS, async (t) => {
+test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more its replies are told of: the document of a search\'s row, of an identity\'s passage, of a page read or of the end a unit\'s row tells, bound; that of a record of a list, of a graph\'s edge, of a unit\'s row or of its history, or one no reply shows, not bound; masked and in clear alike', WAITS, async (t) => {
     const w = await aWorld(t);
     const house = HOUSES[0];
     const target = await kept(w, 1, house, {}, 'painted the winch a dull vermilion.');
     const other = await w.put('The capstan is painted a dull ochre.');
+    // Gates apart from the first, whose page the facts bound to it close.
+    const standing = await w.put('Of a gate.', { records: [{ fields: { gate: mark(2), opens: '415' } }] });
+    await w.put('Of a gate.', { records: [{ fields: { gate: mark(3), opens: '415' }, from: day(5) }] });
+    const ending = await w.put('Of a gate.', { records: [{ fields: { gate: mark(3) }, from: day(20), ends: true }] });
     await w.ready(target);
     const record = await w.recordOf(target);
     const FACT = 'The pennant is green now.';
@@ -371,6 +375,8 @@ test('@lesson what a turn\'s fact replaces is what its reads saw, whatever more 
         ['a graph\'s edge', ['graph', { start: w.tag(house) }], STATEMENT, target, 'unbound'],
         ['a statement of a unit\'s history', ['unit_history', { record: [SPACE, record] }], STATEMENT, target, 'unbound'],
         ['the nearest record', ['record_search', { query: 'Who keeps the gate?' }], STATEMENT, target, 'unbound'],
+        ['a unit\'s row', gateOf(2), ONE_VALUE, standing, 'unbound'],
+        ['the end a unit\'s row tells', gateOf(3), /"ended":\[\{"fields":\["opens"\],"day":"(2026-01-20)"/u, ending, 'bound'],
         ['a page no reply shows', ['entity', { tag: w.tag(house), list: 'records' }], STATEMENT, other, 'unbound'],
     ];
     for (const consent of [undefined, 'clear'] as const) for (const [what, call, said, document, replacement] of reads) {
