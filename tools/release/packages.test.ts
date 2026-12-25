@@ -1,0 +1,197 @@
+// The TypeScript SDK's package as a program takes it, and what stops the packages' command: what the entry reaches out of what the licence
+// lets anyone take, an archive that is not what it was made of, one that does not pass the common vectors. The Python SDK's, and the
+// command run whole, are packagesPython.test.ts's, where there is a Python; a guide's program on either, laterRelease.test.ts's and
+// pythonSdk.test.ts's in tools/clients.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, normalize } from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
+import * as clone from '../../packages/sdk/src/index.ts';
+import { clientSoftware } from '../clients/clientSoftware.ts';
+import { NotMade } from './made.ts';
+import { contentsOf, digestOf, installedByNpm, typescriptContents, typescriptPackage, typescriptProven, typescriptVectors, writePackages } from './packages.ts';
+
+const REPO = join(import.meta.dirname, '..', '..');
+const ENTRY = 'packages/sdk/src/package.ts';
+
+const folderOf = (t: TestContext): string => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'packages-')));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    return folder;
+};
+const refused = (words: RegExp) => (error: unknown): boolean => error instanceof NotMade && words.test(error.message);
+
+/** The modules an entry's imports lead to, each read as text: what the compiler says it reached is held to it. */
+function reachedFrom(entry: string): ReadonlySet<string> {
+    const reached = new Set<string>();
+    const left = [entry];
+    for (let file = left.pop(); file !== undefined; file = left.pop()) {
+        if (reached.has(file)) continue;
+        reached.add(file);
+        for (const [, path] of readFileSync(join(REPO, file), 'utf8').matchAll(/^(?:import|export)\b[^;]*?\bfrom '(\.[^']+)';$/gmu)) left.push(normalize(join(dirname(file), path as string)));
+    }
+    return reached;
+}
+
+/** A program in a folder of its own that has this tree's TypeScript SDK installed, and what it was made of. */
+function program(t: TestContext) {
+    const folder = folderOf(t);
+    const made = typescriptPackage(REPO, folder);
+    return { folder, made, installed: installedByNpm(REPO, made.archive, join(folder, 'program')) };
+}
+
+test('the TypeScript SDK\'s package holds the modules its entry reaches, as JavaScript with its types, the licence, the notices, a README and a manifest, and nothing else, no path of this machine among them', () => {
+    const contents = typescriptContents(REPO);
+    const reached = reachedFrom(ENTRY);
+    assert.ok(reached.size > 40 && reached.has('packages/seal/src/frame.ts'), 'the control: the imports are followed');
+    assert.deepEqual([...contents.keys()].sort(), [...[...reached].flatMap((file) => [file.replace(/\.ts$/u, '.js'), file.replace(/\.ts$/u, '.d.ts')]), 'LICENSE.md', 'NOTICE', 'README.md', 'package.json'].sort());
+    assert.deepEqual([...contents.keys()].filter((path) => /\.test\.|\btesting\/|vectors/u.test(path)), []);
+    for (const file of ['LICENSE.md', 'NOTICE']) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, file))), file);
+    for (const [path, held] of contents) for (const here of [REPO, homedir(), tmpdir()]) assert.ok(!held.includes(here), `${path} names ${here}`);
+    const { name, version, engines, license } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as Readonly<Record<string, unknown>>;
+    assert.deepEqual(JSON.parse(String(contents.get('package.json'))), {
+        name, version, description: 'The TypeScript SDK of GenesysBrain', license, type: 'module', engines,
+        exports: { '.': { types: './packages/sdk/src/package.d.ts', default: './packages/sdk/src/package.js' }, './package.json': './package.json' },
+        peerDependencies: { '@types/node': '*' }, peerDependenciesMeta: { '@types/node': { optional: true } },
+    });
+    const readme = String(contents.get('README.md'));
+    assert.ok(readme.includes(`https://github.com/GenesysBrainLLD/brain_core/blob/${String(version).endsWith('-dev') ? 'main' : `v${String(version)}`}/docs/guide/sdks.md\n`), readme);
+    assert.ok(readme.includes(`under the ${readFileSync(join(REPO, 'LICENSE.md'), 'utf8').split('\n')[0]?.replace(/^# /u, '')}, in the file LICENSE.md`), readme);
+});
+
+test('one tree gives one archive, byte for byte, wherever it is cloned and whatever the machine\'s mask', (t) => {
+    const folder = folderOf(t);
+    const copy = join(folder, 'elsewhere');
+    for (const path of ['tsconfig.json', 'package.json', 'LICENSE.md', 'NOTICE', ...clientSoftware(REPO)]) cpSync(join(REPO, path), join(copy, path), { recursive: true });
+    symlinkSync(join(REPO, 'node_modules'), join(copy, 'node_modules'));
+    const made = [REPO, copy].map((repo, at) => {
+        const mask = process.umask(at === 0 ? 0o022 : 0o077);
+        try {
+            const below = join(folder, String(at));
+            mkdirSync(below);
+            return readFileSync(typescriptPackage(repo, below).archive);
+        } finally {
+            process.umask(mask);
+        }
+    });
+    assert.ok(made[0]?.equals(made[1] as Buffer));
+});
+
+test('npm adds the package beside a program\'s own and brings no other; a program imports it or requires it, and meets what the SDK gives without the tables of the CLI and of the MCP server, which a clone\'s entry gives', async (t) => {
+    const { folder, made, installed } = program(t);
+    const beside = join(folder, 'beside');
+    mkdirSync(join(folder, 'another'));
+    writeFileSync(join(folder, 'another', 'package.json'), JSON.stringify({ name: 'another', version: '1.0.0' }));
+    mkdirSync(beside);
+    writeFileSync(join(beside, 'package.json'), JSON.stringify({ name: 'a-program', version: '1.0.0', dependencies: { another: 'file:../another' } }));
+    installedByNpm(REPO, made.archive, beside);
+    assert.deepEqual(readdirSync(join(beside, 'node_modules')).filter((name) => !name.startsWith('.')).sort(), ['another', 'genesysbrain']);
+    assert.deepEqual(digestOf(contentsOf(join(beside, 'node_modules', 'genesysbrain'))), digestOf(made.contents));
+    const given = await import(pathToFileURL(join(installed, 'packages', 'sdk', 'src', 'package.js')).href) as Readonly<Record<string, unknown>>;
+    assert.deepEqual(Object.keys(clone).filter((name) => !(name in given)).sort(), ['CLI_COMMANDS', 'LOCAL_COMMANDS', 'MCP_KEEPS_SECONDS', 'MCP_PROTOCOL_VERSION', 'MCP_TOOLS']);
+    assert.deepEqual(Object.keys(given).filter((name) => !(name in clone)), []);
+});
+
+/** What a compiler says of a program's file, as one with these options reads it, no library's types taken on trust. */
+function told(file: string, options: ts.CompilerOptions): readonly string[] {
+    const { options: read, errors } = ts.convertCompilerOptionsFromJson({ target: 'es2024', strict: true, skipLibCheck: false, noEmit: true, types: ['node'], ...options }, dirname(file));
+    assert.deepEqual(errors, []);
+    return ts.getPreEmitDiagnostics(ts.createProgram([file], read)).map((one) => `${one.file === undefined ? '' : one.file.fileName.slice(dirname(file).length + 1)} ${ts.flattenDiagnosticMessageText(one.messageText, ' ')}`);
+}
+
+test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s; an input of another type is refused', (t) => {
+    const { folder } = program(t);
+    const guide = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
+    const [first, ...others] = [...guide.matchAll(/^```ts\n([^]*?)^```$/gmu)].map(([, block]) => block as string);
+    assert.ok(first?.includes(" from 'genesysbrain';\n") && others.length > 0, 'the guide\'s programs');
+    const file = join(folder, 'program', 'first.mts');
+    writeFileSync(file, [first, ...others].join('\n'));
+    mkdirSync(join(folder, 'program', 'node_modules', '@types'), { recursive: true });
+    symlinkSync(join(REPO, 'node_modules', '@types', 'node'), join(folder, 'program', 'node_modules', '@types', 'node'));
+    const WAYS = [{ module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] }] as unknown as readonly ts.CompilerOptions[];
+    for (const way of WAYS) assert.deepEqual(told(file, way), [], JSON.stringify(way));
+    writeFileSync(file, `${first}\nawait client.search({ projectId, spaces: 'one', question: 'Which?' });\n`);
+    assert.deepEqual(told(file, WAYS[0] as ts.CompilerOptions), ['first.mts Type \'string\' is not assignable to type \'readonly string[]\'.']);
+});
+
+/** A tree of its own, whose licence lets anyone take packages/sdk alone: the entry's text, and other files. */
+function tree(t: TestContext, entry: string, files: Readonly<Record<string, string>> = {}): string {
+    const repo = folderOf(t);
+    const TREE = {
+        'package.json': JSON.stringify({ name: 'a-product', version: '1.2.3', license: 'X', type: 'module', engines: { node: '>=24' } }), 'LICENSE.md': '# A\n\n## Client Software\n\nIt is `packages/sdk/`, as published.\n', NOTICE: 'None.\n',
+        'tsconfig.json': JSON.stringify({ compilerOptions: { target: 'es2024', module: 'nodenext', strict: true, noEmit: true, allowImportingTsExtensions: true, types: [] } }), [ENTRY]: entry,
+        'node_modules/a-package/package.json': '{"name":"a-package","version":"1.0.0","types":"index.d.ts"}', 'node_modules/a-package/index.d.ts': 'export type One = string;\nexport declare const one: One;\n',
+    };
+    for (const [path, text] of Object.entries({ ...TREE, ...files })) {
+        mkdirSync(dirname(join(repo, path)), { recursive: true });
+        writeFileSync(join(repo, path), text);
+    }
+    return repo;
+}
+
+test('no package is made of a module that the licence lets nobody take, of one that wants a package the SDK does not bring, in its code or in its types, or of a text that does not compile', (t) => {
+    const made = (entry: string, files: Readonly<Record<string, string>> = {}) => () => typescriptContents(tree(t, entry, files));
+    const beside = { 'packages/sdk/src/beside.ts': 'export const two: number = 2;\n', 'packages/sdk-tools/src/x.ts': 'export type X = 1;\n', 'services/core/src/x.ts': 'export const x = 1;\n' };
+    assert.deepEqual([...made("export { two } from './beside.ts';\nexport const one: number = 1;\n", beside)().keys()].sort(), [
+        'LICENSE.md', 'NOTICE', 'README.md', 'package.json', ...['beside', 'package'].flatMap((name) => [`packages/sdk/src/${name}.d.ts`, `packages/sdk/src/${name}.js`]),
+    ], 'the control: a tree whose entry reaches what may be taken');
+    assert.throws(made("export { x } from '../../../services/core/src/x.ts';\n", beside), refused(/^packages\/sdk\/src\/package\.ts reaches services\/core\/src\/x\.ts, in no folder that LICENSE\.md names as the client software \(packages\/sdk\)$/u));
+    assert.throws(made("export type { X } from '../../sdk-tools/src/x.ts';\n", beside), refused(/ reaches packages\/sdk-tools\/src\/x\.ts, in no folder /u), 'a type alone, of a folder whose name only begins as one of the licence\'s');
+    assert.throws(made("import { one } from 'a-package';\nexport const two = `${one}`;\n"), refused(/^packages\/sdk\/src\/package\.js imports a-package: a package that the SDK's own does not bring$/u));
+    assert.throws(made("import type { One } from 'a-package';\nexport const one: One = '1';\n"), refused(/^packages\/sdk\/src\/package\.d\.ts imports a-package: /u));
+    assert.doesNotThrow(made("import type { One } from 'a-package';\nconst one: One = '1';\nexport const length: number = one.length;\n"), 'a type that no file of the package names');
+    assert.throws(made("export const one: number = '1';\n"), refused(/^packages\/sdk\/src\/package\.ts does not compile:\npackages\/sdk\/src\/package\.ts\(1,14\): error TS2322: /u));
+});
+
+test('an archive is refused where, installed, it is not file for file what it was made of, or says another release than package.json\'s', async (t) => {
+    const of = (files: Readonly<Record<string, string>>) => new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const));
+    const repo = tree(t, "export const RELEASE = '1.2.3';\n");
+    const make = (from = repo) => {
+        const below = folderOf(t);
+        return { below, made: typescriptPackage(from, below) };
+    };
+    const { below, made } = make();
+    const kept = [...made.contents].filter(([path]) => path !== 'NOTICE');
+    await assert.rejects(typescriptProven(repo, below, { ...made, contents: new Map([...kept, ...of({ 'README.md': 'Another.', 'more.js': '' })]) }),
+        refused(/^a-product-1\.2\.3-typescript-sdk\.tgz, installed, is not what it was made of: README\.md is another; more\.js is not there; NOTICE is one more$/u));
+    const older = tree(t, "export const RELEASE = '1.2.2';\n");
+    const other = make(older);
+    await assert.rejects(typescriptProven(older, other.below, other.made), refused(/^a-product-1\.2\.3-typescript-sdk\.tgz says that its release is 1\.2\.2, and package\.json's is 1\.2\.3: \.\/tools\/emit-clients writes it in each SDK$/u));
+});
+
+test('the common vectors are run on what is installed, and not on the tree: one line of it changed, and the package is refused by the lessons that fail', async (t) => {
+    const { made, installed } = program(t);
+    const file = join(installed, 'packages', 'client', 'src', 'proofs.js');
+    const text = readFileSync(file, 'utf8');
+    assert.ok(text.includes('SHA-256'), 'the control: what the proofs are made with');
+    writeFileSync(file, text.replaceAll('SHA-256', 'SHA-512'));
+    await assert.rejects(typescriptVectors(REPO, made.archive, installed), refused(/^genesysbrain-\S+-typescript-sdk\.tgz, installed, does not pass the common vectors:\n\s*not ok \d+ - /u));
+});
+
+test('where one package is not made, neither is left, nor anything beside them', async (t) => {
+    const folder = folderOf(t);
+    const { TMPDIR } = process.env;
+    process.env.TMPDIR = join(folder, 'temporary');
+    mkdirSync(process.env.TMPDIR);
+    t.after(() => { if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR; });
+    await assert.rejects(writePackages(REPO, join(folder, 'out'), join(folder, 'no-python')), refused(/no-python/u));
+    assert.deepEqual([existsSync(join(folder, 'out')), readdirSync(process.env.TMPDIR).filter((name) => name.startsWith('release-packages'))], [false, []]);
+    writeFileSync(join(folder, 'temporary', 'of-another-release.tgz'), '');
+    await assert.rejects(writePackages(REPO, join(folder, 'temporary'), join(folder, 'no-python')), refused(/ is not empty: a file of another release left in it would go out with these: give a new folder$/u));
+});
+
+test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {
+    const folder = folderOf(t);
+    writeFileSync(join(folder, 'uv'), '#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT $*"\n', { mode: 0o755 });
+    const run = (...given: readonly string[]) => spawnSync(join(REPO, 'tools', 'sdk-pythons'), given, { cwd: folder, encoding: 'utf8', env: { ...process.env, PATH: `${folder}:${process.env.PATH}` } });
+    const project = join(REPO, 'packages', 'anchor', 'python');
+    const versions = readFileSync(join(project, 'pyproject.toml'), 'utf8').split('\n').flatMap((line) => /^ {4}"Programming Language :: Python :: (.+)",$/u.exec(line)?.[1] ?? []);
+    assert.ok(versions.length > 1 && versions.every((version) => /^3\.\d+$/u.test(version)), versions.join(' '));
+    assert.equal(run('each').stdout, versions.map((version) => `${join(folder, 'each', version)} sync --frozen --python ${version} --project ${project}\n`).join(''));
+    assert.deepEqual([run().status, run().stderr], [2, 'usage: tools/sdk-pythons <folder>\n']);
+});

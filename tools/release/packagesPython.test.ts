@@ -1,0 +1,139 @@
+// The packages' command run whole, as whoever makes a release runs it, and the Python SDK's package: what its wheel holds and asks for, what
+// stops it, and the SDK's suites on it, on each Python it says it runs on. It runs where GENESYSBRAIN_PYTHON names the anchor's environment
+// and uv is on the PATH, and is skipped, with that reason, where it does not: the workflow's python-sdk job (GENESYSBRAIN_CI_SHARD=python).
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { pep440 } from '../clients/generate.ts';
+import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/testing/python.ts';
+import { treeRead } from '../compare/release.ts';
+import { NotMade } from './made.ts';
+import { contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, wheelIn } from './packages.ts';
+
+const REPO = join(import.meta.dirname, '..', '..');
+const PROJECT = 'packages/anchor/python';
+const { version: RELEASE } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly version: string };
+const skip = PYTHON === '' ? PYTHON_MISSING : false;
+
+const folderOf = (t: TestContext): string => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'packages-python-')));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    return folder;
+};
+const refused = (words: RegExp) => (error: unknown): boolean => error instanceof NotMade && words.test(error.message);
+
+/** The versions of Python the SDK's project says it runs on. */
+const said = (): readonly string[] => [...readFileSync(join(REPO, PROJECT, 'pyproject.toml'), 'utf8').matchAll(/"Programming Language :: Python :: (3\.\d+)"/gu)].map(([, version]) => version as string);
+
+test('the packages\' command leaves in its folder the two packages of the release the tree is, each run by its language\'s installer, and prints the digest of what each holds', { skip }, (t) => {
+    const folder = join(folderOf(t), 'packages');
+    const tree = treeRead(REPO);
+    const command = (given: readonly string[], env = process.env) => spawnSync(join(REPO, 'tools', 'release-packages'), given, { encoding: 'utf8', env });
+    const run = command([folder]);
+    for (const line of run.stdout.trimEnd().split('\n')) t.diagnostic(line);
+    assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+    const [archive, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
+    assert.deepEqual(readdirSync(folder).sort(), [archive, wheel].sort());
+    const line = (file: string, contents: string, by: string): RegExp => new RegExp(`^  ${file.replaceAll('.', '\\.')}: \\d+ files, whose digest is ${contents}; installed by ${by}$`, 'u');
+    const [typescript, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string];
+    assert.match(typescript, line(archive, digestOf(contentsOf(installedByNpm(REPO, join(folder, archive), join(folder, '..', 'program')))), 'npm \\S+, and [1-9]\\d{2,} lessons of the common vectors passed on it, on Node 2\\d\\.\\S+'));
+    assert.match(python, line(wheel, digestOf(wheelIn(installedByUv(join(folder, wheel), join(folder, '..', 'environment'), PYTHON))), 'uv \\S+, and [1-9]\\d{3,} lessons of the common vectors passed on it, on Python 3\\.\\d+\\.\\S+'));
+    assert.equal(last, `release-packages: 2 packages of ${tree}`);
+    const unnamed = Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== PYTHON));
+    for (const [stopped, words] of [[command([]), /^usage: tools\/release-packages <folder>\n$/u], [command([folder], unnamed), /^release-packages: \S+ names no interpreter: /u]] as const) {
+        assert.deepEqual([stopped.status, stopped.stdout, words.test(stopped.stderr)], [2, '', true], stopped.stderr);
+    }
+});
+
+test('the wheel holds the modules of the SDK and no lesson, the licence and the notices; it runs on each Python from 3.11 on with no upper bound, beside a range of cryptography that has none either', { skip }, (t) => {
+    const below = folderOf(t);
+    const { archive } = pythonPackage(REPO, below, PYTHON);
+    const contents = wheelIn(installedByUv(archive, join(below, 'environment'), PYTHON));
+    const dist = `genesysbrain-${pep440(RELEASE)}.dist-info`;
+    const modules = ['genesysbrain', 'genesysbrain_anchor', 'genesysbrain_client'].flatMap((name) => readdirSync(join(REPO, PROJECT, name)).filter((file) => file.endsWith('.py')).map((file) => `${name}/${file}`));
+    assert.deepEqual([...contents.keys()].sort(), [...modules, ...['METADATA', 'WHEEL', 'licenses/LICENSE.md', 'licenses/NOTICE'].map((file) => `${dist}/${file}`)].sort());
+    for (const file of modules) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, PROJECT, file))), file);
+    const [head = '', readme = ''] = String(contents.get(`${dist}/METADATA`)).split('\n\n# genesysbrain\n');
+    const fields = (name: string): readonly string[] => head.split('\n').filter((line) => line.startsWith(`${name}: `)).map((line) => line.slice(name.length + 2));
+    assert.deepEqual(['Name', 'Version', 'Requires-Python', 'Requires-Dist', 'License-File'].map(fields), [['genesysbrain'], [pep440(RELEASE)], ['>=3.11'], ['cryptography>=45.0.1'], ['LICENSE.md', 'NOTICE']]);
+    assert.match(readme, new RegExp(`^\\nThe Python SDK of GenesysBrain, release ${RELEASE.replaceAll('.', '\\.')}: `, 'u'));
+});
+
+/** A tree of its own whose Python project has these files, and whose licence names these folders. */
+function tree(t: TestContext, files: Readonly<Record<string, string>>, licence = `\`${PROJECT}/\``): string {
+    const repo = folderOf(t);
+    const TREE = {
+        'package.json': JSON.stringify({ name: 'a-product', version: '1.2.3' }), 'LICENSE.md': `# A\n\n## Client Software\n\nIt is ${licence}, as published.\n`, NOTICE: 'None.\n',
+        [`${PROJECT}/pyproject.toml`]: '[project]\nname = "a-product"\nversion = "1.2.3"\ndescription = "An SDK"\nrequires-python = ">=3.11"\nreadme = "README.md"\nlicense-files = ["LICENSE.md", "NOTICE"]\ndependencies = ["cryptography>=45", "Typing-Extensions>=4"]\n',
+    };
+    for (const [path, text] of [...Object.entries(TREE), ...Object.entries(files).map(([file, text]) => [`${PROJECT}/${file}`, text] as const)]) {
+        mkdirSync(dirname(join(repo, path)), { recursive: true });
+        writeFileSync(join(repo, path), text);
+    }
+    cpSync(join(REPO, '.github', 'workflows', 'ci.yml'), join(repo, '.github', 'workflows', 'ci.yml'));
+    return repo;
+}
+
+test('the wheel holds each module that the entry reaches, whatever way it is imported; none is made that wants a package the project does not depend on, or of modules the licence lets nobody take', { skip }, (t) => {
+    const modules = (repo: string): readonly string[] => [...pythonContents(repo, PYTHON).keys()].filter((path) => path.endsWith('.py'));
+    const reached = tree(t, {
+        'genesysbrain/__init__.py': 'import json\nfrom . import one\nfrom .two import value\nimport cryptography.hazmat, typing_extensions\n',
+        'genesysbrain/one.py': 'def later():\n    from beside.deep import below\n    return below\n', 'genesysbrain/two.py': 'value = 1\n', 'genesysbrain/unused.py': '', 'genesysbrain/one_test.py': '',
+        'beside/__init__.py': 'from .up import x\n', 'beside/up.py': 'x = 1\n', 'beside/deep/__init__.py': '', 'beside/deep/below.py': 'from ..level import y\n', 'beside/level.py': 'y = 1\n', 'other/__init__.py': '',
+    });
+    assert.deepEqual(modules(reached), ['beside/__init__.py', 'beside/deep/__init__.py', 'beside/deep/below.py', 'beside/level.py', 'beside/up.py', 'genesysbrain/__init__.py', 'genesysbrain/one.py', 'genesysbrain/two.py']);
+    const lacks = tree(t, { 'genesysbrain/__init__.py': 'def later():\n    import requests.adapters\n' });
+    assert.throws(() => modules(lacks), refused(/^packages\/anchor\/python\/genesysbrain\/__init__\.py imports requests: a package that the SDK's own does not bring$/u));
+    const closed = tree(t, { 'genesysbrain/__init__.py': '' }, '`packages/sdk/`');
+    assert.throws(() => modules(closed), refused(/^packages\/anchor\/python\/genesysbrain reaches packages\/anchor\/python\/genesysbrain\/__init__\.py, in no folder that LICENSE\.md names as the client software \(packages\/sdk\)$/u));
+});
+
+test('a wheel is refused where, installed, it is not what it was made of, says another release than package.json\'s, in its name or in its module, or does not pass the common vectors', { skip }, async (t) => {
+    const made = (files: Readonly<Record<string, string>>) => {
+        const [repo, below] = [tree(t, files), folderOf(t)];
+        return { repo, below, wheel: pythonPackage(repo, below, PYTHON) };
+    };
+    const one = made({ 'genesysbrain/__init__.py': 'RELEASE = "1.2.3"\n' });
+    const contents = new Map([...one.wheel.contents].flatMap(([path, held]) => (path === 'NOTICE' ? [] : [[path === 'genesysbrain/__init__.py' ? 'genesysbrain/more.py' : path, held] as const])));
+    await assert.rejects(pythonProven(one.repo, one.below, { ...one.wheel, contents }, PYTHON),
+        refused(/^a_product-1\.2\.3-py3-none-any\.whl, installed, is not what it was made of: genesysbrain\/more\.py is not there; a_product-1\.2\.3\.dist-info\/licenses\/NOTICE is one more; genesysbrain\/__init__\.py is one more$/u));
+    const older = made({ 'genesysbrain/__init__.py': 'RELEASE = "1.2.2"\n' });
+    await assert.rejects(pythonProven(older.repo, older.below, older.wheel, PYTHON), refused(/^a_product-1\.2\.3-py3-none-any\.whl says that its release is 1\.2\.2, and package\.json's is 1\.2\.3: /u));
+    const named = made({ 'genesysbrain/__init__.py': 'RELEASE = "1.2.4"\n' });
+    writeFileSync(join(named.repo, 'package.json'), JSON.stringify({ name: 'a-product', version: '1.2.4' }));
+    await assert.rejects(pythonProven(named.repo, named.below, named.wheel, PYTHON), refused(/^a_product-1\.2\.3-py3-none-any\.whl says that its release is 1\.2\.3, and package\.json's is 1\.2\.4: /u));
+    // The suites run on what the wheel put there, and not on the tree: a line of it changed is seen.
+    const below = folderOf(t);
+    const { archive } = pythonPackage(REPO, below, PYTHON);
+    const suites = join(below, 'suites');
+    const proofs = join(pythonSuitesOn(REPO, archive, suites, PYTHON), 'genesysbrain_client', 'proofs.py');
+    const text = readFileSync(proofs, 'utf8');
+    assert.ok(text.includes('hh'), 'the control: what the proofs name');
+    writeFileSync(proofs, text.replaceAll('"hh"', '"hx"'));
+    await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\n(FAIL|ERROR): /u));
+    // A suite that ends well and ran nothing holds the package to nothing.
+    writeFileSync(proofs, text);
+    writeFileSync(join(suites, PROJECT, 'client_vectors_test.py'), '');
+    await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(/^genesysbrain-\S+-py3-none-any\.whl, installed, does not pass the common vectors:\n$/u));
+});
+
+test('the Python SDK\'s suites pass on the wheel on each Python its project says it runs on, as many lessons on each', { skip: PYTHONS === '' ? PYTHONS_MISSING : skip }, async (t) => {
+    const versions = said();
+    assert.deepEqual([versions[0], readdirSync(PYTHONS).sort()], ['3.11', [...versions].sort()], 'an environment for each version, and for no other');
+    const below = folderOf(t);
+    const { archive } = pythonPackage(REPO, below, PYTHON);
+    const suites = join(below, 'suites');
+    pythonSuitesOn(REPO, archive, suites, PYTHON);
+    const ran = await Promise.all(versions.map(async (version) => {
+        const python = join(PYTHONS, version, 'bin', 'python');
+        const told = spawnSync(python, ['-I', '-B', '-c', 'import platform, cryptography; print(platform.python_version(), cryptography.__version__)'], { encoding: 'utf8' }).stdout.trim();
+        assert.ok(told.startsWith(`${version}.`), `${python}: ${told}`);
+        return [told, await pythonVectors(archive, suites, python)] as const;
+    }));
+    for (const [told, count] of ran) t.diagnostic(`Python and cryptography ${told}: ${count} lessons`);
+    assert.deepEqual(new Set(ran.map(([, count]) => count)).size, 1);
+});

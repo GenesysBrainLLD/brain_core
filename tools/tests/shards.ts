@@ -26,7 +26,7 @@ export const PYTHON_PART = 'python';
  * The python part's suites: every test file that imports tools/clients/testing/python.ts, the one reader of GENESYSBRAIN_PYTHON among the
  * tests, at any depth -- tools/tests/shards.test.ts holds the list to them, and holds every other file of the tree from naming the variable.
  */
-export const PYTHON_FILES: readonly string[] = Object.freeze(['tools/clients/pythonSdk.test.ts', 'tools/final-proof/runPython.test.ts', 'tools/rehearsal/python.test.ts']);
+export const PYTHON_FILES: readonly string[] = Object.freeze(['tools/clients/pythonSdk.test.ts', 'tools/final-proof/runPython.test.ts', 'tools/rehearsal/python.test.ts', 'tools/release/packagesPython.test.ts']);
 
 /** `i/N` with 1 <= i <= N; anything else is refused, never read as every file or as none. */
 export function parseShard(text: string): Shard {
