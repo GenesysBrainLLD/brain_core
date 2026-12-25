@@ -693,14 +693,14 @@ function anyLineOf(db: Executor, read: StoreRead) {
 /** A table's first line a read's counts show, of a table that names no column the read names, with its document's writer and where it is written. */
 export type HeadWithout = { readonly head: string[]; readonly ownerKind: string; readonly ownerId: string; readonly speaker: string | null; readonly saidIn: SaidIn };
 /** The write a table's first line was masked in, its passage's: the table by its document and its number, columns of `of`. */
-const writeOfHead = (of: 'page' | 'w'): SQL<string | null> => sql.raw(`(SELECT written.tier3_ns FROM core.table_lines AS head
+const writeOfHead = (of: SQL) => sql<string | null>`(SELECT written.tier3_ns FROM core.table_lines AS head
     JOIN core.passages AS written ON written.project_id = head.project_id AND written.document_id = head.document_id AND written.ordinal = head.ordinal
-    WHERE head.project_id = ${of}.project_id AND head.document_id = ${of}.document_id AND head.table_no = ${of}.table_no AND head.line_no = 1)`) as SQL<string | null>;
+    WHERE head.project_id = ${of}.project_id AND head.document_id = ${of}.document_id AND head.table_no = ${of}.table_no AND head.line_no = 1)`;
 
 /** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's writer and where it is written. */
 const headsWithoutOf = (headed: ReturnType<typeof namedLines>['headed'], without: SQL) => sql<HeadWithout[] | null>`(SELECT pg_catalog.jsonb_agg(
     pg_catalog.jsonb_build_object('head', w.head, 'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'speaker', w.speaker,
-        'saidIn', pg_catalog.jsonb_build_array(w.document_id, w.version, ${writeOfHead('w')})) ORDER BY w.document_id, w.table_no) FROM (
+        'saidIn', pg_catalog.jsonb_build_array(w.document_id, w.version, ${writeOfHead(sql`w`)})) ORDER BY w.document_id, w.table_no) FROM (
     SELECT DISTINCT ${headed.documentId} AS document_id, ${headed.tableNo} AS table_no, pg_catalog.to_jsonb(${headed.head}) AS head, ${headed.ownerKind} AS owner_kind,
         ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker, ${headed.version} AS version, ${headed.projectId} AS project_id
     FROM ${headed} WHERE ${without} ORDER BY 1, 2 LIMIT 4) AS w)`;
@@ -740,7 +740,7 @@ export async function readCountedTableLines(db: Executor, read: StoreRead & Line
     const written = (write: SQL<string | null>, name: string) => (read.saidIn === true ? write : sql<string | null>`NULL::pg_catalog.text`).as(name);
     const numbered = db.$with('numbered').as(db.select({ ...fieldsOf(page, LINE_FIELDS), dayOrder: dayOrderOf(orders, page.documentId),
         write: written(writeOfPassage(read.scope.projectId, 'page.document_id', 'page.ordinal'), 'line_write'),
-        headWrite: written(writeOfHead('page'), 'head_write'),
+        headWrite: written(writeOfHead(sql`page`), 'head_write'),
         nth: nthOf([page.documentId, page.tableNo, page.lineNo]) }).from(page));
     const counts = db.$with('counts').as(linesCounts(db, named, anyLine, FIRST));
     const { rows, counts: counted } = countedPage(await db.with(named.lines, named.headed, anyLine, page, numbered, counts)
@@ -2420,8 +2420,8 @@ export const decidedMoved = (moved: readonly Moved[], read: StoreRead): DecidedM
 function markOf(standing: Standing | null, moved: readonly Moved[] | null, marks: Pick<Marks, 'versions' | 'saidIn'> | null, read: StoreRead) {
     const documents = new Set([standing?.[3], ...(standing?.[7] ?? []).map((beside) => beside[5])]);
     const named = [...documents].flatMap((id) => { const version = typeof id === 'string' ? marks?.versions?.[id] ?? null : null; return version === null ? [] : [[id!, version] as const]; });
-    const statements = [...(standing === null ? [] : [[standing[4], standing[3]] as const]), ...(standing?.[7] ?? []).map((beside) => [beside[4], beside[5]] as const)];
-    const saidIn = statements.flatMap(([record, document]) => { const said = marks?.saidIn?.[record ?? document ?? ''] ?? null; return said === null ? [] : [said]; });
+    const said = (record: string | null, document: string | null): SaidIn[] => { const at = marks?.saidIn?.[record ?? document ?? ''] ?? null; return at === null ? [] : [at]; };
+    const saidIn = [...(standing === null ? [] : said(standing[4], standing[3])), ...(standing?.[7] ?? []).flatMap((beside) => said(beside[4], beside[5]))];
     return { standing, moved: decidedMoved(moved ?? [], read), named, saidIn };
 }
 /** A record of a list with its mark, off the list's marks. */
