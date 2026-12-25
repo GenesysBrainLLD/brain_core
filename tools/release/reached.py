@@ -1,8 +1,8 @@
 """What a module of a Python project reaches in the project's folder, read from each file's import statements, those inside a function among
 them, with nothing imported: `python -I reached.py <folder> <module>` prints one JSON object. `files`: the files, by their paths in the
 folder. `outside`: the packages they import that are neither in the folder, nor Python's own, nor among the project's dependencies, each
-with the files that import it. `project`: the project's table of pyproject.toml. A module loaded by a name made at run time is not seen
-(importlib): what a package lacks of it, the suites run on the package say (packages.ts)."""
+with the files that import it. `project`: the project's table of pyproject.toml. A module loaded by a name made at run time (importlib) is
+not seen, and a package lacks it: a suite run on the package says so only where one of its lessons loads it (packages.ts)."""
 
 import ast
 import json

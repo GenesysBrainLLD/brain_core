@@ -547,9 +547,10 @@ around a missing grant.
   `./tools/codemap-generate`.
 - **A package.** A folder of `packages/`, its modules under `src/`, imported by relative path, with no manifest. What the masker imports of
   it is held to the masker's rules through it.
-- **A module that an SDK imports.** Its package holds it from then on, since it takes what its entry reaches: the module is in a folder that
-  [the licence](../../LICENSE.md) names as client software, and imports no package of npm's, or, in Python, none but `cryptography`. Another
-  stops `./tools/release-packages`, and its lesson at every push (`tools/release/packages.test.ts`).
+- **A module that an SDK imports.** Its package holds it from then on, since it takes what the import statements name, from its entry on:
+  the module is in a folder that [the licence](../../LICENSE.md) names as client software, and imports no package of npm's, or, in Python,
+  none but `cryptography`. Another stops `./tools/release-packages`, and its lesson at every push (`tools/release/packages.test.ts`). A
+  module loaded by a name made at run time is not in the package, and only a lesson that loads it says so: no SDK loads one so.
 - **An app.** A folder of `apps/`, with its door, `src/auth/authClient.ts`, in the commit of its first module. Once the index is generated
   again, `client-oidc-barrier-is-exercised` refuses an app without one, and gate 5+6 is red until the door is there. The door may import
   `oidc-client-ts`, and none of the server's libraries.

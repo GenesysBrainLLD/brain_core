@@ -92,7 +92,7 @@ function tree(t: TestContext, files: Readonly<Record<string, string>>, {
     return repo;
 }
 
-test('the wheel holds each module that the entry reaches, whatever way it is imported; none is made that wants a package the project does not depend on, or of modules the licence lets nobody take', { skip }, (t) => {
+test('the wheel holds each module that the import statements name, from the entry on, whatever their form; none is made that wants a package the project does not depend on, or of modules the licence lets nobody take', { skip }, (t) => {
     const modules = (repo: string): readonly string[] => [...pythonContents(repo, PYTHON).keys()].filter((path) => path.endsWith('.py'));
     const reached = tree(t, {
         'genesysbrain/__init__.py': 'import json\nfrom . import one\nfrom .two import value\nimport cryptography.hazmat, typing_extensions\n',
