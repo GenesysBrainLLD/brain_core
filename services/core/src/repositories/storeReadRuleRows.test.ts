@@ -1,6 +1,6 @@
 // The rows every store's read is held to the kernel on (storeReadRule.test.ts, storeReadRulePassages.test.ts, storeReadRuleCounts.test.ts,
-// storeReadRuleTools.test.ts, storeReadRuleComputation.test.ts, storeReadRuleFilters.test.ts, which take them from here with the test
-// below): a database of its own whose rows cross every condition (testing/readRuleCrossing.ts), each document two passages, three lines
+// storeReadRuleTools.test.ts, storeReadRuleComputation.test.ts, storeReadRuleFilters.test.ts, storeReadRuleModel.test.ts, which take them from
+// here with the test below): a database of its own whose rows cross every condition (testing/readRuleCrossing.ts), each document two passages, three lines
 // of two tables and two pairs of forms, each record two participants, each row a source or none, written last first, their ids repeated
 // where the keys allow and their CHECKs dropped; every stored row and every fact of the kernel's read off it; the comparison of a read's
 // rows with the kernel's answer, each row by its own key in the read's order; and the stores read through their documents, in three

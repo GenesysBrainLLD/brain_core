@@ -83,7 +83,7 @@ const doc = (n: number) => `doc_${n.toString(16).padStart(32, '0')}`;
 const factId = (n: number) => `8${n.toString(16).padStart(31, '0')}`;
 /** A row as a proposal reads it: its document, words and writer, and no copy, nothing displacing it nor beside it but what is given. */
 const rowOf = (documentId: string, text: string, writer: typeof HERS, over: Partial<ProposalRow> = {}): ProposalRow => ({
-    documentId, text, ...writer, alsoSaid: [], displaced: null, beside: [], ...over,
+    documentId, text, ...writer, alsoSaid: [], displaced: null, beside: [], moved: [], ...over,
 });
 /** What a member's turn showed its model of `rows`, her thread listing no fact unless given. */
 const shownTo = (rows: readonly ProposalRow[], over: Partial<ProposalShown> = {}): ProposalShown => ({
@@ -123,6 +123,17 @@ test('@lesson a turn proposes each row its model names with every copy its fold 
     }, 'the facts named, each row with its copies, what displaces a row, then each document beside a row in the model\'s order; each once, the listed one by its fact\'s id');
     assert.deepEqual(proposed(true).forget?.map((p) => p.forgetBy), Array.from({ length: 10 }, () => 'you'), 'every one hers where she administers the project');
     assert.deepEqual(proposedOf([unshown], shown), {}, 'an id the turn never showed: nothing proposed');
+});
+
+// @lesson -- red with a document that states what holds now in a row's place proposed not, or as the row's writer's (turnRoute.ts, proposedOf): the
+// statement its asker asked forgotten, which her turn showed on a line under an older row, left standing.
+test('@lesson a turn proposes a document its model names off what a row says holds now, with that value, its own writer\'s, by its fact\'s id where its thread lists it', () => {
+    const [row, later, listed] = [1, 2, 3].map(doc);
+    const now = (by: string, value: string, writer: typeof HERS) => ({ now: [{ by, value, ...writer }] });
+    const shown = shownTo([rowOf(row, 'TEST The office is room 4, its key with Wren.', HERS, { moved: [now(later, 'room 9', THEIRS), { now: [] }, now(listed, 'Fern', HERS)] })],
+        { facts: [{ id: factId(1), text: 'TEST Fern has the key.' }], factOf: new Map([[listed, factId(1)]]) });
+    assert.deepEqual(proposedOf([later, listed], shown), { forget: [{ id: factId(1), text: 'TEST Fern has the key.', forgetBy: 'you' },
+        { id: later, text: 'room 9', forgetBy: 'its_author_or_an_administrator' }] });
 });
 
 // @lesson -- red with the bound off by one or applied before the rows, their copies and what displaces them, or with the documents it left out

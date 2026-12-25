@@ -142,3 +142,6 @@ export const dayOf = (facts: DayFacts): Day => ({ day: facts.day, dayIs: facts.d
 
 /** The day as the model reads it: a stated day bare, a bound "received" and its day, as a first context lists a document's; "day unknown" for none. */
 export const dayForModel = (facts: DayFacts): string => (facts.day === null ? 'day unknown' : facts.dayStated === true ? facts.day : `received ${facts.day}`);
+
+/** The day before one, each YYYY-MM-DD: the last a value held on, of the first it did not. */
+export const dayBefore = (day: string): string => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

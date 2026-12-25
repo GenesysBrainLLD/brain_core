@@ -35,7 +35,7 @@ const CONTEXT: FirstContext = {
     versions: [],
     entities: [{ tag: PERSON, summary: { tag: PERSON, found: true }, set: { read: 'entity', conditions: { tag: PERSON } } }],
     rows: [{ documentId: DOC, page: 1, ordinal: 1, text: `${PERSON} paid ${AMOUNT} for the boathouse.`, brief: null, written: '2026-11-30 #1 by person', day: null,
-        alsoSaid: [], displaced: null, beside: [] }],
+        alsoSaid: [], displaced: null, beside: [], moved: [] }],
 };
 
 /** A question's amount, and what this suite's masker writes at the amounts' place, as the masker writes the tags of the rows' equal to it. */
@@ -1320,17 +1320,17 @@ test('@lesson every break of every step ends a line, and the part after it start
 // step was asked under by a digest that stays where the words of that rule moved, the note on what a direct answer leaves and the words
 // before the question's amounts among them.
 test('@lesson the prompts\' digest is these bytes: every rule they tell the model, the note on what a direct answer leaves and the words before the question\'s amounts among them', () => {
-    assert.equal(PROMPT_DIGEST, 'f13a203f98f7f915');
+    assert.equal(PROMPT_DIGEST, '0c06909e22cee84a');
 });
 
 /** Each run's prompts, as their bytes' hash: what the model reads at every step, whatever the breaks. */
 const PROMPTS_READ = [
-    'd37132d1122a5fc04c19a0432dbc0ba96aca046b2c5376338e36d7554aaa8090',
-    'aa343d0539bab160a2b42c94b2f5681c0541fab7c24d3ec373874c34698923c6',
-    '79ef2f13e05c2d37870eb427488c1b79a74687112397aeae7828aa42cbc188e3',
-    '8f38dee3bf01796e9ce180fbcd7e15f43f8a5f7d859eb562cdc524b48b8bde76',
-    '64f5a6a0aabacd4a6a342e3db691456e80710b7b39e31f0f772f05ae2dac6bc6',
-    '91264b9b48b8cea4f840088d8561ab1bf354675ea47324ff40835cee65c508b5',
+    '07339512713ce3d9014f755013342e854f24b07bb0c26e2f75fd793eefc498dc',
+    'cd1ac066cc8d1b8abcf631e1e7db8344f09be613ba2fcf4fbe175c4d1cf35a39',
+    '1b5581aa1c1db4b87a85bec00d39f8d13a9a34567114e80c31d1686b91213ac6',
+    '60cb362268170bdc8a7c238c62e2991d0155b51531c2d6d93fd1fe7e0be13242',
+    'd087723e60447ae4eaf32c37c6cb8ecbe9bc5c333f93c9429d0408d606e253eb',
+    '52dfd179a3bc45beaccc52f81fc4002287a52ed04ceb8dd79df35cefefca6973',
 ];
 
 // @lesson -- the prompt rebuilt to say where its breaks fall: one byte moved changes what the model reads at every step, and only the

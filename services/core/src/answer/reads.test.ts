@@ -10,14 +10,14 @@ import assert from 'node:assert/strict';
 import type { ReadSet } from '../search/tools.ts';
 import type { PromptRow } from './prompts.ts';
 import { candidatesOf, isReleasedAnswerMember } from '../../../../packages/masker-wire/src/index.ts';
-import { ReadLedger, RowParts, ShownRows, keepShown, namedBy, setKeyOf, shownBy, shownKey, stillReads, type ReadSets } from './reads.ts';
+import { ReadLedger, RowParts, ShownRows, keepShown, namedBy, setKeyOf, shownBy, shownKey, shownWith, stillReads, type ReadSets } from './reads.ts';
 
 const DOC = 'doc_5e4d3c2b1a0f9e8d7c6b5a4f3e2d1c0b';
 const PERSON = '[PERSON_4b5c6d7e8f9a0b1c]';
 const FEE = (n: number) => `[AMOUNT_7c8d9e0f1a2b3c4d_${n}]`;
 const OWN = '[AMOUNT_0f1e2d3c4b5a6978_1]';
 const FIRST: PromptRow[] = [{ documentId: DOC, page: 1, ordinal: 1, text: `${PERSON} paid ${FEE(9)} for the slipway.`, brief: { title: 'Slipway fees' }, written: '2026-11-30 #1 by person',
-    day: null, alsoSaid: [], displaced: null, beside: [] }];
+    day: null, alsoSaid: [], displaced: null, beside: [], moved: [] }];
 const ledger = (entities: ConstructorParameters<typeof ReadLedger>[1] = []) => new ReadLedger(FIRST, entities);
 /** What an answer rests on says of its completeness: complete, and its partial reads. */
 const wholeOf = (read: ReadLedger, answer: Parameters<ReadLedger['restOf']>[0]) => {
@@ -217,6 +217,35 @@ test('@lesson each value an answer writes stands in the reads that showed it: on
     }
     assert.deepEqual(wholeOf(wholeFees(), { text: `${PERSON} paid ${FEE(7)}.`, rows: [] }), { complete: true, partialReads: [] }, 'a value a whole read showed');
     assert.deepEqual(wholeOf(wholeFees(), { text: `${PERSON} paid ${OWN}.`, rows: [R7] }), { complete: true, partialReads: [] }, 'the question\'s own value: no read');
+});
+
+// @lesson -- red with the values the first search's rows say hold now left out of what it showed (reads.ts, ReadLedger): an amount its model read off a
+// line under a row, and wrote, rests on no read, and an answer listing a whole read's row alone is said complete.
+test('@lesson a value an answer writes off what a first search\'s row says holds now stands in that search: the answer is partial, the search named', () => {
+    const moved = { field: 'fee', value: FEE(9), now: [{ value: FEE(8), by: DOC, day: '2026-11-05', bound: false, writer: 'person' }], since: null, notCompared: true, never: false, ended: null, lastDay: null,
+        displacing: false, fact: null };
+    const read = new ReadLedger([{ ...FIRST[0]!, moved: [moved] }]);
+    read.keep(1, 'read', { doc: DOC, passage: 1 }, { document: DOC, page: 1, last_page: 2, complete: true, passages: [{ passage: 1, text: 'The slipway.' }] }, pageOf(DOC, 1));
+    const rows = [{ documentId: DOC, ordinal: 1 }];
+    assert.deepEqual([wholeOf(read, { text: `Now ${FEE(8)}.`, rows }), wholeOf(read, { text: 'Now more.', rows })],
+        [{ complete: false, partialReads: [SEARCH_0] }, { complete: true, partialReads: [] }]);
+});
+
+// @lesson -- red with the values of the first search read off its rows and not off the text their prompt shows of them (reads.ts, ReadLedger): a value of a
+// line left out for want of room, which no model read, said to stand in that search; one a row says stands beside it, or displaces it, in none.
+test('@lesson the first search holds the values its prompt\'s text writes of its rows: one that stands beside a row, one of the words that displace it, none of a line left out for want of room', () => {
+    const now = (value: string) => ({ field: 'fee', value: 'free', now: [{ value, by: DOC, day: '2026-11-05', bound: false, writer: 'person' }], since: null, notCompared: true, never: false, ended: null, lastDay: null,
+        displacing: false, fact: null });
+    const read = (row: Partial<(typeof FIRST)[number]>) => {
+        const whole = new ReadLedger([{ ...FIRST[0]!, ...row }]);
+        whole.keep(1, 'read', { doc: DOC, passage: 1 }, { document: DOC, page: 1, last_page: 2, complete: true, passages: [{ passage: 1, text: 'The slipway.' }] }, pageOf(DOC, 1));
+        return wholeOf(whole, { text: `Now ${FEE(8)}.`, rows: [{ documentId: DOC, ordinal: 1 }] }).partialReads;
+    };
+    const source = { by: DOC, day: '2026-11-05', writer: 'person' };
+    assert.deepEqual([read({}), read({ beside: [{ ...source, why: 'undecided', field: 'fee', value: FEE(8) }] }), read({ displaced: { ...source, now: `It is ${FEE(8)} now.` } })],
+        [[], [SEARCH_0], [SEARCH_0]], 'the control, no line of it; beside the row; in the words that displace it');
+    const full = Array.from({ length: 200 }, (_, at) => now(`${at}`));
+    assert.deepEqual([read({ moved: [now(FEE(8)), ...full] }), read({ moved: [...full, now(FEE(8))] })], [[SEARCH_0], []], 'a line it had room for; one it left out');
 });
 
 // @lesson -- red with an answer drawn from the first search complete after one whole read (reads.ts, restOf): the direct answer's ledger
@@ -510,4 +539,17 @@ test('shownBy: a search\'s passages and their briefs, records, a table\'s lines,
     assert.deepEqual(shownBy({ tag: PERSON, list: 'passages', passages: [{ document: DOC, passage: 5 }] }), [{ kind: 'passage', documentId: DOC, ordinal: 5 }]);
     assert.deepEqual(shownBy({ hops: [{ shown: [{ record: ['s', 'g'] }] }] }), [{ kind: 'record', clusterId: 's', memoryId: 'g' }]);
     assert.deepEqual(shownBy({ error: 'no', rows: [{ id: ['s', 'r'] }] }), []);
+});
+
+// @lesson -- red with what holds now, or what says that a value ended, as a record's mark names it to the model, left out of what the record's showing
+// rests on (reads.ts, marksOf), or the first of the rows its reply shows (shownWith): the record that states it no source of the next completion, and
+// neither a source of the answer, which outlives it.
+test('@lesson a record whose mark says what of it no longer holds rests on each record and document that states what holds now, each a row its reply shows, and on each that says a value ended: in record_search, an identity\'s list and a graph', () => {
+    const [LATER, ENDING, REPLACING] = ['doc_0a1b2c3d4e5f60718293a4b5c6d7e8f9', 'doc_1b2c3d4e5f60718293a4b5c6d7e8f90a', 'doc_2c3d4e5f60718293a4b5c6d7e8f90a1b'];
+    const mark = { standing: 'front', no_longer_holds: [{ field: 'office', value: 'room 4', now: [{ value: 'room 9', document: LATER, record: ['s', 'now'], day: '2026-11-05', writer: 'person' }] },
+        { field: 'floor', value: '1', ended: '2026-11-07', last_day: '2026-11-06', proved_by: [{ document: ENDING, record: ['s', 'end'] }, { document: REPLACING }] }] };
+    const [older, holds, end] = ['old', 'now', 'end'].map((memoryId) => ({ kind: 'record', clusterId: 's', memoryId }));
+    const expected = [{ row: older, support: [holds, end], documents: [[LATER, null], [ENDING, null], [REPLACING, null]] }, { row: holds, support: [], documents: [] }];
+    for (const reply of [{ best: 12, records: [{ id: ['s', 'old'], ...mark }] }, { tag: PERSON, list: 'records', records: [{ id: ['s', 'old'], ...mark }] },
+        { hops: [{ shown: [{ record: ['s', 'old'], ...mark }] }] }]) assert.deepEqual(shownWith(reply), expected, JSON.stringify(Object.keys(reply)));
 });
