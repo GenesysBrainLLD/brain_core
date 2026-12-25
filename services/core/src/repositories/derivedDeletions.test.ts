@@ -212,6 +212,44 @@ test('@lesson a person\'s erasure by identity retires every answer resting on a 
     assert.deepEqual(await answersOf(threads), [[RETIRED_NOTES.erased], ['Another passage.'], [RETIRED_NOTES.erased]]);
 });
 
+// @lesson -- red with a person's erasure that takes no answer of the versions before a document's own (storeErasure.ts, erasePersonRows, `earlier`), of a document whose session
+// alone names her among them (lockDocuments, `known`); or with one that takes those of a document that names her nowhere, held for a type her erasure renames.
+test('@lesson a person\'s erasure retires every answer resting on an earlier version of a document that names her, in its words or among the names its pages proposed; one resting on an earlier version of a document that names her not, whose record\'s type held her name, stays', WAITS, async () => {
+    const w = await stageWorld(s);
+    const [id, name] = [hex(8), 'TEST Margret Twohill'];
+    const her = `[PERSON_${id}]`;
+    const twice = async (first: string, second: string) => {
+        const written = await receive(s, w, { content: first });
+        await throughStages(s, w, written, 2, laterDoubles([her]));
+        await throughStages(s, w, await receive(s, w, { memoryId: written.memoryId, content: second }), 2, laterDoubles([her]));
+        return written;
+    };
+    const naming = await twice('TEST The harbour fee was paid.', `TEST ${her} paid the harbour fee.`);
+    const session = await twice('TEST The key was kept.', 'TEST The key was lost.');
+    await s.sql`UPDATE core.documents SET session_known = ${[id]} WHERE project_id = ${w.projectId} AND document_id = ${session.documentId}`;
+    // A document that names her not, at the stage that writes records, and a record of it of a type whose name holds hers.
+    const typed = await twice('TEST The quay was swept.', 'TEST The quay was swept twice.');
+    await s.sql`INSERT INTO core.record_types (project_id, type_name, version, type_id, origin, description, fields, unit_key, succession, subject, common_order)
+        VALUES (${w.projectId}, 'twohill_review', 1, ${`typ_${'c'.repeat(24)}`}, 'declared', 'A review.', ${s.sql.json([{ name: 'room', type: 'string', description: 'The room.', required: false }])}, '[]', 'each', '[]', true)`;
+    const [record, ns] = [hex(16), hex(8)];
+    await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: w.projectId, cluster_id: w.clusterId, ns, owner_kind: 'family', memory_id: record, masked_by: 'TEST masker' })}`;
+    await s.sql.begin(async (q) => {
+        // Its document's third stage, which names the mark a record is of, is not run.
+        await q`SET LOCAL session_replication_role = replica`;
+        await q`INSERT INTO core.memories (project_id, cluster_id, memory_id, owner_kind, owner_id, memory_type, type_version, type_id, content, extracted_fields, tier3_ns, document_id, document_version,
+                source_fingerprint, passage_ordinal, erasure_mark)
+            SELECT d.project_id, d.cluster_id, ${record}, d.owner_kind, d.owner_id, 'twohill_review', 1, ${`typ_${'c'.repeat(24)}`}, 'TEST The west room.', '{"room":"west"}', ${ns}, d.document_id, d.version, d.source_fingerprint, 1, 0
+            FROM core.documents d WHERE d.project_id = ${w.projectId} AND d.document_id = ${typed.documentId}`;
+    });
+    const owner = { kind: 'subject' as const, id: w.writer };
+    const threads = await Promise.all([naming, session, typed].map((of) => threadOf(s, w, owner, [{ text: 'What of it?', answer: 'Its first version says.', answerRow: { source_versions: [versionOf(of)] } }])));
+    await erasePerson(s.db, { projectId: w.projectId, tags: [her], erasureKeys: [`ek1_${'e'.repeat(64)}`], pieceKeys: [] },
+        async (texts) => texts.map((one) => ({ text: one.text.replaceAll(name, '[REDACTED]').replaceAll('twohill', '[REDACTED]'), entries: [], pieceKeys: [] })));
+    const [type] = await s.sql<Array<{ name: string }>>`SELECT memory_type AS name FROM core.memories WHERE project_id = ${w.projectId} AND document_id = ${typed.documentId}`;
+    assert.equal(type!.name, 'redacted_1', 'the control: its record follows its type\'s new name');
+    assert.deepEqual(await answersOf(threads), [[RETIRED_NOTES.erased], [RETIRED_NOTES.erased], ['Its first version says.']]);
+});
+
 // @lesson -- red with a turn's deletion retiring only the later answers of its thread that rest on its write (chatDeletions.ts, deleteMessage's
 // `turns`): an answer its thread's window showed it not, or that its model was shown nothing of it, stays.
 test('@lesson a turn\'s deletion retires every later answer of its thread, one resting on no write of it among them, takes its write, and keeps the answer before it', WAITS, async () => {
