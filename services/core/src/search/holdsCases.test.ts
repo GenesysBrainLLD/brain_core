@@ -1931,7 +1931,7 @@ async function followed(c: HoldsCase, docs: ReadonlyMap<string, { readonly id: s
     const memoryOf = memoriesOf(docs);
     const memoryOfRecord = new Map([...recordOf].map(([id, record]) => [id, c.records.find((r) => r.id === record)!.memory]));
     const told = new Set<string>();
-    const reply = await ask({ now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onShown: (fragments) => {
+    const reply = await ask({ now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onFragments: (fragments) => {
         for (const [document, version, write, ownerKind, ownerId, speaker] of placesIn(fragments)) {
             const memory = memoryOf.get(document)!;
             assert.equal(version, docs.get(memory)!.version, `${memory} at the version read`);
@@ -3201,7 +3201,7 @@ test('@lesson each list of a model\'s tells the version read of every document i
         }));
         const versions: Array<readonly [string, number]> = [];
         const writes = new Map<string, Set<string | null>>();
-        const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); }, onShown: (fragments) => {
+        const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); }, onFragments: (fragments) => {
             for (const [documentId, , write] of placesIn(fragments)) writes.set(documentId, (writes.get(documentId) ?? new Set()).add(write));
         } });
         // A statement's words are in its record's write; a memory's that states nothing, in its page's, which these worlds name none of.
@@ -3486,7 +3486,7 @@ test('@lesson a unit of two hundred values in front beside each other, amounts o
         ['its history', (db, options) => unitHistory(db, alone.read, { record: [SPACE, alone.first] }, { now: alone.now, ...options })]];
     for (const [what, call] of calls) {
         const work = async (options: ToolOptions) => workOf(async (db) => assert.ok(!('error' in (await call(db, options) as object)), what));
-        const [client, model] = [await work({}), await work({ forModel: true, onShown: () => {} })];
+        const [client, model] = [await work({}), await work({ forModel: true, onFragments: () => {} })];
         // Each two of the values once more is some thousand blocks, and each two looked for through the statements more than a million rows.
         assert.ok(model.blocks < 1.5 * client.blocks + 500 && model.rows < 10 * COUNT ** 2, `${what}: ${JSON.stringify({ client, model })}`);
     }
@@ -3605,7 +3605,7 @@ test('@lesson a reply to the model shows every row, record and edge it would sho
     const [versions, shown] = [new Set<string>(), new Set<string>()];
     const agent = agentTools({ db: s.db, read, vectors: { embed: async () => NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, project: { id: project, incarnation: 'i' }, registryGeneration: 0 },
         computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day, onVersions: (told) => { for (const [documentId] of told) versions.add(documentId); },
-        onShown: (fragments) => { for (const [documentId] of placesIn(fragments)) shown.add(documentId); } });
+        onFragments: (fragments) => { for (const [documentId] of placesIn(fragments)) shown.add(documentId); } });
     // The version of each document that says so is told of the agent's records nearest a question too, by which a kept answer falls with it.
     await agent.call('record_search', { query: 'the desks of the quays' }, []);
     assert.deepEqual([...versions], [docs.get('later')!.id], 'record_search, by the agent');

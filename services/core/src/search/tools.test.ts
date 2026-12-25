@@ -1999,14 +1999,14 @@ test('@lesson the forms a step on are reached through a pair the reader may read
     assert.deepEqual(await pairs({ ...AS_QUILL, reader: subject(WREN) }), [[hidden, near], [near, 'NR']], 'the control: its writer reads both, a step on');
 });
 
-// @lesson -- red with a reply's fragments told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onShown and
+// @lesson -- red with a reply's fragments told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onFragments and
 // pageOf's `shown`): a page cut by its characters, the nearest records that fit, a role, a form written as one, a table's first line or a
 // type a refusal names, each told otherwise than shown; or with one told by where it is written and not by who wrote it (written.ts, Fragment) -- which a
 // chat's turn reads to say whether its model was shown an agent's text.
 test('@lesson each tool tells the writer of every fragment its reply shows -- a row whole or in parts, a role, a form written as one, a table\'s first line, a type a refusal names -- once the reply is written, and of none it leaves out', async () => {
     const told = async <R>(run: (options: ToolOptions) => Promise<unknown>) => {
         const fragments: Fragment[] = [];
-        const reply = await answeredOrRefused<R>(run({ forModel: true, onShown: (some) => { fragments.push(...some); } }));
+        const reply = await answeredOrRefused<R>(run({ forModel: true, onFragments: (some) => { fragments.push(...some); } }));
         // Who wrote what it shows, each writer once; and how many fragments it tells.
         return { reply, writers: [...new Set(fragments.map(writerIn).map((w) => JSON.stringify([w.ownerKind, w.ownerId, w.speaker])))].sort().map((w) => JSON.parse(w) as unknown), many: fragments.length };
     };
@@ -2089,7 +2089,7 @@ test('@lesson a role\'s writers and where one writes it are asked of the store f
             const sent = (await sentAllBy(s, async (db) => assert.ok(!('error' in (await call(db, options) as object)), what))).map(({ sql }) => sql).filter((sql) => sql.includes('group by "core"."record_participants"."role"'));
             return [sent.length, sent.filter((sql) => sql.includes('jsonb_agg(DISTINCT')).length, sent.filter((sql) => sql.includes('min(ARRAY[')).length];
         };
-        assert.deepEqual([await asks({}), await asks({ forModel: true, onShown: () => {} })], [[1, 0, 0], [1, 1, 1]], what);
+        assert.deepEqual([await asks({}), await asks({ forModel: true, onFragments: () => {} })], [[1, 0, 0], [1, 1, 1]], what);
     }
 });
 
@@ -2100,14 +2100,14 @@ const textsOf = (value: unknown): string[] => (typeof value === 'string' ? [valu
 const threes = (text: string): string[] => { const words = text.split(/\s+/u); return words.slice(2).map((word, i) => `${words[i]} ${words[i + 1]} ${word}`); };
 
 /**
- * A model's reply held to what it is told of (ToolOptions.onShown), over the project's whole memory: `told`, each document told, at its version and in a write its passages, its brief or its
+ * A model's reply held to what it is told of (ToolOptions.onFragments), over the project's whole memory: `told`, each document told, at its version and in a write its passages, its brief or its
  * records were masked in; `shown`, those it shows, named by their id or a record's, or of `mine` and known by a word of their own (`mine`, by document); and `untold`, what it is told of no
  * document that says it: three words running of a document's, a version its reads are said to have seen (onVersions).
  */
 async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (options: ToolOptions) => Promise<unknown>) {
     const told = new Map<string, Set<string | null>>();
     const seen = new Set<string>();
-    const reply = await run({ forModel: true, onVersions: (versions) => { for (const [document] of versions) seen.add(document); }, onShown: (fragments) => {
+    const reply = await run({ forModel: true, onVersions: (versions) => { for (const [document] of versions) seen.add(document); }, onFragments: (fragments) => {
         for (const [document, version, write] of placesIn(fragments)) {
             assert.equal(version, 1, 'at the version read');
             told.set(document, (told.get(document) ?? new Set()).add(write));
@@ -2134,7 +2134,7 @@ async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (
         writes: (document: string) => [...told.get(document) ?? []].sort() };
 }
 
-// @lesson -- red with a reply that shows a document's words and tells nothing of it (tools.ts, each tool's `onShown`), a form, a role, a candidate, a table's
+// @lesson -- red with a reply that shows a document's words and tells nothing of it (tools.ts, each tool's `onFragments`), a form, a role, a candidate, a table's
 // first line or an identity a graph was cut at among them: an answer that gives them outlives the document; or with a reply told of a document it read and
 // shows nothing of -- a row past its room, a form past those it lists, a line of a table left out --: an answer that goes with words it was never shown.
 test('@lesson a model\'s reply is told of each document whose words it shows, by the version and the write they come from, whichever tool shows them -- a passage, a record, a role, a form written as one and a step on, a candidate, a table\'s line and its first, a record a graph is cut after --, and of no other', async () => {
@@ -2228,7 +2228,7 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         const documentsOf = new Map((await s.sql<Array<{ record: string; document: string }>>`SELECT memory_id AS record, document_id AS document FROM core.memories WHERE project_id = ${PROJECT}
             AND memory_id = ANY(${many})`).map((r) => [r.record, r.document]));
         const told = new Set<string>();
-        const reply = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: MANY }, { forModel: true, onShown: (fragments) => { for (const [document] of placesIn(fragments)) told.add(document); } }));
+        const reply = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: MANY }, { forModel: true, onFragments: (fragments) => { for (const [document] of placesIn(fragments)) told.add(document); } }));
         const edges = reply.hops[0]!.shown.map((edge) => edge.record[1]);
         const after = reply.cut_at![0]!.after[1];
         assert.ok(edges.length > 0 && !edges.includes(after), `the control: ${edges.length} records shown, the one it is cut after none of them`);

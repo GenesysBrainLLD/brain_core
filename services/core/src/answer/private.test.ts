@@ -703,7 +703,7 @@ test('@lesson a computation tells the writer of every line its reply shows -- th
     await editionsSpace();
     const run = async (call: Record<string, unknown>, read: StoreRead = AS_QUILL) => {
         const writers: Writer[] = [];
-        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { writers.push(...some.map(writerIn)); } }), ledgerOf(), call));
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onFragments: (some) => { writers.push(...some.map(writerIn)); } }), ledgerOf(), call));
         return { reply, writers: writers.map((w) => [w.ownerKind, w.ownerId, w.speaker]) };
     };
     const WREN_WROTE = ['subject', WREN, 'person'];
@@ -769,7 +769,7 @@ test('@lesson a computation is told by its version each document its result is m
     try {
         for (const [name, read, call, of, by] of cases) {
             const [versions, writes] = [new Set<string>(), new Set<string>()];
-            const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => {
+            const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onFragments: (some) => {
                 for (const [document, version, write, ...writer] of placesIn(some)) { versions.add(`${document}:${version}`); if (write !== null) writes.add(write); assert.deepEqual(writer, ['subject', WREN, 'person'], name); }
             }, onMadeOf: (lines) => { for (const [document, version] of lines.versions) versions.add(`${document}:${version}`); for (const write of lines.writes) writes.add(write); } }), ledgerOf(), call));
             assert.deepEqual(reply, await answered(privateTool(depsOf(computeDouble(RN), { read }), ledgerOf(), call)), `${name}: its reply the same, told or not`);
@@ -791,7 +791,7 @@ test('@lesson the greatest and the least of plain numbers are told as the cells 
     for (const [id, value] of [[most, '99'], [least, '3'], [mostToo, '99']] as const) await writeDocument({ id, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], [`Lot ${value}`, value]], ns: null });
     for (const [op, value, by] of [['max', 99, [most, mostToo]], ['min', 3, [least]], ['sum', 20 * 9 + 36 + 99 + 3 + 99, []]] as const) {
         const told = new Set<string>();
-        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read: AS_EDITIONS, onShown: (some) => { for (const [document] of placesIn(some)) told.add(document); } }), ledgerOf(),
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read: AS_EDITIONS, onFragments: (some) => { for (const [document] of placesIn(some)) told.add(document); } }), ledgerOf(),
             { op, rows: { doc: [tolls, most, least, mostToo], value: 'Value' } }));
         assert.equal(reply.value, value, `the control: ${op}`);
         assert.deepEqual([...told].sort(), [tolls, ...by].sort(), op);
@@ -808,7 +808,7 @@ test('@lesson a count of lines reads no passage for the write of one it only cou
     const passagesRead = (step: Ran): number => (step['Relation Name'] === 'passages' ? step['Actual Loops'] ?? 0 : 0) + (step.Plans ?? []).reduce((n, child) => n + passagesRead(child), 0);
     /** How many times the statement that reads the lines of `call` read a passage. */
     const read = async (call: Record<string, unknown>) => {
-        const sent = await sentAllBy(s, async (db) => answered(privateTool(depsOf(computeDouble(RN), { db, read: AS_EDITIONS, onShown: () => {}, onMadeOf: () => {} }), ledgerOf(), call)));
+        const sent = await sentAllBy(s, async (db) => answered(privateTool(depsOf(computeDouble(RN), { db, read: AS_EDITIONS, onFragments: () => {}, onMadeOf: () => {} }), ledgerOf(), call)));
         const [lines, ...more] = sent.filter(({ sql }) => sql.includes('table_lines'));
         assert.equal(more.length, 0, 'the control: one statement reads the lines');
         const [ran] = await s.sql.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${lines!.sql}`, lines!.params as never[]);

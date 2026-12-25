@@ -888,7 +888,7 @@ unless the document was sent again since.
 The walk looks a long list up a part at a time (`restingOn`, `LOOKED_UP_AT_ONCE`): the index holds each answer it finds against every value it
 was asked, so that a list asked whole would cost its length at every answer.
 
-Each tool of the agent tells what its reply shows, once the reply is written and cut to its room (`onShown`, `ToolOptions` in
+Each tool of the agent tells what its reply shows, once the reply is written and cut to its room (`onFragments`, `ToolOptions` in
 `services/core/src/search/tools.ts`; `agentTools` in `answer/tools.ts`; `privateTool` in `answer/private.ts`), and the first search's rows
 are told alike. One telling says of each fragment -- a passage, a record, a table's line, a role, another form of a name, an end, what
 closed a record or stands beside it -- where it is written (`Fragment` in `search/written.ts`): its document, the version read, the write
