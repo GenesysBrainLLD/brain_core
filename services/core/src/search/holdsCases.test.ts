@@ -27,7 +27,8 @@ import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { FRONT_READ_US, FRONT_STATEMENT_US, FRONT_UNIT_US, readAnswerMaterial, readCountedRecords, readUnitHistory, readUnitPage, searchRecords, WALK_US_MOST } from '../repositories/storeReads.ts';
 import { byCodePoint } from '../ingest/document/derived.ts';
-import { sentBy } from '../repositories/testing/vectorPlans.ts';
+import type { Database } from '../../../../packages/db/src/index.ts';
+import { sentAllBy, sentBy } from '../repositories/testing/vectorPlans.ts';
 import { shownAgain } from '../repositories/testing/shownAgain.ts';
 import { memoriesRead } from '../repositories/testing/memoriesRead.ts';
 import { keptRowOf } from '../repositories/conversationTurns.ts';
@@ -3447,30 +3448,47 @@ test('@lesson the records tool is told, beside the records a row names, one stat
     }
 });
 
+type Ran = { readonly 'Actual Rows'?: number; readonly 'Actual Loops'?: number; readonly 'Rows Removed by Filter'?: number; readonly 'Rows Removed by Join Filter'?: number;
+    readonly 'Temp Written Blocks'?: number; readonly Plans?: readonly Ran[] };
+/**
+ * What the statements of `run` do, whatever the machine and its load: the rows the steps of their plans hand on and drop, and the blocks written aside where a
+ * step has room for 64 kB alone, those of the kernel it asks among them.
+ */
+async function workOf(run: (db: Database) => Promise<unknown>): Promise<{ readonly rows: number; readonly blocks: number }> {
+    const steps = (step: Ran): readonly Ran[] => [step, ...(step.Plans ?? []).flatMap(steps)];
+    let [rows, blocks] = [0, 0];
+    for (const sent of await sentAllBy(s, run)) await s.sql.begin(async (q) => {
+        await q`SET LOCAL work_mem = '64kB'`;
+        const [ran] = await q.unsafe(`EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, FORMAT JSON) ${sent.sql}`, [...sent.params] as never[]);
+        const { Plan: plan } = (ran!['QUERY PLAN'] as Array<{ readonly Plan: Ran }>)[0]!;
+        blocks += plan['Temp Written Blocks'] ?? 0;
+        for (const step of steps(plan)) rows += ((step['Actual Rows'] ?? 0) + (step['Rows Removed by Filter'] ?? 0) + (step['Rows Removed by Join Filter'] ?? 0)) * (step['Actual Loops'] ?? 0);
+    });
+    return { rows, blocks };
+}
+
 // @lesson -- red with the kernel asked for the standings of a unit's row at the day it is read, each value in front beside every other (storeReads.ts, frontOfUnit's `alone` and `marking`), or
 // with a history that looks for where each of those is written through the unit's every statement (readUnitHistory's `written`): the invoices of one supplier read in seconds, or in none.
-test('@lesson a unit of two hundred values in front beside each other, amounts of as many writes, costs a model its page, another\'s change challenging each and one found wrong, or neither, and its history no more than a few times what they cost a client', async () => {
+test('@lesson a unit of two hundred values in front beside each other, amounts of as many writes, has a model\'s read of its page, another\'s change challenging each and one found wrong, or neither, and of its history write aside little more than a client\'s, and go over each two of them a few times at most', async () => {
+    const COUNT = 200;
     const unit = async (name: string, n: number, more: ReadonlyArray<readonly [Memory, ...Rec[]]>) => {
         const c: HoldsCase = { name, reader: 'r', day: '2041-06-01', expect: {},
-            memories: [...Array.from({ length: 200 }, (_, n) => said(`m${n}`, PIER_C, nextDay('2040-03-01', n), n + 1, `Of the berth, ${n}.`, { said: false })), ...more.map(([memory]) => memory)],
-            records: [...Array.from({ length: 200 }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: amountOf(`[AMOUNT_write${n}_1]`) })), ...more.flatMap(([, ...records]) => records)] };
+            memories: [...Array.from({ length: COUNT }, (_, n) => said(`m${n}`, PIER_C, nextDay('2040-03-01', n), n + 1, `Of the berth, ${n}.`, { said: false })), ...more.map(([memory]) => memory)],
+            records: [...Array.from({ length: COUNT }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: amountOf(`[AMOUNT_write${n}_1]`) })), ...more.flatMap(([, ...records]) => records)] };
         const { project, recordOf } = await worldOf(c, 9 * CASES.length + 280 + n);
         return { read: readOf(c, project), now: () => Date.parse(`${c.day}T12:00:00Z`), first: [...recordOf.keys()][0]! };
     };
     const [alone, challenged] = [await unit('a unit of many values in front', 0, []),
         await unit('a unit of many values in front, each challenged and one found wrong', 1, [fact('x', '2041-01-01', 300, { status: 'none of them' }, undefined, { writer: PIER_A }, { type: 'survey_note', kind: 'changes' }),
             [said('w', PIER_C, '2041-01-02', 301, 'Never the fourth.', { replaces: { memory: 'm3', because: 'wrong' } })]])];
-    const calls: ReadonlyArray<readonly [string, (options: ToolOptions) => Promise<unknown>]> = [['its page', (options) => records(s.db, alone.read, { type: 'survey_note' }, { now: alone.now, ...options })],
-        ['its page, each value challenged', (options) => records(s.db, challenged.read, { type: 'survey_note' }, { now: challenged.now, ...options })],
-        ['its history', (options) => unitHistory(s.db, alone.read, { record: [SPACE, alone.first] }, { now: alone.now, ...options })]];
+    const calls: ReadonlyArray<readonly [string, (db: Database, options: ToolOptions) => Promise<unknown>]> = [['its page', (db, options) => records(db, alone.read, { type: 'survey_note' }, { now: alone.now, ...options })],
+        ['its page, each value challenged', (db, options) => records(db, challenged.read, { type: 'survey_note' }, { now: challenged.now, ...options })],
+        ['its history', (db, options) => unitHistory(db, alone.read, { record: [SPACE, alone.first] }, { now: alone.now, ...options })]];
     for (const [what, call] of calls) {
-        const times = { model: Infinity, client: Infinity };
-        for (let run = 0; run < 3; run++) for (const [who, options] of [['client', {}], ['model', { forModel: true, onShown: () => {} }]] as const) {
-            const from = performance.now();
-            assert.ok(!('error' in (await call(options) as object)), what);
-            times[who] = Math.min(times[who], performance.now() - from);
-        }
-        assert.ok(times.model < 4 * times.client, `${what}: ${JSON.stringify(times)}`);
+        const work = async (options: ToolOptions) => workOf(async (db) => assert.ok(!('error' in (await call(db, options) as object)), what));
+        const [client, model] = [await work({}), await work({ forModel: true, onShown: () => {} })];
+        // Each two of the values once more is some thousand blocks, and each two looked for through the statements more than a million rows.
+        assert.ok(model.blocks < 1.5 * client.blocks + 500 && model.rows < 10 * COUNT ** 2, `${what}: ${JSON.stringify({ client, model })}`);
     }
 });
 
