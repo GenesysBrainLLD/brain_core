@@ -178,9 +178,10 @@ const CASES: readonly Case[] = [
         return { target, calls: [gateOf(n)], said: /"next_change":"(2031-02-01)"/u };
     } },
     { name: 'records: the day of an occurrence', given: async (w, n) => {
-        const held = async (k: number) => w.put('Of a tasting.', { issued: day(k), records: [{ fields: { cellar: `cellar ${n}` }, from: day(k), to: day(k) }] });
-        const target = await held(5);
-        for (const k of [6, 7, 8]) await held(k);
+        const held = async (k: number, issued: number) => w.put('Of a tasting.', { issued: day(issued), records: [{ fields: { cellar: `cellar ${n}` }, from: day(k), to: day(k) }] });
+        const target = await held(5, 3);
+        // A page issued on that day that tells of another; and three the row names.
+        for (const issued of [5, 6, 7, 8]) await held(9, issued);
         return { target, calls: [['records', { type: TASTING.name, where: { field: { cellar: `cellar ${n}` } } }]], said: /"occurrence":\{"status":"held","day":"(2026-01-05)"/u };
     } },
     { name: 'records: the day a value ended', given: async (w, n) => {

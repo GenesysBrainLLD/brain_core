@@ -2105,6 +2105,8 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
     const docs = [
         doc(1, ['vermilion', 'sluice warden'], { passages: [{ page: 1, text: `${START} painted the winch vermilion.` }], records: [keeping('vermilion', 'sluice warden')] }),
         doc(2, ['VRML'], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
+        // The same two written as one again: the first page that writes them says it for a reply.
+        doc(14, [], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
         // Written as one on the page's second passage, the first naming one of the two alone.
         doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} again.` }, { page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
         doc(4, ['NRML'], { passages: [{ page: 1, text: `${NEAR_IT} (NRML).` }], forms: [[NEAR_IT, 'NRML']] }),

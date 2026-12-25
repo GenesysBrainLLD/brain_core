@@ -2045,10 +2045,11 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     // day a field's value holds since, by a statement that starts it that day, of that value first, since a statement may take the place of a closed one;
     // the day it is attested until, by one whose document covers its value to it; the day the front next changes, and an occurrence's; and, of a window
     // asked, each value over each stretch of it (`held_by`). A statement's start is its own period's, else its change's or its end's attested day, else
-    // the first its document covers, else its claim's day (unit_front.sql).
-    const starts = sql`CASE WHEN ${ownPeriod} IS NOT NULL THEN pg_catalog.lower(${ownPeriod}) WHEN s.asserts IN ('changes', 'ends') THEN CASE WHEN s.attested THEN s.day END
+    // the first its document covers, else its claim's day (unit_front.sql); an occurrence's report starts nothing, and gives the day it says. Of two that
+    // give a thing alike, one whose memory was replaced as wrong comes last.
+    const starts = sql`CASE WHEN x.each THEN NULL WHEN ${ownPeriod} IS NOT NULL THEN pg_catalog.lower(${ownPeriod}) WHEN s.asserts IN ('changes', 'ends') THEN CASE WHEN s.attested THEN s.day END
                 WHEN ${covers} IS NOT NULL THEN pg_catalog.lower(${covers}) WHEN s.attested THEN s.day END`;
-    const giving = (which: SQL, first?: SQL) => sql`(SELECT t.said FROM timed AS t WHERE ${which} ORDER BY ${first === undefined ? sql`` : sql`${first} DESC, `}t.day DESC, t.space, t.record LIMIT 1)`;
+    const giving = (which: SQL, first?: SQL) => sql`(SELECT t.said FROM timed AS t WHERE ${which} ORDER BY ${first === undefined ? sql`` : sql`${first} DESC, `}t.wronged, t.day DESC, t.space, t.record LIMIT 1)`;
     const inWindow = told !== undefined && read.heldIn !== undefined;
     // The window's values, each with the statement that held it and what closed that one: the kernel asked again of the same items, each a statement of its
     // own, at a day past every other, where none stands in front and each says from when to when it held, closed by which item (`k`). Of the statements that
@@ -2071,9 +2072,9 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     const saidOf = (space: string, record: string) => sql.raw(`(SELECT t.said FROM timed AS t WHERE t.space = ${space} AND t.record = ${record})`);
     const toldOf = sql`(CASE WHEN ${told?.matches ?? sql`true`} THEN (WITH timed AS MATERIALIZED (
             SELECT s.space, s.record, ${sql.raw(statementSaidIn('s'))} AS said, s.day, s.asserts, s.extracted_fields AS fields, s.mark_fields, s.unit_key -> 2 AS words, ${starts} AS starts,
-                CASE WHEN ${ownPeriod} IS NULL AND s.asserts NOT IN ('changes', 'ends') THEN pg_catalog.upper(${covers}) END AS covered_to,
-                CASE WHEN x.each AND s.asserts NOT IN ('ends', 'proposes') THEN pg_catalog.lower(s.event_period) END AS occurs
-            FROM st AS s CROSS JOIN shape AS x),
+                CASE WHEN NOT x.each AND ${ownPeriod} IS NULL AND s.asserts NOT IN ('changes', 'ends') THEN pg_catalog.upper(${covers}) END AS covered_to,
+                CASE WHEN x.each AND s.asserts NOT IN ('ends', 'proposes') THEN pg_catalog.lower(s.event_period) END AS occurs, COALESCE(p.because = 'wrong' AND p.mandated, false) AS wronged
+            FROM st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id),
         ending AS MATERIALIZED (${endedBy})${inWindow ? sql`,
         ${heldBy}` : sql``}
         SELECT pg_catalog.jsonb_build_object('ending', (SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version)) FROM ending AS e WHERE e.version IS NOT NULL),
