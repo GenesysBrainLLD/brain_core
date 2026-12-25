@@ -1005,12 +1005,38 @@ if os.read(0, 1):
         pass
 """
 
+# server.py run as a process's main, and a signal given at one call of its start, named by its module and its name: before the call to every
+# process of its group, itself the only one; or to its model's process alone, once the call has made it and before it has run a line.
+AT_A_CALL = """
+import importlib, os, runpy, sys, time
+
+module, name, signum, whom = importlib.import_module(sys.argv[1]), sys.argv[2], int(sys.argv[3]), sys.argv[4]
+sys.argv = sys.argv[5:]
+call, leave = getattr(module, name), os._exit
+# Its end late, as on a busy machine: whatever else its start does comes first.
+os._exit = lambda status: (time.sleep(0.5), leave(status))
+
+
+def told(*given, **named):
+    setattr(module, name, call)
+    if whom == "its group":
+        os.killpg(0, signum)
+    made = call(*given, **named)
+    if whom == "its model's process":
+        os.kill(made.pid, signum)
+    return made
+
+
+setattr(module, name, told)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
 
 class StartTest(unittest.TestCase):
     """server.py as its start runs it, with no model here: a model's process whose load fails, the runtime down with status 1 and why on
-    its standard error, one line; told to end, the runtime ended at once, its status 0 and nothing said, its model's process with it,
-    whatever it is at and whichever of its threads takes the signal. A SIGINT its start has it ignore leaves it as it was, and a signal
-    given to its model's process ends neither."""
+    its standard error, one line; told to end, from the first line of its start on, the runtime ended at once, its status 0 and nothing
+    said, its model's process with it, whatever it is at and whichever of its threads takes the signal. A SIGINT its start has it ignore
+    leaves it as it was, and a signal given to its model's process, from the moment that is made, ends neither."""
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="judgestart")
@@ -1060,6 +1086,38 @@ class StartTest(unittest.TestCase):
         proc.send_signal(signal.SIGTERM)
         self.assertEqual(self.ended(proc), (0, ""))
         self.assertEqual(self.models(), [])
+
+    def told_starting(self, module, name, signum, whom):
+        """The runtime, given the signal at that call of its start, its model's process hashing a file too long to end: in a group of its
+        own, and whatever this one's start does with a SIGINT, with its own way of taking one."""
+        self.end_models()
+        path, model_dir = ChildTest.manifest(self, 16 << 30)
+        proc = subprocess.Popen([sys.executable, "-I", "-c", AT_A_CALL, module, name, str(int(signum)), whom, os.path.join(HERE, "server.py"),
+                                 "--manifest", path, "--model-dir", model_dir, "--uds", self.socket_path], start_new_session=True,
+                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        return proc
+
+    def test_told_to_end_as_it_starts_it_ends_at_once_and_starts_nothing_more(self):
+        # @lesson -- red with the signals asked for once the manifest is read: told before, the runtime dies of the signal, and as a
+        # container's first process it is not told at all. Red too with a start that goes on once it is told: a model's process is left behind.
+        for (call, at), signum in itertools.product({("argparse", "ArgumentParser"): "at its first line", ("json", "load"): "reading its manifest",
+                                                     ("subprocess", "Popen"): "making its model's process"}.items(), (signal.SIGTERM, signal.SIGINT)):
+            with self.subTest(at=at, signal=signum.name):
+                self.assertEqual((self.ended(self.told_starting(*call, signum, "its group"), ENDS_S), self.models()), ((0, ""), []))
+
+    def test_a_signal_given_to_its_model_s_process_the_moment_it_is_made_is_no_load_that_failed(self):
+        # @lesson -- red with the model's process ignoring the signals itself, once it runs: one given to the runtime's group before that ends
+        # it, and the runtime, where it is not told first, says a load that failed and ends with status 1.
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(signal=signum.name):
+                proc = self.told_starting("subprocess", "Popen", signum, "its model's process")
+                self.wait(proc, lambda: self.health() == 503 and len(self.models()) == 1)
+                time.sleep(0.5)
+                self.assertEqual((proc.poll(), len(self.models())), (None, 1), "still loading")
+                proc.send_signal(signum)
+                self.assertEqual((self.ended(proc, ENDS_S), self.models()), ((0, ""), []))
 
     def told_at(self, state, sigint=signal.SIG_DFL):
         """The runtime, at what it is to be told at: idle; in a pass; or loading, its model's process at its file, a named pipe that never

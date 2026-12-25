@@ -368,12 +368,20 @@ def model_process(manifest, model_dir, requests, say):
 
 class Child:
     """The model's process, as the front holds it: server.py again, its requests and answers one JSON line each over its pipes, its
-    answers read by a thread of its own; ended with SIGKILL, which takes its memory with it."""
+    answers read by a thread of its own; ended with SIGKILL, which takes its memory with it. The runtime alone ends it: a signal of TOLD
+    given to both, as a terminal's Ctrl-C is, never reaches it, or it could be gone before the runtime is told, which would say a load that
+    failed."""
 
     def __init__(self, manifest_path, model_dir):
-        self.proc = subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--child", "--manifest", manifest_path,
-                                      "--model-dir", model_dir], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, close_fds=True)
+        # Blocked in the thread that makes it while it is made: a process takes its maker's blocked signals with it, from its first moment
+        # to its last. Another thread of the runtime takes one that comes meanwhile.
+        before = signal.pthread_sigmask(signal.SIG_BLOCK, TOLD)
+        try:
+            self.proc = subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--child", "--manifest", manifest_path,
+                                          "--model-dir", model_dir], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.DEVNULL, close_fds=True)
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, before)
         self.heard = queue.Queue()
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -693,28 +701,43 @@ def silence():
     sys.stderr = open(os.devnull, "w")
 
 
-def end_when_told(stop):
-    """Told by SIGTERM or SIGINT, the runtime ends at once, its status 0, whatever it is at: idle, loading, or in a pass, which is not
-    waited for; `stop` ends its model's process with it. A SIGINT its start has it ignore stays the start's: a terminal's Ctrl-C, which
-    ./tools/up answers for all it started. As a container's first process, the kernel gives it no signal it does not ask for. A thread of
-    its own waits for the signal, on a pipe written to by whichever thread takes it: Python's handlers run on the main thread alone, which
-    a signal another thread takes wakes from no wait."""
+# The signals that tell the runtime to end.
+TOLD = (signal.SIGTERM, signal.SIGINT)
+
+
+def end_when_told():
+    """Told by SIGTERM or SIGINT, the runtime ends at once, its status 0, whatever it is at: starting, idle, loading, or in a pass, which is
+    not waited for. A SIGINT its start has it ignore stays the start's: a terminal's Ctrl-C, which ./tools/up answers for all it started. As
+    a container's first process, the kernel gives it no signal it does not ask for: so it asks before all else. A thread of its own waits
+    for the signal, on a pipe written to by whichever thread takes it: Python's handlers run on the main thread alone, which a signal
+    another thread takes wakes from no wait. Returns what is given the one thing to stop first, once there is one, its model's process:
+    told before that, the runtime has nothing to stop, and whoever comes with it then waits there for the end, and starts nothing."""
     told, tell = os.pipe()
     os.set_blocking(tell, False)
     signal.set_wakeup_fd(tell)
     signal.signal(signal.SIGTERM, lambda signum, frame: None)
     if signal.getsignal(signal.SIGINT) != signal.SIG_IGN:
         signal.signal(signal.SIGINT, lambda signum, frame: None)
+    ending, first = threading.Lock(), []
 
     def end():
         os.read(told, 1)
-        stop()
+        # Taken for good: whoever comes with something to stop from now on waits for it.
+        ending.acquire()
+        for stop in first:
+            stop()
         os._exit(0)
 
+    def stop_first(stop):
+        with ending:
+            first.append(stop)
+
     threading.Thread(target=end, daemon=True).start()
+    return stop_first
 
 
 def main():
+    stop_first = end_when_told()
     # No abbreviation: start.sh refuses --manifest, and an abbreviation of it would take its place.
     ap = argparse.ArgumentParser(allow_abbrev=False)
     ap.add_argument("--manifest", required=True)
@@ -726,12 +749,9 @@ def main():
     with open(a.manifest, encoding="utf-8") as f:
         manifest = json.load(f)
     if a.child:
-        # The runtime alone ends it: by a signal given to both, as a terminal's Ctrl-C is, it could be gone before the runtime is told,
-        # which would say a load that failed.
-        for signum in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(signum, signal.SIG_IGN)
-        # The model's process: its requests read off the descriptor of its standard input and its answers written to that of the pipe it
-        # was given as its standard output, which then goes nowhere, as its errors do; no buffer of either keeps a text.
+        # The model's process, which no signal of TOLD reaches (Child): its requests read off the descriptor of its standard input and its
+        # answers written to that of the pipe it was given as its standard output, which then goes nowhere, as its errors do; no buffer of
+        # either keeps a text.
         channel = os.dup(1)
         silence()
 
@@ -749,7 +769,7 @@ def main():
         os._exit(1)
 
     front = Front(manifest, lambda: Child(os.path.abspath(a.manifest), a.model_dir), down)
-    end_when_told(front.stop)
+    stop_first(front.stop)
     handler = make_handler(front)
     if a.uds:
         take_socket_path(a.uds)
