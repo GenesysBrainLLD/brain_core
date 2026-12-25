@@ -27,7 +27,7 @@
 {"name":"ACCEPTED_FILE","kind":"const","module":"tools/release/clients/verdict.ts","file":"tools/release/clients/verdict.ts","line":18,"exported":true}
 {"name":"ACCESS_REQUEST","kind":"const","module":"services/core/src/repositories/releaseAudits.ts","file":"services/core/src/repositories/releaseAudits.ts","line":16,"exported":false}
 {"name":"ACCOUNT","kind":"const","module":"services/masker/src/detectors/identifiers.ts","file":"services/masker/src/detectors/identifiers.ts","line":307,"exported":false}
-{"name":"ACCOUNT","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":33,"exported":false}
+{"name":"ACCOUNT","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":35,"exported":false}
 {"name":"ACCOUNT","kind":"const","module":"tools/rehearsal/testing/faults/erasures.ts","file":"tools/rehearsal/testing/faults/erasures.ts","line":109,"exported":false}
 {"name":"ACCOUNTS_ACTOR","kind":"const","module":"services/core/src/repositories/administration.ts","file":"services/core/src/repositories/administration.ts","line":173,"exported":true}
 {"name":"ACCOUNTS_AT_ONCE","kind":"const","module":"services/core/src/repositories/accountSweep.ts","file":"services/core/src/repositories/accountSweep.ts","line":16,"exported":true}
@@ -10095,7 +10095,7 @@
 {"name":"SERVER","kind":"const","module":"tools/census/routeCallers.test.ts","file":"tools/census/routeCallers.test.ts","line":20,"exported":false}
 {"name":"SERVER_BOUNDS","kind":"const","module":"services/core/src/http/server.ts","file":"services/core/src/http/server.ts","line":1178,"exported":true}
 {"name":"SERVES","kind":"const","module":"tools/rehearsal/chain.test.ts","file":"tools/rehearsal/chain.test.ts","line":39,"exported":false}
-{"name":"SERVICE","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":31,"exported":false}
+{"name":"SERVICE","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":33,"exported":false}
 {"name":"SERVICE_IDENTITY","kind":"const","module":"packages/masker-wire/src/index.ts","file":"packages/masker-wire/src/index.ts","line":1642,"exported":true}
 {"name":"SERVICE_OWNER","kind":"const","module":"tools/db/service-role-cases.ts","file":"tools/db/service-role-cases.ts","line":15,"exported":true}
 {"name":"SERVICE_ROLE","kind":"const","module":"services/core/src/process/names.ts","file":"services/core/src/process/names.ts","line":20,"exported":true}
@@ -11516,7 +11516,7 @@
 {"name":"TODO_TIMES_OUT","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":371,"exported":false}
 {"name":"TOKEN","kind":"const","module":"services/core/src/process/ends.test.ts","file":"services/core/src/process/ends.test.ts","line":534,"exported":false}
 {"name":"TOKEN","kind":"const","module":"services/masker/src/detectors/table.ts","file":"services/masker/src/detectors/table.ts","line":222,"exported":false}
-{"name":"TOKEN","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":32,"exported":false}
+{"name":"TOKEN","kind":"const","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":34,"exported":false}
 {"name":"TOKEN","kind":"const","module":"tools/clients/accountCommands.test.ts","file":"tools/clients/accountCommands.test.ts","line":28,"exported":false}
 {"name":"TOKEN","kind":"const","module":"tools/sealed/testing/twoWorlds.ts","file":"tools/sealed/testing/twoWorlds.ts","line":288,"exported":false}
 {"name":"TOKENIZER_PIECES_FILE","kind":"const","module":"tools/english/check.ts","file":"tools/english/check.ts","line":40,"exported":true}
@@ -13875,6 +13875,7 @@
 {"name":"atRest","kind":"function","module":"tools/product/up.ends.test.ts","file":"tools/product/up.ends.test.ts","line":32,"exported":false}
 {"name":"atRest","kind":"function","module":"tools/rehearsal/steps/readings.ts","file":"tools/rehearsal/steps/readings.ts","line":100,"exported":true}
 {"name":"atRoom","kind":"function","module":"services/masker/src/identity/proposals.ts","file":"services/masker/src/identity/proposals.ts","line":124,"exported":false}
+{"name":"atTheCore","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":32,"exported":false}
 {"name":"atTheEdge","kind":"function","module":"services/core/src/repositories/spaceReadFacts.test.ts","file":"services/core/src/repositories/spaceReadFacts.test.ts","line":146,"exported":false}
 {"name":"atTheEdge","kind":"function","module":"tools/rehearsal/testing/edge.ts","file":"tools/rehearsal/testing/edge.ts","line":35,"exported":false}
 {"name":"atTheRead","kind":"function","module":"tools/clients/credentialFiles.test.ts","file":"tools/clients/credentialFiles.test.ts","line":81,"exported":false}
@@ -14347,7 +14348,7 @@
 {"name":"callTool","kind":"function","module":"apps/cli/src/mcp/server.ts","file":"apps/cli/src/mcp/server.ts","line":207,"exported":false}
 {"name":"callWritten","kind":"function","module":"packages/masker-wire/src/testing/steps.ts","file":"packages/masker-wire/src/testing/steps.ts","line":27,"exported":true}
 {"name":"called","kind":"const","module":"services/core/src/http/servedBoundary.test.ts","file":"services/core/src/http/servedBoundary.test.ts","line":41,"exported":false}
-{"name":"called","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":67,"exported":false}
+{"name":"called","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":69,"exported":false}
 {"name":"called","kind":"function","module":"tools/compare/readers.ts","file":"tools/compare/readers.ts","line":76,"exported":false}
 {"name":"called","kind":"function","module":"tools/edge/edgeWriting.test.ts","file":"tools/edge/edgeWriting.test.ts","line":41,"exported":false}
 {"name":"called","kind":"function","module":"tools/edge/hostedWrites.test.ts","file":"tools/edge/hostedWrites.test.ts","line":33,"exported":false}
@@ -16047,7 +16048,7 @@
 {"name":"double","kind":"function","module":"tools/tests/confinementRun.test.ts","file":"tools/tests/confinementRun.test.ts","line":132,"exported":false}
 {"name":"doubleFor","kind":"function","module":"services/masker/src/pipeline/mask.corpus.test.ts","file":"services/masker/src/pipeline/mask.corpus.test.ts","line":25,"exported":false}
 {"name":"doubleServer","kind":"function","module":"packages/model-client/src/testing/server.ts","file":"packages/model-client/src/testing/server.ts","line":49,"exported":true}
-{"name":"doubled","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":36,"exported":false}
+{"name":"doubled","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":38,"exported":false}
 {"name":"doubles","kind":"function","module":"services/core/src/repositories/proseErasure.test.ts","file":"services/core/src/repositories/proseErasure.test.ts","line":31,"exported":false}
 {"name":"down","kind":"const","module":"tools/identity-bench/form.ts","file":"tools/identity-bench/form.ts","line":13,"exported":false}
 {"name":"draftOf","kind":"function","module":"services/core/src/ingest/document/schemaStep.ts","file":"services/core/src/ingest/document/schemaStep.ts","line":258,"exported":false}
@@ -22908,7 +22909,7 @@
 {"name":"refusalOf","kind":"function","module":"services/masker/src/edge/core.ts","file":"services/masker/src/edge/core.ts","line":107,"exported":false}
 {"name":"refusalOf","kind":"function","module":"services/masker/src/envelope/admission.test.ts","file":"services/masker/src/envelope/admission.test.ts","line":16,"exported":false}
 {"name":"refusalOf","kind":"function","module":"services/masker/src/model/chat.ts","file":"services/masker/src/model/chat.ts","line":53,"exported":false}
-{"name":"refusalOf","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":79,"exported":false}
+{"name":"refusalOf","kind":"function","module":"tools/clients/accountClient.test.ts","file":"tools/clients/accountClient.test.ts","line":81,"exported":false}
 {"name":"refusalOf","kind":"function","module":"tools/clients/accountCommands.test.ts","file":"tools/clients/accountCommands.test.ts","line":128,"exported":false}
 {"name":"refusalOf","kind":"function","module":"tools/clients/anchorState.test.ts","file":"tools/clients/anchorState.test.ts","line":53,"exported":false}
 {"name":"refusalOf","kind":"function","module":"tools/clients/credentialFiles.test.ts","file":"tools/clients/credentialFiles.test.ts","line":35,"exported":false}
