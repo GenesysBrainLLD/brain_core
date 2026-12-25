@@ -18,7 +18,10 @@ import { resolverOf, validate, type Json } from '../../../../../packages/surface
 import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
 } from '../../../../../packages/surface/src/mcp.ts';
-import { EDGE_DETAILS, MCP_REFUSALS, PROBLEMS, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode } from '../../../../../packages/surface/src/problems.ts';
+import {
+    EDGE_DETAILS, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal,
+    type ProblemCode,
+} from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../answers.ts';
 import { MCP_WRITING, newMemoryId } from '../../../../../packages/masker-wire/src/index.ts';
@@ -107,8 +110,10 @@ const HOSTED_REFUSALS = Object.freeze({
  * that nothing was written, or that it may have been (EdgeAnswer, unconfirmed). And Retry-After, a header a tool's result has no place for: the
  * step says the seconds, or that a Space's rekeying is to end first, whose length nobody knows.
  */
-const perhapsWritten = (code: ProblemCode | undefined): string => "The write may have been made, but no answer gave its job's id: wait a minute, look for what it says with genesysbrain_search in "
-    + `its Space, and call genesysbrain_ingest again only where it is not there, since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
+const perhapsWritten = (code: ProblemCode | undefined): string => `The write may have been made, but no answer gave its job's id: wait a minute, ${LOOK_FOR_A_WRITE}, `
+    + `since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
+/** A code's own step, `internal`'s without the key the table's names. */
+const stepOf = (code: ProblemCode): string => (code === 'internal' ? INTERNAL_AT_A_TOOL : PROBLEMS[code].nextStep);
 const secondsOf = ({ headers }: EdgeAnswer): string => {
     const seconds = headers?.['retry-after'] ?? String(EDGE_RETRY_AFTER_SECONDS);
     return `${seconds} second${seconds === '1' ? '' : 's'}`;
@@ -118,13 +123,12 @@ function calledAgain({ definition, operationId }: HostedTool, answer: EdgeAnswer
     const { problem: code } = answer;
     if (answer.unconfirmed === true) return perhapsWritten(code);
     if (code === undefined || PROBLEMS[code].action !== 'retry') return undefined;
-    const when = code === 'space_rekeying' ? "once the Space's rekeying ends" : `in ${secondsOf(answer)}`;
-    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written: call' : 'Call'} ${String(definition.name)} again ${when}.`;
+    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written: call' : 'Call'} ${String(definition.name)} again ${againWhen(code, secondsOf(answer))}.`;
 }
 /** A refusal's around the tools, at the route, where what the request asked may not have been read. */
 function sentAgain(answer: EdgeAnswer, code: ProblemCode): string {
     if (answer.unconfirmed === true) return perhapsWritten(code);
-    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, nothing was written.` : PROBLEMS[code].nextStep;
+    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, nothing was written.` : stepOf(code);
 }
 
 /**
@@ -164,7 +168,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
      * A tool's refusal as its result: isError, in its text the problem's code and action, its cause's next step -- its code's, or the tool
      * called again by its input schema for arguments that do not hold it -- and, of its extras, the positions of the Spaces it is about.
      */
-    const refusedResult = (code: ProblemCode, { detail, spacePositions, nextStep = PROBLEMS[code].nextStep }: { readonly detail?: string; readonly nextStep?: string } & Pick<EdgeExtras, 'spacePositions'> = {}) => {
+    const refusedResult = (code: ProblemCode, { detail, spacePositions, nextStep = stepOf(code) }: { readonly detail?: string; readonly nextStep?: string } & Pick<EdgeExtras, 'spacePositions'> = {}) => {
         const { title, action, retryable } = problemOf(code);
         const said = { code, title, action, retryable, detail, spacePositions, nextStep };
         return { isError: true, content: [{ type: 'text', text: JSON.stringify(said) }] };

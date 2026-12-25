@@ -70,7 +70,8 @@ in lower case, its spaces at the ends aside.
 What holds is decided for each reader from the sources that reader may read, at the reader's day: the date of the request in UTC. A read
 that names a past period is shown, beside today's front, what held over that period.
 The records tool's filters -- by writer, by source -- narrow the statements that decide a unit's front, so that a filtered front is that
-of the statements the filters keep; a search's filters narrow its hits alone (below).
+of the statements the filters keep, and so is, for a client, each mark of an identity's list of records; a search's filters narrow its hits
+alone, and so do those of a search of records (below).
 A statement, a replacement or an end the reader may not read closes nothing for that reader, and nothing of it reaches the reader, so
 that two readers of one unit may be shown two fronts, each true of what its reader may read.
 
@@ -98,7 +99,27 @@ A row also lists what stands beside its statement in its unit: other values no s
 challenge to it, and one it makes.
 What displaces a row, and what stands beside it, are read under the reader's own rule, whatever the search's filters: a filter by
 writer or by source narrows the rows found, not the statements that decide them.
-The answers' agent reads the same rows and tools, so a reasoned answer is held to the same rule.
-A direct answer is written from the rows alone, and a record stands in front while any one of its fields holds. So a passage whose
-record was superseded in one field, while another field of that record still holds, is not displaced, and a direct answer can take its
-old value as still valid. A field's current value is read in the records: by the records tool, or by a reasoned answer's agent.
+A record stands in front while any one of its fields holds, so a passage whose record was superseded in one field, while another field of
+that record still holds, is displaced by nothing. A row, and a record's mark, tell a client no more than this: a client that needs a
+field's current value reads the unit with the records tool.
+
+The model that writes an answer is told more. Under each row it reads each value of it that no longer holds, and of which fact, by its type
+and its key: with what holds now in its place -- one value, by the statement that first gave it or the one that dates it, and since when
+where that statement says so; or several, each by its latest statement, where no source orders them or where they are never compared --,
+each with that statement's document, its day and its writer; or with the day the value ended. A value that a correction or a replacement
+found wrong, and a plan that another word overtook before its day, are said to have never held, where no other statement of the value did.
+The words that displace a row are told of in the same way, every fact they state among them, whether or not another row of it was found.
+What they give as what holds is not said again of the row, but where the row's own value never held, or where nobody compared the two.
+The rule above decides it, field by field, for the reader and on the day of the request, from every statement that reader may read: the
+writers or the source that a request names narrow the rows and the records the model is shown, never what each is judged by. Nothing is
+said where nothing was closed: of two sources that disagree, of a challenge without the mandate, of a value planned for a day to come, of
+another name of the same identity. Of an occurrence nothing is said either, not even that it was called off: the records tool says it.
+An amount, an address or a date of birth that its writer states again in another write takes the place of the earlier one, equal to it or
+not: the model is told that nobody compared the two.
+The lines that say so take 12,000 characters of a prompt at the most. Past them the rows all stay, and each says, beyond that bound, how
+many more of its values no longer hold and the names of their fields, which are not to be given off it but as a line above gives them. A
+tool's reply says what no longer holds within its own 12,000 characters: its rows first, each with those names at least, then as much of the
+rest as has room; so a list may leave out a row that would fit without them, and says how many it leaves out.
+Both prompts tell the model that what holds now is the answer, and that what no longer holds is given only where the question asks what was
+or what was said, as the past. The agent of a reasoned answer is told the same by its own searches and by the lists of records it reads. A
+unit's history marks each statement whole, for the model as for a client.

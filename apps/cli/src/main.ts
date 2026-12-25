@@ -29,8 +29,8 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, takesAdminSession, type CommandLine,
-    type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, namedOnce, noCommand, outputFor, sealsFor, spaceNamed, takesAdminSession,
+    type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printRefusal, printResult, type Format } from './output.ts';
@@ -87,7 +87,7 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
     const lineOf = (named: Pattern): CommandLine => {
         const operation = OPERATIONS[named.view.operationId as OperationId] as ClientOperation;
         const { tokens, at } = tokensFrom(line, named.words.length);
-        return { pattern: named, operation, parsed: idsHeld(keyHeld(parseFlags(tokens, flagsOf(operation, ownFlags(named)), at))) };
+        return { pattern: named, operation, parsed: idsHeld(keyHeld(namedOnce(parseFlags(tokens, flagsOf(operation, ownFlags(named)), at)))) };
     };
     const asked = lineOf(pattern);
     const read = clearReadOf(ctx, asked);
@@ -96,12 +96,15 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
 
 /**
  * What a command reads and holds before any request, once: its handler's preparation -- its file, its options --, or its operation's
- * inputs, the masker's certificates none. A command it refuses asks nothing of anyone.
+ * inputs, the masker's certificates none; and that its Space is said, where it takes a thing away from one, or gives or takes a person's access
+ * to it (spaceNamed). A command it refuses asks nothing of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
     const handler = HANDLERS[line.pattern.words.join(' ')];
-    if (handler !== undefined) return handler.prepare?.(ctx, line);
-    return line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
+    const prepared = handler !== undefined ? await handler.prepare?.(ctx, line)
+        : line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);
+    spaceNamed(ctx, line);
+    return prepared;
 }
 
 /** A command over an operation, run on what it prepared, here unless `held`: refused before any request where it must be, its handler's, or its operation's call and output. */

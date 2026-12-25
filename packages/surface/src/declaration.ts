@@ -258,7 +258,8 @@ export const SURFACE: Declaration = {
                 description: "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each "
                     + 'once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.',
                 nextStep: "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as "
-                    + 'gb mcp serve does.',
+                    + 'gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a '
+                    + "person's access to it, names the Space (--space) where the manifest names several.",
             },
             {
                 command: 'gb account',
@@ -330,8 +331,8 @@ export const SURFACE: Declaration = {
                 minting: {
                     keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
-                        + `${LOCAL_MCP_KEEPS_SECONDS} seconds: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them, `
-                        + 'another. An argument left out is its default.',
+                        + `${LOCAL_MCP_KEEPS_SECONDS} seconds, in its process alone: the same call asked again within them of a server that goes on running, its answer `
+                        + 'lost, is the same operation; other arguments, past them, or once the server is started again, another. An argument left out is its default.',
                     // An input whose operation's own words name the key the server holds, said as the server reads it.
                     inputs: {
                         ...LOCAL_WRITING_SAID,

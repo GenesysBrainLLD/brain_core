@@ -245,8 +245,8 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
   TypeScript, `transport` in Python.
 - **What it mints**: where the operation requires an Idempotency-Key and the call gives none, the call mints one, the same for each of its
   tries; a write's memory id likewise; and a reply key for each call whose answer comes encrypted, its private half never leaving the
-  call. So a second call is another write: a program that must send one write again, after a crash, gives its own Idempotency-Key and
-  memory id and sends them again ([What an operation promises](promises.md)).
+  call. So a second call is another write: a program that must send one write again, after a crash or a refused answer, gives its own
+  Idempotency-Key and memory id and sends them again ([What an operation promises](promises.md)).
 - **Sending again**: a read, a write under its Idempotency-Key, and a write its operation declares repeatable are sent again where the
   answer is `retryable` or none came, up to three times after the first unless the client's `retries` says otherwise, each after the
   answer's Retry-After -- 60 seconds at the most, a longer one ending the call -- or a wait from half a second to ten. Whatever `retries`
@@ -263,14 +263,22 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <
   and Node's inspection prints `Secret [redacted]`; in Python, `repr` and `str` are redacted, and `json` and pickling refuse it. Once a
   value of 16 characters or more is wrapped, it is redacted from the client's refusals.
 - **A refusal** is one class, `GenesysBrainError`: its `code`, `status`, `action`, `retryable`, `detail`, `requestId`, and `nextStep`
-  (`request_id` and `next_step` in Python), the core's words, else its code's step by the clients' tables. A refusal's body is read as the
-  core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's status in its `status`.
-  The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no status: any other JSON
-  object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's HTML page, an empty
-  body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for a 5xx, and
-  `unexpected_answer` for any other status.
+  (`request_id` and `next_step` in Python), the core's words, else its code's step, or its cause's, by the clients' tables. A refusal's
+  body is read as the core's problem only where it is a JSON object holding what the declaration asks of a problem, with the answer's
+  status in its `status`. The client's own refusals, before the request or of an answer it cannot take, carry a code of their own and no
+  status: any other JSON object is `response_invalid`, not retryable, none of its members kept. A body that is no JSON object -- a front's
+  HTML page, an empty body -- is read by its status alone, and these two refusals carry the answer's status: `unavailable`, retryable, for
+  a 5xx, and `unexpected_answer` for any other status.
   `requestId` is read from an answer's `GB-Request-Id`, which no component of the product writes: it is none on every refusal, though some
   next steps ask to report it.
+- **After an answer the client refuses, or none**, the core may have done what the call asked, and the refusal's next step says how to go
+  on: a write's says so whichever of its tries it was, whatever the last one was refused with, and so it does where a try before the last
+  met the core's `deadline_exceeded` or `unavailable`, which do not say whether the write was made. A read is asked again where the step
+  says so; some say to report the refusal, or to take a client of the core's release. A write that takes an Idempotency-Key is sent again
+  under the one it had, with the id it had, a memory's or a message's: it is then the same write ([A request sent
+  twice](promises.md#a-request-sent-twice)). Where the call gave none, the client minted them, and no refusal carries them but a document's,
+  in its stop: look first at what is there, since the same call made again is another write. No search finds a memory that still waits to be
+  indexed, so one that is not found may be there all the same: look again later. Look first too where the write takes no key, as a deletion.
 
 - **What a request says of its sender**: the SDK's name and its release, in the standard `User-Agent`, `genesysbrain-typescript/1.0.1` or
   `genesysbrain-python/1.0.1`; nothing of the system, the runtime or the person. It is outside every proof and signature, no answer turns
