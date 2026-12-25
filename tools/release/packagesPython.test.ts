@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -12,7 +12,7 @@ import { pep440 } from '../clients/generate.ts';
 import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/testing/python.ts';
 import { treeRead } from '../compare/release.ts';
 import { NotMade, output } from './made.ts';
-import { contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, wheelIn } from './packages.ts';
+import { contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, wheelIn, writePackages } from './packages.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
 const PROJECT = 'packages/anchor/python';
@@ -65,12 +65,15 @@ test('the wheel holds the modules of the SDK and no lesson, the licence and the 
     assert.match(readme, new RegExp(`^\\nThe Python SDK of GenesysBrain, release ${RELEASE.replaceAll('.', '\\.')}: `, 'u'));
 });
 
-/** A tree of its own whose Python project has these files, and whose licence names these folders. */
-function tree(t: TestContext, files: Readonly<Record<string, string>>, licence = `\`${PROJECT}/\``): string {
+/** A tree of its own that holds both SDKs, the Python one of these files, whose licence names these folders. */
+function tree(t: TestContext, files: Readonly<Record<string, string>>, {
+    name = 'a-product', version = '1.2.3', dependencies = ['cryptography>=45', 'Typing-Extensions>=4'], licence = `\`${PROJECT}/\` and \`packages/sdk/\``,
+} = {}): string {
     const repo = folderOf(t);
     const TREE = {
-        'package.json': JSON.stringify({ name: 'a-product', version: '1.2.3' }), 'LICENSE.md': `# A\n\n## Client Software\n\nIt is ${licence}, as published.\n`, NOTICE: 'None.\n',
-        [`${PROJECT}/pyproject.toml`]: '[project]\nname = "a-product"\nversion = "1.2.3"\ndescription = "An SDK"\nrequires-python = ">=3.11"\nreadme = "README.md"\nlicense-files = ["LICENSE.md", "NOTICE"]\ndependencies = ["cryptography>=45", "Typing-Extensions>=4"]\n',
+        'package.json': JSON.stringify({ name, version, type: 'module' }), 'LICENSE.md': `# A\n\n## Client Software\n\nIt is ${licence}, as published.\n`, NOTICE: 'None.\n',
+        'tsconfig.json': JSON.stringify({ compilerOptions: { target: 'es2024', module: 'nodenext', strict: true, noEmit: true, types: [] } }), 'packages/sdk/src/package.ts': `export const RELEASE = '${version}';\n`,
+        [`${PROJECT}/pyproject.toml`]: `[project]\nname = "${name}"\nversion = "${version}"\ndescription = "An SDK"\nrequires-python = ">=3.11"\nreadme = "README.md"\nlicense-files = ["LICENSE.md", "NOTICE"]\ndependencies = ${JSON.stringify(dependencies)}\n`,
     };
     for (const [path, text] of [...Object.entries(TREE), ...Object.entries(files).map(([file, text]) => [`${PROJECT}/${file}`, text] as const)]) {
         mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -90,7 +93,7 @@ test('the wheel holds each module that the entry reaches, whatever way it is imp
     assert.deepEqual(modules(reached), ['beside/__init__.py', 'beside/deep/__init__.py', 'beside/deep/below.py', 'beside/level.py', 'beside/up.py', 'genesysbrain/__init__.py', 'genesysbrain/one.py', 'genesysbrain/two.py']);
     const lacks = tree(t, { 'genesysbrain/__init__.py': 'def later():\n    import requests.adapters\n' });
     assert.throws(() => modules(lacks), refused(/^packages\/anchor\/python\/genesysbrain\/__init__\.py imports requests: a package that the SDK's own does not bring$/u));
-    const closed = tree(t, { 'genesysbrain/__init__.py': '' }, '`packages/sdk/`');
+    const closed = tree(t, { 'genesysbrain/__init__.py': '' }, { licence: '`packages/sdk/`' });
     assert.throws(() => modules(closed), refused(/^packages\/anchor\/python\/genesysbrain reaches packages\/anchor\/python\/genesysbrain\/__init__\.py, in no folder that LICENSE\.md names as the client software \(packages\/sdk\)$/u));
 });
 
@@ -123,6 +126,22 @@ test('a wheel is refused where, installed, it is not what it was made of, says a
     for (const [suite, said] of [['', ''], [SKIPPED, '[^]*\\nOK \\(skipped=1\\)']] as const) {
         writeFileSync(join(suites, PROJECT, 'client_vectors_test.py'), suite);
         await assert.rejects(pythonVectors(archive, suites, PYTHON), refused(new RegExp(`^genesysbrain-\\S+-py3-none-any\\.whl, installed, does not pass the common vectors:\\n${said}$`, 'u')));
+    }
+});
+
+test('neither package is left before both are proven: where the one or the other fails what it is held to, the folder is not made', { skip }, async (t) => {
+    const SUITES = ['packages/anchor/src/vectors.test.ts', 'packages/client/src/vectors.test.ts', 'tools/clients/sdkVectors.test.ts'];
+    for (const [typescript, python, words] of [['1.2.2', '1.2.3', /^a-product-1\.2\.3-typescript-sdk\.tgz says that its release is 1\.2\.2, /u], ['1.2.3', '1.2.2', /^a_product-1\.2\.3-py3-none-any\.whl says that its release is 1\.2\.2, /u]] as const) {
+        const repo = tree(t, { 'genesysbrain/__init__.py': `RELEASE = "${python}"\n` });
+        writeFileSync(join(repo, 'packages', 'sdk', 'src', 'package.ts'), `export const RELEASE = '${typescript}';\n`);
+        for (const suite of SUITES) {
+            mkdirSync(dirname(join(repo, suite)), { recursive: true });
+            writeFileSync(join(repo, suite), "import { test } from 'node:test';\ntest('one', () => {});\n");
+        }
+        for (const args of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=a', '-c', 'user.email=a@example.test', 'commit', '-q', '-m', 'one']]) output(repo, 'git', args);
+        const folder = join(folderOf(t), 'packages');
+        await assert.rejects(writePackages(repo, folder, PYTHON), refused(words));
+        assert.equal(existsSync(folder), false);
     }
 });
 
