@@ -162,8 +162,8 @@ function parametersOf(detail: string): Array<string | null> {
 
 // @lesson -- red with an index of the sources dropped (tier3_namespaces_sources_idx, conversation_messages_source_writes_idx, _source_versions_idx,
 // _source_facts_idx or _source_types_idx), or a level, or a deletion's own rows, read by a condition no index serves: the walk then reads every
-// namespace or every message.
-test('@lesson the walk reads each level by an index of the sources: the derived writes by tier3_namespaces_sources_idx, the answers by their writes\', their versions\', their facts\' and their types\' indexes, a deletion\'s own rows by their places, no table read whole, on a project of many', WAITS, async () => {
+// namespace or every message; or with a list of versions or facts handed as a parameter (derivedAnswers.ts, listed), whose thousands the planner holds every message against.
+test('@lesson the walk reads each level by an index of the sources: the derived writes by tier3_namespaces_sources_idx, the answers by their writes\', their versions\', their facts\' and their types\' indexes, a deletion\'s own rows by their places, no table read whole, on a project of many, however many versions and facts a deletion took', WAITS, async () => {
     const w = await stageWorld(s);
     await s.sql`INSERT INTO core.tier3_namespaces (project_id, cluster_id, ns, owner_kind, memory_id, masked_by, sources, generating_call)
         SELECT ${w.projectId}, ${w.clusterId}, pg_catalog.substr(pg_catalog.md5('n' || i), 1, 16), 'family', pg_catalog.md5('m' || i), 'TEST masker',
@@ -194,13 +194,16 @@ test('@lesson the walk reads each level by an index of the sources: the derived 
         const own = sql`SELECT m.cluster_id, m.conversation_id, m.position, m.tier3_ns AS ns, m.position = 2 AS place, true AS going FROM core.conversation_messages m
             WHERE m.project_id = ${w.projectId} AND m.cluster_id = ${w.clusterId} AND m.conversation_id = ${conversation} AND m.position IN (2, 4)`;
         const taken = { writes: [first], versions: [`doc_${'0'.repeat(32)}:1`], facts: [`9${'0'.repeat(31)}`], copies: [], types: [`typ_${'0'.repeat(24)}:1`] };
+        const ids = Array.from({ length: 5_000 }, (_, i) => i.toString(16).padStart(31, '0'));
+        const many = { ...taken, versions: ids.map((id) => `doc_0${id}:1`), facts: ids.map((id) => `9${id}`) };
         await product.db.transaction(async (tx) => {
             await retireDerived(tx, w.projectId, taken, 'deleted');
             await retireDerived(tx, w.projectId, taken, 'deleted', own);
+            await retireDerived(tx, w.projectId, many, 'deleted');
             tx.rollback();
         }).catch(() => undefined);
         const walks = log.logged().filter((l) => l.statement.includes('core.tier3_namespaces') && l.statement.includes('conversation_messages'));
-        assert.equal(walks.length, 2, 'the control: the walks\' statements logged');
+        assert.equal(walks.length, 3, 'the control: the walks\' statements logged');
         for (const walk of walks) {
             const text = walk.statement.replace(/^(execute [^:]*|statement): /u, '');
             const [plan] = await s.sql.unsafe<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>(`EXPLAIN (FORMAT JSON) ${text}`, parametersOf(walk.detail));

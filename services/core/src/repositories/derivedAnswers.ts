@@ -80,6 +80,12 @@ SELECT d.ns FROM derived d ORDER BY d.ns`);
 const NO_OWN = sql`SELECT NULL::pg_catalog.text AS cluster_id, NULL::pg_catalog.text AS conversation_id, NULL::pg_catalog.int4 AS position,
     NULL::pg_catalog.text AS ns, false AS place, false AS going WHERE false`;
 
+/**
+ * A list of what a deletion took, as the walk's search takes it: an array a subquery gives, by which the planner takes the index whatever its length. A
+ * parameter's elements it weighs one by one, and past some hundreds it would hold every answer of the project against the whole list.
+ */
+const listed = (values: readonly string[]) => sql`ARRAY(SELECT l.v FROM pg_catalog.unnest(${sql.param([...values])}::pg_catalog.text[]) AS l(v))`;
+
 /** Past every place of a thread, int4's greatest: where the answers a place retires end (walkOf's `places`). */
 const THREAD_END = 2147483647;
 
@@ -99,9 +105,9 @@ resting AS (
     SELECT m.cluster_id, m.conversation_id, m.position FROM core.conversation_messages m
     WHERE m.project_id = ${projectId} AND m.role = 'answer' AND (
         (pg_catalog.cardinality(m.source_writes) > 0 AND m.source_writes && ARRAY(SELECT d.ns FROM derived d))
-        OR (pg_catalog.cardinality(m.source_versions) > 0 AND m.source_versions && ${sql.param([...taken.versions])}::pg_catalog.text[])
-        OR (pg_catalog.cardinality(m.source_facts) > 0 AND m.source_facts && ${sql.param([...taken.facts])}::pg_catalog.text[])
-        OR (pg_catalog.cardinality(m.source_types) > 0 AND m.source_types && ${sql.param([...(taken.types ?? [])])}::pg_catalog.text[]))
+        OR (pg_catalog.cardinality(m.source_versions) > 0 AND m.source_versions && ${listed(taken.versions)})
+        OR (pg_catalog.cardinality(m.source_facts) > 0 AND m.source_facts && ${listed(taken.facts)})
+        OR (pg_catalog.cardinality(m.source_types) > 0 AND m.source_types && ${listed(taken.types ?? [])}))
     UNION ALL
     SELECT o.cluster_id, o.conversation_id, o.position FROM own o WHERE o.place
 ),
