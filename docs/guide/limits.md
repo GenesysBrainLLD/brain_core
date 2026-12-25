@@ -422,6 +422,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   row and no computation, as one that an empty set holds nothing, is never said complete.
 - **What displaces a search's row is read from every statement its reader may read**, whatever writers or source the search names; and a
   row whose passage states two units shows the chain of the unit closed last.
+- **What holds of a unit is worked out at each read, from every statement of it that its reader may read**: where a unit has many
+  thousands, a read that shows one of them takes seconds, and past 20 seconds it is refused, `503`. To tell a model which values no longer
+  hold, the rule is asked again of the fields somebody ended, corrected or replaced -- of every field, where somebody ended the whole unit:
+  a model's read of such a unit takes about twice a client's, and meets that bound at about half the statements.
 - **A question on the catalog is the agent's where the direct answer's model leaves it so**: its prompt tells it that its rows never say
   what the catalog holds, and a model that answers such a part from its rows all the same, their writers for the types' creators, is
   answered as any direct answer is. The agent's first context lists the catalog's first 40 versions, by their types' names and numbers
