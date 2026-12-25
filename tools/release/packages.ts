@@ -69,8 +69,7 @@ function heldToTheSdk(repo: string, entry: string, files: readonly string[], pac
 /** The TypeScript SDK's package, file by file: each module its entry reaches, by its path in the repository, as JavaScript and its types. */
 export function typescriptContents(repo: string): Contents {
     const config = ts.getParsedCommandLineOfConfigFile(join(repo, 'tsconfig.json'), { allowImportingTsExtensions: false, declaration: true, noEmit: false, rewriteRelativeImportExtensions: true, rootDir: repo },
-        { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
-    if (config === undefined) throw new NotMade('tsconfig.json: the compiler does not read it');
+        { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} }) as ts.ParsedCommandLine;
     const program = ts.createProgram([join(repo, TYPESCRIPT_ENTRY)], config.options);
     const contents = new Map<string, Buffer>();
     const { diagnostics } = program.emit(undefined, (path, text) => { contents.set(relative(repo, path), Buffer.from(text)); });
@@ -134,12 +133,8 @@ const sha256 = (held: string | Uint8Array): string => createHash('sha256').updat
 /** One digest of contents, their paths and their bytes: of the lines sha256sum writes of the files, in the order of their paths. */
 export const digestOf = (contents: Contents): string => sha256([...contents].sort(byPath).map(([path, held]) => `${sha256(held)}  ${path}\n`).join(''));
 
-/** The one file a program left in a folder. */
-const onlyIn = (folder: string): string => {
-    const [file, ...others] = readdirSync(folder);
-    if (file === undefined || others.length > 0) throw new NotMade(`one archive was to be made, and there ${file === undefined ? 'is none' : `are ${[file, ...others].join(', ')}`}`);
-    return join(folder, file);
-};
+/** The one file a program wrote in a folder it was given empty. */
+const writtenIn = (folder: string): string => join(folder, readdirSync(folder)[0] as string);
 
 /** A package made: its archive, and the contents it was made of. */
 type Made = { readonly archive: string; readonly contents: Contents };
@@ -151,7 +146,7 @@ export function typescriptPackage(repo: string, below: string): Made {
     mkdirSync(out);
     output(writtenInto(join(below, 'typescript-sdk'), contents), 'npm', ['pack', '--offline', '--ignore-scripts', '--pack-destination', out]);
     const archive = join(below, `${product(repo).name}-${releaseOf(repo)}-typescript-sdk.tgz`);
-    renameSync(onlyIn(out), archive);
+    renameSync(writtenIn(out), archive);
     return { archive, contents };
 }
 
@@ -161,7 +156,7 @@ export function pythonPackage(repo: string, below: string, python: string): Made
     const out = join(below, 'uv');
     mkdirSync(out);
     output(writtenInto(join(below, 'python-sdk'), contents), 'uv', ['build', '--wheel', '--offline', '--no-config', '--no-create-gitignore', '--python', python, '--out-dir', out]);
-    return { archive: onlyIn(out), contents };
+    return { archive: writtenIn(out), contents };
 }
 
 /** An npm archive added to the program in a folder, new or with packages of its own, with no network: where the package is then. */

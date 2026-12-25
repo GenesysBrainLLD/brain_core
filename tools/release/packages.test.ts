@@ -6,10 +6,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, normalize } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import * as clone from '../../packages/sdk/src/index.ts';
 import { clientSoftware } from '../clients/clientSoftware.ts';
@@ -82,8 +82,8 @@ test('one tree gives one archive, byte for byte, wherever it is cloned and whate
     assert.ok(made[0]?.equals(made[1] as Buffer));
 });
 
-test('npm adds the package beside a program\'s own and brings no other; a program imports it or requires it, and meets what the SDK gives without the tables of the CLI and of the MCP server, which a clone\'s entry gives', async (t) => {
-    const { folder, made, installed } = program(t);
+test('npm adds the package beside a program\'s own and brings no other; a program meets by its name what the SDK gives, without the tables of the CLI and of the MCP server, which a clone\'s entry gives', (t) => {
+    const { folder, made } = program(t);
     const beside = join(folder, 'beside');
     mkdirSync(join(folder, 'another'));
     writeFileSync(join(folder, 'another', 'package.json'), JSON.stringify({ name: 'another', version: '1.0.0' }));
@@ -92,7 +92,7 @@ test('npm adds the package beside a program\'s own and brings no other; a progra
     installedByNpm(REPO, made.archive, beside);
     assert.deepEqual(readdirSync(join(beside, 'node_modules')).filter((name) => !name.startsWith('.')).sort(), ['another', 'genesysbrain']);
     assert.deepEqual(digestOf(contentsOf(join(beside, 'node_modules', 'genesysbrain'))), digestOf(made.contents));
-    const given = await import(pathToFileURL(join(installed, 'packages', 'sdk', 'src', 'package.js')).href) as Readonly<Record<string, unknown>>;
+    const given = createRequire(join(beside, 'program.js'))('genesysbrain') as Readonly<Record<string, unknown>>;
     assert.deepEqual(Object.keys(clone).filter((name) => !(name in given)).sort(), ['CLI_COMMANDS', 'LOCAL_COMMANDS', 'MCP_KEEPS_SECONDS', 'MCP_PROTOCOL_VERSION', 'MCP_TOOLS']);
     assert.deepEqual(Object.keys(given).filter((name) => !(name in clone)), []);
 });
@@ -148,7 +148,7 @@ test('no package is made of a module that the licence lets nobody take, of one t
     assert.throws(made("export const one: number = '1';\n"), refused(/^packages\/sdk\/src\/package\.ts does not compile:\npackages\/sdk\/src\/package\.ts\(1,14\): error TS2322: /u));
 });
 
-test('an archive is refused where, installed, it is not file for file what it was made of, or says another release than package.json\'s', async (t) => {
+test('an archive is refused where, installed, it is not file for file what it was made of, is loaded by an import alone, or says another release than package.json\'s', async (t) => {
     const of = (files: Readonly<Record<string, string>>) => new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const));
     const repo = tree(t, "export const RELEASE = '1.2.3';\n");
     const make = (from = repo) => {
@@ -159,6 +159,9 @@ test('an archive is refused where, installed, it is not file for file what it wa
     const kept = [...made.contents].filter(([path]) => path !== 'NOTICE');
     await assert.rejects(typescriptProven(repo, below, { ...made, contents: new Map([...kept, ...of({ 'README.md': 'Another.', 'more.js': '' })]) }),
         refused(/^a-product-1\.2\.3-typescript-sdk\.tgz, installed, is not what it was made of: README\.md is another; more\.js is not there; NOTICE is one more$/u));
+    const awaited = tree(t, "export const RELEASE = await Promise.resolve('1.2.3');\n");
+    const one = make(awaited);
+    await assert.rejects(typescriptProven(awaited, one.below, one.made), refused(/ERR_REQUIRE_ASYNC_MODULE/u));
     const older = tree(t, "export const RELEASE = '1.2.2';\n");
     const other = make(older);
     await assert.rejects(typescriptProven(older, other.below, other.made), refused(/^a-product-1\.2\.3-typescript-sdk\.tgz says that its release is 1\.2\.2, and package\.json's is 1\.2\.3: \.\/tools\/emit-clients writes it in each SDK$/u));
