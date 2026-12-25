@@ -24,7 +24,7 @@ import { rendered } from '../../client/src/rendering.ts';
 import { CLIENT_MEMORY_ID, COPIES_MOST, DOCUMENT_VERSION, MAX_CONTENT_UNITS, PDF_DOCUMENT_ID, REPLACES_HEADER, copiedTags, inPageList, parsePageList, payloadTexts, selectorOf } from '../../masker-wire/src/index.ts';
 import { CONVERSATION_HEADERS, CONVERSATION_OPTIONS, conversationMemberHolds, type ConversationMember } from '../../seal/src/conversation.ts';
 import { ANSWER_MOST_DEPTH, CLEAR_NAME_BYTES, CLEAR_WIDTH, IDEMPOTENCY_KEY, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
-import { ACTIONS } from '../../surface/src/actions.ts';
+import { ACTIONS, NOTHING_WRITTEN } from '../../surface/src/actions.ts';
 import { atPlace, resolverOf, validate, type Json } from '../../surface/src/jsonSchema.ts';
 import { USER_AGENT, userAgentOf } from '../../surface/src/userAgent.ts';
 import { GenesysBrainError, refusedHere, type DocumentPageAdmitted, type DocumentStop, type GenesysBrainErrorInit, type ProblemAction, type RefusalCode } from './errors.ts';
@@ -605,21 +605,22 @@ export class GenesysBrain {
         // The reply key, the call's own: never exported, gone with the call.
         for (const input of operation.inputs) if (input.in === 'reply') values.set(input.name, await generateReplyKey());
         const header = sealedHeader(operation, values);
-        const tries = { unanswered: false };
+        const tries = { open: false };
         try {
             return await this.#tried(operation, values, credential, header, options, tries) as Outputs[K];
         } catch (error) {
-            // The core may have made the write of a try with no answer, whatever refused the tries after it: a refusal of the last says so.
-            throw tries.unanswered && !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error) : error;
+            // The core may have made the write of a try left open, whatever refused the tries after it: a refusal of the last says so.
+            throw tries.open && !operation.safe && error instanceof GenesysBrainError ? perhapsWritten(error) : error;
         }
     }
 
     /**
      * A call's tries, each its request prepared anew from what the call minted, to the answer of the last or its refusal; and in `tries` whether
-     * one had no answer the client could take: none came, a front's page or an object that is no problem came, or a success the client refuses.
+     * one was left open, its write perhaps made: no answer came, or a success the client refuses, or, another try following it, a retryable
+     * refusal whose code is none of NOTHING_WRITTEN. The last one's own refusal is told by its code's step.
      */
     async #tried(operation: ClientOperation, values: ReadonlyMap<string, unknown>, credential: Credential | null, header: SealedHeader, options: CallOptions,
-        tries: { unanswered: boolean }): Promise<unknown> {
+        tries: { open: boolean }): Promise<unknown> {
         const repeatable = operation.safe || operation.repeatable || values.get('idempotencyKey') !== undefined;
         let attempt = 0;
         let corrected = false;
@@ -632,7 +633,7 @@ export class GenesysBrain {
                 answer = await this.#send(prepared, options.signal);
             } catch (error) {
                 if (options.signal?.aborted === true) throw error;
-                tries.unanswered = true;
+                tries.open = true;
                 if (repeatable && attempt <= this.#retries) {
                     await this.#sleep(this.#backoff(attempt));
                     continue;
@@ -644,7 +645,7 @@ export class GenesysBrain {
                 const replyKey = operation.inputs.find((input) => input.in === 'reply');
                 const proof = prepared.headers[operation.body === 'sealed' ? 'gb-envelope-proof' : 'gb-request-proof'] ?? '';
                 const done = await this.#accepted(operation, answer, replyKey === undefined ? null : { replyKey: values.get(replyKey.name) as KeyHeld, proof })
-                    .catch((error: unknown) => { tries.unanswered = true; throw error; });
+                    .catch((error: unknown) => { tries.open = true; throw error; });
                 options.answered?.(answer.status, answer.headers);
                 const binding = operation.keyBinding;
                 if (binding?.form === 'rotation' && credential !== null) {
@@ -653,7 +654,6 @@ export class GenesysBrain {
                 return done;
             }
             const refusal = problemOf(answer);
-            if (refusal.problem === undefined) tries.unanswered = true;
             const stale = refusal.code === 'client_proof_stale' || (operation.body === 'sealed' && SEALED_CLOCK_CODES.has(refusal.code));
             if (stale && !corrected && this.#corrects(answer)) {
                 corrected = true;
@@ -669,6 +669,8 @@ export class GenesysBrain {
             if (refusal.retryable && repeatable && attempt <= this.#retries) {
                 const after = retryAfterMs(answer.headers.get('retry-after'));
                 if (after === null || after <= MAX_RETRY_AFTER_MS) {
+                    // The next try's answer speaks of the next try alone: of a write this one may have made it says nothing.
+                    if (!NOTHING_WRITTEN.has(refusal.code)) tries.open = true;
                     await this.#sleep(after ?? this.#backoff(attempt));
                     continue;
                 }
@@ -1188,9 +1190,9 @@ function transportFailed(error: unknown, exhausted: boolean, document: DocumentS
 const ASKED_ANEW: ReadonlySet<ProblemAction> = new Set<ProblemAction>(['retry', 'use_new_idempotency_key', 'use_new_memory_id', 'ask_rows']);
 
 /**
- * The refusal of a write one of whose tries had no answer the client could take, saying once that the write may have been made and how it is
- * sent again (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another.
- * Such a step is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
+ * The refusal of a write one of whose tries was left open, saying once that the write may have been made and how it is sent again
+ * (CLIENT_STEPS, perhaps_written): after its own step, or in the place of one that has the write asked again or made as another. Such a step
+ * is true of the try it answers, and whoever followed it would write twice where the core had taken a try before.
  */
 function perhapsWritten(refusal: GenesysBrainError): GenesysBrainError {
     const [own, said] = [refusal.nextStep ?? '', CLIENT_STEPS.perhaps_written];

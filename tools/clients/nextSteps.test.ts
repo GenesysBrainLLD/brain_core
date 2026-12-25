@@ -33,6 +33,7 @@ import {
     type ProblemAction, type RefusalCode,
 } from '../../packages/sdk/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
+import { NOTHING_WRITTEN } from '../../packages/surface/src/actions.ts';
 import { readMessage } from '../../packages/surface/src/mcp.ts';
 import { CLIENT_PROBLEMS as DECLARED_CLIENT_PROBLEMS, CLIENT_STEPS, EDGE_CODES, MCP_REFUSALS, PROBLEMS as DECLARED_PROBLEMS, SURFACE, toolArgumentsStep } from '../../packages/surface/src/index.ts';
 import { problem, type EdgeAnswer } from '../../services/masker/src/edge/answers.ts';
@@ -380,11 +381,14 @@ test('@lesson the step of a refused answer, and of a call none answered, says of
 });
 
 // @lesson -- red with the table's step of a request the core stopped, or failed in, that has its caller ask again and names no key
-// (packages/surface/src/problems.ts): the write may be made by then, and one asked again under another key is made twice.
-test('@lesson the table\'s step of a request the core stopped or failed in -- its deadline passed, a failure of its own, what it needs down -- says of a write that under the same Idempotency-Key it is the same write', () => {
-    for (const code of ['deadline_exceeded', 'internal', 'unavailable']) {
-        assert.match(PROBLEMS[code]!.nextStep, /\ba write under the same Idempotency-Key\b[^.]*\bthe same write\b/, code);
-    }
+// (packages/surface/src/problems.ts): the write may be made by then, and one asked again under another key is made twice; or with such a code
+// among those that the SDKs and the local MCP take for a request that wrote nothing (packages/surface/src/actions.ts).
+test('@lesson the table\'s step of a request the core stopped or failed in -- its deadline passed, a failure of its own, what it needs down -- says of a write that under the same Idempotency-Key it is the same write; any other code whose action is retry is one the clients take for a request that wrote nothing', () => {
+    const asked = Object.keys(PROBLEMS).filter((code) => PROBLEMS[code]!.action === 'retry');
+    assert.deepEqual([...NOTHING_WRITTEN].filter((code) => !asked.includes(code)), []);
+    const open = [...asked.filter((code) => !NOTHING_WRITTEN.has(code)), 'internal'].sort();
+    assert.deepEqual(open, ['deadline_exceeded', 'internal', 'unavailable']);
+    assert.deepEqual(Object.keys(PROBLEMS).filter((code) => /\ba write under the same Idempotency-Key\b[^.]*\bthe same write\b/.test(PROBLEMS[code]!.nextStep)).sort(), open);
 });
 
 /** A call of each of two local tools, one that reads and the one that writes. */

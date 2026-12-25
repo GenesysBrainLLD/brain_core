@@ -956,7 +956,7 @@ type RetryCase = {
         readonly detail?: string;
         /** The cause whose step the refusal says (the clients' CLIENT_STEPS), where its code's reads what it does not carry; else its code's. */
         readonly cause?: string;
-        /** The refusal's step word for word, where it is neither's: a write's one of whose tries had no answer the client could take. */
+        /** The refusal's step word for word, where it is neither's: a write's that one of its tries may have made. */
         readonly nextStep?: string;
         /** What the call hands back, where the case is of what an answer holds. */
         readonly answer?: Json;
@@ -2208,15 +2208,16 @@ function problemCases(): RetryCase[] {
 }
 
 /**
- * What a call says that ends refused after a try with no answer the client could take, cases of the retries' group. A write's: that it may
- * have been made, and how it is sent again, once, whatever refused the last try -- the core, the certificates' read between two tries, or the
- * client itself --, after that refusal's own step, or in the place of one that has the write asked again or made as another. Beside them
- * those that say their own step alone: a read's, and a write's each of whose tries the core answered.
+ * What a call says that ends refused after a try that may have written, cases of the retries' group: one with no answer the client could
+ * take, or one the core answered with no word that nothing was written, its deadline's or its database's. A write's: that it may have been
+ * made, and how it is sent again, once, whatever refused the last try -- the core, the certificates' read between two tries, or the client
+ * itself --, after that refusal's own step, or in the place of one that has the write asked again or made as another. Beside them those that
+ * say their own step alone: a read's, and a write's each of whose tries before the last the core refused before it wrote.
  *
  * @lesson -- red with the last refusal's own step alone (call, packages/sdk/src/client.ts and packages/anchor/python/genesysbrain/client.py):
  * "nothing was written", or to ask again, true of the try it answers, of a write the first try had made.
  */
-function unansweredCases(): RetryCase[] {
+function openCases(): RetryCase[] {
     const apiKey: CredentialVector = { kind: 'apiKey', bearer: API_KEY_BEARER, key: 'client' };
     const admin: CredentialVector = { kind: 'session', bearer: SESSION_BEARER, key: 'client', use: 'admin' };
     const ingest = { operationId: 'ingestMemory', credential: apiKey, input: { projectId: PROJECT, spaceId: SPACE_ID, content: 'TEST: met Ada.' } };
@@ -2234,6 +2235,8 @@ function unansweredCases(): RetryCase[] {
     const stepOf = (code: string): string => (PROBLEMS[code] ?? CLIENT_PROBLEMS[code as keyof typeof CLIENT_PROBLEMS]).nextStep;
     const ended = (code: string, action: string, status: number | null, exhausted: boolean): RetryOutcome => ({ code, action, status, exhausted });
     const twice = { requests: 2, waits: [backoffWait(1, 0)], clockOffsetMs: 0, canary } as const;
+    const answered = { requests: 2, waits: [1_000], clockOffsetMs: 0 } as const;
+    const refusedForNow = (code: string): Scripted => problemAnswer(PROBLEMS[code]?.status ?? 503, code, 'retry', true, { 'retry-after': '1' });
     const kept = { sameIdempotencyKey: true } as const;
     return [
         {
@@ -2322,15 +2325,40 @@ function unansweredCases(): RetryCase[] {
             options: { random: 0 }, answers: [lost, answerOf(201, { projectId: 17 })],
             expected: { ...twice, ...kept, outcome: ended('response_invalid', 'none', null, false), nextStep: stepOf('response_invalid') },
         },
-        // The controls: a read writes nothing, and a write each of whose tries the core answered is what the last answer says of it.
+        // A try the core answered with no word that nothing was written: the answer after it is another try's.
+        ...(['deadline_exceeded', 'unavailable', 'test_unlisted_code'] as const).map((code): RetryCase => ({
+            name: `an ingest whose first try ended ${code}, then masker_unavailable: the write may have been made, never that nothing was written`, ...ingest,
+            options: { random: 0, retries: 1 }, answers: [refusedForNow(code), refusedForNow('masker_unavailable')],
+            expected: { ...answered, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true), nextStep: perhaps },
+        })),
+        {
+            name: 'a project whose creation\'s first try met the core\'s deadline, then a credential ended: its step, then that the write may have been made', ...project,
+            options: { random: 0 }, answers: [refusedForNow('deadline_exceeded'), problemAnswer(401, 'unauthorized', 'reauthenticate', false)],
+            expected: { ...answered, ...kept, outcome: ended('unauthorized', 'reauthenticate', 401, false), nextStep: after(stepOf('unauthorized')) },
+        },
+        {
+            name: 'a write each of whose tries the core\'s way to its database failed: that it may have been made, whoever holds no key of it told to look first', ...project,
+            options: { random: 0, retries: 1 }, answers: [refusedForNow('unavailable'), refusedForNow('unavailable')],
+            expected: { ...answered, ...kept, outcome: ended('unavailable', 'retry', 503, true), nextStep: perhaps },
+        },
+        // The controls: a read writes nothing, and a write each of whose tries before the last was refused before it wrote is what its last says.
         {
             name: 'a search whose first try had no answer, then a Retry-After past a minute: its code\'s step, a read\'s', ...search,
             options: { random: 0 }, answers: [lost, limited], expected: { ...twice, certificateReads: 1, outcome: ended('rate_limited', 'retry', 429, true) },
         },
         {
-            name: 'an ingest each of whose tries the core refused: its code\'s step, that nothing was written', ...ingest,
-            options: { random: 0, retries: 1 }, answers: [problemAnswer(429, 'rate_limited', 'retry', true, { 'retry-after': '1' }), problemAnswer(503, 'masker_unavailable', 'retry', true)],
-            expected: { requests: 2, waits: [1_000], clockOffsetMs: 0, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true) },
+            name: 'a search whose first try met the core\'s deadline, then a Retry-After past a minute: its code\'s step, a read\'s', ...search,
+            options: { random: 0 }, answers: [refusedForNow('deadline_exceeded'), limited], expected: { ...answered, certificateReads: 1, outcome: ended('rate_limited', 'retry', 429, true) },
+        },
+        ...(['masker_unavailable', 'rate_limited', 'request_timeout', 'space_rekeying'] as const).map((code): RetryCase => ({
+            name: `an ingest whose first try ended ${code}, refused before it wrote, then masker_unavailable: its code's step, that nothing was written`, ...ingest,
+            options: { random: 0, retries: 1 }, answers: [refusedForNow(code), refusedForNow('masker_unavailable')],
+            expected: { ...answered, ...kept, sameMemoryId: true, certificateReads: 1, outcome: ended('masker_unavailable', 'retry', 503, true) },
+        })),
+        {
+            name: 'a write whose last try met the core\'s deadline, the one before it refused before it wrote: its code\'s step, of the request it answers', ...project,
+            options: { random: 0, retries: 1 }, answers: [refusedForNow('rate_limited'), refusedForNow('deadline_exceeded')],
+            expected: { ...answered, ...kept, outcome: ended('deadline_exceeded', 'retry', 503, true) },
         },
     ];
 }
@@ -2415,7 +2443,7 @@ export function buildSdkVectors(): Record<string, unknown> {
         connect: connectVectors(),
         sealing: sealingVectors(keys.ingress, old.sealing?.certificates?.certificates?.[0]),
         sealed: sealedCases(keys.client, keys.ingress),
-        retries: [...retryCases(), ...problemCases(), ...unansweredCases()],
+        retries: [...retryCases(), ...problemCases(), ...openCases()],
         heads: headCases(),
         pages: pageCases(),
         refusals: refusalCases(),

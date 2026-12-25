@@ -15291,7 +15291,334 @@
      "status": null,
      "exhausted": false
     },
-    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there."
+    "nextStep": "Report it with the requestId: the core's answer did not hold its declared schema, and nothing of it was taken. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+   }
+  },
+  {
+   "name": "an ingest whose first try ended deadline_exceeded, then masker_unavailable: the write may have been made, never that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/deadline_exceeded",
+      "title": "deadline_exceeded",
+      "status": 503,
+      "code": "deadline_exceeded",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+   }
+  },
+  {
+   "name": "an ingest whose first try ended unavailable, then masker_unavailable: the write may have been made, never that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/unavailable",
+      "title": "unavailable",
+      "status": 503,
+      "code": "unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+   }
+  },
+  {
+   "name": "an ingest whose first try ended test_unlisted_code, then masker_unavailable: the write may have been made, never that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/test_unlisted_code",
+      "title": "test_unlisted_code",
+      "status": 503,
+      "code": "test_unlisted_code",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+   }
+  },
+  {
+   "name": "a project whose creation's first try met the core's deadline, then a credential ended: its step, then that the write may have been made",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/deadline_exceeded",
+      "title": "deadline_exceeded",
+      "status": 503,
+      "code": "deadline_exceeded",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/problem+json"
+     },
+     "body": {
+      "type": "/problems/unauthorized",
+      "title": "unauthorized",
+      "status": 401,
+      "code": "unauthorized",
+      "action": "reauthenticate",
+      "retryable": false
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "unauthorized",
+     "action": "reauthenticate",
+     "status": 401,
+     "exhausted": false
+    },
+    "nextStep": "Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown. A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
+   }
+  },
+  {
+   "name": "a write each of whose tries the core's way to its database failed: that it may have been made, whoever holds no key of it told to look first",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/unavailable",
+      "title": "unavailable",
+      "status": 503,
+      "code": "unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/unavailable",
+      "title": "unavailable",
+      "status": 503,
+      "code": "unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    },
+    "nextStep": "A write may have been made: send it again under the Idempotency-Key and the ids it had where you hold them, else look first at what is there; a memory not found may still be waiting to be indexed."
    }
   },
   {
@@ -15349,7 +15676,138 @@
    }
   },
   {
-   "name": "an ingest each of whose tries the core refused: its code's step, that nothing was written",
+   "name": "a search whose first try met the core's deadline, then a Retry-After past a minute: its code's step, a read's",
+   "operationId": "search",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "question": "TEST"
+   },
+   "options": {
+    "random": 0
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/deadline_exceeded",
+      "title": "deadline_exceeded",
+      "status": 503,
+      "code": "deadline_exceeded",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "61"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "rate_limited",
+     "action": "retry",
+     "status": 429,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "an ingest whose first try ended masker_unavailable, refused before it wrote, then masker_unavailable: its code's step, that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "an ingest whose first try ended rate_limited, refused before it wrote, then masker_unavailable: its code's step, that nothing was written",
    "operationId": "ingestMemory",
    "credential": {
     "kind": "apiKey",
@@ -15384,7 +15842,8 @@
     {
      "status": 503,
      "headers": {
-      "content-type": "application/problem+json"
+      "content-type": "application/problem+json",
+      "retry-after": "1"
      },
      "body": {
       "type": "/problems/masker_unavailable",
@@ -15407,6 +15866,201 @@
     "certificateReads": 1,
     "outcome": {
      "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "an ingest whose first try ended request_timeout, refused before it wrote, then masker_unavailable: its code's step, that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 408,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/request_timeout",
+      "title": "request_timeout",
+      "status": 408,
+      "code": "request_timeout",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "an ingest whose first try ended space_rekeying, refused before it wrote, then masker_unavailable: its code's step, that nothing was written",
+   "operationId": "ingestMemory",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaceId": "space_00112233aabb00112233aabb",
+    "content": "TEST: met Ada."
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/space_rekeying",
+      "title": "space_rekeying",
+      "status": 409,
+      "code": "space_rekeying",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/masker_unavailable",
+      "title": "masker_unavailable",
+      "status": 503,
+      "code": "masker_unavailable",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "sameMemoryId": true,
+    "certificateReads": 1,
+    "outcome": {
+     "code": "masker_unavailable",
+     "action": "retry",
+     "status": 503,
+     "exhausted": true
+    }
+   }
+  },
+  {
+   "name": "a write whose last try met the core's deadline, the one before it refused before it wrote: its code's step, of the request it answers",
+   "operationId": "createProject",
+   "credential": {
+    "kind": "session",
+    "bearer": "gbs_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client",
+    "use": "admin"
+   },
+   "input": {
+    "name": "TEST-project"
+   },
+   "options": {
+    "random": 0,
+    "retries": 1
+   },
+   "answers": [
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/rate_limited",
+      "title": "rate_limited",
+      "status": 429,
+      "code": "rate_limited",
+      "action": "retry",
+      "retryable": true
+     }
+    },
+    {
+     "status": 503,
+     "headers": {
+      "content-type": "application/problem+json",
+      "retry-after": "1"
+     },
+     "body": {
+      "type": "/problems/deadline_exceeded",
+      "title": "deadline_exceeded",
+      "status": 503,
+      "code": "deadline_exceeded",
+      "action": "retry",
+      "retryable": true
+     }
+    }
+   ],
+   "expected": {
+    "requests": 2,
+    "waits": [
+     1000
+    ],
+    "clockOffsetMs": 0,
+    "sameIdempotencyKey": true,
+    "outcome": {
+     "code": "deadline_exceeded",
      "action": "retry",
      "status": 503,
      "exhausted": true

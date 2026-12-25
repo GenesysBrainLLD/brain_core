@@ -375,8 +375,8 @@ export type ClientProblemCode = keyof typeof CLIENT_PROBLEMS;
 /**
  * THE SDKs' OWN CAUSES whose code's step reads what their refusal does not carry -- an issue, which a refusal made before any request holds
  * none of, or the core's word, which a front's page is not --: each cause's next step, which both SDKs give their refusal of it
- * (GenesysBrainErrorInit.nextStep); and `perhaps_written`, what they say of a write one of whose tries had no answer they could take,
- * whatever refused the last. A door that knows more says its own: the CLI a command line's help, the local MCP a tool's input schema.
+ * (GenesysBrainErrorInit.nextStep); and `perhaps_written`, what they say of a write that one of its tries may have made, whatever
+ * refused the last. A door that knows more says its own: the CLI a command line's help, the local MCP a tool's input schema.
  */
 export const CLIENT_STEPS = Object.freeze({
     no_operation: "Call an operation the client's table holds (OPERATIONS), by its operationId.",

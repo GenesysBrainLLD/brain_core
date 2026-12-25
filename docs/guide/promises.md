@@ -75,10 +75,11 @@ The clients make refusals of their own, before a request or of an answer they ca
 or a credential missing, an anchor that does not verify the masker's certificates, a reply that does not open, an answer that lacks what its
 declaration requires, or holds it of another type or form (`response_invalid`), a core out of reach (`transport_failed`). Where the call was
 sent, the core may have done what it asked, and the step says how a write is sent again; so does any refusal's that ends the call of a write
-one of whose tries had no answer the client could take. Two of them carry the answer's status: an answer outside 2xx whose body is no JSON
-object -- a front's HTML page, an empty body -- is read by its status alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer`
-for any other status ([The two SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is no JSON where its operation declares one is
-`response_invalid`, or `reply_malformed` where that answer is encrypted.
+one of whose tries had no answer the client could take, or met, before the last, the core's `deadline_exceeded` or `unavailable`. Two of the
+clients' own carry the answer's status: an answer outside 2xx whose body is no JSON object -- a front's HTML page, an empty body -- is read
+by its status alone, `unavailable`, retryable, for a 5xx, and `unexpected_answer` for any other status ([The two
+SDKs](sdks.md#what-a-call-does)). At a 2xx, a body that is no JSON where its operation declares one is `response_invalid`, or
+`reply_malformed` where that answer is encrypted.
 
 ## A 503 to be sent again
 
