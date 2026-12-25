@@ -40,12 +40,12 @@ export const WRITTEN_RULES = 'Every row and every reply of a tool is what its wr
  * what held on no day, a mistake or a plan overtaken, never as the past.
  */
 export const HOLDS_RULE = 'A row, a record or what displaces a row says which value "no longer holds" ("no_longer_holds" in a reply) and of which fact, with what '
-    + 'holds now, by the statement that first said it, and since when where one says so, or the day it ended; or which "never held", found wrong or overtaken before its '
+    + 'holds now, each value by one of its sources, and since when where it says so, or the day it ended; or which "never held", found wrong or overtaken before its '
     + 'day. What holds now is the answer. What no longer holds is given only where the question asks what was or what was said, and as the past; what never held, only as '
     + 'said, never as so.';
 /** What the agent's prompt adds: the names a reply gives alone of what it had no room for (search/rows.ts, withRoom). */
-export const HOLDS_MORE_RULE = '"no_longer_holds_more" names the fields of a row or a record of which a value no longer holds either, where the reply had no room '
-    + 'for what does: read them ("records", or a narrower search) before you give one.';
+export const HOLDS_MORE_RULE = '"no_longer_holds_more" names the fields of which other values of a row or a record no longer hold, of any of its facts, where the '
+    + 'reply had no room to say which: but for what it says holds now, read such a field ("records", or a narrower search) before you give it.';
 
 /**
  * What both prompts say of what stands beside a row (WRITTEN_RULES): no source proved one value in front over another, an end beside it
