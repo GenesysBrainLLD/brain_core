@@ -42,13 +42,13 @@ test('the honest declaration holds the contract: the gate finds no problem', BOU
 test('the variants are the model\'s and the port\'s, written in the gate\'s names', BOUND, () => {
     assert.equal(MUTATIONS.length, 115);
     // One renamed operation a tool opened to outside agents beside the series' own (series22.ts).
-    assert.equal(SERIES22.length, 112 + OPENED_TOOL_NAMES.length);
+    assert.equal(SERIES22.length, 113 + OPENED_TOOL_NAMES.length);
     assert.equal(VARIANTS22.length, 69);
     assert.equal(PORT_VIEWS.length, PORT_VIEW_COUNT);
     assert.equal(PORT_RULES.length, PORT_RULE_COUNT);
     assert.equal(PORT_SCHEMAS.length, PORT_SCHEMA_COUNT);
     assert.equal(PORT_CONDITIONS.length, PORT_CONDITION_COUNT);
-    assert.equal(ALL_VARIANTS.length, 296 + OPENED_TOOL_NAMES.length + PORT_VIEW_COUNT + PORT_RULE_COUNT + PORT_SCHEMA_COUNT + PORT_CONDITION_COUNT);
+    assert.equal(ALL_VARIANTS.length, 297 + OPENED_TOOL_NAMES.length + PORT_VIEW_COUNT + PORT_RULE_COUNT + PORT_SCHEMA_COUNT + PORT_CONDITION_COUNT);
     assert.equal(ALL_VARIANTS.filter((v) => v.expect === 'green' && v.origin.file !== 'port').length, 12);
     assert.deepEqual(ALL_VARIANTS.filter((v) => v.expect === 'green' && v.origin.file === 'port').map((v) => v.id), [...PORT_GREEN]);
     // the gate's own: each for the sites of views.ts or gate.ts, a rule of rules.ts, a check of jsonSchema.ts or a condition
