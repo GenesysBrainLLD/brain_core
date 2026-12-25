@@ -1952,6 +1952,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             CROSS JOIN LATERAL (SELECT ${unitFront((name) => sql.raw(name === 'statement' ? 'n.item' : name === 'space' ? 'i.field' : name === 'record' ? 'n.item::pg_catalog.text[]' : `i."${name}"`),
                 { ...ask, heldFrom: sql`NULL`, heldTo: sql`NULL`, each: sql`false`, ...shaped('f'), standings: true })} -> 'standings' AS again OFFSET 0) AS k
         WHERE f.front ? 'front' AND ${SPOKEN}) AS a ON true`;
+    // The order the kernel reads a unit's items in, a field's by their starts, then the latest stated first: `stated` counts a field's own in the order of
+    // the statements (`latest`), numbered once for all the fields.
     const byField = sql`r.field NULLS FIRST, CASE WHEN r.each THEN r.document END, CASE WHEN r.each THEN r.passage_ordinal END, r.start NULLS LAST, r.stated`;
     // The first and the last of the fields a statement of the unit speaks so of (SPOKEN), and whether one can have kept a value from ever holding.
     const spoken = sql`pg_catalog.min(r.field) FILTER (WHERE r.speaks) AS first_spoken, pg_catalog.max(r.field) FILTER (WHERE r.speaks) AS last_spoken, pg_catalog.bool_or(r.doubts) AS doubted`;
@@ -2021,7 +2023,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 ELSE 'from' END AS form
         FROM contract AS c),
     statement AS (
-        SELECT s.*, (pg_catalog.dense_rank() OVER (ORDER BY s.space, s.record))::pg_catalog.int4 AS nth, x.each, x.flow, x.common_order, x.referenced,
+        SELECT s.*, (pg_catalog.dense_rank() OVER (ORDER BY s.space, s.record))::pg_catalog.int4 AS nth,
+            (pg_catalog.row_number() OVER (ORDER BY s.day DESC, s.version_ticket DESC NULLS LAST, s.passage_ordinal, s.record))::pg_catalog.int4 AS latest, x.each, x.flow, x.common_order, x.referenced,
             (s.extracted_fields OPERATOR(pg_catalog.-) x.excluded) AS vals,
             ${ownPeriod} AS own_period,
             ${covers} AS covers,
@@ -2053,8 +2056,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 OR (t.asserts IN ('states', 'changes', 'proposes') AND NOT EXISTS (SELECT 1 FROM pg_catalog.jsonb_each_text(t.vals) AS n WHERE n.value IS NOT NULL))
         ) AS f),
     ranked AS (
-        SELECT i.nth AS statement, (pg_catalog.row_number() OVER (PARTITION BY i.field ORDER BY i.day DESC, i.version_ticket DESC NULLS LAST, i.passage_ordinal,
-                i.record))::pg_catalog.int4 AS stated,
+        SELECT i.nth AS statement, (pg_catalog.row_number() OVER (PARTITION BY i.field COLLATE "C" ORDER BY i.latest))::pg_catalog.int4 AS stated,
             i.field, i.value, i.wrong, i.asserts AS kind, i.space, i.record, i.own_document AS document, i.from_source AS source, i.writer, i.named, i.covered,
             i.administered, i.day, i.attested, i.covers, i.own_period AS period, i.passage_ordinal::pg_catalog.text AS list, pg_catalog.lower(i.event_period) AS occurs,
             i.by_document AS replaced_by, i.because AS replaced_because, i.replaced_day, i.replaced_writer, i.replaced_mandated,
