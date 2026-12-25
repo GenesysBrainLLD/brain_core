@@ -7942,6 +7942,18 @@
             ],
             "description": "Set while closing: when every row goes unless it is restored"
           },
+          "closing": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "read_only",
+              "suspended",
+              null
+            ],
+            "description": "Set while closing: read_only, its projects can still be read and exported from the core; suspended, staff suspended the account and they cannot"
+          },
           "created_at": {
             "type": "string"
           },
@@ -7963,6 +7975,7 @@
           "status",
           "members",
           "purge_at",
+          "closing",
           "created_at",
           "updated_at"
         ]

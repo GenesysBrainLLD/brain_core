@@ -1,6 +1,7 @@
 // What the worker keeps, writes and reads for the account port (services/core/src/accounts/client.ts), each in one statement: the port's one
 // row (core.account_port), which one worker holds by a lease while it asks and tells; the standing the account service gives a project,
-// written on the project's row; and what each live project holds, and which are gone, as a round of counts tells them. A standing is
+// written on the project's row, and what it says of a project's owner and of who left its account, whose write is behind the subject's own
+// lock (people.ts, followAccountStatement); and what each live project holds, and which are gone, as a round of counts tells them. A standing is
 // written under the lease alone, so that a worker that lost it, slow at an older page, never writes over what a later one told; the cursor
 // is kept after what it covers, and every write here is the same made twice, so that a page applied and not kept is applied again.
 // 'inactive' is the operator's own word on a project, which no account service moves.
@@ -64,18 +65,18 @@ export async function nextAccountPortDue(db: Executor): Promise<number | null> {
     return row === undefined ? null : Math.ceil(row.due);
 }
 
-/** What a page's standings came to: the projects suspended, and those active again. */
-export type StandingsWritten = { readonly suspended: number; readonly activated: number };
+/** What a page's standings came to: the projects suspended, those left read-only, and those active again. */
+export type StandingsWritten = { readonly suspended: number; readonly readOnly: number; readonly activated: number };
 
 /**
  * Writes the standings a page of changes gives, under the lease that holds the port, or null where it holds it no longer: each on the live
- * project of that id and incarnation alone, the page's last word on it, between 'active' and 'suspended' and never over 'inactive'. A project
+ * project of that id and incarnation alone, the page's last word on it, among 'active', 'read_only' and 'suspended' and never over 'inactive'. A project
  * active again has its queued jobs' first wait forgotten, or a suspension longer than their horizon would end them at their next wait
  * (ingestJobs.ts, waitOrEnd), and the ingest's workers are told, at the commit, to claim them.
  */
-export async function writeStandings(db: Executor, leaseId: string, told: ReadonlyArray<AccountProject & { readonly standing: 'active' | 'suspended' }>): Promise<StandingsWritten | null> {
+export async function writeStandings(db: Executor, leaseId: string, told: ReadonlyArray<AccountProject & { readonly standing: 'active' | 'read_only' | 'suspended' }>): Promise<StandingsWritten | null> {
     const last = [...new Map(told.map((each) => [`${each.project}.${each.incarnation}`, each])).values()];
-    const [row] = await db.execute<{ held: boolean; suspended: number; activated: number }>(sql`WITH held AS (
+    const [row] = await db.execute<{ held: boolean; suspended: number; readOnly: number; activated: number }>(sql`WITH held AS (
     SELECT a.port_id FROM core.account_port a WHERE a.lease_id = ${leaseId}::pg_catalog.uuid FOR SHARE
 ),
 told AS (
@@ -84,7 +85,7 @@ told AS (
 ),
 locked AS (
     SELECT p.project_id, t.standing FROM told t JOIN core.projects p ON p.project_id = t.project_id AND p.incarnation_id = t.incarnation_id
-    WHERE p.deleted_at IS NULL AND p.status = CASE t.standing WHEN 'active' THEN 'suspended' ELSE 'active' END
+    WHERE p.deleted_at IS NULL AND p.status NOT IN ('inactive', t.standing)
     ORDER BY p.project_id FOR NO KEY UPDATE OF p
 ),
 moved AS (
@@ -96,9 +97,54 @@ waits AS (
     RETURNING 1
 )
 SELECT EXISTS (SELECT 1 FROM held) AS held, (SELECT pg_catalog.count(*) FROM moved WHERE status = 'suspended')::pg_catalog.int4 AS suspended,
+    (SELECT pg_catalog.count(*) FROM moved WHERE status = 'read_only')::pg_catalog.int4 AS "readOnly",
     (SELECT pg_catalog.count(*) FROM moved WHERE status = 'active')::pg_catalog.int4 AS activated,
     CASE WHEN EXISTS (SELECT 1 FROM moved WHERE status = 'active') THEN pg_catalog.pg_notify(${INGEST_JOBS_CHANNEL}, '') END AS woken`);
-    return row?.held === true ? { suspended: row.suspended, activated: row.activated } : null;
+    return row?.held === true ? { suspended: row.suspended, readOnly: row.readOnly, activated: row.activated } : null;
+}
+
+/** The status of the live project of that id and incarnation, or null where there is none. */
+export async function readProjectStatus(db: Executor, { id, incarnation }: { readonly id: string; readonly incarnation: string }): Promise<string | null> {
+    const [row] = await db.execute<{ status: string }>(sql`SELECT p.status FROM core.projects p
+        WHERE p.project_id = ${id} AND p.incarnation_id = ${incarnation}::pg_catalog.uuid AND p.deleted_at IS NULL`);
+    return row?.status ?? null;
+}
+
+/** What a page says of who owns a project and who left its account, their instants in epoch milliseconds. */
+export type ProjectPeopleTold = AccountProject & { readonly owner: string | null; readonly leavers: ReadonlyArray<{ readonly subject: string; readonly leftAt: number }> };
+
+/** What is left to do of it for one subject: the owner who takes their place, the instant they left at, or both (session/ports.ts, AccountFollow). */
+export type FollowDue = AccountProject & { readonly subject: string; readonly owner: string | null; readonly leftAt: number | null };
+
+/**
+ * What a page's owners and leavers leave to do, one entry a subject and a project, in their order: of a live project of that id and
+ * incarnation, the owner it has where the page names another, and each leaver who holds a grant or a membership in a live Space given by then.
+ * A page says every leaver on each of its account's projects each time, so that one read finds the few there are, and a page told again none.
+ */
+export async function readFollowsDue(db: Executor, told: readonly ProjectPeopleTold[]): Promise<FollowDue[]> {
+    const last = [...new Map(told.map((each) => [`${each.project}.${each.incarnation}`, each])).values()];
+    const left = last.flatMap(({ leavers }, n) => leavers.map((leaver) => ({ n, subject: leaver.subject, past: new Date(leaver.leftAt + 1).toISOString() })));
+    return [...await db.execute<FollowDue>(sql`WITH live AS (
+    SELECT t.n, p.project_id, p.incarnation_id, p.owner_id, t.owner FROM ROWS FROM (pg_catalog.unnest(${sql.param(last.map((each) => each.project))}::pg_catalog.text[]),
+        pg_catalog.unnest(${sql.param(last.map((each) => each.incarnation))}::pg_catalog.uuid[]), pg_catalog.unnest(${sql.param(last.map((each) => each.owner))}::pg_catalog.text[]))
+        WITH ORDINALITY AS t(project_id, incarnation_id, owner, n)
+    JOIN core.projects p ON p.project_id = t.project_id AND p.incarnation_id = t.incarnation_id WHERE p.deleted_at IS NULL
+),
+gone AS (
+    SELECT g.n, g.subject, g.past::pg_catalog.timestamptz AS past FROM ROWS FROM (pg_catalog.unnest(${sql.param(left.map((each) => each.n + 1))}::pg_catalog.int4[]),
+        pg_catalog.unnest(${sql.param(left.map((each) => each.subject))}::pg_catalog.text[]), pg_catalog.unnest(${sql.param(left.map((each) => each.past))}::pg_catalog.text[])) AS g(n, subject, past)
+),
+due AS (
+    SELECT l.project_id, l.incarnation_id, l.owner_id AS subject, l.owner, NULL::pg_catalog.timestamptz AS past FROM live l WHERE l.owner <> l.owner_id
+    UNION ALL
+    SELECT l.project_id, l.incarnation_id, g.subject, NULL, g.past FROM live l JOIN gone g ON g.n = l.n
+    WHERE EXISTS (SELECT 1 FROM core.project_admins a WHERE a.project_id = l.project_id AND a.subject = g.subject AND a.revoked_at IS NULL AND a.granted_at < g.past)
+        OR EXISTS (SELECT 1 FROM core.cluster_members m JOIN core.clusters c ON c.project_id = m.project_id AND c.cluster_id = m.cluster_id
+            WHERE m.project_id = l.project_id AND m.subject = g.subject AND m.deleted_at IS NULL AND m.added_at < g.past AND c.deleted_at IS NULL)
+)
+SELECT d.project_id AS project, d.incarnation_id AS incarnation, d.subject, pg_catalog.max(d.owner) AS owner,
+    (EXTRACT(epoch FROM pg_catalog.max(d.past)) * 1000 - 1)::pg_catalog.float8 AS "leftAt"
+FROM due d GROUP BY d.project_id, d.incarnation_id, d.subject ORDER BY d.project_id, d.subject`)];
 }
 
 /**

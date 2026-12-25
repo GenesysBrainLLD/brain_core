@@ -3279,11 +3279,15 @@ test('@lesson the records tool tells the version read of each document that says
     for (const [n, [name, facts, ending]] of cases.entries()) {
         const c: HoldsCase = { name: `an end the records tell: ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories: facts.map(([memory]) => ({ ...memory, version: memory.id === 'm2' ? 2 : 1 })), records: facts.flatMap(([, ...records]) => records) };
         const { project, docs } = await worldOf(c, 9 * CASES.length + 50 + n);
-        const versions: string[] = [];
         const ask = (options: ToolOptions) => records(s.db, readOf(c, project), { type: c.records[0]!.type }, { now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, ...options });
-        const reply = await ask({ onVersions: (told) => { versions.push(...told.map(([documentId, version]) => `${documentId}:${version}`)); } });
-        assert.deepEqual(reply, await ask({}), `${name}: its reply the same, told or not`);
-        assert.deepEqual([...new Set(versions)].sort(), ending.map((m) => `${docs.get(m)!.id}:${docs.get(m)!.version}`).sort(), name);
+        const untold = await ask({});
+        // Told of its ends alone, as a client's reply in clear is, or of where every word of it is written too, as a model's: the read has a form for each.
+        for (const more of [{}, { onFragments: () => {} }]) {
+            const versions: string[] = [];
+            const reply = await ask({ ...more, onVersions: (told) => { versions.push(...told.map(([documentId, version]) => `${documentId}:${version}`)); } });
+            assert.deepEqual(reply, untold, `${name}: its reply the same, told or not`);
+            assert.deepEqual([...new Set(versions)].sort(), ending.map((m) => `${docs.get(m)!.id}:${docs.get(m)!.version}`).sort(), name);
+        }
     }
 });
 

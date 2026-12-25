@@ -267,7 +267,7 @@ header refused, the request's deadline, answered by the refusal its work names f
 | `genesysbrain_records` | yes | | The units of a type that pass its filters, a page at a time, each with what holds of it by its sources. | `toolRecords` |
 | `genesysbrain_unit_history` | yes | | The statements of one unit, the latest first. | `toolUnitHistory` |
 | `genesysbrain_entity` | yes | | Where the memory holds one identity, or one of its class. | `toolEntity` |
-| `genesysbrain_read` | yes | | A page of a document whole, in its order. | `toolRead` |
+| `genesysbrain_read` | yes | | A page of a document whole, in its order, its brief before the first. | `toolRead` |
 | `genesysbrain_record_search` | yes | | The records of any type nearest a question by meaning, the best 12. | `toolRecordSearch` |
 | `genesysbrain_private` | yes | | A computation on the values the memory holds masked. | `toolPrivate` |
 | `genesysbrain_changes` | yes | | The feed: what changed in the Spaces followed since the last call's cursor. | `readChanges` |

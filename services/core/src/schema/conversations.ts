@@ -35,7 +35,7 @@ export const conversations = core.table("conversations", {
         foreignColumns: [clusters.projectId, clusters.clusterId],
     }).onDelete('cascade'), // A conversation is its Space's, and goes with it and its project.
     uniqueIndex("conversations_operation_uq").on(t.actorKind, t.actorId, t.creationKeyDigest), // One conversation an operation of its actor, as a job is one.
-    index("conversations_owner_idx").on(t.projectId, t.ownerKind, t.ownerId), // An author's, which her account's erasure and an end user's deletion take: the primary key leads by the Space.
+    index("conversations_owner_idx").on(t.projectId, t.ownerKind, t.ownerId, t.conversationId), // An author's, which her account's erasure and an end user's deletion take, and her list reads a page of by its ids: the primary key leads by the Space.
     check("conversations_conversation_id_format_chk", sql.raw(`conversation_id ~ '${CONVERSATION_ID_FORMAT}'`)), // The minted form, written from CONVERSATION_ID_FORMAT.
     check("conversations_actor_kind_chk", actorKindIn('actor_kind', CONVERSATION_ACTOR_KINDS)), // CONVERSATION_ACTOR_KINDS, written from it.
     check("conversations_actor_chk", sql`(actor_kind <> 'subject' OR (${notBlank('actor_id')} AND owner_kind = 'subject' AND owner_id = actor_id)) AND (actor_kind <> 'api_key' OR (owner_kind IN ('app','app_end_user') AND ${sql.raw(`actor_id ~ '^${KEY_ID}$'`)}))`), // A subject's conversation is hers, in her own namespace, not blank by trim()'s class; a key's names its lineage and is in its app's, as a job's actor.

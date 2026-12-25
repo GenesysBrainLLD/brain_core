@@ -58,7 +58,7 @@ async function inRolledBack<T>(body: (tx: Executor) => Promise<T>): Promise<T> {
 
 type World = {
     projects: Array<{
-        projectId: string; owner: string; status: 'active' | 'inactive' | 'suspended'; tombstoned: boolean; incarnationId: string;
+        projectId: string; owner: string; status: 'active' | 'inactive' | 'suspended' | 'read_only'; tombstoned: boolean; incarnationId: string;
         grants: Array<{ subject: string; revoked: boolean }>;
         spaces: Array<{ spaceId: string; state: 'active' | 'rekeying'; accessRekey: boolean; epoch: number; tombstoned: boolean }>;
         memberships: Array<{ spaceId: string; subject: string; tombstoned: boolean }>;
@@ -575,7 +575,7 @@ function world(seed: number): World {
                 }
             }
             return {
-                projectId, owner: g.pick(SUBJECTS), status: g.pick(['active', 'active', 'inactive', 'suspended'] as const), tombstoned: g.coin(0.15),
+                projectId, owner: g.pick(SUBJECTS), status: g.pick(['active', 'active', 'inactive', 'suspended', 'read_only'] as const), tombstoned: g.coin(0.15),
                 incarnationId: `00000000-0000-4000-8000-${(seed * 2 + n).toString(16).padStart(12, '0')}`,
                 grants: SUBJECTS.filter(() => g.coin(0.3)).map((subject) => ({ subject, revoked: g.coin(0.4) })),
                 spaces, memberships,

@@ -17,7 +17,7 @@ import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/tes
 import { treeRead } from '../compare/release.ts';
 import { NotMade, output } from './made.ts';
 import {
-    contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, typescriptPackage, wheelIn, writePackages,
+    contentsOf, digestOf, installedAsCommand, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, typescriptPackage, wheelIn, writePackages,
 } from './packages.ts';
 import { pythonsNamed } from './testing/pythons.ts';
 
@@ -25,6 +25,7 @@ const REPO = join(import.meta.dirname, '..', '..');
 const PROJECT = 'packages/anchor/python';
 const { version: RELEASE } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly version: string };
 const GUIDE = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
+const CLI_GUIDE = readFileSync(join(REPO, 'docs', 'guide', 'cli.md'), 'utf8');
 const skip = PYTHON === '' ? PYTHON_MISSING : false;
 
 const folderOf = (t: TestContext): string => {
@@ -34,15 +35,15 @@ const folderOf = (t: TestContext): string => {
 };
 const refused = (words: RegExp) => (error: unknown): boolean => error instanceof NotMade && words.test(error.message);
 
-test('the packages\' command leaves in its folder the two packages of the release the tree is, each run by its language\'s installer, and prints the digest of what each holds; the guide\'s commands take them by those names, each command held whole', { skip }, (t) => {
+test('the packages\' command leaves in its folder the packages of the release the tree is, each run by its language\'s installer, and prints the digest of what each holds; the guide\'s commands take them by those names, each command held whole', { skip }, (t) => {
     const folder = join(folderOf(t), 'packages');
     const tree = treeRead(REPO);
     const command = (given: readonly string[], env = process.env) => spawnSync(join(REPO, 'tools', 'release-packages'), given, { encoding: 'utf8', env });
     const run = command([folder]);
     for (const line of run.stdout.trimEnd().split('\n')) t.diagnostic(line);
     assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-    const [archive, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
-    assert.deepEqual(readdirSync(folder).sort(), [archive, wheel].sort());
+    const [archive, cli, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${RELEASE}-cli.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
+    assert.deepEqual(readdirSync(folder).sort(), [archive, cli, wheel].sort());
     const [forNode, forPython] = [archive.replace(RELEASE, '$RELEASE'), wheel.replace(pep440(RELEASE), '$RELEASE')];
     const address = (file: string): string => `"https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/${file}"`;
     assert.deepEqual(GUIDE.split('\n').map((text) => text.trim()).filter((text) => text.includes('$RELEASE-')), [
@@ -50,13 +51,16 @@ test('the packages\' command leaves in its folder the two packages of the releas
         `curl -fLO ${address(forNode)}`, `pip download --dest sdk ${address(forPython)}`,
         `npm install --offline "./${forNode}"`, `pip install --no-index --find-links sdk "sdk/${forPython}"`,
         `gh release verify-asset "v$RELEASE" "${forNode}" --repo GenesysBrainLLD/brain_core`,
+        `gh attestation verify "${forNode}" --repo GenesysBrainLLD/brain_core`,
         `.venv/bin/pip install ${address(forPython)}`,
     ], 'each command of the guide that takes a package, whole');
+    assert.deepEqual(CLI_GUIDE.split('\n').map((text) => text.trim()).filter((text) => text.includes('$RELEASE-')), [`npm install --global ${address(cli.replace(RELEASE, '$RELEASE'))}`], 'and the one of the CLI\'s');
     const line = (file: string, contents: string, by: string): RegExp => new RegExp(`^  ${file.replaceAll('.', '\\.')}: \\d+ files, whose digest is ${contents}; installed by ${by}$`, 'u');
-    const [typescript, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string];
+    const [typescript, gb, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string, string];
     assert.match(typescript, line(archive, digestOf(contentsOf(installedByNpm(REPO, join(folder, archive), join(folder, '..', 'program')))), 'npm \\S+, and [1-9]\\d{2,} lessons of the common vectors passed on it, on Node 2\\d\\.\\S+'));
+    assert.match(gb, line(cli, digestOf(contentsOf(installedAsCommand(join(folder, cli), join(folder, '..', 'system')).installed)), 'npm \\S+, and [1-9]\\d of the CLI\'s own lessons passed on it, on Node 2\\d\\.\\S+'));
     assert.match(python, line(wheel, digestOf(wheelIn(installedByUv(join(folder, wheel), join(folder, '..', 'environment'), PYTHON))), 'uv \\S+, and [1-9]\\d{3,} lessons of the common vectors passed on it, on Python 3\\.\\d+\\.\\S+'));
-    assert.equal(last, `release-packages: 2 packages of ${tree}`);
+    assert.equal(last, `release-packages: 3 packages of ${tree}`);
     const unnamed = Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== PYTHON));
     for (const [stopped, words] of [[command([]), /^usage: tools\/release-packages <folder>\n$/u], [command([folder], unnamed), /^release-packages: \S+ names no interpreter: /u]] as const) {
         assert.deepEqual([stopped.status, stopped.stdout, words.test(stopped.stderr)], [2, '', true], stopped.stderr);
@@ -78,14 +82,15 @@ test('the wheel holds the modules of the SDK and no lesson, the licence and the 
     assert.match(readme, new RegExp(`^\\nThe Python SDK of GenesysBrain, release ${RELEASE.replaceAll('.', '\\.')}: `, 'u'));
 });
 
-/** A tree of its own that holds both SDKs, the Python one of these files, whose licence names these folders. */
+/** A tree of its own that holds both SDKs and a CLI, the Python one of these files, whose licence names these folders. */
 function tree(t: TestContext, files: Readonly<Record<string, string>>, {
-    name = 'a-product', version = '1.2.3', dependencies = ['cryptography>=45', 'Typing-Extensions>=4'], licence = `\`${PROJECT}/\` and \`packages/sdk/\``,
+    name = 'a-product', version = '1.2.3', dependencies = ['cryptography>=45', 'Typing-Extensions>=4'], licence = `\`${PROJECT}/\`, \`packages/sdk/\` and \`apps/cli/\``,
 } = {}): string {
     const repo = folderOf(t);
     const TREE = {
         'package.json': JSON.stringify({ name, version, type: 'module' }), 'LICENSE.md': `# A\n\n## Client Software\n\nIt is ${licence}, as published.\n`, NOTICE: 'None.\n',
         'tsconfig.json': JSON.stringify({ compilerOptions: { target: 'es2024', module: 'nodenext', strict: true, noEmit: true, types: [] } }), 'packages/sdk/src/package.ts': `export const RELEASE = '${version}';\n`,
+        'apps/cli/src/gb.ts': `(globalThis as unknown as { console: { log(text: string): void } }).console.log('{"version":"${version}"}');\n`,
         [`${PROJECT}/pyproject.toml`]: `[project]\nname = "${name}"\nversion = "${version}"\ndescription = "An SDK"\nrequires-python = ">=3.11"\nreadme = "README.md"\nlicense-files = ["LICENSE.md", "NOTICE"]\ndependencies = ${JSON.stringify(dependencies)}\n`,
     };
     for (const [path, text] of [...Object.entries(TREE), ...Object.entries(files).map(([file, text]) => [`${PROJECT}/${file}`, text] as const)]) {
@@ -143,8 +148,9 @@ test('a wheel is refused where, installed, it is not what it was made of, says a
     }
 });
 
-test('neither package is left before both are proven: where the one or the other fails what it is held to, the folder is not made', { skip }, async (t) => {
-    const SUITES = ['packages/anchor/src/vectors.test.ts', 'packages/client/src/vectors.test.ts', 'tools/clients/sdkVectors.test.ts'];
+test('no package is left before all are proven: where one or another fails what it is held to, the folder is not made', { skip }, async (t) => {
+    const SUITES = ['packages/anchor/src/vectors.test.ts', 'packages/client/src/vectors.test.ts', 'tools/clients/sdkVectors.test.ts',
+        ...['cliFlags', 'cliNumbers', 'credentialFiles', 'localCommands', 'mcpEras', 'mcpStart'].map((suite) => `tools/clients/${suite}.test.ts`)];
     for (const [typescript, python, words] of [['1.2.2', '1.2.3', /^a-product-1\.2\.3-typescript-sdk\.tgz says that its release is 1\.2\.2, /u], ['1.2.3', '1.2.2', /^a_product-1\.2\.3-py3-none-any\.whl says that its release is 1\.2\.2, /u]] as const) {
         const repo = tree(t, { 'genesysbrain/__init__.py': `RELEASE = "${python}"\n` });
         writeFileSync(join(repo, 'packages', 'sdk', 'src', 'package.ts'), `export const RELEASE = '${typescript}';\n`);

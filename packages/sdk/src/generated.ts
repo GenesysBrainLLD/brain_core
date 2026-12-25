@@ -7,7 +7,7 @@ import type { Secret } from './secret.ts';
 import type { ClientOperation, ClientProblemEntry, ProblemEntry, TableJson } from './table.ts';
 
 /** The release this SDK, the CLI and the local MCP server are of, which each request says and the server's document names as its own. */
-export const RELEASE = "1.0.2-dev";
+export const RELEASE = "1.1.0-dev";
 
 /** The operations the core serves, by their operationId. */
 export type OperationId =
@@ -54,6 +54,7 @@ export type OperationId =
     | "listAdministrators"
     | "listApps"
     | "listClosingGrants"
+    | "listConversations"
     | "listIdentities"
     | "listKeys"
     | "listMembers"
@@ -3629,6 +3630,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "enqueuedAt",
     "finishedAt",
     "outcome",
+    "waitingOn",
     "documentId",
     "version"
    ],
@@ -3666,7 +3668,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "required": false,
     "schema": {
      "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-     "maxLength": 74,
+     "maxLength": 84,
      "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
      "type": "string"
     }
@@ -4792,6 +4794,117 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "safe": true,
   "sessionUse": "any",
   "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it."
+ },
+ "listConversations": {
+  "body": null,
+  "bodyMost": null,
+  "cli": "gb chat list",
+  "credentials": [
+   "session",
+   "apiKey"
+  ],
+  "envelopeOp": null,
+  "errors": [
+   "body_too_complex",
+   "body_too_large",
+   "client_proof_invalid",
+   "client_proof_missing",
+   "client_proof_stale",
+   "data_session_required",
+   "deadline_exceeded",
+   "end_user_not_found",
+   "expectation_failed",
+   "internal",
+   "invalid_request",
+   "malformed_body",
+   "method_not_allowed",
+   "not_a_member",
+   "not_found",
+   "operation_not_permitted",
+   "project_not_active",
+   "project_not_found",
+   "rate_limited",
+   "request_timeout",
+   "unauthorized",
+   "unavailable",
+   "unbound_credential_edge_only",
+   "unstorable_text",
+   "unsupported_media_type"
+  ],
+  "fields": null,
+  "idempotency": "none",
+  "inputs": [
+   {
+    "in": "path",
+    "minted": false,
+    "name": "projectId",
+    "python": "project_id",
+    "required": true,
+    "schema": {
+     "pattern": "^prj_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "limit",
+    "python": "limit",
+    "required": false,
+    "schema": {
+     "default": 25,
+     "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+     "maximum": 100,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "in": "query",
+    "minted": false,
+    "name": "cursor",
+    "python": "cursor",
+    "required": false,
+    "schema": {
+     "description": "Opaque: a page's nextCursor, never one a client builds.",
+     "maxLength": 512,
+     "type": "string"
+    }
+   },
+   {
+    "header": "GB-End-User",
+    "in": "header",
+    "minted": false,
+    "name": "endUser",
+    "python": "end_user",
+    "required": false,
+    "schema": {
+     "description": "With an API key alone: an end user of the key's app, the id the server minted for her (POST /v1/projects/{projectId}/end-users), eu_ and 24 lowercase hex, and no other text: the request's first statement finds her row, of the key's app, and an id no row of it holds is 404 end_user_not_found. The backend that holds the key keeps which of its users each id is, and its key never goes into a browser its end users are served. Never beside GB-Document-Page: a document is its app's, 400 invalid_request (end_user_with_a_page) before any statement.",
+     "pattern": "^eu_[a-f0-9]{24}$",
+     "type": "string"
+    }
+   }
+  ],
+  "keyBinding": null,
+  "mcp": null,
+  "method": "GET",
+  "nextStep": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
+  "operationId": "listConversations",
+  "path": "/v1/projects/{projectId}/conversations",
+  "proof": "request",
+  "repeatable": false,
+  "responses": [
+   {
+    "schema": {
+     "$ref": "#/components/schemas/ConversationPage"
+    },
+    "secrets": [],
+    "status": "200"
+   }
+  ],
+  "safe": true,
+  "sessionUse": "data",
+  "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message."
  },
  "listIdentities": {
   "body": "json",
@@ -9235,17 +9348,19 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
+     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -9253,7 +9368,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": true,
   "sessionUse": "data",
-  "summary": "A page of a document whole, in its order: its passages, and a table line by line."
+  "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers."
  },
  "toolRecordSearch": {
   "body": "sealed",
@@ -9927,17 +10042,19 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
+     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -10167,17 +10284,19 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "responses": [
    {
     "reply": {
+     "asked": "GB-Rendering",
      "plaintext": {
       "$ref": "#/components/schemas/ToolResult"
      },
      "profile": "gbcrep/1",
+     "rendered": "gbreply/1",
      "replyKey": {
       "in": "envelope",
       "member": "rpk"
      }
     },
     "schema": {
-     "$ref": "#/components/schemas/EncryptedReply"
+     "$ref": "#/components/schemas/RenderedReply"
     },
     "secrets": [],
     "status": "200"
@@ -11700,7 +11819,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   "type": "object"
  },
  "ClearPresentation": {
-  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+  "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
   "oneOf": [
    {
     "additionalProperties": false,
@@ -12126,6 +12245,28 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "boolean"
    }
   },
+  "type": "object"
+ },
+ "ConversationPage": {
+  "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ListedConversation"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
   "type": "object"
  },
  "Credential": {
@@ -13549,7 +13690,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "Job": {
   "additionalProperties": false,
-  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+  "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
   "properties": {
    "attempts": {
     "maximum": 3,
@@ -13595,6 +13736,14 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
     "minimum": 0,
     "type": "integer"
+   },
+   "waitingOn": {
+    "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+    "enum": [
+     "provider_quota",
+     "provider_admission"
+    ],
+    "type": "string"
    }
   },
   "required": [
@@ -13911,6 +14060,44 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
+  ],
+  "type": "object"
+ },
+ "ListedConversation": {
+  "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
+  "properties": {
+   "conversationId": {
+    "pattern": "^conv_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "createdAt": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "lastPosition": {
+    "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
+    "maximum": 2147483647,
+    "minimum": 0,
+    "type": "integer"
+   },
+   "offRecord": {
+    "type": "boolean"
+   },
+   "private": {
+    "type": "boolean"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "conversationId",
+   "spaceId",
+   "private",
+   "offRecord",
+   "createdAt",
+   "lastPosition"
   ],
   "type": "object"
  },
@@ -16287,7 +16474,8 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "enum": [
      "active",
      "inactive",
-     "suspended"
+     "suspended",
+     "read_only"
     ],
     "type": "string"
    }
@@ -18644,6 +18832,13 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
+     "brief": {
+      "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+      "type": [
+       "object",
+       "null"
+      ]
+     },
      "host": {
       "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
       "pattern": "^[a-f0-9]{6}$",
@@ -18669,6 +18864,39 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "$ref": "#/components/schemas/RowWriting"
       },
       "type": "array"
+     },
+     "period": {
+      "additionalProperties": false,
+      "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+      "properties": {
+       "from": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "from",
+       "to",
+       "label"
+      ],
+      "type": [
+       "object",
+       "null"
+      ]
      },
      "records": {
       "items": {
@@ -18709,6 +18937,13 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "tables": {
       "items": {
        "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "values": {
+      "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
+      "items": {
+       "$ref": "#/components/schemas/TagValue"
       },
       "type": "array"
      },
@@ -20144,6 +20379,27 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   ],
   "type": "object"
  },
+ "ConversationPage": {
+  "properties": {
+   "data": {
+    "items": {
+     "$ref": "#/components/schemas/ListedConversation"
+    },
+    "type": "array"
+   },
+   "nextCursor": {
+    "type": [
+     "string",
+     "null"
+    ]
+   }
+  },
+  "required": [
+   "data",
+   "nextCursor"
+  ],
+  "type": "object"
+ },
  "Credential": {
   "properties": {
    "appId": {
@@ -20687,6 +20943,9 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
    },
    "version": {
     "type": "integer"
+   },
+   "waitingOn": {
+    "type": "string"
    }
   },
   "required": [
@@ -20860,6 +21119,39 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
   },
   "required": [
    "revoked"
+  ],
+  "type": "object"
+ },
+ "ListedConversation": {
+  "properties": {
+   "conversationId": {
+    "pattern": "^conv_[a-f0-9]{24}$",
+    "type": "string"
+   },
+   "createdAt": {
+    "type": "string"
+   },
+   "lastPosition": {
+    "type": "integer"
+   },
+   "offRecord": {
+    "type": "boolean"
+   },
+   "private": {
+    "type": "boolean"
+   },
+   "spaceId": {
+    "pattern": "^space_[a-f0-9]{24}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "conversationId",
+   "spaceId",
+   "private",
+   "offRecord",
+   "createdAt",
+   "lastPosition"
   ],
   "type": "object"
  },
@@ -22151,6 +22443,12 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "null"
       ]
      },
+     "brief": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
      "host": {
       "pattern": "^[a-f0-9]{6}$",
       "type": [
@@ -22172,6 +22470,37 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
        "$ref": "#/components/schemas/RowWriting"
       },
       "type": "array"
+     },
+     "period": {
+      "properties": {
+       "from": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "from",
+       "to",
+       "label"
+      ],
+      "type": [
+       "object",
+       "null"
+      ]
      },
      "records": {
       "items": {
@@ -22200,6 +22529,12 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
      "tables": {
       "items": {
        "$ref": "#/components/schemas/RowWriting"
+      },
+      "type": "array"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/TagValue"
       },
       "type": "array"
      },
@@ -23160,7 +23495,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "project_not_active": {
   "action": "ask_admin",
-  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again.",
+  "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone.",
   "retryable": false,
   "status": 403
  },
@@ -23388,6 +23723,7 @@ export type ClientProblemCode =
     | "credential_not_stored"
     | "document_incomplete"
     | "document_plan_invalid"
+    | "export_incomplete"
     | "file_unreadable"
     | "file_unwritable"
     | "interrupted"
@@ -23493,6 +23829,9 @@ export const CLIENT_PROBLEMS: Readonly<Record<string, ClientProblemEntry>> = {
  },
  "document_plan_invalid": {
   "nextStep": "Read the plan it names, or remove it to send the document as a new one."
+ },
+ "export_incomplete": {
+  "nextStep": "Run the same command again: the export goes on where it stopped."
  },
  "file_unreadable": {
   "nextStep": "Name a file that exists and the user may read, by the flag or the setting the refusal names, then run the command again."
@@ -23961,6 +24300,11 @@ export type ConversationAsked = {
     readonly offRecord?: boolean;
     readonly private?: boolean;
 };
+export type ConversationPage = {
+    readonly data: readonly ListedConversation[];
+    readonly nextCursor: string | null;
+    readonly [member: string]: unknown;
+};
 export type Credential = {
     readonly appId?: string;
     readonly bound: boolean;
@@ -24230,6 +24574,7 @@ export type Job = {
     readonly outcome?: JobOutcome;
     readonly state: "queued" | "running" | "succeeded" | "refused" | "failed" | "abandoned";
     readonly version?: number;
+    readonly waitingOn?: "provider_quota" | "provider_admission";
 };
 export type JobAccepted = {
     readonly documentId: string;
@@ -24282,6 +24627,15 @@ export type KeyRevocation = {
 };
 export type KeyRevocationResult = {
     readonly revoked: number;
+    readonly [member: string]: unknown;
+};
+export type ListedConversation = {
+    readonly conversationId: string;
+    readonly createdAt: string;
+    readonly lastPosition: number;
+    readonly offRecord: boolean;
+    readonly private: boolean;
+    readonly spaceId: string;
     readonly [member: string]: unknown;
 };
 export type ListedIdentity = {
@@ -24584,7 +24938,7 @@ export type Project = {
     readonly projectId: string;
     readonly recordExtraction: boolean;
     readonly role: "owner" | "admin" | "member";
-    readonly status: "active" | "inactive" | "suspended";
+    readonly status: "active" | "inactive" | "suspended" | "read_only";
     readonly [member: string]: unknown;
 };
 export type ProjectCreate = {
@@ -24954,15 +25308,24 @@ export type TokenResponse = {
 export type ToolResult = {
     readonly data: {
         readonly app?: string | null;
+        readonly brief?: {
+            readonly [member: string]: unknown;
+        } | null;
         readonly host?: string | null;
         readonly mine?: boolean;
         readonly order?: number | null;
         readonly passages?: readonly RowWriting[];
+        readonly period?: {
+            readonly from: string | null;
+            readonly label: string | null;
+            readonly to: string | null;
+        } | null;
         readonly records?: readonly RowWriting[];
         readonly rows?: readonly RowWriting[];
         readonly source?: "document" | "said" | null;
         readonly speaker?: "person" | "agent" | null;
         readonly tables?: readonly RowWriting[];
+        readonly values?: readonly TagValue[];
         readonly version?: number | null;
         readonly written_at?: string | null;
         readonly [member: string]: unknown;
@@ -25095,7 +25458,7 @@ export type VetoRequest = {
 };
 
 /** The members the fields select of Job. */
-export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "documentId" | "version";
+export type JobField = "jobId" | "kind" | "state" | "attempts" | "enqueuedAt" | "finishedAt" | "outcome" | "waitingOn" | "documentId" | "version";
 /** A Job with the members `F` and those always there. */
 export type JobOf<F extends JobField> = Pick<Job, F | "jobId" | "state">;
 /** The members the fields select of SearchRow. */
@@ -25363,6 +25726,12 @@ export type Inputs = {
         readonly projectId: string;
         readonly limit?: number;
         readonly cursor?: string;
+    };
+    readonly listConversations: {
+        readonly projectId: string;
+        readonly limit?: number;
+        readonly cursor?: string;
+        readonly endUser?: string;
     };
     readonly listIdentities: {
         readonly projectId: string;
@@ -25787,6 +26156,7 @@ export type Outputs = {
     readonly listAdministrators: AdministratorPage;
     readonly listApps: AppPage;
     readonly listClosingGrants: ClosingGrantPage;
+    readonly listConversations: ConversationPage;
     readonly listIdentities: IdentityList;
     readonly listKeys: ApiKeyPage;
     readonly listMembers: MemberPage;
@@ -26080,6 +26450,12 @@ export interface OperationMethodsOf<Options> {
      */
     readonly listClosingGrants: (input: Inputs["listClosingGrants"], options?: Options) => Promise<Outputs["listClosingGrants"]>;
     /**
+     * The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message. (listConversations: GET /v1/projects/{projectId}/conversations)
+     *
+     * Next step: Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).
+     */
+    readonly listConversations: (input: Inputs["listConversations"], options?: Options) => Promise<Outputs["listConversations"]>;
+    /**
      * Lists the project's identities for its administrator: each with its type, its class at the current generation and how many documents, passages and writings name it, and, asked in clear, its forms beside its tag and the pairs the judge is unsure of, rendered by the masker for the reply key. (listIdentities: POST /v1/projects/{projectId}/identity-lists)
      *
      * Next step: Read on by nextCursor; act on what it shows with linkIdentities, vetoIdentities or unmergeIdentities, or propose a person's erasure from an identity (proposeErasure).
@@ -26212,7 +26588,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly toolPrivate: (input: Inputs["toolPrivate"], options?: Options) => Promise<Outputs["toolPrivate"]>;
     /**
-     * A page of a document whole, in its order: its passages, and a table line by line. (toolRead: POST /v1/projects/{projectId}/tools/read)
+     * A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers. (toolRead: POST /v1/projects/{projectId}/tools/read)
      *
      * Next step: A key reads its app's rows in its spaces and what is published in its readSpaces, masked there unless readClear lets it out: for another Space or level, ask an administrator for a new key.
      */

@@ -48,6 +48,7 @@ import { createRequestProofVerifier } from '../requestProof.ts';
 import { createRotationRoute } from '../rotationRoute.ts';
 import { createSealedIngestRoute } from '../sealedIngestRoute.ts';
 import { createSearchRoute } from '../searchRoute.ts';
+import { createConversationListRoute } from '../conversationListRoute.ts';
 import { createConversationRoute } from '../conversationRoutes.ts';
 import { createMaskedHistoryRoute } from '../historyRoutes.ts';
 import { createHistoryRoute, createTurnRoute } from '../turnRoute.ts';
@@ -114,6 +115,7 @@ const core = await startHttpServer(createRequestListener({
             database: { forRequest: reach }, reader, masker, origins, ingress, now, embed: reach, embeddingModel: EMBEDDING_SPACE_STAMP, vocabulary: { of: reach },
         }),
         createConversation: createConversationRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
+        listConversations: createConversationListRoute({ database: { forRequest: reach }, reader, verifyRequestProof, now }),
         sendMessage: createTurnRoute({
             database: { forRequest: reach }, reader, masker, origins, ingress, now, embed: reach, embeddingModel: EMBEDDING_SPACE_STAMP, vocabulary: { of: reach },
         }),

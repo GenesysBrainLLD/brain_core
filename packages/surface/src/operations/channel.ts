@@ -249,7 +249,7 @@ export const internalEdgeSearch: Operation = {
     requestBody: described('The search (packages/masker-wire/src/edge.ts, EdgeSearchRequest), which the route validates.'),
     responses: {
         '200': { description: 'The rows.', content: json(annotate(z.looseObject({}), { description: 'packages/masker-wire/src/edge.ts, EdgeSearchAnswer.' })) },
-        ...problems('400', '401', '403', '503'),
+        ...problems('400', '401', '403', '404', '503'),
         ...boundaryProblem(),
     },
     'x-gb-plane': 'internal',
@@ -267,6 +267,7 @@ export const internalEdgeSearch: Operation = {
         + "reason: past them, its own as the sealed search counts them (search), each completion 1 call of the core to the masker",
     'x-gb-next-step': "The masker renders the rows asked in clear for the edge's caller, or answers them masked as stored.",
     'x-gb-errors': [
-        'invalid_request', 'channel_refused', 'unauthorized', 'not_a_member', 'masker_unavailable', 'unavailable', 'answer_unavailable', 'model_provider_refused',
+        'invalid_request', 'channel_refused', 'unauthorized', 'not_a_member', 'project_not_found', 'project_not_active', 'masker_unavailable', 'unavailable',
+        'answer_unavailable', 'model_provider_refused',
     ],
 };

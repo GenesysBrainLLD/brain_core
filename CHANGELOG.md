@@ -8,8 +8,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
-- **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and the core at its first start brings the
-  database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
+- **Bring every program of 1.0.0 to 1.0.1 or later first**: an SDK, `gb` or a local MCP server of 1.0.0 may stop at an answer that holds
+  something new, its write done by then, and this release's answers do. Those of 1.0.1 take them ([Releases, compatibility and
+  upgrades](docs/guide/releases.md#upgrading)).
+- **Way back: a copy alone.** The database's schema moves: a table is added, `core.account_port`, and a column of `core.ingest_jobs`,
+  `waiting_on`; an index of the conversations is made again; and the core at its first start brings the database there. The release before does not start on it, so going back goes through the copy that the upgrade begins with.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
@@ -82,6 +85,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   no clone of the repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python
   one's, on CPython 3.11 to 3.15, beside any `cryptography` from 45.0.1 on; from that address or from the file fetched there, never by the
   name alone. A program that uses an SDK from a clone goes on so, to the end of 1.x ([The two SDKs](docs/guide/sdks.md#installing-them)).
+- `gb` is among the files of each release from this one on, a package too, `@genesysbrain/cli`: one command, `npm install --global` of its
+  address, installs it on Node 24 or 26, with no clone, and the archive holds all it runs on. It is on GitHub alone, as the SDKs are. A `gb`
+  run from a clone goes on so ([The CLI](docs/guide/cli.md#installing-it)).
+- Each package is made on GitHub, which signs where and from which commit: `gh attestation verify` checks a file that was fetched ([The two
+  SDKs](docs/guide/sdks.md#installing-them)).
 - The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
   SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
 - An installation can answer to an account service of its operator's own, off by default: `GENESYSBRAIN_ACCOUNTS_URL` and
@@ -102,6 +110,23 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   act on, and `gb account use` keeps one, and a project of it, under the profile. On such an installation `gb auth login` signs a person in
   to the core and to the service at once, and `gb auth logout` out of both; on any other it does what it did
   ([The CLI](docs/guide/cli.md#an-installations-account-service)).
+- `gb export --out <folder>` writes what its caller may read of a project into a folder, in an open format, JSON Lines: the Spaces, the
+  types, the documents, the records with their history and the caller's own conversations, masked unless `--consent clear` is given. Run
+  again after it was stopped, it goes on where it was, and a document changed or deleted meanwhile is right in it ([Taking a project's data
+  out](docs/guide/export.md)).
+- `listConversations` (`gb chat list`) lists the caller's own conversations in a project, a page by their ids, with no text of them
+  ([Finding a conversation again](docs/guide/chat.md#finding-a-conversation-again)).
+- A page of a document (`toolRead`), the records of a type and the lines of the tables (`toolRecords`) and a unit's history
+  (`toolUnitHistory`) can be asked in clear: each tag of the reply comes once in `values`, beside its value or why it stays a tag. So do
+  `gb tools read`, `records` and `unit-history` with `--consent clear`, and the local MCP server's three tools. They answered masked,
+  whatever was asked, as `toolEntity` and `toolRecordSearch` still do ([Masking and the clear](docs/guide/masking.md)). A program of 1.0.1
+  or before is still answered masked there: the new SDKs ask for the values with the header `GB-Rendering`.
+- The first page of a document read by `toolRead` gives its `brief` and the `period` it covers, and each record of a unit's `said_by` names its `document`.
+- The read of a job's state says what a job put back waits for at the model provider, in `waitingOn`, which `fields` takes too: `provider_quota`, or, where the
+  installation answers to an account service, `provider_admission` ([Limits](docs/guide/limits.md#writes)).
+- With an account service, a project follows its account's members: the service names its owner, and who left the account loses the project's
+  administration, their Spaces and their keys. A project whose account is closing is `read_only`: it is read, and so exported, while it
+  refuses a write, a search and an answer as `project_not_active` ([Spaces and keys](docs/guide/spaces-and-keys.md)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
@@ -184,6 +209,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   and its next step is to stop and tell whoever runs the installation. `gb` exits with 4. Where it is the model that writes an answer that
   is refused, the answer is `503 answer_unavailable`, as before. A refusal that lasts for another reason, a model or a path the provider
   does not serve among them, stays `503 unavailable`, and its `detail` now says that asking again may not end it.
+- A search or an answer refused because the provider's quota or budget is spent says so in its `detail`, with who renews it. It is
+  `503 unavailable`, as before, and was told as a failure that a few seconds may pass.
 - The core's log says why a question had no vector: its `http_answered` line names what the provider's answer came to, its status and its
   own code, in `outcome.provider` ([`deploy/README.md`, section 7](deploy/README.md#7-what-the-processes-ask-of-the-deployment)).
 - The next step of a job's read, in `gb jobs get --help`, `gb describe` and both servers' `genesysbrain_get_job`, says what a write whose

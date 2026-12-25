@@ -12,7 +12,7 @@ import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import type { SessionProof } from '../session/ports.ts';
-import { ADMINISTERING_CALLER, administrationCallerCte, administrationCallerOf, CALLER_COLUMNS, type AdministrationCaller, type AdministrationCallerRow } from './administration.ts';
+import { ACCOUNTS_ACTOR, ADMINISTERING_CALLER, administrationCallerCte, administrationCallerOf, CALLER_COLUMNS, type AdministrationCaller, type AdministrationCallerRow } from './administration.ts';
 import { takeSpaceValues, type KeepNames } from './erasureMaterial.ts';
 import { GENERATION_KEPT_MS } from './identityGenerations.ts';
 import { errorChain, inTransaction, postgresError, putOffBy } from './postgresError.ts';
@@ -134,9 +134,6 @@ SELECT ${CALLER_COLUMNS}, EXISTS (SELECT 1 FROM owner) AS "owner", (SELECT pg_ca
 FROM caller`);
     return { caller: administrationCallerOf(row), owner: row?.owner === true, deleted: (row?.deleted ?? 0) > 0 };
 }
-
-/** Who a project's deletion the account service told is audited as: no person asked it here. */
-export const ACCOUNTS_ACTOR = Object.freeze({ kind: 'system', id: 'accounts' } as const);
 
 /**
  * The live project `projectId` of the incarnation `incarnation` marked deleted at `at` on the account service's word, as deleteProject marks

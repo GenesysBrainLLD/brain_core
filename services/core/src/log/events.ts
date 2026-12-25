@@ -75,7 +75,7 @@ export const ERROR_NAMES = Object.freeze([
     'ErasureUpkeepPending', 'TextEmbeddingFailed',
     'IngestJobEnqueueFailure', 'IngestJobFenced', 'IngestJobReadFailure', 'InvalidCandidateQuery',
     'JobDeadlineExceeded', 'ModelCallRefused', 'ModelCallTimedOut',
-    'ModelCallFailure', 'ModelCallRetryable', 'ModelCallDeferred', 'ModelCallMisconfigured', 'ModelCallStopped', 'EmbeddingModelSwapped', 'SettingRefused',
+    'ModelCallFailure', 'ModelCallRetryable', 'ModelCallDeferred', 'ModelCallMisconfigured', 'ProjectNotAdmitted', 'ModelCallStopped', 'EmbeddingModelSwapped', 'SettingRefused',
     'ModelNotServed', 'NamedModelNotServed', 'OriginConfigurationError', 'PageAttemptsSpent', 'PageRefused', 'PageUnsendable', 'PeopleStoreFailure', 'ClosingGrantStoreFailure', 'TypeStoreFailure', 'PersonErasureFailure', 'PolicyStoreFailure', 'ProcessZoneRefused', 'ProjectionRefused', 'ProjectSettingsFailure',
     'PassageSearchFailure', 'ReadFactsOfAnotherRequest', 'ReadRuleDisagreement', 'RequestAbandoned', 'SessionConfigurationError', 'SessionStoreFailure', 'SessionTerminationFailed',
     'SpaceReadFactsFailure', 'SpaceWriteFactsFailure', 'StatementPolicyError', 'SuccessOutsideTheFence',

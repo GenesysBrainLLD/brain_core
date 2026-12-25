@@ -641,7 +641,7 @@ export type IngestRejection =
     | { readonly reason: 'unsupported_field'; readonly field: string }
     // The speaker's zone off its bounds (packages/masker-wire, isZone).
     | { readonly reason: 'zone_invalid' }
-    | { readonly reason: SpaceWriteRefusal; readonly currentEpoch?: number }
+    | { readonly reason: SpaceWriteRefusal; readonly currentEpoch?: number; readonly readOnly?: true }
     // The API key that enqueued the job no longer holds at its stage's commit: revoked, ended, its overlap with its heir past, its
     // holder barred, or no longer administering the project, or by a grant given since: one reason for all.
     | { readonly reason: 'credential_revoked' };

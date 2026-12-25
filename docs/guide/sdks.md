@@ -84,6 +84,12 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   ```sh
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
+
+  Where and from which commit a package was made is signed too, by the run on GitHub that made it:
+
+  ```sh
+  gh attestation verify "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
+  ```
 - **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
   1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
   Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
@@ -426,14 +432,14 @@ An account service may post its events to an address of the program's, each sign
 
 ## A reply in clear
 
-A search, a chat's turn, a conversation's history, an administrator's list of identities and a computation can be asked in
-clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
+A search, a chat's turn, a conversation's history, an administrator's list of identities, a page of a document, the records of a
+type, a unit's history and a computation can be asked in clear: `consent: { mode: 'clear' }` (`consent={"mode": "clear"}` in Python). Each text stays masked, and its values come beside it,
 `values`: each tag with its value, or with the reason it stays a tag ([Masking and the clear](masking.md#who-may-see-what-in-clear)).
-The other tools answer masked, even asked in clear.
+A tool's `values` stand once for the whole reply, beside its rows. `toolEntity` and `toolRecordSearch` answer masked, even asked in clear.
 
 - `shownText(text, values)` (`shown_text`) is what a person reads: each tag that has a value replaced by it, a tag that no result holds
   (`not_held`) followed by "(not available in this search)", and every other tag as it stands.
-- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value the records tool answered masked, or a text
+- `render(text, received)` (`render`) gives the values of a text of the program's own -- a value a tool answered masked, or a text
   it wrote -- from the results it already received in clear, with no request: each tag with the first value one of them carries, else the
   first reason one of them gives, else `not_held`.
 
@@ -443,7 +449,8 @@ The other tools answer masked, even asked in clear.
 
 - **A list** that answers a page, `{ data, nextCursor }`, is walked by `paginate(operationId, input)`, every page, an item at a time; an
   operation whose answer is no page is refused there, `invalid_request` -- `listSpaces`, whose one answer holds every Space in `data`,
-  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)).
+  among them ([What an operation promises](promises.md#bounds-and-the-pages-of-a-list)). A page of `listConversations` can be empty with
+  another after it ([Finding a conversation again](chat.md#finding-a-conversation-again)): the walk goes on to the null `nextCursor`.
 - **A document** of several pages is `ingestDocument` (`ingest_document`): its pages' texts, each a sealed write under its own memory id and
   Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, and once every page of it has come,
   its first stage retires the writer's pages its list leaves out: a document sent whole is sent with all its pages, and an update of some

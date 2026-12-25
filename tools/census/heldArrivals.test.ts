@@ -130,6 +130,7 @@ const DECLARED: Readonly<Record<string, readonly [waits: readonly string[], why:
     'tools/sealed/sealedRender.test.ts': [['arrival world.h.log.until', 'gathered Promise.all', 'gathered Promise.all'],
         'a read on the server\'s log, never awaited, that moves the clock; the offices\' values gathered'],
     'tools/sealed/spaceDeletionWrites.test.ts': [['value deleting', 'value searching', 'value write'], 'the write and the deletion, let go, and the search in flight\'s answer'],
+    'tools/sealed/testing/clearReads.ts': [['value asked', 'value barrier', 'value released'], 'the barrier\'s door, the barrier and the read, let go'],
     'tools/sealed/testing/heldWorlds.ts': [['arrival noticesHeld', 'arrival noticesHeld', 'arrival place', 'arrival place', 'arrival place', 'arrival place',
         'arrival world.h.log.until', 'arrival world.h.relay.holdNextAnswer', 'gathered Promise.all', 'gathered Promise.all', 'value ended', 'value first', 'value first',
         'value held.opened', 'value phase', 'value reached', 'value second', 'value staged', 'value written'],

@@ -428,7 +428,8 @@ declared elsewhere. Both compare names: a copy under another name passes them.
 
 The request's read gate is `decideRequestRead`, with the scope's normalization, `normalizeReadScope`, at most `MAX_READ_SCOPE_SPACES`
 (50). A refusal is the first that applies of: the scope's; `operation_not_permitted`; `project_not_found`; `not_a_member`;
-`project_not_active`; `space_not_found`. Of a Space's own row the gate reads whether it is live, and nothing more, so that it is open
+`project_not_active`; `space_not_found`. A `read_only` project admits the reads that say they call no model (`callsNoModel`), and refuses
+any other `project_not_active`, marked `readOnly`, whose answer carries `PROJECT_READ_ONLY` as its `detail`. Of a Space's own row the gate reads whether it is live, and nothing more, so that it is open
 through a rekey, a new epoch and an access rotation. Facts read for another request throw `ReadFactsOfAnotherRequest`.
 
 A read's facts come from its first statement, one statement whatever the number of Spaces
@@ -775,8 +776,8 @@ Every completion the core asks for an answer carries the request's continuation,
 (`services/masker/src/calls/completion.ts`). The masker opens it for the phase `answer` before any key is used, and refuses another
 workspace or first Space (`capability_scope_mismatch`), a source write or key of a Space it does not bind (`material_scope_mismatch`),
 and a question other than the one it bound by its digest (`source_unauthentic`). The core classes each as a defect, and the search
-answers 503 `answer_unavailable` (`answerFailure`, `services/core/src/http/searchRoute.ts`); a model unavailable or deferred is 503
-`unavailable`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
+answers 503 `answer_unavailable` (`answerFailure`, `services/core/src/http/searchRoute.ts`); a model unavailable is 503
+`unavailable`, and one deferred, its provider's quota spent, 503 `unavailable` with the detail `QUOTA_SPENT`. So the core composes the masked prompt, but cannot have the masker answer outside the request it masked. The masker calls
 the chat model, and masks what the model wrote before the core reads any of it. A completion stores nothing.
 
 ## Where the clear is given
@@ -827,6 +828,15 @@ A history page asked in clear is read in two statements (`createHistoryRoute`, `
 then what each message names, with the levels and the audit line (`readAnswerMaterial`); then one `reply.render`. The levels are the
 second statement's, so a change that narrows them between the two narrows what the page shows (`tools/sealed/historyClear.test.ts`). One
 statement reading both would read the page's names by a second path in SQL.
+
+A page of a document asked in clear (`toolRead`, `createToolRoute`, `services/core/src/http/toolRoute.ts`) is read the same way: the
+tool's own statements, then one `readAnswerMaterial` of the passages and the brief it shows, then one `reply.render`, whose one section
+holds each distinct tag of the reply once. A page that holds no tag takes neither, and writes no audit line. A row whose document the
+reply shows at two versions gives nothing in clear (`ToolOptions.onVersions`), and a row given in parts is cut inside no tag (`beforeTag`, `services/core/src/search/tools.ts`), so each part's
+values cover its own tags (`tools/sealed/pageClear.test.ts`). The records of a type, the lines of the tables and a unit's history are read
+the same way (`toolRecords`, `toolUnitHistory`): each tool says the rows its reply shows (`ToolOptions.onShown`), and the one
+`readAnswerMaterial` names the records it shows for their own write, the lines for their passage's
+(`tools/sealed/recordsClear.test.ts`).
 
 A search's marked names leave the masker only for the release's destination, in the one prompt of the answer's last step
 (`services/masker/src/calls/releaseCall.ts`, `services/masker/src/model/release.ts`). `release.admit` ties the marked names to the
@@ -979,10 +989,13 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
 - It calls OpenAI's address with a key, or a gateway compatible with OpenAI's API. With `GENESYSBRAIN_MODEL_GATEWAY_HEADERS` on, a
   gateway receives the call's project, purpose, idempotency key and attempt's budget in headers; OpenAI receives none.
 - A call that does not answer comes to one of five outcomes, each a class of its own (`packages/model-client/src/outcomes.ts`): retry,
-  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+  deferred, refused, configuration, stop. A 401 is the configuration's (`isCredentialRefused` tells it from the rest); where the account
+  port is on, the worker puts its job back (`admitsProjects`, `services/core/src/worker/ingestWorker.ts`) and a search is refused
+  `unavailable` (`ProjectNotAdmitted`, `services/core/src/http/answers.ts`), since the gateway may not have learned of the project yet. An
+  answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
 - A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
   route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
-  `QUESTION_REFUSED` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
+  `QUESTION_REFUSED`, a spent quota's with `QUOTA_SPENT` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
   ends the request the same way; at any other outcome the agent is told that the search read nothing, and goes on. The outcome, the
   provider's status and its code, one of `PROVIDER_CODES`, go to the request's line alone, as `outcome.provider`.
 - Its settings are refused at the start by their names (`packages/model-client/src/settings.ts`), and the root's `.env.example` names

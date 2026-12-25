@@ -2169,7 +2169,7 @@ CREATE TABLE "core"."audit_logs" (
     "occurred_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now()),
     "expires_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now() + interval '365 days'),
     CONSTRAINT "audit_logs_pk" PRIMARY KEY ("id"),
-    CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','masking_profile_changed','served_in_clear')),
+    CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','owner_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','masking_profile_changed','served_in_clear')),
     CONSTRAINT "audit_logs_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
     CONSTRAINT "audit_logs_actor_id_chk" CHECK (actor_id ~ '[^\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]' AND (actor_kind <> 'api_key' OR actor_id ~ '^key_[a-f0-9]{24}$')),
     CONSTRAINT "audit_logs_change_chk" CHECK ((action IN ('exit_switch_changed','release_switch_changed','host_approval_changed','masking_profile_changed','app_deleted')) = (before_state IS NOT NULL) AND (action IN ('exit_switch_changed','release_switch_changed','host_approval_changed','masking_profile_changed','served_in_clear')) = (after_state IS NOT NULL) AND (after_state IS NULL OR before_state IS NULL OR before_state <> after_state)),
@@ -2831,6 +2831,7 @@ CREATE TABLE "core"."ingest_jobs" (
     "busy_deferrals" integer NOT NULL DEFAULT 0,
     "available_at" timestamp with time zone NOT NULL,
     "waiting_since" timestamp with time zone,
+    "waiting_on" text,
     "lease_id" uuid,
     "lease_expires_at" timestamp with time zone,
     "enqueued_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now()),
@@ -2862,6 +2863,7 @@ CREATE TABLE "core"."ingest_jobs" (
     CONSTRAINT "ingest_jobs_state_chk" CHECK (state IN ('queued','running','held','succeeded','refused','failed','abandoned')),
     CONSTRAINT "ingest_jobs_attempts_chk" CHECK (attempts BETWEEN 0 AND 3 AND (state IN ('queued','held') OR attempts >= 1 OR (kind = 'page' AND document_id IS NOT NULL)) AND (state <> 'held' OR attempts = 0)),
     CONSTRAINT "ingest_jobs_deferrals_chk" CHECK (deferrals >= 0 AND busy_deferrals BETWEEN 0 AND deferrals),
+    CONSTRAINT "ingest_jobs_waiting_on_chk" CHECK (waiting_on IS NULL OR waiting_on IN ('provider_quota','provider_admission')),
     CONSTRAINT "ingest_jobs_lease_chk" CHECK ((state = 'running') = (lease_id IS NOT NULL) AND (lease_id IS NULL) = (lease_expires_at IS NULL)),
     CONSTRAINT "ingest_jobs_request_chk" CHECK ((kind <> 'page' OR (state IN ('queued','running','held')) = (request IS NOT NULL)) AND (request IS NULL OR pg_catalog.jsonb_typeof(request) = 'object')),
     CONSTRAINT "ingest_jobs_sealed_chk" CHECK ((kind <> 'page' OR (state IN ('queued','running','held')) = (type_map IS NOT NULL)) AND (type_map IS NULL) = (sealed IS NULL) AND (sealed IS NULL) = (tier3_ns IS NULL) AND (tier3_ns IS NULL OR tier3_ns ~ '^[0-9a-f]{16}$') AND (type_map IS NULL OR (pg_catalog.jsonb_typeof(type_map) = 'object' AND pg_catalog.jsonb_typeof(sealed) = 'object'))),
@@ -3244,7 +3246,7 @@ CREATE TABLE "core"."projects" (
     CONSTRAINT "projects_project_id_format" CHECK (project_id ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,114}$'),
     CONSTRAINT "projects_creation_chk" CHECK ((created_by IS NULL) = (creation_key_digest IS NULL) AND (created_by IS NULL) = (creation_fingerprint IS NULL) AND (creation_key_digest IS NULL OR creation_key_digest ~ '^[a-f0-9]{64}$') AND (creation_fingerprint IS NULL OR creation_fingerprint ~ '^[a-f0-9]{64}$')),
     CONSTRAINT "projects_project_name_min" CHECK ((pg_catalog.char_length(project_name) >= 3 OR pg_catalog.char_length(project_name) + pg_catalog.char_length(pg_catalog.regexp_replace(project_name, '[^\U00010000-\U0010ffff]', '', 'g')) >= 3)),
-    CONSTRAINT "projects_status_enum" CHECK (status IN ('active','inactive','suspended')),
+    CONSTRAINT "projects_status_enum" CHECK (status IN ('active','inactive','suspended','read_only')),
     CONSTRAINT "projects_state_enum" CHECK (state IN ('active','frozen')),
     CONSTRAINT "projects_masking_off_chk" CHECK (masking_off <@ ARRAY['person','username','organization','country','region','city','site','street','postcode','email','phone','domain','ip_address','dob','personal_date','age','amount','case_number','invoice_number','customer_number','cheque_number','other_reference']::text[] AND core.all_distinct(masking_off)),
     CONSTRAINT "projects_masking_version_chk" CHECK (masking_version >= 0 AND (masking_version > 0 OR pg_catalog.cardinality(masking_off) = 0)),
@@ -3539,7 +3541,7 @@ CREATE INDEX "conversation_messages_source_versions_idx" ON "core"."conversation
 CREATE INDEX "conversation_messages_source_facts_idx" ON "core"."conversation_messages" USING gin ("source_facts") WHERE pg_catalog.cardinality("source_facts") > 0;
 CREATE INDEX "conversation_messages_source_types_idx" ON "core"."conversation_messages" USING gin ("source_types") WHERE pg_catalog.cardinality("source_types") > 0;
 CREATE UNIQUE INDEX "conversations_operation_uq" ON "core"."conversations" ("actor_kind", "actor_id", "creation_key_digest");
-CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id");
+CREATE INDEX "conversations_owner_idx" ON "core"."conversations" ("project_id", "owner_kind", "owner_id", "conversation_id");
 CREATE INDEX "deletion_audits_expires_at_idx" ON "core"."deletion_audits" ("expires_at");
 CREATE INDEX "document_changes_window_idx" ON "core"."document_changes" ("project_id", "cluster_id", "ticket");
 CREATE INDEX "document_changes_tombstone_idx" ON "core"."document_changes" ("changed_at") WHERE change = 'deleted';

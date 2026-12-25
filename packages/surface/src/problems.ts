@@ -146,7 +146,7 @@ export const PROBLEMS = Object.freeze({
     accounts_unavailable: spec(503, 'retry', true, 'The account service is unavailable',
         'Ask again after Retry-After under the same Idempotency-Key: nothing was written, and the project asked for is the same.'),
     project_not_active: spec(403, 'ask_admin', false, 'The project is not active',
-        "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again."),
+        "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone."),
     project_frozen: spec(423, 'ask_admin', false, 'The project is frozen',
         'Read meanwhile, which a frozen project answers, and ask its owner: its writes wait for its operator to make it active again.'),
     space_not_found: spec(404, 'list_spaces', false, 'No such Space', 'Name a Space listSpaces lists, by its spaceId.'),
@@ -256,6 +256,9 @@ export const ANSWER_MODEL_WAIT = 'The model that writes the answer did not answe
  */
 export const ANSWER_DOWN = 'The answer cannot be made here: its operator fixes it, and the rows alone ("want": "rows") are answered meanwhile.';
 
+/** What a project its account is closing still answers: project_not_active's detail there, and in no other state. */
+export const PROJECT_READ_ONLY = 'The project is read-only while its account closes: its documents, records and conversations are read and exported, and nothing is written, searched or answered.';
+
 /**
  * What a person or an agent does where the model provider refused the very call that reads a question and no wait is known to end it -- a model
  * it does not serve, a path, a question it does not take --: the detail of an `unavailable`, the code the case keeps for the whole of 1.x.
@@ -263,8 +266,11 @@ export const ANSWER_DOWN = 'The answer cannot be made here: its operator fixes i
 export const QUESTION_REFUSED = 'The model provider refused to read this question, and a wait may not end it: where asking again meets this once more, '
     + "stop, and tell whoever runs the installation, whose core's log says why.";
 
+/** What a person does where the provider's quota or budget is spent, of a question's vector or of an answer's model: the detail of an `unavailable`, the code the case keeps for the whole of 1.x. */
+export const QUOTA_SPENT = "The model provider's quota is spent, and no wait of seconds renews it: have whoever pays for the provider's calls renew or raise it, then ask again. What was written is kept.";
+
 /** The details of the core's refusals the edge passes on as the core wrote them, and no other text. */
-export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED]);
+export const CORE_DETAILS: readonly string[] = Object.freeze([ANSWER_MODEL_WAIT, ANSWER_DOWN, QUESTION_REFUSED, QUOTA_SPENT, PROJECT_READ_ONLY]);
 
 /** What a writer does at the edge, whose writes hold a content and no records, with one that copies more tags than a write takes: the detail of its `body_too_large`. */
 export const COPIES_PAST_MOST = `A write's content copies ${COPIES_MOST} different tags of masked reads at the most: write the value itself in place of the others, or copy them into another write.`;
@@ -363,6 +369,7 @@ export const CLIENT_PROBLEMS = Object.freeze({
     restart_login: client(
         "Sign in again (createSession) asking the session's use the command takes: the data plane's, or the administrator's under gb --admin."),
     interrupted: client('Follow the job again (gb jobs get <jobId> --wait): it runs on, the wait alone was interrupted.'),
+    export_incomplete: client('Run the same command again: the export goes on where it stopped.'),
     document_incomplete: client('Report it to the operator with its detail: the pages the core admitted are not the document whole.'),
     document_plan_invalid: client('Read the plan it names, or remove it to send the document as a new one.'),
     key_not_accepted: client('Call it with a session of its use: an API key calls the data plane alone, and issues no keys, apps or policies.'),

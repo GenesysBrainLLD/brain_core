@@ -87,6 +87,9 @@ test('beside a little written, what an answer held must stand: neither a row mor
     const written = (one: ReturnType<typeof row>, ...values: readonly string[]) => ({ ...one, values });
     assert.deepEqual(said('listIdentities', { data: [written(row('b', 1, ['b']), 'B')] }, { data: [written(row('a', 1, ['a']), 'A'), written(row('b', 2, ['b']), 'B', 'b')] }), []);
     assert.deepEqual(said('listMembers', { data: ['a'] }, { data: ['a', 'b'] }), ['data[1]: was nothing, is "b"']);
+    // A conversation's list says the place of its thread's last message, which a turn more moves.
+    const thread = (lastPosition: number) => ({ conversationId: 'conv', lastPosition });
+    assert.deepEqual([said('listConversations', { data: [thread(4)] }, { data: [thread(6)] }), said('listConversations', { data: [thread(4)] }, { data: [] }).length], [[], 1]);
     assert.deepEqual(said('toolRead', { data: { passages: ['x'] } }, { data: { passages: ['x', 'x'] } }), ['data.passages[1]: was nothing, is "x"']);
     assert.deepEqual([said('search', { data: [1] }, { data: [2] }), said('toolRecords', { data: [1] }, { data: [2] }, { type: 'event' })], [[], []]);
     assert.deepEqual(said('toolRecords', { data: [1] }, { data: [2] }, { type: 'berth_inspection' }), ['data[0]: was 1, is 2']);

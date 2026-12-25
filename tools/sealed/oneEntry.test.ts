@@ -8,6 +8,7 @@ import { envelopeProof, generateClientKey, generateReplyKey, importClientKey, op
 import { toolOperationId, type QuestionMaskRequest, type ToolMaskRequest, familyExits } from '../../packages/masker-wire/src/index.ts';
 import { ENVELOPE_SKEW_SECONDS, KEY_OVERLAP_SECONDS } from '../../packages/seal/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
+import { PROJECT_READ_ONLY } from '../../packages/surface/src/index.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { vectorOf } from '../../services/core/src/embedding/testing/transport.ts';
 import { CREDENTIAL_LIMITS } from '../../services/core/src/http/credentialLimits.ts';
@@ -89,6 +90,8 @@ const refusal = ({ answer, statements, masked }: { readonly answer: SealedAnswer
 
 const positionsOf = (answer: SealedAnswer) => (answer.body as { readonly spacePositions?: readonly number[] }).spacePositions;
 
+const detailOf = (answer: SealedAnswer) => (answer.body as { readonly detail?: string }).detail;
+
 const honest = async (world: SealedWorld, route: Route, by: Session, over: Sent = {}) => {
     const { answer, masked } = await sent(world, route, by, over);
     assert.deepEqual([answer.status, masked], [200, 1], `the control, the honest request: ${JSON.stringify(answer.body)}`);
@@ -121,7 +124,7 @@ lesson('a bearer the session\'s reader proves nothing of is 401 before any state
     const reached = () => { throw new Error('TEST: no statement'); };
     const ingress = await generateReplyKey();
     const entry = createSealedRead({ database: { forRequest: reached }, reader: { prove: () => null }, vocabulary: { of: reached }, origins, ingress: new Set([ingress.thumbprint]) },
-        { operation: route.operation, operationId: route.operationId, masks: true, catalog: false });
+        { operation: route.operation, operationId: route.operationId, masks: true, catalog: false, callsNoModel: false });
     const bearer = `gbs_${'A'.repeat(43)}`;
     const envelope = await sealEnvelope({
         ingressKey: { kid: ingress.thumbprint, jwk: ingress.publicJwk }, workspace: PROJECT, spaces: [SPACE], bearer, operation: route.operation, consent: { mode: 'masked' },
@@ -339,7 +342,11 @@ lesson('the gate on the envelope\'s Space, from the first statement alone: a str
         assert.ok(!refused.statements.some((text) => /"vocabulary_counts"/.test(text)), `${what}: no summary read`);
     }
     await world.h.scratch.sql`UPDATE core.projects SET status = 'suspended' WHERE project_id = ${PROJECT}`;
-    assert.deepEqual(refusal(await sent(world, route, session)), [403, 'project_not_active', 'project_not_active', 1, 0]);
+    const suspended = await sent(world, route, session);
+    assert.deepEqual([refusal(suspended), detailOf(suspended.answer)], [[403, 'project_not_active', 'project_not_active', 1, 0], undefined]);
+    await world.h.scratch.sql`UPDATE core.projects SET status = 'read_only' WHERE project_id = ${PROJECT}`;
+    const closing = await sent(world, route, session);
+    assert.deepEqual([refusal(closing), detailOf(closing.answer)], [[403, 'project_not_active', 'project_not_active', 1, 0], PROJECT_READ_ONLY], 'each asks a model: refused in its words');
     await world.h.scratch.sql`UPDATE core.projects SET status = 'active' WHERE project_id = ${PROJECT}`;
     await honest(world, route, session);
 });

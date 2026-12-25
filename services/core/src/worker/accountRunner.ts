@@ -12,11 +12,13 @@ import { ACCOUNTS_PAGE, AccountsUnavailable, type AccountsClient, type ChangesPa
 import type { CoreLogger } from '../log/coreLogger.ts';
 import { errorNameOf, failureFields } from '../log/fields.ts';
 import {
-    claimAccountPort, keepAccountCursor, nextAccountPortDue, readProjectCounts, readProjectsGone, releaseAccountPort, writeStandings, type ProjectGone,
+    claimAccountPort, keepAccountCursor, nextAccountPortDue, readProjectCounts, readProjectsGone, readFollowsDue, releaseAccountPort, writeStandings, type ProjectGone,
 } from '../repositories/accountPort.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
-import { ACCOUNTS_ACTOR, deleteProjectGone } from '../repositories/deletions.ts';
+import { ACCOUNTS_ACTOR } from '../repositories/administration.ts';
+import { deleteProjectGone } from '../repositories/deletions.ts';
 import { failureCode } from '../repositories/postgresError.ts';
+import { storableSubject } from '../session/sessions.ts';
 import { createSubjectSessions } from '../session/subjectSessions.ts';
 import { ERASURE_PAUSE_MS } from './erasureRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, type WorkerTimer } from './ingestWorker.ts';
@@ -76,19 +78,31 @@ export function createAccountRunner(options: AccountRunnerOptions): AccountRunne
     const { database, client } = options;
     const db = database.db;
     const now = options.now ?? Date.now;
-    const subjects = createSubjectSessions({ store: new PostgresSessionStore(db), terminator: NO_PROVIDER, now });
+    const store = new PostgresSessionStore(db);
+    const subjects = createSubjectSessions({ store, terminator: NO_PROVIDER, now });
     const ending = new AbortController();
 
-    /** Applies a page, the port held before each piece: its standings, its projects gone, its people, each one's last word in it. */
+    /** Applies a page, the port held before each piece: its standings, its projects gone, their owners and who left their accounts, its people, each one's last word in it. */
     async function apply(page: ChangesPage, port: Port, leaseId: string): Promise<number> {
         const standings = page.projects.flatMap(({ project, incarnation, standing }) => (standing === 'gone' ? [] : [{ project, incarnation, standing }]));
         const moved = await writeStandings(db, leaseId, standings);
         if (moved === null) throw new PortLost();
-        let applied = moved.suspended + moved.activated;
+        let applied = moved.suspended + moved.readOnly + moved.activated;
         for (const { project, incarnation, standing } of page.projects) {
             if (standing !== 'gone') continue;
             await port.hold();
             if (await deleteProjectGone(db, project, incarnation, now())) applied += 1;
+        }
+        // A subject no row can hold names no one the core knows, and would fail the whole page at every reading.
+        const people = page.projects.flatMap(({ project, incarnation, standing, owner, leavers = [] }) => (standing === 'gone' ? [] : [{
+            project, incarnation, owner: owner != null && storableSubject(owner) ? owner : null,
+            leavers: leavers.filter((leaver) => storableSubject(leaver.subject)).map((leaver) => ({ subject: leaver.subject, leftAt: leaver.left_at })),
+        }]));
+        for (const { subject, ...due } of await readFollowsDue(db, people)) {
+            await port.hold();
+            const followed = await store.forSubject(subject, 'revoke', (tx) => tx.followAccount({ ...due, leaseId, at: now() }));
+            if (followed === null) throw new PortLost();
+            if (followed.owner || followed.grant || followed.memberships > 0) applied += 1;
         }
         for (const [subject, state] of new Map(page.people.map((person) => [person.subject, person.state]))) {
             await port.hold();

@@ -575,7 +575,9 @@ which refuses `masker_busy` past its places, so the worker claims no more later 
 last answer (`gb-masker-places`, `PLACES_HEADER`), one before any answer, and keeps one place of its own for first stages, which take no
 turn of the masker. A stage still refused busy -- by the API's own maskings, a second worker, or a masker that hangs past its call -- is put
 off with its attempt not counted, after a pause that doubles from one second to an hour at most, counted apart from a quota's deferrals
-(`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try.
+(`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try. A stage put back for the model provider keeps
+why in `ingest_jobs.waiting_on` (`provider_quota`, `provider_admission`) until its next claim; the read of a job's state says it, a held
+page's from the stage it waits for (`jobWaitsOn`).
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
 statement. A pass still in flight past the drain can claim a job the close has just handed back, and hands it back itself after `close()`

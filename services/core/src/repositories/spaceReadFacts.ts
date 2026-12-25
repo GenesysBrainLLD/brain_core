@@ -30,7 +30,9 @@ import { catalogColumn, catalogOf, typePageColumn, type ListedVersion, type Type
 import { carriedOf, carriedParts, keyOwner, ownerRead, registryGenerationColumn, type CarriedWrap, type DocumentOwner, type VetoRow, type WrapRow } from './sealedIngestFacts.ts';
 import { profileOfRow } from './maskingProfile.ts';
 import { errorChain } from './postgresError.ts';
-import { madeConversation, madeOf, type ConversationMade, type MadeRow } from './conversations.ts';
+import {
+    listColumns, madeConversation, madeOf, type ConversationListAsk, type ConversationMade, type ListedConversation, type MadeRow,
+} from './conversations.ts';
 import {
     deletionColumns, historyColumns, historyOf, turnColumns, turnOf, type DeletionColumnsInput, type DeletionRow, type HistoryColumnsInput, type HistoryRead,
     type TurnColumnsInput, type TurnRead, type TurnRow,
@@ -513,14 +515,15 @@ export async function readEdgeSpaces(db: Executor, scope: { readonly projectId: 
 }
 
 /**
- * What a conversation's first statement reads beside the credential's facts: the conversation a creation's operation made, a history's page, or
- * the conversation a deletion names.
+ * What a conversation's first statement reads beside the credential's facts: the conversation a creation's operation made, a history's page,
+ * the conversation a deletion names, or a page of its author's conversations.
  */
-export type ConversationReadOf = { readonly made: string } | { readonly history: Omit<HistoryColumnsInput, 'owner'> } | { readonly deletion: Omit<DeletionColumnsInput, 'owner'> };
+export type ConversationReadOf = { readonly made: string } | { readonly history: Omit<HistoryColumnsInput, 'owner'> } | { readonly deletion: Omit<DeletionColumnsInput, 'owner'> }
+    | { readonly list: ConversationListAsk };
 
 /**
- * What a conversation's creation, its masked history or its deletion reads in its first statement: the credential, the project, the
- * candidates, and the conversation the creation's operation made, the history's page, or the conversation the deletion names.
+ * What a conversation's creation, its masked history, its deletion or its author's list reads in its first statement: the credential, the
+ * project, the candidates, and the conversation the creation's operation made, the history's page, the one the deletion names, or the list's page.
  */
 export type ConversationRead =
     | { readonly credential: null; readonly reason: SessionRefusal | ApiKeyRefusal }
@@ -531,18 +534,22 @@ export type ConversationRead =
         readonly made: ConversationMade | null;
         readonly history: HistoryRead | null;
         readonly deletion: DeletionRow | null;
+        readonly listed: readonly ListedConversation[] | null;
     };
 
 /** The columns of what a conversation's statement reads: `actor` the one its operation is unique for, `owner` the namespace it reads in. */
 const conversationColumns = (projectId: SQLWrapper, of: ConversationReadOf, actor: { readonly kind: 'subject' | 'api_key'; readonly id: SQLWrapper },
     owner: HistoryColumnsInput['owner']) => ('made' in of ? { made: madeConversation(actor, of.made) }
+    : 'list' in of ? listColumns(projectId, owner, of.list)
     : 'history' in of ? historyColumns(projectId, { ...of.history, owner }) : deletionColumns(projectId, { ...of.deletion, owner }));
 
 /** What the conversation's columns held, read. */
-const conversationOf = (row: object, of: ConversationReadOf): Pick<Extract<ConversationRead, { readonly facts: ProjectReadFacts }>, 'made' | 'history' | 'deletion'> => {
-    if ('made' in of) return { made: madeOf((row as { readonly made: MadeRow | null }).made), history: null, deletion: null };
-    if ('history' in of) return { made: null, history: historyOf(row as Parameters<typeof historyOf>[0], of.history.limit), deletion: null };
-    return { made: null, history: null, deletion: (row as { readonly deletion: DeletionRow | null }).deletion };
+const conversationOf = (row: object, of: ConversationReadOf): Pick<Extract<ConversationRead, { readonly facts: ProjectReadFacts }>, 'made' | 'history' | 'deletion' | 'listed'> => {
+    const none = { made: null, history: null, deletion: null, listed: null };
+    if ('made' in of) return { ...none, made: madeOf((row as { readonly made: MadeRow | null }).made) };
+    if ('history' in of) return { ...none, history: historyOf(row as Parameters<typeof historyOf>[0], of.history.limit) };
+    if ('list' in of) return { ...none, listed: (row as { readonly listed: readonly ListedConversation[] }).listed };
+    return { ...none, deletion: (row as { readonly deletion: DeletionRow | null }).deletion };
 };
 
 /**

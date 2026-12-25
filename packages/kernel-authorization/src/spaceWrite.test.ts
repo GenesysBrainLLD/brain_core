@@ -45,6 +45,15 @@ test('refusal: project_not_active for an inactive or suspended project', () => {
     }
 });
 
+// @lesson -- red with the mark left out of the decision (spaceWrite.ts): a writer refused in a project its account is closing is not told that it is still read.
+test('@lesson refusal: project_not_active for a read_only project, marked readOnly, to a subject and to a key alike; no other status is so marked', () => {
+    const project = { status: 'read_only', state: 'active', subjectIsOwner: false, subjectIsAdministrator: false };
+    const marked = { allowed: false, reason: 'project_not_active', readOnly: true };
+    assert.deepEqual(decideSpaceWrite(member({ project: { ...project, subjectIsOwner: true } }), { suppliedEpoch: 0 }), marked);
+    assert.deepEqual(decideSpaceWrite(keyFacts({ project }), asKey(key())), marked);
+    assert.deepEqual(decideSpaceWrite(member({ project, subjectIsClusterMember: false }), { suppliedEpoch: 0 }), { allowed: false, reason: 'not_a_member' }, 'a stranger is told nothing of it');
+});
+
 test('refusal: project_frozen when the project is frozen', () => {
     // A project is frozen once its single-administrator grace period has expired without a second administrator accepting: it takes
     // no write and keeps its reads open. Nothing sets the state yet, so no other path reaches the refusal: this test holds it.
@@ -96,7 +105,7 @@ test('the whole order: over every combination of facts, the refusal is the first
     ];
     assert.deepEqual(order.map(([reason]) => reason).sort(), [...SPACE_WRITE_REFUSALS].sort());
     const projects: SpaceWriteFacts['project'][] = [null];
-    for (const status of ['active', 'inactive', 'suspended']) {
+    for (const status of ['active', 'inactive', 'suspended', 'read_only']) {
         for (const state of ['active', 'frozen']) {
             for (const subjectIsOwner of [false, true]) {
                 for (const subjectIsAdministrator of [false, true]) projects.push({ status, state, subjectIsOwner, subjectIsAdministrator });

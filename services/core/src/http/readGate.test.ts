@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decideRequestRead, type KeyOperation, type SpaceReadCaller, type SpaceReadFacts } from '../../../../packages/kernel-authorization/src/index.ts';
+import { PROJECT_READ_ONLY } from '../../../../packages/surface/src/index.ts';
 import type { CandidateSpace, ProjectReadFacts, ViewCandidates } from '../repositories/spaceReadFacts.ts';
 import { decideSpaces } from './readGate.ts';
 
@@ -46,7 +47,7 @@ function world(seed: number): World {
         ? { kind: 'api_key', projectId: g.coin(0.85) ? PRJ : 'prj-other', spaceIds: ASKED.filter(() => g.coin(0.6)), readSpaceIds: ASKED.filter(() => g.coin(0.3)), operations: g.coin(0.85) ? ['search', 'ingest'] : ['ingest'] as KeyOperation[] }
         : { kind: 'subject', subject: role };
     return {
-        project: g.coin(0.06) ? null : { status: g.pick(['active', 'active', 'active', 'inactive', 'suspended']), incarnationId: 'inc', subjectIsOwner: role === 'owner', subjectIsAdministrator: role === 'administrator' },
+        project: g.coin(0.06) ? null : { status: g.pick(['active', 'active', 'active', 'inactive', 'suspended', 'read_only']), incarnationId: 'inc', subjectIsOwner: role === 'owner', subjectIsAdministrator: role === 'administrator' },
         spaces, members: new Set(role === 'member' ? spaces.filter(() => g.coin(0.7)).map((space) => space.spaceId) : []), caller, asked,
     };
 }
@@ -88,9 +89,9 @@ test('@lesson in random worlds the answer is the gate\'s on facts read for the S
     const outlived = new Map<string, number>();
     for (let seed = 1; seed <= 20_000; seed++) {
         const w = world(seed);
-        const request = { projectId: PRJ, caller: w.caller, spaceIds: w.asked, ...(w.caller.kind === 'api_key' ? { operation: 'search' as const } : {}) };
+        const request = { projectId: PRJ, caller: w.caller, spaceIds: w.asked, callsNoModel: seed % 2 === 0, ...(w.caller.kind === 'api_key' ? { operation: 'search' as const } : {}) };
         const gate = decideRequestRead(factsFor(w), request);
-        const decided = decideSpaces({ facts: factsOf(w), candidates: candidatesOf(w), caller: w.caller }, w.asked);
+        const decided = decideSpaces({ facts: factsOf(w), candidates: candidatesOf(w), caller: w.caller, callsNoModel: request.callsNoModel }, w.asked);
         const what = `world ${seed}: ${JSON.stringify({ ...w, members: [...w.members] })}`;
         assert.equal(said(decided), gate.admitted ? 'admitted' : gate.reason, what);
         if (decided.admitted) {
@@ -100,6 +101,7 @@ test('@lesson in random worlds the answer is the gate\'s on facts read for the S
             assert.ok(!gate.admitted);
             const positions = (gate.spaceIds ?? []).map((id) => w.asked.indexOf(id));
             assert.deepEqual(decided.answer.body.spacePositions, positions.length === 0 ? undefined : positions, what);
+            assert.equal(decided.answer.body.detail, gate.readOnly === true ? PROJECT_READ_ONLY : undefined, what);
             const answer = JSON.stringify(decided.answer);
             assert.deepEqual(w.asked.filter((id) => answer.includes(id)), [], `${what}: no Space named`);
             assert.deepEqual(decided.answer.outcome, { refusal: gate.reason }, what);
@@ -114,7 +116,7 @@ test('@lesson in random worlds the answer is the gate\'s on facts read for the S
     }
     // Every answer met, and a membership of a gone Space in a project of every state.
     assert.deepEqual([...counts.keys()].sort(), ['admitted', 'not_a_member', 'operation_not_permitted', 'project_not_active', 'project_not_found', 'space_not_found']);
-    assert.deepEqual([...outlived.keys()].sort(), ['active', 'inactive', 'suspended']);
+    assert.deepEqual([...outlived.keys()].sort(), ['active', 'inactive', 'read_only', 'suspended']);
     assert.ok([...counts.values(), ...outlived.values()].every((n) => n >= 100), JSON.stringify([[...counts], [...outlived]]));
 });
 
@@ -138,6 +140,9 @@ test('@lesson one Space refused among readable ones: its position alone, whateve
     assert.deepEqual(refused(['shut', 'a', 'ilvana_torsk'], owner), [404, 'space_not_found', [2]], 'a reader of every Space: one the project does not hold');
     const suspended = { ...of, facts: { ...of.facts, project: { ...project, status: 'suspended' } } };
     assert.deepEqual(refused(['a'], suspended), [403, 'project_not_active', undefined]);
+    const closing = { ...of, facts: { ...of.facts, project: { ...project, status: 'read_only' } } };
+    assert.deepEqual(refused(['a'], closing), [403, 'project_not_active', undefined], 'a read that does not say it calls no model');
+    assert.equal(decideSpaces({ ...closing, callsNoModel: true }, ['a']).admitted, true);
     assert.deepEqual(refused(['a'], { ...of, facts: { ...of.facts, project: null } }), [404, 'project_not_found', undefined]);
     for (const [spaceIds, code] of [[[], 'no_scope'], [[' a'], 'malformed_space_id'], [Array.from({ length: 51 }, (_, i) => `s${i}`), 'scope_too_large']] as const) {
         assert.deepEqual(refused(spaceIds), [400, 'invalid_request', [{ path: '/spaces', code }]], code);

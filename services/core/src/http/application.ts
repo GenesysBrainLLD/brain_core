@@ -28,6 +28,7 @@ import { createDeletionRoutes } from './deletionRoutes.ts';
 import { createChatDeletionRoutes } from './chatDeletionRoutes.ts';
 import { createAuthenticationExchange } from './authenticationExchange.ts';
 import { createMaskerCertificatesRoute, servedIngressKids } from './certificatesRoute.ts';
+import { isCredentialRefused } from '../../../../packages/model-client/src/index.ts';
 import type { AccountsClient } from '../accounts/client.ts';
 import { createProjectRegistrar } from '../accounts/registration.ts';
 import { createProjectRoute, createSpaceRoute } from './creationRoutes.ts';
@@ -39,6 +40,8 @@ import { ticketKeyOf } from './admissionTicket.ts';
 import { createFeedRoute } from './feedRoute.ts';
 import { createIngestRoute } from './ingestRoute.ts';
 import { createPolicyRoutes } from './policyRoute.ts';
+import { readProjectStatus } from '../repositories/accountPort.ts';
+import { ProjectNotAdmitted } from './answers.ts';
 import { createProjectSettingsRoute } from './projectSettingsRoute.ts';
 import { createCredentialLimiter, type CredentialLimiter } from './credentialLimits.ts';
 import { createCredentialRoute } from './credentialRoute.ts';
@@ -49,6 +52,7 @@ import { stateKeyOf } from '../oauth/stateCookie.ts';
 import { createRequestProofVerifier } from './requestProof.ts';
 import { createLogoutRoute } from './logoutRoute.ts';
 import { createDeleteEndUserRoute, createEndUserRoute } from './endUserRoutes.ts';
+import { createConversationListRoute } from './conversationListRoute.ts';
 import { createConversationRoute } from './conversationRoutes.ts';
 import { createPersonRequestRoutes } from './personRequestRoutes.ts';
 import { changeOwnersOf } from '../repositories/changeOwners.ts';
@@ -178,8 +182,15 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
     const queryEmbedding = {
         embed: async (masked: string, project: { readonly id: string; readonly incarnation: string }, signal: AbortSignal, lines: RequestLines | undefined): Promise<QuestionVector> => {
             let unread: Unread | null = null;
-            const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
-            return vector ?? unread;
+            try {
+                const vector = await queryEmbedder.embedQuery(masked, project.id, { signal, project, ...queryEmbedderLines(lines), onUnread: (why) => { unread = why; } });
+                return vector ?? unread;
+            } catch (error) {
+                // With the account port on, the gateway admits each project by itself: its 401 is one it has not learned of yet, or one suspended,
+                // closing or gone, which it learned before this request's gate read it.
+                if (options.accounts === null || !isCredentialRefused(error)) throw error;
+                throw new ProjectNotAdmitted(await readProjectStatus(database.db, project), { cause: error });
+            }
         },
         embeddingModel: queryEmbedder.embeddingModel,
     };
@@ -267,6 +278,7 @@ export function createCoreListeners(options: CoreApplicationOptions): CoreListen
                 createEndUser: createEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 deleteEndUser: createDeleteEndUserRoute({ database, verifyRequestProof, now, limiter }),
                 createConversation: createConversationRoute({ database, reader, verifyRequestProof, now, limiter }),
+                listConversations: createConversationListRoute({ database, reader, verifyRequestProof, now, limiter }),
                 sendMessage: createTurnRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, ...queryEmbedding, vocabulary }),
                 readHistory: createHistoryRoute({ database, reader, masker: options.masker, origins: options.publicOrigins, ingress, now, limiter, vocabulary }),
                 readMaskedHistory: createMaskedHistoryRoute({ database, reader, verifyRequestProof, now, limiter }),

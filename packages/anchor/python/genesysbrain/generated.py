@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from .secret import Secret
 
 # The release this SDK is of, which each request says and the server's document names as its own.
-RELEASE = "1.0.2-dev"
+RELEASE = "1.1.0-dev"
 
 # Each operation, as the clients call it, by its operationId.
 OPERATIONS: dict[str, Any] = {
@@ -3554,6 +3554,7 @@ OPERATIONS: dict[str, Any] = {
                 "enqueuedAt",
                 "finishedAt",
                 "outcome",
+                "waitingOn",
                 "documentId",
                 "version",
             ],
@@ -3591,7 +3592,7 @@ OPERATIONS: dict[str, Any] = {
                 "required": False,
                 "schema": {
                     "description": "The fields to answer, among those the operation declares (x-gb-fields), comma separated.",
-                    "maxLength": 74,
+                    "maxLength": 84,
                     "pattern": "^[A-Za-z][A-Za-z0-9]*(,[A-Za-z][A-Za-z0-9]*)*$",
                     "type": "string",
                 },
@@ -4717,6 +4718,117 @@ OPERATIONS: dict[str, Any] = {
         "safe": True,
         "sessionUse": "any",
         "summary": "The project's closing grants, for its owner or an administrator, by their ids: each with its writers, its scope and who gave it.",
+    },
+    "listConversations": {
+        "body": None,
+        "bodyMost": None,
+        "cli": "gb chat list",
+        "credentials": [
+            "session",
+            "apiKey",
+        ],
+        "envelopeOp": None,
+        "errors": [
+            "body_too_complex",
+            "body_too_large",
+            "client_proof_invalid",
+            "client_proof_missing",
+            "client_proof_stale",
+            "data_session_required",
+            "deadline_exceeded",
+            "end_user_not_found",
+            "expectation_failed",
+            "internal",
+            "invalid_request",
+            "malformed_body",
+            "method_not_allowed",
+            "not_a_member",
+            "not_found",
+            "operation_not_permitted",
+            "project_not_active",
+            "project_not_found",
+            "rate_limited",
+            "request_timeout",
+            "unauthorized",
+            "unavailable",
+            "unbound_credential_edge_only",
+            "unstorable_text",
+            "unsupported_media_type",
+        ],
+        "fields": None,
+        "idempotency": "none",
+        "inputs": [
+            {
+                "in": "path",
+                "minted": False,
+                "name": "projectId",
+                "python": "project_id",
+                "required": True,
+                "schema": {
+                    "pattern": "^prj_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "limit",
+                "python": "limit",
+                "required": False,
+                "schema": {
+                    "default": 25,
+                    "description": "How many items the page holds at the most, from the cursor's on: 25 unless given, 100 at the most.",
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer",
+                },
+            },
+            {
+                "in": "query",
+                "minted": False,
+                "name": "cursor",
+                "python": "cursor",
+                "required": False,
+                "schema": {
+                    "description": "Opaque: a page's nextCursor, never one a client builds.",
+                    "maxLength": 512,
+                    "type": "string",
+                },
+            },
+            {
+                "header": "GB-End-User",
+                "in": "header",
+                "minted": False,
+                "name": "endUser",
+                "python": "end_user",
+                "required": False,
+                "schema": {
+                    "description": "With an API key alone: an end user of the key's app, the id the server minted for her (POST /v1/projects/{projectId}/end-users), eu_ and 24 lowercase hex, and no other text: the request's first statement finds her row, of the key's app, and an id no row of it holds is 404 end_user_not_found. The backend that holds the key keeps which of its users each id is, and its key never goes into a browser its end users are served. Never beside GB-Document-Page: a document is its app's, 400 invalid_request (end_user_with_a_page) before any statement.",
+                    "pattern": "^eu_[a-f0-9]{24}$",
+                    "type": "string",
+                },
+            },
+        ],
+        "keyBinding": None,
+        "mcp": None,
+        "method": "GET",
+        "nextStep": "Read on by nextCursor until it is null; read a thread by its spaceId and conversationId, masked (readMaskedHistory) or in clear (readHistory).",
+        "operationId": "listConversations",
+        "path": "/v1/projects/{projectId}/conversations",
+        "proof": "request",
+        "repeatable": False,
+        "responses": [
+            {
+                "schema": {
+                    "$ref": "#/components/schemas/ConversationPage",
+                },
+                "secrets": [],
+                "status": "200",
+            },
+        ],
+        "safe": True,
+        "sessionUse": "data",
+        "summary": "The caller's own conversations in the project, a page by their ids: each with its Space, its two choices, when it was created and the place of its thread's last message.",
     },
     "listIdentities": {
         "body": "json",
@@ -9160,17 +9272,19 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -9178,7 +9292,7 @@ OPERATIONS: dict[str, Any] = {
         ],
         "safe": True,
         "sessionUse": "data",
-        "summary": "A page of a document whole, in its order: its passages, and a table line by line.",
+        "summary": "A page of a document whole, in its order: its passages, and a table line by line; the first page with its brief and the days it covers.",
     },
     "toolRecordSearch": {
         "body": "sealed",
@@ -9852,17 +9966,19 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -10092,17 +10208,19 @@ OPERATIONS: dict[str, Any] = {
         "responses": [
             {
                 "reply": {
+                    "asked": "GB-Rendering",
                     "plaintext": {
                         "$ref": "#/components/schemas/ToolResult",
                     },
                     "profile": "gbcrep/1",
+                    "rendered": "gbreply/1",
                     "replyKey": {
                         "in": "envelope",
                         "member": "rpk",
                     },
                 },
                 "schema": {
-                    "$ref": "#/components/schemas/EncryptedReply",
+                    "$ref": "#/components/schemas/RenderedReply",
                 },
                 "secrets": [],
                 "status": "200",
@@ -11625,7 +11743,7 @@ SCHEMAS: dict[str, Any] = {
         "type": "object",
     },
     "ClearPresentation": {
-        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an opened tool's but a plan's (MODE_UNSUPPORTED); and every family's exit, which it always names.",
+        "description": "What a reply asked in clear says of its consent: the mode its path asks, and that mode where a family is let out -- at the edge tls_clear, its values beside their tags, rendered by the masker and sent in its TLS, with no reply key; on the sealed path app_encrypted.v1, its values sealed for the reply key beside the reply (rendered) --; masked and why (degradedReason) where none is, or where its path renders no reply of its operation, an identity's places or the records nearest a question (MODE_UNSUPPORTED); and every family's exit, which it always names.",
         "oneOf": [
             {
                 "additionalProperties": False,
@@ -12051,6 +12169,28 @@ SCHEMAS: dict[str, Any] = {
                 "type": "boolean",
             },
         },
+        "type": "object",
+    },
+    "ConversationPage": {
+        "description": "A page of the caller's own conversations, by their ids. One of a Space the caller reads no longer is left out, so that a page can hold fewer than asked, none too, with another after it: only a null nextCursor ends the list.",
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ListedConversation",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
         "type": "object",
     },
     "Credential": {
@@ -13474,7 +13614,7 @@ SCHEMAS: dict[str, Any] = {
     },
     "Job": {
         "additionalProperties": False,
-        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
+        "description": "A job, from its row: jobId and state always, the others chosen with ?fields=, all of them without it; finishedAt and outcome exactly when the job has finished; waitingOn while it is queued and waits for the model provider; documentId and version where it is a page of a document. Never its body, which the row holds while the job waits or runs.",
         "properties": {
             "attempts": {
                 "maximum": 3,
@@ -13520,6 +13660,14 @@ SCHEMAS: dict[str, Any] = {
                 "description": "The version of the document the write was received into, from 1; 0 where a newer version overtook it, which no reader will see.",
                 "minimum": 0,
                 "type": "integer",
+            },
+            "waitingOn": {
+                "description": "Why a queued job waits for the model provider, its attempt not counted: provider_quota, the provider's quota or budget is spent, and the job goes on by itself once it is renewed or raised; provider_admission, the provider does not take the project's calls yet, as a gateway that has not learned of a new project. Absent for a job that waits on neither.",
+                "enum": [
+                    "provider_quota",
+                    "provider_admission",
+                ],
+                "type": "string",
             },
         },
         "required": [
@@ -13836,6 +13984,44 @@ SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "ListedConversation": {
+        "description": "A conversation of the caller's own list: what its creation answered, and how far its thread goes.",
+        "properties": {
+            "conversationId": {
+                "pattern": "^conv_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "createdAt": {
+                "format": "date-time",
+                "type": "string",
+            },
+            "lastPosition": {
+                "description": "The place of its thread's last message, 0 where it never had one: a message deleted since keeps its place, so a thread can hold fewer.",
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": "integer",
+            },
+            "offRecord": {
+                "type": "boolean",
+            },
+            "private": {
+                "type": "boolean",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "conversationId",
+            "spaceId",
+            "private",
+            "offRecord",
+            "createdAt",
+            "lastPosition",
         ],
         "type": "object",
     },
@@ -16213,6 +16399,7 @@ SCHEMAS: dict[str, Any] = {
                     "active",
                     "inactive",
                     "suspended",
+                    "read_only",
                 ],
                 "type": "string",
             },
@@ -18569,6 +18756,13 @@ SCHEMAS: dict[str, Any] = {
                             "null",
                         ],
                     },
+                    "brief": {
+                        "description": "Of the page that starts a document: the document's brief, masked as stored; null before it is written.",
+                        "type": [
+                            "object",
+                            "null",
+                        ],
+                    },
                     "host": {
                         "description": "The MCP host that wrote it for its person, by six hex digits of the digest of its client's id, never the client's name or address; null where no host wrote its version's pages.",
                         "pattern": "^[a-f0-9]{6}$",
@@ -18594,6 +18788,39 @@ SCHEMAS: dict[str, Any] = {
                             "$ref": "#/components/schemas/RowWriting",
                         },
                         "type": "array",
+                    },
+                    "period": {
+                        "additionalProperties": False,
+                        "description": "Of the page that starts a document: the first and last day it says it covers, either open, and how it names them; null where it states none.",
+                        "properties": {
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "label": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "to": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "label",
+                        ],
+                        "type": [
+                            "object",
+                            "null",
+                        ],
                     },
                     "records": {
                         "items": {
@@ -18634,6 +18861,13 @@ SCHEMAS: dict[str, Any] = {
                     "tables": {
                         "items": {
                             "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "values": {
+                        "description": "Of a page, records, table lines, a unit's history or a plan rendered in clear: each distinct tag of the reply, or each handle of the plan's steps, beside its value or why it stays a tag.",
+                        "items": {
+                            "$ref": "#/components/schemas/TagValue",
                         },
                         "type": "array",
                     },
@@ -20069,6 +20303,27 @@ READ_SCHEMAS: dict[str, Any] = {
         ],
         "type": "object",
     },
+    "ConversationPage": {
+        "properties": {
+            "data": {
+                "items": {
+                    "$ref": "#/components/schemas/ListedConversation",
+                },
+                "type": "array",
+            },
+            "nextCursor": {
+                "type": [
+                    "string",
+                    "null",
+                ],
+            },
+        },
+        "required": [
+            "data",
+            "nextCursor",
+        ],
+        "type": "object",
+    },
     "Credential": {
         "properties": {
             "appId": {
@@ -20613,6 +20868,9 @@ READ_SCHEMAS: dict[str, Any] = {
             "version": {
                 "type": "integer",
             },
+            "waitingOn": {
+                "type": "string",
+            },
         },
         "required": [
             "jobId",
@@ -20785,6 +21043,39 @@ READ_SCHEMAS: dict[str, Any] = {
         },
         "required": [
             "revoked",
+        ],
+        "type": "object",
+    },
+    "ListedConversation": {
+        "properties": {
+            "conversationId": {
+                "pattern": "^conv_[a-f0-9]{24}$",
+                "type": "string",
+            },
+            "createdAt": {
+                "type": "string",
+            },
+            "lastPosition": {
+                "type": "integer",
+            },
+            "offRecord": {
+                "type": "boolean",
+            },
+            "private": {
+                "type": "boolean",
+            },
+            "spaceId": {
+                "pattern": "^space_[a-f0-9]{24}$",
+                "type": "string",
+            },
+        },
+        "required": [
+            "conversationId",
+            "spaceId",
+            "private",
+            "offRecord",
+            "createdAt",
+            "lastPosition",
         ],
         "type": "object",
     },
@@ -22076,6 +22367,12 @@ READ_SCHEMAS: dict[str, Any] = {
                             "null",
                         ],
                     },
+                    "brief": {
+                        "type": [
+                            "object",
+                            "null",
+                        ],
+                    },
                     "host": {
                         "pattern": "^[a-f0-9]{6}$",
                         "type": [
@@ -22097,6 +22394,37 @@ READ_SCHEMAS: dict[str, Any] = {
                             "$ref": "#/components/schemas/RowWriting",
                         },
                         "type": "array",
+                    },
+                    "period": {
+                        "properties": {
+                            "from": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "label": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                            "to": {
+                                "type": [
+                                    "string",
+                                    "null",
+                                ],
+                            },
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "label",
+                        ],
+                        "type": [
+                            "object",
+                            "null",
+                        ],
                     },
                     "records": {
                         "items": {
@@ -22125,6 +22453,12 @@ READ_SCHEMAS: dict[str, Any] = {
                     "tables": {
                         "items": {
                             "$ref": "#/components/schemas/RowWriting",
+                        },
+                        "type": "array",
+                    },
+                    "values": {
+                        "items": {
+                            "$ref": "#/components/schemas/TagValue",
                         },
                         "type": "array",
                     },
@@ -22970,7 +23304,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "project_not_active": {
         "action": "ask_admin",
-        "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again.",
+        "nextStep": "Ask the project's owner: an inactive or suspended project answers nothing until its operator makes it active again, and one the detail calls read-only answers its reads alone.",
         "retryable": False,
         "status": 403,
     },
@@ -23241,6 +23575,9 @@ CLIENT_PROBLEMS: dict[str, Any] = {
     },
     "document_plan_invalid": {
         "nextStep": "Read the plan it names, or remove it to send the document as a new one.",
+    },
+    "export_incomplete": {
+        "nextStep": "Run the same command again: the export goes on where it stopped.",
     },
     "file_unreadable": {
         "nextStep": "Name a file that exists and the user may read, by the flag or the setting the refusal names, then run the command again.",
@@ -23598,6 +23935,10 @@ class ConversationAsked(TypedDict, total=False):
     offRecord: bool
     private: bool
 
+class ConversationPage(TypedDict, total=False):
+    data: Required[list["ListedConversation"]]
+    nextCursor: Required[Optional[str]]
+
 class Credential(TypedDict, total=False):
     appId: str
     bound: Required[bool]
@@ -23784,6 +24125,7 @@ class Job(TypedDict, total=False):
     outcome: "JobOutcome"
     state: Required[Literal["queued", "running", "succeeded", "refused", "failed", "abandoned"]]
     version: int
+    waitingOn: Literal["provider_quota", "provider_admission"]
 
 class KeyAdopted(TypedDict, total=False):
     apiKey: Required[Optional["Secret"]]
@@ -23812,6 +24154,14 @@ class KeyRevocation(TypedDict, total=False):
 
 class KeyRevocationResult(TypedDict, total=False):
     revoked: Required[int]
+
+class ListedConversation(TypedDict, total=False):
+    conversationId: Required[str]
+    createdAt: Required[str]
+    lastPosition: Required[int]
+    offRecord: Required[bool]
+    private: Required[bool]
+    spaceId: Required[str]
 
 class ListedIdentity(TypedDict, total=False):
     documents: Required[int]
@@ -23946,7 +24296,7 @@ class Project(TypedDict, total=False):
     projectId: Required[str]
     recordExtraction: Required[bool]
     role: Required[Literal["owner", "admin", "member"]]
-    status: Required[Literal["active", "inactive", "suspended"]]
+    status: Required[Literal["active", "inactive", "suspended", "read_only"]]
 
 class ProjectCreate(TypedDict, total=False):
     account: str

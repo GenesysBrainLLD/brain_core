@@ -19,6 +19,7 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 | `index/` | The code index, generated from the syntax tree |
 | `docs/` | [The guide](../guide/start-here.md), for whoever uses the product; these pages, for whoever changes the code; the logos, in `docs/assets/` |
 | `.github/workflows/ci.yml` | The CI's jobs |
+| `.github/workflows/release.yml` | The jobs that make a release's packages and sign where they were made |
 | `.dependency-cruiser.cjs` | The import rules gate 2 runs |
 | `package.json`, `package-lock.json` | The one manifest, and its lock |
 | `tsconfig.json` | The compiler's options, which gate 12's type check reads |
@@ -211,7 +212,7 @@ executable a command, each run from the repository's root:
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
-| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-packages`, the two SDKs' packages; `release-bills`, the bills of materials |
+| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-packages`, the packages of the two SDKs and of the CLI; `release-bills`, the bills of materials |
 | Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `sdk-pythons`, the Python SDK's environment on each Python its package runs on; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
@@ -554,6 +555,8 @@ around a missing grant.
   the module is in a folder that [the licence](../../LICENSE.md) names as client software, and imports no package of npm's, or, in Python,
   none but `cryptography`. Another stops `./tools/release-packages`, and its lesson at every push (`tools/release/packages.test.ts`). A
   module loaded by a name made at run time is not in the package, and only a lesson that loads it says so: no SDK loads one so.
+- **A module that the CLI loads.** Its package holds it too, and the packages of npm's that it imports, inside the archive: each is one that
+  `package.json` depends on, and the module in a folder that the licence names as client software (`tools/release/packages.ts`).
 - **An app.** A folder of `apps/`, with its door, `src/auth/authClient.ts`, in the commit of its first module. Once the index is generated
   again, `client-oidc-barrier-is-exercised` refuses an app without one, and gate 5+6 is red until the door is there. The door may import
   `oidc-client-ts`, and none of the server's libraries.

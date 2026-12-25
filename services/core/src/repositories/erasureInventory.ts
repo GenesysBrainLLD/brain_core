@@ -166,7 +166,7 @@ export const HOLDS_NO_PERSON: { readonly [table: string]: readonly string[] } = 
     identity_vetoes: ['project_id', 'vetoed_by', 'vetoed_at', 'input_version', 'unmerge'],
     ingest_jobs: ['job_id', 'project_id', 'cluster_id', 'memory_id', 'actor_kind', 'actor_id', 'key_id', 'owner_kind', 'owner_id', 'idempotency_key_digest',
         'request_fingerprint', 'tier3_ns', 'state', 'outcome', 'kind', 'document_id', 'speaker', 'source', 'host', 'project_incarnation_id', 'version_order', 'receipt_ticket',
-        'attempts', 'deferrals', 'busy_deferrals', 'available_at', 'waiting_since', 'lease_id', 'lease_expires_at', 'enqueued_at', 'finished_at', 'document_version', 'stage', 'erasure_mark',
+        'attempts', 'deferrals', 'busy_deferrals', 'available_at', 'waiting_since', 'waiting_on', 'lease_id', 'lease_expires_at', 'enqueued_at', 'finished_at', 'document_version', 'stage', 'erasure_mark',
         'registry_generation', 'page_number', 'replaces_document', 'replaces_version', 'replaces_because', 'administered'],
     logout_clock: ['clock_id', 'value'],
     logout_epochs: ['subject', 'epoch'],

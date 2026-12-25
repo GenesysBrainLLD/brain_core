@@ -31,7 +31,7 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
   an answer is refused, `answer_unavailable`.
 - **To call it from a program of yours**, in TypeScript or in Python: each SDK is a package among the files of each release from
   1.0.2 on, and one command adds it to the program ([The two SDKs](docs/guide/sdks.md)). For another language, there is [the
-  CLI](docs/guide/cli-from-a-program.md).
+  CLI](docs/guide/cli-from-a-program.md), a package of the same releases ([Installing it](docs/guide/cli.md#installing-it)).
 - **To upgrade it**: [Releases, compatibility and upgrades](docs/guide/releases.md) says what a new release may change, what to do first,
   how to go back and how to learn of a fix; [the changelog](CHANGELOG.md) says what each one changed.
 - **To read or change the code**: [the architecture](docs/architecture/README.md) says how the repository is laid out, how a request

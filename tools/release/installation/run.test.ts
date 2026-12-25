@@ -142,6 +142,7 @@ test('the clients called are the clone\'s: its SDK and its CLI, whatever this tr
     for (const path of ['packages/sdk/src', 'apps/cli/src', 'home']) mkdirSync(join(clone, path), { recursive: true });
     writeFileSync(join(clone, 'package.json'), '{ "type": "module" }');
     writeFileSync(join(clone, 'packages/sdk/src/index.ts'), `export const RELEASE = '0.0.1-other';
+export const OPERATIONS = { listSpaces: {} };
 export const importClientKeyPkcs8 = async (text: string) => ({ held: text });
 export class GenesysBrain {
     readonly #options: unknown;
@@ -156,6 +157,8 @@ export class GenesysBrain {
     const place: Place = { core: 'https://core.example.test', environment: 'dev', anchor: { roots: [] }, anchorFile: '/dev/null', issuer: 'https://id.example.test/realms/a', appClient: 'app' };
     const clients = await Clients.of(clone, place, join(clone, 'home'), { PATH: process.env.PATH ?? '' });
     assert.equal(clients.named, `${clone}, of release 0.0.1-other`);
+    // What this tree's clients call and the clone's do not is not asked of it; what neither calls is no operation, and is.
+    assert.deepEqual(['listSpaces', 'listConversations', 'audits'].map((operation) => clients.lack(operation)), [false, true, false]);
     const held = { kind: 'apiKey', bearer: 'TEST-bearer', clientKey: 'TEST-key' } as const;
     assert.deepEqual(await clients.call(held, 'listSpaces', { projectId: 'prj' }), {
         value: { by: 'the clone', operation: 'listSpaces', input: { projectId: 'prj' }, options: { endpoint: place.core, environment: 'dev', anchor: place.anchor, credential: { kind: 'apiKey', bearer: 'TEST-bearer', clientKey: { held: 'TEST-key' } } } }, refused: null,

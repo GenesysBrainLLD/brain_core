@@ -119,7 +119,8 @@ const HANDED_ON: Faults = {
     'the handoff holds: the open deliveries, read whole, are the second alone; the first is closed, by the other agent': {
         'read whole': [OPEN, ALL].map((call) => ({ call, set: { '/data/complete': false } })), 'the second alone open': { call: OPEN, set: another(1, 'SHP-0001') }, 'both among all': { call: ALL, set: another(2, 'SHP-0009') },
         'the first closed': [{ call: ALL, set: { '/data/rows/0/front/status/0/value': 'open' } }, ...otherwise(ALL, 0)],
-        'said by the closer': [{ [`${SAID_BY}/0/app`]: '$app_writer' }, { [`${SAID_BY}/1`]: `$${SAID_BY}/0` }].map((set) => ({ call: ALL, set })), 'the second as it was': otherwise(ALL, 1),
+        'said by the closer': [{ call: ALL, set: { [`${SAID_BY}/0/app`]: '$app_writer' }, also: [BY_ITS_WRITER], because: 'the statement names its document' }, { call: ALL, set: { [`${SAID_BY}/1`]: `$${SAID_BY}/0` } }],
+        'the second as it was': otherwise(ALL, 1),
     },
     [KEPT]: {
         'the two, no other': stranger(HISTORY, '/data/rows', 2, 'document'),

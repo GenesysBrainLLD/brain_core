@@ -119,7 +119,7 @@ it does not know, once three of its calls have read the memory, or at its last s
 `stated`, and one that says the model does not know gives way to an answer the agent kept. Where the model ends with no answer, the reply
 is 200 with the rows the search found, and `noAnswer` gives the cause and what to do next ([Calling the CLI from a
 program](cli-from-a-program.md)); where the model cannot answer at all, the search is refused 503: `unavailable` while it waits, with when
-to ask again, else `answer_unavailable`, the rows alone its next step.
+to ask again; the same, with who renews it, where its provider's quota is spent; else `answer_unavailable`, the rows alone its next step.
 
 ## The chat and the agents
 

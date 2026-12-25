@@ -286,3 +286,25 @@ export function slotTagsIn(text: string): string[] {
     found.sort((a, b) => a[0] - b[0]);
     return [...new Set(found.map(([, tag]) => tag))];
 }
+
+/**
+ * Every string a member holds, in the order a walk of its values finds them: a string, an array's items, an object's members' values;
+ * read off a stack of what is still to read, its next on top, so that no depth runs out.
+ */
+export function stringsOf(member: unknown): string[] {
+    const found: string[] = [];
+    const held: unknown[] = [member];
+    while (held.length > 0) {
+        const value = held.pop();
+        const inner = typeof value === 'string' ? null : Array.isArray(value) ? value : value !== null && typeof value === 'object' ? Object.values(value) : [];
+        if (inner === null) found.push(value as string);
+        else for (let at = inner.length - 1; at >= 0; at -= 1) held.push(inner[at]);
+    }
+    return found;
+}
+
+/**
+ * The tags of an opened tool's reply its rendering in clear gives a slot each (tools.ts, toolRenders): those of every string its data holds,
+ * a row's part as its text writes them, each once in the order a walk finds them; none of a call the tool refused, or of no object.
+ */
+export const toolTagsIn = (data: unknown): string[] => (data === null || typeof data !== 'object' || Object.hasOwn(data, 'error') ? [] : [...new Set(stringsOf(data).flatMap(slotTagsIn))]);

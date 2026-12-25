@@ -36,7 +36,8 @@ import {
     unmergeIdentities, updateApp, updateProject, vetoIdentities,
 } from './operations/administration.ts';
 import {
-    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, readHistory, readMaskedHistory, search, sendMessage,
+    createConversation, deleteConversation, deleteMessage, edgeIngestMemory, forgetFacts, edgeSearch, ingestMemory, internalIngestMasked, listConversations, readHistory, readMaskedHistory, search,
+    sendMessage,
 } from './operations/content.ts';
 import {
     internalEdgeAdmit, internalEdgeAdmitSearch, internalEdgeCredential, internalEdgeGetJob, internalEdgeListIdentities, internalEdgeListSpaces, internalEdgeSearch,
@@ -234,7 +235,7 @@ export const SURFACE: Declaration = {
         getJob, ingestMemory, search, listKeys, createKey, getKey, revokeKey, listApps, createApp, getApp, updateApp, deleteApp, listClosingGrants, createClosingGrant,
         deleteClosingGrant, listTypes, declareType, closeType, deleteDocument,
         deleteSpace, deleteProject,
-        getPolicy, putPolicy, getMaskerCertificates, createConversation, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
+        getPolicy, putPolicy, getMaskerCertificates, createConversation, listConversations, sendMessage, readMaskedHistory, readChanges, internalIngestMasked,
         getAuthorizationServerMetadata, oauthAuthorize, oauthCallback, oauthConsent, oauthToken, readHistory, deleteConversation, deleteMessage, forgetFacts, adoptKey,
         revokeKeysHeldBy, edgeIngestMemory, edgeGetJob, edgeSearch, getProtectedResourceMetadata, getEdgeSurface, internalEdgeAdmit, internalEdgeGetJob,
         internalEdgeCredential, internalEdgeAdmitSearch, internalEdgeSearch, listSpaces, edgeListSpaces, internalEdgeListSpaces, edgeListIdentities,
@@ -260,6 +261,14 @@ export const SURFACE: Declaration = {
                 nextStep: "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as "
                     + 'gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a '
                     + "person's access to it, names the Space (--space) where the manifest names several.",
+            },
+            {
+                command: 'gb export',
+                usage: 'gb export --out <folder> [--project <projectId>] [--consent masked|clear] [--end-user <id>]',
+                description: "Writes what its caller may read of a project into a folder, as JSON Lines: the Spaces, the types, each document whole, each type's "
+                    + "units with their statements, and the caller's own conversations. Masked unless --consent clear is given, which lets out what the project's "
+                    + 'levels let out. A folder of its own, new or empty; stopped, the same command goes on where it stopped.',
+                nextStep: 'Read manifest.json, written last: it counts and digests each file, and says whether the project stood still at the end.',
             },
             {
                 command: 'gb account',

@@ -2585,6 +2585,18 @@ export const ACCOUNT_OPERATIONS: Readonly<Record<AccountOperationId, AccountOper
 export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  "Account": {
   "properties": {
+   "closing": {
+    "description": "Set while closing: read_only, its projects can still be read and exported from the core; suspended, staff suspended the account and they cannot",
+    "enum": [
+     "read_only",
+     "suspended",
+     null
+    ],
+    "type": [
+     "string",
+     "null"
+    ]
+   },
    "country": {
     "type": "string"
    },
@@ -2700,6 +2712,7 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
    "status",
    "members",
    "purge_at",
+   "closing",
    "created_at",
    "updated_at"
   ],
@@ -5069,6 +5082,7 @@ export const ACCOUNT_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`
 }`);
 
 export type Account = {
+    readonly closing: "read_only" | "suspended" | null;
     readonly country: string;
     readonly created_at: string;
     readonly developer_project_cap: {

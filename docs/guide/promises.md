@@ -101,8 +101,12 @@ request's own deadline, to be asked again; where the provider refuses the instal
 refuses the call for another reason, a model or a path it does not serve among them, the code is `unavailable` still, and its `detail` says
 that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
 the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
-say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
-passes a week ([Limits](limits.md#writes)).
+say the cause, under "Why the provider refused" there. Of a spent quota or budget the `detail` says so: no wait of seconds renews
+it, and whoever pays for the provider's calls renews or raises it.
+
+Where the installation answers to an account service, whose gateway admits each project by itself, a key it refuses is a project it has not
+learned of yet, and the request is refused `503 unavailable`, to be asked again. A write's job waits in both cases, says which in its
+`waitingOn` (`provider_quota`, `provider_admission`), and fails where that wait passes a week ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 

@@ -191,6 +191,31 @@ const T = {
     amount: `[AMOUNT_${NS}_1]`, address: `[ADDRESS_${NS}_2]`, dob: `[DOB_${QNS}_1]`, card: '[CARD_*4242]',
     sum: `[RESULT_${RN}_1]`, largest: `[RESULT_${RN}_2]`, test: `[RESULT_${RN}_3]`, lost: `[RESULT_${RN}_7]`,
 };
+/** A document's first page as the core's tool reads it: its brief and the days it covers, a passage and a table line by line, a tag of the brief in both. */
+const PAGE = {
+    document: `doc_${'0'.repeat(32)}`, page: 1, last_page: 3, complete: true, brief: { summary: `TEST: ${T.person} of ${T.org}.` }, period: { from: '2026-01-01', to: '2026-03-31', label: 'TEST first quarter' },
+    passages: [{ passage: 1, text: `TEST: ${T.person} paid ${T.amount}, written to ${T.mail}.` }, { passage: 2, table: 1, lines: ['1: TEST payer | paid', `2: ${T.org} | ${T.amount} with ${T.card}`] }],
+};
+/** Who wrote a record's page and when, as another than its writer reads it. */
+const WROTE = { written_at: '2026-12-10', order: 1, source: 'document', speaker: null, mine: false, app: 'app_test', host: null, version: 1 };
+/** A type's records as the core's tool reads them: a unit, a tag its key alone holds, each value in front beside who said it, how many stood before. */
+const RECORDS = {
+    type: 'agreement', total: 1, returned: 1, complete: true, day: '2026-12-10', rows: [{
+        unit: { agreement: `TEST lease of ${T.place}` },
+        front: { party: [{ value: T.org, day: '2026-12-10', day_is: 'stated', said_by: [{ id: ['space', 'r2'], ...WROTE }] }], fee: [{ value: T.amount, day: '2026-12-10', day_is: 'stated', said_by: [{ id: ['space', 'r2'], ...WROTE }] }] },
+        since: { party: '2026-12-10', fee: '2026-12-10' }, sources: 1, next_change: null, earlier: { count: 1, newest: [['space', 'r1']] },
+    }],
+};
+/** The same unit's history: its statements, the later one's fee beside the earlier's, who closed it, one tag in two of them. */
+const HISTORY_OF_UNIT = {
+    unit: { agreement: `TEST lease of ${T.place}` }, day: '2026-12-10', total: 2, returned: 2, complete: true, rows: [
+        { id: ['space', 'r2'], document: `doc_${'0'.repeat(32)}`, statement: `TEST: ${T.org} pays ${T.amount}.`, event_period: null, day: '2026-12-10', day_is: 'stated', standing: 'front', held: { from: '2026-12-10', to: null }, ...WROTE },
+        { id: ['space', 'r1'], document: `doc_${'1'.repeat(32)}`, statement: `TEST: ${T.org}, for whom ${T.person} signs, pays with ${T.card}.`, event_period: { from: '2026-12-01', to: null, label: 'TEST December' }, day: '2026-12-01',
+            day_is: 'stated', standing: 'earlier', held: { from: '2026-12-01', to: '2026-12-09' }, closed_by: { record: ['space', 'r2'], document: `doc_${'0'.repeat(32)}`, day: '2026-12-10' }, ...WROTE },
+    ],
+};
+/** The tools whose reply one section renders whole. */
+const WHOLE = ['toolRead', 'toolRecords', 'toolUnitHistory'];
 const FAMILIES = ['PERSON', 'ORGANIZATION', 'LOCATION', 'EMAIL', 'PHONE', 'IDENTIFIER', 'DOMAIN', 'AMOUNT', 'ADDRESS', 'DOB', 'CARD'];
 const presentation = (forbidden: readonly string[] = []) => ({
     requested: 'app_encrypted.v1', effective: 'app_encrypted.v1',
@@ -590,6 +615,26 @@ function listCases(): Array<{ name: string; operationId: string; result: unknown
                 { place: 'pair', index: 0, slots: [], pair: { held: true, of: 1, threshold: end, score: end, a: sideOf(ID.first, 'PERSON', 'Zorabel Nuvvik'), b: sideOf(ID.paired, 'PERSON', 'Zora Nuvvik') } },
             ],
         })),
+        {
+            name: 'a page of a document whole: its brief, its passages and a table\'s lines one section, each tag once, one held back',
+            operationId: 'toolRead',
+            result: { data: PAGE, presentation: presentation(['EMAIL']) },
+            sections: [{ place: 'text', index: 0, slots: [{ tag: T.person, value: 'Zorabel Nuvvik' }, { tag: T.org, value: 'Kelmarsh Holdings' }, { tag: T.amount, value: '$1,250.75' },
+                { tag: T.mail, reason: 'not_output' }, { tag: T.card, value: '**** 4242' }] }],
+        },
+        {
+            name: 'the records of a type whole: a tag its unit\'s key alone holds, its values in front, one no writing the reply names holds',
+            operationId: 'toolRecords',
+            result: { data: RECORDS, presentation: presentation() },
+            sections: [{ place: 'text', index: 0, slots: [{ tag: T.place, reason: 'not_held' }, { tag: T.org, value: 'Kelmarsh Holdings' }, { tag: T.amount, value: '$1,250.75' }] }],
+        },
+        {
+            name: 'a unit\'s history whole: each tag of its statements once, whichever of them hold it',
+            operationId: 'toolUnitHistory',
+            result: { data: HISTORY_OF_UNIT, presentation: presentation() },
+            sections: [{ place: 'text', index: 0, slots: [{ tag: T.place, value: 'Bristol' }, { tag: T.org, value: 'Kelmarsh Holdings' }, { tag: T.amount, value: '$1,250.75' },
+                { tag: T.person, value: 'Zorabel Nuvvik' }, { tag: T.card, value: '**** 4242' }] }],
+        },
     ];
 }
 
@@ -754,6 +799,17 @@ function memberCases(): Array<{ name: string; operationId: string; result: unkno
             holds: true },
         { name: 'values in a row of a plan\'s public step', operationId: 'toolPrivate', result: { data: { steps: [{ step: 1, public: true,
             rows: [{ id: 'lease', label: 'TEST the lease', value: 3, values: beside }] }], note: 'TEST' }, presentation: told }, holds: true },
+        { name: 'values beside a page\'s passages', operationId: 'toolRead', result: { data: { ...PAGE, values: beside }, presentation: told }, holds: true },
+        { name: 'values in a page\'s passage', operationId: 'toolRead', result: { data: { ...PAGE, passages: [{ passage: 1, text: `TEST: ${T.person}.`, values: beside }] }, presentation: told },
+            holds: true },
+        { name: 'a page as the core writes it, masked', operationId: 'toolRead', result: { data: PAGE, presentation: told }, holds: false },
+        { name: 'a page of no tag asked in clear, which no rendering is beside', operationId: 'toolRead',
+            result: { data: { ...PAGE, brief: null, period: null, passages: [{ passage: 1, text: 'TEST: no tag here.' }] }, presentation: presentation() }, holds: false },
+        { name: 'a page the tool refused, asked in clear, a tag in what it says', operationId: 'toolRead', result: { data: { error: `TEST: ${T.person}` }, presentation: presentation() }, holds: false },
+        { name: 'values beside a type\'s records', operationId: 'toolRecords', result: { data: { ...RECORDS, values: beside }, presentation: told }, holds: true },
+        { name: 'values beside a unit\'s statements', operationId: 'toolUnitHistory', result: { data: { ...HISTORY_OF_UNIT, values: beside }, presentation: told }, holds: true },
+        { name: 'a type\'s records as the core writes them, masked', operationId: 'toolRecords', result: { data: RECORDS, presentation: told }, holds: false },
+        { name: 'a unit\'s history as the core writes it, masked', operationId: 'toolUnitHistory', result: { data: HISTORY_OF_UNIT, presentation: told }, holds: false },
         { name: 'values beside a record\'s participant', operationId: 'toolRecords', result: record({ tag: T.person, role: 'party', values: beside }, {}), holds: true },
         { name: 'values in a record\'s field', operationId: 'toolRecords', result: record({ tag: T.person, role: 'party' }, { values: beside }), holds: true },
         { name: 'a tag beside its value deep inside values', operationId: 'toolRecords', result: record({ tag: T.person, role: 'party' }, { terms: { values: { first: [beside] } } }),
@@ -936,6 +992,7 @@ function beside(operationId: string, result: Record<string, unknown>, sections: 
         }) };
     }
     if (operationId === 'toolPrivate') return { ...result, data: { ...(result.data as object), values: at('steps', 0) ?? [] } };
+    if (WHOLE.includes(operationId)) return { ...result, data: { ...(result.data as object), values: at('text', 0) ?? [] } };
     const data = (result.data as Array<Record<string, unknown>>).map((row, index) => ({
         ...row, ...(at('text', index) === undefined ? {} : { values: at('text', index) }), ...(at('brief', index) === undefined ? {} : { briefValues: at('brief', index) }),
         ...(at('now', index) === undefined ? {} : { nowValues: at('now', index) }), ...(at('beside', index) === undefined ? {} : { besideValues: at('beside', index) }),
@@ -1206,6 +1263,28 @@ export function renderedVectors(keys: Record<string, RenderKey>, encryptedReply:
         ['a history\'s frame of a search\'s places', firstCase.sections],
     ] as const).map(([name, sections]) => ({ name, check: 'places', code: 'reply_not_for_result', base: history.name, operationId: history.operationId,
         body: historyResealed(name, sections) }));
+    // A page's cases: its reply in clear with no rendering, holding values, its frame of other places.
+    const page = honest.find((c) => c.operationId === 'toolRead') as (typeof honest)[number];
+    const pageSections = (honestCases().find((c) => c.name === page.name) as ReturnType<typeof honestCases>[number]).sections;
+    const pagePlaces = ([
+        ['a page\'s frame without a tag of its brief', pageSections.map((s) => ({ ...s, slots: s.slots.filter((slot) => slot.tag !== T.org) }))],
+        ['a page\'s frame of a tag its reply does not hold', pageSections.map((s) => ({ ...s, slots: s.slots.map((slot) => (slot.tag === T.org ? { tag: T.place, value: 'Bristol' } : slot)) }))],
+        ['a page\'s frame of a search\'s places', firstCase.sections],
+    ] as const).map(([name, sections]) => {
+        const made = headOf(payloadOf(page.operationId, page.plaintext), { group: 'refused', name });
+        return { name, check: 'places', code: 'reply_not_for_result', base: page.name, operationId: page.operationId,
+            body: body(page.reply, { head: made.head, piece: pieceOf(frameOf(sections), made.input).piece }) };
+    });
+    const records = honest.find((c) => c.operationId === 'toolRecords') as (typeof honest)[number];
+    const keyless = 'a records\' frame without the tag their unit\'s key alone holds';
+    const recordsHead = headOf(payloadOf(records.operationId, records.plaintext), { group: 'refused', name: keyless });
+    const recordsPlaces = { name: keyless, check: 'places', code: 'reply_not_for_result', base: records.name, operationId: records.operationId, body: body(records.reply, {
+        head: recordsHead.head, piece: pieceOf(frameOf((honestCases().find((c) => c.name === records.name) as ReturnType<typeof honestCases>[number]).sections
+            .map((s) => ({ ...s, slots: s.slots.filter((slot) => slot.tag !== T.place) }))), recordsHead.input).piece }) };
+    const pageHolding: ReadonlyArray<readonly [string, (typeof honest)[number], (result: Record<string, unknown>) => Record<string, unknown>, boolean]> = [
+        ['a masked page holding values beside its passages', page, (r) => ({ ...r, presentation: told, data: { ...(r.data as object), values: [{ tag: T.person, value: 'Zorabel Nuvvik' }] } }), false],
+        ['a rendered page holding values beside its passages, rd its digest', page, (r) => ({ ...r, data: { ...(r.data as object), values: [{ tag: T.person, value: 'Zorabel Nuvvik' }] } }), true],
+    ];
     const pastFirst = 'a search\'s released answer at its second row\'s place';
     const refused: Array<{ name: string; check: string; code: string; body: string; base?: string; operationId?: string }> = [
         { name: 'a member beside the reply and the rendering', check: 'form', code: 'reply_malformed', body: JSON.stringify({ reply: first.reply, rendered: { head: first.head, piece: first.piece }, x: 1 }) },
@@ -1268,12 +1347,12 @@ export function renderedVectors(keys: Record<string, RenderKey>, encryptedReply:
         { name: 'a place of no meaning', check: 'frame', code: 'reply_malformed', body: resealed('a place of no meaning', firstPayload, {}, frameBent((f) => { f[0] = 6; return f; })) },
         { name: 'a byte past the last section', check: 'frame', code: 'reply_malformed', body: resealed('a byte past the last section', firstPayload, {}, Buffer.concat([firstFrame, Buffer.of(0)])) },
         { name: 'the places out of their order', check: 'frame', code: 'reply_malformed', body: resealed('the places out of their order', firstPayload, {}, frameOf([...firstCase.sections].reverse())) },
-        ...holdingCases.map(([name, base, change, rendering]) => ({ name, check: 'masked', code: 'reply_malformed', base: base.name, ...holding(name, base, change, rendering) })),
-        { name: 'an opened tool no rendering answers, its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name, operationId: 'toolRecords',
+        ...[...holdingCases, ...pageHolding].map(([name, base, change, rendering]) => ({ name, check: 'masked', code: 'reply_malformed', base: base.name, ...holding(name, base, change, rendering) })),
+        { name: 'a tool\'s reply told masked, its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name, operationId: 'toolRecords',
             body: JSON.stringify({ reply: encryptedReply('toolRecords', proof, JSON.stringify({ data: { rows: [{ text: `TEST: ${T.person} signed.` }], values: [{ tag: T.person, value: 'Zorabel Nuvvik' }] }, presentation: told })) }) },
-        { name: 'an opened tool no rendering answers, a row of its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name, operationId: 'toolRecords',
+        { name: 'a tool\'s reply told masked, a row of its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name, operationId: 'toolRecords',
             body: JSON.stringify({ reply: encryptedReply('toolRecords', proof, JSON.stringify({ data: { rows: [{ text: `TEST: ${T.person} signed.`, values: [{ tag: T.person, value: 'Zorabel Nuvvik' }] }] }, presentation: told })) }) },
-        { name: 'an opened tool no rendering answers, a participant of a record of its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name,
+        { name: 'a tool\'s reply told masked, a participant of a record of its data holding values', check: 'masked', code: 'reply_malformed', base: plan.name,
             operationId: 'toolRecords', body: JSON.stringify({ reply: encryptedReply('toolRecords', proof, JSON.stringify({ data: { type: 'agreement', rows: [{ id: ['space', 'r1'],
                 document: null, fields: {}, participants: [{ tag: T.person, role: 'party', values: [{ tag: T.person, value: 'Zorabel Nuvvik' }] }] }] }, presentation: told })) }) },
         ...deepCases.map(([name, base, change, rendering]) => ({ name, check: 'masked', code: 'reply_malformed', base: base.name, ...holding(name, base, change, rendering) })),
@@ -1296,6 +1375,12 @@ export function renderedVectors(keys: Record<string, RenderKey>, encryptedReply:
         { name: 'a list rendered with no rendering beside it', check: 'presentation', code: 'reply_malformed', base: list.name, operationId: list.operationId, body: JSON.stringify({ reply: list.reply }) },
         { name: 'a list in clear of no identity, with no rendering beside it', check: 'presentation', code: 'reply_malformed', base: listNone.name, operationId: listNone.operationId,
             body: JSON.stringify({ reply: listNone.reply }) },
+        { name: 'a page in clear with no rendering beside it', check: 'presentation', code: 'reply_malformed', base: page.name, operationId: page.operationId, body: JSON.stringify({ reply: page.reply }) },
+        ...(['toolRecords', 'toolUnitHistory'] as const).map((operationId) => {
+            const of = honest.find((c) => c.operationId === operationId) as (typeof honest)[number];
+            return { name: `${operationId === 'toolRecords' ? 'the records of a type' : 'a unit\'s history'} in clear with no rendering beside it`, check: 'presentation', code: 'reply_malformed', base: of.name, operationId,
+                body: JSON.stringify({ reply: of.reply }) };
+        }),
         { name: 'a history in clear with no rendering beside it', check: 'presentation', code: 'reply_malformed', base: history.name, operationId: history.operationId,
             body: JSON.stringify({ reply: history.reply }) },
         { name: 'a history in clear of no message, with no rendering beside it', check: 'presentation', code: 'reply_malformed', base: history.name, operationId: history.operationId,
@@ -1310,6 +1395,8 @@ export function renderedVectors(keys: Record<string, RenderKey>, encryptedReply:
         ...listPlaces.map(([name, sections]) => ({ name, check: 'places', code: 'reply_not_for_result', base: list.name, operationId: list.operationId,
             body: listResealed(name, sections) })),
         ...historyPlaces,
+        ...pagePlaces,
+        recordsPlaces,
         { name: pastFirst, check: 'places', code: 'reply_not_for_result', base: releasedCase.name, operationId: releasedCase.operationId,
             body: releasedResealed(pastFirst, releasedCase.plaintext, releasedSections.map((s) => (s.place === 'released' ? { ...s, index: 1 } : s))) },
     ];

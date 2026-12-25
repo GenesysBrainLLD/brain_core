@@ -6,7 +6,7 @@
 import { END_USER_FORMAT } from '../../kernel-authorization/src/index.ts';
 import { CLIENT_MEMORY_ID, DOCUMENT_PAGE, IDEMPOTENCY_KEY, JOB_FIELDS_MAX_CHARACTERS, PAGE_CURSOR_MOST, PAGE_MOST, PAGE_UNSAID } from '../../masker-wire/src/index.ts';
 import { DOCUMENT_ID } from '../../masker-wire/src/completion.ts';
-import { MINTED_PROJECT_ID, MINTED_SPACE_ID } from '../../seal/src/formats.ts';
+import { MINTED_PROJECT_ID, MINTED_SPACE_ID, RENDERED_PROFILE } from '../../seal/src/formats.ts';
 import { z, annotate } from './zod.ts';
 import { APP_ID, CLOSING_GRANT_ID, CONVERSATION_ID, ERASURE_ID, JOB_ID, KEY_ID, PERSON_REQUEST_ID, TYPE_ID } from './schemas/common.ts';
 import type { Parameter, Reference } from './model.ts';
@@ -97,6 +97,15 @@ export const PARAMETERS = {
             + 'another, or none, and a payload that names one without it, are refused, 400 invalid_request (replaces_mismatch), nothing '
             + 'written. The SDKs send it from the payload.',
         schema: z.string().regex(DOCUMENT_ID),
+    },
+    Rendering: {
+        name: 'GB-Rendering',
+        in: 'header',
+        required: false,
+        description: "On a tool's call asked in clear: the rendering its client opens, gbreply/1, which then comes beside the reply (rendered). A call "
+            + 'without it, or that names another, is answered masked all the same (MODE_UNSUPPORTED), as 1.0.1 answered it. The SDKs send it '
+            + 'from the consent.',
+        schema: z.literal(RENDERED_PROFILE),
     },
     DryRun: {
         name: 'dryRun',

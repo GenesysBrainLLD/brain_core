@@ -8,9 +8,23 @@ that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
 
 ## Installing it
 
-The CLI is a module of the repository run by the repository's Node 24: in a clone whose packages are installed (`npm ci`), the file
-`apps/cli/bin/gb` runs it, by the Node that `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH` (`tools/node`). It needs no
-build:
+The CLI is a package among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from 1.0.2 on, and
+one command installs it, on Node 24 or 26, with no clone. `RELEASE` is the release's number alone, `1.0.2` for one:
+
+```sh
+RELEASE=<the release>
+npm install --global "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-cli.tgz"
+gb --version
+```
+
+It is on no registry, so it is installed from the release's address, never by its name, `@genesysbrain/cli`. The archive holds all it runs
+on: npm downloads nothing else, and nothing of it runs as it is installed. The same command with another number goes to that release, and
+`npm uninstall --global @genesysbrain/cli` takes it away. With no internet, the file is carried to the machine, and npm is given its path
+in the place of the address. A file that was fetched is checked as [an SDK's is](sdks.md#installing-them).
+
+From a clone, the CLI is a module of the repository run by the repository's Node 24: where the clone's packages are installed (`npm ci`),
+the file `apps/cli/bin/gb` runs it, by the Node that `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH` (`tools/node`). It needs
+no build:
 
 ```sh
 export PATH="$GB/genesysbrain/apps/cli/bin:$PATH"
@@ -138,9 +152,10 @@ gb account members list
 gb account usage totals --by project
 ```
 
-A project is made at the installation, `gb --admin projects create`, and the service lists it once it is. `gb account use` keeps, under
-the profile, the account and the project the other commands act on where their line names none; a deletion names what it deletes on its
-own line. `--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
+A project is made at the installation, `gb --admin projects create`; a person of several accounts names its account there, `--account
+<account>`. The account service lists the project once it is made, and holds what it spends. `gb account use` keeps, under the profile,
+the account and the project the other commands act on where their line names none; a deletion names what it deletes on its own line.
+`--all` walks a list to its end. A provider's credential is read from a file or the standard input, `--credential @<path>` or
 `--credential -`, never off the line; and a key the service mints goes to a new file, `--out <path>`, which such a command requires, and
 is never printed.
 
@@ -241,7 +256,7 @@ in](#signing-in-and-the-administrators-session) names, whatever their label.
 | `jobs` | `get` | A job's state; `--wait` follows it to its end. |
 | `documents` | `delete` | A document of a Space and every row built of it, as [Deletion](deletion.md) says. |
 | `search` | `search` | The passages nearest a question in the Spaces named (1 to 50), and an answer where `--want` asks one. |
-| `chat` | `new`, `send`, `history`, `history --clear`, `forget`, `delete`, `delete --message` | A conversation: its turns, its thread read again, the memories its answers proposed forgotten, its deletion or a turn's. |
+| `chat` | `new`, `list`, `send`, `history`, `history --clear`, `forget`, `delete`, `delete --message` | A conversation: the caller's own list, its turns, its thread read again, the memories its answers proposed forgotten, its deletion or a turn's. |
 | `tools` | `records`, `unit-history`, `entity`, `read`, `record-search`, `private` | The agent's tools as operations: the records of a type, a unit's history, an identity's places, a page of a document, the records nearest a question, a computation on the masked values. |
 | `types` | `declare`, `list`, `state` | The project's catalog: an administrator declares a type or its next version and closes or opens a version; `list` (data) reads it. |
 | `closing-grants` | `create`, `list`, `delete` | Grants by which writers close each other's statements, of one type or in one Space. |
@@ -255,8 +270,8 @@ in](#signing-in-and-the-administrators-session) names, whatever their label.
 | `describe` | `describe` | The surface's description; `gb describe <command>` one command. |
 
 And those of its own: `gb --admin`, above; `gb shell`, a person's shell of the data plane, one command a line; `gb init`, the manifest;
-`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)); and `gb account`, the operations
-of an installation's account service.
+`gb profile add`, a profile; `gb mcp serve`, the local MCP server ([The MCP](mcp.md)); `gb export`, a project's content written into a
+folder ([Taking a project's data out](export.md)); and `gb account`, the operations of an installation's account service.
 
 A write's text, a question, a turn and a tool's call are read from the file `--file` names, `-` for the standard input; a memory's text may
 also be given by `--content`. What a command line holds, another user of the machine may read in its process list, and a shell's history
