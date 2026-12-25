@@ -117,7 +117,7 @@ test('npm adds the package beside a program\'s own and brings no other; a progra
 const told = (file: string, options: object): readonly string[] =>
     ts.getPreEmitDiagnostics(compiled(file, options)).map((one) => `${one.file === undefined ? '' : one.file.fileName.slice(dirname(file).length + 1)} ${ts.flattenDiagnosticMessageText(one.messageText, ' ')}`);
 
-test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s, whether or not the program names Node\'s; what an operation takes and answers has the types that the guide names, and an input of another is refused', (t) => {
+test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s, with what tsc --init asks besides, whether or not the program names Node\'s; what an operation takes and answers has the types that the guide names, and an input of another is refused', (t) => {
     const { folder } = program(t);
     const guide = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
     const [first, ...others] = [...guide.matchAll(/^```ts\n([^]*?)^```$/gmu)].map(([, block]) => block as string);
@@ -126,7 +126,10 @@ test('the guide\'s TypeScript programs typecheck on the package, strict and with
     writeFileSync(file, [first, ...others].join('\n'));
     mkdirSync(join(folder, 'program', 'node_modules', '@types'), { recursive: true });
     symlinkSync(join(REPO, 'node_modules', '@types', 'node'), join(folder, 'program', 'node_modules', '@types', 'node'));
-    const WAYS = [{ module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] }] as const;
+    const INIT = { noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true, verbatimModuleSyntax: true, isolatedModules: true, noUncheckedSideEffectImports: true };
+    const WAYS = [
+        { module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024'], ...INIT }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] },
+    ] as const;
     for (const way of WAYS) assert.deepEqual(told(file, way), [], JSON.stringify(way));
     assert.ok(["`Inputs['search']`", "`Outputs['search']`"].every((type) => guide.includes(type)), 'the types the guide names');
     writeFileSync(file, `${first}

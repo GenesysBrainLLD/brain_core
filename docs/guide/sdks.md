@@ -146,10 +146,10 @@ const client = new GenesysBrain({
     environment: profile.environment,
     anchor: JSON.parse(readFileSync(profile.anchor, 'utf8')),
     connect: profile.connect,
-    credential: { kind: 'apiKey', bearer: held.GB_API_KEY, clientKey: await importClientKeyPkcs8(held.GB_CLIENT_KEY) },
+    credential: { kind: 'apiKey', bearer: held.GB_API_KEY!, clientKey: await importClientKeyPkcs8(held.GB_CLIENT_KEY!) },
 });
-const projectId = held.GB_PROJECT;
-const spaceId = process.argv[2];
+const projectId = held.GB_PROJECT!;
+const spaceId = process.argv[2]!;
 
 const accepted = await client.ingestMemory({ projectId, spaceId, content: 'Ostrava Freight moved its depot to Harbour Road.' });
 // Waited for while it is queued or running, to one of the states it ends in; in a state this program does not know, only while the answer
