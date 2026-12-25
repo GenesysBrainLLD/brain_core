@@ -109,11 +109,13 @@ is given the failed job back. It counts an untyped memory's text -- no `type`, n
 write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
 Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
-of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, while the server goes on
-running, and that any other is another write, before which the first is looked for with `genesysbrain_search`: found, it need not be written
-again; not found, it may still be waiting to be indexed, where no search finds it, so the step has the model look again later, or stop and
-tell its person, as a caller that may not search does. Where the answer of any of the call's tries was refused or never came, or was a
-proxy's page or a failure of the core's own, the step says that the write may have been made.
+of a write or a header. Of a `genesysbrain_ingest` that the core refused before it wrote it says that nothing was written, and has it called
+again however long after, unless a call of the same arguments within those 300 seconds may have written. Of one that may have written it
+says for how long the same call is the same write, while the server goes on running, and that any other is another write, before which the
+first is looked for with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where
+no search finds it, so the step has the model look again later, or stop and tell its person, as a caller that may not search does. Where the
+answer of any of the call's tries was refused or never came, was a proxy's page or a failure of the core's own, or, before the last, its
+`deadline_exceeded` or `unavailable`, the step says that the write may have been made.
 
 ## A host's MCP client
 

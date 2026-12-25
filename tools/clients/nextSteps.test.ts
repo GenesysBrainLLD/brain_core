@@ -397,6 +397,11 @@ const LOCAL_TOOLS = Object.freeze({
     genesysbrain_ingest: { projectId: projectIdOf('TEST'), spaceId: spaceIdOf('TEST'), content: 'A TEST note.' },
 });
 
+/** What the local server says of a call of its ingest that may have written: when the same call is that write, and what any other is looked for by first. */
+const SAME_WRITE = 'the same call within 5 minutes of the first, with the same arguments and while this server goes on running, is the same write. Any other is another write: '
+    + 'where you may not search, stop and tell your person; where you may, look for what it says with genesysbrain_search in its Space: found, it need not be written again; '
+    + 'not found, it may still be waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest.';
+
 // @lesson -- red with the local MCP's refusal saying the tables' step of a call to make again (apps/cli/src/mcp/server.ts, calledAgain): an
 // Idempotency-Key, an id or a client to make anew, of which no tool takes any, the masker's certificates to read, which no tool does, and
 // Retry-After, which no refusal carries; with an ingest any of whose tries had no answer it could take told nothing of the write it may have
@@ -404,9 +409,6 @@ const LOCAL_TOOLS = Object.freeze({
 test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest\'s that within 5 minutes, while the server goes on running, the same call is the same write, and that any other is looked for first, never written because no search finds it; every other code its own, the core\'s among them; never the operation\'s, none naming a key, an id, a client or certificates no tool takes or reads', async () => {
     const writing = MCP_TOOLS.filter((tool) => !OPERATIONS[tool.operationId as OperationId].safe).map((tool) => tool.name);
     assert.deepEqual(writing, ['genesysbrain_ingest'], 'the one tool that writes, which the words of a write name');
-    const same = 'the same call within 5 minutes of the first, with the same arguments and while this server goes on running, is the same write. Any other is another write: '
-        + 'where you may not search, stop and tell your person; where you may, look for what it says with genesysbrain_search in its Space: found, it need not be written again; '
-        + 'not found, it may still be waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest.';
     for (const [tool, args] of Object.entries(LOCAL_TOOLS)) {
         const [step, writes] = [toolArgumentsStep(tool), tool === 'genesysbrain_ingest'];
         assert.equal((await localRefusal(tool, { projectId: 'TEST' }, null)).nextStep, step, `${tool}: the input schema`);
@@ -424,18 +426,19 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
         const retried = core.filter((code) => PROBLEMS[code]!.action === 'retry');
         for (const code of retried) {
             const when = code === 'space_rekeying' ? 'once the Space\'s rekeying ends' : 'in a minute';
-            assert.equal(said.get(code), `Call ${tool} again ${when}${writes ? `: ${same}` : '.'}`, `${tool}, ${code}`);
+            const [again, open] = [`all ${tool} again ${when}`, code === 'deadline_exceeded' || code === 'unavailable'];
+            assert.equal(said.get(code), !writes ? `C${again}.` : open ? `C${again}: ${SAME_WRITE}` : `Nothing was written: c${again}.`, `${tool}, ${code}`);
         }
         for (const code of ANSWER_REFUSED) {
-            assert.equal(said.get(code)!.endsWith(` The write may have been made: ${same}`), writes, `${tool}, ${code}: ${said.get(code)}`);
+            assert.equal(said.get(code)!.endsWith(` The write may have been made: ${SAME_WRITE}`), writes, `${tool}, ${code}: ${said.get(code)}`);
             if (!writes) assert.doesNotMatch(said.get(code)!, /\bwrite\b/, `${tool}, ${code}: a read's`);
         }
         const page = new GenesysBrainError({ code: 'unavailable', action: 'retry', retryable: true, status: 502, title: 'TEST a front\'s page' });
-        assert.equal((await localRefusal(tool, args, page)).nextStep, `Call ${tool} again in a minute.${writes ? ` The write may have been made: ${same}` : ''}`, `${tool}: no word of the core's`);
+        assert.equal((await localRefusal(tool, args, page)).nextStep, `Call ${tool} again in a minute.${writes ? ` The write may have been made: ${SAME_WRITE}` : ''}`, `${tool}: no word of the core's`);
         const again = (code: string) => said.get(code)!.split('. The write may ')[0]!;
         assert.deepEqual(['transport_failed', 'reply_not_for_request', 'reply_signing_key_unknown', 'reply_signature_invalid'].filter((code) => !again(code).startsWith(`Call ${tool} again`)), [], `${tool}: the call made again, by the tool`);
         assert.equal(again('anchor_root_revoked').endsWith(`put it in the place of the one this server's profile names, then call ${tool} again.`), true, again('anchor_root_revoked'));
-        assert.equal(said.get('internal'), writes ? `${FAILED} The write may have been made: ${same}` : FAILED, 'a failure of the core\'s own, which may have come after the write');
+        assert.equal(said.get('internal'), writes ? `${FAILED} The write may have been made: ${SAME_WRITE}` : FAILED, 'a failure of the core\'s own, which may have come after the write');
         if (writes) assert.equal(said.get('idempotency_key_reused'), `Call ${tool} again once 5 minutes have passed since the first call with these arguments: it is then another write.`);
         // The certificates, which the server reads and no tool does.
         assert.equal(said.get('anchor_malformed'), `Call ${tool} again; if it persists, report it to the operator: the masker's certificates are malformed, and nothing is sealed to a key they do not certify.`);
@@ -455,7 +458,7 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
         const lost = async (code: string, nextStep: string) => (await localRefusal(tool, args, new GenesysBrainError({ code, action: PROBLEMS[code]!.action as GenesysBrainError['action'], retryable: false,
             status: PROBLEMS[code]!.status, title: 'TEST', problem: { code }, nextStep }))).nextStep;
         if (writes) {
-            const may = `The write may have been made: ${same}`;
+            const may = `The write may have been made: ${SAME_WRITE}`;
             assert.equal(await lost('masker_unavailable', perhaps), `Call ${tool} again in a minute. ${may}`);
             assert.equal(await lost('idempotency_key_reused', perhaps), may);
             assert.equal(await lost('unauthorized', `${PROBLEMS.unauthorized!.nextStep} ${perhaps}`), `${PROBLEMS.unauthorized!.nextStep} ${may}`);
@@ -465,6 +468,74 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
         const peer = new GenesysBrainError({ code: 'reply_malformed', action: 'none', retryable: false, status: 400, title: 'TEST', problem: { code: 'reply_malformed' } });
         assert.equal('nextStep' in await localRefusal(tool, args, peer), false, `${tool}: a peer's problem of a client's code`);
     }
+});
+
+/** A call of the local ingest: its content, and how it ends -- refused, with its job, given up by its host, under way until every other ended, or refused before any request. */
+type IngestCall = readonly [content: string, ends: GenesysBrainError | 'made' | 'given up' | 'under way' | 'no client'];
+
+/** The step of each call of the local ingest, one after the other in one run of the server; null of one with no refusal. */
+async function ingestSteps(calls: readonly IngestCall[]): Promise<Array<string | null>> {
+    const steps: Array<string | null> = calls.map(() => null);
+    let [at, moved] = [-1, (): void => {}];
+    let ended!: () => void;
+    const over = new Promise<void>((resolve) => { ended = resolve; });
+    const refusedAtOnce = refusedHere('credential_missing', 'reauthenticate', 'TEST');
+    await serveMcp({
+        version: 'TEST', err: () => {}, signal: new AbortController().signal, now: () => 1_000_000,
+        out: (line) => {
+            const { id, result } = JSON.parse(line) as { id: number; result: { isError?: boolean; content: Array<{ text: string }> } };
+            if (result.isError === true) steps[id] = String((JSON.parse(result.content[0]!.text) as { nextStep?: unknown }).nextStep);
+            moved();
+        },
+        lines: async function* () {
+            for (const [id, [content, ends]] of calls.entries()) {
+                at = id;
+                const answered = new Promise<void>((resolve) => { moved = resolve; });
+                yield JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { _meta: META, name: 'genesysbrain_ingest', arguments: { ...LOCAL_TOOLS.genesysbrain_ingest, content } } });
+                await answered;
+                if (ends === 'given up') yield JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { _meta: META, requestId: id } });
+            }
+            ended();
+        },
+        client: async () => {
+            const [, ends] = calls[at]!;
+            if (ends === 'no client') throw refusedAtOnce;
+            return { call: async (_operation: string, _input: unknown, { signal }: { readonly signal: AbortSignal }) => {
+                if (ends instanceof GenesysBrainError) throw ends;
+                if (ends === 'made') return {};
+                moved();
+                await Promise.race([over, new Promise<never>((_, reject) => { signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true }); })]);
+                return {};
+            } } as unknown as GenesysBrain;
+        },
+    });
+    return steps;
+}
+
+// @lesson -- red with a call that wrote nothing told as one that may have (apps/cli/src/mcp/server.ts, calledAgain): past the 5 minutes, or the
+// server started again, an agent stops for its person where nothing is to be found; and with one whose own refusal wrote nothing told so
+// where the same call before it may have written, or is under way (callTool): it is then written twice.
+test('@lesson the local MCP\'s refusal of an ingest that nothing was written by says so, and has it called again however long after; never where the same call before it may have written or is under way', async () => {
+    const lost = (code: string) => new GenesysBrainError({ ...refusalOf(code), nextStep: CLIENT_STEPS.perhaps_written });
+    const nothing = (when = 'in a minute') => `Nothing was written: call genesysbrain_ingest again ${when}.`;
+    const may = `Call genesysbrain_ingest again in a minute: ${SAME_WRITE}`;
+    const last = async (...calls: IngestCall[]) => (await ingestSteps(calls)).at(-1);
+    const down: IngestCall = ['TEST', refusalOf('masker_unavailable')];
+    assert.deepEqual(await ingestSteps([down, ['TEST', refusalOf('rate_limited')], ['TEST', refusalOf('request_timeout')], ['TEST', refusalOf('space_rekeying')], down]),
+        [nothing(), nothing(), nothing(), nothing('once the Space\'s rekeying ends'), nothing()], 'each refused before it wrote, whatever was before it');
+    const open: ReadonlyArray<IngestCall[1]> = [...['transport_failed', 'response_invalid', 'deadline_exceeded', 'unavailable', 'internal'].map(refusalOf), lost('masker_unavailable'), 'made', 'given up', 'under way'];
+    for (const ends of open) {
+        const what = ends instanceof GenesysBrainError ? ends.code : ends;
+        assert.equal(await last(['TEST', ends], down), may, `the same call before it: ${what}`);
+        assert.equal(await last(['TEST', ends], down, down), may, `and however many times it is made: ${what}`);
+        assert.equal(await last(down, ['TEST', ends], down), may, `the same call before it, itself after one that wrote nothing: ${what}`);
+        assert.equal(await last(['TEST another', ends], down), nothing(), `a call of other arguments before it: ${what}`);
+    }
+    assert.equal(await last(['TEST', 'no client'], down), nothing(), 'the same call before it refused before any request');
+    // A code of a later release that has its call asked again: whether it wrote is not known.
+    const later = new GenesysBrainError({ code: 'test_unlisted_code', action: 'retry', retryable: true, status: 503, title: 'TEST', problem: { code: 'test_unlisted_code' } });
+    assert.equal(await last(['TEST', later]), may);
+    assert.equal(await last(['TEST', later], down), may);
 });
 
 /** A message as the edge hands the hosted MCP its body: read off its text. */
