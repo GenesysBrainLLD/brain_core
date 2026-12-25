@@ -1,7 +1,7 @@
 # Security
 
-This page says how to report a vulnerability and what we answer, what is fixed and until when, how to check what you
-install, and how to learn of a fix. What binds us is [our support policy](https://genesysbrain.com/support.html).
+This page says how to report a vulnerability and what we answer, what is fixed and until when, and how to learn of a fix. What binds us is
+[our support policy](https://genesysbrain.com/support.html).
 
 ## Report a vulnerability
 
@@ -31,21 +31,6 @@ on invented data. Leave out every key, password and text of a real person, yours
 The latest release of 1.x. A fix comes in the next one, or at once in one of its own where the vulnerability can be used against an
 installation; no older release gets it, and [an upgrade](docs/guide/releases.md#upgrading) goes from any 1.x straight to the latest. 1.x
 gets its security fixes until December 2031 at the least, also once there is a 2.0.
-
-## Checking what you install
-
-A release on GitHub is not changed once it is out, neither its tag nor its files. From the release after 1.0.1 on, the SDKs and `gb` are
-among its files as packages, each beside its bill of materials: a CycloneDX file, `.cdx.json`, of what the package brings in. GitHub builds
-them from the release's commit and signs, for each file, where and from which commit it was built. With [GitHub's command
-line](https://cli.github.com), check a file before you install it:
-
-```sh
-gh attestation verify <the file> --repo GenesysBrainLLD/brain_core
-```
-
-1.0.0 and 1.0.1 were released as source, at their tags; 1.0.1's files are the bills of materials of the repository's locks. A package you
-make yourself from a clone ([Installing them](docs/guide/sdks.md#installing-them)) has the same bill of materials and no signature: nobody
-but you saw it built.
 
 ## How to learn of a fix
 

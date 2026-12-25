@@ -5,7 +5,7 @@ each is made again, the lessons and their runner, the shards and the tests' time
 folder holds and may import, gate 2's rules among it, is in [the repository](repository.md); the schema, how a change of it becomes a
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
-There is no build step but the packages' (gate 18) and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
+There is no build step and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
 `tsconfig.json` keeps possible, and `node --test` runs the lessons.
 
 ## What a local run needs
@@ -17,9 +17,8 @@ There is no build step but the packages' (gate 18) and no test framework. Node r
 | A Postgres 17 cluster of its own, empty, with pgvector and pg_textsearch preloaded | `DATABASE_URL`, naming a superuser and its password; unset, `postgresql://postgres:postgres@127.0.0.1:54329/postgres`, its port from `GENESYSBRAIN_DB_PORT` | gate 13 (`tools/db/check.ts`) and every suite that installs the schema (`createScratchDatabase`) |
 | `psql` | `GENESYSBRAIN_PSQL`; else the `psql` on the `PATH`. The CI gives gate 13 the server's major, 17, and the shards the runner's 16 | gate 13 and the suites that run its SQL (`makePsql` in `tools/db/check.ts`), `tools/ddl/oracleParity.test.ts` and `tools/db/oracle.test.ts` among them |
 | The zone UTC | `TZ=UTC` | the core's and the masker's servers, which refuse another zone (`ProcessZoneRefused`); the suites that start them hand on the run's zone |
-| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gates 17 and 18, `tools/python-suites`, the `python` part and `./tools/release-clients` |
-| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | gate 18, `./tools/release-bills`, and its suite among `tools/python-suites` |
-| `npm` | on the `PATH` | gate 18, which builds and installs the packages with it and uv, off the network |
+| The anchor's Python environment | Python 3.11 and `uv sync --frozen` in `packages/anchor/python`, made outside the repository (`UV_PROJECT_ENVIRONMENT`); its interpreter in `GENESYSBRAIN_PYTHON` | gate 17, `tools/python-suites`, the `python` part and `./tools/release-clients` |
+| uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites` |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
 | Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
@@ -146,10 +145,9 @@ in the module's header: a process of another language than Python, a native addo
 | 15 | `./tools/check-ddl` | The DDL, the grants and the type contract's renderings are `./tools/emit-ddl`'s output, byte for byte; no backslash of the schema's text is lost to JavaScript; every foreign key is served by an index |
 | 16 | `./tools/check-surface` | Every emission in `packages/surface/emitted/` is the emitter's output, and the declaration and every document keep the surface's rules |
 | 17 | `./tools/check-compare` | The public documents break nobody who has the last release, as its tag holds it; in a 1.0.x no answer grows; the changelog tells each change a program may meet; and the last release's SDKs read every answer the tree's core may give them ([below](#gate-17-the-last-release)) |
-| 18 | `./tools/check-packages` | The packages of the two SDKs and of `gb`, built from the tree, install in an empty folder off the network and run there; each holds its compiled entry, its notices and its description alone, and its bill of materials names what was installed with it (`tools/packages/check.ts`) |
 
 Gates 4 and 5+6 read the index against one fresh generation of the tree, made once into a temporary folder
-(`tools/indexer/freshShared.test.ts`). After gate 18, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
+(`tools/indexer/freshShared.test.ts`). After gate 17, `tools/python-suites` runs the anchor's vectors, the client's vectors, the Python
 SDK's suite, the guard's own lessons and those of [a release's bills of materials](releases.md#the-checks), each through
 `tools/tests/confinement.py`, whatever the others did. With no `GENESYSBRAIN_PYTHON` it refuses, red: a part that skipped them would be
 green of nothing. Gates 8, 10 and 11 choose their files among those git lists and does not ignore, tracked or not (`repoFiles` in
@@ -539,7 +537,7 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does; no tag starts a run, and [a release's packages](#a-releases-packages) are built by one started by hand. A newer push to a ref cancels the run before it:
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does. A newer push to a ref cancels the run before it:
 the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
 letter's case share one group, and a push to either cancels the other's run.
 
@@ -656,20 +654,6 @@ holds the list to those files and refuses the variable's name in the code of any
 interpreter, so it skips them with that reason. `python-sdk` makes the anchor's environment as the gates' job does, and runs
 `GENESYSBRAIN_CI_SHARD=python ./tools/ci`, which refuses to run where `GENESYSBRAIN_PYTHON` names no interpreter. `summary` is red
 unless that part ran every suite green, none skipped.
-
-### A release's packages
-
-`.github/workflows/release.yml` is started by hand, before a release is made ([The release](releases.md#the-release)), on the commit that
-passed the checks: it refuses any other, one `main` does not hold, and one whose version is between two releases. Its two jobs follow one
-another:
-
-- `packages` builds the packages with `./tools/build-packages`, each beside its bill of materials (CycloneDX 1.6, `tools/packages/sbom.ts`).
-  It alone runs the repository's code and its dependencies', and it may only read.
-- `provenance` signs, for each file, where and from which commit it was built. Whoever has a file checks it:
-  `gh attestation verify FILE --repo GenesysBrainLLD/brain_core`.
-
-It makes no release and gives no registry anything: the files wait on the run's page, and whoever makes the release takes them from there.
-`tools/tests/summary.test.ts` holds how it starts, the order and which job may write.
 
 ## Checks run by hand
 

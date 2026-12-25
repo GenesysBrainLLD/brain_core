@@ -7,7 +7,6 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
-import { pathToFileURL } from 'node:url';
 import { answerWritten, directWritten } from '../../../packages/masker-wire/src/testing/steps.ts';
 import { relayOf } from './lyingCore.ts';
 import { ok, personMakesWorkspace } from './person.ts';
@@ -57,14 +56,6 @@ export async function guideRuns(t: TestContext, heading: string, language: strin
     symlinkSync(REPO, join(installed, 'genesysbrain'));
     const program = join(world.workdir, language === 'ts' ? 'first.mts' : 'first.py');
     writeFileSync(program, guideProgram(heading, language));
-    // The package the program imports, in its folder as the guide has it installed: this tree's SDK, whose TypeScript Node runs as it is
-    // from outside node_modules alone.
-    if (language === 'ts') {
-        const sdk = join(world.workdir, 'node_modules', '@genesysbrain', 'sdk');
-        mkdirSync(sdk, { recursive: true });
-        writeFileSync(join(sdk, 'package.json'), JSON.stringify({ name: '@genesysbrain/sdk', type: 'module', exports: './index.js' }));
-        writeFileSync(join(sdk, 'index.js'), `export * from ${JSON.stringify(pathToFileURL(join(REPO, 'packages', 'sdk', 'src', 'index.ts')).href)};\n`);
-    }
     const runs: GuideRun[] = [];
     for (const job of jobs) {
         [reads, made] = [job, 0];

@@ -458,8 +458,7 @@ test('the check sees a file at the time the runner takes, not at an underestimat
 // this one. ITS LIMIT: it reads the code as TypeScript's parser does, not a name, nor a specifier, built at run time.
 const PYTHON_READER = 'tools/clients/testing/python.ts';
 const NAMING_ALLOWED = new Set([PYTHON_READER, 'tools/tests/run.ts', 'tools/tests/run.test.ts', 'tools/tests/summary.test.ts',
-    'packages/anchor/src/workflow.test.ts', 'tools/tests/confinementRun.test.ts', 'tools/tests/shards.test.ts',
-    'tools/packages/check.ts']); // a gate, no suite: it takes the interpreter from the reader, and names the variable in its refusal
+    'packages/anchor/src/workflow.test.ts', 'tools/tests/confinementRun.test.ts', 'tools/tests/shards.test.ts']);
 
 /** Every TypeScript file under the scanned roots, repo-relative with '/'. */
 function sourceFiles(repo: string): string[] {

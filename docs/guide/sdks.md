@@ -18,31 +18,13 @@ value or a longer text or list in one. The document an installation serves names
 1.0.0's says `2026-10-25`. The repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project
 of its own folder; each says its release as `RELEASE`.
 
-A program that keeps no clone takes each as a package, among the files of any release after 1.0.1 ([Checking what you
-install](../../SECURITY.md#checking-what-you-install)) or made from the clone of that same commit; none is on a public registry yet. With npm
-and uv, the first command writes three packages, `@genesysbrain/sdk`, `@genesysbrain/cli` ([The CLI](cli.md)) and the wheel `genesysbrain`,
-into a folder that is empty or not there, each beside its bill of materials: a CycloneDX 1.6 file, `.cdx.json`, of what it brings in.
-
-```sh
-./tools/build-packages ../packages
-npm install ../packages/genesysbrain-sdk-*.tgz            # in a program's folder, on Node 24 or later
-pip install ../packages/genesysbrain-*.whl                # in a program's environment, on Python 3.11 or later
-```
-
-(The paths are the clone's: a program's folder elsewhere names `packages` by its own path to it.) The program then imports
-`@genesysbrain/sdk`, or `genesysbrain`, as the samples below do. The wheel asks for `cryptography` at the locked version or a later one,
-which `pip` fetches; the TypeScript SDK depends on no package.
-
-A program on the machine of the clone may use the clone itself, with no package made:
-
-- **TypeScript**: Node 24 and the clone's packages (`npm ci`). The program imports `packages/sdk/src/index.ts` of the clone in the place of
-  `@genesysbrain/sdk`; Node runs its TypeScript as it is.
+- **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
+  TypeScript as it is.
 - **Python**: Python 3.11 and an environment made from `packages/anchor/python/uv.lock`, which holds one dependency, `cryptography`, and
-  what it pulls in. The program runs with `packages/anchor/python` in its `PYTHONPATH`, its import as it is:
+  what it pulls in; a program puts `packages/anchor/python` on its path and imports `genesysbrain`.
 
 ```sh
 UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 --project "$GB/genesysbrain/packages/anchor/python"
-export PYTHONPATH="$GB/genesysbrain/packages/anchor/python"       # and "$GB/sdk-python/bin/python" runs the program
 ```
 
 (`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
@@ -93,7 +75,8 @@ Each operation is a method of the client, named by its operationId, its inputs o
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { GenesysBrain, GenesysBrainError, importClientKeyPkcs8 } from '@genesysbrain/sdk';
+
+const { GenesysBrain, GenesysBrainError, importClientKeyPkcs8 } = await import(join(process.env.GB, 'genesysbrain/packages/sdk/src/index.ts'));
 
 // The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
 const config = JSON.parse(readFileSync(join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'genesysbrain/config.json'), 'utf8'));
@@ -138,8 +121,7 @@ try {
 }
 ```
 
-Saved as `first.mts` in that folder, the package installed there ([Installing them](#installing-them)), it runs with the key's file and a
-Space of its write cone:
+Saved as `first.mts` in that folder, it runs with the key's file and a Space of its write cone:
 
 ```sh
 GB_CREDENTIALS="$HOME/keys/agent-one.env" node first.mts <spaceId>
@@ -156,7 +138,8 @@ import os
 import sys
 import time
 
-from genesysbrain import Credential, GenesysBrain, GenesysBrainError, load_client_key_pkcs8
+sys.path.insert(0, os.path.join(os.environ["GB"], "genesysbrain", "packages", "anchor", "python"))
+from genesysbrain import Credential, GenesysBrain, GenesysBrainError, load_client_key_pkcs8  # noqa: E402
 
 # The installation, as the profile the folder's manifest names (else the CLI's default); and the key, as gb keys create --out wrote it.
 config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
@@ -209,10 +192,10 @@ except GenesysBrainError as error:
     print("refused", error.status, error.code, error.action, error.retryable, error.next_step)
 ```
 
-Saved as `first.py` in that folder, it runs in the environment the package is installed in:
+Saved as `first.py` in that folder, it runs on the environment made above:
 
 ```sh
-GB_CREDENTIALS="$HOME/keys/agent-one.env" python first.py <spaceId>
+GB_CREDENTIALS="$HOME/keys/agent-one.env" "$GB/sdk-python/bin/python" first.py <spaceId>
 ```
 
 ## What a call does
