@@ -34,7 +34,7 @@ const folderOf = (t: TestContext): string => {
 };
 const refused = (words: RegExp) => (error: unknown): boolean => error instanceof NotMade && words.test(error.message);
 
-test('the packages\' command leaves in its folder the two packages of the release the tree is, by the names of the guide\'s addresses, each run by its language\'s installer, and prints the digest of what each holds', { skip }, (t) => {
+test('the packages\' command leaves in its folder the two packages of the release the tree is, each run by its language\'s installer, and prints the digest of what each holds; the guide\'s commands take them by those names, each command held whole', { skip }, (t) => {
     const folder = join(folderOf(t), 'packages');
     const tree = treeRead(REPO);
     const command = (given: readonly string[], env = process.env) => spawnSync(join(REPO, 'tools', 'release-packages'), given, { encoding: 'utf8', env });
@@ -43,9 +43,15 @@ test('the packages\' command leaves in its folder the two packages of the releas
     assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
     const [archive, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
     assert.deepEqual(readdirSync(folder).sort(), [archive, wheel].sort());
-    const addressed = [...GUIDE.matchAll(/"([^"\n]*\/releases\/download\/[^"\n]*)"/gu)].map(([, address]) => address as string);
-    assert.deepEqual([...new Set(addressed)].sort(),
-        [wheel.replace(pep440(RELEASE), '$RELEASE'), archive.replace(RELEASE, '$RELEASE')].map((file) => `https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/${file}`).sort());
+    const [forNode, forPython] = [archive.replace(RELEASE, '$RELEASE'), wheel.replace(pep440(RELEASE), '$RELEASE')];
+    const address = (file: string): string => `"https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/${file}"`;
+    assert.deepEqual(GUIDE.split('\n').map((text) => text.trim()).filter((text) => text.includes('$RELEASE-')), [
+        `npm install ${address(forNode)}`, `pip install ${address(forPython)}`,
+        `curl -fLO ${address(forNode)}`, `pip download --dest sdk ${address(forPython)}`,
+        `npm install --offline "./${forNode}"`, `pip install --no-index --find-links sdk "sdk/${forPython}"`,
+        `gh release verify-asset "v$RELEASE" "${forNode}" --repo GenesysBrainLLD/brain_core`,
+        `.venv/bin/pip install ${address(forPython)}`,
+    ], 'each command of the guide that takes a package, whole');
     const line = (file: string, contents: string, by: string): RegExp => new RegExp(`^  ${file.replaceAll('.', '\\.')}: \\d+ files, whose digest is ${contents}; installed by ${by}$`, 'u');
     const [typescript, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string];
     assert.match(typescript, line(archive, digestOf(contentsOf(installedByNpm(REPO, join(folder, archive), join(folder, '..', 'program')))), 'npm \\S+, and [1-9]\\d{2,} lessons of the common vectors passed on it, on Node 2\\d\\.\\S+'));
