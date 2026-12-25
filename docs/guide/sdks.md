@@ -247,12 +247,13 @@ except GenesysBrainError as error:
     print("refused", error.status, error.code, error.action, error.retryable, error.next_step)
 ```
 
-Saved as `first.py` in that folder, it runs on the environment the SDK is installed in, such as one made for it there, whose Python is 3.11
-or later:
+Saved as `first.py` in that folder, it runs on the environment the SDK is installed in. These lines make one there with uv, which fetches a
+Python 3.11 where the machine has none. `$GB/uv/uv` is the uv of [A local installation on a Mac](install-mac.md); on another machine, use a
+uv of yours:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
+"$GB/uv/uv" venv --python 3.11 .venv
+"$GB/uv/uv" pip install --python .venv "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>
 ```
 
