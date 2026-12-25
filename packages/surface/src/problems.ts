@@ -421,8 +421,15 @@ export const toolArgumentsStep = (tool: string): string => `Call ${tool} again w
 /** When a tool's call refused for now may be made again, at both MCP servers: past `wait`, or once a Space's rekeying ends, whose length nobody knows. */
 export const againWhen = (code: string, wait: string): string => (code === 'space_rekeying' ? "once the Space's rekeying ends" : `in ${wait}`);
 
-/** What precedes another call of the ingest where the first may have written, at both MCP servers, for a caller that may search. */
-export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there';
+/**
+ * What a caller that may search does of a write that may have been made, before another call of the ingest, at both MCP servers. No search finds
+ * a write that waits to be indexed: what is found is known, and what is not found is not known to be missing.
+ */
+export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space: found, it need not be written again; not found, it may still be '
+    + 'waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest';
+
+/** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes. */
+export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
 
 /**
  * A refusal of the MCP protocol: its message, which names nothing the host wrote, and the host's next step, the protocol's own, which an

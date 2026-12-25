@@ -358,6 +358,9 @@ async function localRefusal(name: string, args: Record<string, unknown>, thrown:
     return JSON.parse(result.content[0]!.text) as Record<string, unknown>;
 }
 
+/** The step of a failure of a server's own, or the core's, at both MCP servers: the table's names a key, which no tool takes. */
+const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.';
+
 /** The clients' codes of a call sent whose answer they refused, or that none answered: the core may have made what it asked. */
 const ANSWER_REFUSED = [...Object.keys(CLIENT_PROBLEMS).filter((code) => code.startsWith('reply_')), 'response_invalid', 'unexpected_answer', 'transport_failed', 'output_too_deep', 'projection_invalid'];
 
@@ -390,12 +393,15 @@ const LOCAL_TOOLS = Object.freeze({
 });
 
 // @lesson -- red with the local MCP's refusal saying the tables' step of a call to make again (apps/cli/src/mcp/server.ts, calledAgain): an
-// Idempotency-Key, an id or a client to make anew, of which no tool takes any, and Retry-After, which no refusal carries; and with an ingest
-// whose answer was refused told nothing of the write it may have made, or of when the same call is that write.
-test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest\'s that within 5 minutes the same call is the same write, and looked for first after them; every other code its own, the core\'s among them; never the operation\'s, none naming a key, an id or a client the tool does not take', async () => {
+// Idempotency-Key, an id or a client to make anew, of which no tool takes any, the masker's certificates to read, which no tool does, and
+// Retry-After, which no refusal carries; with an ingest any of whose tries had no answer it could take told nothing of the write it may have
+// made, or of when the same call is that write; or with one to be written again because a search found nothing.
+test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments off the tool\'s schema the tool called again by it; one the same call may be made again after, the tool called again, an ingest\'s that within 5 minutes, while the server goes on running, the same call is the same write, and that any other is looked for first, never written because no search finds it; every other code its own, the core\'s among them; never the operation\'s, none naming a key, an id, a client or certificates no tool takes or reads', async () => {
     const writing = MCP_TOOLS.filter((tool) => !OPERATIONS[tool.operationId as OperationId].safe).map((tool) => tool.name);
     assert.deepEqual(writing, ['genesysbrain_ingest'], 'the one tool that writes, which the words of a write name');
-    const same = 'the same call within 5 minutes of the first, with the same arguments, is the same write; later it is another: where you may search, look for what it says with genesysbrain_search in its Space, and call genesysbrain_ingest again only where it is not there.';
+    const same = 'the same call within 5 minutes of the first, with the same arguments and while this server goes on running, is the same write. Any other is another write: '
+        + 'where you may not search, stop and tell your person; where you may, look for what it says with genesysbrain_search in its Space: found, it need not be written again; '
+        + 'not found, it may still be waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest.';
     for (const [tool, args] of Object.entries(LOCAL_TOOLS)) {
         const [step, writes] = [toolArgumentsStep(tool), tool === 'genesysbrain_ingest'];
         assert.equal((await localRefusal(tool, { projectId: 'TEST' }, null)).nextStep, step, `${tool}: the input schema`);
@@ -407,7 +413,7 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
         for (const code of [...core, ...Object.keys(CLIENT_PROBLEMS).filter((c) => c !== 'usage')]) {
             const problem = await localRefusal(tool, args, refusalOf(code));
             said.set(code, String(problem.nextStep));
-            assert.doesNotMatch(String(problem.nextStep), /Idempotency-Key|Retry-After|\bids? it had\b|\bclient anew\b/, `${tool}, ${code}`);
+            assert.doesNotMatch(String(problem.nextStep), /Idempotency-Key|Retry-After|\bids? it had\b|\bclient anew\b|getMaskerCertificates/, `${tool}, ${code}`);
             assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${tool}, ${code}: never the operation's step`);
         }
         const retried = core.filter((code) => PROBLEMS[code]!.action === 'retry');
@@ -424,15 +430,32 @@ test('@lesson the local MCP\'s refusal says its cause\'s next step: arguments of
         const again = (code: string) => said.get(code)!.split('. The write may ')[0]!;
         assert.deepEqual(['transport_failed', 'reply_not_for_request', 'reply_signing_key_unknown', 'reply_signature_invalid'].filter((code) => !again(code).startsWith(`Call ${tool} again`)), [], `${tool}: the call made again, by the tool`);
         assert.equal(again('anchor_root_revoked').endsWith(`put it in the place of the one this server's profile names, then call ${tool} again.`), true, again('anchor_root_revoked'));
-        if (writes) {
-            assert.equal(said.get('idempotency_key_reused'), `Call ${tool} again once 5 minutes have passed since the first call with these arguments: it is then another write.`);
-            assert.equal(said.get('internal'), `${PROBLEMS.internal!.nextStep} The write may have been made: ${same}`, 'a failure of the core\'s own, which may have come after the write');
-        }
+        assert.equal(said.get('internal'), writes ? `${FAILED} The write may have been made: ${same}` : FAILED, 'a failure of the core\'s own, which may have come after the write');
+        if (writes) assert.equal(said.get('idempotency_key_reused'), `Call ${tool} again once 5 minutes have passed since the first call with these arguments: it is then another write.`);
+        // The certificates, which the server reads and no tool does.
+        assert.equal(said.get('anchor_malformed'), `Call ${tool} again; if it persists, report it to the operator: the masker's certificates are malformed, and nothing is sealed to a key they do not certify.`);
+        assert.equal(said.get('anchor_signature_invalid'), `Call ${tool} again; if it persists, report it to the operator: the signature of the masker's certificates does not verify, and is never trusted.`);
+        assert.equal(said.get('anchor_expired'), `Set this machine's clock right, or ask the operator to renew the masker's certificates, then call ${tool} again.`);
+        const rotated = `Call ${tool} again: the masker's key changed meanwhile, and the call is then sealed to its current one.`;
+        if (writes) assert.equal(said.get('ingress_key_rotated'), rotated);
         // Every other says the table's own.
-        const own = new Set([...retried, ...ANSWER_REFUSED, 'anchor_root_unknown', 'anchor_root_revoked', ...(writes ? ['idempotency_key_reused', 'internal'] : [])]);
+        const own = new Set([...retried, ...ANSWER_REFUSED, 'anchor_root_unknown', 'anchor_root_revoked', 'anchor_malformed', 'anchor_signature_invalid', 'anchor_expired', 'internal',
+            ...(writes ? ['idempotency_key_reused', 'ingress_key_rotated'] : [])]);
         const others = [...said].filter(([code]) => !own.has(code));
         assert.ok(others.length > 50, `${others.length} codes`);
         assert.deepEqual(others.filter(([code, step]) => step !== (code === 'invalid_request' ? PROBLEMS : { ...PROBLEMS, ...CLIENT_PROBLEMS })[code]!.nextStep), [], tool);
+        // A write one of whose tries had no answer, whatever refused the last: said in the server's words where the SDK says it in its own, after
+        // its cause's step or in the place of one that has it asked again or made as another.
+        const perhaps = CLIENT_STEPS.perhaps_written;
+        const lost = async (code: string, nextStep: string) => (await localRefusal(tool, args, new GenesysBrainError({ code, action: PROBLEMS[code]!.action as GenesysBrainError['action'], retryable: false,
+            status: PROBLEMS[code]!.status, title: 'TEST', problem: { code }, nextStep }))).nextStep;
+        if (writes) {
+            const may = `The write may have been made: ${same}`;
+            assert.equal(await lost('masker_unavailable', perhaps), `Call ${tool} again in a minute. ${may}`);
+            assert.equal(await lost('idempotency_key_reused', perhaps), may);
+            assert.equal(await lost('unauthorized', `${PROBLEMS.unauthorized!.nextStep} ${perhaps}`), `${PROBLEMS.unauthorized!.nextStep} ${may}`);
+            assert.equal(await lost('ingress_key_rotated', `${PROBLEMS.ingress_key_rotated!.nextStep} ${perhaps}`), `${rotated} ${may}`);
+        }
         // A code of the client's own in a problem a peer answered: none of the client's words.
         const peer = new GenesysBrainError({ code: 'reply_malformed', action: 'none', retryable: false, status: 400, title: 'TEST', problem: { code: 'reply_malformed' } });
         assert.equal('nextStep' in await localRefusal(tool, args, peer), false, `${tool}: a peer's problem of a client's code`);
@@ -503,7 +526,9 @@ test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments o
             const known = PROBLEMS[String(problem.code)]!;
             const when = code === 'space_rekeying' ? 'once the Space\'s rekeying ends' : 'in 5 seconds';
             const again = `${tool === 'genesysbrain_ingest' ? 'Nothing was written: call' : 'Call'} ${tool} again ${when}.`;
-            assert.deepEqual([problem.action, problem.retryable, problem.nextStep], [known.action, known.retryable, known.action === 'retry' ? again : known.nextStep], `${tool}, ${code}`);
+            // The table's step, but for a failure of the core's own, whose step there names a key.
+            const own = problem.code === 'internal' ? FAILED : known.nextStep;
+            assert.deepEqual([problem.action, problem.retryable, problem.nextStep], [known.action, known.retryable, known.action === 'retry' ? again : own], `${tool}, ${code}`);
             assert.doesNotMatch(String(problem.nextStep), /Idempotency-Key|Retry-After/, `${tool}, ${code}`);
             assert.ok(!saysAnOperationsStep(JSON.stringify(problem)), `${tool}, ${code}: never the operation's step`);
             said.add(String(problem.code));
@@ -578,7 +603,7 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['no-version', -32600, MCP_REFUSALS.notJsonRpc.nextStep], ['no-method', -32600, MCP_REFUSALS.notJsonRpc.nextStep],
             ['opening', -32602, MCP_REFUSALS.opening.nextStep], ['initialize', -32022, MCP_REFUSALS.initialize.nextStep], ['meta', -32602, MCP_REFUSALS.meta.nextStep],
             ['version', -32022, MCP_REFUSALS.version.nextStep], ['older-method', -32601, MCP_REFUSALS.olderMethod.nextStep],
-            ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, PROBLEMS.internal!.nextStep],
+            ['method', -32601, MCP_REFUSALS.method.nextStep], ['tool', -32602, MCP_REFUSALS.tool.nextStep], ['own', -32603, FAILED],
         ];
         for (const [id, code, said] of expected) assert.deepEqual([local.errors.get(id)?.code, step(local.errors.get(id))], [code, said], `${name}: local ${id}`);
         assert.equal(local.errors.get('own')?.message, 'open failed: ENOENT', `${name}: the server's own failure by the call that failed and its code`);
@@ -599,7 +624,7 @@ test('@lesson every refusal of the protocol at both MCP servers says its next st
             ['a body that does not parse', base, { ok: false, answer: problem('malformed_body') }, -32700, PROBLEMS.malformed_body!.nextStep],
             ['a body past its bound', base, { ok: false, answer: problem('body_too_large', {}, { connection: 'close' }) }, -32600, PROBLEMS.body_too_large!.nextStep],
             ['a body too deep', base, { ok: false, answer: problem('body_too_complex') }, -32600, PROBLEMS.body_too_complex!.nextStep],
-            ['a body its client left', base, { ok: false, answer: problem('internal') }, -32603, PROBLEMS.internal!.nextStep],
+            ['a body its client left', base, { ok: false, answer: problem('internal') }, -32603, FAILED],
             ['a list', base, { ok: true, value: [name] }, -32600, MCP_REFUSALS.notObject.nextStep],
             ['no jsonrpc', base, { ok: true, value: { id: 1, method: name } }, -32600, MCP_REFUSALS.notJsonRpc.nextStep],
             ['an id of no form', base, { ok: true, value: { jsonrpc: '2.0', id: { [name]: 1 }, method: 'tools/list' } }, -32600, MCP_REFUSALS.id.nextStep],
@@ -662,7 +687,7 @@ test('@lesson a failure of the CLI\'s own and of the local MCP\'s says what it a
             // The local MCP: a call that fails so, answered internal; a message whose answer fails so, said on its stderr.
             const local = await localAnswers([call], 1, failure as Error);
             const answered = local.errors.get('own');
-            assert.deepEqual([answered?.code, answered?.message, answered?.data?.code, answered?.data?.nextStep], [-32603, said ?? title, 'internal', PROBLEMS.internal!.nextStep],
+            assert.deepEqual([answered?.code, answered?.message, answered?.data?.code, answered?.data?.nextStep], [-32603, said ?? title, 'internal', FAILED],
                 `${name}: ${what}, the local MCP's`);
             assert.ok(!local.written.includes(name), `${name}: ${what}: the local MCP hands back none of it: ${local.written}`);
             const err: string[] = [];

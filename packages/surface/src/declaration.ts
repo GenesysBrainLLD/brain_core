@@ -312,8 +312,8 @@ export const SURFACE: Declaration = {
                 minting: {
                     keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
-                        + `${LOCAL_MCP_KEEPS_SECONDS} seconds: the same call asked again within them, its answer lost, is the same operation; other arguments, or past them, `
-                        + 'another. An argument left out is its default.',
+                        + `${LOCAL_MCP_KEEPS_SECONDS} seconds, in its process alone: the same call asked again within them of a server that goes on running, its answer `
+                        + 'lost, is the same operation; other arguments, past them, or once the server is started again, another. An argument left out is its default.',
                     // An input whose operation's own words name the key the server holds, said as the server reads it.
                     inputs: {
                         ...LOCAL_WRITING_SAID,

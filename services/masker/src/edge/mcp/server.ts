@@ -19,7 +19,8 @@ import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
 } from '../../../../../packages/surface/src/mcp.ts';
 import {
-    EDGE_DETAILS, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal, type ProblemCode,
+    EDGE_DETAILS, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal,
+    type ProblemCode,
 } from '../../../../../packages/surface/src/problems.ts';
 import type { IngestPayload } from '../../envelope/payload.ts';
 import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../answers.ts';
@@ -111,6 +112,8 @@ const HOSTED_REFUSALS = Object.freeze({
  */
 const perhapsWritten = (code: ProblemCode | undefined): string => `The write may have been made, but no answer gave its job's id: wait a minute, ${LOOK_FOR_A_WRITE}, `
     + `since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
+/** A code's own step, `internal`'s without the key the table's names. */
+const stepOf = (code: ProblemCode): string => (code === 'internal' ? INTERNAL_AT_A_TOOL : PROBLEMS[code].nextStep);
 const secondsOf = ({ headers }: EdgeAnswer): string => {
     const seconds = headers?.['retry-after'] ?? String(EDGE_RETRY_AFTER_SECONDS);
     return `${seconds} second${seconds === '1' ? '' : 's'}`;
@@ -125,7 +128,7 @@ function calledAgain({ definition, operationId }: HostedTool, answer: EdgeAnswer
 /** A refusal's around the tools, at the route, where what the request asked may not have been read. */
 function sentAgain(answer: EdgeAnswer, code: ProblemCode): string {
     if (answer.unconfirmed === true) return perhapsWritten(code);
-    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, nothing was written.` : PROBLEMS[code].nextStep;
+    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, nothing was written.` : stepOf(code);
 }
 
 /**
@@ -165,7 +168,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
      * A tool's refusal as its result: isError, in its text the problem's code and action, its cause's next step -- its code's, or the tool
      * called again by its input schema for arguments that do not hold it -- and, of its extras, the positions of the Spaces it is about.
      */
-    const refusedResult = (code: ProblemCode, { detail, spacePositions, nextStep = PROBLEMS[code].nextStep }: { readonly detail?: string; readonly nextStep?: string } & Pick<EdgeExtras, 'spacePositions'> = {}) => {
+    const refusedResult = (code: ProblemCode, { detail, spacePositions, nextStep = stepOf(code) }: { readonly detail?: string; readonly nextStep?: string } & Pick<EdgeExtras, 'spacePositions'> = {}) => {
         const { title, action, retryable } = problemOf(code);
         const said = { code, title, action, retryable, detail, spacePositions, nextStep };
         return { isError: true, content: [{ type: 'text', text: JSON.stringify(said) }] };

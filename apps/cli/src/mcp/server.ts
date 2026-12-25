@@ -18,10 +18,10 @@ import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
 } from '../../../../packages/surface/src/mcp.ts';
 import {
-    LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
+    INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
 } from '../../../../packages/surface/src/problems.ts';
 import {
-    GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
+    CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
 } from '../../../../packages/sdk/src/index.ts';
 import { failureOf, failureSaid, heldToPrintedDepth, jsonText, printDiagnostic, printStepOf, printedProblem, stepOf } from '../output.ts';
 import { withManifest, type Manifest } from '../profile.ts';
@@ -158,25 +158,38 @@ const KEPT = `${MCP_KEEPS_SECONDS / 60} minutes`;
 
 /**
  * THE STEP OF A REFUSED CALL in this server's own words, where the tables' names what its tools take none of: an Idempotency-Key and an id,
- * which it mints and keeps for a call's arguments (mintedFor), so that a write is said by its arguments and its time; a client to make anew,
- * which it makes at each call, its anchor's file read then; and Retry-After, which its client waited for and no refusal of it carries. None
- * where its code's step is its own.
+ * which it mints and keeps for a call's arguments (mintedFor), so that a write is said by its arguments, its time and the server's own run;
+ * the masker's certificates and a client to make anew, which it reads and makes at each call, its anchor's file read then; and Retry-After,
+ * which no refusal of its client carries. None where its code's step is its own.
  */
-function calledAgain(tool: string, reads: boolean, { code, action, problem }: GenesysBrainError): string | undefined {
+function calledAgain(tool: string, reads: boolean, { code, action, problem, nextStep }: GenesysBrainError): string | undefined {
     const read = `Call ${tool} again`;
-    const same = `the same call within ${KEPT} of the first, with the same arguments, is the same write; later it is another: where you may search, ${LOOK_FOR_A_WRITE}.`;
-    const written = reads ? '' : ` The write may have been made: ${same}`;
+    const same = `the same call within ${KEPT} of the first, with the same arguments and while this server goes on running, is the same write. `
+        + `Any other is another write: where you may not search, stop and tell your person; where you may, ${LOOK_FOR_A_WRITE}.`;
+    // A write may have been made where the SDK says so, of an answer it refused or of a try that had none, and where the core failed inside.
+    const said = nextStep?.indexOf(CLIENT_STEPS.perhaps_written) ?? -1;
+    const perhaps = !reads && (code === 'internal' || said >= 0 || (code === 'unavailable' && problem === null));
     const steps: Readonly<Record<string, string>> = {
-        ...doorSteps({ read, written, anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
-        unavailable: `${read} in a minute.${written}`,
-        reply_signature_invalid: `${read}; if it persists, report it with the requestId: the signature of the rendering does not verify.${written}`,
-        reply_signing_key_unknown: `${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.${written}`,
+        ...doorSteps({ read, written: '', anew: `put it in the place of the one this server's profile names, then call ${tool} again` }),
+        unavailable: `${read} in a minute.`,
+        reply_signature_invalid: `${read}; if it persists, report it with the requestId: the signature of the rendering does not verify.`,
+        reply_signing_key_unknown: `${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.`,
+        anchor_malformed: `${read}; if it persists, report it to the operator: the masker's certificates are malformed, and nothing is sealed to a key they do not certify.`,
+        anchor_signature_invalid: `${read}; if it persists, report it to the operator: the signature of the masker's certificates does not verify, and is never trusted.`,
+        anchor_expired: `Set this machine's clock right, or ask the operator to renew the masker's certificates, then call ${tool} again.`,
     };
-    // A refusal the client made alone, as the SDK says its own table's (stepOfCode): never a peer's problem of that name.
-    if (problem === null && Object.hasOwn(steps, code)) return steps[code];
-    if (code === 'idempotency_key_reused') return `${read} once ${KEPT} have passed since the first call with these arguments: it is then another write.`;
-    if (code === 'internal') return `${PROBLEMS.internal.nextStep}${written}`;
-    return action === 'retry' ? `${read} ${againWhen(code, 'a minute')}${reads ? '.' : `: ${same}`}` : undefined;
+    const own = (): string | undefined => {
+        // A refusal the client made alone, as the SDK says its own table's (stepOfCode): never a peer's problem of that name.
+        if (problem === null && Object.hasOwn(steps, code)) return steps[code];
+        if (code === 'internal') return INTERNAL_AT_A_TOOL;
+        if (code === 'ingress_key_rotated') return `${read}: the masker's key changed meanwhile, and the call is then sealed to its current one.`;
+        if (code === 'idempotency_key_reused' && !perhaps) return `${read} once ${KEPT} have passed since the first call with these arguments: it is then another write.`;
+        return action === 'retry' ? `${read} ${againWhen(code, 'a minute')}${reads || perhaps ? '.' : `: ${same}`}` : undefined;
+    };
+    if (!perhaps) return own();
+    // First its cause's own step, this server's or the one the SDK says before that of the write, where it says one.
+    const first = own() ?? nextStep?.slice(0, said).trimEnd() ?? '';
+    return `${first}${first === '' ? '' : ' '}The write may have been made: ${same}`;
 }
 
 /** A tool's call, to its result: the structured answer and its text, or the refusal with isError. */
@@ -292,7 +305,7 @@ export async function serveMcp(host: McpHost): Promise<number> {
         } catch (error) {
             // A failure of the server's own is internal's, its next step that code's: a system call's by the call and its code, any other
             // by the code's title, none of its words (failureOf).
-            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: PROBLEMS.internal.nextStep }, data: { code: 'internal' } };
+            const failed = { code: RPC.internalError, refusal: { message: failureOf(error) ?? PROBLEMS.internal.title, nextStep: INTERNAL_AT_A_TOOL }, data: { code: 'internal' } };
             if (!controller.signal.aborted) fail(own, error instanceof Refused ? error.answer : failed);
         } finally {
             inFlight.delete(key);

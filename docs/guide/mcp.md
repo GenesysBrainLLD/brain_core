@@ -109,9 +109,11 @@ is given the failed job back. It counts an untyped memory's text -- no `type`, n
 write, the masker counts once it has made them, naming neither ([Limits](limits.md#writes)).
 
 Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
-of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, and that a later one is
-another, to be made only once `genesysbrain_search`, where the caller may search, has not found the first; and, where its answer was
-refused, never came, or was a proxy's page or a failure of the core's own, that the write may have been made.
+of a write or a header. Of a `genesysbrain_ingest` it says too for how long the same call is the same write, while the server goes on
+running, and that any other is another write, before which the first is looked for with `genesysbrain_search`: found, it need not be written
+again; not found, it may still be waiting to be indexed, where no search finds it, so the step has the model look again later, or stop and
+tell its person, as a caller that may not search does. Where the answer of any of the call's tries was refused or never came, or was a
+proxy's page or a failure of the core's own, the step says that the write may have been made.
 
 ## A host's MCP client
 
@@ -217,8 +219,9 @@ The hosted server keeps nothing between its replicas: it mints each write's key 
 `unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the request's deadline
 passed, in a JSON-RPC error, HTTP `503`:
 
-- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Wait a minute,
-  look for it with `genesysbrain_search`, and send it again only where it is not there. A failure of the core's own at its queue,
+- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Wait a minute
+  and look for it with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where no
+  search finds it, so look again later, or stop and tell your person before any other call. A failure of the core's own at its queue,
   `internal`, says the same, and to report it where it comes again.
 - **Nothing was written**, where it reached no queue: the call may be sent again, after the seconds the step says, since a tool's result has
   no `Retry-After`.
