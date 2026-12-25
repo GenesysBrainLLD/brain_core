@@ -7,7 +7,7 @@ import type { AnswerFrom, AnswerPartialRead, AnswerUnitStatedTwice, ComputeReque
 import type { MaskerChannel } from '../masker/channel.ts';
 import type { ClearRead } from '../repositories/clearMaterial.ts';
 import type { StoreRead } from '../repositories/storeReads.ts';
-import type { Writer } from '../search/written.ts';
+import type { Fragment } from '../search/written.ts';
 
 /**
  * A row an answer rests on: a passage by its document and ordinal, a record by its Space and id, a table's line by its address; a document by
@@ -90,8 +90,11 @@ export type PrivateDeps = {
     readonly traceId?: string;
     /** The milliseconds the masker may take for the call: the request's time left, less the agent's own. */
     readonly budgetMs: () => number;
-    /** Told of the writer of every line a reply shows of tables, a cell, a first line or a label of it, once the reply is written. */
-    readonly onWriters?: (writers: readonly Writer[]) => void;
+    /**
+     * Told, once the reply is written, of what it shows of tables' lines (search/written.ts, Fragment): the writers of every cell, first line or label it
+     * writes, and where every line it computed on is written, one it counted or summed too, since its result is made of them all.
+     */
+    readonly onShown?: (fragments: readonly Fragment[]) => void;
     /**
      * A plan's step (private.ts, planTool), its number: its computation held for the plan's one call, answered its handle and its form's kind
      * and size; the tags the plan's steps name so far, by namespace, each with where it stands, which a step's count of writes adds to and its

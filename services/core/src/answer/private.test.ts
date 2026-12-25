@@ -696,14 +696,14 @@ test('@lesson the lines of a computation are one statement, a unit asked or none
         await statements({ doc: [...RECEIVED.six], distinct: 'Lot' })], [1, 1, 2]);
 });
 
-// @lesson -- red with a computation's lines told otherwise than its reply shows them (private.ts, linesOf's writers, publicRows): a first cell,
+// @lesson -- red with a computation's lines told otherwise than its reply shows them (private.ts, linesOf's `shown`, publicRows): a first cell,
 // a table's first line or a unit stated twice untold, or the rows of a public result past its reply's characters told -- which a chat's turn
 // reads to say whether its model was shown an agent's text.
 test('@lesson a computation tells the writer of every line its reply shows -- the first cells it took, the first line of a table it left out, a unit stated twice, a public result\'s rows -- once the reply is written, and of none it leaves out', async () => {
     await editionsSpace();
     const run = async (call: Record<string, unknown>, read: StoreRead = AS_QUILL) => {
         const writers: Writer[] = [];
-        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onWriters: (some) => { writers.push(...some); } }), ledgerOf(), call));
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { writers.push(...some.flatMap((f) => f.writers)); } }), ledgerOf(), call));
         return { reply, writers: writers.map((w) => [w.ownerKind, w.ownerId, w.speaker]) };
     };
     const WREN_WROTE = ['subject', WREN, 'person'];
@@ -717,6 +717,38 @@ test('@lesson a computation tells the writer of every line its reply shows -- th
     const kept = await run({ op: 'filter', rows: { doc: D.long, value: 'Count', to: 1_500 }, cmp: 'gte', threshold: 1 });
     assert.ok(kept.reply.rows_total === 1_499 && (kept.reply.rows as unknown[]).length < 1_499, 'the control: a public result shown in part');
     assert.equal(kept.writers.length, (kept.reply.rows as unknown[]).length + 8, 'the rows shown alone, beside the first cells');
+});
+
+// @lesson -- red with a computation's lines told by their writers alone, or those its reply writes alone (storeReads.ts, readLinesAsRows's `saidIn`; private.ts,
+// linesOf's `shown`): the document of a line summed, counted or kept, of one that repeats a unit, of each value of a unit stated twice, of a label the cells'
+// conditions leave out, of a table left out by its first line -- an answer that gives the result outlives them --; or with one it took nothing of told.
+test('@lesson a computation is told where every line its result is made of is written, each document at its version and in its passage\'s write -- summed past the cells it shows, counted, repeating a unit, of a unit stated twice, a label its conditions leave out, a first line it left out --, and nowhere else', async () => {
+    await editionsSpace();
+    const [n2023, n2024] = [[D.y2023, 1, NS.y2023], [D.y2024, 1, NS.y2024]] as const;
+    const pair = (ids: readonly string[]) => ids.map((id) => [id, 1, null] as const);
+    const lots = { value: 'Value', distinct: 'Lot', label: 'Buyer' };
+    const long = documentId(0x4f0);
+    await writeDocument({ id: long, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ...Array.from({ length: 9 }, (_, k) => [`Lot ${k}`, '1'])], ns: null });
+    const ninth = documentId(0x4f1);
+    await writeDocument({ id: ninth, owner: WREN, space: EDITIONS, published: true, table: [['Lot', 'Value'], ['Lot 10', '1']], ns: null });
+    const cases: ReadonlyArray<readonly [name: string, read: StoreRead, call: Record<string, unknown>, from: ReadonlyArray<readonly [string, number, string | null]>]> = [
+        ['a sum, and a table that names no such column', AS_QUILL, { op: 'sum', rows: { doc: [D.y2023, D.y2024], value: 'value' } }, [n2023, n2024]],
+        ['a sum past the eight cells it shows', AS_EDITIONS, { op: 'sum', rows: { doc: [long, ninth], value: 'Value' } }, pair([long, ninth])],
+        ['a count of the lines a condition keeps', AS_QUILL, { op: 'count', rows: { doc: [D.y2023, D.y2024], cell: { Lot: 'Lot 9' } } }, [n2024]],
+        ['a selection, whose result no reply holds', AS_QUILL, { op: 'top', n: 1, rows: { doc: D.y2023, value: 'value' } }, [n2023]],
+        ['a selection of plain numbers', AS_EDITIONS, { op: 'top', n: 1, rows: { doc: [...RECEIVED.six].slice(0, 2), value: 'Value' } }, pair([...RECEIVED.six].slice(0, 2))],
+        ['a unit stated twice', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, pair(RECEIVED.once)],
+        ['a line that repeats a unit', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.oneLabel], ...lots } }, pair(RECEIVED.oneLabel)],
+        ['a label its conditions leave out', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled], ...lots, cell: { Buyer: 'Ardent Mill' } } }, pair(RECEIVED.labelled)],
+        ['a line of another unit\'s, whose conditions keep none of it', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled, ...RECEIVED.oneLabel], ...lots, cell: { Lot: 'Lot 61' } } }, pair(RECEIVED.oneLabel)],
+    ];
+    const inOrder = (from: ReadonlyArray<readonly unknown[]>) => from.map((one) => JSON.stringify(one)).sort();
+    for (const [name, read, call, from] of cases) {
+        const told: Array<readonly unknown[]> = [];
+        const reply = await answered(privateTool(depsOf(computeDouble(RN), { read, onShown: (some) => { told.push(...some.flatMap((f) => f.saidIn)); } }), ledgerOf(), call));
+        assert.deepEqual(reply, await answered(privateTool(depsOf(computeDouble(RN), { read }), ledgerOf(), call)), `${name}: its reply the same, told or not`);
+        assert.deepEqual([...new Set(inOrder(told))], inOrder(from), `${name}: ${JSON.stringify(reply)}`);
+    }
 });
 
 /** A plan's node, as EXPLAIN's JSON writes it, as far as the lesson below reads it. */

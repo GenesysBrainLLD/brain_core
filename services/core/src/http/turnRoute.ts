@@ -772,10 +772,11 @@ export function replayNames(again: OperationRow, member: ServedAnswer['member'] 
 function answerMessage(answered: ServedAnswer, answerId: string, memory: Readonly<Record<string, unknown>>, turnNamespace: string, listed: readonly string[]): ThreadMessage {
     const { member, handled, kept } = answered;
     const answer = answerKept(answered, memory);
-    // Its sources, as a derived write names its own: its turn's write, which its question is, the writes and versions its reads showed, and the
-    // facts its thread listed its completions, by their ids, which a fact's deletion finds it by before any stage of the fact ran.
+    // Its sources, as a derived write names its own: its turn's write, which its question is, the writes its reads showed, the versions its reads saw, then
+    // those its replies alone showed words of (answerKept counts the first), and the facts its thread listed its completions, by their ids, which a
+    // fact's deletion finds it by before any stage of the fact ran.
     const sources = {
-        writes: [...new Set([turnNamespace, ...(answered.sources?.writes ?? [])])].sort(), versions: answered.sources?.versions ?? [], facts: [...new Set(listed)].sort(),
+        writes: [...new Set([turnNamespace, ...(answered.sources?.writes ?? [])])].sort(), versions: [...answered.sources?.versions ?? [], ...answered.sources?.shown ?? []], facts: [...new Set(listed)].sort(),
         types: answered.sources?.types ?? [],
     };
     // Its tags, as an erasure finds it: every identity its text and what it keeps name, the facts' texts and an agent's calls among them.
@@ -787,11 +788,13 @@ function answerMessage(answered: ServedAnswer, answerId: string, memory: Readonl
 
 /**
  * An answer as its thread keeps it, what a replay answers and renders by: its member, what its turn remembered, the families its release
- * showed, and what each row it rests on rested on (restedOnOfRow).
+ * showed, and what each row it rests on rested on (restedOnOfRow); and, where its row keeps more versions than its reads saw, how many of them, the
+ * first, those are, which alone a replay reads by (conversationTurns.ts, versionsSeen).
  */
 const answerKept = (answered: ServedAnswer, memory: Readonly<Record<string, unknown>>) => ({
     member: answered.member, memory, ...(answered.releasedFamilies === undefined ? {} : { releasedFamilies: answered.releasedFamilies }),
     ...(answered.restedOn === undefined ? {} : { restedOn: answered.restedOn }),
+    ...(answered.sources === undefined || answered.sources.shown.length === 0 ? {} : { versionsSeen: answered.sources.versions.length }),
 });
 
 /** A turn's write that wrote nothing, as the route answers it: what a retry may answer 503, the rest by its code. */
