@@ -10124,6 +10124,7 @@
 {"from_module":"tools/release/made.ts","to_module":"tools/compare/release.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/clients/clientSoftware.ts","kind":"import"}
+{"from_module":"tools/release/packages.test.ts","to_module":"tools/release/bills.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/release/made.ts","kind":"import"}
 {"from_module":"tools/release/packages.test.ts","to_module":"tools/release/packages.ts","kind":"import"}
 {"from_module":"tools/release/packages.ts","to_module":"tools/clients/clientSoftware.ts","kind":"import"}

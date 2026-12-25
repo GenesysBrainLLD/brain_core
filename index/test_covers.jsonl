@@ -4963,6 +4963,7 @@
 {"test_file":"tools/release/installation/write.test.ts","module":"tools/release/installation/write.ts","kind":"lesson"}
 {"test_file":"tools/release/packages.test.ts","module":"packages/sdk/src/index.ts","kind":"spec"}
 {"test_file":"tools/release/packages.test.ts","module":"tools/clients/clientSoftware.ts","kind":"spec"}
+{"test_file":"tools/release/packages.test.ts","module":"tools/release/bills.ts","kind":"spec"}
 {"test_file":"tools/release/packages.test.ts","module":"tools/release/made.ts","kind":"spec"}
 {"test_file":"tools/release/packages.test.ts","module":"tools/release/packages.ts","kind":"spec"}
 {"test_file":"tools/release/packagesPython.test.ts","module":"tools/clients/generate.ts","kind":"spec"}

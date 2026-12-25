@@ -13,6 +13,7 @@ import { test, type TestContext } from 'node:test';
 import ts from 'typescript';
 import * as clone from '../../packages/sdk/src/index.ts';
 import { clientSoftware } from '../clients/clientSoftware.ts';
+import { BILLS } from './bills.ts';
 import { NotMade } from './made.ts';
 import { contentsOf, digestOf, installedByNpm, typescriptContents, typescriptPackage, typescriptProven, typescriptVectors, writePackages } from './packages.ts';
 
@@ -229,6 +230,28 @@ test('the guide and the notes of a release name each Python that the Python SDK\
     const between = `on CPython ${versions[0]} to ${versions.at(-1)}`;
     assert.ok(guide.includes(`**Python**, ${between},`) && notes.includes(`\n- Python, ${between}: \`pip install `), between);
     assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(project)?.[1]} on:`), 'the range');
+});
+
+test('the block that makes a release goes on by the notes as the page ends them, and stops at ones that lack a bill\'s name or a package\'s address, or give another release\'s', (t) => {
+    const page = readFileSync(join(REPO, 'docs', 'architecture', 'releases.md'), 'utf8');
+    const [, tag = '', named = ''] = /^```sh\nTAG=(v[\d.]+); [^`]*?^( {2}NAMED=[^`]*?) &&\n {2}git status /mu.exec(page) ?? [];
+    const [, notes = ''] = /^```markdown\n(## The SDKs\n[^]*?)^```$/mu.exec(page) ?? [];
+    const FILES = join(folderOf(t), 'files');
+    const NOTES = join(FILES, '..', 'notes.md');
+    const packages = ['typescript-sdk.tgz', 'py3-none-any.whl'].map((name) => `genesysbrain-${tag.slice(1)}-${name}`);
+    const bills = Object.values(BILLS).map((name) => `genesysbrain-${tag.slice(1)}-${name}.cdx.json`);
+    for (const [folder, files] of [['packages', packages], ['bills', bills]] as const) {
+        mkdirSync(join(FILES, folder), { recursive: true });
+        for (const file of files) writeFileSync(join(FILES, folder, file), '');
+    }
+    const goesOn = (text: string): boolean => {
+        writeFileSync(NOTES, text);
+        return spawnSync('sh', ['-c', named], { env: { ...process.env, TAG: tag, FILES, NOTES } }).status === 0;
+    };
+    assert.ok(goesOn(notes), `the page's own notes, by ${named}`);
+    for (const file of [...packages, ...bills]) assert.ok(!goesOn(notes.replace(`${file}\``, '`')), `without ${file}`);
+    for (const file of packages) assert.ok(!goesOn(notes.replace(`/${tag}/${file}`, `/v0.0.1/${file}`)), `${file} at another release's address`);
+    assert.ok(!goesOn(notes.replaceAll(tag.slice(1), '0.0.1')), 'another release\'s notes');
 });
 
 test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {
