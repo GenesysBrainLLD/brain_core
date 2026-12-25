@@ -669,12 +669,13 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0 })),
             none(await searchRecords(db, { ...read, vector: PRIMARY, embeddingModel: EMBEDDING_SPACE_STAMP, day: dayAt(Date.now()), generation: 0, moved: true })),
         );
-        // The records tool's pages of units: a type read whole from its first unit; bounded by every filter, a value's tested on each front
+        // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with the documents that say an end; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
         // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
+        const followed = await readUnitPage(db, { ...units, ending: true });
         const held = await readUnitPage(db, { ...units, ...filter, keyFields: ['name'], heldIn: period, after: '0'.repeat(32) });
         const keyed = await readUnitPage(db, { ...units, ...filter, fieldHolds: [], at: '0'.repeat(32) });
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
@@ -682,6 +683,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const heldAlone = await readUnitPage(db, { ...units, heldIn: period, filters: { writers: [MINE] } });
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
+            none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
             none(held.units), held.counts.total === null ? undefined : `a bounded page of what holds counted ${String(held.counts.total)}`,
             none(keyHeld.units), keyHeld.counts.total === null ? undefined : `a key's field's page of what holds counted ${String(keyHeld.counts.total)}`,
             none(nameHeld.units), nameHeld.counts.total === null ? undefined : `a name's key field's page of what holds counted ${String(nameHeld.counts.total)}`,
