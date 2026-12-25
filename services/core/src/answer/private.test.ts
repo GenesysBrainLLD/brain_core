@@ -743,6 +743,7 @@ test('@lesson a computation is told where every line its result is made of is wr
         ['a unit stated twice', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.once], value: 'Value', distinct: 'Lot' } }, pair(RECEIVED.once)],
         ['a line that repeats a unit', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.oneLabel], ...lots } }, pair(RECEIVED.oneLabel)],
         ['a label its conditions leave out', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled], ...lots, cell: { Buyer: 'Ardent Mill' } } }, pair(RECEIVED.labelled)],
+        ['a line its conditions keep, and the one of its unit taken in its place, which they leave out', AS_EDITIONS, { op: 'count', rows: { doc: [...RECEIVED.labelled], distinct: 'Lot', cell: { Buyer: 'Quarry Hall' } } }, pair(RECEIVED.labelled)],
         ['the labels it shows, of a unit of more', AS_EDITIONS, { op: 'sum', rows: { doc: labels, ...lots, cell: { Buyer: 'Buyer 5' } } }, pair(labels.slice(2))],
         ['a line of another unit\'s, whose conditions keep none of it', AS_EDITIONS, { op: 'sum', rows: { doc: [...RECEIVED.labelled, ...RECEIVED.oneLabel], ...lots, cell: { Lot: 'Lot 61' } } }, pair(RECEIVED.oneLabel)],
     ];
