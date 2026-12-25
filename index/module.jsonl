@@ -1473,7 +1473,7 @@
 {"path":"tools/indexer/generate.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":182,"is_test":false}
 {"path":"tools/indexer/modules.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":208,"is_test":true}
 {"path":"tools/indexer/modules.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":230,"is_test":false}
-{"path":"tools/indexer/routes.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":187,"is_test":true}
+{"path":"tools/indexer/routes.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":188,"is_test":true}
 {"path":"tools/indexer/routes.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":128,"is_test":false}
 {"path":"tools/indexer/symbols.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":127,"is_test":true}
 {"path":"tools/indexer/tables.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":771,"is_test":true}

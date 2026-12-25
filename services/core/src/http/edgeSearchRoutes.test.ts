@@ -301,8 +301,8 @@ test('@lesson a question whose vectors\' quota is spent is 503 unavailable, its 
         return [reply.status, body.code, body.detail, body.retryable, reply.headers.get('retry-after'), reply.outcome];
     };
     try {
-        for (const defer of [null, 30_000]) assert.deepEqual(await seen({ defer }), [503, 'unavailable', QUOTA_SPENT, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'deferred' } }], `a wait of ${defer}`);
-        assert.deepEqual(await seen({ fail: '503' }), [503, 'unavailable', undefined, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'retry' } }], 'the control');
+        for (const defer of [null, 30_000]) assert.deepEqual(await seen({ defer }), [503, 'unavailable', QUOTA_SPENT, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'deferred', status: 429, code: 'insufficient_quota' } }], `a wait of ${defer}`);
+        assert.deepEqual(await seen({ fail: '503' }), [503, 'unavailable', undefined, true, String(RETRY_AFTER_SECONDS), { failure: 'no_vector', provider: { outcome: 'retry', status: 503 } }], 'the control');
     } finally {
         vectorsMeet = { embed: true };
     }
@@ -320,7 +320,7 @@ test('@lesson where the account port is on, a gateway\'s 401 on a question\'s ve
     const service = await accountServiceDouble(() => ({ status: 201, body: { account: 'org_1' } }));
     vectorsMeet = { misconfigured: '401: the project is not known' };
     try {
-        assert.deepEqual(await seen(), [503, 'model_provider_refused', null, { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 401 } }], 'the port off');
+        assert.deepEqual(await seen(), [503, 'model_provider_refused', null, { failure: 'ModelCallMisconfigured', provider: { outcome: 'configuration', status: 401, code: 'invalid_api_key' } }], 'the port off');
         h = await started(createAccountsClient({ service: service.service, callMs: 1_000 }));
         assert.deepEqual(await seen(), [503, 'unavailable', String(RETRY_AFTER_SECONDS), { failure: 'ProjectNotAdmitted' }], 'the port on');
         // @lesson -- red with that 401 answered alike whatever the project's standing: a search of a project suspended after its gate read it
