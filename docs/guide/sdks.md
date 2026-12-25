@@ -259,8 +259,10 @@ GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>
 ## What each operation takes and answers
 
 Each package holds it by the operation's name: `OPERATIONS`, with each input -- its name in either language, whether it is required, what
-it is -- and the answers' schemas, and `SCHEMAS`, each schema those name. TypeScript's types say it too, `Inputs['search']` and
-`Outputs['search']`, and an editor shows them as a call is written. To read one, where the SDK is installed:
+it is -- and each answer's `schema`, under `responses`; and `SCHEMAS`, each schema those name. Where an answer comes encrypted, `schema` is
+the envelope that the SDK opens, and what the call returns is `reply.plaintext` beside it, `SearchResult` for a search. TypeScript's types
+say it too, `Inputs['search']` and `Outputs['search']`, and an editor shows them as a call is written. To read one, where the SDK is
+installed:
 
 ```sh
 node -p 'JSON.stringify(require("genesysbrain").OPERATIONS.search, null, 2)'

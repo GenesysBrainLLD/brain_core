@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -171,6 +172,24 @@ test('with no internet, the guide\'s commands install each package from the file
         for (const install of ['npm install --offline "./', 'pip install --no-index --find-links sdk ']) typed(install);
         assert.deepEqual(['node -p \'require("genesysbrain").RELEASE', "python -c 'import genesysbrain; print("].map(typed), [version, version]);
     }
+});
+
+test('whoever has either package alone reads in it, by the guide\'s command, what an operation takes and answers, the same in both: each schema named there is there too, and what a call returns where its answer comes encrypted', { skip }, (t) => {
+    const below = folderOf(t);
+    const program = join(below, 'program');
+    installedByNpm(REPO, typescriptPackage(REPO, below).archive, program);
+    const environment = installedByUv(pythonPackage(REPO, below, PYTHON).archive, join(below, 'environment'), PYTHON);
+    const env = { ...process.env, PATH: `${dirname(PYTHON)}${delimiter}${process.env.PATH}`, PYTHONPATH: environment, PYTHONDONTWRITEBYTECODE: '1' };
+    const [typescript, python] = ["node -p 'JSON.stringify(", "python -c 'import genesysbrain, json; "].map((begins) => JSON.parse(output(program, 'sh', ['-c', guideCommand(begins)], env)) as unknown);
+    assert.deepEqual(python, typescript);
+    type Table = Readonly<Record<string, { readonly responses: readonly { readonly reply?: { readonly plaintext: { readonly $ref: string } } }[] }>>;
+    const { OPERATIONS, SCHEMAS } = createRequire(join(program, 'program.js'))('genesysbrain') as { readonly OPERATIONS: Table; readonly SCHEMAS: Readonly<Record<string, unknown>> };
+    assert.deepEqual(typescript, JSON.parse(JSON.stringify(OPERATIONS.search)));
+    const named = [...JSON.stringify([OPERATIONS, SCHEMAS]).matchAll(/"\$ref":"#\/components\/schemas\/([^"]+)"/gu)].map(([, name]) => name as string);
+    assert.ok(named.length > 100, 'the control: the schemas that the table names');
+    assert.deepEqual(named.filter((name) => !(name in SCHEMAS)), []);
+    assert.ok(GUIDE.replaceAll('\n', ' ').includes('what the call returns is `reply.plaintext` beside it, `SearchResult` for a search'), 'the words of the guide');
+    assert.equal(OPERATIONS.search?.responses[0]?.reply?.plaintext.$ref, '#/components/schemas/SearchResult');
 });
 
 test('the Python SDK\'s suites pass on the wheel on each Python its project says it runs on, as many lessons on each', { skip: PYTHONS === '' ? PYTHONS_MISSING : skip }, async (t) => {
