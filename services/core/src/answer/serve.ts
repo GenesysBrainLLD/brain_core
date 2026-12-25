@@ -276,6 +276,16 @@ export const recordsAgain = (found: readonly FoundPassage[], restsOn: readonly R
 /** The documents the second read reads again of what stands beside a row: the first search's rows', and those of the rows an answer rests on. */
 export const documentsAgain = (found: readonly FoundPassage[], restsOn: readonly RestingRow[], shown: Pick<ShownRows, 'documentsOf'>): ReadDocument[] => [
     ...found.flatMap(besideDocuments), ...restsOn.flatMap((row) => { const at = restingShown(row); return at === null ? [] : shown.documentsOf(at); })];
+/**
+ * The documents the second read reads again of those a computation read lines of (`lines`), each at the version read: those of the values of a unit stated twice
+ * and those a partial read names; and, where units or values are counted past those shown, every one, since the count stands while each does (stillReadMember).
+ * A number of lines, which may be of hundreds of thousands of documents, names none.
+ */
+export function linesAgain(of: Pick<AnswerMember, 'unitsStatedTwice' | 'unitsStatedTwiceTotal' | 'partialReads'>, lines: ReadonlyMap<string, number>): ReadDocument[] {
+    const past = of.unitsStatedTwiceTotal !== undefined || (of.unitsStatedTwice ?? []).some((unit) => unit.valuesTotal !== undefined);
+    const named = new Set([...(past ? lines.keys() : []), ...(of.unitsStatedTwice ?? []).flatMap((unit) => unit.values.map((line) => line.documentId)), ...JSON.stringify(of.partialReads).match(DOCUMENT_ID) ?? []]);
+    return [...named].map((documentId) => [documentId, lines.get(documentId) ?? null] as const);
+}
 /** What the second read reads again of the first search's rows and of what the rows an answer rests on rested on, and the records beside its rows. */
 const namesAgain = (found: readonly FoundPassage[], restsOn: readonly RestingRow[], shown: Pick<ShownRows, 'supportOf' | 'documentsOf'>) => ({
     shown: readAgain(found, restsOn, shown), supports: recordsAgain(found, restsOn, shown), documents: documentsAgain(found, restsOn, shown),
@@ -320,15 +330,9 @@ async function served(asked: AnswerAsked, answer: Omit<ServedAnswer, 'rendering'
 async function readAgainInClear(asked: AnswerAsked, member: AnswerMember, ledger: Pick<ResultLedger, 'results' | 'writes' | 'documents' | 'lines'>, seen: SeenVersions,
     shown: Pick<ShownRows, 'supportOf' | 'documentsOf'>, clear: ClearRead): Promise<{ readonly member: AnswerMember; readonly rendering: NonNullable<ServedAnswer['rendering']> }> {
     const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
-    const documents: ReadDocument[] = [];
-    // Every document its computations read lines of is read again only where the answer counts units or values past those it shows, which stand while each does
-    // (stillReadMember): a count alone, which may be of the lines of hundreds of thousands, names none.
-    const past = member.unitsStatedTwiceTotal !== undefined || (member.unitsStatedTwice ?? []).some((unit) => unit.valuesTotal !== undefined);
-    for (const documentId of new Set([...(past ? ledger.lines.keys() : []), ...(member.unitsStatedTwice ?? []).flatMap((unit) => unit.values.map((line) => line.documentId)),
-        ...JSON.stringify(member.partialReads).match(DOCUMENT_ID) ?? []])) documents.push([documentId, ledger.lines.get(documentId) ?? null]);
     const again = namesAgain(asked.found, member.restsOn, shown);
     const read = await readAnswerMaterial(asked.db, asked.read, {
-        ...again, documents: [...documents, ...again.documents], restsOn: member.restsOn,
+        ...again, documents: [...linesAgain(member, ledger.lines), ...again.documents], restsOn: member.restsOn,
         ...namedBy(member.text, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
         results: member.handles.map((handle) => ({ handle, writes: ledger.writes.get(handle) ?? [], documents: ledger.documents.get(handle) ?? [] })),
         versions: seen.stable,
@@ -611,12 +615,9 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
         const returned = tags.filter((tag) => results.results.has(tag));
         const all = candidatesOf(summary, returned);
         const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
-        const documents: ReadDocument[] = [];
-        for (const documentId of new Set([...all.unitsStatedTwice.flatMap((unit) => unit.values.map((line) => line.documentId)),
-            ...JSON.stringify(all.partialReads).match(DOCUMENT_ID) ?? []])) documents.push([documentId, results.lines.get(documentId) ?? null]);
         const again = namesAgain(asked.found, all.restsOn, shown);
         const read = await readAnswerMaterial(asked.db, asked.read, {
-            ...again, documents: [...documents, ...again.documents], restsOn: all.restsOn,
+            ...again, documents: [...linesAgain(all, results.lines), ...again.documents], restsOn: all.restsOn,
             ...namedBy(model.prompt, questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null),
             results: returned.map((handle) => ({ handle, writes: results.writes.get(handle) ?? [], documents: results.documents.get(handle) ?? [] })),
             versions: seen.stable,
