@@ -27,8 +27,8 @@ import { getJob, ingest } from './commands/memories.ts';
 import { search } from './commands/search.ts';
 import { TOOL_HANDLERS } from './commands/tools.ts';
 import {
-    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, noCommand, outputFor, sealsFor, spaceNamed, takesAdminSession, type CommandLine,
-    type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
+    clearReadOf, clientOf, commandOf, credentialFor, flagsOf, idsHeld, inputsOf, keyCredential, keyHeld, namedOnce, noCommand, outputFor, sealsFor, spaceNamed, takesAdminSession,
+    type CommandLine, type CommandRun, type Context, type Handler, type Io, type OwnFlags, type Pattern,
 } from './context.ts';
 import { serveMcp } from './mcp/server.ts';
 import { EXIT, failureOf, jsonText, printBanner, printClearSteps, printRefusal, printResult, type Format } from './output.ts';
@@ -85,7 +85,7 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
     const lineOf = (named: Pattern): CommandLine => {
         const operation = OPERATIONS[named.view.operationId as OperationId] as ClientOperation;
         const { tokens, at } = tokensFrom(line, named.words.length);
-        return { pattern: named, operation, parsed: idsHeld(keyHeld(parseFlags(tokens, flagsOf(operation, ownFlags(named)), at))) };
+        return { pattern: named, operation, parsed: idsHeld(keyHeld(namedOnce(parseFlags(tokens, flagsOf(operation, ownFlags(named)), at)))) };
     };
     const asked = lineOf(pattern);
     const read = clearReadOf(ctx, asked);

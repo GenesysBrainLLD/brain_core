@@ -10,7 +10,7 @@ import { flagOf, parseFlags, readArgv, shellWords, tokensFrom, valueOf, type Fla
 import { describeCommand } from '../../apps/cli/src/commands/describe.ts';
 import { INIT_FLAGS, PROFILE_FLAGS } from '../../apps/cli/src/commands/local.ts';
 import { remove } from '../../apps/cli/src/commands/chat.ts';
-import { PATTERNS, flagsOf, inputsOf, type CommandLine, type Context, type Pattern } from '../../apps/cli/src/context.ts';
+import { PATTERNS, flagsOf, inputsOf, namedOnce, type CommandLine, type Context, type Pattern } from '../../apps/cli/src/context.ts';
 import { ownFlags } from '../../apps/cli/src/main.ts';
 
 type Flags = ReadonlyMap<string, FlagSpec>;
@@ -189,6 +189,27 @@ test('@lesson a JSON list is refused as the line, by its flag and each place off
         assert.deepEqual(said, [detail, detail], `${flag} ${text}`);
     }
     assert.equal(refusal(() => given(patternOf('gb types declare'), ['--subject', '[]', '--subject', '[]'])), '--subject is given twice');
+});
+
+// @lesson -- red with an input that two flags name taken from the last of them (apps/cli/src/context.ts, namedOnce): a line that says two Spaces
+// acts in one, with no word of the other. Red too with the two values sent back in the refusal, or with one value said twice refused.
+test('@lesson a project, a Space, an app, a key and a job are each named by two flags, --space and --space-id, over the whole table: given two values, in either order, the line is refused by the two flags, never by what they hold; given one value, it is that one', () => {
+    const pairs = [['project', 'projectId'], ['space', 'spaceId'], ['app', 'appId'], ['key', 'keyId'], ['job', 'jobId']] as const;
+    for (const [short, input] of pairs) {
+        const long = `${short}-id`;
+        const commands = PATTERNS.filter((pattern) => [short, long].every((flag) => flagsIn(pattern).get(flag)?.input === input));
+        assert.ok(commands.length > 0, `--${short} and --${long}: no command takes both`);
+        for (const pattern of commands) {
+            const read = (tokens: readonly string[]) => namedOnce(parseFlags(tokens, flagsIn(pattern)));
+            for (const tokens of [[`--${short}`, 'TEST-one', `--${long}`, 'TEST-two'], [`--${long}=TEST-two`, `--${short}=TEST-one`]]) {
+                assert.equal(refusal(() => read(tokens)), `--${short} and --${long} name one input, and are given two values`, `${pattern.view.command} ${tokens.join(' ')}`);
+            }
+            assert.deepEqual([...read([`--${short}`, 'TEST-one', `--${long}`, 'TEST-one']).flags], [[short, 'TEST-one'], [long, 'TEST-one']], `${pattern.view.command}: one value by both`);
+        }
+    }
+    // Two flags of two inputs, each its own value: nothing is said twice.
+    const two = patternOf('gb documents delete');
+    assert.equal(namedOnce(parseFlags(['--project', 'TEST-one', '--space', 'TEST-two'], flagsIn(two))).flags.size, 2);
 });
 
 // @lesson -- red with the help of a JSON list's flag saying a list alone (apps/cli/src/commands/describe.ts; args.ts, the flag's syntax): the form

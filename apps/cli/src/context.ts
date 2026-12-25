@@ -529,6 +529,18 @@ export class CredentialNotStored extends GenesysBrainError {
 /** Context flags every operation's command reads: a project, a Space, an app, a key, a job, by a short name. */
 const CONTEXT_ALIASES: Readonly<Record<string, string>> = Object.freeze({ project: 'projectId', space: 'spaceId', app: 'appId', key: 'keyId', job: 'jobId' });
 
+/**
+ * A command line's flags, each input that CONTEXT_ALIASES names a second time, as `--space` beside `--space-id`, given one value: two are
+ * refused by the two flags, as a flag given twice is, never by what they hold, for neither says which of the two is meant.
+ */
+export function namedOnce(parsed: Parsed): Parsed {
+    for (const [alias, name] of Object.entries(CONTEXT_ALIASES)) {
+        const given = [alias, kebab(name)].map((flag) => parsed.flags.get(flag)).filter((value) => value !== undefined);
+        if (new Set(given).size > 1) usage(`--${alias} and --${kebab(name)} name one input, and are given two values`);
+    }
+    return parsed;
+}
+
 /** The flags of a command's own: a flag and how it is read, or null for an input's flag the command withholds. */
 export type OwnFlags = Readonly<Record<string, FlagSpec | null>>;
 
