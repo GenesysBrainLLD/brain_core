@@ -69,7 +69,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   administration, their Spaces and their keys. A project whose account is closing is `read_only`: it is read, and so exported, while it
   refuses a write, a search and an answer as `project_not_active` ([Spaces and keys](docs/guide/spaces-and-keys.md)).
 - `./tools/build-packages <folder>` makes both SDKs and `gb` into packages that a program installs with no clone, each beside its bill of
-  materials ([Installing them](docs/guide/sdks.md#installing-them)). None is on a public registry yet.
+  materials ([Installing them](docs/guide/sdks.md#installing-them)). None is on a public registry yet. A release has them among its files,
+  signed where they were built ([SECURITY.md](SECURITY.md#checking-what-you-install)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of

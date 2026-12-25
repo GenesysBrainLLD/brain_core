@@ -18,18 +18,8 @@ value or a longer text or list in one. The document an installation serves names
 1.0.0's says `2026-10-25`. The repository's package is private (`package.json`), the TypeScript SDK a folder of it, the Python one a project
 of its own folder; each says its release as `RELEASE`.
 
-- **TypeScript**: Node 24 and the clone's packages (`npm ci`). A program imports `packages/sdk/src/index.ts` of the clone; Node runs its
-  TypeScript as it is.
-- **Python**: Python 3.11 and an environment made from `packages/anchor/python/uv.lock`, which holds one dependency, `cryptography`, and
-  what it pulls in; a program puts `packages/anchor/python` on its path and imports `genesysbrain`.
-
-```sh
-UV_PROJECT_ENVIRONMENT="$GB/sdk-python" "$GB/uv/uv" sync --frozen --python 3.11 --project "$GB/genesysbrain/packages/anchor/python"
-```
-
-(`$GB` is the folder of [A local installation on a Mac](install-mac.md); on another machine, a clone and uv of yours.)
-
-A program that keeps no clone takes each as a package, made from the clone of that same commit; none is on a public registry yet. With npm
+A program that keeps no clone takes each as a package, among the files of any release after 1.0.1 ([Checking what you
+install](../../SECURITY.md#checking-what-you-install)) or made from the clone of that same commit; none is on a public registry yet. With npm
 and uv, the first command writes three packages, `@genesysbrain/sdk`, `@genesysbrain/cli` ([The CLI](cli.md)) and the wheel `genesysbrain`,
 into a folder that is empty or not there, each beside its bill of materials: a CycloneDX 1.6 file, `.cdx.json`, of what it brings in.
 
