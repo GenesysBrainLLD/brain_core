@@ -2220,6 +2220,7 @@ function toldIn(read: StoreRead & HoldsAt, kept?: SQL, also?: SQL): SQL {
                         g.fields OPERATOR(pg_catalog.-) ARRAY(SELECT pg_catalog.jsonb_array_elements_text(f.against -> 'apart'))) AS k ON k.value IS NOT NULL) AS v
                     CROSS JOIN LATERAL (SELECT f.against -> 'now' -> v.field AS now, i.own -> v.field AS at, COALESCE(f.nevers -> v.field ? v.value, false) AS never OFFSET 0) AS n
                 WHERE g.standing ->> 8 = f.n AND g.standing ->> 0 NOT IN ('proposed', 'proof') AND n.now IS DISTINCT FROM 'true' AND COALESCE(n.at ->> 2 IN ('earlier', 'corrected'), true)
+                    AND (v.field <> '' OR i.own ? '')
                     AND NOT EXISTS (SELECT 1 FROM pg_catalog.jsonb_array_elements(n.now -> 'values') AS w(held)
                         WHERE ${mine} = ${its} OR CASE WHEN ${mine} ~ ${tag} AND ${words(mine)} = ${words(its)} THEN ${roots} ELSE false END)${kept === undefined ? sql`` : sql` AND ${kept}`}),
             starts AS MATERIALIZED (SELECT DISTINCT g.closer AS item FROM gone AS g WHERE g.closer IS NOT NULL),

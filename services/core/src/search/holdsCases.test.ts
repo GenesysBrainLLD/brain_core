@@ -1226,6 +1226,13 @@ function movedCases(): HoldsCase[] {
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] }), berth('blank0', 'm4', {}, { kind: 'corrects' })],
             expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
                 moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-08']] }, proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] } } } },
+        // @lesson -- red with a statement that states nothing told of a state it does not state (toldIn, the state itself): a word that a fee is not this one, or
+        // a status not so, which finds no statement that says it is, read as the word that the whole fact is gone, while the fee and the status stand.
+        { name: 'moved, never: a correction that says what is wrong alone, of a value no statement gives: another write\'s amount, or other words', ...base, memories: days,
+            records: [amount('a1', 'm1', '[AMOUNT_a1_1]'), { ...amount('a2', 'm2', ''), values: {}, kind: 'corrects', wrong: { value: '[AMOUNT_b2_1]' } },
+                berth('s1', 'm1', open), berth('s3', 'm3', {}, { kind: 'corrects', wrong: { status: 'opened' } })],
+            expect: { units: { 'organization_fact:Bellcrest/fee': { front: { value: ['[AMOUNT_a1_1]'] }, unplaced: ['a2'] }, [ONE]: { front: { status: ['open'], finding: ['a crack'] }, unplaced: ['s3'] } },
+                moved: {} } },
         // @lesson -- red with an end followed only where nothing took the value's place (toldIn, `last`): a writer's word that hers ended, beside
         // another's that holds, said on, once deleted, by an answer that gave the second alone.
         { name: 'moved: a value its writer ended while another writer\'s holds: the end followed beside what holds', ...base,
