@@ -33,11 +33,11 @@ asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
 npm install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
 ```
 
-In a folder without a `package.json`, npm adds the package to the first folder above that has one; `npm init -y` asks nothing of the
-network. The package is JavaScript with its types, for `import` and for `require`; it brings no other package, and nothing of it runs as it
-is installed. A program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or `moduleResolution` to `bundler`, and
-`@types/node` from 20.16.10 on, or from 22.7.1 on where it is a 22 (`npm install --save-dev @types/node`), since the SDK's types name some
-of Node's.
+In a folder with no `package.json` and no `node_modules`, npm adds the package to the first folder above that has either; `npm init -y`
+works with no internet too. The package is JavaScript with its types, for `import` and for `require`; it brings no other package, and
+nothing of it runs as it is installed. A program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or
+`moduleResolution` to `bundler`, and `@types/node` from 20.16.10 on, or from 22.7.1 on where it is a 22
+(`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
 
 **Python**, on CPython 3.11 to 3.15, in the environment of the program:
 
