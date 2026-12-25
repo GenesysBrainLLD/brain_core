@@ -658,7 +658,7 @@
 {"path":"services/core/src/repositories/storeReadRuleRows.test.ts","service":"core","layer":"data","owner":"core/data","loc":516,"is_test":true}
 {"path":"services/core/src/repositories/storeReadRuleTools.test.ts","service":"core","layer":"data","owner":"core/data","loc":176,"is_test":true}
 {"path":"services/core/src/repositories/storeReadTraversal.test.ts","service":"core","layer":"data","owner":"core/data","loc":302,"is_test":true}
-{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3758,"is_test":false}
+{"path":"services/core/src/repositories/storeReads.ts","service":"core","layer":"data","owner":"core/data","loc":3767,"is_test":false}
 {"path":"services/core/src/repositories/stringRules.test.ts","service":"core","layer":"data","owner":"core/data","loc":326,"is_test":true}
 {"path":"services/core/src/repositories/testing/apiKeyWorld.ts","service":"core","layer":"data","owner":"core/data","loc":135,"is_test":false}
 {"path":"services/core/src/repositories/testing/changeOwners.ts","service":"core","layer":"data","owner":"core/data","loc":10,"is_test":false}
@@ -739,7 +739,7 @@
 {"path":"services/core/src/schema/unusedStorage.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":95,"is_test":true}
 {"path":"services/core/src/schema/upkeep.ts","service":"core","layer":"schema","owner":"core/schema","loc":49,"is_test":false}
 {"path":"services/core/src/search/history.test.ts","service":"core","layer":"service","owner":"core/service","loc":516,"is_test":true}
-{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3613,"is_test":true}
+{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3630,"is_test":true}
 {"path":"services/core/src/search/lexical.test.ts","service":"core","layer":"service","owner":"core/service","loc":73,"is_test":true}
 {"path":"services/core/src/search/lexical.ts","service":"core","layer":"service","owner":"core/service","loc":50,"is_test":false}
 {"path":"services/core/src/search/readerView.test.ts","service":"core","layer":"service","owner":"core/service","loc":184,"is_test":true}
