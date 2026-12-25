@@ -6,9 +6,9 @@ folder holds and may import, gate 2's rules among it, is in [the repository](rep
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
 No code is compiled to be run here, and there is no test framework. Node runs the TypeScript directly by stripping its types, which
-`erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK alone is compiled, for the
-package that a release hands out, since Node strips no types below `node_modules`: `./tools/release-packages` makes it, and the Python SDK's,
-outside the tree ([Before a release](releases.md#the-checks)).
+`erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK and the CLI alone are compiled,
+for the packages that a release hands out, since Node strips no types below `node_modules`: `./tools/release-packages` makes them, and the
+Python SDK's, outside the tree ([Before a release](releases.md#the-checks)).
 
 ## What a local run needs
 
@@ -542,9 +542,10 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does. A newer push to a ref cancels the run before it:
-the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
-letter's case share one group, and a push to either cancels the other's run.
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else starts one; no tag starts anything, and [a release's
+packages](#a-releases-packages) are made by a run started by hand. A newer push to a ref cancels the run before it: the concurrency group is
+`ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a letter's case share one group, and
+a push to either cancels the other's run.
 
 | Job | Bound | What it runs |
 | --- | --- | --- |
@@ -666,6 +667,18 @@ its environment made and the SDK's three suites run on it at every push, and a l
 (`tools/release/packages.test.ts`). They run on the lock's `cryptography`; the oldest that the project takes is tried by hand where the
 range or the SDK's use of it changes.
 
+### A release's packages
+
+`.github/workflows/release.yml` is started by hand, before a release is made ([The release](releases.md#the-release)), on the commit that
+passed the checks. Its two jobs follow one another:
+
+- `packages` makes the packages with `./tools/release-packages`. It alone runs the repository's code and its dependencies', and it may only
+  read.
+- `provenance` signs, for each file, where and from which commit it was made, and runs none of that code.
+
+It makes no release and gives no registry anything: the files wait on the run's page, and whoever makes the release takes them from there.
+`tools/tests/summary.test.ts` holds how it starts, its order, and that no job both signs and runs the repository's code.
+
 ## Checks run by hand
 
 None of these is a job of the CI, which runs their lessons, on the doubles where they have any. A run on the real models costs money, and a
@@ -674,8 +687,8 @@ run on a corpus reads one that is never in the repository nor on a runner.
 ### Before a release: `./tools/release-clients`, `./tools/release-packages` and `./tools/release-bills`
 
 `./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
-server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and
-tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
+server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the packages of the two SDKs and of the CLI, installs
+each and tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
 asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and npm's
 registry where the older release's lock names other packages; it takes some five minutes for each of the two releases: that is why no push
 runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`, `tools/release/packages.test.ts` and
