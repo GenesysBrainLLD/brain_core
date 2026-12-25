@@ -1,8 +1,8 @@
-// `codemap check` gives no verdict about a tree it has not indexed: here a fresh index passed; a stale one refused, alone and over the whole
-// suite: driftCheckStale.test.ts. A check id it does not know and a comparison that could not run: tools/indexer/driftCheckRefusals.test.ts;
-// judging a stale index on request, and the verdict once it is current: tools/indexer/driftCheckJudged.test.ts. Built in a sandbox copy of
-// the tree (tools/indexer/testing/driftSandbox.ts), since on a clean tree a check that compares and one that does not print the same; that
-// copy's index is the tree's committed one, byte for byte, here too.
+// `codemap check` gives no verdict about a tree it has not indexed: here a fresh index passed; a stale one refused, alone and over the
+// whole suite: driftCheckStaleAlone.test.ts and driftCheckStaleWhole.test.ts. A check id it does not know and a comparison that could not
+// run: driftCheckRefusals.test.ts; judging a stale index on request: driftCheckAsIs.test.ts; the verdict once it is current:
+// driftCheckCurrent.test.ts. Built in a sandbox copy of the tree (tools/indexer/testing/driftSandbox.ts), since on a clean tree a check
+// that compares and one that does not print the same; that copy's index is the tree's committed one, byte for byte, here too.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

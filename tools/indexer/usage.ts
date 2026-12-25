@@ -223,7 +223,7 @@ export const CHECKS: Check[] = [
             + 'stops at a door along its import alone, so that a door that re-exports the store reads or the search hands them on, and '
             + 'it and every module that takes them from it are counted -- a re-export by `export … from`, the one form the index records '
             + 'as one: a door\'s export of what it imported reads as its import -- (a walk stopping at a door along every '
-            + 'edge passes a door that re-exports: tools/indexer/usageSearchDoors.test.ts). An import of '
+            + 'edge passes a door that re-exports: tools/indexer/usageSearchReadDoors.test.ts). An import of '
             + 'types alone runs nothing and reaches nothing. It sees the imports this index records, which are not all of them: an import() '
             + 'or a require of no literal, for one, gives no edge (tools/indexer/modules.ts); and each module it starts from and each door must be one, '
             + 'or it fails rather than start from fewer. Paths are compared with GLOB, which is case-sensitive, where LIKE is not',

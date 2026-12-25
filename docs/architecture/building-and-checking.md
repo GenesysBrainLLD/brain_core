@@ -5,7 +5,7 @@ each is made again, the lessons and their runner, the shards and the tests' time
 folder holds and may import, gate 2's rules among it, is in [the repository](repository.md); the schema, how a change of it becomes a
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
-There is no build step but the packages' (gate 17) and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
+There is no build step but the packages' (gate 18) and no test framework. Node runs the TypeScript directly by stripping its types, which `erasableSyntaxOnly` in
 `tsconfig.json` keeps possible, and `node --test` runs the lessons.
 
 ## What a local run needs

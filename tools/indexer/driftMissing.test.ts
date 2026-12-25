@@ -1,4 +1,4 @@
-// A manifest gone from the committed index is reported missing by the comparison; regenerating repairs it: driftMissingRepaired.test.ts.
+// A manifest gone from the committed index is reported missing by the comparison; regenerating repairs it: driftMissingRegenerated.test.ts.
 // What separates it from a manifest that is there and cannot be read (tools/indexer/driftUnreadable.test.ts) is the error and nothing
 // else. Built in a sandbox copy of the tree (tools/indexer/testing/driftSandbox.ts).
 
