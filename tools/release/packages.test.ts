@@ -1,24 +1,31 @@
-// The TypeScript SDK's package as a program takes it, and what stops the packages' command: what the entry reaches out of what the licence
+// The TypeScript SDK's package as a program takes it, the CLI's as a person does, and what stops the packages' command: what the entry reaches out of what the licence
 // lets anyone take, an archive that is not what it was made of, one that does not pass the common vectors. The Python SDK's, and the
 // command run whole, are packagesPython.test.ts's, where there is a Python; a guide's program on either, laterRelease.test.ts's and
 // pythonSdk.test.ts's in tools/clients.
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import type { AddressInfo } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, normalize } from 'node:path';
+import { basename, delimiter, dirname, join, normalize } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { promisify } from 'node:util';
 import ts from 'typescript';
 import * as clone from '../../packages/sdk/src/index.ts';
 import { clientSoftware } from '../clients/clientSoftware.ts';
 import { BILLS } from './bills.ts';
 import { NotMade } from './made.ts';
-import { contentsOf, digestOf, installedByNpm, typescriptContents, typescriptPackage, typescriptProven, typescriptVectors, writePackages } from './packages.ts';
+import {
+    cliContents, cliLessons, cliPackage, cliProven, contentsOf, digestOf, installedAsCommand, installedByNpm, typescriptContents, typescriptPackage, typescriptProven, typescriptVectors, writePackages,
+} from './packages.ts';
 import { PYTHON_PROJECT, pythonsNamed } from './testing/pythons.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
+/** What a path of this machine begins with; the temporary folder with its slash, since a comment may name `/tmp` itself. */
+const HERE = [REPO, homedir(), join(tmpdir(), '/')];
 const ENTRY = 'packages/sdk/src/package.ts';
 
 const folderOf = (t: TestContext): string => {
@@ -54,7 +61,7 @@ test('the TypeScript SDK\'s package holds the modules its entry reaches, as Java
     assert.deepEqual([...contents.keys()].sort(), [...[...reached].flatMap((file) => [file.replace(/\.ts$/u, '.js'), file.replace(/\.ts$/u, '.d.ts')]), 'LICENSE.md', 'NOTICE', 'README.md', 'package.json'].sort());
     assert.deepEqual([...contents.keys()].filter((path) => /\.test\.|\btesting\/|vectors/u.test(path)), []);
     for (const file of ['LICENSE.md', 'NOTICE']) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, file))), file);
-    for (const [path, held] of contents) for (const here of [REPO, homedir(), tmpdir()]) assert.ok(!held.includes(here), `${path} names ${here}`);
+    for (const [path, held] of contents) for (const here of HERE) assert.ok(!held.includes(here), `${path} names ${here}`);
     const { name, version, engines, license } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as Readonly<Record<string, unknown>>;
     assert.deepEqual(JSON.parse(String(contents.get('package.json'))), {
         name, version, description: 'The TypeScript SDK of GenesysBrain', license, type: 'module', engines,
@@ -209,6 +216,84 @@ test('the common vectors, the anchor\'s, the client\'s and the SDK\'s, are run o
     await assert.rejects(typescriptVectors(repo, 'a.tgz', repo), refused(/^a\.tgz, installed, does not pass the common vectors:\npackages\/client\/src\/vectors\.test\.ts:\nno lesson ran$/u));
 });
 
+const CLI = 'apps/cli/src/gb.ts';
+/** The one package of npm's that the CLI's process loads, and the one it brings of its own. */
+const BROUGHT = ['oidc-client-ts', 'jwt-decode'];
+
+test('the CLI\'s package holds the modules its process loads, as JavaScript, the packages of npm\'s they import as the lock installed them, each with its licence, and the licence, the notices, a README and a manifest, and nothing else, no path of this machine among them', () => {
+    const contents = cliContents(REPO);
+    const own = [...contents.keys()].filter((path) => !path.startsWith('node_modules/'));
+    const reached = reachedFrom(CLI);
+    const modules = own.filter((path) => /\.js$/u.test(path));
+    assert.ok(modules.length > 40 && ['apps/cli/src/main.js', 'apps/cli/src/mcp/server.js', 'packages/sdk/src/client.js'].every((path) => modules.includes(path)), 'the control: the imports are followed');
+    assert.deepEqual(modules.filter((path) => !reached.has(path.replace(/\.js$/u, '.ts'))), [], 'a module that the process does not reach');
+    assert.deepEqual(own.filter((path) => !modules.includes(path)).sort(), ['LICENSE.md', 'NOTICE', 'README.md', 'package.json']);
+    assert.deepEqual(own.filter((path) => /\.test\.|\btesting\/|vectors/u.test(path)), []);
+    const theirs = BROUGHT.flatMap((name) => [...contentsOf(join(REPO, 'node_modules', name)).keys()].map((path) => `node_modules/${name}/${path}`));
+    assert.deepEqual([...contents.keys()].filter((path) => path.startsWith('node_modules/')).sort(), theirs.sort());
+    for (const name of BROUGHT) assert.ok(contents.has(`node_modules/${name}/LICENSE`), name);
+    for (const file of ['LICENSE.md', 'NOTICE']) assert.ok(contents.get(file)?.equals(readFileSync(join(REPO, file))), file);
+    for (const path of own) for (const here of HERE) assert.ok(!contents.get(path)?.includes(here), `${path} names ${here}`);
+    const { version, engines, license, dependencies } = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { readonly dependencies: Readonly<Record<string, string>>; readonly [member: string]: unknown };
+    assert.deepEqual(JSON.parse(String(contents.get('package.json'))), {
+        name: '@genesysbrain/cli', version, description: 'gb, the command line of GenesysBrain', license, type: 'module', engines, bin: { gb: 'apps/cli/src/gb.js' },
+        dependencies: { 'oidc-client-ts': dependencies['oidc-client-ts'] }, bundleDependencies: ['oidc-client-ts'],
+    });
+    assert.ok(String(contents.get('README.md')).includes('/docs/guide/cli.md\n'), 'its guide');
+});
+
+/** The CLI's archive of this tree installed as npm installs a command, in a folder of its own: its command, where its package is, and the run of it. */
+function system(t: TestContext) {
+    const folder = folderOf(t);
+    const made = cliPackage(REPO, folder);
+    return { folder, made, ...installedAsCommand(made.archive, join(folder, 'system')) };
+}
+
+test('npm installs `gb` with no registry and nothing beside it; from an empty folder it says its version and its commands, calls an installation, and its MCP server lists its tools', async (t) => {
+    const { folder, installed, command } = system(t);
+    assert.deepEqual(readdirSync(join(installed, '..', '..')).filter((name) => !name.startsWith('.')), ['@genesysbrain']);
+    const asked: (readonly [string | undefined, string | undefined])[] = [];
+    const core = createServer((request, response) => {
+        asked.push([request.url, request.headers['user-agent']]);
+        response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ openapi: '3.1.0', info: { title: 'TEST', version: '1.2.3' } }));
+    });
+    await new Promise<void>((listening) => { core.listen(0, '127.0.0.1', listening); });
+    t.after(() => new Promise<void>((closed) => { core.closeAllConnections(); core.close(() => closed()); }));
+    const home = join(folder, 'home');
+    mkdirSync(join(home, 'config', 'genesysbrain'), { recursive: true, mode: 0o700 });
+    writeFileSync(join(home, 'config', 'genesysbrain', 'config.json'), JSON.stringify({ format: 'gb-config/1', default: 'TEST', profiles: {
+        TEST: { endpoint: 'https://test.example', environment: 'dev', issuer: 'https://idp.test.example', clientId: 'TEST', anchor: join(home, 'unused.json'), connect: `http://127.0.0.1:${(core.address() as AddressInfo).port}` },
+    } }), { mode: 0o600 });
+    writeFileSync(join(home, 'none.env'), '', { mode: 0o600 });
+    const env = { HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_STATE_HOME: join(home, 'state'), GB_CREDENTIALS: join(home, 'none.env'), PATH: `${dirname(process.execPath)}${delimiter}/usr/bin:/bin`, TZ: 'UTC' };
+    const gb = async (args: readonly string[], input = ''): Promise<unknown> => {
+        const run = promisify(execFile)(command, args, { cwd: home, env, maxBuffer: 1 << 26 });
+        run.child.stdin?.end(input);
+        return JSON.parse((await run).stdout);
+    };
+    assert.deepEqual(await gb(['--version']), { name: 'gb', version: clone.RELEASE });
+    assert.deepEqual((await gb(['--help']) as { readonly commands: readonly { readonly command: string }[] }).commands.length, clone.CLI_COMMANDS.length);
+    assert.equal((await gb(['describe']) as { readonly info: { readonly version: string } }).info.version, '1.2.3');
+    assert.deepEqual(asked, [['/v1/openapi.json', `gb/${clone.RELEASE}`]]);
+    const _meta = { 'io.modelcontextprotocol/protocolVersion': clone.MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
+    const { result } = await gb(['mcp', 'serve'], `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta } })}\n`) as { readonly result: { readonly tools: readonly { readonly name: string }[] } };
+    assert.deepEqual(result.tools.map(({ name }) => name), clone.MCP_TOOLS.map(({ name }) => name));
+});
+
+test('no package of the CLI is made that wants a package this tree does not depend on, or of modules the licence lets nobody take; one that says another release than package.json\'s, and one a module of which is broken, are refused', async (t) => {
+    const licence = { 'LICENSE.md': '# A\n\n## Client Software\n\nIt is `apps/cli/` and `packages/sdk/`, as published.\n' };
+    const made = (text: string, files: Readonly<Record<string, string>> = {}) => tree(t, '', { ...licence, ...files, [CLI]: text });
+    assert.throws(() => cliContents(made("import { one } from 'a-package';\nconsole.log(one);\n")), refused(/^apps\/cli\/src\/gb\.js imports a-package: a package that package\.json does not depend on$/u));
+    assert.throws(() => cliContents(made("import '../../../services/core/src/x.ts';\n", { 'services/core/src/x.ts': 'export const x = 1;\n' })), refused(/^apps\/cli\/src\/gb\.ts reaches services\/core\/src\/x\.ts, in no folder /u));
+    const older = made("console.log(JSON.stringify({ version: '1.2.2' }));\n".replace('console', '(globalThis as unknown as { console: { log(text: string): void } }).console'));
+    const below = folderOf(t);
+    await assert.rejects(cliProven(older, below, cliPackage(older, below)), refused(/^a-product-1\.2\.3-cli\.tgz says that its release is 1\.2\.2, and package\.json's is 1\.2\.3: /u));
+    const { made: whole, installed } = system(t);
+    const file = join(installed, 'apps', 'cli', 'src', 'main.js');
+    writeFileSync(file, `throw new Error('TEST a module broken');\n${readFileSync(file, 'utf8')}`);
+    await assert.rejects(cliLessons(REPO, whole.archive, installed), refused(/-cli\.tgz, installed, does not pass the CLI's own lessons:\n/u));
+});
+
 test('where one package is not made, neither is left, nor anything beside them', async (t) => {
     const folder = folderOf(t);
     const { TMPDIR } = process.env;
@@ -229,26 +314,31 @@ test('the guide and the notes of a release name each Python that the Python SDK\
     assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(readFileSync(PYTHON_PROJECT, 'utf8'))?.[1]} on:`), 'the range');
 });
 
-test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and hands on the files it made and nothing beside them', (t) => {
+test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and at packages that the run named does not have or that are not signed for on the commit, and hands on the files it took and nothing beside them', (t) => {
     const page = readFileSync(join(REPO, 'docs', 'architecture', 'releases.md'), 'utf8');
     const [, tag = '', lines = '', given = ''] = /^```sh\nTAG=(v[\d.]+); [^]*? && npm ci &&\s+([^]*?) &&\n {2}git status [^]*?^ {2}gh ([^]*?)\n```$/mu.exec(page) ?? [];
-    const [, notes = ''] = /^```markdown\n(## The SDKs\n[^]*?)^```$/mu.exec(page) ?? [];
+    const [, notes = ''] = /^```markdown\n(## The SDKs and the CLI\n[^]*?)^```$/mu.exec(page) ?? [];
     const FILES_OF = {
         bills: Object.values(BILLS).map((name) => `genesysbrain-${tag.slice(1)}-${name}.cdx.json`),
-        packages: ['typescript-sdk.tgz', 'py3-none-any.whl'].map((name) => `genesysbrain-${tag.slice(1)}-${name}`),
+        packages: ['typescript-sdk.tgz', 'cli.tgz', 'py3-none-any.whl'].map((name) => `genesysbrain-${tag.slice(1)}-${name}`),
     };
     const clone = folderOf(t);
     const NOTES = join(clone, 'notes.md');
     mkdirSync(join(clone, 'tools'));
-    for (const [what, files] of Object.entries(FILES_OF)) writeFileSync(join(clone, 'tools', `release-${what}`), `#!/bin/sh\nmkdir -p "$1" && cd "$1" && touch ${files.join(' ')}\n`, { mode: 0o755 });
-    const run = (typed: string, FILES: string) => spawnSync('sh', ['-c', typed], { cwd: clone, encoding: 'utf8', env: { ...process.env, TAG: tag, FILES, NOTES } });
+    const written = (path: string, text: string): void => { writeFileSync(join(clone, path), `#!/bin/sh\n${text}`, { mode: 0o755 }); };
+    written('tools/release-bills', `mkdir -p "$1" && cd "$1" && touch ${FILES_OF.bills.join(' ')}\n`);
+    // A double of gh for the two commands that take the packages, each with its last word: the folder, and the commit. It refuses any other.
+    written('gh', `for last; do :; done\ncase "$1 $2" in\n'run download') [ "$3" = 1 ] && mkdir -p "$last" && cd "$last" && touch ${FILES_OF.packages.join(' ')} ;;\n`
+        + `'attestation verify') [ -f "$3" ] && [ "$(basename "$3")" != "$UNSIGNED" ] && [ "$last" = a-commit ] ;;\n*) exit 1 ;;\nesac\n`);
+    const run = (typed: string, FILES: string, given: Readonly<Record<string, string>> = {}) =>
+        spawnSync('sh', ['-c', typed], { cwd: clone, encoding: 'utf8', env: { ...process.env, PATH: `${clone}${delimiter}${process.env.PATH}`, TAG: tag, COMMIT: 'a-commit', RUN: '1', UNSIGNED: '', FILES, NOTES, ...given } });
     let tries = 0;
     /** The folder it made, where it goes on by these notes; none where it stops. */
-    const goesOn = (text: string, before: (folder: string) => unknown = () => {}): string | undefined => {
+    const goesOn = (text: string, before: (folder: string) => unknown = () => {}, given: Readonly<Record<string, string>> = {}): string | undefined => {
         const folder = join(clone, `files-${++tries}`);
         before(folder);
         writeFileSync(NOTES, text);
-        return run(lines, folder).status === 0 ? folder : undefined;
+        return run(lines, folder, given).status === 0 ? folder : undefined;
     };
     const made = goesOn(notes);
     assert.ok(made !== undefined, `the page's own notes, by ${lines}`);
@@ -264,6 +354,7 @@ test('the block that makes a release makes its folder and stops at one that is t
     for (const file of Object.values(FILES_OF).flat()) for (const other of ['', `${file}.bak`]) assert.equal(goesOn(notes.replace(`${file}\``, `${other}\``)), undefined, `'${other}' for ${file}`);
     for (const file of FILES_OF.packages) assert.equal(goesOn(notes.replace(`/${tag}/${file}`, `/v0.0.1/${file}`)), undefined, `${file} at another release's address`);
     assert.equal(goesOn(notes.replaceAll(tag.slice(1), '0.0.1')), undefined, 'another release\'s notes');
+    for (const [wrong, given] of [['a run with no packages', { RUN: '2' }], ['made from another commit', { COMMIT: 'another' }], ...FILES_OF.packages.map((file) => [`${file} not signed`, { UNSIGNED: file }] as const)] as const) assert.equal(goesOn(notes, undefined, given), undefined, wrong);
 });
 
 test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {
