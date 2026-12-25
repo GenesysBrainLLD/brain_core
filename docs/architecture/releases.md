@@ -18,7 +18,7 @@ The promise is what the documents of 1.0.0 say, and it binds from 1.0.0 to the e
 | --- | --- | --- | --- |
 | **The operations**, the core's and the edge's | An operation; an optional input; a wider bound or a value more in a request; an answer that grows, a new form keeping what every form has | An operation, an input or a member gone; an input required; a narrower bound in a request; another type, default or form of an id; a member newly required in an answer, which a newer SDK misses on an older server; a secret more in an answer that exists, which an older CLI would print | The words, but a sentence an answer declares as a constant; the order of members; `x-gb-round-trips` |
 | **The refusals** | A code, a member; a refusal of its own where there was a 500 | Another status, action or `retryable` of a code; another code for a case that had one, but for `internal` | `title`, `detail`, the messages; which of two faults is said first |
-| **The SDKs** | A method, an option; a value more in a type, though a TypeScript `switch` written to cover every value stops compiling until it names the new one; a Node, a Python or a `cryptography` more | What [the guide's page](../guide/sdks.md) names, gone, a package's name, its file's or its address among it; a call that worked, refused; a package that brings another, or that takes a `cryptography`, a TypeScript or a `@types/node` less; a version of Node or of Python dropped before its own end of life | The rest of what they export; where a package holds each module |
+| **The SDKs** | A method, an option; a value more in a type, though a TypeScript `switch` written to cover every value stops compiling until it names the new one; a Node, a Python or a `cryptography` more | What [the guide's page](../guide/sdks.md) names, gone, a package's name, its file's or its address among it; a call that worked, refused; a package that brings another, or, except in a minor, that takes a `cryptography`, a TypeScript or a `@types/node` less; a version of Node or of Python dropped before its own end of life | The rest of what they export; where a package holds each module |
 | **The CLI** | A command, a flag, a member of its JSON | Any of them gone; another exit status for the same refusal; another default | `--format text`, the standard error, the help's words |
 | **The MCP tools** | A tool, an optional argument, a revision of the protocol | Any of them gone | The descriptions; one that may move a model's choice is told in the changelog |
 | **What a client keeps**: the CLI's configuration, a folder's manifest, the credentials file, the keychain's item | A member or a line, from 1.1 on | An older one no longer read; a line of the credentials file renamed or gone | What the CLI keeps in its state folder |
@@ -39,7 +39,8 @@ it away, with its command and its tool, and the changelog says so; a patch may n
 - **A patch** fixes. It adds only where that is the fix itself: a refusal in place of a 500, an optional input, an operation with its
   command and its tool. In a 1.0.x no answer grows, not even where its schema leaves its object open, but for who asks for it with a new
   input: an SDK or the CLI of 1.0.0 refuses most of what would be new there, and a client of somebody's own may refuse the rest.
-- **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold.
+- **A minor** adds, says what 2.0 will take away, or raises a major of what the images hold, or the oldest `cryptography`, TypeScript or
+  `@types/node` that an SDK's package takes, which the changelog tells.
 - **A major** breaks.
 
 A **fix** makes the product do what its documents say, or stop failing. A script may have come to rely on the fault: the fix still goes in a
