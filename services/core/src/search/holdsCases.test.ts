@@ -1397,9 +1397,9 @@ function movedCases(): HoldsCase[] {
             expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] }, proposed: ['s2'] } }, moved: {} } },
         // @lesson -- red with what an end says of the thing it ends told as a value that held (toldIn, a statement that is a proof alone): an end said to have
         // stated a finding that no longer holds.
-        { name: 'moved, never: what an end says of what it ends', ...base, memories: days.slice(0, 2),
-            records: [berth('s1', 'm1', open), berth('off', 'm2', { finding: 'mended' }, { kind: 'ends', ended: ['status'] })],
-            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } }, moved: { s1: [['status', 'open', 'ended', '2040-03-05']] } } },
+        { name: 'moved, never: what an end says of what it ends', ...base, memories: days,
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', { finding: 'patched' }, changes), berth('off', 'm3', { finding: 'mended' }, { kind: 'ends', ended: ['status'] })],
+            expect: { units: { [ONE]: { front: { finding: ['patched'] }, ended: ['status'] } }, moved: { s1: [['finding', 'a crack', 'now', ['patched', 'm2', '2040-03-05']], ['status', 'open', 'ended', '2040-03-08']] } } },
         // @lesson -- red with the day a value ended read off a statement of it still to come (toldIn, `ended`): a status ended in March said to end with the
         // one planned for April.
         { name: 'moved: a value ended and planned to come back: the day it ended', ...base, memories: days,
