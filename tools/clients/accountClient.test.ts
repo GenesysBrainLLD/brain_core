@@ -28,6 +28,8 @@ const VECTORS = JSON.parse(readFileSync(join(REPO, 'packages', 'sdk', 'account-v
     readonly webhooks: readonly { readonly what: string; readonly secret: string; readonly header: string | null; readonly body: string; readonly now: number; readonly toleranceSeconds: number | null; readonly verified: boolean }[];
 };
 const CORE = 'https://api.example.test';
+/** Whether an address is the core's: its whole origin, since a text that only begins as the core's may be another host's. */
+const atTheCore = (url: string | URL | Request): boolean => new URL(String(url)).origin === CORE;
 const SERVICE = 'https://accounts.example.test';
 const TOKEN = 'gbm_TEST-management-key';
 const ACCOUNT = `acc_${'a'.repeat(20)}`;
@@ -43,7 +45,7 @@ function doubled(accounts: string | null, answers: readonly Answered[], options:
         endpoint: CORE, random: () => 0, sleep: async (ms) => { waits.push(ms); },
         fetch: (async (url: string | URL | Request, init?: RequestInit) => {
             const headers = new Headers(init?.headers);
-            if (String(url).startsWith(`${CORE}/`)) {
+            if (atTheCore(url)) {
                 core.push(headers);
                 return Response.json(accounts === null ? { openapi: '3.1.0' } : { openapi: '3.1.0', 'x-gb-accounts': { url: accounts } });
             }
@@ -141,7 +143,7 @@ test('@lesson a token a function gives is asked for each request, a retry\'s too
         endpoint: CORE, retries: 0, accountToken: TOKEN,
         fetch: (async (url: string) => {
             if (down) throw new TypeError('TEST down');
-            return String(url).startsWith(CORE) ? Response.json({ 'x-gb-accounts': { url: SERVICE } }) : Response.json({ items: [], next: null });
+            return atTheCore(url) ? Response.json({ 'x-gb-accounts': { url: SERVICE } }) : Response.json({ items: [], next: null });
         }) as typeof fetch,
     });
     assert.equal((await refusalOf(() => late.account.accounts.list({}))).code, 'transport_failed');
@@ -168,7 +170,7 @@ test('@lesson a call its caller aborts ends with the caller\'s own reason, never
     const client = new GenesysBrain({
         endpoint: CORE, accountToken: TOKEN, sleep: async () => {},
         fetch: (async (url: string) => {
-            if (String(url).startsWith(CORE)) return Response.json({ 'x-gb-accounts': { url: SERVICE } });
+            if (atTheCore(url)) return Response.json({ 'x-gb-accounts': { url: SERVICE } });
             stop.abort(new Error('TEST stopped'));
             throw stop.signal.reason;
         }) as typeof fetch,
