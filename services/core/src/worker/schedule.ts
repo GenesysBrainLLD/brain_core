@@ -1,9 +1,8 @@
-// The one schedule of the worker's runners of queued work -- the deletions' (deletionRunner.ts), the upkeep's (upkeepRunner.ts), a person's
-// erasure's (erasureRunner.ts) and the account port's (accountRunner.ts) --, each with its own work: woken by its channel at a commit that
-// asks it, where it has one, at its start and by its one timer at the next instant due, it runs a pass. A pass asked while one runs is run
-// once it ends, so that no notification is lost; the timer is armed inside the loop, after each pass, so that none told while it is armed
-// is lost either; an instant due already that the pass did not take is looked at again after a pause, never at once; a pass that fails is
-// taken again after its pause, doubling in a row.
+// The one schedule of the worker's runners of queued work -- the deletions' (deletionRunner.ts), the upkeep's (upkeepRunner.ts) and a
+// person's erasure's (erasureRunner.ts) --, each with its own work: woken by its channel at a commit that asks it, at its start and by its
+// one timer at the next instant due, it runs a pass. A pass asked while one runs is run once it ends, so that no notification is lost; the
+// timer is armed inside the loop, after each pass, so that none told while it is armed is lost either; an instant due already that the
+// pass did not take is looked at again after a pause, never at once; a pass that fails is taken again after its pause, doubling in a row.
 
 import type { DatabaseHandle, Listening } from '../../../../packages/db/src/index.ts';
 import { WORKER_SYSTEM_TIMER, type WorkerTimer } from './ingestWorker.ts';
@@ -17,8 +16,8 @@ export const pauseAfter = (pause: Pause, times: number): number => Math.min(paus
 export type ScheduleOptions = {
     /** The worker's own client, for the listening. */
     readonly database: DatabaseHandle;
-    /** The channel a commit that asks the work notifies; none where no commit asks it, and the timer alone wakes it. */
-    readonly channel?: string;
+    /** The channel a commit that asks the work notifies. */
+    readonly channel: string;
     /** Epoch milliseconds. */
     readonly now: () => number;
     /** WORKER_SYSTEM_TIMER unless a test drives its own. */
@@ -36,7 +35,7 @@ export type ScheduleOptions = {
 };
 
 export type Schedule = {
-    /** Listens on the channel; its first notification, the listening's own, runs a pass. With no channel, it runs one at once. */
+    /** Listens on the channel; its first notification, the listening's own, runs a pass. */
     start(): Promise<void>;
     /** A pass, its timer armed after it; one asked while another runs is that one's, run again once it ends. */
     pass(): Promise<number>;
@@ -101,8 +100,7 @@ export function createSchedule(options: ScheduleOptions): Schedule {
 
     return Object.freeze({
         async start(): Promise<void> {
-            if (channel === undefined) wake();
-            else listening = await database.listen(channel, { onNotify: wake, onListen: wake });
+            listening = await database.listen(channel, { onNotify: wake, onListen: wake });
         },
         pass,
         async close(): Promise<void> {

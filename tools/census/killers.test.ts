@@ -19,9 +19,8 @@ test('every writer of a delegation\'s death in the product is declared, and ever
     assert.deepEqual(faults(found, DECLARED, TREE), []);
     // The killers, as the census finds them: the bar's barrier, the common statement, the revocation of every key a subject holds, the closure of
     // every family of theirs, with the logout's epoch raised and its clock moved after its codes, the end of an erased account, its grants and
-    // its epoch deleted, and a grant's end. No project's owner is changed, its records' switch, its status on the account service's word, its
-    // deletion's mark and its name a person's erasure writes again the writes of its row, and one deletion cascades into the keys and the
-    // grants: a project's row, once marked.
+    // its epoch deleted, and a grant's end. No project's owner is changed, its records' switch, its deletion's mark and its name a person's
+    // erasure writes again the writes of its row, and one deletion cascades into the keys and the grants: a project's row, once marked.
     assert.deepEqual(found.sites.filter((s) => DECLARED[s.site]?.killer === true).map((s) => `${s.function}: ${s.death}`).sort(), [
         'PostgresSubjectTransaction.bar: a barrier', 'PostgresSubjectTransaction.endAccount: an epoch raised', 'closeFamiliesOfSubject: a code ended', 'closeFamiliesOfSubject: a family closed',
         'closeFamiliesOfSubject: a flow ended', 'closeFamiliesOfSubject: an epoch raised', 'closeFamiliesOfSubject: the logout clock moved',
@@ -33,8 +32,7 @@ test('every writer of a delegation\'s death in the product is declared, and ever
             'services/core/src/repositories/authorizationServer.ts#closeFamiliesOfSubject'],
         'an account\'s erasure\'s end of the epoch it raised, the raise and the tick, the one writer of each');
     assert.deepEqual(found.sites.filter((s) => s.death === 'a grant ended' || s.death === 'a project changed').map((s) => `${s.site}: ${s.death}`),
-        ['services/core/src/repositories/accountPort.ts#writeStandings: a project changed', 'services/core/src/repositories/deletions.ts#<module>: a grant ended',
-            'services/core/src/repositories/deletions.ts#deleteProject: a project changed', 'services/core/src/repositories/deletions.ts#deleteProjectGone: a project changed',
+        ['services/core/src/repositories/deletions.ts#<module>: a grant ended', 'services/core/src/repositories/deletions.ts#deleteProject: a project changed',
             'services/core/src/repositories/deletions.ts#purgeProjectStep: a project changed', 'services/core/src/repositories/deletions.ts#purgeProjectStep: a grant ended',
             'services/core/src/repositories/deletions.ts#putOffPurge: a project changed',
             'services/core/src/repositories/people.ts#addAdministrator: a grant ended', 'services/core/src/repositories/people.ts#endGrantStatement: a grant ended',

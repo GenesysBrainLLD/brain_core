@@ -1,8 +1,8 @@
 // The one schedule of the worker's runners of queued work (schedule.ts), with a listening double and setTimeout mocked: a pass asked while
 // one runs is run once it ends; a notification while the timer is armed is not lost; an instant due already is looked at after the first
 // pause, never at once; a pass that fails is taken again after its pause, doubling in a row; a close ends the listening, the timer and the
-// pass in flight; one of no channel runs its first pass as it starts. The deletions', the upkeep's, an erasure's and the account port's
-// runners each hand it their work (deletionRunner.ts, upkeepRunner.ts, erasureRunner.ts, accountRunner.ts). No server.
+// pass in flight. The deletions', the upkeep's and an erasure's runners each hand it their work (deletionRunner.ts, upkeepRunner.ts,
+// erasureRunner.ts). No server.
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -203,19 +203,4 @@ test('a close stops the listening, clears the timer, ends what it is told to and
     inFlight.open();
     await closing;
     assert.deepEqual([w.heard.stopped, ended, w.live(), await passing], [true, true, [], 0], 'listening stopped, told, no timer, the pass ended closed');
-});
-
-test('a schedule of no channel listens on none: a pass as it starts, then its timer\'s, and none once closed', async (t) => {
-    const w = world(t);
-    let calls = 0;
-    const schedule = createSchedule({ database: w.database, now: () => NOW, pause: PAUSE, passOnce: async () => { calls += 1; return 0; }, nextDue: async () => NOW + 1_234 });
-    await schedule.start();
-    await settled();
-    assert.throws(w.heard.notify, /not listening/);
-    assert.deepEqual([calls, w.live().map((timer) => timer.ms)], [1, [1_234]]);
-    w.live()[0]!.fire();
-    await settled();
-    assert.equal(calls, 2, 'the timer\'s');
-    await schedule.close();
-    assert.deepEqual(w.live(), []);
 });

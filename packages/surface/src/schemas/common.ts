@@ -258,15 +258,6 @@ const ParameterIssue = z.strictObject({
     }).optional(),
 });
 
-/** The most accounts a refusal names to choose from. */
-export const ACCOUNTS_NAMED_MOST = 100;
-
-/** The longest id of an account, in UTF-16 code units, named or answered. */
-export const ACCOUNT_ID_MOST = 200;
-
-/** The longest name of an account that is answered, in UTF-16 code units. */
-export const ACCOUNT_NAME_MOST = 500;
-
 export const Problem = component('Problem', annotate(z.looseObject({
     type: annotate(z.string(), { format: 'uri-reference', description: 'The problem type, /v1/problems/<code>, resolved against the request.' }),
     title: z.string(),
@@ -300,9 +291,6 @@ export const Problem = component('Problem', annotate(z.looseObject({
     }).optional(),
     heir: annotate(z.string().regex(KEY_ID), {
         description: "key_already_replaced's: the key that replaced the one named, by a rotation or an adoption; the key a rotation of the heir starts from.",
-    }).optional(),
-    accounts: annotate(z.array(z.looseObject({ id: z.string().min(1).max(ACCOUNT_ID_MOST), name: z.string().max(ACCOUNT_NAME_MOST) })).max(ACCOUNTS_NAMED_MOST), {
-        description: "account_required's: the accounts the caller may create the project in, each its id, which the creation names (account), and its name.",
     }).optional(),
 }), {
     description: 'A refusal, application/problem+json (RFC 9457): code, action, retryable and nextStep beside the standard members; '

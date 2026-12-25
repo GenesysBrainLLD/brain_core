@@ -465,9 +465,6 @@ export const CHECKS: Check[] = [
             + 'every name\'s first writing, off the passages\' tags --, for an administrator of the project alone, which hands counts and '
             + 'namespaces on, '
             + 'never a passage. '
-            + 'And the counts an installation\'s account service is told read core.documents and core.passages through '
-            + 'services/core/src/repositories/accountPort.ts, in three (readProjectCounts) -- how many documents the live Spaces of a project hold, '
-            + 'and the bytes of their passages\' texts with the documents they are of --, which hands on numbers alone, never a text nor a document\'s id. '
             + 'And the deletions read core.documents for the automatic types one withdraws: services/core/src/repositories/createdTypes.ts, '
             + 'in two -- the writers of the documents it takes, and whether a type\'s document is another one still there --, and '
             + 'services/core/src/repositories/deletions.ts, in two, whether a Space marked deleted still holds a document, which the claim '
@@ -543,8 +540,6 @@ export const CHECKS: Check[] = [
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read' AND "table" = 'passages'
                              AND module = 'services/core/src/repositories/identityList.ts') = 2
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read' AND "table" IN ('documents', 'passages')
-                             AND module = 'services/core/src/repositories/accountPort.ts') = 3
-                      AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read' AND "table" IN ('documents', 'passages')
                              AND module = 'services/core/src/repositories/copiedMaterial.ts') = 3
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
@@ -572,7 +567,6 @@ export const CHECKS: Check[] = [
                 AND NOT (ta.module = 'services/core/src/repositories/ingestJobs.ts' AND ta."table" = 'documents' AND ta.mode = 'read')
                 AND NOT (ta.module = 'services/core/src/repositories/identitySteps.ts' AND ta."table" IN ('documents', 'passages') AND ta.mode = 'read')
                 AND NOT (ta.module = 'services/core/src/repositories/identityList.ts' AND ta."table" = 'passages' AND ta.mode = 'read')
-                AND NOT (ta.module = 'services/core/src/repositories/accountPort.ts' AND ta."table" IN ('documents', 'passages') AND ta.mode = 'read')
                 AND NOT (ta.module = 'services/core/src/repositories/copiedMaterial.ts' AND ta."table" IN ('documents', 'passages') AND ta.mode = 'read')
                 AND NOT (ta.module IN ('services/core/src/repositories/createdTypes.ts', 'services/core/src/repositories/deletions.ts', 'services/core/src/repositories/writerRows.ts',
                     'services/core/src/repositories/chatDeletions.ts') AND ta."table" = 'documents' AND ta.mode = 'read')`,

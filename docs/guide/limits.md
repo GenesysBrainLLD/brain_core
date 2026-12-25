@@ -555,11 +555,6 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   taking every key they hold in the project, or ends their administration, `gb --admin administrators remove <subject>`; and in every
   project, with their sessions, where the installation's operator bars them, `./tools/bar-subject <subject> --operator <name>`
   ([the installation's guide](../../deploy/README.md), section 7).
-- **An account service's word reaches the core late**, where the installation answers to one: the core asks it what changed every 30 seconds,
-  so that a project it suspends, or a person it bars, is served until the next reading; and while the service does not answer, every project
-  and every person stays as they stood, and no project is created. It is asked before a project's creation alone: the core tells it each hour
-  how many Spaces, documents and bytes a project holds, and refuses no write for them. The name of a project, which no masking reads, and
-  its creator's subject go to it ([the installation's guide](../../deploy/README.md), section 7).
 - **The CLI gives each run of the system's keychain tool 5 seconds**, at each write, read and removal of a credential, or two where the
   local MCP server's list of tools reads a key, a budget for a tool that answers by itself, so a locked keychain is unlocked before the
   command; and a recovery that signs in or mints again goes to a new file the CLI chooses in its state folder, held to `--out`'s rules, or,

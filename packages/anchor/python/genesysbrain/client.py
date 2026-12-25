@@ -71,7 +71,7 @@ BACKOFF_LAST_MS = 10_000
 # The refusals of a sealed request whose answer's Date corrects the clock, as client_proof_stale's does a request proof's.
 _SEALED_CLOCK_CODES = frozenset(("envelope_not_yet_valid", "envelope_expired"))
 # Of the codes whose action is retry, those a client takes for a request that wrote nothing (packages/surface/src/actions.ts, NOTHING_WRITTEN).
-_NOTHING_WRITTEN = frozenset(("accounts_unavailable", "masker_unavailable", "rate_limited", "request_timeout", "space_rekeying"))
+_NOTHING_WRITTEN = frozenset(("masker_unavailable", "rate_limited", "request_timeout", "space_rekeying"))
 # A header value the client sends: visible ASCII, spaces within it alone, none around it, which a transport trims.
 _HEADER_VALUE = re.compile("[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?")
 # A bearer a header carries: visible ASCII and nothing else, no white space.

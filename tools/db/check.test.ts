@@ -65,10 +65,10 @@ test('the real DDL parses to the counts the emitter reports', () => {
     const additive = JSON.parse(
         readFileSync(join(REPO, 'services/core/db/additive-tables.json'), 'utf8'),
     ) as { ports: string[]; additive: Array<{ table: string }> };
-    assert.equal(d.tables.length, 68, 'the core schema owns 68 tables');
-    assert.equal(new Set(d.tables).size, 68, 'and no name appears twice');
+    assert.equal(d.tables.length, 67, 'the core schema owns 67 tables');
+    assert.equal(new Set(d.tables).size, 67, 'and no name appears twice');
     assert.equal(additive.ports.length, 6, 'the manifest lists 6 tables under ports');
-    assert.equal(additive.additive.length, 62, 'and sixty-two tables are declared additive');
+    assert.equal(additive.additive.length, 61, 'and sixty-one tables are declared additive');
     // The constraint triggers, by their names, as the DDL creates them after the deferred keys (deferred-triggers.json): the first stage's
     // fingerprint's and the transition's on a document's row, and on each store of a stage's
     // rows the check of its document's transition; on a Space's row, its partitions of the passages' words and vectors and of the records'
