@@ -110,7 +110,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
   nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
 - The Python SDK takes, at its next connection, an authority that the program or the system came to trust once the SDK was imported, such as
-  one `SSL_CERT_FILE` names, on every Python: from 3.12 on it went on refusing that authority until the program was started again.
+  one `SSL_CERT_FILE` names, and no longer trusts one that was taken away, on every Python: from 3.12 on it went on refusing the first and
+  trusting the second until the program was started again.
 - A write whose answer was lost no longer ends as one that was never made. The SDKs and the CLI send a write again themselves, under its
   key; where one try's answer was lost, could not be taken, or was the core's `deadline_exceeded` or `unavailable`, which do not say whether
   the write was made, and the tries after it were refused, they gave the last refusal's next step alone, which may say that nothing was
