@@ -23,7 +23,7 @@ const WAITS = { timeout: 280_000 };
 const PAST_ANY_REQUEST_MS = 600_000;
 /** A house a case is of, so that no reply on one shows what another's pages say. */
 const HOUSES = ['Halvercombe Lettings', 'Tidemark Lodge', 'Brindlewick Stores', 'Corvane Ferries', 'Duskwater Mill', 'Ellerby Chandlers', 'Fennimore Quarry', 'Gossamer Yards',
-    'Harrowgate Tannery', 'Inchmere Salt', 'Jessamy Works', 'Kittering Barge', 'Lorimer Foundry', 'Marrowby Looms', 'Netherby Smithy'] as const;
+    'Harrowgate Tannery', 'Inchmere Salt', 'Jessamy Works', 'Kittering Barge', 'Lorimer Foundry', 'Marrowby Looms', 'Netherby Smithy', 'Ollerton Rigging'] as const;
 /** Persons who share a surname two by two; and one whom a page names beside what it says of a house, erased by her tag. */
 const [KEEPER, COUSIN, WARDEN, NEPHEW, SCRIBE] = ['Wendeline Okkerby', 'Isolde Okkerby', 'Barnaby Quillfeather', 'Theodora Quillfeather', 'Leocadia Fernsby'] as const;
 const NAMES = [...HOUSES.map((surface) => ({ surface, category: 'organization' as const })), ...[KEEPER, COUSIN, WARDEN, NEPHEW, SCRIBE].map((surface) => ({ surface, category: 'person' as const }))];
@@ -76,10 +76,10 @@ async function aWorld(t: TestContext) {
         await worker.settled();
         return (written.body as { readonly documentId: string }).documentId;
     };
-    /** The same page received again under its id, in words of nothing: its version before no reader's. */
-    const replaced = async (document: string) => {
+    /** The same page received again under its id, in other words: its version before no reader's. */
+    const replaced = async (document: string, words: string) => {
         const [row] = await world.h.scratch.sql<Array<{ memory: string }>>`SELECT pg_catalog.substr(source_doc, 5) AS memory FROM core.documents WHERE document_id = ${document}`;
-        const again = await world.ingest(writer, 'Nothing of any gate.', { publishToSpace: true, memoryId: row!.memory });
+        const again = await world.ingest(writer, words, { publishToSpace: true, memoryId: row!.memory });
         assert.deepEqual([again.status, (again.body as { readonly documentId?: string }).documentId], [202, document]);
         await worker.settled();
     };
@@ -128,8 +128,8 @@ type World = Awaited<ReturnType<typeof aWorld>>;
 /** What a case writes: the page that says the thing its answer gives, the agent's calls, and where their replies show it. */
 type Given = { readonly target: string; readonly calls: readonly Call[]; readonly said: RegExp; readonly rows?: readonly unknown[] };
 type Case = { readonly name: string; readonly consent?: 'clear'; readonly given: (w: World, n: number) => Promise<Given>;
-    /** How the page goes: deleted, unless replaced by a version of other words first, or a person it names erased. */
-    readonly goes?: 'replaced, then deleted' | typeof SCRIBE;
+    /** How the page goes: deleted, unless a person it names is erased; and before it does, received again in these words. */
+    readonly goes?: typeof SCRIBE; readonly replaced?: string;
     /** Whether the answer stays: shown none of the page's words. */
     readonly stays?: true };
 
@@ -152,11 +152,12 @@ const computed = (name: string, call: Readonly<Record<string, unknown>>, said: R
     } }));
 
 const NEAREST = 'record_search: a record, by a version replaced since';
+const OTHER_WORDS = 'Nothing of any gate.';
 const CASES: readonly Case[] = [
-    { name: NEAREST, goes: 'replaced, then deleted', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0], { statement: `Gate ${mark(n)} opens at ${400 + n}.` }), calls: [['record_search', { query: `Gate ${mark(n)} opens at ${400 + n}.` }]], said: new RegExp(`"statement":"Gate ${mark(n)} opens at (\\d+)\\."`, 'u') }) },
+    { name: NEAREST, replaced: OTHER_WORDS, given: async (w, n) => ({ target: await kept(w, n, HOUSES[0], { statement: `Gate ${mark(n)} opens at ${400 + n}.` }), calls: [['record_search', { query: `Gate ${mark(n)} opens at ${400 + n}.` }]], said: new RegExp(`"statement":"Gate ${mark(n)} opens at (\\d+)\\."`, 'u') }) },
     // The records tool: a row's records, and what it says that no record it names does.
     { name: 'records: a value, its record named', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
-    { name: 'records: the same, by a version replaced since', goes: 'replaced, then deleted', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
+    { name: 'records: the same, by a version replaced since', replaced: OTHER_WORDS, given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
     { name: 'records: the same, in clear', consent: 'clear', given: async (w, n) => ({ target: await kept(w, n, HOUSES[0]), calls: [gateOf(n)], said: ONE_VALUE }) },
     { name: 'records: a unit\'s words, which an end alone says', given: async (w, n) => ({ target: await w.put('Of a gate.', { records: [{ fields: { gate: mark(n) }, ends: true }] }), calls: [gateOf(n)], said: /"unit":\{"gate":"(G-\d+)"\}/u }) },
     { name: 'records: since when a value holds', given: async (w, n) => {
@@ -221,7 +222,7 @@ const CASES: readonly Case[] = [
         return { target, calls: [['unit_history', { record: [SPACE, await w.recordOf(first)] }]], said: /"closed_by":\{"record":null,"document":"(doc_[0-9a-f]{32})"/u };
     } },
     { name: 'entity: a record', given: async (w, n) => ({ target: await kept(w, n, HOUSES[3]), calls: [['entity', { tag: w.tag(HOUSES[3]), list: 'records' }]], said: STATEMENT }) },
-    { name: 'entity: a record, by a version replaced since', goes: 'replaced, then deleted', given: async (w, n) => ({ target: await kept(w, n, HOUSES[4]), calls: [['entity', { tag: w.tag(HOUSES[4]), list: 'records' }]], said: STATEMENT }) },
+    { name: 'entity: a record, by a version replaced since', replaced: OTHER_WORDS, given: async (w, n) => ({ target: await kept(w, n, HOUSES[4]), calls: [['entity', { tag: w.tag(HOUSES[4]), list: 'records' }]], said: STATEMENT }) },
     { name: 'entity: a passage', given: async (w) => ({ target: await w.put(`${HOUSES[5]} painted the winch a dull vermilion.`), calls: [['entity', { tag: w.tag(HOUSES[5]), list: 'passages' }]], said: /a dull (vermilion)/u }) },
     { name: 'entity: a role', given: async (w, n) => ({ target: await kept(w, n, HOUSES[6], { participants: [{ tag: w.tag(HOUSES[6]), role: 'lock warden' }] }), calls: [['entity', { tag: w.tag(HOUSES[6]) }]], said: /"roles":\[\{"role":"(lock warden)"/u }) },
     { name: 'entity: a word written as one with a name', given: async (w) => ({ target: await w.put(`${HOUSES[7]} (GSX) keeps a gate.`), calls: [['entity', { tag: w.tag(HOUSES[7]) }]], said: /"written_as_one_with":\[\{"word":"(GSX)"\}\]/u }) },
@@ -242,8 +243,11 @@ const CASES: readonly Case[] = [
         return { target, calls: [gateOf(n, { held_in: [day(10), day(20)] })], said: /"held_in":\{"opens":\[\{"value":"(400)"/u };
     } },
     { name: 'records: the day a value ended, by a memory that names the person erased, replaced it and states nothing', goes: SCRIBE, given: async (w, n) => {
-        const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] }, { source: 'said', speaker: 'person' });
-        return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [gateOf(n)], said: /"ended":\[\{"fields":\["opens"\],"day":"(\d{4}-\d\d-\d\d)"/u };
+        const first = await w.put('Of a gate.', { issued: day(1), records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] });
+        const target = await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } });
+        // Later words of another field, each closed by the next: they fill the places of the newest, so that no record named is one it closed.
+        for (let k = 0; k < 5; k++) await w.put('Of a gate.', { issued: day(k + 1, 3), records: [{ fields: { gate: mark(n), note: `tide ${k}` }, from: day(1, 2 + k) }] });
+        return { target, calls: [gateOf(n)], said: /"ended":\[\{"fields":\["opens"\],"day":"(\d{4}-\d\d-\d\d)"/u };
     } },
     { name: 'records: the day a value of a past period stopped, by such a memory', goes: SCRIBE, given: async (w, n) => {
         const first = await w.put('Of a gate.', { records: [{ fields: { gate: mark(n), opens: '415' }, from: day(1) }] }, { source: 'said', speaker: 'person' });
@@ -263,6 +267,9 @@ const CASES: readonly Case[] = [
         return { target: await w.put(`Never mind that gate, ${SCRIBE} said.`, {}, { source: 'said', speaker: 'person', replaces: { document: first, because: 'changed' } }), calls: [['entity', { tag: w.tag(HOUSES[14]), list: 'records' }]],
             said: /"proved_by":\[\{"document":"(doc_[0-9a-f]{32})"/u };
     } },
+    // A version that named her, or may have: nothing kept says, once another took its place.
+    { name: 'entity: a passage of a version replaced since, the page\'s words now naming the person erased', goes: SCRIBE, replaced: `Nothing of the winch, ${SCRIBE} wrote.`,
+        given: async (w) => ({ target: await w.put(`${HOUSES[15]} painted the winch a dull russet, ${SCRIBE} wrote.`), calls: [['entity', { tag: w.tag(HOUSES[15]), list: 'passages' }]], said: /a dull (russet)/u }) },
     // What an answer was shown nothing of: it stays.
     { name: 'records: a statement its row counts and does not name', stays: true, given: async (w, n) => {
         const words = async (k: number) => w.put('Of a gate.', { issued: day(k), records: [{ fields: { gate: mark(n), opens: '415' }, from: day(k) }] });
@@ -302,7 +309,8 @@ test('@lesson an answer goes when what a tool showed its model goes, whichever t
         const [c, one, { target }] = [CASES[n]!, answered[n]!, given[n]!];
         await t.test(c.name, async () => {
             if (!erased || c.goes !== SCRIBE) assert.deepEqual([(await one.again()).status, (await one.again()).gives], [200, true], 'the control: before, the turn asked again and its history give it');
-            if (c.goes === 'replaced, then deleted') await w.replaced(target);
+            // Before her erasure, which takes every page that names her at once, each of them received again that is to be.
+            for (const [k, of] of c.goes !== SCRIBE ? [[n, c] as const] : erased ? [] : [...CASES.entries()].filter(([, x]) => x.goes === SCRIBE)) if (of.replaced !== undefined) await w.replaced(given[k]!.target, of.replaced);
             if (c.goes !== SCRIBE) assert.deepEqual(await eraseDocument(w.world.h.scratch.db, { projectId: PROJECT, documentId: target }), { erased: true });
             else if (!erased) await erasePerson(w.world.h.scratch.db, { projectId: PROJECT, tags: [w.tag(SCRIBE)], erasureKeys: [], pieceKeys: [] }, async () => { throw new Error('nothing in clear'); });
             erased ||= c.goes === SCRIBE;

@@ -1241,8 +1241,8 @@ for (const yFirst of [true, false]) {
     }
 }
 
-/** What of hers an answer rests on: her turn's write, the write of a passage of her document, or a fact of hers, its document naming her. */
-const HERS = { turn: 'her turn\'s write', passage: 'a passage\'s write of her document', fact: 'a fact of hers' } as const;
+/** What of hers an answer rests on: her turn's write, the write of a passage of her document, a version that document replaced, or a fact of hers, its document naming her. */
+const HERS = { turn: 'her turn\'s write', passage: 'a passage\'s write of her document', version: 'an earlier version of her document', fact: 'a fact of hers' } as const;
 type Hers = keyof typeof HERS;
 
 /**
@@ -1256,7 +1256,8 @@ async function restingOnHers(w: StageWorld, on: Hers): Promise<{ readonly x: str
         const [{ ns }] = await s.sql<Array<{ ns: string }>>`SELECT tier3_ns AS ns FROM core.passages WHERE document_id = ${written.documentId} LIMIT 1`;
         const fact = factId();
         if (on === 'fact') await s.sql`UPDATE core.documents SET source_doc = ${`mem_${fact}`} WHERE project_id = ${w.projectId} AND document_id = ${written.documentId}`;
-        rests = on === 'fact' ? { source_facts: [fact] } : { source_writes: [ns] };
+        if (on === 'version') await throughStages(s, w, await receive(s, w, { memoryId: written.memoryId, content: `TEST ${HER} paid the fee of the harbour.` }), 2, laterDoubles([HER]));
+        rests = on === 'fact' ? { source_facts: [fact] } : on === 'version' ? { source_versions: [versionOf(written)] } : { source_writes: [ns] };
     }
     for (let tries = 0; ; tries += 1) {
         assert.ok(tries < 64, 'a conversation id is random: two threads in that order');
@@ -1268,9 +1269,9 @@ async function restingOnHers(w: StageWorld, on: Hers): Promise<{ readonly x: str
     }
 }
 
-for (const [on, first] of [['turn', 'erasure'], ['turn', 'deletion'], ['passage', 'deletion'], ['fact', 'deletion']] as const) {
+for (const [on, first] of [['turn', 'erasure'], ['turn', 'deletion'], ['passage', 'deletion'], ['version', 'deletion'], ['fact', 'deletion']] as const) {
     // @lesson -- red with a person's erasure locking the messages naming her apart from the answers its walk retires (storeErasure.ts, erasePersonRows,
-    // walkHeld, its writes and its facts): held at its walk, it holds her turn; a deletion that locks an answer resting on what is hers, in a thread sorting
+    // walkHeld, its writes, its versions and its facts): held at its walk, it holds her turn; a deletion that locks an answer resting on what is hers, in a thread sorting
     // before her turn's, and then her turn waits for it, and the walk then asks that answer, 40P01.
     test(`@lesson a person's erasure locks the messages naming her with the answers its walk retires as one set: beside a deletion holding an answer resting on ${HERS[on]}, in a thread sorting before her turn's, ${first} first, neither is broken off nor tried again`, WAITS, async (t) => {
         const w = await stageWorld(s);

@@ -84,8 +84,8 @@ type SettingsWritten = {
 };
 
 /**
- * The settings' one statement: its update, and where `withholding`, the versions it withheld, each as an answer's source names it (DOCUMENT_VERSION),
- * and their pages' writes, each a namespace a version's passages were masked in, from which the retirement walks to the records' and the brief's (derivedOf).
+ * The settings' one statement: its update, and where `withholding`, the versions it withheld and those each took the place of, masked no closer that anything
+ * kept says, each as an answer's source names it (DOCUMENT_VERSION), and their pages' writes, each a namespace a version's passages were masked in, from which the retirement walks to the records' and the brief's (derivedOf).
  */
 async function settingsWritten(db: Executor, proof: SessionProof, projectId: string, asked: ProjectSettingsAsked, off: readonly string[] | null,
     withholding: boolean): Promise<SettingsWritten> {
@@ -121,7 +121,7 @@ raised AS (
 )${withholdingParts(db)}` : sql``}
 SELECT ${CALLER_COLUMNS}, (SELECT pg_catalog.jsonb_build_array(u.record_extraction, u.masking_version, pg_catalog.to_jsonb(u.masking_off),
         ${withholding ? sql`(SELECT pg_catalog.count(*) FROM withheld)` : sql`0`}) FROM upd u) AS "settings",
-    ${withholding ? sql`ARRAY(SELECT w.document_id || ':' || w.version FROM withheld w ORDER BY w.document_id) AS "versions",
+    ${withholding ? sql`ARRAY(SELECT w.document_id || ':' || v.n FROM withheld w CROSS JOIN LATERAL pg_catalog.generate_series(1, w.version) AS v (n) ORDER BY w.document_id, v.n) AS "versions",
     ARRAY(SELECT x.tier3_ns FROM withheld_writes x ORDER BY x.tier3_ns) AS "writes",
     pg_catalog.jsonb_build_object('spaces', ARRAY(SELECT w.space_key FROM withheld w ORDER BY w.document_id),
         'documents', ARRAY(SELECT w.document_id FROM withheld w ORDER BY w.document_id), 'at', (SELECT w.withheld_at::pg_catalog.text FROM withheld w LIMIT 1)) AS "withheld"`

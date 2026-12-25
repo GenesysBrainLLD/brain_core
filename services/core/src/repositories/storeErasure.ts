@@ -1669,6 +1669,8 @@ WHERE m.project_id = ${projectId} AND m.published_from IS NOT NULL AND (m.cluste
 
 /** A fact's document's id in its Space: `mem_` and an id of the core's reserved form, which only a chat's turn writes (core.memory_ids_fact_chk). */
 const FACT_SOURCE = /^mem_([89a-f][0-9a-f]{31})$/;
+/** The first `count` versions of a document, each as an answer's source names it (DOCUMENT_VERSION). */
+const versionsOf = (documentId: string, count: number): string[] => Array.from({ length: count }, (_, v) => `${documentId}:${v + 1}`);
 
 /** The facts among `held`, by their Space and their ids there. */
 const factsOf = (held: readonly DocumentHeld[]): MemoryPlace[] => held.flatMap((d) => { const id = FACT_SOURCE.exec(d.sourceDoc)?.[1]; return id === undefined ? [] : [{ space: d.clusterId, id }]; });
@@ -1799,7 +1801,7 @@ export async function documentsDeleted(tx: Transaction, projectId: string, typed
         .returning({ session: documents.sessionKnown, named: sql<string[]>`ARRAY(SELECT n.id FROM ${named} n)` });
     const { names: typesChanged, versions: typesTaken } = await withdrawUnnamed(tx, projectId, ids, typed.typeIds);
     await retireUnnamed(tx, projectId, writes);
-    const versions = held.flatMap((d) => Array.from({ length: d.version }, (_, v) => `${d.documentId}:${v + 1}`));
+    const versions = held.flatMap((d) => versionsOf(d.documentId, d.version));
     const facts = held.flatMap((d) => FACT_SOURCE.exec(d.sourceDoc)?.[1] ?? []);
     const born = new Set([...ended.flatMap((p) => p.ids), ...typed.named, ...gone.flatMap((d) => [...d.named, ...d.session])]);
     return { typesChanged, taken: { writes, versions, facts, copies, types: typesTaken }, born: [...born].sort(), keyed: typed.keyed || ended.some((p) => p.keyed) };
@@ -1906,15 +1908,16 @@ async function documentsHolding(tx: Transaction, erasure: PersonErasure, handles
     return rows.map((r) => r.documentId);
 }
 
-/** The documents of `documentIds`, locked, in the order of their ids; and the names their sessions hold cleared, once they are held. */
-async function lockDocuments(tx: Transaction, projectId: string, documentIds: readonly string[]): Promise<Map<string, { readonly clusterId: string; readonly sourceDoc: string }>> {
+/** The documents of `documentIds`, locked, in the order of their ids, each with its version; and the names their sessions hold cleared, once they are held. */
+async function lockDocuments(tx: Transaction, projectId: string, documentIds: readonly string[]):
+    Promise<Map<string, { readonly clusterId: string; readonly sourceDoc: string; readonly version: number }>> {
     const theirs = and(eq(documents.projectId, projectId), anyOf(documents.documentId, documentIds));
-    const rows = await tx.select({ documentId: documents.documentId, clusterId: documents.clusterId, sourceDoc: documents.sourceDoc }).from(documents).where(theirs)
+    const rows = await tx.select({ documentId: documents.documentId, clusterId: documents.clusterId, sourceDoc: documents.sourceDoc, version: documents.version }).from(documents).where(theirs)
         .orderBy(documents.documentId).for('update');
     if (documentIds.length > 0) {
         await tx.update(documents).set({ sessionKnown: sql`'{}'::pg_catalog.text[]` }).where(and(theirs, sql`pg_catalog.cardinality(${documents.sessionKnown}) > 0`));
     }
-    return new Map(rows.map((row) => [row.documentId, { clusterId: row.clusterId, sourceDoc: row.sourceDoc }]));
+    return new Map(rows.map(({ documentId, ...row }) => [documentId, row]));
 }
 
 /**
@@ -2556,6 +2559,8 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // every taker of the threads' rows takes them (derivedAnswers.ts, walkHeld), and read again; under the mark no row comes to name her, so that
                 // those are among them, and none where none did. Each rewritten in its row with its values hers; a turn's write stays named.
                 const facts = [...spaceOf.values()].flatMap((d) => FACT_SOURCE.exec(d.sourceDoc)?.[1] ?? []);
+                // Of a document that names her, the versions it took the place of too: nothing kept says what one of them named, its writes gone with its rows.
+                const earlier = [...spaceOf].flatMap(([documentId, d]) => versionsOf(documentId, d.version - 1));
                 let read = ahead;
                 if (ahead.naming.length > 0) {
                     const elsewhere = namespacesOf([...docs.map((d) => ({ ns: d.briefNs })), ...found.map((p) => ({ ns: p.tier3Ns })), ...records.map((r) => ({ ns: r.tier3Ns })),
@@ -2563,7 +2568,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                     const naming = tx.select(OWN_COLUMNS).from(conversationMessages)
                         .where(and(eq(conversationMessages.projectId, erasure.projectId), namingMessage(MESSAGE_COLUMNS, erasure, unkeyed.messages)));
                     const cited = citingOf(MESSAGE_COLUMNS, ahead);
-                    await walkHeld(tx, erasure.projectId, { writes: elsewhere, versions: [], facts, copies: [], types: catalogTaken(catalog) }, (cited === undefined ? naming
+                    await walkHeld(tx, erasure.projectId, { writes: elsewhere, versions: earlier, facts, copies: [], types: catalogTaken(catalog) }, (cited === undefined ? naming
                         : naming.union(tx.select(OWN_COLUMNS).from(conversationMessages).where(and(eq(conversationMessages.projectId, erasure.projectId), cited)))).getSQL());
                     read = await herMessages(tx, erasure, unkeyed.messages);
                 }
@@ -2623,7 +2628,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 // mark it moved (derivedAnswers.ts), its rows held already where a message named her; its project's row last, the erasure counted among the
                 // deletions of the project's texts where it took or rewrote a row, or the walk an answer holding a key.
                 const rewroteOrTook = deletedRecords.length + docs.length + found.length + kept.length + messages.length + catalog.versions.length + copying.length + pagesEnded.length > 0;
-                await retireDerived(tx, erasure.projectId, { writes: named, versions: [], facts, copies: [], types: catalogTaken(catalog) }, 'erased', undefined,
+                await retireDerived(tx, erasure.projectId, { writes: named, versions: earlier, facts, copies: [], types: catalogTaken(catalog) }, 'erased', undefined,
                     rewroteOrTook ? 'always' : 'keyed');
                 const done: PersonErasureReport = {
                     mark: moved?.mark ?? null, markedAt: moved?.at ?? null,
