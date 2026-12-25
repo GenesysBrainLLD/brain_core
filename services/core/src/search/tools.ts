@@ -22,7 +22,7 @@ import {
 } from '../repositories/storeReads.ts';
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
 import { ERASURE_KEY, IDENTITY_TAG } from '../schema/columns.ts';
-import { creatorOf, dayBefore, dayOf, writtenForModel, writtenOf, type DayFacts, type Fragment, type Writer, type WrittenFacts } from './written.ts';
+import { creatorOf, dayBefore, dayOf, saidInOf, writtenForModel, writtenOf, type DayFacts, type Fragment, type Writer, type WrittenFacts } from './written.ts';
 import { STATE_ITSELF, markedVersions, noLongerHolds, recordFragments, withRoom } from './rows.ts';
 
 /** The characters a reply holds at most, weighed as written: its JSON text. */
@@ -192,10 +192,11 @@ export type ReadSet = { readonly read: string; readonly conditions: Readonly<Rec
 /**
  * What a tool reads beside its call: the clock, epoch milliseconds, `Date.now` unless given, and the day it reads at, an answer's request's,
  * else the clock's; who is told of the set a read hands the store, before the store reads it: a call refused after reads nothing; and, once the
- * reply is written, of each fragment it shows, by its writers and by where its words come from (written.ts, Fragment): what is cut to the reply's
- * room is not told; a row given in parts is told by its first part, and with what of it no longer holds, a line left to its field's name too. And, apart, of the version of each document whose passages or lines a tool
- * read, or a statement of which says that a value of a record it shows no longer holds, stands beside it, closed it, or ended a unit it shows or
- * is to: the versions a turn's fact replaces at and a turn asked again reads by (http/turnRoute.ts), fewer than those a reply's words come from.
+ * reply is written, of each fragment it shows, by where its words are written, which says who wrote them (written.ts, Fragment): what is cut to the reply's
+ * room is not told; a row given in parts is told by its first part, and with what of it no longer holds, a line left to its field's name too. And then, apart,
+ * of the version of each document whose passages or lines the reply shows, or a statement of which says that a value of a record it shows no longer holds,
+ * stands beside it, closed it, or ended a unit it shows or is to: the versions a turn's fact replaces at and a turn asked again reads by (http/turnRoute.ts),
+ * fewer than those a reply's words come from.
  */
 export type ToolOptions = {
     readonly now?: () => number;
@@ -220,7 +221,7 @@ function writingOf(facts: WrittenFacts, options: ToolOptions): RowWriting {
 /** Whether a read reads where the words it gives come from: where its reply is told of, by its fragments or by its versions, a model's; a client's reads none of it. */
 const saidFor = (options: ToolOptions): SaidAsked => (options.onShown === undefined && options.onVersions === undefined ? {} : { saidIn: true });
 /** A passage or a line, or a passage's words read for a pair or a form, as a reply that shows it tells where it is written. */
-const passageSaidIn = (row: { readonly documentId: string; readonly version: number; readonly write: string | null }): SaidIn => [row.documentId, row.version, row.write];
+const passageSaidIn = (row: Parameters<typeof saidInOf>[0] & { readonly write: string | null }): SaidIn => saidInOf(row, row.write);
 
 /** Whether a list of records says what of each no longer holds: to a model alone; a client's rows say none of it, and nothing is read for it. */
 const movedFor = (options: ToolOptions): { readonly moved?: true } => (options.forModel === true ? { moved: true } : {});
@@ -494,9 +495,9 @@ const CUT_MARK = '... (cut to a reply\'s characters)';
 
 /** The forms written as one with one, in their order (formsOf); by form, the writers of the documents that write it and where the pairs that lead to it are written. */
 type Forms = { readonly forms: readonly string[]; readonly writers: ReadonlyMap<string, readonly Writer[]>; readonly saidIn: ReadonlyMap<string, readonly SaidIn[]> };
-/** The forms a reply shows as it tells them: each by the pairs that lead to it; the writers of one that is a word, since a form that is a tag is the masker's. */
+/** The forms a reply shows as it tells them: each by the pairs that lead to it; and one that is a word by every writer of it, since a form that is a tag is the masker's. */
 const formFragments = ({ forms, writers, saidIn }: Forms, shown: number): Fragment[] =>
-    forms.slice(0, shown).map((form) => ({ writers: form.startsWith('[') ? [] : writers.get(form) ?? [], saidIn: saidIn.get(form) ?? [] }));
+    forms.slice(0, shown).flatMap((form) => [...saidIn.get(form) ?? [], ...(form.startsWith('[') ? [] : writers.get(form) ?? [])]);
 
 /** What a tool answers: its reply, or the refusal of a call it cannot read whole -- a refusal that echoes more than a reply holds, cut to fit. */
 export async function answer<R>(run: () => Promise<R>): Promise<R | ToolError> {
@@ -564,8 +565,8 @@ async function typeFields(db: Executor, read: StoreRead, typeName: string): Prom
 }
 
 
-/** The roles a reply lists as it tells them: each by its writers and by one record that writes it. */
-const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], shown: number): Fragment[] => roles.slice(0, shown).map((r) => ({ writers: r.writers, saidIn: [r.saidIn] }));
+/** The roles a reply lists as it tells them: each by one record that writes it, and by every writer of one. */
+const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], shown: number): Fragment[] => roles.slice(0, shown).flatMap((r) => [...(r.saidIn === null ? [] : [r.saidIn]), ...r.writers]);
 
 /** The lists behind a unit's front, as its row names them. */
 const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
@@ -657,12 +658,12 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const typed = await typeFields(db, read, type);
         if (typed === null) {
             const versions = await everyRow((after) => readTypes(db, { ...read, take: { after, rows: WHOLE } }));
-            options.onShown?.([{ writers: creatorsOf(versions), saidIn: [] }]);
+            options.onShown?.(creatorsOf(versions));
             return refuse(noType([...new Set(versions.map((row) => row.typeName))]));
         }
         const { fields } = typed;
         // A refusal that lists the type's fields shows what its creators wrote.
-        const refuseListing = (reason: string): never => { options.onShown?.([{ writers: typed.creators, saidIn: [] }]); return refuse(reason); };
+        const refuseListing = (reason: string): never => { options.onShown?.(typed.creators); return refuse(reason); };
         // A field written as a filter of its own is a filter this read does not know: said by its place, with where it goes.
         for (const [place, key] of Object.keys(where).entries()) {
             if (RECORD_KEYS.includes(key)) continue;
@@ -720,7 +721,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const counts = page.counts;
         const roles = filter.role === undefined ? null : await readRoles(db, { ...read, ...saidFor(options), typeName: type, ...(filter.participant === undefined ? {} : { participant: filter.participant }) });
         const listed = (roles?.roles ?? []).map(({ role, records }) => ({ role, records }));
-        // Each row's fragments: every record it names, by its writer where the row says who wrote it; and what it says that none of them does.
+        // Each row's fragments: every record it names, and what it says that none of them does.
         const fragments: Fragment[][] = [];
         // What no record of the documents a unit names holds of their tables' lines: the census is the complete set.
         const coverage = new Map(page.units.flatMap((unit) => Object.values(unit.shown ?? {})).flatMap((r) => {
@@ -731,21 +732,18 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const rows: UnitRow[] = page.units.map((unit) => {
             // The records the page names, each decided and marked by the store's read (readUnitPage).
             const shown = new Map(Object.values(unit.shown ?? {}).map((r) => [keyText([r.clusterId, r.memoryId]), r] as const));
-            const own: Fragment[] = [];
-            const told = new Set<string>();
+            const named = new Map<string, SaidIn>();
             const saidBy = (id: readonly [string, string]) => {
                 const r = shown.get(keyText(id as Id));
                 if (r === undefined) return { id: id as Id };
-                if (!told.has(keyText(id as Id))) own.push({ writers: [{ ownerKind: r.ownerKind, ownerId: r.ownerId, speaker: r.speaker }], saidIn: [r.saidIn] });
-                told.add(keyText(id as Id));
+                named.set(keyText(id as Id), r.saidIn);
                 return { id: id as Id, ...writingOf({ versionAt: r.versionAt, dayOrder: counts.dayOrders?.[r.documentId] ?? null,
                     speaker: r.speaker, source: r.source, host: r.host, ownerKind: r.ownerKind,
                     ownerId: r.ownerId, version: r.version, mine: r.mine }, options) };
             };
-            fragments.push(own);
             const row = unitRowOf(unit, saidBy);
-            for (const list of UNIT_LISTS) for (const id of row[list]?.newest ?? []) { const r = shown.get(keyText(id)); if (r !== undefined) own.push({ writers: [], saidIn: [r.saidIn] }); }
-            own.push({ writers: [], saidIn: unit.told?.saidIn ?? [] });
+            for (const list of UNIT_LISTS) for (const id of row[list]?.newest ?? []) { const r = shown.get(keyText(id)); if (r !== undefined) named.set(keyText(id), r.saidIn); }
+            fragments.push([...named.values(), ...unit.told?.saidIn ?? []]);
             unitDocuments.set(row, [...new Set([...shown.values()].map((r) => r.documentId))]);
             return row;
         });
@@ -978,9 +976,6 @@ async function candidatesOf(db: Executor, read: StoreRead & ClassRead, tag: stri
     })).sort((a, b) => Number(b.strong) - Number(a.strong) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 }
 
-/** The candidates a reply shows as it tells them: a tag, and what of a name it shares, which the masker's keys say and no writer writes. */
-const candidateFragments = (candidates: ReadonlyArray<{ readonly saidIn: readonly SaidIn[] }>): Fragment[] => candidates.map((c) => ({ writers: [], saidIn: c.saidIn }));
-
 const ENTITY_NOTE = 'written_as_one_with: forms a document writes beside this one as a name and its short form, the same identity under another form; '
     + 'likely_same_entity and shares_one_word: other identities whose names share a word with this one, candidates only, never the same one until their lines say so';
 
@@ -1045,7 +1040,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part) => ({
                 tag, list: 'candidates', total: candidates.length, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
                 candidates: [...some], ...parted(part),
-            }), (n) => options.onShown?.(candidateFragments(later.slice(0, n))));
+            }), (n) => options.onShown?.(later.slice(0, n).flatMap((c) => c.saidIn)));
         }
         const written = await formsOf(db, read, tag, options);
         const { forms } = written;
@@ -1072,7 +1067,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         } satisfies EntityReply);
         // Its roles, the most written first, as many as the reply holds beside the rest, which is bounded; how many there are, counted whole.
         const shownRoles = headThatFits(listed, (head) => weigh(summary(head)) <= REPLY_CHARACTERS);
-        options.onShown?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...candidateFragments(shownCandidates)]);
+        options.onShown?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...shownCandidates.flatMap((c) => c.saidIn)]);
         return summary(shownRoles);
     });
 }
@@ -1167,7 +1162,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
         // An identity cut is named with the record it is cut after, which lists it.
         options.onShown?.([...shown.flatMap((row) => recordFragments(row, recordWriter(row))), ...formFragments(written, FORMS_SHOWN),
-            ...cuts.slice(0, CUT_SHOWN).map((c): Fragment => ({ writers: [], saidIn: c.saidIn === undefined ? [] : [c.saidIn] }))]);
+            ...cuts.slice(0, CUT_SHOWN).flatMap((c) => (c.saidIn === undefined ? [] : [c.saidIn]))]);
         options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
     });
@@ -1242,8 +1237,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resumed, (some, left, cursor, part): HistoryReply => ({
             unit: page.words, day: today, total: page.total, returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             ...(changed ? { unit_changed: true as const, changed_note: CHANGED_NOTE } : {}), rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
-        }), (n) => options.onShown?.([{ writers: [], saidIn: page.wordsIn === null ? [] : [page.wordsIn] }, ...page.statements.slice(0, n).flatMap((s): Fragment[] => [
-            { writers: [{ ownerKind: s.ownerKind, ownerId: s.ownerId, speaker: s.speaker }], saidIn: [s.saidIn] }, { writers: [], saidIn: s.marksIn ?? [] }])]));
+        }), (n) => options.onShown?.([...(page.wordsIn === null ? [] : [page.wordsIn]), ...page.statements.slice(0, n).flatMap((s) => [s.saidIn, ...s.marksIn ?? []])]));
     });
 }
 

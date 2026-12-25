@@ -30,7 +30,7 @@ import {
     type Edge, type EntityReply, type GraphReply, type Id, type PageReply, type ReadSet, type RecordSearchReply, type RecordsReply, type RowPart, type UnitRow,
     type TableLinesReply, type ToolOptions,
 } from './tools.ts';
-import type { Writer } from './written.ts';
+import { placesIn, writerIn, type Fragment } from './written.ts';
 import { documentAtThirdStage } from '../../../../tools/tests/testing/recordDocument.ts';
 
 let s: ScratchDatabase;
@@ -1999,16 +1999,18 @@ test('@lesson the forms a step on are reached through a pair the reader may read
     assert.deepEqual(await pairs({ ...AS_QUILL, reader: subject(WREN) }), [[hidden, near], [near, 'NR']], 'the control: its writer reads both, a step on');
 });
 
-// @lesson -- red with a reply's writers told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onShown and
+// @lesson -- red with a reply's fragments told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onShown and
 // pageOf's `shown`): a page cut by its characters, the nearest records that fit, a role, a form written as one, a table's first line or a
-// type a refusal names, each told otherwise than shown -- which a chat's turn reads to say whether its model was shown an agent's text.
-test('@lesson each tool tells the writer of every fragment its reply shows -- a row whole or in parts, a role, a word written as one, a table\'s first line, a type a refusal names -- once the reply is written, and of none it leaves out', async () => {
+// type a refusal names, each told otherwise than shown; or with one told by where it is written and not by who wrote it (written.ts, Fragment) -- which a
+// chat's turn reads to say whether its model was shown an agent's text.
+test('@lesson each tool tells the writer of every fragment its reply shows -- a row whole or in parts, a role, a form written as one, a table\'s first line, a type a refusal names -- once the reply is written, and of none it leaves out', async () => {
     const told = async <R>(run: (options: ToolOptions) => Promise<unknown>) => {
-        const writers: Writer[] = [];
-        const reply = await answeredOrRefused<R>(run({ forModel: true, onShown: (some) => { writers.push(...some.flatMap((f) => f.writers)); } }));
-        return { reply, writers: writers.map((w) => [w.ownerKind, w.ownerId, w.speaker]) };
+        const fragments: Fragment[] = [];
+        const reply = await answeredOrRefused<R>(run({ forModel: true, onShown: (some) => { fragments.push(...some); } }));
+        // Who wrote what it shows, each writer once; and how many fragments it tells.
+        return { reply, writers: [...new Set(fragments.map(writerIn).map((w) => JSON.stringify([w.ownerKind, w.ownerId, w.speaker])))].sort().map((w) => JSON.parse(w) as unknown), many: fragments.length };
     };
-    const AGENT_OF_QUILL = ['subject', QUILL, 'agent'];
+    const [AGENT_OF_QUILL, WREN_HERSELF] = [['subject', QUILL, 'agent'], ['subject', WREN, 'person']];
     const [steward, guest] = [ORG(33), PERSON(34)];
     // A document her agent wrote: a passage that names the steward, the word its documents write as one with it, its record and a type it created.
     await writeDocument({ id: documentId(60), owner: QUILL, published: true, passages: [{ page: 1, text: `${steward} keeps the quill.` }], forms: [[steward, 'Quillmark']],
@@ -2018,35 +2020,41 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
         createdByKind: 'subject', createdBy: QUILL, createdByDocument: documentId(60), createdByClass: 'person_agent' });
     const summary = await told<EntityReply>((options) => entity(s.db, AS_QUILL, { tag: steward }, options));
     assert.deepEqual([summary.reply.roles.map((r) => r.role), summary.reply.written_as_one_with], [['steward'], [{ word: 'Quillmark' }]], 'the control: its role and its word shown');
-    assert.deepEqual(summary.writers, [AGENT_OF_QUILL, AGENT_OF_QUILL], 'a summary: the role\'s records\' writer, the word\'s document\'s');
+    assert.deepEqual([summary.writers, summary.many], [[AGENT_OF_QUILL], 4], 'a summary: the role by a record of it and its writer, the word by its page and its writer');
     const path = await told<GraphReply>((options) => graph(s.db, AS_QUILL, { start: steward }, options));
     assert.equal(path.reply.hops[0]!.shown.length, 1);
-    assert.deepEqual(path.writers, [AGENT_OF_QUILL, AGENT_OF_QUILL], 'a graph: its edge\'s record\'s writer, the word\'s');
+    assert.deepEqual([path.writers, path.many], [[AGENT_OF_QUILL], 3], 'a graph: its edge\'s record, the word');
     for (const list of ['records', 'passages']) {
-        assert.deepEqual((await told((options) => entity(s.db, AS_QUILL, { tag: steward, list }, options))).writers, [AGENT_OF_QUILL], `an identity's ${list}`);
+        const listed = await told((options) => entity(s.db, AS_QUILL, { tag: steward, list }, options));
+        assert.deepEqual([listed.writers, listed.many], [[AGENT_OF_QUILL], 1], `an identity's ${list}`);
     }
     const page = await told<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 2 }, options));
-    assert.deepEqual(page.writers, [['subject', WREN, 'person']], 'a page: its document\'s writer');
+    assert.deepEqual([page.writers, page.many], [[WREN_HERSELF], page.reply.passages.length], 'a page: its document\'s writer, by each passage');
     const past = await told<PageReply>((options) => readPage(s.db, AS_QUILL, { doc: D1, page: 2, cursor: [99] }, options));
-    assert.deepEqual([past.reply.passages, past.writers], [[], []], 'a page past its last passage shows none of it');
+    assert.deepEqual([past.reply.passages, past.many], [[], 0], 'a page past its last passage shows none of it');
     const tagged = await told<EntityReply>((options) => entity(s.db, AS_QUILL, { tag: LONG }, options));
-    assert.deepEqual([tagged.reply.written_as_one_with?.map((f) => ('tag' in f ? f.tag : f.word)), tagged.writers], [[SHORT], [['subject', WREN, 'person']]],
-        'a form that is a tag, the masker\'s: its roles\' writer alone');
+    assert.deepEqual([tagged.reply.written_as_one_with?.map((f) => ('tag' in f ? f.tag : f.word)), tagged.writers], [[SHORT], [WREN_HERSELF]],
+        'a form that is a tag: by the page that writes the two as one');
+    // A role that two write, one of them an agent: by one record of it, and by both.
+    await writeDocument({ id: documentId(62), owner: WREN, published: true, passages: [{ page: 1, text: `${steward} once more.` }],
+        records: [{ type: 'event', statement: `${steward} kept it again.`, fields: { name: 'the second keeping' }, participants: [[steward, 'steward']] }] });
+    const both = await told<EntityReply>((options) => entity(s.db, AS_QUILL, { tag: steward }, options));
+    assert.deepEqual([both.reply.roles, both.writers], [[{ role: 'steward', records: 2 }], [AGENT_OF_QUILL, WREN_HERSELF]], 'a role of two writers: both');
     const lines = await told<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { cell: { value: 'AMOUNT' } } }, options));
     assert.deepEqual([lines.reply.rows.length, lines.reply.their_first_lines?.length], [3, 1], 'the control: three lines, the first line of a table of no such column');
-    assert.equal(lines.writers.length, 4, 'table lines: each line\'s writer, then the first line\'s');
+    assert.equal(lines.many, 2 * 3 + 1, 'table lines: each line and its table\'s first, then the first line');
     const wideTable = documentId(61);
     await writeDocument({ id: wideTable, owner: WREN, published: true, records: [],
         passages: [{ page: 1, table: { no: 1, lines: Array.from({ length: 50 }, (_, k) => [`Row ${k}`, `${'a told cell, '.repeat(20)}${k}`]) } }] });
     const cutLines = await told<TableLinesReply>((options) => records(s.db, AS_QUILL, { type: 'table_line', where: { doc: wideTable } }, options));
     assert.ok(!cutLines.reply.complete && cutLines.reply.rows.length < 50, 'the control: a page of lines cut by its characters');
-    assert.equal(cutLines.writers.length, cutLines.reply.rows.length, 'table lines: those shown alone');
+    assert.equal(cutLines.many, 2 * cutLines.reply.rows.length, 'table lines: those shown alone');
     const roles = await told<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'agreement', where: { participant: supplier(3), role: 'suppliers' } }, options));
-    assert.deepEqual([roles.reply.rows.length, roles.reply.roles_written?.map((r) => r.role), roles.writers], [0, ['supplier'], [['subject', WREN, 'person']]], 'roles: their records\' writers');
+    assert.deepEqual([roles.reply.rows.length, roles.reply.roles_written?.map((r) => r.role), roles.writers], [0, ['supplier'], [WREN_HERSELF]], 'roles: their records\' writers');
     const refusedType = await told((options) => records(s.db, AS_QUILL, { type: 'mirela_vostok' }, options));
-    assert.deepEqual(refusedType.writers, [AGENT_OF_QUILL], 'a refusal naming the catalog\'s types: the writers that created them, the base vocabulary none');
+    assert.deepEqual([refusedType.writers, refusedType.many], [[AGENT_OF_QUILL], 1], 'a refusal naming the catalog\'s types: the writers that created them, the base vocabulary none');
     const refusedField = await told((options) => records(s.db, AS_QUILL, { type: 'quill_event', where: { field: { mirela: 'x' } } }, options));
-    assert.deepEqual(refusedField.writers, [AGENT_OF_QUILL], 'a refusal listing a type\'s fields: its creators');
+    assert.deepEqual([refusedField.writers, refusedField.many], [[AGENT_OF_QUILL], 1], 'a refusal listing a type\'s fields: its creators');
     // Wide records: a page shows a few of them, the nearest records that fit too; a long one comes in parts, the first part told.
     const wide = await writeAlone(PROJECT, Array.from({ length: 9 }, (_, k) => ({
         type: 'finding', statement: 'A told finding.', fields: { topic: 'told', finding: `${'z'.repeat(2500)} ${k}` }, participants: [[PERSON(900 + k), 'claimant']],
@@ -2055,38 +2063,56 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
     try {
         const cut = await told<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'finding', where: { field: { topic: 'told' } } }, options));
         assert.ok(cut.reply.rows.length > 0 && cut.reply.rows.length < 9 && !cut.reply.complete, `the control: a page cut at ${cut.reply.rows.length}`);
-        assert.equal(cut.writers.length, cut.reply.rows.length, 'records: the rows shown alone');
+        // Each unit by its one record, and by the statement that says its words.
+        assert.equal(cut.many, 2 * cut.reply.rows.length, 'records: the rows shown alone');
         const parted = await told<RecordsReply>((options) => records(s.db, AS_QUILL, { type: 'finding', where: { field: { topic: 'a told long finding' } } }, options));
         assert.deepEqual([parted.reply.rows.length, parted.reply.part?.from, parted.writers], [0, 0, [['subject', WREN, 'agent']]], 'a row\'s first part: its writer');
         const nearest = await told<RecordSearchReply>((options) => recordSearch(s.db, AS_QUILL, { vector: vectorOf('A told finding.'), embeddingModel: EMBEDDING_SPACE_STAMP }, options));
         assert.ok((nearest.reply.not_shown ?? 0) > 0, 'the control: some left out');
-        assert.equal(nearest.writers.length, nearest.reply.records.length, 'the nearest records: those shown alone');
+        assert.equal(nearest.many, nearest.reply.records.length, 'the nearest records: those shown alone');
     } finally {
         await deleteRecords([...wide, long!]);
     }
 });
 
+/** The texts a reply holds, however deep, but what it names beside a count alone: where an identity stands (`places`), the tables no record holds the lines of. */
+const textsOf = (value: unknown): string[] => (typeof value === 'string' ? [value] : value === null || typeof value !== 'object' ? []
+    : Object.entries(value).flatMap(([key, one]) => (key === 'places' || key === 'table_lines_no_record_holds' ? [] : textsOf(one))));
+/** Each three words running of a text. */
+const threes = (text: string): string[] => { const words = text.split(/\s+/u); return words.slice(2).map((word, i) => `${words[i]} ${words[i + 1]} ${word}`); };
+
 /**
- * A reply of a model's with the documents of `mine` whose words it holds, each known by words of its own (`mine`, by document), and those it is told of
- * (ToolOptions.onShown), each at its version and in a write its passages, its brief or its records were masked in.
+ * A model's reply held to what it is told of (ToolOptions.onShown), over the project's whole memory: `told`, each document told, at its version and in a write its passages, its brief or its
+ * records were masked in; `shown`, those it shows, named by their id or a record's, or of `mine` and known by a word of their own (`mine`, by document); and `untold`, what it is told of no
+ * document that says it: three words running of a document's, a version its reads are said to have seen (onVersions).
  */
 async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (options: ToolOptions) => Promise<unknown>) {
     const told = new Map<string, Set<string | null>>();
-    const reply = await run({ forModel: true, onShown: (fragments) => {
-        for (const [document, version, write] of fragments.flatMap((f) => f.saidIn)) {
+    const seen = new Set<string>();
+    const reply = await run({ forModel: true, onVersions: (versions) => { for (const [document] of versions) seen.add(document); }, onShown: (fragments) => {
+        for (const [document, version, write] of placesIn(fragments)) {
             assert.equal(version, 1, 'at the version read');
             told.set(document, (told.get(document) ?? new Set()).add(write));
         }
     } });
     assert.deepEqual(reply, await run({ forModel: true }), 'its reply the same, told or not');
     const writes = new Map<string, Set<string>>();
-    for (const row of await s.sql<Array<{ id: string; ns: string }>>`SELECT document_id AS id, tier3_ns AS ns FROM core.passages WHERE project_id = ${PROJECT} AND tier3_ns IS NOT NULL
-        UNION SELECT document_id, tier3_ns FROM core.memories WHERE project_id = ${PROJECT} UNION SELECT document_id, brief_ns FROM core.documents WHERE project_id = ${PROJECT} AND brief_ns IS NOT NULL`) {
-        writes.set(row.id, (writes.get(row.id) ?? new Set()).add(row.ns));
+    const recordsOf = new Map<string, string>();
+    const saying = new Map<string, Set<string>>();
+    for (const row of await s.sql<Array<{ id: string; ns: string | null; record: string | null; words: unknown }>>`SELECT document_id AS id, tier3_ns AS ns, NULL AS record, pg_catalog.to_jsonb(text) AS words
+            FROM core.passages WHERE project_id = ${PROJECT}
+        UNION ALL SELECT document_id, tier3_ns, memory_id, pg_catalog.jsonb_build_array(content, extracted_fields) FROM core.memories WHERE project_id = ${PROJECT} AND document_id IS NOT NULL
+        UNION ALL SELECT document_id, brief_ns, NULL, 'null' FROM core.documents WHERE project_id = ${PROJECT}`) {
+        if (row.ns !== null) writes.set(row.id, (writes.get(row.id) ?? new Set()).add(row.ns));
+        if (row.record !== null) recordsOf.set(row.record, row.id);
+        for (const text of textsOf(row.words)) for (const three of threes(text)) saying.set(three, (saying.get(three) ?? new Set()).add(row.id));
     }
-    const text = JSON.stringify(reply);
-    for (const [document, by] of told) if (mine.has(document)) for (const write of by) assert.ok(write !== null && writes.get(document)!.has(write), `${document} told in a write of its own, not ${String(write)}`);
-    return { reply, text, shown: [...mine].flatMap(([document, words]) => (words.some((word) => text.includes(word)) ? [document] : [])).sort(), told: [...told.keys()].filter((document) => mine.has(document)).sort(),
+    for (const [document, by] of told) for (const write of by) assert.ok(write !== null && writes.get(document)?.has(write) === true, `${document} told in a write of its own, not ${String(write)}`);
+    const [text, texts] = [JSON.stringify(reply), textsOf(reply)];
+    const named = texts.flatMap((one) => [...one.match(/doc_[0-9a-f]{32}/gu) ?? [], ...(recordsOf.has(one) ? [recordsOf.get(one)!] : [])]);
+    const untold = [...[...seen].filter((id) => !told.has(id)), ...texts.flatMap(threes).filter((three) => saying.has(three) && ![...saying.get(three)!].some((id) => told.has(id)))];
+    const known = [...mine].flatMap(([document, words]) => (words.some((word) => text.includes(word)) ? [document] : [])).sort();
+    return { reply, text, untold: [...new Set(untold)], known, shown: [...new Set([...known, ...named])].sort(), told: [...told.keys()].sort(),
         writes: (document: string) => [...told.get(document) ?? []].sort() };
 }
 
@@ -2172,10 +2198,10 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
     assert.deepEqual((await run(written('an identity\'s summary: its roles, its forms and a step on'))).writes(id(3)), [passageWrite(3, 2)], 'a form by the passage that writes the two as one, not by one that names both');
     assert.deepEqual((await run(written('table lines of a table, another\'s left out'))).writes(id(6)), [passageWrite(6, 1), passageWrite(6, 2)].sort(), 'a line by its passage, and its table\'s first by its own');
     for (const [what, call, expected] of cases) {
-        const { shown, told, text } = await run(call);
-        assert.deepEqual(shown, expected.map(id), `the control: ${what}: ${text.slice(0, 1500)}`);
+        const { known, shown, told, untold, text } = await run(call);
+        assert.deepEqual(known, expected.map(id), `the control: ${what}: ${text.slice(0, 1500)}`);
         // A person's candidates rest on her own passages too, which hold the word they share: named by her tag alone.
-        assert.deepEqual(told, shown, what);
+        assert.deepEqual([told, untold], [shown, []], what);
     }
     // A graph cut at an identity names the record it is cut after, one of those it kept, though it has no room to show it; and nothing of the one past it.
     const MANY = ORG(0x720);
@@ -2184,7 +2210,7 @@ test('@lesson a model\'s reply is told of each document whose words it shows, by
         const documentsOf = new Map((await s.sql<Array<{ record: string; document: string }>>`SELECT memory_id AS record, document_id AS document FROM core.memories WHERE project_id = ${PROJECT}
             AND memory_id = ANY(${many})`).map((r) => [r.record, r.document]));
         const told = new Set<string>();
-        const reply = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: MANY }, { forModel: true, onShown: (fragments) => { for (const [document] of fragments.flatMap((f) => f.saidIn)) told.add(document); } }));
+        const reply = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: MANY }, { forModel: true, onShown: (fragments) => { for (const [document] of placesIn(fragments)) told.add(document); } }));
         const edges = reply.hops[0]!.shown.map((edge) => edge.record[1]);
         const after = reply.cut_at![0]!.after[1];
         assert.ok(edges.length > 0 && !edges.includes(after), `the control: ${edges.length} records shown, the one it is cut after none of them`);

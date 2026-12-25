@@ -15,7 +15,7 @@ import { recordTypes } from '../schema/index.ts';
 import { spaceKeyOf } from '../search/lexical.ts';
 import { InvalidCandidateQuery } from './statementFailures.ts';
 import {
-    readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readPassages, readTableLines, readTraversal, readWrittenAsOne,
+    readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readNamePairs, readPassages, readTableLines, readTraversal, readWrittenAsOne,
     type StoreRead,
 } from './storeReads.ts';
 import { interleavedClient } from './testing/interleaved.ts';
@@ -167,7 +167,9 @@ test('@lesson a page holds its rows within its characters, weighed as written: t
 
 // @lesson -- red with what says where a row's words are written weighed with the row (storeReads.ts, paged's `weighed`): a page of fewer rows than its characters
 // hold as a client reads them, its cursor moved, for what no reply shows.
-test('@lesson a page weighs its rows without what says where their words are written, read or not: the write of a passage, of a line and of its table\'s first, of a form and the version it is read off, of a record', async () => {
+test('@lesson a page weighs its rows without what says where their words are written, read or not: the write of a passage, of a line and of its table\'s first, of a form and the version it is read off, of a name\'s pair and who spoke it, of a record', async () => {
+    const PERSON = `[PERSON_${'e'.repeat(16)}]`;
+    await s.sql`UPDATE core.passages SET tags = ${[PERSON]}, mention_lookup = ${s.sql.json([{ key: `ml1_${'f'.repeat(64)}`, anchor: PERSON, component: 'surname' }])} WHERE project_id = ${PROJECT} AND ordinal = 1`;
     type Rows = Promise<{ readonly rows: readonly object[] }>;
     const beside = ['participants', 'participantsOfRecord', 'classRoles', 'standing', 'moved', 'named', 'document', 'saidIn', 'recordVersion', 'write'];
     const reads: ReadonlyArray<readonly [name: string, aside: readonly string[], page: (take: { readonly rows: number; readonly characters?: number }) => Rows]> = [
@@ -175,6 +177,7 @@ test('@lesson a page weighs its rows without what says where their words are wri
         ['passages with their count', ['write'], (take) => readCountedPassages(s.db, { ...read, documentIds: DOCUMENTS, take })],
         ['lines', ['write', 'headWrite'], (take) => readCountedTableLines(s.db, { ...read, documentIds: DOCUMENTS, saidIn: true, take })],
         ['forms', ['write', 'version'], (take) => readWrittenAsOne(s.db, { ...read, forms: ['QW', 'ZX'], saidIn: true, take })],
+        ['the pairs of a name', ['write', 'version', 'speaker'], (take) => readNamePairs(s.db, { ...read, tag: PERSON, take })],
         ['records', beside, (take) => readCountedRecords(s.db, { ...read, typeName: 'event', documents: true, take })],
     ];
     for (const [name, aside, page] of reads) {

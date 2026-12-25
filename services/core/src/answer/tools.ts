@@ -13,7 +13,7 @@ import { MaskerRefused } from '../masker/channel.ts';
 import { ANSWER_K, searchPassages } from '../repositories/passageSearch.ts';
 import type { StoreRead } from '../repositories/storeReads.ts';
 import { modelRowOf, movedFragments, movedFrom, movedVersions, withRoom, type FoundPassage } from '../search/rows.ts';
-import type { Fragment } from '../search/written.ts';
+import { saidInOf, type Fragment } from '../search/written.ts';
 import { REPLY_CHARACTERS, TOOLS, recordSearch, type ReadSet, type ToolCall, type ToolOptions } from '../search/tools.ts';
 import type { PrivateDeps, ResultLedger } from './contract.ts';
 import type { OnLines } from './private.ts';
@@ -87,10 +87,10 @@ export const foundVersions = (found: readonly FoundPassage[]): Array<readonly [d
  * whose day theirs may be; each value beside it; and each statement that says what of it no longer holds, with the record whose value that is.
  */
 export const foundFragments = (found: readonly FoundPassage[]): Fragment[] => found.flatMap((row): Fragment[] => [
-    { writers: [row], saidIn: [[row.documentId, row.version, row.textNs], ...(row.brief === null || row.brief === undefined ? [] : [[row.documentId, row.version, row.briefNs] as const]),
-        ...row.alsoSaid.map((copy) => [copy.documentId, copy.version, copy.write ?? null] as const)] },
-    ...(row.displaced === null ? [] : [{ writers: [row.displaced], saidIn: row.displaced.links.map((link) => [link.by, link.version, link.nowNs] as const) }]),
-    ...row.beside.map((b): Fragment => ({ writers: [b], saidIn: [b.saidIn, b.valueIn ?? null].filter((from) => from !== null) })), ...movedFragments(row)]);
+    saidInOf(row, row.textNs), ...(row.brief === null || row.brief === undefined ? [] : [saidInOf(row, row.briefNs)]),
+    ...row.alsoSaid.map((copy) => saidInOf({ ...copy, speaker: row.speaker }, copy.write ?? null)),
+    ...(row.displaced === null ? [] : row.displaced.links.map((link) => saidInOf({ ...link, documentId: link.by }, link.nowNs))),
+    ...row.beside.flatMap((b) => [b.saidIn ?? b, ...(b.valueIn == null ? [] : [b.valueIn])]), ...movedFragments(row)]);
 
 /** A refusal of a tool's, which the model reads and the step counts: never an answer. */
 export type ToolRefusal = { readonly error: string };

@@ -30,7 +30,7 @@ import { MASKED_TEXT_RULES } from '../ingest/document/derived.ts';
 import { callOf, contextDay, directPrompt } from './prompts.ts';
 import { privateTool } from './private.ts';
 import type { AnswerPrompt, ContextDocument, ContextType, ContextVersion, FirstContext, PromptMessage, PromptRow } from './prompts.ts';
-import { agentWrote, creatorForModel, creatorOf, type Fragment } from '../search/written.ts';
+import { agentWrote, creatorForModel, creatorOf, placesIn, writerIn, type Fragment } from '../search/written.ts';
 import { promptRowOf } from '../search/rows.ts';
 import { ReadLedger, ShownRows, restedOnOf, restingShown, stillReads, type RestedOn, type ShownRow } from './reads.ts';
 import { RequestSource, type CompletionBinding, type ThreadSource } from './source.ts';
@@ -470,15 +470,14 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     const seen = new SeenVersions(told.versions);
     seen.saw(foundVersions(asked.found));
     // What its prompts are composed of, each fragment as its statement read it: the first search's rows, which every prompt shows, then the first
-    // context's and each tool's reply as each is composed. Whether one so far is an agent's text, by its writer; and where each composed since the last
-    // completion comes from, which the answer's sources take with the next, whose prompt shows it (sentOf).
+    // context's and each tool's reply as each is composed. Whether one so far is an agent's text, by its writer; and, of what was composed since the last
+    // completion, where each is written, what a computation's result is made of and the versions its reads saw, which the answer's sources take with the
+    // next, whose prompt shows it (sentOf).
     let agentShown = false;
     const composed: SaidIn[] = [];
     const composedOf = (fragments: readonly Fragment[]) => {
-        for (const { writers, saidIn } of fragments) {
-            if (writers.some((writer) => agentWrote(writer, asked.read.reader))) agentShown = true;
-            for (const from of saidIn) composed.push(from);
-        }
+        if (fragments.some((fragment) => agentWrote(writerIn(fragment), asked.read.reader))) agentShown = true;
+        composed.said.push(...placesIn(fragments));
     };
     composedOf(foundFragments(asked.found));
     const counts: AnswerCounts = { chat: 0, vectors: 0, masker: 0, steps: 0, toolCalls: 0 };
@@ -709,8 +708,8 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     for (const d of first.documents) listed.set(d.documentId, d);
     // The first context shows a listed document's brief where it has one, and the catalog each type the reader holds a record of, by its creators:
     // the writers of both, and neither among the answer's sources but where it rests on one or names it (`rested`, `restedVersions`).
-    composedOf([{ writers: first.documents.filter((d) => d.title !== null || d.kind !== null || d.documentPeriod !== null || d.stated !== null), saidIn: [] },
-        { writers: first.types.filter((t) => t.records > 0).flatMap((t) => t.creators.flatMap((c) => creatorOf(c) ?? [])), saidIn: [] }]);
+    composedOf([...first.documents.filter((d) => d.title !== null || d.kind !== null || d.documentPeriod !== null || d.stated !== null).map(({ ownerKind, ownerId, speaker }) => ({ ownerKind, ownerId, speaker })),
+        ...first.types.filter((t) => t.records > 0).flatMap((t) => t.creators.flatMap((c) => creatorOf(c) ?? []))]);
     const { versions } = first;
     for (const v of versions) catalogListed.set(`${v.typeId}:${v.version}`, v.stamp);
     const entities = await summariesOf(asked.db, { ...asked.read, generation: asked.registryGeneration }, asked.question.anchors.slice(0, AGENT_ENTITIES), asked.day, seen.saw, composedOf);

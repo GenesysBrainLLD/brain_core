@@ -19,6 +19,7 @@ import { IDENTITY_TAG_ANYWHERE } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
 import { RECORDS_PAGE, REPLY_CHARACTERS, entity, graph, recordSearch, records, unitHistory, type GraphReply, type HistoryReply, type RecordSearchReply, type RecordsReply, type ToolOptions, type UnitRow } from './tools.ts';
 import { modelRowOf, promptRowOf, recordFragments, rowOf, type FoundPassage } from './rows.ts';
+import { placesIn } from './written.ts';
 import { contextText, directPrompt } from '../answer/prompts.ts';
 import { lexicalText } from './lexical.ts';
 import { allowedFound, searchPassages, searchPassagesAnswering } from '../repositories/passageSearch.ts';
@@ -1930,9 +1931,11 @@ async function followed(c: HoldsCase, docs: ReadonlyMap<string, { readonly id: s
     const memoryOfRecord = new Map([...recordOf].map(([id, record]) => [id, c.records.find((r) => r.id === record)!.memory]));
     const told = new Set<string>();
     const reply = await ask({ now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onShown: (fragments) => {
-        for (const [document, version, write] of fragments.flatMap((f) => f.saidIn)) {
+        for (const [document, version, write, ownerKind, ownerId, speaker] of placesIn(fragments)) {
             const memory = memoryOf.get(document)!;
             assert.equal(version, docs.get(memory)!.version, `${memory} at the version read`);
+            const by = writerOf(c.memories.find((m) => m.id === memory)!.writer);
+            assert.deepEqual([ownerKind, ownerId, speaker], [by.ownerKind, by.ownerId, by.speaker], `${memory} by its writer`);
             // Its records' or its brief's: a page of these worlds names none.
             assert.ok(write === null || write === md5(`brief/${document}`).slice(0, 16) || [...memoryOfRecord].some(([id, of]) => of === memory && id.endsWith(write)), `${memory} in a write of its own, ${String(write)}`);
             told.add(memory);
@@ -2025,11 +2028,11 @@ async function outliving(c: HoldsCase, project: string, recordOf: ReadonlyMap<st
     });
     const nearest = followed(c, docs, recordOf, (options) => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)).then(async ({ reply }) => {
         const told = new Map((await searchRecords(s.db, { ...read, vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, generation: read.generation, moved: true }))
-            .map((row) => [row.memoryId, toldBy(recordFragments(row, row).map((f) => f.saidIn))]));
+            .map((row) => [row.memoryId, toldBy([placesIn(recordFragments(row, row))])]));
         return (reply as RecordSearchReply).records.flatMap((row) => of(`${recordOf.get(row.id[1])} nearest a question`, row, told.get(row.id[1])!));
     });
     const found = searchPassages(s.db, { ...read, question: c.memories.map((m) => `${m.text ?? `The memory ${m.id}.`} ${m.body ?? ''}`).join(' '), vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true })
-        .then((rows) => rows.flatMap((row) => of(`a search's row of ${memoryOf.get(row.documentId)}`, modelRowOf(row), toldBy(foundFragments([row]).map((f) => f.saidIn)))));
+        .then((rows) => rows.flatMap((row) => of(`a search's row of ${memoryOf.get(row.documentId)}`, modelRowOf(row), toldBy([placesIn(foundFragments([row]))]))));
     return (await Promise.all([...units, ...histories, nearest, found])).flat();
 }
 
@@ -3198,7 +3201,7 @@ test('@lesson each list of a model\'s tells the version read of every document i
         const versions: Array<readonly [string, number]> = [];
         const writes = new Map<string, Set<string | null>>();
         const replies = await told({ forModel: true, onVersions: (more) => { versions.push(...more); }, onShown: (fragments) => {
-            for (const [documentId, , write] of fragments.flatMap((f) => f.saidIn)) writes.set(documentId, (writes.get(documentId) ?? new Set()).add(write));
+            for (const [documentId, , write] of placesIn(fragments)) writes.set(documentId, (writes.get(documentId) ?? new Set()).add(write));
         } });
         // A statement's words are in its record's write; a memory's that states nothing, in its page's, which these worlds name none of.
         const writeOf = (m: string) => { const of = records.find((r) => r.memory === m); return of === undefined ? null : md5(`${c.name}/${of.id}`).slice(-16); };
@@ -3549,10 +3552,10 @@ test('@lesson each statement of a unit\'s history, each record of a list or near
         const nearest = await searchRecords(s.db, { ...read, ...beside, moved: true });
         const { rows: ofIdentity } = await readCountedRecords(s.db, { ...read, mentions: PIER, standingsAt: c.day, moved: true });
         for (const [what, rows] of [['the records nearest', nearest], ['an identity\'s', ofIdentity]] as const) {
-            assert.deepEqual(Object.fromEntries(rows.map((row) => [memory(row.memoryId), of(recordFragments(row, { ownerKind: row.ownerKind, ownerId: row.ownerId, speaker: null }).map((f) => f.saidIn))])), listed, `${name}: ${what}, ${JSON.stringify(rows.map((row) => row.standing))}`);
+            assert.deepEqual(Object.fromEntries(rows.map((row) => [memory(row.memoryId), of([placesIn(recordFragments(row, { ownerKind: row.ownerKind, ownerId: row.ownerId, speaker: null }))])])), listed, `${name}: ${what}, ${JSON.stringify(rows.map((row) => row.standing))}`);
         }
         const rows = await searchPassages(s.db, { ...read, ...beside, question: c.memories.map((m) => m.text).join(' '), forModel: true });
-        assert.deepEqual(Object.fromEntries(rows.map((row) => [memoryOf.get(row.documentId), of(foundFragments([row]).map((f) => f.saidIn))])), found, `${name}: a search's rows`);
+        assert.deepEqual(Object.fromEntries(rows.map((row) => [memoryOf.get(row.documentId), of([placesIn(foundFragments([row]))])])), found, `${name}: a search's rows`);
         // Each value a line of a row gives, in the write of its record, by which the erasure of a person that record names finds it.
         const written = new Map([...recordOf.keys()].map((id) => [id.slice(-16), memory(id)]));
         for (const { documentId, moved } of rows) for (const line of moved) {
@@ -3584,7 +3587,7 @@ test('@lesson a reply to the model shows every row, record and edge it would sho
     const [versions, shown] = [new Set<string>(), new Set<string>()];
     const agent = agentTools({ db: s.db, read, vectors: { embed: async () => NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, project: { id: project, incarnation: 'i' }, registryGeneration: 0 },
         computation: null as never, ledger: null as never, signal: new AbortController().signal, day: c.day, onVersions: (told) => { for (const [documentId] of told) versions.add(documentId); },
-        onShown: (fragments) => { for (const [documentId] of fragments.flatMap((f) => f.saidIn)) shown.add(documentId); } });
+        onShown: (fragments) => { for (const [documentId] of placesIn(fragments)) shown.add(documentId); } });
     // The version of each document that says so is told of the agent's records nearest a question too, by which a kept answer falls with it.
     await agent.call('record_search', { query: 'the desks of the quays' }, []);
     assert.deepEqual([...versions], [docs.get('later')!.id], 'record_search, by the agent');

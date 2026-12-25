@@ -228,6 +228,7 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
         ownerId: sql<string>`${documents.ownerId}`.as('candidate_owner_id'),
         clusterId: sql<string>`${documents.clusterId}`.as('candidate_cluster_id'),
         writerKey: sql<string | null>`${documents.writerKey}`.as('candidate_writer_key'),
+        speaker: sql<string | null>`${documents.speaker}`.as('candidate_speaker'),
         best: sql<number>`pg_catalog.max(${fused.score}) OVER (PARTITION BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
             .as('candidate_best'),
         fold: sql<number>`pg_catalog.dense_rank() OVER (ORDER BY ${sameWords(documents.ownerKind, documents.ownerId, documents.speaker, documents.host, passages.text)})`
@@ -246,12 +247,12 @@ function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: 
             COALESCE((SELECT pg_catalog.jsonb_agg(o.candidate_also ORDER BY o.candidate_copy) FROM ${candidates} AS o
                 WHERE o.candidate_fold = c.candidate_fold AND o.candidate_copy > 1), '[]'::pg_catalog.jsonb) AS also_said,
             c.candidate_version AS kept_version, c.candidate_owner_kind AS kept_owner_kind, c.candidate_owner_id AS kept_owner_id,
-            c.candidate_cluster_id AS kept_cluster_id, c.candidate_writer_key AS kept_writer_key
+            c.candidate_cluster_id AS kept_cluster_id, c.candidate_writer_key AS kept_writer_key, c.candidate_speaker AS kept_speaker
         FROM ${candidates} AS c WHERE c.candidate_copy = 1
         ORDER BY c.candidate_best DESC, c.candidate_document_id, c.candidate_ordinal LIMIT ${constant(ANSWER_K)}`);
     const passageOf = and(eq(passages.projectId, projectId), eq(passages.documentId, kept.documentId), eq(passages.ordinal, kept.ordinal));
     const rows = sql`(SELECT k.kept_document_id AS document_id, k.kept_ordinal AS ordinal, k.kept_version AS version, k.kept_owner_kind AS owner_kind,
-        k.kept_owner_id AS owner_id, k.kept_cluster_id AS cluster_id, k.kept_writer_key AS writer_key FROM ${kept} AS k)`;
+        k.kept_owner_id AS owner_id, k.kept_cluster_id AS cluster_id, k.kept_writer_key AS writer_key, k.kept_speaker AS speaker FROM ${kept} AS k)`;
     // A read that reads nothing finds no row to displace: none read, no class formed (readRule.ts, readsNothing).
     const besides = readsNothing(search.reader, search.scope) ? sql<Held | null>`NULL::pg_catalog.jsonb`
         : sql<Held | null>`((${displacementsOf(db, search, rows, asked)}) -> (${kept.documentId} || ' ' || ${kept.ordinal}))`;
