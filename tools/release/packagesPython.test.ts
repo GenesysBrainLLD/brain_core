@@ -11,7 +11,7 @@ import { test, type TestContext } from 'node:test';
 import { pep440 } from '../clients/generate.ts';
 import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/testing/python.ts';
 import { treeRead } from '../compare/release.ts';
-import { NotMade } from './made.ts';
+import { NotMade, output } from './made.ts';
 import { contentsOf, digestOf, installedByNpm, installedByUv, pythonContents, pythonPackage, pythonProven, pythonSuitesOn, pythonVectors, wheelIn } from './packages.ts';
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -132,10 +132,10 @@ test('the Python SDK\'s suites pass on the wheel on each Python its project says
     pythonSuitesOn(REPO, archive, suites, PYTHON);
     const ran = await Promise.all(versions.map(async (version) => {
         const python = join(PYTHONS, version, 'bin', 'python');
-        const told = spawnSync(python, ['-I', '-B', '-c', 'import platform, cryptography; print(platform.python_version(), cryptography.__version__)'], { encoding: 'utf8' }).stdout.trim();
-        assert.ok(told.startsWith(`${version}.`), `${python}: ${told}`);
+        const told = output(below, python, ['--version']).trim();
+        assert.ok(told.startsWith(`Python ${version}.`), `${python}: ${told}`);
         return [told, await pythonVectors(archive, suites, python)] as const;
     }));
-    for (const [told, count] of ran) t.diagnostic(`Python and cryptography ${told}: ${count} lessons`);
+    for (const [told, count] of ran) t.diagnostic(`${told}: ${count} lessons`);
     assert.deepEqual(new Set(ran.map(([, count]) => count)).size, 1);
 });
