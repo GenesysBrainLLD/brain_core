@@ -2568,8 +2568,8 @@ async function walkOf(c: HoldsCase, project: string, where: Record<string, unkno
     return pages;
 }
 
-/** How many times each probe of the classes runs in a unit page's statement, its plan read with no sequential scan. */
-async function classProbes(read: Parameters<typeof readUnitPage>[1]): Promise<number[]> {
+/** How many times each read of `relation` runs in the one statement `run` sends, its plan read with no sequential scan. */
+async function loopsOf(relation: string, run: Parameters<typeof sentBy>[1]): Promise<number[]> {
     type Node = { 'Relation Name'?: string; 'Actual Loops'?: number; Plans?: Node[] };
     const statement = await sentBy(s, (db) => readUnitPage(db, read));
     const plan = await s.sql.begin(async (held) => {
@@ -2580,6 +2580,8 @@ async function classProbes(read: Parameters<typeof readUnitPage>[1]): Promise<nu
     const nodes = (node: Node): Node[] => [node, ...(node.Plans ?? []).flatMap(nodes)];
     return nodes(plan).filter((n) => n['Relation Name'] === 'identity_roots').map((n) => n['Actual Loops'] ?? 0);
 }
+/** How many times each probe of the classes runs in a unit page's statement. */
+const classProbes = (read: Parameters<typeof readUnitPage>[1]) => loopsOf('identity_roots', (db) => readUnitPage(db, read));
 
 // @lesson -- red with a filter of what holds read past its walk (storeReads.ts, readUnitPage's `examined`), with its next page started after
 // its last row rather than its last unit examined (readUnitPage's `next`), and with a page of no row said complete (tools.ts, pageOf's `end`).
@@ -2980,6 +2982,20 @@ test('@lesson the words that displace a row are read whole: a fact they state be
         assert.deepEqual([answering.source.passages.some((p) => p.documentId === docs.get('m9')!.id), JSON.stringify([row, answering]).includes(docs.get('m9')!.id)], [expected.length > 0, expected.length > 0], `${name}: its passage`);
         assert.deepEqual([rowOf(row!, null), rowOf(answering.rows[0]!, null)], [rowOf(client[0]!, null), rowOf(client[0]!, null)], `${name}: a client's row the same, and nothing of it there`);
     }
+});
+
+// @lesson -- red with a unit of the rows read again for the words that displace one of them (storeReads.ts, displacementsOf, the second round of `fronts`): every
+// statement of a unit read twice by each search of a model's that finds a displaced row of it.
+test('@lesson a search for a model reads the unit of a displaced row once, though the words that displace it state a fact of that unit too', async () => {
+    const H = 'ns-harbour/person';
+    const c: HoldsCase = { name: 'a displaced row of one unit', reader: 'r', day: '2040-04-01', expect: {}, memories: [said('m1', H, '2040-03-01', 1, 'Beacon: quay one is open.'), said('m2', H, '2040-03-05', 2, 'Quay one is shut.')],
+        records: [['m1', 'open'], ['m2', 'shut']].map(([memory, status]): Rec => ({ id: `${memory}s`, memory: memory!, type: 'survey_item', key: { berth: 'quay one' }, values: { status: status! }, kind: 'changes' })) };
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 90);
+    const search = { ...readOf(c, project), question: 'beacon', vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP, day: c.day, forModel: true as const };
+    assert.deepEqual((await searchPassages(s.db, search)).map((row) => [row.documentId, row.displaced?.by]), [[docs.get('m1')!.id, docs.get('m2')!.id]], 'the control: the one row found, displaced');
+    // A unit's front reads its type's contract once.
+    const contracts = await loopsOf('record_types', (db) => searchPassages(db, search));
+    assert.equal(contracts.reduce((n, loops) => n + loops, 0), 1, `units formed: ${JSON.stringify(contracts)}`);
 });
 
 // @lesson -- red with what closed a value followed only through statements the read asks of (storeReads.ts, toldIn's `walk`): of a unit one statement of which
