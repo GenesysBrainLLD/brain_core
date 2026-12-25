@@ -141,8 +141,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
   want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the answer, with
   the later ones of its conversation.
-- A question in clear whose answer counts the lines of tables of hundreds of thousands of documents is answered. Its turn could run out of its
-  time from about 300,000 on, `503`, and failed at 600,000, `500 internal`; asked masked, it was answered.
+- A question in clear whose answer counts the lines of tables of hundreds of thousands of documents is answered, and the history of its
+  conversation is given in clear after it. From about 300,000 on its turn could run out of its time, `503`, and so did that history; at
+  600,000 the turn failed, `500 internal`. Asked masked, it was answered.
 - A fact that the chat's model remembers after it was shown an agent's words is kept to its asker wherever a reply showed them, as [the
   guide](docs/guide/agents-together.md#what-an-agents-text-does-to-the-chats-memory) says. What closed a record of another's or stands beside
   it, the end of a value, a value of a past period, or the greatest or the least of a table's plain numbers could be an agent's without the
