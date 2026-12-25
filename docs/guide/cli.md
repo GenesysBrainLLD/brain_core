@@ -125,11 +125,16 @@ SDKs refuse a key there, `key_not_accepted`. A credentials file is the one `--ou
 the project (`--project`), the Space (`--space`, its first), the app (`--app`) and the Spaces (`--spaces`); `gb mcp serve` takes them for
 every input its tool's operation takes, required or not.
 
-A deletion is the exception. What it deletes is what its own line names, never the manifest's -- `gb --admin projects delete --project-id
-<projectId>`, `gb --admin spaces delete --space-id <spaceId>` --, and a line that names nothing is refused, `usage`. Where it is looked for
-may be the manifest's: the project always, and the Space only where the manifest names one alone. So, where it names several, the commands
-that take something away from a Space -- a document (`gb --admin documents delete`), a conversation or a turn of it (`gb chat delete`), the
-facts a turn proposed to forget (`gb chat forget`) -- are given it, `--space <spaceId>`, or are refused before any request, `usage`.
+Two things the manifest never chooses for a line. What a deletion deletes is what its own line names -- `gb --admin projects delete
+--project-id <projectId>`, `gb --admin spaces delete --space-id <spaceId>` --, and one that names nothing is refused, `usage`. And a line
+that takes something away from a Space, or gives or takes a person's access to it, names that Space, `--space <spaceId>`, unless the
+manifest names one alone: it is refused before any request where the manifest names several, `usage`, or none, `invalid_request`. Such are
+the deletion of a document (`gb --admin documents delete`) and of a conversation or a turn of it (`gb chat delete`), the forgetting of the
+facts a turn proposed to forget (`gb chat forget`), and a member added or removed (`gb --admin members add`, `gb --admin members remove`).
+The project may always be the manifest's.
+
+A project, a Space, an app, a key and a job are each named by either of two flags, as a Space by `--space` or `--space-id`. A line that
+gives the two of them two values is refused before any request, `usage`.
 
 A manifest may hold a member this CLI does not know, as a later release's `gb init` may write one in a folder that people share. The CLI
 goes on by the others, and says that member on the standard error by its place, never as written, and what to do: bring the CLI to the

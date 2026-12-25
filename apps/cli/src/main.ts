@@ -94,8 +94,8 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
 
 /**
  * What a command reads and holds before any request, once: its handler's preparation -- its file, its options --, or its operation's
- * inputs, the masker's certificates none; and its Space, where it takes a thing away from one (spaceNamed). A command it refuses asks nothing
- * of anyone.
+ * inputs, the masker's certificates none; and that its Space is said, where it takes a thing away from one, or gives or takes a person's access
+ * to it (spaceNamed). A command it refuses asks nothing of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
     const handler = HANDLERS[line.pattern.words.join(' ')];

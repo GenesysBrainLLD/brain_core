@@ -624,17 +624,21 @@ export function inputsOf(ctx: Context, pattern: Pattern, operation: ClientOperat
     return withManifest(ctx.manifest, (name) => byName.get(name)?.required === true, input);
 }
 
-/** Whether an operation takes away a thing a Space holds: a document, a conversation, a turn of one, the facts a turn remembered. */
-const takesFromSpace = ({ method, path }: ClientOperation): boolean => path.includes('/{spaceId}/') && (method === 'DELETE' || path.endsWith('/forget'));
+/**
+ * The operations that are never of a Space nobody said: those that take away a thing a Space holds -- a document, a conversation, a turn of
+ * one, the facts a turn remembered --, and those that give a person access to one or take it from them.
+ */
+const OF_THE_SPACE_SAID: ReadonlySet<string> = new Set<OperationId>(['deleteDocument', 'deleteConversation', 'deleteMessage', 'forgetFacts', 'addMember', 'removeMember']);
 
 /**
- * Refuses a line that takes a thing away from a Space and leaves the CLI to choose which: one that names none takes the manifest's where the
- * manifest names one alone. Of several none is taken, since the first may not be the one meant, and what is looked for elsewhere is not found
- * with no word of where; where the manifest names none, there is none to take. Refused before any request, no administrator's session opened
- * for it, by the flag that names the Space.
+ * Refuses a line that takes a thing away from a Space, or gives or takes a person's access to it, and leaves the CLI to choose which: one that
+ * names none has the manifest's where the manifest names one alone. Of several none is taken, since the first may not be the one meant: a thing
+ * that stands in another is not found, with no word of where it was looked for, and a person is let into a Space nobody meant, or keeps an
+ * access believed taken away. Where the manifest names none, there is none to take. Refused before any request, no administrator's session
+ * opened for it, by the flag that names the Space.
  */
 export function spaceNamed(ctx: Context, { pattern, operation, parsed }: CommandLine): void {
-    if (!takesFromSpace(operation) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
+    if (!OF_THE_SPACE_SAID.has(operation.operationId) || [...parsed.flags.keys()].some((flag) => parsed.spec.get(flag)?.input === 'spaceId')) return;
     const [command, spaces, named] = [pattern.view.command, new Set(ctx.manifest?.spaces), 'say which with --space <spaceId>'];
     if (spaces.size > 1) usage(`${command} names no Space, and this folder's manifest names ${spaces.size}: ${named}`);
     if (spaces.size === 0) throw refusedHere('invalid_request', 'fix_request', 'An input the operation requires is missing', `${command} names no Space, and no manifest of this folder names one: ${named}`);

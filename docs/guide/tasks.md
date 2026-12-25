@@ -4,13 +4,13 @@ This page covers the tasks an administrator and an agent's developer meet every 
 agents; a key for each agent, and a type the agents share; the masking profile and the policy of the clear; a document written and deleted;
 a conversation read again and deleted; a person erased; a key rotated. Each command is an operation, named after its block, which the SDKs
 call by the same name ([The two SDKs](sdks.md)). The commands run in the folder of [Start here](start-here.md), whose manifest names the
-project and its Space; in a folder whose manifest names several Spaces, one that deletes takes `--space <spaceId>` besides ([The working
-folder's manifest](cli.md#the-working-folders-manifest)). Each prints the ids the next one takes, those of this installation and this
-project. A deletion, an erasure or an access taken away holds for the installation as it runs. The copies that a server keeps still hold
-what it took, for their days, and so do the one made before an upgrade and what going back to that one set aside, until each is removed:
-going back to a copy brings it back, unless the operator asks it again before the restored installation opens to its users
-([Deletion](deletion.md), [`deploy/README.md`](../../deploy/README.md) sections 6 and 10). Keep the ids of what you delete, erase or revoke,
-for that operator.
+project and its Space; in a folder whose manifest names several Spaces, one that takes something away from a Space, or gives or takes a
+person's access to it, takes `--space <spaceId>` besides ([The working folder's manifest](cli.md#the-working-folders-manifest)). Each prints
+the ids the next one takes, those of this installation and this project. A deletion, an erasure or an access taken away holds for the
+installation as it runs. The copies that a server keeps still hold what it took, for their days, and so do the one made before an upgrade
+and what going back to that one set aside, until each is removed: going back to a copy brings it back, unless the operator asks it again
+before the restored installation opens to its users ([Deletion](deletion.md), [`deploy/README.md`](../../deploy/README.md) sections 6 and
+10). Keep the ids of what you delete, erase or revoke, for that operator.
 
 ## A Space and the keys of its agents
 

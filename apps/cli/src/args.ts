@@ -5,7 +5,8 @@
 // on the line and are taken before the command's own: an input whose name one holds is given under another (main.ts, ownFlags). A
 // project and a Space are context: a flag names them, or the manifest does, never a bare word; a bare word after the command names the
 // resource it acts on -- a job, a key, an app -- or, for a creation, its name. What a deletion deletes its own line names, never the
-// manifest, and the Space it is looked for in too where the manifest names several (context.ts, inputsOf and spaceNamed).
+// manifest; and a line that takes a thing away from a Space, or gives or takes a person's access to it, names the Space too where the
+// manifest names several (context.ts, inputsOf and spaceNamed).
 
 import { SCHEMAS, refusedHere, type ClientInput } from '../../../packages/sdk/src/index.ts';
 import { atPlace, deref, isObject, resolverOf, validate, type Json } from '../../../packages/surface/src/jsonSchema.ts';

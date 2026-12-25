@@ -258,7 +258,8 @@ export const SURFACE: Declaration = {
                 description: "Writes genesysbrain.json: the project, the app and the Spaces, each held to its id's form, the Spaces each "
                     + 'once and 50 at most, and the profile with its endpoint; no secret. One there is written over with --force alone.',
                 nextStep: "Run the commands in this folder: they take its project, its app and its Spaces from the manifest where a line names none, as "
-                    + 'gb mcp serve does; a deletion names what it deletes, and, of a thing in a Space, its Space (--space) where the manifest names several.',
+                    + 'gb mcp serve does. A deletion names what it deletes; and a line that takes something away from a Space, or gives or takes a '
+                    + "person's access to it, names the Space (--space) where the manifest names several.",
             },
             {
                 command: 'gb profile add',
