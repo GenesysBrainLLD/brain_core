@@ -34,8 +34,8 @@ npm install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$R
 ```
 
 It is JavaScript with its types, for `import` and for `require`; it brings no other package, and nothing of it runs as it is installed. A
-program in TypeScript is compiled by TypeScript 5.8 or later, `module` set to `nodenext` or `moduleResolution` to `bundler`, and has
-`@types/node` too, 20 or later (`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
+program in TypeScript wants TypeScript 5.8 or later, with `module` set to `nodenext` or `moduleResolution` to `bundler`, and `@types/node`,
+20 or later (`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
 
 **Python**, on CPython 3.11 to 3.15, in the environment of the program:
 
@@ -44,8 +44,8 @@ pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$R
 ```
 
 In a project of uv's it is `uv add` before the same address. It holds the modules `genesysbrain` and `genesysbrain_client`, and depends on
-`cryptography` alone, from 45.0.1 on: the version the program has stays. From Python 3.13 on, Python refuses a private authority whose
-certificate says no key usage, and a server's certificate that does not name its authority's key.
+`cryptography` alone, from 45.0.1 on: a program that has one of those versions keeps it. From Python 3.13 on, Python refuses a private
+authority whose certificate says no key usage, and a server's certificate that does not name its authority's key.
 
 Each version of Node and of Python named here is kept to its own end of life. What is installed says its release itself:
 
@@ -55,8 +55,8 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
 ```
 
 - **To go to a later release**, the same command with its number: the later package takes the place of the one that is there. npm and uv
-  write the address in the program's own files, with the file's digest in their lock; with pip, the address is a line of the program's
-  requirements.
+  write the address in the program's own files, with the file's digest in their lock; of pip's, `pip freeze` prints both, on a line for the
+  program's requirements.
 - **With no internet**, the files are fetched by the first two lines where there is some, for Python on the same system and the same Python,
   and carried to the program's folder, where the others install them:
 
