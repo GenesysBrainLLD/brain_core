@@ -5,11 +5,13 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { pep440 } from '../clients/generate.ts';
 import { PYTHON, PYTHONS, PYTHONS_MISSING, PYTHON_MISSING } from '../clients/testing/python.ts';
 import { treeRead } from '../compare/release.ts';
@@ -158,20 +160,25 @@ function guideCommand(begins: string): string {
     return found[0] as string;
 }
 
-test('with no internet, the guide\'s commands install each package from the file carried to the program, and the later release\'s in the place of the one that is there', { skip }, (t) => {
+test('with no internet, in the environment that the guide\'s own lines make for a Python program, its commands install each package from the file carried there, and the later release\'s in the place of the one that is there; what pip freeze says of it names the file and its digest', { skip }, (t) => {
     const program = folderOf(t);
-    output(program, PYTHON, ['-m', 'venv', 'environment']);
-    mkdirSync(join(program, 'sdk'));
-    for (const version of ['1.2.3', '1.2.4']) {
+    // Without one npm goes up, and installs in the first folder above that has it.
+    writeFileSync(join(program, 'package.json'), '{}\n');
+    for (const folder of ['sdk', 'uv']) mkdirSync(join(program, folder));
+    symlinkSync(output(program, 'sh', ['-c', 'command -v uv']).trim(), join(program, 'uv', 'uv'));
+    const env = { ...process.env, GB: program, UV_OFFLINE: '1', PIP_NO_INDEX: '1', PATH: [join(program, '.venv', 'bin'), dirname(PYTHON), process.env.PATH].join(delimiter) };
+    const typed = (command: string, RELEASE = ''): string => output(program, 'sh', ['-c', command], { ...env, RELEASE }).trim();
+    typed(guideCommand('"$GB/uv/uv" run '));
+    assert.ok(existsSync(join(program, '.venv', 'bin', 'pip')), 'a pip of the environment\'s own');
+    for (const [version, install] of [['1.2.3', guideCommand('.venv/bin/pip install ').replace(/https:.*\//u, 'sdk/')], ['1.2.4', guideCommand('pip install --no-index --find-links sdk ')]] as const) {
         const [repo, below] = [tree(t, { 'genesysbrain/__init__.py': `RELEASE = "${version}"\n` }, { name: 'genesysbrain', version, dependencies: [] }), folderOf(t)];
         const [{ archive }, { archive: wheel }] = [typescriptPackage(repo, below), pythonPackage(repo, below, PYTHON)];
         cpSync(archive, join(program, basename(archive)));
         cpSync(wheel, join(program, 'sdk', basename(wheel)));
-        const env = { ...process.env, RELEASE: version, PATH: `${join(program, 'environment', 'bin')}${delimiter}${process.env.PATH}` };
-        const typed = (begins: string): string => output(program, 'sh', ['-c', guideCommand(begins)], env).trim();
         // Offline by its own word: npm asks its registry about the types of Node that a program has, and waits for it a minute.
-        for (const install of ['npm install --offline "./', 'pip install --no-index --find-links sdk ']) typed(install);
-        assert.deepEqual(['node -p \'require("genesysbrain").RELEASE', "python -c 'import genesysbrain; print("].map(typed), [version, version]);
+        for (const command of [guideCommand('npm install --offline "./'), install]) typed(command, version);
+        assert.deepEqual(['node -p \'require("genesysbrain").RELEASE', "python -c 'import genesysbrain; print("].map((begins) => typed(guideCommand(begins))), [version, version]);
+        assert.equal(typed('pip freeze'), `genesysbrain @ ${pathToFileURL(join(program, 'sdk', basename(wheel))).href}#sha256=${createHash('sha256').update(readFileSync(wheel)).digest('hex')}`);
     }
 });
 

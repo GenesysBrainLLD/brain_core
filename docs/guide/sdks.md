@@ -67,7 +67,7 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
 
   ```sh
   npm install --offline "./genesysbrain-$RELEASE-typescript-sdk.tgz"
-  pip install --no-index --find-links sdk "genesysbrain==$RELEASE"
+  pip install --no-index --find-links sdk "sdk/genesysbrain-$RELEASE-py3-none-any.whl"
   ```
 - **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com),
   signed in to GitHub (`gh auth login`), holds a file that was fetched to it:
@@ -247,13 +247,13 @@ except GenesysBrainError as error:
     print("refused", error.status, error.code, error.action, error.retryable, error.next_step)
 ```
 
-Saved as `first.py` in that folder, it runs on the environment the SDK is installed in. These lines make one there with uv, which fetches a
-Python 3.11 where the machine has none. `$GB/uv/uv` is the uv of [A local installation on a Mac](install-mac.md); on another machine, use a
-uv of yours:
+Saved as `first.py` in that folder, it runs on the environment the SDK is installed in. These lines make one there, with a `pip` of its own,
+on the Python 3.11 that uv has or fetches. `$GB/uv/uv` is the uv of [A local installation on a Mac](install-mac.md); on another machine it
+is a uv of yours, or the first line is `python3 -m venv .venv`, where that is Python 3.11 or later:
 
 ```sh
-"$GB/uv/uv" venv --python 3.11 .venv
-"$GB/uv/uv" pip install --python .venv "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
+"$GB/uv/uv" run --no-project --python 3.11 python -m venv .venv
+.venv/bin/pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>
 ```
 
