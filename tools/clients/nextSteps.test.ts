@@ -367,12 +367,20 @@ test('@lesson the step of a refused answer, and of a call none answered, says of
     assert.ok(ANSWER_REFUSED.length >= 12, `the control: ${ANSWER_REFUSED.join(', ')}`);
     const steps = [...ANSWER_REFUSED.map((code) => [code, CLIENT_PROBLEMS[code]!.nextStep] as const), ['a front\'s page', (CLIENT_STEPS as Record<string, string>).front_unavailable ?? PROBLEMS.unavailable!.nextStep] as const];
     for (const [cause, step] of steps) {
-        assert.match(step, /\bunder the Idempotency-Key and the (?:ids it had where you hold them|message's id it had)\b/, `${cause}: a write's`);
-        assert.match(step, /\blook (?:first )?at what is there\b/, `${cause}: a write's that took no key, or whose key its caller does not hold`);
+        assert.match(step, /\bunder the Idempotency-Key and the ids it had where you hold them\b/, `${cause}: a write's`);
+        assert.match(step, /\blook first at what is there\b/, `${cause}: a write's that took no key, or whose key its caller does not hold`);
         assert.doesNotMatch(step, /\b[Aa]sk again\b/, `${cause}: never of a write as of a read`);
     }
     assert.deepEqual(steps.filter(([, step]) => !/\b[Aa]sk a read again\b/.test(step)).map(([cause]) => cause).sort(),
-        ['output_too_deep', 'projection_invalid', 'reply_alg_unsupported', 'reply_signing_key_unknown', 'response_invalid'], 'those that asking again does not cure');
+        ['output_too_deep', 'projection_invalid', 'reply_alg_unsupported', 'response_invalid'], 'those that asking again does not cure');
+});
+
+// @lesson -- red with the table's step of a request the core stopped, or failed in, that has its caller ask again and names no key
+// (packages/surface/src/problems.ts): the write may be made by then, and one asked again under another key is made twice.
+test('@lesson the table\'s step of a request the core stopped or failed in -- its deadline passed, a failure of its own, what it needs down -- says of a write that under the same Idempotency-Key it is the same write', () => {
+    for (const code of ['deadline_exceeded', 'internal', 'unavailable']) {
+        assert.match(PROBLEMS[code]!.nextStep, /\ba write under the same Idempotency-Key\b[^.]*\bthe same write\b/, code);
+    }
 });
 
 /** A call of each of two local tools, one that reads and the one that writes. */

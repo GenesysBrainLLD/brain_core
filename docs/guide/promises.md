@@ -54,7 +54,7 @@ sealing again.
 |---|---|---|
 | `retry` | Ask again after `Retry-After`; a write under the same Idempotency-Key. | `request_timeout` 408, `deadline_exceeded` 503, `rate_limited` 429, `masker_unavailable` 503, `space_rekeying` 409, `unavailable` 503 |
 | `fix_request` | Change the request as its issues and next step say. | 50 codes: the body's form and bounds, `invalid_request`, the Idempotency-Key's form, `content_too_long`, `clear_refused`, the types', the identities', the replacements' |
-| `none` | Nothing to retry: name something that exists, or ask again later where it is `internal`. | 21 codes: each `*_not_found`, `message_deleted`, `answer_retired`, `document_deleted`, `channel_refused`, `internal` |
+| `none` | Nothing to retry: name something that exists, or ask again later where it is `internal`, a write under the same Idempotency-Key. | 21 codes: each `*_not_found`, `message_deleted`, `answer_retired`, `document_deleted`, `channel_refused`, `internal` |
 | `reauthenticate` | Sign in again, or call with a live key. | `unauthorized`, `rotation_requires_old_key_proof`, `rotation_new_key_unproven` |
 | `restart_login` | Start the sign-in again. | `exchange_key_unbound`, `exchange_key_required`, `exchange_proof_invalid`, `exchange_key_not_new` |
 | `sign_request` | Sign the request with the credential's client key, now. | `client_proof_missing`, `client_proof_stale`, `client_proof_invalid` |

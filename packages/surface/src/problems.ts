@@ -49,7 +49,8 @@ export const PROBLEMS = Object.freeze({
     deadline_exceeded: spec(503, 'retry', true, "The request's deadline passed",
         'Ask again after Retry-After, a write under the same Idempotency-Key, which makes it the same write.'),
     internal: spec(500, 'none', false, 'Internal error',
-        'Ask again later; if it persists, report it to the operator with its requestId, where the refusal names one.'),
+        'Ask again later: a write under the same Idempotency-Key is the same write; if it persists, report it to the operator with its '
+            + 'requestId, where the refusal names one.'),
     // The credential.
     unauthorized: spec(401, 'reauthenticate', false, 'Unauthorized',
         'Sign in again (createSession), or call with a live key: the credential is ended, revoked or unknown.'),
@@ -286,6 +287,7 @@ export const doorSteps = ({ read, written, anew }: DoorWords) => Object.freeze({
     reply_unauthentic: `${read}; if it persists, report it with the requestId: the reply does not open under the key minted for it.${written}`,
     reply_not_for_result: `${read}; if it persists, report it with the requestId: the rendering is of another result than the masked one beside it.${written}`,
     reply_signature_invalid: `Read the masker's certificates again (getMaskerCertificates). ${read}; if it persists, report it with the requestId.${written}`,
+    reply_signing_key_unknown: `Take the anchor's file as the installation has it now, and ${anew}. ${read}, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names.${written}`,
     output_too_deep: `Report it with the command: the CLI prints no value deeper than an answer it takes, and printed none of this one.${written}`,
     projection_invalid: `Report it with the command: the answer did not hold the stdout its view declares, and nothing of it was printed.${written}`,
     anchor_root_unknown: `Take the anchor's file as the installation has it now, or ask the operator for it, and ${anew}: the anchor this one holds has no root that signs the masker's certificates.`,
@@ -361,8 +363,6 @@ export const CLIENT_PROBLEMS = Object.freeze({
         "Set the client's clock right, or ask the operator to renew the masker's certificates, then read them again (getMaskerCertificates)."),
     anchor_kid_mismatch: client('Report it to the operator: the certificate names another key than the one it carries.'),
     anchor_rollback: client('Report it to the operator: the core served certificates older than ones the client verified, which it never takes back.'),
-    reply_signing_key_unknown: client(
-        "Read the anchor's file again, make the client anew and look at what is there, for the core has done what the call asked; then send again only the same request, under the Idempotency-Key and the message's id it had, a minute later where it is refused still: the rendering is signed by a key no certificate the client verified names."),
     ...clients(doorSteps(CLIENTS)),
 } satisfies Record<string, ClientProblemSpec>);
 
