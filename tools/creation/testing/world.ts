@@ -14,6 +14,7 @@ import { mintTestAnchor } from '../../../packages/anchor/src/testing/testAnchor.
 import type { Database } from '../../../packages/db/src/index.ts';
 import { SERVICE_IDENTITY, type KeyMintAnswer, type KeyMintRequest } from '../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../packages/masker-wire/src/testing/certificates.ts';
+import type { AccountsClient } from '../../../services/core/src/accounts/client.ts';
 import { mintProjectId, mintSpaceId } from '../../../services/core/src/http/creationRoutes.ts';
 import { startHarness, type Harness } from '../../../services/core/src/http/testing/harness.ts';
 import { MaskerUnavailable, createMaskerChannel, type MaskerChannel } from '../../../services/core/src/masker/channel.ts';
@@ -67,8 +68,8 @@ export async function closedPort(): Promise<number> {
     return port;
 }
 
-/** The world, its harness's relay losing an answer of the server's when the suite arms it. */
-export async function creationWorld(t: TestContext): Promise<CreationWorld> {
+/** The world, its harness's relay losing an answer of the server's when the suite arms it; its installation answers to the account service given, or to none. */
+export async function creationWorld(t: TestContext, { accounts }: { readonly accounts?: Pick<AccountsClient, 'askPlace'> } = {}): Promise<CreationWorld> {
     // The channel the composition is handed, its mint the world's: bound to the masker once it runs on the harness's clock.
     let minting: ((asked: KeyMintRequest, signal: AbortSignal, traceId?: string, budgetMs?: number) => Promise<KeyMintAnswer>) | null = null;
     const unavailable = () => Promise.reject(new MaskerUnavailable());
@@ -87,7 +88,7 @@ export async function creationWorld(t: TestContext): Promise<CreationWorld> {
         return lost;
     };
     const h = await startHarness({
-        relay: {}, masker: channel, mintProjectId: () => nextId?.() ?? mintProjectId(), mintSpaceId: () => nextId?.() ?? mintSpaceId(),
+        relay: {}, masker: channel, ...(accounts === undefined ? {} : { accounts }), mintProjectId: () => nextId?.() ?? mintProjectId(), mintSpaceId: () => nextId?.() ?? mintSpaceId(),
         forRequest: (forRequest) => (signal) => losing(forRequest(signal), armed),
     });
     const closers: Array<() => Promise<unknown>> = [() => h.close()];

@@ -16,6 +16,7 @@ export * from './conversations.ts';
 export * from './person-requests.ts';
 export * from './release-audits.ts';
 export * from './deletion-audits.ts';
+export * from './account-port.ts';
 export * from './policy.ts';
 export * from './upkeep.ts';
 export * from './columns.ts';

@@ -195,6 +195,14 @@ function turnOf(db: Executor, after: string, most: number, firstStages: boolean)
 type Turn = ReturnType<typeof turnOf>;
 
 /**
+ * Whether the project `projectId` names is none of those that wait: a live one its operator or its account suspended, whose jobs stay queued,
+ * no attempt counted and no call paid, until it is active again. The projects that wait are read once a statement, by their status's index;
+ * a project deleted waits no more, its jobs claimed to be ended.
+ */
+const notWaiting = (projectId: SQLWrapper): SQL => sql`${projectId} <> ALL (ARRAY(SELECT s.project_id FROM core.projects s
+    WHERE s.status IN ('inactive', 'suspended') AND s.deleted_at IS NULL))`;
+
+/**
  * Where the next turn starts, a column of the claim's: the walk's last project the turn locked a job of, `next`'s; where
  * it locked none, the walk's last, so that projects of jobs not yet due are passed; '' where it walked none. The fill never moves it.
  */
@@ -206,7 +214,7 @@ function pointerOf(next: { readonly jobId: SQLWrapper } & SQLWrapper, turn: Turn
 /**
  * Claims up to `limit` stage jobs due at `at`, leased to `leaseExpiresAt`, attempts counted -- none another worker holds, nor a page's --, with their projects'
  * incarnations: the turn's first, each project walked after `after` its first before any one's second, then the earliest; counting
- * those passed over, so that a worker that took fewer looks again. With `firstStages`, first stages alone: what a worker claims past the masker's places.
+ * those passed over, so that a worker that took fewer looks again. A project that waits has none claimed nor counted (notWaiting). With `firstStages`, first stages alone: what a worker claims past the masker's places.
  */
 export async function claimIngestJobsCounting(db: Executor, at: Date, limit: number, leaseExpiresAt: Date, after = '', firstStages = false): Promise<IngestClaim> {
     if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError(`a claim takes one job at least: ${limit}`);
@@ -220,6 +228,7 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     const choice = sql`SELECT c.job_id FROM ${turn} w CROSS JOIN LATERAL (SELECT j.job_id, pg_catalog.row_number() OVER (ORDER BY j.available_at, j.enqueued_at, j.job_id) AS nth
             FROM core.ingest_jobs j WHERE j.project_id = w.project_id AND j.state = 'queued' AND j.kind = 'stage' AND j.available_at <= ${due}${firstStages ? sql` AND j.stage = 1` : sql``}
             ORDER BY j.available_at, j.enqueued_at, j.job_id LIMIT ${limit}) c
+        WHERE ${notWaiting(sql`w.project_id`)}
         ORDER BY c.nth, w.place LIMIT ${limit}`;
     // The lock names no table: the statement that takes it reads the queue alone, and Postgres refuses a relation named
     // with its schema in FOR UPDATE OF, as Drizzle writes one. The project is read in what the claim returns.
@@ -229,7 +238,7 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     // The places the turn left -- its walk short of due jobs, or its choice held by another --, filled earliest first, past what it locked.
     const filled = db.$with('filled').as(db.select({ jobId: ingestJobs.jobId }).from(ingestJobs)
         .where(and(eq(ingestJobs.state, 'queued'), eq(ingestJobs.kind, 'stage'), lte(ingestJobs.availableAt, at),
-            sql`NOT EXISTS (SELECT 1 FROM ${next} WHERE ${next.jobId} = ${ingestJobs.jobId})`, ...stages))
+            sql`NOT EXISTS (SELECT 1 FROM ${next} WHERE ${next.jobId} = ${ingestJobs.jobId})`, notWaiting(ingestJobs.projectId), ...stages))
         .orderBy(asc(ingestJobs.availableAt), asc(ingestJobs.enqueuedAt), asc(ingestJobs.jobId))
         .limit(sql`${limit} - (SELECT pg_catalog.count(*) FROM ${next})` as unknown as number)
         .for('update', { skipLocked: true }));
@@ -277,7 +286,7 @@ export async function claimIngestJobsCounting(db: Executor, at: Date, limit: num
     const passed = db.$with('passed').as(db.select({ passedOver: sql<number>`count(*)::int`.as('passed_over'), after: pointerOf(next, turn).as('after') })
         .from(db.select({ jobId: ingestJobs.jobId }).from(ingestJobs)
             .where(and(eq(ingestJobs.state, 'queued'), eq(ingestJobs.kind, 'stage'), lte(ingestJobs.availableAt, at),
-                sql`NOT EXISTS (SELECT 1 FROM ${picked} WHERE ${picked.jobId} = ${ingestJobs.jobId})`, ...stages))
+                sql`NOT EXISTS (SELECT 1 FROM ${picked} WHERE ${picked.jobId} = ${ingestJobs.jobId})`, notWaiting(ingestJobs.projectId), ...stages))
             .limit(limit)
             .as('held')));
     // One row at least, whatever the claim took: the count's and the next turn's start, with the jobs claimed beside it, each on a row of its own.

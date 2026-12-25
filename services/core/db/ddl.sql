@@ -2069,6 +2069,19 @@ $replacements_held$;
 CREATE SEQUENCE "core"."receipt_tickets" AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9007199254740991 START WITH 1 CACHE 1 NO CYCLE;
 CREATE SEQUENCE "core"."vocabulary_generations" AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9007199254740991 START WITH 1 CACHE 1 NO CYCLE;
 
+CREATE TABLE "core"."account_port" (
+    "port_id" boolean NOT NULL,
+    "cursor" text NOT NULL DEFAULT '',
+    "changes_due_at" timestamp with time zone NOT NULL,
+    "counts_due_at" timestamp with time zone NOT NULL,
+    "counted_at" timestamp with time zone,
+    "lease_id" uuid,
+    "lease_expires_at" timestamp with time zone,
+    CONSTRAINT "account_port_pk" PRIMARY KEY ("port_id"),
+    CONSTRAINT "account_port_one_row_chk" CHECK (port_id),
+    CONSTRAINT "account_port_lease_chk" CHECK ((lease_id IS NULL) = (lease_expires_at IS NULL))
+);
+
 CREATE TABLE "core"."api_keys" (
     "key_id" text NOT NULL,
     "project_id" text NOT NULL,
@@ -2372,9 +2385,9 @@ CREATE TABLE "core"."deletion_audits" (
     "occurred_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now()),
     "expires_at" timestamp with time zone NOT NULL DEFAULT (pg_catalog.now() + interval '365 days'),
     CONSTRAINT "deletion_audits_pk" PRIMARY KEY ("id"),
-    CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key')),
+    CONSTRAINT "deletion_audits_actor_kind_chk" CHECK (actor_kind IN ('subject','api_key','system')),
     CONSTRAINT "deletion_audits_actor_id_chk" CHECK (actor_id ~ '[^\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]' AND (actor_kind <> 'api_key' OR actor_id ~ '^key_[a-f0-9]{24}$')),
-    CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user')),
+    CONSTRAINT "deletion_audits_actor_of_kind_chk" CHECK ((actor_kind = 'api_key') = (kind = 'end_user') AND (actor_kind <> 'system' OR kind = 'project')),
     CONSTRAINT "deletion_audits_kind_chk" CHECK (kind IN ('document','space','project','end_user','conversation','message')),
     CONSTRAINT "deletion_audits_expiry_chk" CHECK (expires_at > occurred_at)
 );
