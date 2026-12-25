@@ -539,7 +539,7 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does; a version's tag starts [the release](#a-versions-release) alone. A newer push to a ref cancels the run before it:
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does; no tag starts a run, and [a release's packages](#a-releases-packages) are built by one started by hand. A newer push to a ref cancels the run before it:
 the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
 letter's case share one group, and a push to either cancels the other's run.
 
@@ -657,19 +657,19 @@ interpreter, so it skips them with that reason. `python-sdk` makes the anchor's 
 `GENESYSBRAIN_CI_SHARD=python ./tools/ci`, which refuses to run where `GENESYSBRAIN_PYTHON` names no interpreter. `summary` is red
 unless that part ran every suite green, none skipped.
 
-### A version's release
+### A release's packages
 
-A version's tag, `vX.Y.Z`, starts `.github/workflows/release.yml` and no run of the CI: its commit had its own on `main`, and a tag on a
-commit `main` does not hold is refused. Its three jobs follow one another:
+`.github/workflows/release.yml` is started by hand, before a release is made ([The release](releases.md#the-release)), on the commit that
+passed the checks: it refuses any other, one `main` does not hold, and one whose version is between two releases. Its two jobs follow one
+another:
 
-- `packages` builds the packages with `./tools/build-packages`, each beside its bill of materials (CycloneDX 1.6, `tools/packages/sbom.ts`),
-  and refuses a tag that is not their version, `CLI_VERSION` (`apps/cli/src/main.ts`). It alone runs the repository's code and its
-  dependencies', and it may only read.
+- `packages` builds the packages with `./tools/build-packages`, each beside its bill of materials (CycloneDX 1.6, `tools/packages/sbom.ts`).
+  It alone runs the repository's code and its dependencies', and it may only read.
 - `provenance` signs, for each file, where and from which commit it was built. Whoever has a file checks it:
   `gh attestation verify FILE --repo GenesysBrainLLD/brain_core`.
-- `release` puts the files in the version's release on GitHub, which it makes where nobody has. It gives no registry anything.
 
-`tools/tests/summary.test.ts` holds the trigger, the order and which job may write.
+It makes no release and gives no registry anything: the files wait on the run's page, and whoever makes the release takes them from there.
+`tools/tests/summary.test.ts` holds how it starts, the order and which job may write.
 
 ## Checks run by hand
 

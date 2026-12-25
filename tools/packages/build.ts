@@ -12,6 +12,7 @@ import { join, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { CLI_VERSION } from '../../apps/cli/src/main.ts';
 import { pep440 } from '../clients/generate.ts';
+import { invokedAsScript } from '../script.ts';
 import { writeSbom } from './sbom.ts';
 
 export const REPO = resolve(import.meta.dirname, '..', '..');
@@ -129,7 +130,7 @@ export function buildPackages(out: string): Built {
     return { npm: Object.fromEntries(NPM_PACKAGES.map((npm) => [npm.name, buildNpm(npm, out)])), wheel: buildPython(out) };
 }
 
-if (import.meta.main) {
+if (invokedAsScript(import.meta.filename)) {
     const [out, ...extra] = process.argv.slice(2);
     if (out === undefined || extra.length > 0) {
         console.error('usage: ./tools/build-packages <an empty folder>');

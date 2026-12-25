@@ -496,7 +496,7 @@ export class GenesysBrain {
             : new ReplyKeyDirectory(this.#anchor, this.#anchorState, this.environment, () => this.call('getMaskerCertificates', {}),
                 options.rereads ?? sharedRereads(options.fetch ?? globalThis.fetch, this.endpoint, this.#connect), (document, now) => { this.#took(document, now, this.#kept()); });
         this.account = new AccountClient({
-            token: heldAccountToken(options.accountToken), describe: () => this.call('getSurface', {}), fetch: this.#fetch, sleep: this.#sleep, retries: this.#retries, random: this.#random,
+            token: heldAccountToken(options.accountToken), describe: () => this.call('getSurface', {}), fetch: this.#fetch, sleep: this.#sleep, retries: this.#retries, random: this.#random, self: SELF,
         });
         for (const operationId of Object.keys(OPERATIONS) as OperationId[]) {
             Object.defineProperty(this, operationId, {

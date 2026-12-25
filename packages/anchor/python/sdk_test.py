@@ -3683,6 +3683,7 @@ class Account(unittest.TestCase):
                 world.core_requests.append(request.headers)
                 return TransportAnswer(200, {}, json.dumps({} if accounts is None else {"x-gb-accounts": {"url": accounts}}).encode())
             self.assertEqual((request.headers["accept"], request.headers.get("content-type")), ("application/json", None if request.body is None else "application/json"))
+            self.assertEqual(request.headers["user-agent"], SELF, "its User-Agent, the SDK's name and release and nothing else")
             world.sent.append({"method": request.method, "url": request.url, "body": None if request.body is None else json.loads(request.body)})
             world.bearers.append(request.headers["authorization"])
             answer = world.left.pop(0)

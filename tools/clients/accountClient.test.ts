@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
-import { ACCOUNT_OPERATIONS, CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, REDACTED, Secret, accountAddressProblem, verifyAccountWebhook, type ClientOptions } from '../../packages/sdk/src/index.ts';
+import { ACCOUNT_OPERATIONS, CLIENT_PROBLEMS, CLIENT_STEPS, GenesysBrain, GenesysBrainError, REDACTED, RELEASE, Secret, accountAddressProblem, verifyAccountWebhook, type ClientOptions } from '../../packages/sdk/src/index.ts';
 import { REPO } from './generate.ts';
 
 type Answered = { readonly status: number; readonly headers: Readonly<Record<string, string>>; readonly text: string } | { readonly failed: true };
@@ -50,6 +50,7 @@ function doubled(accounts: string | null, answers: readonly Answered[], options:
             assert.equal(init?.redirect, 'manual', 'a redirect is the client\'s to read, never fetch\'s to follow');
             assert.equal(headers.get('accept'), 'application/json');
             assert.equal(headers.get('content-type'), init?.body === undefined ? null : 'application/json');
+            assert.equal(headers.get('user-agent'), `genesysbrain-typescript/${RELEASE}`, 'its User-Agent, the SDK\'s name and release and nothing else');
             sent.push({ method: init?.method ?? 'GET', url: String(url), body: init?.body === undefined ? null : JSON.parse(String(init.body)) });
             bearers.push(headers.get('authorization'));
             const answer = left.shift();

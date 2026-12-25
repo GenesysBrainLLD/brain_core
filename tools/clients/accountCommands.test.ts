@@ -16,7 +16,7 @@ import { ACCOUNT_COMMANDS, KEY_NOT_STORED_STEP, accountFlag } from '../../apps/c
 import { main } from '../../apps/cli/src/main.ts';
 import type { Keychain } from '../../apps/cli/src/store.ts';
 import { mintTestAnchor } from '../../packages/anchor/src/testing/testAnchor.ts';
-import { CLIENT_PROBLEMS, GenesysBrainError, LOCAL_COMMANDS } from '../../packages/sdk/src/index.ts';
+import { CLIENT_PROBLEMS, GenesysBrainError, LOCAL_COMMANDS, RELEASE } from '../../packages/sdk/src/index.ts';
 import type { AccountOperation } from '../../packages/sdk/src/table.ts';
 import { identityProvider } from '../../services/core/src/session/testing/identityProvider.ts';
 import { ok } from './testing/person.ts';
@@ -32,9 +32,10 @@ const UNDER = '/accounts';
 type Sent = { readonly method: string; readonly path: string; readonly query: Readonly<Record<string, string>>; readonly body: unknown; readonly bearer: string | undefined };
 type Answer = { readonly status: number; readonly body?: unknown };
 
-/** A server on 127.0.0.1, closed at the test's end: its origin. */
-async function served(t: TestContext, answer: (sent: Sent) => Answer): Promise<string> {
+/** A server on 127.0.0.1, closed at the test's end: its origin. `clients` takes the User-Agent of each request. */
+async function served(t: TestContext, answer: (sent: Sent) => Answer, clients: Set<string | undefined> = new Set()): Promise<string> {
     const server = createServer((request, response) => {
+        clients.add(request.headers['user-agent']);
         const chunks: Buffer[] = [];
         request.on('data', (chunk: Buffer) => chunks.push(chunk));
         request.on('end', () => {
@@ -66,10 +67,11 @@ async function home(t: TestContext, options: { readonly service?: boolean; reado
     mkdirSync(work);
     const sent: Sent[] = [];
     const asked: Sent[] = [];
+    const clients = new Set<string | undefined>();
     const service = await served(t, (request) => {
         sent.push(request);
         return options.answer?.(request) ?? { status: 200, body: { items: [], next: null, secret: 'TEST-a-secret' } };
-    });
+    }, clients);
     const core = await served(t, (request) => {
         asked.push(request);
         return { status: 200, body: { openapi: '3.1.0', ...(options.service === false ? {} : { 'x-gb-accounts': { url: `${service}${UNDER}` } }) } };
@@ -95,7 +97,7 @@ async function home(t: TestContext, options: { readonly service?: boolean; reado
     const added = await gb(['profile', 'add', 'TEST', '--endpoint', 'https://test.example', '--environment', 'dev', '--issuer', 'https://idp.test.example', '--client-id', 'TEST',
         '--anchor', anchor, '--connect', core]);
     assert.equal(added.status, 0, added.stdout + added.stderr);
-    return { dir, sent, asked, gb, service: `${service}${UNDER}` };
+    return { dir, sent, asked, clients, gb, service: `${service}${UNDER}` };
 }
 
 /** A file of the home, of its owner's alone. */
@@ -160,7 +162,7 @@ test('@lesson every operation of the account service is a command whose help say
 });
 
 test('@lesson each command, every input it takes given, sends its operation\'s request and no other: its path, its query, its body and the token', async (t) => {
-    const { dir, gb, sent } = await home(t);
+    const { dir, gb, sent, clients } = await home(t);
     for (const [at, { words, operation }] of ACCOUNT_COMMANDS.entries()) {
         const line = operation.inputs.flatMap(({ name, secret }) => {
             const [, text] = givenOf(operation, name);
@@ -178,6 +180,7 @@ test('@lesson each command, every input it takes given, sends its operation\'s r
         if (operation.answer === null) assert.equal(run.stdout, '', `${operation.operationId} answers nothing`);
         assert.ok(![run.stdout, run.stderr].some((text) => text.includes(TOKEN)), `${operation.operationId}: the token printed`);
     }
+    assert.deepEqual([...clients], [`gb/${RELEASE}`], 'the User-Agent of each, gb\'s in the SDK\'s place');
 });
 
 test('@lesson --all walks a page to its end, one document in JSON and a line an item in NDJSON', async (t) => {

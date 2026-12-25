@@ -539,6 +539,7 @@
 {"from_module":"packages/sdk/src/account.ts","to_module":"packages/sdk/src/table.ts","kind":"import-type"}
 {"from_module":"packages/sdk/src/account.ts","to_module":"packages/sdk/src/wire.ts","kind":"import"}
 {"from_module":"packages/sdk/src/account.ts","to_module":"packages/surface/src/jsonSchema.ts","kind":"import"}
+{"from_module":"packages/sdk/src/account.ts","to_module":"packages/surface/src/userAgent.ts","kind":"import"}
 {"from_module":"packages/sdk/src/accountGenerated.ts","to_module":"packages/sdk/src/secret.ts","kind":"import-type"}
 {"from_module":"packages/sdk/src/accountGenerated.ts","to_module":"packages/sdk/src/table.ts","kind":"import-type"}
 {"from_module":"packages/sdk/src/client.ts","to_module":"packages/client/src/anchor.ts","kind":"import"}
@@ -9329,6 +9330,7 @@
 {"from_module":"tools/packages/build.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
 {"from_module":"tools/packages/build.ts","to_module":"tools/clients/generate.ts","kind":"import"}
 {"from_module":"tools/packages/build.ts","to_module":"tools/packages/sbom.ts","kind":"import"}
+{"from_module":"tools/packages/build.ts","to_module":"tools/script.ts","kind":"import"}
 {"from_module":"tools/packages/check.ts","to_module":"apps/cli/src/main.ts","kind":"import"}
 {"from_module":"tools/packages/check.ts","to_module":"tools/clients/testing/python.ts","kind":"import"}
 {"from_module":"tools/packages/check.ts","to_module":"tools/packages/build.ts","kind":"import"}

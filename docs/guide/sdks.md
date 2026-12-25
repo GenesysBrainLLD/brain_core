@@ -336,6 +336,7 @@ What differs from an operation of the core's:
 - **The answer** is read for what the client uses, an object, a page's `items` and `next`, a secret, and not held to its schema: the service
   ships apart from the clients, and may add to what it says. The tables both SDKs hold (`ACCOUNT_OPERATIONS`) are of the document this
   repository pins, `packages/sdk/account-api.v1.json`.
+- **What it says of its sender** is the same, the SDK's name and its release, or `gb`'s.
 - **Sending again**: a read is sent again after no answer, a `429` or a `503`; a write after a `429` alone, since any other may have been done.
 - **A refusal** is a `GenesysBrainError` with the service's own code; its `action` and `nextStep` are read from its status.
 
