@@ -375,31 +375,32 @@ The software bills of materials (CycloneDX) of this version are among its files:
 **The block that makes it.** A release is not changed once it is out: by the repository's setting of release immutability, GitHub keeps its
 tag and its files as they are, and lets its title, its notes and its marks alone be edited ([immutable
 releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)). So it goes out whole, the packages
-and the bills among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, both
-outside the clone:
+and the bills among its files from the start. Give the block the commit's full name, the notes, and a folder that is not there yet, which
+it makes, both outside the clone:
 
 ```sh
-TAG=v1.0.2; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; FILES=<a new folder>
+TAG=v1.0.2; COMMIT=<the full name of the commit that passed>; NOTES=<the notes>; FILES=<a folder that is not there yet>
 git fetch origin && git merge-base --is-ancestor "$COMMIT" origin/main && git switch --detach "$COMMIT" &&
-  [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci &&
+  [ "$TAG" = "v$(node -p 'require("./package.json").version')" ] && npm ci && mkdir "$FILES" &&
   ./tools/release-bills "$FILES/bills" && ./tools/release-packages "$FILES/packages" &&
-  NAMED=$(basename -a "$FILES"/bills/*
-    basename -a "$FILES"/packages/* | sed "s|^|https://github.com/GenesysBrainLLD/brain_core/releases/download/$TAG/|") &&
+  NAMED=$({ basename -a "$FILES"/bills/*
+    basename -a "$FILES"/packages/* | sed "s|^|https://github.com/GenesysBrainLLD/brain_core/releases/download/$TAG/|"; } | sed 's/$/`/') &&
   [ "$(grep -oF "$NAMED" "$NOTES" | sort -u)" = "$(printf '%s\n' "$NAMED" | sort)" ] &&
   git status --short && [ -z "$(git status --short)" ] &&
   { git ls-remote --exit-code https://github.com/GenesysBrainLLD/brain_core "refs/tags/$TAG"; [ $? -eq 2 ]; } &&
-  ls "$FILES"/* && git rev-parse HEAD && printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
+  ls "$FILES"/bills "$FILES"/packages && git rev-parse HEAD &&
+  printf '%s on this commit, with these files? ' "$TAG" && read -r answer && [ "$answer" = yes ] &&
   gh release create "$TAG" --repo GenesysBrainLLD/brain_core --target "$(git rev-parse HEAD)" --title "${TAG#v}" --notes-file "$NOTES" \
-    "$FILES"/*/*
+    "$FILES"/bills/* "$FILES"/packages/*
 ```
 
 It asks before it publishes: answer `yes` where the commit is the one that passed, and the digests it printed of the two packages are those
-of [the checks](#the-checks). The files that go out are the ones it made and proved. Each command runs only where the one before ended well,
-so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name this release; a bill or a
-package failed, or the folder holds another try's; the notes are not there, or lack a bill's name or a package's address, as another
-release's do; the clone holds a change, which it lists; the tag is there already, and GitHub would give the release that tag's commit,
-whatever `--target` names; or GitHub did not answer, which does not say that there is no tag. Put that right, and run it again with another
-new folder.
+of [the checks](#the-checks). What goes out is the files it made and proved, and nothing that is beside them. Each command runs only where
+the one before ended well, so where the block ends without asking nothing is out: the commit is not in `main`, or its tree does not name
+this release; the folder is there already, as another try leaves it; a bill or a package failed; the notes are not there, or lack a code
+span that ends with a bill's name or with a package's address, as another release's do; the clone holds a change, which it lists; the tag is
+there already, and GitHub would give the release that tag's commit, whatever `--target` names; or GitHub did not answer, which does not say
+that there is no tag. Put that right, and run it again with another folder that is not there yet.
 
 `gh` makes a draft, uploads each file to it, then publishes it ([its manual](https://cli.github.com/manual/gh_release_create)), and with it
 the tag, on that commit. Then `git fetch --tags && git rev-parse 'v1.0.2^{commit}'` answers the commit, and the release's page says

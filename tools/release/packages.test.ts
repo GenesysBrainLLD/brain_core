@@ -232,26 +232,41 @@ test('the guide and the notes of a release name each Python that the Python SDK\
     assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(project)?.[1]} on:`), 'the range');
 });
 
-test('the block that makes a release goes on by the notes as the page ends them, and stops at ones that lack a bill\'s name or a package\'s address, or give another release\'s', (t) => {
+test('the block that makes a release makes its folder and stops at one that is there, goes on by the notes as the page ends them and stops at ones that lack a bill\'s name or a package\'s address, go on past it or give another release\'s, and hands on the files it made and nothing beside them', (t) => {
     const page = readFileSync(join(REPO, 'docs', 'architecture', 'releases.md'), 'utf8');
-    const [, tag = '', named = ''] = /^```sh\nTAG=(v[\d.]+); [^`]*?^( {2}NAMED=[^`]*?) &&\n {2}git status /mu.exec(page) ?? [];
+    const [, tag = '', lines = '', given = ''] = /^```sh\nTAG=(v[\d.]+); [^]*? && npm ci &&\s+([^]*?) &&\n {2}git status [^]*?^ {2}gh ([^]*?)\n```$/mu.exec(page) ?? [];
     const [, notes = ''] = /^```markdown\n(## The SDKs\n[^]*?)^```$/mu.exec(page) ?? [];
-    const FILES = join(folderOf(t), 'files');
-    const NOTES = join(FILES, '..', 'notes.md');
-    const packages = ['typescript-sdk.tgz', 'py3-none-any.whl'].map((name) => `genesysbrain-${tag.slice(1)}-${name}`);
-    const bills = Object.values(BILLS).map((name) => `genesysbrain-${tag.slice(1)}-${name}.cdx.json`);
-    for (const [folder, files] of [['packages', packages], ['bills', bills]] as const) {
-        mkdirSync(join(FILES, folder), { recursive: true });
-        for (const file of files) writeFileSync(join(FILES, folder, file), '');
-    }
-    const goesOn = (text: string): boolean => {
-        writeFileSync(NOTES, text);
-        return spawnSync('sh', ['-c', named], { env: { ...process.env, TAG: tag, FILES, NOTES } }).status === 0;
+    const FILES_OF = {
+        bills: Object.values(BILLS).map((name) => `genesysbrain-${tag.slice(1)}-${name}.cdx.json`),
+        packages: ['typescript-sdk.tgz', 'py3-none-any.whl'].map((name) => `genesysbrain-${tag.slice(1)}-${name}`),
     };
-    assert.ok(goesOn(notes), `the page's own notes, by ${named}`);
-    for (const file of [...packages, ...bills]) assert.ok(!goesOn(notes.replace(`${file}\``, '`')), `without ${file}`);
-    for (const file of packages) assert.ok(!goesOn(notes.replace(`/${tag}/${file}`, `/v0.0.1/${file}`)), `${file} at another release's address`);
-    assert.ok(!goesOn(notes.replaceAll(tag.slice(1), '0.0.1')), 'another release\'s notes');
+    const clone = folderOf(t);
+    const NOTES = join(clone, 'notes.md');
+    mkdirSync(join(clone, 'tools'));
+    for (const [what, files] of Object.entries(FILES_OF)) writeFileSync(join(clone, 'tools', `release-${what}`), `#!/bin/sh\nmkdir -p "$1" && cd "$1" && touch ${files.join(' ')}\n`, { mode: 0o755 });
+    const run = (typed: string, FILES: string) => spawnSync('sh', ['-c', typed], { cwd: clone, encoding: 'utf8', env: { ...process.env, TAG: tag, FILES, NOTES } });
+    let tries = 0;
+    /** The folder it made, where it goes on by these notes; none where it stops. */
+    const goesOn = (text: string, before: (folder: string) => unknown = () => {}): string | undefined => {
+        const folder = join(clone, `files-${++tries}`);
+        before(folder);
+        writeFileSync(NOTES, text);
+        return run(lines, folder).status === 0 ? folder : undefined;
+    };
+    const made = goesOn(notes);
+    assert.ok(made !== undefined, `the page's own notes, by ${lines}`);
+    const something = (folder: string): void => {
+        mkdirSync(join(folder, 'another'), { recursive: true });
+        for (const file of ['a-file', 'another/a-file']) writeFileSync(join(folder, file), '');
+    };
+    assert.deepEqual([goesOn(notes, mkdirSync), goesOn(notes, something)], [undefined, undefined], 'a folder that is there, empty and not');
+    something(made);
+    // Its last command is never run here, not even with a double of gh: its words alone are read.
+    assert.deepEqual(run(`printf '%s\\n' ${given}`, made).stdout.split('\n').filter((word) => word.startsWith(`${made}/`)).sort(),
+        Object.entries(FILES_OF).flatMap(([folder, files]) => files.map((file) => join(made, folder, file))).sort());
+    for (const file of Object.values(FILES_OF).flat()) for (const other of ['', `${file}.bak`]) assert.equal(goesOn(notes.replace(`${file}\``, `${other}\``)), undefined, `'${other}' for ${file}`);
+    for (const file of FILES_OF.packages) assert.equal(goesOn(notes.replace(`/${tag}/${file}`, `/v0.0.1/${file}`)), undefined, `${file} at another release's address`);
+    assert.equal(goesOn(notes.replaceAll(tag.slice(1), '0.0.1')), undefined, 'another release\'s notes');
 });
 
 test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {
