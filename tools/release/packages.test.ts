@@ -229,6 +229,6 @@ test('the Python SDK\'s environments are made from its lock, one for each Python
     const project = dirname(PYTHON_PROJECT);
     const versions = pythons(readFileSync(PYTHON_PROJECT, 'utf8'));
     assert.ok(versions.length > 1 && versions.every((version) => /^3\.\d+$/u.test(version)), versions.join(' '));
-    assert.equal(run('each').stdout, versions.map((version) => `${join(folder, 'each', version)} sync --frozen --python ${version} --project ${project}\n`).join(''));
+    assert.equal(run('each').stdout, versions.map((version) => `${join(folder, 'each', version)} sync --frozen --managed-python --python ${version} --project ${project}\n`).join(''));
     assert.deepEqual([run().status, run().stderr], [2, 'usage: tools/sdk-pythons <folder>\n']);
 });
