@@ -4099,7 +4099,7 @@
 {"name":"Growth","kind":"type","module":"tools/clients/testing/growths.ts","file":"tools/clients/testing/growths.ts","line":10,"exported":true}
 {"name":"GrowthEntity","kind":"type","module":"services/masker/src/identity/testing/growth.ts","file":"services/masker/src/identity/testing/growth.ts","line":33,"exported":true}
 {"name":"GrowthProject","kind":"type","module":"services/masker/src/identity/testing/growth.ts","file":"services/masker/src/identity/testing/growth.ts","line":35,"exported":true}
-{"name":"GuideRun","kind":"type","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":28,"exported":false}
+{"name":"GuideRun","kind":"type","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":29,"exported":false}
 {"name":"H","kind":"const","module":"services/core/src/repositories/documentStageEnds.test.ts","file":"services/core/src/repositories/documentStageEnds.test.ts","line":271,"exported":false}
 {"name":"H1_CONTROLS","kind":"const","module":"services/masker/src/tags/extend.test.ts","file":"services/masker/src/tags/extend.test.ts","line":93,"exported":false}
 {"name":"H1_PAIRS","kind":"const","module":"services/masker/src/tags/normalize.test.ts","file":"services/masker/src/tags/normalize.test.ts","line":45,"exported":false}
@@ -4975,7 +4975,7 @@
 {"name":"JobOf","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":38895,"exported":true}
 {"name":"JobOutcome","kind":"const","module":"packages/surface/src/schemas/jobs.ts","file":"packages/surface/src/schemas/jobs.ts","line":146,"exported":true}
 {"name":"JobOutcome","kind":"type","module":"packages/sdk/src/generated.ts","file":"packages/sdk/src/generated.ts","line":38030,"exported":true}
-{"name":"JobRead","kind":"type","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":16,"exported":true}
+{"name":"JobRead","kind":"type","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":17,"exported":true}
 {"name":"JobRouteOptions","kind":"type","module":"services/core/src/http/jobRoute.ts","file":"services/core/src/http/jobRoute.ts","line":52,"exported":true}
 {"name":"JobRow","kind":"type","module":"services/core/src/repositories/sealedIngestFacts.ts","file":"services/core/src/repositories/sealedIngestFacts.ts","line":47,"exported":false}
 {"name":"JobState","kind":"type","module":"packages/surface/src/schemas/jobs.ts","file":"packages/surface/src/schemas/jobs.ts","line":18,"exported":true}
@@ -5369,7 +5369,7 @@
 {"name":"LATE","kind":"const","module":"tools/rehearsal/journey.test.ts","file":"tools/rehearsal/journey.test.ts","line":85,"exported":false}
 {"name":"LATE","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":307,"exported":false}
 {"name":"LATER","kind":"const","module":"services/core/src/repositories/testing/stageWorld.ts","file":"services/core/src/repositories/testing/stageWorld.ts","line":52,"exported":true}
-{"name":"LATER_JOBS","kind":"const","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":78,"exported":true}
+{"name":"LATER_JOBS","kind":"const","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":87,"exported":true}
 {"name":"LATEST_INSTANT","kind":"const","module":"services/core/src/session/sessions.ts","file":"services/core/src/session/sessions.ts","line":54,"exported":false}
 {"name":"LATE_EXITS","kind":"const","module":"tools/tests/run.test.ts","file":"tools/tests/run.test.ts","line":491,"exported":false}
 {"name":"LAYER_RULES","kind":"const","module":"tools/indexer/config.ts","file":"tools/indexer/config.ts","line":38,"exported":true}
@@ -9173,7 +9173,7 @@
 {"name":"RUN_FORGOTTEN","kind":"const","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":259,"exported":false}
 {"name":"RUN_KEY","kind":"const","module":"packages/model-client/src/client.test.ts","file":"packages/model-client/src/client.test.ts","line":697,"exported":false}
 {"name":"RUN_KEY","kind":"const","module":"tools/model-calls/cli.test.ts","file":"tools/model-calls/cli.test.ts","line":210,"exported":false}
-{"name":"RUN_MOST_MS","kind":"const","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":31,"exported":false}
+{"name":"RUN_MOST_MS","kind":"const","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":32,"exported":false}
 {"name":"RUN_REACH","kind":"const","module":"services/masker/src/pipeline/modelValues.ts","file":"services/masker/src/pipeline/modelValues.ts","line":317,"exported":false}
 {"name":"RUN_TAGS","kind":"const","module":"tools/sealed/firstContextCases.test.ts","file":"tools/sealed/firstContextCases.test.ts","line":30,"exported":false}
 {"name":"RUN_URL","kind":"const","module":"tools/tests/confinementRun.test.ts","file":"tools/tests/confinementRun.test.ts","line":25,"exported":false}
@@ -17195,8 +17195,8 @@
 {"name":"growthsOf","kind":"function","module":"tools/clients/testing/growths.ts","file":"tools/clients/testing/growths.ts","line":65,"exported":true}
 {"name":"guarded","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":835,"exported":false}
 {"name":"guideBlock","kind":"function","module":"tools/deploy/testing/guide.ts","file":"tools/deploy/testing/guide.ts","line":9,"exported":true}
-{"name":"guideProgram","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":19,"exported":false}
-{"name":"guideRuns","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":37,"exported":true}
+{"name":"guideProgram","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":20,"exported":false}
+{"name":"guideRuns","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":38,"exported":true}
 {"name":"gunzipped","kind":"function","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":92,"exported":false}
 {"name":"gzipped","kind":"function","module":"tools/copies/copies.ts","file":"tools/copies/copies.ts","line":91,"exported":true}
 {"name":"h","kind":"const","module":"services/core/src/http/appLimits.test.ts","file":"services/core/src/http/appLimits.test.ts","line":20,"exported":false}
@@ -17460,7 +17460,7 @@
 {"name":"heldToTheHandshake","kind":"function","module":"packages/masker-wire/src/settingFiles.test.ts","file":"packages/masker-wire/src/settingFiles.test.ts","line":97,"exported":false}
 {"name":"heldToTheKey","kind":"function","module":"tools/model-calls/withheld.ts","file":"tools/model-calls/withheld.ts","line":13,"exported":true}
 {"name":"heldToThePin","kind":"function","module":"tools/release/bills.ts","file":"tools/release/bills.ts","line":109,"exported":false}
-{"name":"heldToTheirEnds","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":81,"exported":true}
+{"name":"heldToTheirEnds","kind":"function","module":"tools/clients/testing/guidePrograms.ts","file":"tools/clients/testing/guidePrograms.ts","line":90,"exported":true}
 {"name":"heldValues","kind":"function","module":"services/masker/src/edge/render.ts","file":"services/masker/src/edge/render.ts","line":151,"exported":false}
 {"name":"heldWaiters","kind":"function","module":"services/core/src/repositories/testing/waits.ts","file":"services/core/src/repositories/testing/waits.ts","line":32,"exported":true}
 {"name":"heldWaits","kind":"function","module":"services/core/src/repositories/testing/waits.ts","file":"services/core/src/repositories/testing/waits.ts","line":63,"exported":true}
