@@ -1220,6 +1220,12 @@ function movedCases(): HoldsCase[] {
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] })],
             expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
                 moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-08']] }, proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] } } } },
+        // @lesson -- red with a statement looked for by its place among those that stand, not by its number, or what closed it so (toldIn's `own` and
+        // `statementOf`): a correction that states no field stands nowhere, and each statement numbered after it told of another's.
+        { name: 'moved: a correction that says nothing beside them: each statement told by its own place', ...base, memories: [...days, at('m4', '09', 4)],
+            records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, changes), berth('off', 'm3', {}, { kind: 'ends', ended: ['status'] }), berth('blank0', 'm4', {}, { kind: 'corrects' })],
+            expect: { units: { [ONE]: { front: { finding: ['a crack'] }, ended: ['status'] } },
+                moved: { s1: [['status', 'open', 'ended', '2040-03-05']], s2: [['status', 'closed', 'ended', '2040-03-08']] }, proved: { s1: { status: ['m2', 'm3'] }, s2: { status: ['m3'] } } } },
         // @lesson -- red with an end followed only where nothing took the value's place (toldIn, `last`): a writer's word that hers ended, beside
         // another's that holds, said on, once deleted, by an answer that gave the second alone.
         { name: 'moved: a value its writer ended while another writer\'s holds: the end followed beside what holds', ...base,
