@@ -509,7 +509,8 @@ async function main(args: readonly string[], env: NodeJS.ProcessEnv): Promise<nu
     }
     if (command === 'run' && rest.length === 0) {
         // Told in the middle of a whole copy, it gives it up and ends as the copy does, before the turn says a failure that is none: the next
-        // start's first turn takes one anew. In the middle of a pruning, it leaves the rest to the next whole copy's.
+        // start's first turn takes one anew, one being due still. A copy whose archive was all read by then goes on to its record: it is whole,
+        // and no other is taken until one is due. In the middle of a pruning, it leaves the rest to the next whole copy's.
         let giveUp = async (): Promise<unknown> => undefined;
         void servesUntilTold(() => giveUp());
         // The status's port, of TCP's range: deploy/copies gives 9187.
