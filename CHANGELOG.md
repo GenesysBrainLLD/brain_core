@@ -36,6 +36,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Added
 
+- Each release holds both SDKs among its files, each a package, `genesysbrain`, and one command adds one to a program, with no clone of the
+  repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python one's, on CPython
+  3.11 to 3.15, beside any `cryptography` from 45.0.1 on. They are on GitHub alone: a `genesysbrain` that npm or PyPI may have is not ours.
+  An SDK goes on being used from a clone as before, to the end of 1.x ([The two SDKs](docs/guide/sdks.md#installing-them)).
+- The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
+  SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`, beside `2026-07-28`, whose hosts are answered as before, but for what is told under Fixed. `server/discover` and the
   refusal of a version list the five. Two things an older revision alone has are not served: a list of requests in one message, of
@@ -88,6 +94,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   still refused, `body_too_large`, and its `detail` now says the bound and what to do with the others.
 - The hosted MCP answers a request under the id its host wrote, as the local server does. An integer past 2^53, such as a time in
   nanoseconds, came back as another number, and the host waited for an answer that never came, its request done.
+- The Python SDK takes, at its next connection, an authority that the program or the system came to trust once the SDK was imported, such as
+  one `SSL_CERT_FILE` names, on every Python: from 3.12 on it went on refusing that authority until the program was started again.
 - A write whose answer was lost no longer ends as one that was never made. The SDKs and the CLI send a write again themselves, under its
   key; where one try's answer was lost, could not be taken, or was the core's `deadline_exceeded` or `unavailable`, which do not say whether
   the write was made, and the tries after it were refused, they gave the last refusal's next step alone, which may say that nothing was

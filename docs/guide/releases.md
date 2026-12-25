@@ -47,8 +47,9 @@ of their own [renews them](install-mac.md#renewing-its-certificates).
 - **The server or its programs first?** Either, but for one case. An SDK, a CLI or a local MCP server of 1.0.0 may stop at an answer that
   holds something new, its write done by then: bring each to 1.0.1 or later before a server goes to 1.1. The other way about nothing stops:
   a program of a later release than its server is refused only what came after that server: an operation, an input, or a value or a longer
-  text or list in one. Each runs from a clone of the repository, moved to that release's tag ([the SDKs](sdks.md), [the CLI](cli.md), which
-  runs the local MCP server).
+  text or list in one. An SDK is brought there by the command that added it to the program, with that release's number ([the
+  SDKs](sdks.md#installing-them)); the CLI, which runs the local MCP server, and an SDK used from a clone, by moving the clone of the
+  repository to that release's tag ([the CLI](cli.md)).
 - **Where the programs are others'**, stay a while on the last 1.0.x first, though no fix comes to it once 1.1 is out. Its log gives the
   client and the release that each key's requests name. A key whose requests name none may be a program of 1.0.0, or one of another making,
   or one whose name something on the way took off ([what the log says](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment)).

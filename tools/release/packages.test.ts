@@ -188,12 +188,25 @@ test('where one package is not made, neither is left, nor anything beside them',
     await assert.rejects(writePackages(REPO, join(folder, 'temporary'), join(folder, 'no-python')), refused(/ is not empty: a file of another release left in it would go out with these: give a new folder$/u));
 });
 
+/** The versions of Python that the SDK's project says it runs on, in their order. */
+const pythons = (project: string): readonly string[] => project.split('\n').flatMap((line) => /^ {4}"Programming Language :: Python :: (.+)",$/u.exec(line)?.[1] ?? []);
+const PYTHON_PROJECT = join(REPO, 'packages', 'anchor', 'python', 'pyproject.toml');
+
+test('the guide and the notes of a release name each Python that the Python SDK\'s project says it runs on, and the guide the oldest cryptography it takes', () => {
+    const project = readFileSync(PYTHON_PROJECT, 'utf8');
+    const versions = pythons(project);
+    const [guide, notes] = ['docs/guide/sdks.md', 'docs/architecture/releases.md'].map((path) => readFileSync(join(REPO, path), 'utf8')) as [string, string];
+    const between = `on CPython ${versions[0]} to ${versions.at(-1)}`;
+    assert.ok(guide.includes(`**Python**, ${between},`) && notes.includes(`\n- Python, ${between}: \`pip install `), between);
+    assert.ok(guide.includes(`\`cryptography\` alone, from ${/"cryptography>=([\d.]+)"/u.exec(project)?.[1]} on:`), 'the range');
+});
+
 test('the Python SDK\'s environments are made from its lock, one for each Python the project says it runs on and for no other', (t) => {
     const folder = folderOf(t);
     writeFileSync(join(folder, 'uv'), '#!/bin/sh\necho "$UV_PROJECT_ENVIRONMENT $*"\n', { mode: 0o755 });
     const run = (...given: readonly string[]) => spawnSync(join(REPO, 'tools', 'sdk-pythons'), given, { cwd: folder, encoding: 'utf8', env: { ...process.env, PATH: `${folder}:${process.env.PATH}` } });
-    const project = join(REPO, 'packages', 'anchor', 'python');
-    const versions = readFileSync(join(project, 'pyproject.toml'), 'utf8').split('\n').flatMap((line) => /^ {4}"Programming Language :: Python :: (.+)",$/u.exec(line)?.[1] ?? []);
+    const project = dirname(PYTHON_PROJECT);
+    const versions = pythons(readFileSync(PYTHON_PROJECT, 'utf8'));
     assert.ok(versions.length > 1 && versions.every((version) => /^3\.\d+$/u.test(version)), versions.join(' '));
     assert.equal(run('each').stdout, versions.map((version) => `${join(folder, 'each', version)} sync --frozen --python ${version} --project ${project}\n`).join(''));
     assert.deepEqual([run().status, run().stderr], [2, 'usage: tools/sdk-pythons <folder>\n']);

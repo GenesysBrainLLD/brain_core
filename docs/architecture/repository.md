@@ -29,17 +29,18 @@ are in [request-path.md](request-path.md); the schema, its roles and the stores 
 
 ## How a module reaches another
 
-There is no build step: Node 24 runs each `.ts` file by stripping its types ([building-and-checking.md](building-and-checking.md)). A
+No code is compiled to be run here: Node 24 runs each `.ts` file by stripping its types ([building-and-checking.md](building-and-checking.md)). A
 module names another by the path the runtime opens: a relative specifier that ends in `.ts`, across folders and into a package alike.
 `services/core/src/process/settings.ts`, for one, imports `../../../../packages/db/src/index.ts`. `tsconfig.json` allows the extension
 (`allowImportingTsExtensions`) and keeps the code to the syntax type stripping can erase (`erasableSyntaxOnly`, `verbatimModuleSyntax`).
 
 There is one `package.json`, at the root, with no `workspaces`. No package has a manifest of its own, and `tsconfig.json` declares no
-`paths`: a package is a folder, named by its path. Most packages have an entry, `src/index.ts`, and a module may import any file of a
-package directly, so that it takes that file's imports and no more. The masker takes three modules of `packages/surface` and not its
-entry, which reaches `zod` through `packages/surface/src/zod.ts`: the masker reaches no package. Two packages are imported through their
-entry alone, by a rule each: `packages/kernel-authorization` (`kernel-authorization-single-entry`) and `packages/auth-server`
-(`auth-server-single-entry`). `packages/identity-classes` has no entry.
+`paths`: a package is a folder, named by its path. The npm package that a release holds of the TypeScript SDK is made of several, and its
+manifest is written with it, outside the tree ([the packages](releases.md#the-checks)). Most packages have an entry, `src/index.ts`, and a
+module may import any file of a package directly, so that it takes that file's imports and no more. The masker takes three modules of
+`packages/surface` and not its entry, which reaches `zod` through `packages/surface/src/zod.ts`: the masker reaches no package. Two packages
+are imported through their entry alone, by a rule each: `packages/kernel-authorization` (`kernel-authorization-single-entry`) and
+`packages/auth-server` (`auth-server-single-entry`). `packages/identity-classes` has no entry.
 
 `package.json` declares five dependencies, and four devDependencies for the tools and the suites:
 
@@ -153,7 +154,7 @@ package the core imports that reached the masker would turn `core-reaches-no-mas
 
 | Package | What it holds |
 | --- | --- |
-| `packages/anchor` | The certificate `gbkey/1` of the masker's keys, and the verifier a client runs before it trusts one; on `node:crypto` alone. `python/` holds its Python twin, the Python client (`genesysbrain_client/`) and the Python SDK (`genesysbrain/`), on one lock |
+| `packages/anchor` | The certificate `gbkey/1` of the masker's keys, and the verifier a client runs before it trusts one; on `node:crypto` alone. `python/` holds its Python twin, the Python client (`genesysbrain_client/`) and the Python SDK (`genesysbrain/`), one project on one lock, of which the Python SDK's package is made |
 | `packages/auth-server` | The identity port, `verify(token)`: the one module that knows which provider is behind the issuer. Its door is `src/index.ts`, because the factory behind it takes a clock and a key set's transport, which are the suites' alone |
 | `packages/client` | What a client that seals holds and signs: the ES256 key, the envelope `gbenv/1`, the proofs, the reply opened; on WebCrypto alone |
 | `packages/db` | The database client, the `postgres` driver under Drizzle, pooled, and the installer's one connection. No table: a repository hands it the tables it queries |
@@ -164,7 +165,7 @@ package the core imports that reached the masker would turn `core-reaches-no-mas
 | `packages/line-writer` | The logger's writer, one JSON line an event, and what a process owns of its end, for both services; each brings its own table of events. It imports `node:crypto` and the contract alone |
 | `packages/masker-wire` | The internal channel as both services read it: each call's path, what it carries and answers, its refusals; and `src/settingFiles.ts`, the one check both starts make of the files their settings name |
 | `packages/model-client` | The client of a model provider's API, one copy for the core and the masker |
-| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client` |
+| `packages/sdk` | The TypeScript SDK: the client of the core's operations, from the table `./tools/emit-clients` writes (`src/generated.ts`), sealing with `packages/client`. `src/package.ts` is the entry of its npm package; `src/index.ts`, a clone's, gives besides the tables of the CLI and of the MCP servers (`src/commandTable.ts`) |
 | `packages/seal` | The sealed formats as a server reads them: the envelope without its key, the proofs of a client's key, the reply `gbcrep/1` and the masker's rendering `gbreply/1`. It holds no one's key, opens nothing and logs nothing |
 | `packages/surface` | The API's surface, declared once (`src/declaration.ts`), and what `./tools/emit-surface` writes of it (`emitted/`), which gate 16 holds |
 
@@ -173,13 +174,14 @@ module the entry reaches, imports by relative path and names no `node:` module, 
 imports to hold it (`packages/client/src/vectors.test.ts`); gate 2 does not. The anchor's verifier, on `node:crypto`, is re-exported from
 `packages/client/src/anchor.ts`, outside the entry.
 
-The Python code in `packages/anchor/python/` has one dependency, `cryptography`, pinned in its `uv.lock`. Gate 2 reads TypeScript and
-JavaScript alone, so no rule of it reads the Python code's imports.
+The Python code in `packages/anchor/python/` has one dependency, `cryptography`: its `uv.lock` pins the version that the gates and whoever
+runs it from a clone have, and its `pyproject.toml` takes any from the oldest one tried on, for the program that adds its package. Gate 2
+reads TypeScript and JavaScript alone, so no rule of it reads the Python code's imports.
 
 ## The CLI: `apps/cli/`
 
 `apps/cli/bin/gb` is a shell script that runs `apps/cli/src/gb.ts`, the process, on the repository's Node (`tools/node`). Every command
-of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generated.ts`), run
+of `gb` but five is an operation the core serves, from the table `./tools/emit-clients` writes (`packages/sdk/src/generatedCommands.ts`), run
 through the TypeScript SDK (`apps/cli/src/main.ts`). A command that needs more than its inputs, such as the sign-in and the credential's
 store, a document's sealed ingest or a job's wait, has a handler in `apps/cli/src/commands/`. The local MCP server is
 `apps/cli/src/mcp/server.ts`; what it shares with the hosted one, how a message, its id and its revision are read, and the protocol's
@@ -206,8 +208,8 @@ executable a command, each run from the repository's root:
 | Gates | the thirteen `check-*` commands; `codemap drift` and `codemap verify`, for the index |
 | Generators | `emit-ddl`, `emit-surface`, `emit-clients`, `codemap-generate` |
 | Runs | `ci`, the whole check; `run-tests`, every suite of the four roots; `python-suites`, the Python ones |
-| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-bills`, the bills of materials |
-| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `codemap`, the index |
+| Before a release | `release-clients`, the last release's clients on this tree's server and this tree's on its; `release-packages`, the two SDKs' packages; `release-bills`, the bills of materials |
+| Local work | `node`, the Node 24 every tool runs on; `db-up` and `db-down`, the pinned Postgres; `up`, the product turned on for development; `renew-certificates`, the certificates its folder holds made again; `sdk-pythons`, the Python SDK's environment on each Python its package runs on; `codemap`, the index |
 | The product at full size | `models`, the model calls; `prove`, the final proof; `rehearse` and `rehearsal-left`, a rehearsal on an installation; `installation`, what an installation holds, written and read back across an upgrade |
 | The operator | `bar-subject`, which bars a subject with the operator's database credentials |
 
@@ -222,7 +224,7 @@ The gates, the runner and the CI's jobs are in [building-and-checking.md](buildi
 | `custody/` | the masker's offline custody commands, and lessons across its keys and the core (`tools/custody/coreHoldsNoKey.test.ts`) |
 | `census/` | reads of the whole tree: the writers of a person's rows, the killers of a delegation, the readers of columns |
 | `work/` | the steps a computation takes, counted with Node's inspector, which the masker's suites may not reach |
-| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up` and `renew-certificates`, of `prove`, `models` and `rehearse`, and of `release-clients`, `release-bills` and `installation` |
+| `product/`, `final-proof/`, `model-calls/`, `rehearsal/`, `release/` | the code of `up` and `renew-certificates`, of `prove`, `models` and `rehearse`, and of `release-clients`, `release-packages`, `release-bills` and `installation` |
 | `gold/`, `masking-benchmark/`, `identity-bench/`, `cldr/` | the masking's sets and measures, the models' weights, and the writer of the masker's CLDR tables |
 | `copies/`, `watch/`, `deploy/`, `idp/`, `operator/` | the deployment's side: the copies and the watch; the manifests' lessons and `rehearsal-left`; the identity provider's configuration as code; the bar's lessons |
 
@@ -545,6 +547,9 @@ around a missing grant.
   `./tools/codemap-generate`.
 - **A package.** A folder of `packages/`, its modules under `src/`, imported by relative path, with no manifest. What the masker imports of
   it is held to the masker's rules through it.
+- **A module that an SDK imports.** Its package holds it from then on, since it takes what its entry reaches: the module is in a folder that
+  [the licence](../../LICENSE.md) names as client software, and imports no package of npm's, or, in Python, none but `cryptography`. Another
+  stops `./tools/release-packages`, and its lesson at every push (`tools/release/packages.test.ts`).
 - **An app.** A folder of `apps/`, with its door, `src/auth/authClient.ts`, in the commit of its first module. Once the index is generated
   again, `client-oidc-barrier-is-exercised` refuses an app without one, and gate 5+6 is red until the door is there. The door may import
   `oidc-client-ts`, and none of the server's libraries.

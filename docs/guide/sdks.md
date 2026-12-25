@@ -14,27 +14,32 @@ Each is a package, `genesysbrain`, among the files of [each release on GitHub](h
 1.0.2 on, and one command adds it to a program, with no clone. It is on no registry: whatever npm or PyPI have by that name is somebody
 else's, so it is installed from the release's address, never by its name alone.
 
-`RELEASE`, in the commands, is the release whose SDK the program takes: the one the installation runs, or any other from 1.0.2 on, which an
-installation of 1.0.0 or 1.0.1 takes, since those have no packages. An earlier one than the installation's takes what the installation adds
-to an answer ([What a later release may answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the
-installation's: an operation, an input, or a value or a longer text or list in one. The document an installation serves names its release,
-`info.version` at `/v1/openapi.json`, which asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
+`RELEASE`, in the commands, is the release whose SDK the program takes, by its number alone, `1.0.2` for one. Each terminal is given it
+first:
+
+```sh
+RELEASE=<the release>
+```
+
+It is the one the installation runs, or any other from 1.0.2 on, which an installation of 1.0.0 or 1.0.1 takes, since those have no
+packages. An earlier one than the installation's takes what the installation adds to an answer ([What a later release may
+answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the installation's: an operation, an input, or
+a value or a longer text or list in one. The document an installation serves names its release, `info.version` at `/v1/openapi.json`, which
+asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
 
 **TypeScript**, on Node 24 or 26:
 
 ```sh
-RELEASE=1.0.2
 npm install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
 ```
 
 It is JavaScript with its types, for `import` and for `require`; it brings no other package, and nothing of it runs as it is installed. A
-program in TypeScript has `@types/node` too, 20 or later (`npm install --save-dev @types/node`), since the SDK's types name some of Node's;
-it compiles with `module` set to `nodenext`, or `moduleResolution` to `bundler`.
+program in TypeScript is compiled by TypeScript 5.8 or later, `module` set to `nodenext` or `moduleResolution` to `bundler`, and has
+`@types/node` too, 20 or later (`npm install --save-dev @types/node`), since the SDK's types name some of Node's.
 
 **Python**, on CPython 3.11 to 3.15, in the environment of the program:
 
 ```sh
-RELEASE=1.0.2
 pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 ```
 
@@ -42,12 +47,18 @@ In a project of uv's it is `uv add` before the same address. It holds the module
 `cryptography` alone, from 45.0.1 on: the version the program has stays. From Python 3.13 on, Python refuses a private authority whose
 certificate says no key usage, and a server's certificate that does not name its authority's key.
 
-Each says its release as `RELEASE`, and each version of Node and of Python named here is kept to its own end of life.
+Each version of Node and of Python named here is kept to its own end of life. What is installed says its release itself:
+
+```sh
+node -p 'require("genesysbrain").RELEASE'
+python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
+```
 
 - **To go to a later release**, the same command with its number: the later package takes the place of the one that is there. npm and uv
   write the address in the program's own files, with the file's digest in their lock; with pip, the address is a line of the program's
   requirements.
-- **With no internet**, the files are fetched where there is some, for Python on the same system and the same Python, and carried:
+- **With no internet**, the files are fetched by the first two lines where there is some, for Python on the same system and the same Python,
+  and carried to the program's folder, where the others install them:
 
   ```sh
   curl -fLO "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-typescript-sdk.tgz"
@@ -240,7 +251,6 @@ Saved as `first.py` in that folder, it runs on the environment the SDK is instal
 or later:
 
 ```sh
-RELEASE=1.0.2
 python3 -m venv .venv
 .venv/bin/pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 GB_CREDENTIALS="$HOME/keys/agent-one.env" .venv/bin/python first.py <spaceId>

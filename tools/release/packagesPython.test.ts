@@ -29,7 +29,7 @@ const refused = (words: RegExp) => (error: unknown): boolean => error instanceof
 /** The versions of Python the SDK's project says it runs on. */
 const said = (): readonly string[] => [...readFileSync(join(REPO, PROJECT, 'pyproject.toml'), 'utf8').matchAll(/"Programming Language :: Python :: (3\.\d+)"/gu)].map(([, version]) => version as string);
 
-test('the packages\' command leaves in its folder the two packages of the release the tree is, each run by its language\'s installer, and prints the digest of what each holds', { skip }, (t) => {
+test('the packages\' command leaves in its folder the two packages of the release the tree is, by the names of the guide\'s addresses, each run by its language\'s installer, and prints the digest of what each holds', { skip }, (t) => {
     const folder = join(folderOf(t), 'packages');
     const tree = treeRead(REPO);
     const command = (given: readonly string[], env = process.env) => spawnSync(join(REPO, 'tools', 'release-packages'), given, { encoding: 'utf8', env });
@@ -38,6 +38,8 @@ test('the packages\' command leaves in its folder the two packages of the releas
     assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
     const [archive, wheel] = [`genesysbrain-${RELEASE}-typescript-sdk.tgz`, `genesysbrain-${pep440(RELEASE)}-py3-none-any.whl`];
     assert.deepEqual(readdirSync(folder).sort(), [archive, wheel].sort());
+    const addressed = [...readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8').matchAll(/\/releases\/download\/v\$RELEASE\/([^"]+)"/gu)].map(([, file]) => file as string);
+    assert.deepEqual([...new Set(addressed)].sort(), [wheel.replace(pep440(RELEASE), '$RELEASE'), archive.replace(RELEASE, '$RELEASE')].sort());
     const line = (file: string, contents: string, by: string): RegExp => new RegExp(`^  ${file.replaceAll('.', '\\.')}: \\d+ files, whose digest is ${contents}; installed by ${by}$`, 'u');
     const [typescript, python, last] = run.stdout.trimEnd().split('\n') as [string, string, string];
     assert.match(typescript, line(archive, digestOf(contentsOf(installedByNpm(REPO, join(folder, archive), join(folder, '..', 'program')))), 'npm \\S+, and [1-9]\\d{2,} lessons of the common vectors passed on it, on Node 2\\d\\.\\S+'));
