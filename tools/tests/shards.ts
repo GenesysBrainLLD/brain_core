@@ -16,9 +16,9 @@ export const SHARD_VARIABLE = 'GENESYSBRAIN_CI_SHARD';
 export type Shard = { readonly index: number; readonly count: number };
 
 /**
- * The part of a run that is no shard: the suites that call the Python SDK on the real core, which every shard skips with its reason --
- * the shards have no Python -- and the workflow's python-sdk job runs, where GENESYSBRAIN_PYTHON names an interpreter with the anchor's
- * environment. GENESYSBRAIN_CI_SHARD=python.
+ * The part of a run that is no shard: the suites that run the Python SDK, on the real core and as its package, which every shard
+ * skips with its reason -- the shards have no Python -- and the workflow's python-sdk job runs, where GENESYSBRAIN_PYTHON names an
+ * interpreter with the anchor's environment. GENESYSBRAIN_CI_SHARD=python.
  */
 export const PYTHON_PART = 'python';
 
