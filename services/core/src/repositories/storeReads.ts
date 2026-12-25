@@ -2397,7 +2397,8 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
     const units = db.select({ documentId: vocabularyUnits.documentId, page: vocabularyUnits.page,
         entries: sql<string[]>`${vocabularyUnits.entries} || ${vocabularyUnits.uncounted}`.as('unit_entries') })
         .from(vocabularyUnits).where(eq(vocabularyUnits.projectId, read.scope.projectId));
-    const ofRow = sql`(${memories.documentId}, ${memories.passageOrdinal})`;
+    const ofRows = (rows: SQL) => pairIn(memories.documentId, memories.passageOrdinal, rows);
+    const name = recordName(memories.clusterId, memories.memoryId);
     const clear = clearColumn({ projectId: sql`w.project_id`, clusterId: sql`w.cluster_id`, ownerKind: sql`w.owner_kind`, ownerId: sql`w.owner_id`,
         spacePublication: sql`w.space_publication`, id: sql`w.document_id` }, read.reader, read.scope.clusterIds);
     // What stands beside a row in clear: by its record's facts, else its document's, as the kernel reads it (passageSearch.ts, besideFacts).
@@ -2492,9 +2493,9 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                             y.s -> (h.cluster_id || ' ' || h.memory_id) AS standing
                         FROM current AS c CROSS JOIN LATERAL (SELECT * FROM (${records}) AS k WHERE k.document_id = c.by_document AND (c.by_record IS NULL OR k.passage_ordinal = c.words) OFFSET 0) AS h
                             CROSS JOIN standing AS y) AS w)) AS found WHERE q.round = 1) AS h ON true
-            LEFT JOIN LATERAL (${frontsOf(db, rule, sql`${ofRow} IN (SELECT r.document_id, r.ordinal FROM r WHERE q.round = 0
-                    UNION ALL SELECT w.by_document, w.words FROM pg_catalog.jsonb_to_recordset(h.found -> 'words') AS w(by_document pg_catalog.text, words pg_catalog.int4))
-                AND NOT COALESCE(q.s ? (${memories.clusterId} || ' ' || ${memories.memoryId}), false)`)}) AS f ON true
+            LEFT JOIN LATERAL (${frontsOf(db, rule, sql`${ofRows(sql`(SELECT r.document_id, r.ordinal FROM r WHERE q.round = 0
+                    UNION ALL SELECT w.by_document, w.words FROM pg_catalog.jsonb_to_recordset(h.found -> 'words') AS w(by_document pg_catalog.text, words pg_catalog.int4))`)}
+                AND NOT COALESCE(q.s ? ${name}, false)`)}) AS f ON true
         WHERE q.round < 2),
     found AS (SELECT f.found AS of FROM fronts AS f WHERE f.found IS NOT NULL LIMIT 1),
     own AS (SELECT o.* FROM found AS f CROSS JOIN LATERAL pg_catalog.jsonb_to_recordset(f.of -> 'own') AS o(document_id pg_catalog.text, ordinal pg_catalog.int4, record pg_catalog.text,
@@ -2535,7 +2536,7 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
     return sql<Record<string, Held> | null>`(WITH RECURSIVE r AS ${rows},${moved ? sql` ${readableOnce(db, rule)},` : sql``}
     ${replacementsOf(docs, grants, sql`${replacedAs(sql`r.document_id`, sql`r.version`, sql`r.owner_kind`, sql`r.owner_id`, sql`r.writer_key`, sql`r.cluster_id`)} FROM r`, sql`NULL::pg_catalog.text`,
         sql`false`)},
-    ${moved ? readTwice : sql`standing AS MATERIALIZED (SELECT ${standingsOf(db, rule, sql`${ofRow} IN (SELECT r.document_id, r.ordinal FROM r)`)} AS s),
+    ${moved ? readTwice : sql`standing AS MATERIALIZED (SELECT ${standingsOf(db, rule, ofRows(sql`(SELECT r.document_id, r.ordinal FROM r)`))} AS s),
     ${chain}`},
     -- What displaces a row: its chain's last link, with every link of the chain, the first what closed the row.
     displacement AS (
@@ -3080,6 +3081,8 @@ const keptIn = (kept: { readonly clusterId: Column; readonly memoryId: Column } 
     sql`(${clusterId}, ${memoryId}) IN (SELECT ${kept.clusterId}, ${kept.memoryId} FROM ${kept})`;
 /** Two columns' pair one of the pairs a subquery lists. */
 const pairIn = (first: Column, second: Column, pairs: SQL) => sql`(${first}, ${second}) IN ${pairs}`;
+/** A record as a jsonb of many names it, "<Space> <record>". */
+const recordName = (clusterId: Column, memoryId: Column) => sql`(${clusterId} || ' ' || ${memoryId})`;
 
 /** The identities a step's records reach: their participants, none of the start's class nor one `unreached` refuses, reached before, each once. */
 function nextOf(db: Executor, kept: ReturnType<typeof keptOf>, name: string, start: string, classes: AskedClass | null, unreached: SQL | undefined) {
@@ -3247,7 +3250,7 @@ export async function searchRecords(db: Executor, read: NearestRead & HoldsAt & 
     const at = { reader: read.reader, scope: read.scope, day: read.day, generation: read.generation };
     const found = and(inArray(memories.memoryId, sql`(SELECT n.n_memory_id FROM ${nearest} AS n)`), inArray(memories.clusterId, sql`(SELECT n.n_cluster_id FROM ${nearest} AS n)`))!;
     const marks = db.$with('marks', { marks: sql<Marks>`marks`.as('marks') }).as(sql`SELECT ${marksOf(db, at, found, keptIn(nearest, sql`s.space`, sql`s.record`))} AS marks`);
-    const name = sql`(${memories.clusterId} || ' ' || ${memories.memoryId})`;
+    const name = recordName(memories.clusterId, memories.memoryId);
     // Each record's document, under its own rule, for what the row says of its writing and its day; the day's order among the rows found.
     const rows = await db.with(...ctes, nearest, ...(read.moved === true ? [marks] : [])).select({
         ...recordColumns, distance: nearest.d, documentVersion: documents.version, ...documentWritten, dayOrder: dayOrderOver(documents.versionAt, documents.versionTicket),
