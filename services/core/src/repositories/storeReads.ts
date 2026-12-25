@@ -155,6 +155,21 @@ const memoryFactsAs = { ...memoryReadFactColumns, spacePublication: jsonbAsStore
 export type StoreRead = { readonly reader: MemoryReader; readonly scope: MemoryReadScope; readonly filters?: ReadFilters };
 
 /**
+ * Where the words of a thing a read gives come from: their document, its version as read, and the write they were masked in, null where a read knows
+ * none or gives a day of it alone. What an answer that gives them falls with (derivedAnswers.ts): a deletion takes a document's versions, a person's
+ * erasure the writes that name them.
+ */
+export type SaidIn = readonly [documentId: string, version: number, write: string | null];
+/** Asked where a model's reply shows what a read gives: where its words come from (SaidIn), read by lookups of their own that no client's read makes. */
+export type SaidAsked = { readonly saidIn?: true };
+/** The write a passage was masked in, by its document's id and its place, each a column named with its table: one lookup by its key. */
+const writeOfPassage = (projectId: string, documentId: string, ordinal: string): SQL<string | null> => sql<string | null>`(SELECT written.tier3_ns FROM core.passages AS written
+    WHERE written.project_id = ${projectId}::pg_catalog.text AND written.document_id = ${sql.raw(documentId)} AND written.ordinal = ${sql.raw(ordinal)})`;
+/** The write of a document's first page, by its id so named: what a memory that replaces another, of which its reader is told no record, was masked in. */
+const firstWriteOf = (projectId: string, documentId: string): SQL<string | null> => sql<string | null>`(SELECT written.tier3_ns FROM core.passages AS written
+    WHERE written.project_id = ${projectId}::pg_catalog.text AND written.document_id = ${sql.raw(documentId)} ORDER BY written.ordinal LIMIT 1)`;
+
+/**
  * The rows a read's statement returned, each decided again by the kernel's rule, which must allow it, in the statement's order, each with
  * the mark it was admitted under: `mine` where the kernel reads it as the reader's own, which the instant of its receipt follows.
  */
@@ -264,20 +279,25 @@ function afterKey(columns: readonly Column[], take: PageAsk<readonly unknown[]> 
 
 /**
  * A page of the rows a statement returned in its order, one more than the page holds where one is left: the rows that fit its rows and
- * its characters, each weighed as its JSON text, the first always, and where the next page starts.
+ * its characters, each weighed as the JSON text of what `weighed` keeps of it, the first always, and where the next page starts.
  */
-function paged<T, K>(rows: readonly T[], limits: { readonly rows: number; readonly characters: number }, keyOf: (row: T) => K): Page<T, K> {
+function paged<T, K>(rows: readonly T[], limits: { readonly rows: number; readonly characters: number }, keyOf: (row: T) => K, weighed: (row: T) => unknown = (row) => row): Page<T, K> {
     const kept: T[] = [];
     let weight = 0;
     for (const row of rows) {
         if (kept.length === limits.rows) break;
-        const own = JSON.stringify(row).length;
+        const own = JSON.stringify(weighed(row)).length;
         if (kept.length > 0 && weight + own > limits.characters) break;
         kept.push(row);
         weight += own;
     }
     return { rows: kept, next: kept.length < rows.length ? keyOf(kept[kept.length - 1]!) : null };
 }
+
+/** A row as its page weighs it, the write its words were masked in aside, which no reply shows. */
+const unwritten = <T extends { readonly write: unknown }>({ write: _, ...row }: T) => row;
+/** The same of a row whose version no reply shows either. */
+const unversioned = <T extends { readonly write: unknown; readonly version: unknown }>({ write: _, version: _v, ...row }: T) => row;
 
 /** A row's place in a page, from 1, in the page's order: the first row is the one the page's counts are joined to. */
 const nthOf = (order: readonly Column[]) =>
@@ -495,7 +515,7 @@ export async function readPassages(db: Executor, read: StoreRead & PassageFilter
     const limits = passagesAsked(read);
     const rows = await passagesOf(db, read, afterKey([passages.documentId, passages.ordinal], read.take, PASSAGE_KEY))
         .orderBy(asc(passages.documentId), asc(passages.ordinal)).limit(limits.rows + 1);
-    return paged(readableRows(rows, documentReadFacts, read), limits, (r): PassageKey => [r.documentId, r.ordinal]);
+    return paged(readableRows(rows, documentReadFacts, read), limits, (r): PassageKey => [r.documentId, r.ordinal], unwritten);
 }
 
 /** A read of passages' bounds and names, refused before any is bound. */
@@ -521,6 +541,7 @@ function passagesOf<E extends Record<string, AnyPgColumn> = Record<never, never>
         text: passages.text,
         isTable: passages.isTable,
         tags: passages.tags,
+        write: passages.tier3Ns,
         ...documentWritten,
         ...extra,
     }).from(passages).innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId)))
@@ -551,9 +572,9 @@ export async function readCountedPassages(db: Executor, read: StoreRead & Passag
     const { rows, counts: counted } = countedPage(await db.with(...withClasses(classes, page, matching, numbered, counts))
         .select({ counts: fieldsOf(counts, ['matching', 'one'] as const), numbered: fieldsOf(numbered, [...PASSAGE_FIELDS, 'dayOrder', 'nth'] as const) }).from(counts)
         .fullJoin(numbered, eq(numbered.nth, counts.one)).where(classes?.held).orderBy(asc(numbered.documentId), asc(numbered.ordinal)));
-    return { ...paged(readableRows(rows, documentReadFacts, read), limits, (r): PassageKey => [r.documentId, r.ordinal]), counts: counted };
+    return { ...paged(readableRows(rows, documentReadFacts, read), limits, (r): PassageKey => [r.documentId, r.ordinal], unwritten), counts: counted };
 }
-const PASSAGE_FIELDS = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'version', 'ordinal', 'page', 'text', 'isTable', 'tags',
+const PASSAGE_FIELDS = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'version', 'ordinal', 'page', 'text', 'isTable', 'tags', 'write',
     'versionAt', 'speaker', 'source', 'host'] as const;
 
 /** A condition on one column of a table: the cell under that name in the table's first line holds one of the texts, case aside. */
@@ -669,14 +690,19 @@ function anyLineOf(db: Executor, read: StoreRead) {
         .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters))).limit(1));
 }
 
-/** A table's first line a read's counts show, of a table that names no column the read names, with its document's writer. */
-export type HeadWithout = { readonly head: string[]; readonly ownerKind: string; readonly ownerId: string; readonly speaker: string | null };
+/** A table's first line a read's counts show, of a table that names no column the read names, with its document's writer and where it is written. */
+export type HeadWithout = { readonly head: string[]; readonly ownerKind: string; readonly ownerId: string; readonly speaker: string | null; readonly saidIn: SaidIn };
+/** The write a table's first line was masked in, its passage's: the table by its document and its number, columns of `of`. */
+const writeOfHead = (of: 'page' | 'w'): SQL<string | null> => sql.raw(`(SELECT written.tier3_ns FROM core.table_lines AS head
+    JOIN core.passages AS written ON written.project_id = head.project_id AND written.document_id = head.document_id AND written.ordinal = head.ordinal
+    WHERE head.project_id = ${of}.project_id AND head.document_id = ${of}.document_id AND head.table_no = ${of}.table_no AND head.line_no = 1)`) as SQL<string | null>;
 
-/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's writer. */
+/** The first lines of up to four tables of `headed` that `without` keeps, by document and table, each with its document's writer and where it is written. */
 const headsWithoutOf = (headed: ReturnType<typeof namedLines>['headed'], without: SQL) => sql<HeadWithout[] | null>`(SELECT pg_catalog.jsonb_agg(
-    pg_catalog.jsonb_build_object('head', w.head, 'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'speaker', w.speaker) ORDER BY w.document_id, w.table_no) FROM (
+    pg_catalog.jsonb_build_object('head', w.head, 'ownerKind', w.owner_kind, 'ownerId', w.owner_id, 'speaker', w.speaker,
+        'saidIn', pg_catalog.jsonb_build_array(w.document_id, w.version, ${writeOfHead('w')})) ORDER BY w.document_id, w.table_no) FROM (
     SELECT DISTINCT ${headed.documentId} AS document_id, ${headed.tableNo} AS table_no, pg_catalog.to_jsonb(${headed.head}) AS head, ${headed.ownerKind} AS owner_kind,
-        ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker
+        ${headed.ownerId} AS owner_id, ${headed.speaker} AS speaker, ${headed.version} AS version, ${headed.projectId} AS project_id
     FROM ${headed} WHERE ${without} ORDER BY 1, 2 LIMIT 4) AS w)`;
 
 /**
@@ -701,7 +727,7 @@ function linesCounts<E extends Record<string, SQL.Aliased>>(db: Pick<Executor, '
  * A page of the lines a filter keeps and the filter's counts, in one statement, so of one snapshot: a line written beside the read is in
  * the lines, the counts and where the next page starts, or in none of them.
  */
-export async function readCountedTableLines(db: Executor, read: StoreRead & LineFilter & { readonly take?: PageAsk<LineKey> }) {
+export async function readCountedTableLines(db: Executor, read: StoreRead & LineFilter & SaidAsked & { readonly take?: PageAsk<LineKey> }) {
     const limits = limitsOf(read.take);
     checkRead(read, [...lineNames(read), ...keyNames(startKey(read.take), LINE_KEY)]);
     const named = namedLines(db, read);
@@ -710,16 +736,20 @@ export async function readCountedTableLines(db: Executor, read: StoreRead & Line
     // Each document's place in its day among the versions the lines the filter keeps hold: the set's, whichever page shows them.
     const orders = dayOrderOfSet(db.selectDistinct({ documentId: named.headed.documentId, versionAt: named.headed.versionAt, versionTicket: named.headed.versionTicket })
         .from(named.headed).where(named.matched).as('documents_of_set'));
+    // The write each line's passage was masked in, and its table's first line's: what the words of a row, and of its table's head, come from.
+    const written = (write: SQL<string | null>, name: string) => (read.saidIn === true ? write : sql<string | null>`NULL::pg_catalog.text`).as(name);
     const numbered = db.$with('numbered').as(db.select({ ...fieldsOf(page, LINE_FIELDS), dayOrder: dayOrderOf(orders, page.documentId),
+        write: written(writeOfPassage(read.scope.projectId, 'page.document_id', 'page.ordinal'), 'line_write'),
+        headWrite: written(writeOfHead('page'), 'head_write'),
         nth: nthOf([page.documentId, page.tableNo, page.lineNo]) }).from(page));
     const counts = db.$with('counts').as(linesCounts(db, named, anyLine, FIRST));
     const { rows, counts: counted } = countedPage(await db.with(named.lines, named.headed, anyLine, page, numbered, counts)
         .select({
             counts: fieldsOf(counts, ['named', 'matching', 'tablesWithout', 'otherShape', 'headsWithout', 'anyLine', 'one'] as const),
-            numbered: fieldsOf(numbered, [...LINE_FIELDS, 'dayOrder', 'nth'] as const),
+            numbered: fieldsOf(numbered, [...LINE_FIELDS, 'dayOrder', 'write', 'headWrite', 'nth'] as const),
         }).from(counts)
         .fullJoin(numbered, eq(numbered.nth, counts.one)).orderBy(asc(numbered.documentId), asc(numbered.tableNo), asc(numbered.lineNo)));
-    return { ...paged(readableRows(rows, documentReadFacts, read), limits, (r): LineKey => [r.documentId, r.tableNo, r.lineNo]), counts: counted };
+    return { ...paged(readableRows(rows, documentReadFacts, read), limits, (r): LineKey => [r.documentId, r.tableNo, r.lineNo], ({ write: _w, headWrite: _h, ...row }) => row), counts: counted };
 }
 const LINE_FIELDS = ['projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'version', 'tableNo', 'lineNo', 'page', 'ordinal', 'cells', 'head',
     'versionAt', 'speaker', 'source', 'host'] as const;
@@ -800,7 +830,7 @@ function columnNamesOf(read: LinesAsRows): unknown[] {
  * received, not committed, moves none), LINES_AS_ROWS_MOST and one at most; of a unit its one value's latest stated line (unit_front.sql), none of
  * several values; counts naming those units, those of one value under other labels, and four first lines of tables naming no column the read names.
  */
-export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRows & Pick<HoldsAt, 'day'>) {
+export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRows & Pick<HoldsAt, 'day'> & SaidAsked) {
     checkRead(read, [...lineNames(read), ...columnNamesOf(read), read.day]);
     const named = namedLines(db, read);
     const { headed, hasColumns, shaped } = named;
@@ -924,12 +954,20 @@ export async function readLinesAsRows(db: Executor, read: StoreRead & LinesAsRow
         matched: sql<Array<[string, number]> | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version)) FROM (
             SELECT c.document_id, c.version FROM ${placed} AS c WHERE c.matched AND c.place IN (1, 2)
             UNION SELECT w.line ->> 'documentId', w.document_version FROM ${twice} AS w) AS x)`.as('matched'),
+        // Where the words of those lines come from, and of those shown of a unit labelled otherwise, which the cells' conditions may leave out: each
+        // passage's write read once by its key, fenced, never the project's passages read whole.
+        saidIn: (read.saidIn !== true ? sql<SaidIn[] | null>`NULL::pg_catalog.jsonb` : sql<SaidIn[] | null>`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(x.document_id, x.version, w.write)) FROM (
+            SELECT DISTINCT c.document_id, c.version, c.ordinal FROM ${placed} AS c WHERE (c.matched AND c.place IN (1, 2))
+                OR (c.document_id, c.table_no, c.line_no) IN (SELECT t.line ->> 'documentId', (t.line ->> 'tableNo')::pg_catalog.int4, (t.line ->> 'lineNo')::pg_catalog.int4 FROM ${twice} AS t
+                    UNION SELECT r.line ->> 'documentId', (r.line ->> 'tableNo')::pg_catalog.int4, (r.line ->> 'lineNo')::pg_catalog.int4 FROM ${relabelled} AS r
+                    WHERE r.unit_nth <= ${TWICE_SHOWN}::pg_catalog.int4 AND r.line_nth <= ${TWICE_SHOWN}::pg_catalog.int4)) AS x
+            LEFT JOIN LATERAL (SELECT ${writeOfPassage(read.scope.projectId, 'x.document_id', 'x.ordinal')} AS write OFFSET 0) AS w ON true)`).as('said_in'),
         ...FIRST,
     }).from(headed));
     const { rows, counts: tallies } = countedPage(await db.with(named.lines, named.headed, candidates, fronts, placed, twice, relabelled, page, numberedPage, counts)
         .select({
             counts: fieldsOf(counts, ['taken', 'repeated', 'later', 'tablesWithout', 'otherShape', 'headsWithout', 'statedTwice', 'unitsStatedTwice', 'labelledTwice',
-                'unitsLabelledTwice', 'matched', 'one'] as const),
+                'unitsLabelledTwice', 'matched', 'saidIn', 'one'] as const),
             numbered: fieldsOf(numberedPage, [...LINE_ROW_FIELDS, 'nth'] as const),
         }).from(counts)
         .fullJoin(numberedPage, eq(numberedPage.nth, counts.one))
@@ -1356,9 +1394,10 @@ export async function readAnswerMaterial(db: Executor, { reader, scope }: StoreR
 /**
  * The forms the documents the reader may read write as one with a form of `forms` -- with `classOf`, or one of its class -- as the long
  * form or the short, and a step on, those written as one with a form of those pairs, in one statement: by document and pair, with its
- * document's declared speaker, each side said whether it is one asked (`longAsked`, `shortAsked`).
+ * document's declared speaker, each side said whether it is one asked (`longAsked`, `shortAsked`); its version, and, asked, the write of a passage
+ * of it that names the pair's tags, on the first document that writes the pair, by which a reply says where a form comes from.
  */
-export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead & { readonly forms: readonly string[]; readonly classOf?: string; readonly take?: PageAsk<FormKey> }) {
+export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead & SaidAsked & { readonly forms: readonly string[]; readonly classOf?: string; readonly take?: PageAsk<FormKey> }) {
     const limits = limitsOf(read.take);
     checkRead(read, [...read.forms, ...keyNames(startKey(read.take), FORM_KEY)]);
     const classes = askedClass(db, read, [read.classOf]);
@@ -1377,12 +1416,18 @@ export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead
         shortForm: writtenAsOne.shortForm,
         longAsked: sql<boolean>`${asked(writtenAsOne.longForm)}`,
         shortAsked: sql<boolean>`${asked(writtenAsOne.shortForm)}`,
+        version: writtenAsOne.version,
+        write: read.saidIn !== true ? sql<string | null>`NULL::pg_catalog.text` : sql<string | null>`(CASE WHEN pg_catalog.row_number() OVER (
+            PARTITION BY ${writtenAsOne.longForm}, ${writtenAsOne.shortForm} ORDER BY ${writtenAsOne.documentId}) = 1 THEN (${db.select({ write: passages.tier3Ns }).from(passages)
+            .where(and(eq(passages.projectId, writtenAsOne.projectId), eq(passages.documentId, writtenAsOne.documentId),
+                sql`${passages.tags} OPERATOR(pg_catalog.@>) (CASE WHEN pg_catalog.starts_with(${writtenAsOne.shortForm}, '[') THEN ARRAY[${writtenAsOne.longForm}, ${writtenAsOne.shortForm}]
+                    ELSE ARRAY[${writtenAsOne.longForm}] END)`)).orderBy(asc(passages.ordinal)).limit(1)}) END)`,
     }).from(writtenAsOne).innerJoin(documents, ofDocument)
         .where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
             or(sql`${writtenAsOne.longForm} = ANY(${near})`, sql`${writtenAsOne.shortForm} = ANY(${near})`), classes?.held,
             afterKey([writtenAsOne.documentId, writtenAsOne.longForm, writtenAsOne.shortForm], read.take, FORM_KEY)))
         .orderBy(asc(writtenAsOne.documentId), asc(writtenAsOne.longForm), asc(writtenAsOne.shortForm)).limit(limits.rows + 1);
-    return paged(readableRows(rows, documentReadFacts, read), limits, (r): FormKey => [r.documentId, r.longForm, r.shortForm]);
+    return paged(readableRows(rows, documentReadFacts, read), limits, (r): FormKey => [r.documentId, r.longForm, r.shortForm], unversioned);
 }
 
 // ------------------------------------------------------------------------------------------------------------- records
@@ -1501,7 +1546,10 @@ function recordConditions(db: Executor, read: StoreRead & RecordFilter, classes:
     return { member, unknownEvent: unknownOf(event), unknownDocument: unknownOf(document), unknownRole: unknownOf(role), mentionedOnly, bound };
 }
 
-/** A record's own columns a tool reads beside its facts: its type, document and passage, statement, fields and event period. */
+/**
+ * A record's own columns a tool reads beside its facts: its type, document and passage, statement, fields and event period; and the version of its
+ * document it was read off and the write its words were masked in, its own row's, whether or not its reader reads the document.
+ */
 const recordColumns = {
     ...memoryReadFactColumns,
     memoryType: memories.memoryType,
@@ -1511,6 +1559,8 @@ const recordColumns = {
     fields: jsonbAsStored(memories.extractedFields),
     eventPeriod: memories.eventPeriod,
     eventPeriodLabel: memories.eventPeriodLabel,
+    recordVersion: memories.documentVersion,
+    write: memories.tier3Ns,
 };
 
 /** The same columns named, as a common table expression holds them. */
@@ -1628,8 +1678,8 @@ export async function readCountedRecords(db: Executor, read: StoreRead & RecordF
     const marks = marksBeside(standings, read.moved);
     const readable = readableRows(rows, memoryReadFacts, read).map((row) => markedRow(row, marks, read));
     for (const row of readable) if (row.document !== null) readableRows([row.document], documentReadFacts, read);
-    // A row is weighed as the page holds it, the reads beside it aside: a page holds the rows it holds where none is asked.
-    const own = readable.map(({ participants, participantsOfRecord, classRoles, standing, moved, named, document, ...row }) => row);
+    // A row is weighed as the page holds it, the reads beside it and where its words come from aside: a page holds the rows it holds where none is asked.
+    const own = readable.map(({ participants, participantsOfRecord, classRoles, standing, moved, named, saidIn, document, recordVersion, write, ...row }) => row);
     const { rows: kept, next } = paged(own, limits, (r): RecordKey => [r.clusterId, r.memoryId]);
     return { rows: readable.slice(0, kept.length), next, counts: counted };
 }
@@ -1640,8 +1690,8 @@ export const ROLES_LISTED = 30;
 
 /**
  * The roles the participant rows of the records the reader may read write, of a type and of a participant where named, each with how
- * many records write it and the writers of those records -- a namespace and its document's declared speaker --, most first then by role:
- * at most ROLES_LISTED, and how many there are.
+ * many records write it, the writers of those records -- a namespace and its document's declared speaker -- and where one of them writes it,
+ * most first then by role: at most ROLES_LISTED, and how many there are.
  */
 export async function readRoles(db: Executor, read: StoreRead & ClassRead & { readonly typeName?: string; readonly participant?: string }) {
     checkRead(read, [read.typeName, read.participant].filter((name) => name !== undefined));
@@ -1651,6 +1701,8 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & { re
         records: sql<number>`(pg_catalog.count(DISTINCT (${recordParticipants.clusterId}, ${recordParticipants.memoryId})))::pg_catalog.int4`,
         roles: sql<number>`(pg_catalog.count(*) OVER ())::pg_catalog.int4`,
         writers: sql<Array<[string, string, string | null]>>`pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(${memories.ownerKind}, ${memories.ownerId}, ${documents.speaker}))`,
+        // One record's, the least by its document: a text list, whose least is found in one pass.
+        saidIn: sql<string[]>`pg_catalog.min(ARRAY[${memories.documentId}, ${memories.documentVersion}::pg_catalog.text, ${memories.tier3Ns}])`,
     }).from(recordParticipants).innerJoin(memories, and(eq(memories.projectId, recordParticipants.projectId),
         eq(memories.clusterId, recordParticipants.clusterId), eq(memories.memoryId, recordParticipants.memoryId)))
         .leftJoin(documents, and(eq(documents.projectId, memories.projectId), eq(documents.documentId, memories.documentId)))
@@ -1660,7 +1712,8 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & { re
         .groupBy(recordParticipants.role)
         .orderBy(desc(sql`2`), asc(recordParticipants.role)).limit(ROLES_LISTED);
     return {
-        roles: rows.map(({ role, records, writers }) => ({ role, records, writers: writers.map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })) })),
+        roles: rows.map(({ role, records, writers, saidIn: [documentId, version, write] }) => ({ role, records, writers: writers.map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
+            saidIn: [documentId!, Number(version), write!] as SaidIn })),
         total: rows[0]?.roles ?? 0,
     };
 }
@@ -1794,7 +1847,7 @@ const readableRecords = (db: Executor, read: StoreRead) => db.select({
     content: memories.content, extractedFields: jsonbAsStored(memories.extractedFields).as('extracted_fields'), eventPeriod: memories.eventPeriod,
     eventPeriodLabel: memories.eventPeriodLabel, unitKey: jsonbAsStored(memories.unitKey).as('unit_key'), asserts: memories.asserts,
     markFields: jsonbAsStored(memories.markFields).as('mark_fields'), tags: memories.tags, erasureKeys: memories.erasureKeys,
-    createdAt: memories.createdAt, tier3Ns: memories.tier3Ns,
+    createdAt: memories.createdAt, tier3Ns: memories.tier3Ns, documentVersion: memories.documentVersion,
 }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters)));
 
 /** The documents the reader may read, with what a statement's time, its writer and a replacement read of them. */
@@ -1859,6 +1912,8 @@ const IDENTITY_TAG_OF_E = sql.raw(`'[' || e.entity_type || '_' || e.entity_id ||
 /** Whether the record `r` names one of `list` by a tag or by a name it holds in clear: what a unit's front finds its statements by. */
 const foundBy = (r: 'r' | 'x', list: SQL) => sql`(${holdsOne(sql.raw(`${r}.tags`), list)} OR ${holdsOne(sql.raw(`${r}.erasure_keys`), list)})`;
 
+/** Where a statement of a unit is written (SaidIn), a row of the rule's `st`: its document at the version its record was read off, its record's write. */
+const statementSaidIn = (of: string): string => `pg_catalog.jsonb_build_array(${of}.document_id, ${of}.record_version, ${of}.tier3_ns)`;
 /** Whether a statement of the front `f` speaks of an end, a day to come or a value found wrong: of a field (first_spoken), or of the whole state, whose ends are its first items. */
 const SPOKEN = sql.raw('(f.first_spoken IS NOT NULL OR f.field[1] IS NULL)');
 
@@ -1867,9 +1922,10 @@ const SPOKEN = sql.raw('(f.first_spoken IS NOT NULL OR f.field[1] IS NULL)');
 // the walk formed it of; with its document's time and writer; the readable replacements of their documents, bound to the version visible,
 // undone where the replacer is replaced as wrong; the closing grants naming each writer; one item a statement and field, sorted as the
 // kernel reads them. `standings` asks each one's standing; `moved`, what the fields of its statements are read against (toldIn), in a
-// statement that names the readable rows once (readableOnce), and, of the statements `moved.of` keeps, their fields; `ending`, the documents of
-// those that say an end its front tells, or the day of one to come, which it names none of.
-function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'> & FormedAt, standings: boolean, byAddress = false, moved?: { readonly of?: SQL }, ending = false) {
+// statement that names the readable rows once (readableOnce), and, of the statements `moved.of` keeps, their fields; `told`, of a front `told.matches`
+// keeps, where the words its row shows come from, beside the records it names, and the documents of those that say an end it tells (ToldOfUnit).
+function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'> & FormedAt, standings: boolean, byAddress = false, moved?: { readonly of?: SQL },
+    told?: { readonly matches: SQL | undefined }) {
     const u = (column: string) => (column === 'members' ? sql`(SELECT k.members FROM unit_members AS k)` : sql.raw(`"u"."${column}"`));
     const project = sql`${read.scope.projectId}::pg_catalog.text`;
     const { records, docs } = moved !== undefined ? READ_ONCE : { records: readableRecords(db, read), docs: readableDocuments(db, read) };
@@ -1892,7 +1948,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     // A key that names none is its stage's set, in code point order, which is "C"'s: its form's words are the words the index holds.
     const columnsOf = (from: SQL, document: SQL) => sql`m.cluster_id AS space, m.memory_id AS record, m.document_id, m.owner_kind, m.owner_id,
             m.deleted_at, m.deletion_claim, m.space_publication, m.passage_ordinal, m.content, m.extracted_fields, m.event_period, m.event_period_label,
-            m.unit_key, m.asserts, m.mark_fields, m.created_at, d.version, d.version_ticket, d.version_at, d.speaker, d.source, d.host, d.document_period,
+            m.unit_key, m.asserts, m.mark_fields, m.created_at, m.tier3_ns, m.document_version AS record_version, d.version, d.version_ticket, d.version_at, d.speaker, d.source, d.host, d.document_period,
             COALESCE(d.stated_day, (m.created_at AT TIME ZONE 'UTC')::pg_catalog.date) AS day, COALESCE(d.day_stated, false) AS attested,
             COALESCE(d.administered, false) AS administered, d.writer_key, d.space_publication AS document_publication, d.owner_kind AS document_owner_kind,
             d.owner_id AS document_owner_id, d.cluster_id AS document_space, d.coverage${moved !== undefined ? sql`, d.source_doc` : sql``}
@@ -1906,7 +1962,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     // A statement of the unit as a told line gives what it says (MovedNow), its value aside.
     const saidBy = (of: 's' | 'o') => sql`pg_catalog.jsonb_build_object('projectId', ${project}, ${sql.raw(`'record', ${of}.record, 'ordinal', ${of}.passage_ordinal, 'clusterId', ${of}.space, 'by', ${of}.document_id, `
         + `'sourceDoc', ${of}.source_doc, 'version', ${of}.version, 'ownerKind', ${of}.owner_kind, 'ownerId', ${of}.owner_id, 'spacePublication', ${of}.space_publication, 'speaker', ${of}.speaker, `
-        + `'host', ${of}.host, 'day', ${of}.day, 'bound', NOT ${of}.attested`)})`;
+        + `'host', ${of}.host, 'day', ${of}.day, 'bound', NOT ${of}.attested, 'saidIn', ${statementSaidIn(of)}`)})`;
     // What a field's statements are read against (`now`): what stands in front, each value as its reader is told it (MovedNow): one alone by the
     // statement that first gave it, that the day since which it holds, who said so and where be one statement's -- the first of those that state
     // it, else another dated so; of a day none of them gives, as one a correction takes over, by the first, and nothing said of since when --;
@@ -1974,16 +2030,68 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     // memory that replaced one of a fact as changed, or, of an occurrence that is over, as wrong.
     const endDay = sql`COALESCE(pg_catalog.lower(${ownPeriod}), s.day)`;
     const says = sql`(n.over OR '' = ANY(n.fields) OR s.extracted_fields ?| n.fields)`;
-    const endedBy = sql`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version))
+    const endedBy = sql`SELECT e.document, e.version, e.said
         FROM (SELECT ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e -> 'fields') FROM pg_catalog.jsonb_array_elements(NULLIF(f.front -> 'ended', 'null')) AS e) AS fields,
                 COALESCE(f.front -> 'occurrence' ->> 'status' = 'ended', false) AS over, (f.front ->> 'next_change')::pg_catalog.date AS next OFFSET 0) AS n
             CROSS JOIN st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id
-            CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
+            CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version, ${sql.raw(statementSaidIn('s'))} AS said WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
                         AND CASE WHEN ${endDay} > ${day} THEN ${endDay} = n.next
                             ELSE n.over OR s.mark_fields ?| n.fields OR (s.mark_fields = '{}' AND pg_catalog.cardinality(n.fields) > 0) END) OR (pg_catalog.upper(${ownPeriod}) <= ${day} AND ${says}) OR pg_catalog.upper(${ownPeriod}) = n.next)
-                UNION ALL SELECT p.by_document, (SELECT c.by_version FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1)
+                UNION ALL SELECT p.by_document, b.version, pg_catalog.jsonb_build_array(p.by_document, b.version, ${firstWriteOf(read.scope.projectId, 'p.by_document')})
+                    FROM (SELECT (SELECT c.by_version FROM chain AS c WHERE c.by_document = p.by_document LIMIT 1) AS version) AS b
                     WHERE (p.because = 'changed' OR n.over) AND s.asserts NOT IN ('ends', 'proposes') AND p.mandated AND p.day <= ${day} AND ${says}) AS e
-        WHERE e.version IS NOT NULL AND (n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0))`;
+        WHERE n.over OR n.next IS NOT NULL OR pg_catalog.cardinality(n.fields) > 0`;
+    // What a told row says beside the records it names, each thing by one statement at the least that gives it: the unit's words as they are written; the
+    // day a field's value holds since, by a statement that starts it that day, of that value first, since a statement may take the place of a closed one;
+    // the day it is attested until, by one whose document covers its value to it; the day the front next changes, and an occurrence's; and, of a window
+    // asked, each value over each stretch of it (`held_by`). A statement's start is its own period's, else its change's or its end's attested day, else
+    // the first its document covers, else its claim's day (unit_front.sql).
+    const starts = sql`CASE WHEN ${ownPeriod} IS NOT NULL THEN pg_catalog.lower(${ownPeriod}) WHEN s.asserts IN ('changes', 'ends') THEN CASE WHEN s.attested THEN s.day END
+                WHEN ${covers} IS NOT NULL THEN pg_catalog.lower(${covers}) WHEN s.attested THEN s.day END`;
+    const giving = (which: SQL, first?: SQL) => sql`(SELECT t.said FROM timed AS t WHERE ${which} ORDER BY ${first === undefined ? sql`` : sql`${first} DESC, `}t.day DESC, t.space, t.record LIMIT 1)`;
+    const inWindow = told !== undefined && read.heldIn !== undefined;
+    // The window's values, each with the statement that held it and what closed that one: the kernel asked again of the same items, each a statement of its
+    // own, at a day past every other, where none stands in front and each says from when to when it held, closed by which item (`k`). Of the statements that
+    // held one value, those that reach a day none before them did (`w`), and of these where a stretch of it begins and ends (`h`).
+    const heldBy = sql`held_by AS MATERIALIZED (
+        SELECT h.*, h.before IS NULL OR h.first > h.before + 1 AS begins, h.after IS NULL OR h.after > h.last + 1 AS ends
+        FROM (SELECT w.*, pg_catalog.lag(w.last) OVER v AS before, pg_catalog.lead(w.first) OVER v AS after
+            FROM (SELECT i.*, pg_catalog.max(i.last) OVER (PARTITION BY i.field, i.value ORDER BY i.first, i.last DESC, i.n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS reached
+                FROM (SELECT e.n, f.field[e.n] AS field, f.value[e.n] AS value, f.space[e.n] AS space, f.record[e.n] AS record, e.e ->> 5 AS by_document,
+                        f.space[(e.e ->> 6)::pg_catalog.int4] AS by_space, f.record[(e.e ->> 6)::pg_catalog.int4] AS by_record,
+                        GREATEST((e.e ->> 3)::pg_catalog.date, CASE WHEN f.period[e.n] IS NULL AND NOT f.attested[e.n] AND (f.kind[e.n] = 'changes' OR f.covers[e.n] IS NULL) THEN f.day[e.n] END, ${from}) AS first,
+                        LEAST((e.e ->> 4)::pg_catalog.date, ${to}) - 1 AS last
+                    FROM (SELECT ${unitFront((name) => sql.raw(name === 'statement' ? 'g.item' : name === 'record' ? 'g.item::pg_catalog.text[]' : `f."${name}"`),
+                        { ...ask, day: sql`'infinity'::pg_catalog.date`, heldFrom: sql`NULL`, heldTo: sql`NULL`, each: sql`false`, ...shaped('f'), standings: true })} -> 'standings' AS standings
+                        FROM (SELECT ARRAY(SELECT pg_catalog.generate_series(1, pg_catalog.cardinality(f.statement))) AS item) AS g) AS k
+                        CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(k.standings) WITH ORDINALITY AS e(e, n)
+                    WHERE e.e ->> 2 = 'earlier') AS i
+                WHERE i.first <= i.last) AS w
+            WHERE w.reached IS NULL OR w.last > w.reached WINDOW v AS (PARTITION BY w.field, w.value ORDER BY w.first)) AS h)`;
+    const saidOf = (space: string, record: string) => sql.raw(`(SELECT t.said FROM timed AS t WHERE t.space = ${space} AND t.record = ${record})`);
+    const toldOf = sql`(CASE WHEN ${told?.matches ?? sql`true`} THEN (WITH timed AS MATERIALIZED (
+            SELECT s.space, s.record, ${sql.raw(statementSaidIn('s'))} AS said, s.day, s.asserts, s.extracted_fields AS fields, s.mark_fields, s.unit_key -> 2 AS words, ${starts} AS starts,
+                CASE WHEN ${ownPeriod} IS NULL AND s.asserts NOT IN ('changes', 'ends') THEN pg_catalog.upper(${covers}) END AS covered_to,
+                CASE WHEN x.each AND s.asserts NOT IN ('ends', 'proposes') THEN pg_catalog.lower(s.event_period) END AS occurs
+            FROM st AS s CROSS JOIN shape AS x),
+        ending AS MATERIALIZED (${endedBy})${inWindow ? sql`,
+        ${heldBy}` : sql``}
+        SELECT pg_catalog.jsonb_build_object('ending', (SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version)) FROM ending AS e WHERE e.version IS NOT NULL),
+            'saidIn', (SELECT pg_catalog.jsonb_agg(DISTINCT q.said) FROM (
+                SELECT e.said FROM ending AS e
+                UNION ALL SELECT ${giving(sql`t.words = ${u('words')}`)}
+                UNION ALL SELECT ${giving(sql`t.starts = d.day AND (d.field = '' OR t.fields ? d.field OR t.mark_fields ? d.field)`, sql`(COALESCE(t.fields ->> d.field, '') = d.value)`)}
+                    FROM (SELECT e ->> 'field' AS field, e -> 'values' -> 0 ->> 'value' AS value, (e ->> 'since')::pg_catalog.date AS day FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e${inWindow ? sql`
+                        UNION ALL SELECT h.field, h.value, h.first FROM held_by AS h WHERE h.begins AND h.first > ${from}` : sql``}) AS d WHERE d.day IS NOT NULL
+                UNION ALL SELECT ${giving(sql`t.covered_to = d.day AND d.values OPERATOR(pg_catalog.@>) pg_catalog.to_jsonb(COALESCE(t.fields ->> d.field, ''))`)}
+                    FROM (SELECT e ->> 'field' AS field, pg_catalog.jsonb_path_query_array(e, '$.values[*].value') AS values, (e ->> 'attested_until')::pg_catalog.date AS day
+                        FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e) AS d WHERE d.day IS NOT NULL
+                UNION ALL SELECT ${giving(sql`t.asserts <> 'proposes' AND d.day IN (t.starts, t.covered_to, t.occurs)`)}
+                    FROM (VALUES ((f.front ->> 'next_change')::pg_catalog.date), ((f.front -> 'occurrence' ->> 'day')::pg_catalog.date)) AS d(day) WHERE d.day IS NOT NULL${inWindow ? sql`
+                UNION ALL SELECT ${saidOf('h.space', 'h.record')} FROM held_by AS h
+                UNION ALL SELECT COALESCE(${saidOf('h.by_space', 'h.by_record')}, (SELECT pg_catalog.jsonb_build_array(c.by_document, c.by_version, ${firstWriteOf(read.scope.projectId, 'c.by_document')})
+                        FROM chain AS c WHERE c.by_document = h.by_document LIMIT 1))
+                    FROM held_by AS h WHERE h.ends AND h.last < ${to} - 1 AND h.by_document IS NOT NULL` : sql``}) AS q WHERE q.said IS NOT NULL))) END)`;
     // The tags its statements are found by: its records' own handles, and every identity its participants' classes hold, each root's class by
     // a probe of its own (a list of roots compared at once is read by no index); none for a key that names no identity. And its words
     // outside its lists, which a statement those tags find is held to before its places are filled: one naming the identity under other
@@ -2068,17 +2176,18 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
             i.by_document AS replaced_by, i.because AS replaced_because, i.replaced_day, i.replaced_writer, i.replaced_mandated,
             i.each, i.passage_ordinal, i.start${moved !== undefined ? sql`, i.speaks, i.doubts` : sql``}
         FROM item AS i),
-    front AS (${moved === undefined ? sql`
+    front AS (${moved === undefined && !inWindow ? sql`
         SELECT ${unitFront((name) => itemsOf('r', byField, name), ask)} AS front
         FROM ranked AS r)` : sql`
         SELECT ${unitFront((name) => sql.raw(`i."${name}"`), { ...ask, each: sql`x.each`, ...shaped('x') })} AS front, i.*, x.flow, x.common_order, x.referenced, x.excluded
-        FROM (SELECT ${sql.join(FRONT_ITEMS.map((name) => sql`${itemsOf('r', byField, name)} AS ${sql.identifier(name)}`), sql`, `)}, ${spoken} FROM ranked AS r) AS i LEFT JOIN shape AS x ON true OFFSET 0)`}
+        FROM (SELECT ${sql.join(FRONT_ITEMS.map((name) => sql`${itemsOf('r', byField, name)} AS ${sql.identifier(name)}`), sql`, `)}${moved === undefined ? sql`` : sql`, ${spoken}`} FROM ranked AS r) AS i
+            LEFT JOIN shape AS x ON true OFFSET 0)`}
     SELECT f.front, (SELECT pg_catalog.jsonb_object_agg(s.space || ' ' || s.record, pg_catalog.jsonb_build_object('projectId', ${read.scope.projectId}::pg_catalog.text,
             'clusterId', s.space, 'memoryId', s.record, 'ownerKind', s.owner_kind, 'ownerId', s.owner_id, 'deletedAt', s.deleted_at, 'deletionClaim', s.deletion_claim,
             'spacePublication', s.space_publication, 'documentId', s.document_id, 'version', s.version, 'versionAt', ${instantOf(sql`s.version_at`)},
             'speaker', s.speaker, 'source', s.source, 'host', s.host, 'day', s.day, 'attested', s.attested, 'statement', s.content,
-            'eventPeriod', s.event_period::pg_catalog.text, 'eventPeriodLabel', s.event_period_label, 'coverage', s.coverage))
-        FROM st AS s ${named}) AS shown${ending ? sql`, ${endedBy} AS ending` : sql``}${moved === undefined ? sql`` : sql`, ${against} AS against, a.again, a.items, a.numbers, a.nevers${moved.of === undefined ? sql`` : sql`,
+            'eventPeriod', s.event_period::pg_catalog.text, 'eventPeriodLabel', s.event_period_label, 'coverage', s.coverage, 'saidIn', ${sql.raw(statementSaidIn('s'))}))
+        FROM st AS s ${named}) AS shown${told === undefined ? sql`` : sql`, ${toldOf} AS told`}${moved === undefined ? sql`` : sql`, ${against} AS against, a.again, a.items, a.numbers, a.nevers${moved.of === undefined ? sql`` : sql`,
         (SELECT pg_catalog.jsonb_object_agg(s.space || ' ' || s.record, s.extracted_fields) FROM st AS s WHERE ${moved.of}) AS fields`}`}
     FROM front AS f ${moved === undefined ? sql`` : again})`;
 }
@@ -2251,7 +2360,9 @@ function toldIn(read: StoreRead & HoldsAt, kept?: SQL, also?: SQL): SQL {
         SELECT pg_catalog.jsonb_object_agg(r.of::pg_catalog.text, pg_catalog.jsonb_build_object('by', COALESCE(m.document_id, r.of ->> 0), 'sourceDoc', w.source_doc, 'version', w.version,
             'record', m.memory_id, 'ordinal', m.passage_ordinal, 'projectId', COALESCE(m.project_id, w.project_id), 'clusterId', COALESCE(m.cluster_id, w.cluster_id),
             'ownerKind', COALESCE(m.owner_kind, w.owner_kind), 'ownerId', COALESCE(m.owner_id, w.owner_id),
-            'spacePublication', CASE WHEN m.memory_id IS NULL THEN w.space_publication ELSE m.space_publication END, 'speaker', w.speaker, 'host', w.host)) AS facts
+            'spacePublication', CASE WHEN m.memory_id IS NULL THEN w.space_publication ELSE m.space_publication END, 'speaker', w.speaker, 'host', w.host,
+            'saidIn', CASE WHEN m.memory_id IS NOT NULL THEN pg_catalog.jsonb_build_array(m.document_id, m.document_version, m.tier3_ns)
+                WHEN w.document_id IS NOT NULL THEN pg_catalog.jsonb_build_array(w.document_id, w.version, ${firstWriteOf(read.scope.projectId, 'w.document_id')}) END)) AS facts
         FROM (SELECT DISTINCT e.of FROM told AS t CROSS JOIN LATERAL (VALUES (t.first), (t.last)) AS e(of) WHERE pg_catalog.jsonb_array_length(e.of) > 0${also === undefined ? sql`` : sql`
                 UNION ${also}`}) AS r
             LEFT JOIN LATERAL (SELECT * FROM (${READ_ONCE.records}) AS k WHERE k.cluster_id = r.of ->> 0 AND k.memory_id = r.of ->> 1 OFFSET 0) AS m ON true
@@ -2269,9 +2380,11 @@ const movedLine = (displacing: string, fact: string) => sql.raw(`pg_catalog.json
                     (SELECT x.facts FROM facts AS x) -> NULLIF(t.last, t.first)::pg_catalog.text), '$[*] ? (@ != null)'))`);
 /**
  * What a list of records says of each for a model, by "<Space> <record>": where each stands (Standing), and what of each no longer holds (Moved);
- * and the version read of each document that one of them names, which the reply does not say.
+ * the version read of each document that one of them names, which the reply does not say; and where each statement that closed one or stands beside
+ * one is written, by its record as they are named, else by its document's id, a replacing memory's.
  */
-type Marks = { readonly standings: Record<string, Standing> | null; readonly moved: Record<string, Moved[]> | null; readonly versions: Record<string, number | null> | null };
+type Marks = { readonly standings: Record<string, Standing> | null; readonly moved: Record<string, Moved[]> | null; readonly versions: Record<string, number | null> | null;
+    readonly saidIn: Record<string, SaidIn | null> | null };
 /**
  * The marks of the records a condition names, one jsonb (Marks), `of` the same of a unit's statement `s`: their units formed once, and of every
  * statement a unit's front stands, the records asked alone, each with where it stands and its fields read against its own unit.
@@ -2280,9 +2393,14 @@ function marksOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of: SQ
     return sql<Marks>`(WITH ${readableOnce(db, read)}, fronts AS MATERIALIZED (${frontsOf(db, read, condition, of)}),
         given AS MATERIALIZED (SELECT pg_catalog.row_number() OVER () AS id, p.space || ' ' || p.record AS name, p.standing, f.fields -> (p.space || ' ' || p.record) AS fields
             FROM ${placed('CROSS')} WHERE f.fields ? (p.space || ' ' || p.record)),
-        ${toldIn(read, undefined, sql`SELECT pg_catalog.jsonb_build_array(d.of) FROM given AS g CROSS JOIN LATERAL (SELECT g.standing -> 3 AS of
-                UNION ALL SELECT e.e -> 5 FROM pg_catalog.jsonb_array_elements(g.standing -> 7) AS e(e)) AS d WHERE d.of <> 'null'`)}
+        ${toldIn(read, undefined, sql`SELECT d.of FROM given AS g CROSS JOIN LATERAL (
+                SELECT COALESCE((SELECT pg_catalog.jsonb_build_array(k.cluster_id, k.memory_id) FROM (SELECT * FROM (${READ_ONCE.records}) AS r
+                        WHERE r.document_id = g.standing ->> 3 AND r.memory_id = g.standing ->> 4 OFFSET 0) AS k LIMIT 1), pg_catalog.jsonb_build_array(g.standing -> 3)) AS of
+                WHERE g.standing -> 3 <> 'null'
+                UNION ALL SELECT CASE WHEN e.e -> 4 = 'null' THEN pg_catalog.jsonb_build_array(e.e -> 5) ELSE pg_catalog.jsonb_build_array(e.e -> 3, e.e -> 4) END
+                FROM pg_catalog.jsonb_array_elements(g.standing -> 7) AS e(e)) AS d`)}
         SELECT pg_catalog.jsonb_build_object('versions', (SELECT pg_catalog.jsonb_object_agg(e.value ->> 'by', e.value -> 'version') FROM facts AS x CROSS JOIN LATERAL pg_catalog.jsonb_each(x.facts) AS e),
+            'saidIn', (SELECT pg_catalog.jsonb_object_agg(COALESCE((e.value ->> 'record'), (e.value ->> 'by')), e.value -> 'saidIn') FROM facts AS x CROSS JOIN LATERAL pg_catalog.jsonb_each(x.facts) AS e),
             'standings', (SELECT pg_catalog.jsonb_object_agg(g.name, g.standing - 10 - 9 - 8) FROM given AS g),
             'moved', (SELECT pg_catalog.jsonb_object_agg(q.name, q.moved) FROM (SELECT g.name, pg_catalog.jsonb_agg(${movedLine('false', 'NULL')} ORDER BY t.field) AS moved
                 FROM told AS t JOIN given AS g ON g.id = t.id GROUP BY g.name) AS q)))`;
@@ -2295,17 +2413,19 @@ export type DecidedMoved = Omit<Moved, 'now' | 'rests'> & { readonly now: Decide
 export const decidedMoved = (moved: readonly Moved[], read: StoreRead): DecidedMoved[] => moved.map((m) =>
     ({ ...m, now: readableRows(m.now, movedFacts, read), rests: readableRows(m.rests, movedFacts, read) }));
 /**
- * A record's mark: where it stands; and, for a model, what of it no longer holds, its values decided again by the kernel, and `named`, the
- * versions of the documents of what closed it and of what stands beside it, which an answer that gives either falls with.
+ * A record's mark: where it stands; and, for a model, what of it no longer holds, its values decided again by the kernel; `named`, the versions
+ * of the documents of what closed it and of what stands beside it, at which a turn that gives either is read again; and where each is written.
  */
-function markOf(standing: Standing | null, moved: readonly Moved[] | null, versions: Marks['versions'], read: StoreRead) {
+function markOf(standing: Standing | null, moved: readonly Moved[] | null, marks: Pick<Marks, 'versions' | 'saidIn'> | null, read: StoreRead) {
     const documents = new Set([standing?.[3], ...(standing?.[7] ?? []).map((beside) => beside[5])]);
-    const named = [...documents].flatMap((id) => { const version = typeof id === 'string' ? versions?.[id] ?? null : null; return version === null ? [] : [[id!, version] as const]; });
-    return { standing, moved: decidedMoved(moved ?? [], read), named };
+    const named = [...documents].flatMap((id) => { const version = typeof id === 'string' ? marks?.versions?.[id] ?? null : null; return version === null ? [] : [[id!, version] as const]; });
+    const statements = [...(standing === null ? [] : [[standing[4], standing[3]] as const]), ...(standing?.[7] ?? []).map((beside) => [beside[4], beside[5]] as const)];
+    const saidIn = statements.flatMap(([record, document]) => { const said = marks?.saidIn?.[record ?? document ?? ''] ?? null; return said === null ? [] : [said]; });
+    return { standing, moved: decidedMoved(moved ?? [], read), named, saidIn };
 }
 /** A record of a list with its mark, off the list's marks. */
 const markedRow = <T extends { readonly clusterId: string; readonly memoryId: string }>(row: T, marks: Marks | null, read: StoreRead) => ({
-    ...row, ...markOf(marks?.standings?.[`${row.clusterId} ${row.memoryId}`] ?? null, marks?.moved?.[`${row.clusterId} ${row.memoryId}`] ?? null, marks?.versions ?? null, read) });
+    ...row, ...markOf(marks?.standings?.[`${row.clusterId} ${row.memoryId}`] ?? null, marks?.moved?.[`${row.clusterId} ${row.memoryId}`] ?? null, marks, read) });
 
 /** The day a read's rows' standings are read at, held to a day's form: whether it exists is the statement's to refuse. */
 function standingsNames(day: string | undefined): unknown[] {
@@ -2327,7 +2447,7 @@ function standingsBeside(db: Executor, read: StoreRead & ClassRead & { readonly 
 }
 /** What standingsBeside read, as the marks of its rows. */
 const marksBeside = (standings: Record<string, Standing> | Marks | null, moved: true | undefined): Marks | null => (standings === null ? null
-    : moved === true ? standings as Marks : { standings: standings as Record<string, Standing>, moved: null, versions: null });
+    : moved === true ? standings as Marks : { standings: standings as Record<string, Standing>, moved: null, versions: null, saidIn: null });
 
 /**
  * A statement of what closed a row, as a search's statement reads it: its document and the client's id of it, the record that closed the
@@ -2348,23 +2468,24 @@ export type Displacement = DisplacementLink & { readonly links: readonly Displac
 /**
  * What stands beside a row's statement in its unit's front, from the aggregate its unit's front was formed of (BesideEntry): why, the field,
  * the value as stored, the record and its document with the client's id of it, its day, and its writer's read facts, a replacing memory's its
- * document's; the writes its value is rendered by, its record's and the page's it rests on; whether the reader reads it in clear, by those facts.
+ * document's; the writes its value is rendered by, its record's and the page's it rests on; whether the reader reads it in clear, by those facts;
+ * and where it is written, none of one read again by its address.
  */
 export type Beside = {
     readonly why: BesideEntry[0]; readonly field: string | null; readonly value: string | null; readonly by: string; readonly sourceDoc: string | null; readonly record: string | null;
     readonly day: string | null; readonly version: number | null; readonly projectId: string; readonly clusterId: string; readonly ownerKind: string;
     readonly ownerId: string; readonly spacePublication: unknown; readonly speaker: string | null; readonly host: string | null; readonly writing: string | null;
-    readonly pageWriting: string | null; readonly clear: boolean;
+    readonly pageWriting: string | null; readonly clear: boolean; readonly saidIn: SaidIn | null;
 };
 /**
  * A statement a line of what no longer holds rests on (frontOfUnit): its document with the client's id of it and its version, none where the
  * reader reads no such document; its record and the passage that rests on, none of a memory that replaces another, whose document says it; its
- * read facts and its writer.
+ * read facts and its writer; and where it is written.
  */
 export type MovedFrom = {
     readonly by: string; readonly sourceDoc: string | null; readonly version: number | null; readonly record: string | null; readonly ordinal: number | null;
     readonly projectId: string; readonly clusterId: string; readonly ownerKind: string; readonly ownerId: string; readonly spacePublication: unknown;
-    readonly speaker: string | null; readonly host: string | null;
+    readonly speaker: string | null; readonly host: string | null; readonly saidIn: SaidIn | null;
 };
 /** A value that holds now in the place of one a record gives: the value as stored, the statement told of it (frontOfUnit, `now`) and its day, `bound` where only a receipt bounds it. */
 export type MovedNow = MovedFrom & { readonly value: string; readonly day: string | null; readonly bound: boolean; readonly record: string; readonly ordinal: number };
@@ -2563,7 +2684,9 @@ export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: S
                 'by', b.e ->> 5, 'sourceDoc', w.source_doc, 'record', b.e ->> 4, 'day', b.e ->> 6, 'version', w.version, 'projectId', COALESCE(m.project_id, w.project_id),
                 'clusterId', COALESCE(m.cluster_id, w.cluster_id), 'ownerKind', COALESCE(m.owner_kind, w.owner_kind), 'ownerId', COALESCE(m.owner_id, w.owner_id),
                 'spacePublication', COALESCE(m.space_publication, w.space_publication), 'speaker', w.speaker, 'host', w.host, 'writing', m.tier3_ns,
-                'pageWriting', (SELECT t.tier3_ns FROM (${texts}) AS t WHERE t.document_id = m.document_id AND t.ordinal = m.passage_ordinal), 'clear', ${besideClear})
+                'pageWriting', (SELECT t.tier3_ns FROM (${texts}) AS t WHERE t.document_id = m.document_id AND t.ordinal = m.passage_ordinal), 'clear', ${besideClear},
+                'saidIn', CASE WHEN m.memory_id IS NOT NULL THEN pg_catalog.jsonb_build_array(m.document_id, m.document_version, m.tier3_ns)
+                    ELSE pg_catalog.jsonb_build_array(w.document_id, w.version, ${moved ? firstWriteOf(read.scope.projectId, 'w.document_id') : sql`NULL::pg_catalog.text`}) END)
             ORDER BY b.e ->> 6 DESC NULLS LAST, b.e ->> 5, b.e ->> 4, b.e ->> 0) AS entries
         FROM (SELECT o.document_id, o.ordinal, x.e FROM own AS o CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(o.standing -> 7) AS x(e)
                 WHERE o.standing IS NOT NULL
@@ -2612,7 +2735,7 @@ export function besideShownAgain(db: Executor, projectId: SQLWrapper, entries: S
             'by', d.document_id, 'sourceDoc', d.source_doc, 'record', r.memory_id, 'day', b.value ->> 6, 'version', d.version, 'projectId', ${projectId}::pg_catalog.text,
             'clusterId', COALESCE(r.cluster_id, d.cluster_id), 'ownerKind', COALESCE(r.owner_kind, d.owner_kind), 'ownerId', COALESCE(r.owner_id, d.owner_id),
             'spacePublication', COALESCE(r.record_publication, d.document_publication), 'speaker', d.speaker, 'host', d.host, 'writing', NULL, 'pageWriting', NULL,
-            'clear', false)
+            'clear', false, 'saidIn', NULL)
             ORDER BY b.n), '[]'::pg_catalog.jsonb)
         FROM pg_catalog.jsonb_array_elements(${entries}) WITH ORDINALITY AS b (value, n)
             LEFT JOIN LATERAL ${record} ON true JOIN LATERAL ${document} ON true
@@ -2644,18 +2767,20 @@ const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>):
  * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's).
  */
 export type UnitAsk = RecordFilter & { readonly typeId: string; readonly keyFields: readonly string[]; readonly after?: string; readonly at?: string;
-    readonly rows: number; readonly walkMost: number; readonly ending?: true };
+    readonly rows: number; readonly walkMost: number };
 /**
- * A unit as a page holds it: its key, its words and roots, what the kernel answers, and the records it names, each with its facts and its mark; and,
- * asked `ending`, the documents that say an end its front tells, or the day of one to come, each with its version.
+ * What a unit's row says that no record it names says, told where a model reads it: the documents that say an end its front tells, or the day of one to
+ * come, each with its version; and where every such thing is written, those ends, the unit's words, a value's days and what held in a window asked.
  */
+export type ToldOfUnit = { readonly ending: ReadonlyArray<readonly [documentId: string, version: number]> | null; readonly saidIn: readonly SaidIn[] | null };
+/** A unit as a page holds it: its key, its words and roots, what the kernel answers, the records it names, each with its facts and its mark; and, asked, ToldOfUnit. */
 export type UnitStored = { readonly key: string; readonly digest: string; readonly words: Record<string, unknown>; readonly roots: string; readonly front: Front;
-    readonly shown: Record<string, ShownRecord & { readonly mine: boolean }> | null; readonly ending: ReadonlyArray<readonly [documentId: string, version: number]> | null };
-/** A unit's statement as its read shows it: a typed record, on its document, whose version says its receipt, its speaker and its source. */
+    readonly shown: Record<string, ShownRecord & { readonly mine: boolean }> | null; readonly told: ToldOfUnit | null };
+/** A unit's statement as its read shows it: a typed record, on its document, whose version says its receipt, its speaker and its source; and where it is written. */
 export type ShownRecord = Parameters<typeof memoryReadFacts>[0] & { readonly documentId: string; readonly version: number;
     readonly versionAt: string; readonly speaker: string; readonly source: string; readonly host: string | null; readonly day: string;
     readonly attested: boolean; readonly statement: string | null; readonly eventPeriod: string | null; readonly eventPeriodLabel: string | null;
-    readonly coverage: unknown };
+    readonly coverage: unknown; readonly saidIn: SaidIn };
 
 /**
  * Whether a filter names what its units are about beyond their type -- a participant, a mention, a role, a document, a period, a key's field
@@ -2680,7 +2805,7 @@ export const WALK_US_MOST = 5_000_000;
 // choose, what holds tested on each front, the units after the cursor's, one more than the page, a filter of what holds examining them
 // until its fronts weigh `walkMost`; where a participant, mention, role or document bounds them and nothing that holds is asked, how many
 // units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total.
-export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk) {
+export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk & SaidAsked) {
     checkRead(read, [...recordNames(read), read.typeId, read.day, ...read.keyFields, ...[read.after, read.at].filter((k) => k !== undefined),
         ...periodNames(read.heldIn, read.day)]);
     if (read.after !== undefined && read.at !== undefined) throw new InvalidCandidateQuery('a page starts after a unit or at one, never both');
@@ -2737,11 +2862,11 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
     const page = db.$with('page', {
         key: sql<string>`key`.as('key'), words: sql<Record<string, unknown>>`words`.as('words'), roots: sql<string>`roots`.as('roots'),
         front: sql<Front>`front`.as('front'), shown: sql<Record<string, ShownRecord> | null>`shown`.as('shown'), nth: sql<number>`nth`.as('nth'),
-        digest: sql<string>`key_digest`.as('key_digest'), ending: sql<UnitStored['ending']>`ending`.as('ending'),
-    }).as(sql`SELECT u.ukey AS key, u.key_digest, u.words, u.roots, f.front, f.shown, ${read.ending === true ? sql`f.ending` : sql`NULL::pg_catalog.jsonb AS ending`}, (pg_catalog.row_number() OVER (ORDER BY u.key_digest))::pg_catalog.int4 AS nth
+        digest: sql<string>`key_digest`.as('key_digest'), told: sql<UnitStored['told']>`told`.as('told'),
+    }).as(sql`SELECT u.ukey AS key, u.key_digest, u.words, u.roots, f.front, f.shown, ${read.saidIn === true ? sql`f.told` : sql`NULL::pg_catalog.jsonb AS told`}, (pg_catalog.row_number() OVER (ORDER BY u.key_digest))::pg_catalog.int4 AS nth
         FROM ${matches === undefined ? sql`(SELECT * FROM ${units} AS u WHERE ${after} ORDER BY u.key_digest LIMIT ${limit})`
             : sql`(SELECT * FROM ${walked} WHERE ${examined} ORDER BY ${walked}.key_digest)`} AS u
-        CROSS JOIN LATERAL ${frontOfUnit(db, read, false, whole, undefined, read.ending === true)} AS f ${matches === undefined ? sql`` : sql`WHERE ${matches}`}
+        CROSS JOIN LATERAL ${frontOfUnit(db, read, false, whole, undefined, read.saidIn === true ? { matches } : undefined)} AS f ${matches === undefined ? sql`` : sql`WHERE ${matches}`}
         ORDER BY u.key_digest LIMIT ${limit}`);
     // Where a filter's walk stopped: the last unit it examined, and whether a unit is left after it.
     const walkEnd = matches === undefined ? sql<string | null>`NULL::pg_catalog.text` : sql<string | null>`(SELECT pg_catalog.max(${walked}.key_digest) FROM ${walked} WHERE ${examined})`;
@@ -2769,7 +2894,7 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         ...(matches === undefined ? [] : [reach, ...(whole ? [] : [found]), walked]), page, counts))
         .select({
             counts: fieldsOf(counts, ['total', 'dayOrders', 'anyOfType', 'undated', 'noDocumentDay', 'noRolePeriod', 'mentionedOnly', 'walkEnd', 'walkLeft', 'one'] as const),
-            numbered: fieldsOf(page, ['key', 'digest', 'words', 'roots', 'front', 'shown', 'ending', 'nth'] as const),
+            numbered: fieldsOf(page, ['key', 'digest', 'words', 'roots', 'front', 'shown', 'told', 'nth'] as const),
         }).from(counts).fullJoin(page, eq(page.nth, counts.one)).where(classes?.held ?? generationHeld(read)).orderBy(asc(page.nth)));
     // Every record a front names is one the rule read: the kernel decides each again, and marks it its reader's own or not.
     const decided: UnitStored[] = rows.map((row) => ({ ...row, shown: row.shown === null ? null : Object.fromEntries(Object.entries(row.shown).map(([at, r]) =>
@@ -2784,15 +2909,19 @@ export type HistoryPlace = readonly [day: string, record: string];
 const HISTORY_PLACE = ['text', 'text'] as const;
 /** A page of a unit's history: the record that names the unit, where the page starts, how many statements it holds, a cursor's generation. */
 export type HistoryAsk = { readonly record: RecordKey; readonly after?: HistoryPlace; readonly at?: HistoryPlace; readonly rows: number; readonly cursorAt?: number };
-/** A statement as a history's page holds it: its facts, where it stands, the Space of the record that closed it, its place in its day. */
-export type HistoryStatement = ShownRecord & { readonly standing: Standing | null; readonly closer: string | null; readonly dayOrder: number | null };
+/**
+ * A statement as a history's page holds it: its facts, where it stands, the Space of the record that closed it, its place in its day; and, asked, where
+ * what closed it and what stands beside it are written.
+ */
+export type HistoryStatement = ShownRecord & { readonly standing: Standing | null; readonly closer: string | null; readonly dayOrder: number | null; readonly marksIn: readonly SaidIn[] | null };
 
 /**
  * A page of the history of the unit `record` names, in one statement: each statement of the unit the reader may read with its standing at
  * the day, the latest stated first, then by record, after the cursor's place, one more than the page; how many the unit holds. Formed at a
  * cursor's generation while the project keeps it, else at the read's, so that a unit stays one between pages; GB013 where the one chosen is gone.
+ * Asked, where the record named, whose words the unit's are, is written (`wordsIn`), and what each statement's marks name (HistoryStatement).
  */
-export async function readUnitHistory(db: Executor, read: StoreRead & HoldsAt & HistoryAsk) {
+export async function readUnitHistory(db: Executor, read: StoreRead & HoldsAt & HistoryAsk & SaidAsked) {
     const place = read.after ?? read.at;
     checkRead(read, [...keyNames(read.record, RECORD_KEY), read.day, ...keyNames(place, HISTORY_PLACE)]);
     if (read.after !== undefined && read.at !== undefined) throw new InvalidCandidateQuery('a page starts after a statement or at one, never both');
@@ -2818,25 +2947,35 @@ export async function readUnitHistory(db: Executor, read: StoreRead & HoldsAt & 
     const orders = dayOrderOfSet(db.select({ documentId: documents.documentId, versionAt: documents.versionAt, versionTicket: documents.versionTicket })
         .from(documents).where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
             sql`${documents.documentId} IN (SELECT t.statement ->> 'documentId' FROM ${statements} AS t)`)).as('documents_of_set'));
+    // What closed a statement and what stands beside it, each a statement of the unit by its record, else a replacing memory by its document.
+    const marksIn = read.saidIn !== true ? sql`NULL::pg_catalog.jsonb` : sql`(SELECT pg_catalog.jsonb_agg(DISTINCT q.said) FROM (
+            SELECT CASE WHEN n.record IS NOT NULL THEN (SELECT c.statement -> 'saidIn' FROM ${statements} AS c WHERE c.record = n.record ORDER BY c.statement ->> 'clusterId' LIMIT 1)
+                ELSE (SELECT pg_catalog.jsonb_build_array(d.document_id, d.version, ${firstWriteOf(read.scope.projectId, 'd.document_id')}) FROM (SELECT * FROM (${readableDocuments(db, read)}) AS k
+                    WHERE k.document_id = n.document OFFSET 0) AS d) END AS said
+            FROM (SELECT p.standing ->> 3 AS document, p.standing ->> 4 AS record UNION SELECT e.e ->> 5, e.e ->> 4 FROM pg_catalog.jsonb_array_elements(p.standing -> 7) AS e(e)) AS n
+            WHERE n.document IS NOT NULL) AS q WHERE q.said IS NOT NULL)`;
     // The page, the latest stated first; a statement's closer by its Space and id, a record of the unit's.
     const page = db.$with('page', {
         statement: sql<ShownRecord>`statement`.as('statement'), standing: sql<Standing | null>`standing`.as('standing'),
         closer: sql<string | null>`closer`.as('closer'), dayOrder: sql<number | null>`day_order`.as('day_order'), nth: sql<number>`nth`.as('nth'),
-    }).as(sql`SELECT p.statement, p.standing, p.closer, ((${orders}) ->> (p.statement ->> 'documentId'))::pg_catalog.int4 AS day_order, p.nth
+        marksIn: sql<HistoryStatement['marksIn']>`marks_in`.as('marks_in'),
+    }).as(sql`SELECT p.statement, p.standing, p.closer, ((${orders}) ->> (p.statement ->> 'documentId'))::pg_catalog.int4 AS day_order, p.nth, ${marksIn} AS marks_in
         FROM (SELECT t.statement, t.standing, (SELECT c.statement ->> 'clusterId' FROM ${statements} AS c WHERE c.record = t.standing ->> 4
                 ORDER BY c.statement ->> 'clusterId' LIMIT 1) AS closer,
             (pg_catalog.row_number() OVER (ORDER BY t.day DESC, t.record))::pg_catalog.int4 AS nth
             FROM ${statements} AS t WHERE ${from} ORDER BY t.day DESC, t.record LIMIT ${read.rows + 1}::pg_catalog.int8) AS p`);
     const counts = db.$with('counts', {
         found: sql<boolean>`found`.as('found'), words: sql<unknown>`words`.as('words'), total: sql<number>`total`.as('total'),
-        generation: sql<number>`generation`.as('generation'), one: sql<number>`one`.as('one'),
-    }).as(sql`SELECT EXISTS (SELECT 1 FROM ${unit}) AS found, (SELECT n.words FROM ${unit} AS n) AS words,
+        generation: sql<number>`generation`.as('generation'), one: sql<number>`one`.as('one'), wordsIn: sql<SaidIn | null>`words_in`.as('words_in'),
+    }).as(sql`SELECT EXISTS (SELECT 1 FROM ${unit}) AS found, (SELECT n.words FROM ${unit} AS n) AS words, ${read.saidIn !== true ? sql`NULL::pg_catalog.jsonb` : sql`(SELECT c.statement -> 'saidIn'
+            FROM ${statements} AS c WHERE c.record = ${read.record[1]}::pg_catalog.text AND c.statement ->> 'clusterId' = ${read.record[0]}::pg_catalog.text)`} AS words_in,
         (SELECT pg_catalog.count(*) FROM ${statements})::pg_catalog.int4 AS total, (${generation})::pg_catalog.int4 AS generation, 1::pg_catalog.int4 AS one`);
     const { rows, counts: held } = countedPage(await db.with(candidates, units, unit, statements, page, counts)
-        .select({ counts: fieldsOf(counts, ['found', 'words', 'total', 'generation', 'one'] as const), numbered: fieldsOf(page, ['statement', 'standing', 'closer', 'dayOrder', 'nth'] as const) })
+        .select({ counts: fieldsOf(counts, ['found', 'words', 'total', 'generation', 'one', 'wordsIn'] as const),
+            numbered: fieldsOf(page, ['statement', 'standing', 'closer', 'dayOrder', 'nth', 'marksIn'] as const) })
         .from(counts).fullJoin(page, eq(page.nth, counts.one)).where(generationHeld(read, generation)).orderBy(asc(page.nth)));
     // Every statement is one the rule read: the kernel decides each again.
-    const statementsRead = readableRows(rows.map((row) => ({ ...row.statement, standing: row.standing, closer: row.closer, dayOrder: row.dayOrder })),
+    const statementsRead = readableRows(rows.map((row) => ({ ...row.statement, standing: row.standing, closer: row.closer, dayOrder: row.dayOrder, marksIn: row.marksIn })),
         (r) => memoryReadFacts({ ...r, deletedAt: r.deletedAt === null ? null : new Date(r.deletedAt) }), read);
     const kept = statementsRead.slice(0, read.rows);
     const last = kept.at(-1);
@@ -2913,12 +3052,13 @@ const pairsWhere = (lookup: Column, condition: SQL) => sql<Array<{ key: string; 
 /** A row of a person's name pairs by its step -- 1 hers, 2 another's under her keys --, then its document and place. */
 export type NamePairKey = readonly [step: number, documentId: string, ordinal: number];
 const NAME_PAIR_KEY = ['int4', 'text', 'int4'] as const;
-const NAME_PAIR_FIELDS = ['step', 'projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'ordinal', 'pairs'] as const;
+const NAME_PAIR_FIELDS = ['step', 'projectId', 'clusterId', 'documentId', 'ownerKind', 'ownerId', 'spacePublication', 'ordinal', 'pairs', 'version', 'write'] as const;
 
 /**
  * The partial names' lookup pairs of the passages the reader may read, both steps in one statement: each passage's pairs of `tag`, or of
  * one of its class (`step` 1), then its pairs of another person under one of their keys (`step` 2), read where the first found a key: what
- * the candidates for a person's other forms are read from. Only a person has pairs: the masker hands the core no key of another's name.
+ * the candidates for a person's other forms are read from, each passage with its version and its write. Only a person has pairs: the masker hands
+ * the core no key of another's name.
  */
 export async function readNamePairs(db: Executor, read: StoreRead & ClassRead & { readonly tag: string; readonly take?: PageAsk<NamePairKey> }) {
     const limits = limitsOf(read.take);
@@ -2928,6 +3068,7 @@ export async function readNamePairs(db: Executor, read: StoreRead & ClassRead & 
     const ofDocument = and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId));
     const named = db.$with('named').as(db.select({
         step: sql<number>`1::pg_catalog.int4`.as('step'), ...documentFactsAs, ordinal: passages.ordinal, pairs: pairsWhere(passages.mentionLookup, own).as('pairs'),
+        version: passages.version, write: passages.tier3Ns,
     }).from(passages).innerJoin(documents, ofDocument).where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
         holdsTagOf(passages.tags, read.tag, classes), isNotNull(pairsWhere(passages.mentionLookup, own)), classes?.held)));
     // Her keys and her own pairs' keys, each once, NULL for none: the second step's condition, which reads no passage where it is NULL.
@@ -2939,13 +3080,14 @@ export async function readNamePairs(db: Executor, read: StoreRead & ClassRead & 
     const theirs = pairsOfKeys(keys, read.tag, classes, sql`(SELECT ${keyed.own} FROM ${keyed})::pg_catalog.text[]`);
     const sharing = db.select({
         step: sql<number>`2::pg_catalog.int4`.as('step'), ...documentFactsAs, ordinal: passages.ordinal, pairs: pairsWhere(passages.mentionLookup, theirs).as('pairs'),
+        version: passages.version, write: passages.tier3Ns,
     }).from(passages).innerJoin(documents, ofDocument).where(and(sql`${keys} IS NOT NULL`, ...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
         isNotNull(pairsWhere(passages.mentionLookup, theirs))));
     const steps = db.$with('steps').as(db.select(fieldsOf(named, NAME_PAIR_FIELDS)).from(named).unionAll(sharing));
     const rows = await db.with(...withClasses(classes, named, keyed, steps)).select(fieldsOf(steps, NAME_PAIR_FIELDS)).from(steps)
         .where(and(classes?.held, afterKey([steps.step, steps.documentId, steps.ordinal], read.take, NAME_PAIR_KEY)))
         .orderBy(asc(steps.step), asc(steps.documentId), asc(steps.ordinal)).limit(limits.rows + 1);
-    return paged(readableRows(rows, documentReadFacts, read), limits, (r): NamePairKey => [r.step, r.documentId, r.ordinal]);
+    return paged(readableRows(rows, documentReadFacts, read), limits, (r): NamePairKey => [r.step, r.documentId, r.ordinal], unversioned);
 }
 
 // ------------------------------------------------------------------------------------------------------------- the graph
@@ -3019,6 +3161,8 @@ function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: Readonly
         statement: memories.content,
         eventPeriod: memories.eventPeriod,
         eventPeriodLabel: memories.eventPeriodLabel,
+        recordVersion: memories.documentVersion,
+        write: memories.tier3Ns,
         // Held to a day's form by traversalNames, which every traversal runs first where a period is asked.
         inside: (at === undefined ? sql<boolean | null>`true` : inPeriod(memories.eventPeriod, at, read.today!, own([isNotNull(recordParticipants.rolePeriod)]),
             own([meets(recordParticipants.rolePeriod, at, read.today!)]))).as('inside'),
@@ -3031,7 +3175,7 @@ function stepLinks(db: Executor, read: TraversalRead, step: Step, rule: Readonly
     return { links, classed };
 }
 const RECORD_OF_LINK = ['projectId', 'clusterId', 'memoryId', 'ownerKind', 'ownerId', 'deletedAt', 'deletionClaim', 'spacePublication', 'memoryType',
-    'documentId', 'statement', 'eventPeriod', 'eventPeriodLabel', 'inside', 'ownRole'] as const;
+    'documentId', 'statement', 'eventPeriod', 'eventPeriodLabel', 'recordVersion', 'write', 'inside', 'ownRole'] as const;
 
 /** Every text a traversal binds, held to its forms first, and its bounds, each a whole number in its own. */
 function traversalNames(read: TraversalRead): unknown[] {
@@ -3049,7 +3193,7 @@ function rankedOf(db: Executor, classed: ReturnType<typeof stepLinks>['classed']
         via: classed.via, projectId: classed.projectId, clusterId: classed.clusterId, memoryId: classed.memoryId,
         ownerKind: classed.ownerKind, ownerId: classed.ownerId, deletedAt: classed.deletedAt, deletionClaim: classed.deletionClaim,
         spacePublication: classed.spacePublication, memoryType: classed.memoryType, documentId: classed.documentId, statement: classed.statement,
-        eventPeriod: classed.eventPeriod, eventPeriodLabel: classed.eventPeriodLabel, ownRole: classed.ownRole,
+        eventPeriod: classed.eventPeriod, eventPeriodLabel: classed.eventPeriodLabel, recordVersion: classed.recordVersion, write: classed.write, ownRole: classed.ownRole,
         place: sql<number>`pg_catalog.row_number() OVER (PARTITION BY ${classed.via} ORDER BY ${classed.clusterId}, ${classed.memoryId})`.as('place'),
     }).from(classed).where(sql`${classed.inside} IS TRUE`));
 }
@@ -3076,6 +3220,7 @@ function keptOf(db: Executor, ranked: ReturnType<typeof rankedOf>, name: string,
         projectId: ranked.projectId, clusterId: ranked.clusterId, memoryId: ranked.memoryId, ownerKind: ranked.ownerKind,
         ownerId: ranked.ownerId, deletedAt: ranked.deletedAt, deletionClaim: ranked.deletionClaim, spacePublication: ranked.spacePublication,
         memoryType: ranked.memoryType, documentId: ranked.documentId, statement: ranked.statement, eventPeriod: ranked.eventPeriod, eventPeriodLabel: ranked.eventPeriodLabel,
+        recordVersion: ranked.recordVersion, write: ranked.write,
     };
     return db.$with(`kept${name}`).as(db.select({
         ...record,
@@ -3084,7 +3229,7 @@ function keptOf(db: Executor, ranked: ReturnType<typeof rankedOf>, name: string,
     }).from(ranked).where(lte(ranked.place, cap)).groupBy(...Object.values(record)));
 }
 const KEPT_FIELDS = ['projectId', 'clusterId', 'memoryId', 'ownerKind', 'ownerId', 'deletedAt', 'deletionClaim', 'spacePublication', 'memoryType',
-    'documentId', 'statement', 'eventPeriod', 'eventPeriodLabel', 'via', 'ownRole'] as const;
+    'documentId', 'statement', 'eventPeriod', 'eventPeriodLabel', 'recordVersion', 'write', 'via', 'ownRole'] as const;
 
 /**
  * A record's key one of the records a CTE holds, the CTE read as a list: IN plans it a hash, as it plans a list parameter, where a join of
@@ -3114,9 +3259,9 @@ type TraversalStep = {
     readonly next: ReturnType<typeof nextOf>;
 };
 
-/** A step's count of its frontier, `from`, and its identities cut, each with its degree and the record it was cut after. */
+/** A step's count of its frontier, `from`, and its identities cut, each with its degree and the record it was cut after, with where that one is written. */
 export type TraversalLevel = {
-    readonly from: number; readonly cut: ReadonlyArray<{ readonly entity: string; readonly records: number; readonly after: [string, string] }> | null;
+    readonly from: number; readonly cut: ReadonlyArray<{ readonly entity: string; readonly records: number; readonly after: [string, string]; readonly saidIn: SaidIn }> | null;
 };
 /** A form's records under the traversal's filters, and of its first `cap` those the traversal kept. */
 export type TraversalForm = { readonly tag: string; readonly records: number; readonly readHere: number };
@@ -3173,7 +3318,8 @@ export async function readTraversal(db: Executor, read: TraversalRead) {
         const [degrees, ranked] = [(column: string) => sql`${s.degrees}.${sql.identifier(column)}`, (column: string) => sql`${s.ranked}.${sql.identifier(column)}`];
         return sql`pg_catalog.jsonb_build_object('from', ${at === 0 ? sql`1` : sql`(SELECT pg_catalog.count(*) FROM ${steps[at - 1]!.next})`},
             'cut', (SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('entity', ${degrees('via')}, 'records', ${degrees('degree')},
-                'after', pg_catalog.jsonb_build_array(${ranked('cluster_id')}, ${ranked('memory_id')})) ORDER BY ${degrees('via')})
+                'after', pg_catalog.jsonb_build_array(${ranked('cluster_id')}, ${ranked('memory_id')}),
+                'saidIn', pg_catalog.jsonb_build_array(${ranked('document_id')}, ${ranked('document_version')}, ${ranked('tier3_ns')})) ORDER BY ${degrees('via')})
                 FROM ${s.degrees} JOIN ${s.ranked} ON ${ranked('via')} = ${degrees('via')} AND ${ranked('place')} = ${cap} WHERE ${degrees('degree')} > ${cap}))`;
     });
     const counts = db.$with('counts').as(db.select({
@@ -3272,13 +3418,14 @@ export async function searchRecords(db: Executor, read: NearestRead & HoldsAt & 
             : sql<Standing | null>`((${standingsOf(db, at, found)}) -> ${name})`,
         moved: (read.moved === true ? sql<Moved[] | null>`((SELECT k.marks FROM ${marks} AS k) -> 'moved' -> ${name})` : sql<Moved[] | null>`NULL::pg_catalog.jsonb`).as('moved'),
         versions: (read.moved === true ? sql<Marks['versions']>`((SELECT k.marks FROM ${marks} AS k) -> 'versions')` : sql<Marks['versions']>`NULL::pg_catalog.jsonb`).as('versions'),
+        saidIn: (read.moved === true ? sql<Marks['saidIn']>`((SELECT k.marks FROM ${marks} AS k) -> 'saidIn')` : sql<Marks['saidIn']>`NULL::pg_catalog.jsonb`).as('said_in'),
     }).from(nearest)
         .innerJoin(memories, and(eq(memories.projectId, read.scope.projectId), eq(memories.clusterId, nearest.clusterId), eq(memories.memoryId, nearest.memoryId)))
         .leftJoin(documents, and(eq(documents.projectId, memories.projectId), eq(documents.documentId, memories.documentId),
             ...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters)))
         .where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), isNotNull(memories.typeVersion), generationHeld(read)))
         .orderBy(asc(nearest.d), asc(nearest.clusterId), asc(nearest.memoryId));
-    return readableRows(rows, memoryReadFacts, read).map(({ versions, ...row }) => ({ ...row, ...markOf(row.standing, row.moved, versions, read) }));
+    return readableRows(rows, memoryReadFacts, read).map(({ versions, saidIn, ...row }) => ({ ...row, ...markOf(row.standing, row.moved, { versions, saidIn }, read) }));
 }
 
 // ------------------------------------------------------------------------------------------------------------- an agent's reads

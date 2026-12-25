@@ -1999,13 +1999,13 @@ test('@lesson the forms a step on are reached through a pair the reader may read
     assert.deepEqual(await pairs({ ...AS_QUILL, reader: subject(WREN) }), [[hidden, near], [near, 'NR']], 'the control: its writer reads both, a step on');
 });
 
-// @lesson -- red with a reply's writers told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onWriters and
+// @lesson -- red with a reply's writers told of what it read and left out, or untold of what it shows (tools.ts, ToolOptions.onShown and
 // pageOf's `shown`): a page cut by its characters, the nearest records that fit, a role, a form written as one, a table's first line or a
 // type a refusal names, each told otherwise than shown -- which a chat's turn reads to say whether its model was shown an agent's text.
 test('@lesson each tool tells the writer of every fragment its reply shows -- a row whole or in parts, a role, a word written as one, a table\'s first line, a type a refusal names -- once the reply is written, and of none it leaves out', async () => {
     const told = async <R>(run: (options: ToolOptions) => Promise<unknown>) => {
         const writers: Writer[] = [];
-        const reply = await answeredOrRefused<R>(run({ forModel: true, onWriters: (some) => { writers.push(...some); } }));
+        const reply = await answeredOrRefused<R>(run({ forModel: true, onShown: (some) => { writers.push(...some.flatMap((f) => f.writers)); } }));
         return { reply, writers: writers.map((w) => [w.ownerKind, w.ownerId, w.speaker]) };
     };
     const AGENT_OF_QUILL = ['subject', QUILL, 'agent'];
@@ -2063,6 +2063,106 @@ test('@lesson each tool tells the writer of every fragment its reply shows -- a 
         assert.equal(nearest.writers.length, nearest.reply.records.length, 'the nearest records: those shown alone');
     } finally {
         await deleteRecords([...wide, long!]);
+    }
+});
+
+/**
+ * A reply of a model's with the documents of `mine` whose words it holds, each known by words of its own (`mine`, by document), and those it is told of
+ * (ToolOptions.onShown), each at its version and in a write its passages, its brief or its records were masked in.
+ */
+async function shownAndTold(mine: ReadonlyMap<string, readonly string[]>, run: (options: ToolOptions) => Promise<unknown>) {
+    const told = new Map<string, Set<string | null>>();
+    const reply = await run({ forModel: true, onShown: (fragments) => {
+        for (const [document, version, write] of fragments.flatMap((f) => f.saidIn)) {
+            assert.equal(version, 1, 'at the version read');
+            told.set(document, (told.get(document) ?? new Set()).add(write));
+        }
+    } });
+    assert.deepEqual(reply, await run({ forModel: true }), 'its reply the same, told or not');
+    const writes = new Map<string, Set<string>>();
+    for (const row of await s.sql<Array<{ id: string; ns: string }>>`SELECT document_id AS id, tier3_ns AS ns FROM core.passages WHERE project_id = ${PROJECT} AND tier3_ns IS NOT NULL
+        UNION SELECT document_id, tier3_ns FROM core.memories WHERE project_id = ${PROJECT} UNION SELECT document_id, brief_ns FROM core.documents WHERE project_id = ${PROJECT} AND brief_ns IS NOT NULL`) {
+        writes.set(row.id, (writes.get(row.id) ?? new Set()).add(row.ns));
+    }
+    const text = JSON.stringify(reply);
+    for (const [document, by] of told) if (mine.has(document)) for (const write of by) assert.ok(write !== null && writes.get(document)!.has(write), `${document} told in a write of its own, not ${String(write)}`);
+    return { reply, text, shown: [...mine].flatMap(([document, words]) => (words.some((word) => text.includes(word)) ? [document] : [])).sort(), told: [...told.keys()].filter((document) => mine.has(document)).sort() };
+}
+
+// @lesson -- red with a reply that shows a document's words and tells nothing of it (tools.ts, each tool's `onShown`), a form, a role, a candidate, a table's
+// first line or an identity a graph was cut at among them: an answer that gives them outlives the document; or with a reply told of a document it read and
+// shows nothing of -- a row past its room, a form past those it lists, a line of a table left out --: an answer that goes with words it was never shown.
+test('@lesson a model\'s reply is told of each document whose words it shows, by the version and the write they come from, whichever tool shows them -- a passage, a record, a role, a form written as one and a step on, a candidate, a table\'s line and its first, a record a graph is cut after --, and of no other', async () => {
+    const [START, NEAR_IT, HER, SHARES, FIRST_NAME] = [ORG(0x700), ORG(0x701), PERSON(0x702), PERSON(0x703), PERSON(0x704)];
+    const id = (n: number) => documentId(0x700 + n);
+    const surname = lookupKey('okkerby');
+    const [wendeline, isolde] = [lookupKey('wendeline'), lookupKey('isolde')];
+    const name = (anchor: string, first: string) => [{ key: surname, anchor, component: 'surname' as const }, { key: first, anchor, component: 'first' as const }];
+    const doc = (n: number, words: readonly string[], spec: Partial<DocumentSpec>): [DocumentSpec, readonly string[]] =>
+        [{ id: id(n), owner: WREN, published: true, passages: [{ page: 1, text: 'Nothing of note.' }], records: [], ...spec }, words];
+    const keeping = (word: string, role: string, more: Partial<RecordSpec> = {}): RecordSpec => ({ type: 'finding', statement: `The ${word} keeping.`, fields: { topic: 'the keeping', finding: `${word} it is` }, participants: [[START, role]], ...more });
+    const docs = [
+        doc(1, ['vermilion', 'sluice warden'], { passages: [{ page: 1, text: `${START} painted the winch vermilion.` }], records: [keeping('vermilion', 'sluice warden')] }),
+        doc(2, ['VRML'], { passages: [{ page: 1, text: `${START} (VRML).` }], forms: [[START, 'VRML']] }),
+        doc(3, [NEAR_IT], { passages: [{ page: 1, text: `${START} (${NEAR_IT}).` }], forms: [[START, NEAR_IT]] }),
+        doc(4, ['NRML'], { passages: [{ page: 1, text: `${NEAR_IT} (NRML).` }], forms: [[NEAR_IT, 'NRML']] }),
+        doc(5, ['Lampkeeper'], { passages: [{ page: 1, table: { no: 1, lines: [['Berth', 'Lampkeeper'], ['first', 'the elder']] } }] }),
+        doc(6, ['Tollward', 'ketch'], { passages: [{ page: 1, table: { no: 1, lines: [['Tollward', 'Toll'], ['barge', '17'], ['ketch', '23']] } }] }),
+        doc(7, [HER, 'wended'], { passages: [{ page: 1, text: `${HER} wended.`, lookup: name(HER, wendeline) }] }),
+        doc(8, [SHARES], { passages: [{ page: 1, text: `${SHARES} waited.`, lookup: name(SHARES, isolde) }] }),
+        doc(9, [FIRST_NAME], { passages: [{ page: 1, text: `${FIRST_NAME} waited.`, lookup: [{ key: wendeline, anchor: FIRST_NAME, component: 'first' }] }] }),
+        // Words no reply below shows: another role's, a form past a step on, a person who shares no word.
+        doc(10, ['cerulean'], { passages: [{ page: 1, text: 'The winch is cerulean no more.' }] }),
+        // Two passages of more than half a reply each, and a record of more than a reply.
+        doc(11, ['ochre'], { passages: [{ page: 1, text: `${START} ${'ochre and '.repeat(700)}` }] }),
+        doc(12, ['umber'], { passages: [{ page: 1, text: `${START} ${'umber and '.repeat(700)}` }] }),
+        doc(13, ['a sienna', 'night warden'], { records: [keeping('a sienna', 'night warden', { fields: { topic: 'the long keeping', finding: 'a sienna hue, '.repeat(1_000) } })] }),
+    ];
+    for (const [spec] of docs) await writeDocument(spec);
+    // Each passage in a write of its own, as its page's.
+    for (const row of await s.sql<Array<{ document_id: string; ordinal: number }>>`SELECT document_id, ordinal FROM core.passages WHERE project_id = ${PROJECT} AND document_id = ANY(${docs.map(([spec]) => spec.id)})`) {
+        const ns = createHash('sha256').update(`${row.document_id}/${row.ordinal}`).digest('hex').slice(0, 16);
+        await s.sql`INSERT INTO core.tier3_namespaces ${s.sql({ project_id: PROJECT, ns, owner_kind: 'family', cluster_id: SPACE, memory_id: row.document_id.slice(4), masked_by: 'TEST' })}`;
+        await s.sql`UPDATE core.passages SET tier3_ns = ${ns} WHERE project_id = ${PROJECT} AND document_id = ${row.document_id} AND ordinal = ${row.ordinal}`;
+    }
+    const mine = new Map(docs.map(([spec, words]) => [spec.id, words]));
+    const run = (call: (options: ToolOptions) => Promise<unknown>) => shownAndTold(mine, call);
+    const vector = vectorOf('The vermilion keeping.');
+    const cases: ReadonlyArray<readonly [name: string, call: (options: ToolOptions) => Promise<unknown>, shown: readonly number[]]> = [
+        ['an identity\'s summary: its roles, its forms and a step on', (o) => entity(s.db, AS_QUILL, { tag: START }, o), [1, 2, 3, 4, 13]],
+        ['a person\'s summary: who shares a word of her name, and hers', (o) => entity(s.db, AS_QUILL, { tag: HER }, o), [7, 8, 9]],
+        ['the list of who does', (o) => entity(s.db, AS_QUILL, { tag: HER, list: 'candidates' }, o), [7, 8, 9]],
+        ['an identity\'s passages, those that fit', (o) => entity(s.db, AS_QUILL, { tag: START, list: 'passages' }, o), [1, 2, 3, 11]],
+        ['an identity\'s records', (o) => entity(s.db, AS_QUILL, { tag: START, list: 'records' }, o), [1, 13]],
+        ['a graph: its edges and the forms', (o) => graph(s.db, AS_QUILL, { start: START }, o), [1, 2, 3, 4, 13]],
+        ['a type\'s units, and the roles its records write', (o) => records(s.db, AS_QUILL, { type: 'finding', where: { participant: START, role: 'SLUICE warden' } }, o), [1, 13]],
+        ['a unit no reply holds, its first part', (o) => records(s.db, AS_QUILL, { type: 'finding', where: { field: { topic: 'the long keeping' } } }, o), [13]],
+        ['table lines, and the first line of a table that names no such column', (o) => records(s.db, AS_QUILL, { type: 'table_line', where: { doc: [id(5), id(6)], cell: { toll: '23' } } }, o), [5, 6]],
+        ['table lines of a table, another\'s left out', (o) => records(s.db, AS_QUILL, { type: 'table_line', where: { doc: [id(5), id(6)], contains: 'ketch' } }, o), [6]],
+        ['a page', (o) => readPage(s.db, AS_QUILL, { doc: id(1), page: 1 }, o), [1]],
+        ['a page of a table', (o) => readPage(s.db, AS_QUILL, { doc: id(6), page: 1 }, o), [6]],
+        ['the nearest records, but one no reply holds', (o) => recordSearch(s.db, AS_QUILL, { vector, embeddingModel: EMBEDDING_SPACE_STAMP }, o), [1]],
+    ];
+    for (const [what, call, expected] of cases) {
+        const { shown, told, text } = await run(call);
+        assert.deepEqual(shown, expected.map(id), `the control: ${what}: ${text.slice(0, 1500)}`);
+        // A person's candidates rest on her own passages too, which hold the word they share: named by her tag alone.
+        assert.deepEqual(told, shown, what);
+    }
+    // A graph cut at an identity names the record it is cut after, one of those it kept, though it has no room to show it; and nothing of the one past it.
+    const MANY = ORG(0x720);
+    const many = await writeAlone(PROJECT, Array.from({ length: GRAPH_CAP + 1 }, (_, k) => ({ type: 'event', statement: `Call ${k}, ${'at low water, '.repeat(40)}`, fields: { name: `call ${k}` }, participants: [[MANY, 'caller']] })));
+    try {
+        const documentsOf = new Map((await s.sql<Array<{ record: string; document: string }>>`SELECT memory_id AS record, document_id AS document FROM core.memories WHERE project_id = ${PROJECT}
+            AND memory_id = ANY(${many})`).map((r) => [r.record, r.document]));
+        const told = new Set<string>();
+        const reply = await answered<GraphReply>(graph(s.db, AS_QUILL, { start: MANY }, { forModel: true, onShown: (fragments) => { for (const [document] of fragments.flatMap((f) => f.saidIn)) told.add(document); } }));
+        const edges = reply.hops[0]!.shown.map((edge) => edge.record[1]);
+        const after = reply.cut_at![0]!.after[1];
+        assert.ok(edges.length > 0 && !edges.includes(after), `the control: ${edges.length} records shown, the one it is cut after none of them`);
+        assert.deepEqual([...told].sort(), [...edges, after].map((record) => documentsOf.get(record)!).sort(), 'the records shown and the one it is cut after');
+    } finally {
+        await deleteRecords(many);
     }
 });
 

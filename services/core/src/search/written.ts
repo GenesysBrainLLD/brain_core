@@ -5,6 +5,7 @@
 // whose document the reader does not read names none. Two forms: the client's, members of the row; the model's, labels, which name no app, client, instant or subject.
 
 import { ownedBy, readerNamespace, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import type { SaidIn } from '../repositories/storeReads.ts';
 import type { DOCUMENT_SOURCES, DOCUMENT_SPEAKERS } from '../schema/core-hierarchy.ts';
 
 type DocumentSource = typeof DOCUMENT_SOURCES[number];
@@ -95,6 +96,13 @@ export function creatorClassOf(facts: Pick<WrittenFacts, 'ownerKind' | 'ownerId'
 
 /** Who wrote a fragment a model is shown, as the statement that read the fragment read its row: the namespace and the declared speaker. */
 export type Writer = Pick<WrittenFacts, 'ownerKind' | 'ownerId' | 'speaker'>;
+/**
+ * A fragment a reply shows its model -- a passage, a record, a table's line or its first, a role, a form, a candidate, a day --, told once the reply is
+ * written: the writers its words are read as an agent's by (agentWrote), and where they come from (storeReads.ts, SaidIn), what an answer that gives them
+ * falls with. The two in one telling, so that a reply that tells of a fragment says both; none where the fragment holds nobody's words, or no writer is
+ * known for it.
+ */
+export type Fragment = { readonly writers: readonly Writer[]; readonly saidIn: readonly SaidIn[] };
 
 /**
  * Whether a fragment `writer` wrote is an agent's text to `reader`: an agent spoke it, and it is not a key's own namespace's, whose words

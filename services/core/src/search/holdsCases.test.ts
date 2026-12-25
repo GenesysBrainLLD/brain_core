@@ -1919,6 +1919,70 @@ function toldOfRow(c: HoldsCase, marks: Readonly<Record<string, readonly Told[]>
     return [...of(on(row.documentId, row.ordinal), false), ...of(words, true)];
 }
 
+/** A document's id or a record's, wherever a reply names one. */
+const DOCUMENT_OR_RECORD = /"(?:(doc_[0-9a-f]{32})|([0-9a-f]{32}))"/gu;
+/**
+ * A tool's reply to the model, with the memories its fragments come from (written.ts, Fragment), `told`, each at the version its document is read at and in a
+ * write of its own, and those the reply names by a document's id or a record's.
+ */
+async function followed(c: HoldsCase, docs: ReadonlyMap<string, { readonly id: string; readonly version: number }>, recordOf: ReadonlyMap<string, string>, ask: (options: ToolOptions) => Promise<unknown>) {
+    const memoryOf = memoriesOf(docs);
+    const memoryOfRecord = new Map([...recordOf].map(([id, record]) => [id, c.records.find((r) => r.id === record)!.memory]));
+    const told = new Set<string>();
+    const reply = await ask({ now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onShown: (fragments) => {
+        for (const [document, version, write] of fragments.flatMap((f) => f.saidIn)) {
+            const memory = memoryOf.get(document)!;
+            assert.equal(version, docs.get(memory)!.version, `${memory} at the version read`);
+            assert.ok(write === null || [...memoryOfRecord].some(([id, of]) => of === memory && id.endsWith(write)), `${memory} in a write of its own, ${String(write)}`);
+            told.add(memory);
+        }
+    } });
+    assert.ok(!('error' in (reply as object)), JSON.stringify(reply));
+    const named = new Set([...JSON.stringify(reply).matchAll(DOCUMENT_OR_RECORD)].flatMap(([, document, record]) => (document !== undefined ? memoryOf.get(document) : memoryOfRecord.get(record!)) ?? []));
+    return { reply, told, named };
+}
+/** The days a memory says by itself and by its records: its own, the first its document covers and the first past it, and each record's period's alike. */
+const daysOf = (c: HoldsCase, m: Memory, records: readonly Rec[]): string[] => [m.stated, ...m.covers ?? [],
+    ...records.flatMap((r) => (periodOf(r, fieldsOf(r), m) ?? '').match(/\d{4}-\d{2}-\d{2}/gu) ?? [])];
+/**
+ * What a unit's row says that no memory told says (`told`): the unit's words, by a statement of the unit; a value, by one that gives it in its field; a day,
+ * by a memory whose own it is or whose records state it, the last a value held on by one of the day after; none of a window's own ends.
+ */
+function unsaid(c: HoldsCase, type: string, row: UnitRow, told: ReadonlySet<string>, window?: readonly [string, string]): string[] {
+    const wordsOf = (words: unknown) => rootedIn(c)(JSON.stringify(sortedKeys(words)));
+    const of = c.records.filter((r) => told.has(r.memory) && r.type === type && (row.unit === null || wordsOf(unitKeyOf(r, fieldsOf(r))?.[2]) === wordsOf(row.unit)));
+    const said = c.memories.filter((m) => told.has(m.id)).flatMap((m) => daysOf(c, m, of.filter((r) => r.memory === m.id)));
+    const gives = (field: string, value: string) => (field === '_state' ? of.length > 0 : of.some((r) => fieldsOf(r)[field] === value));
+    const day = (of: string, which: string | null | undefined, days: readonly string[] = said) => (which === null || which === undefined || days.includes(which) ? [] : [`${of} ${which}`]);
+    return [
+        ...(of.length > 0 ? [] : [`the words ${JSON.stringify(row.unit)}`]),
+        ...Object.entries(row.front).flatMap(([field, values]) => values.flatMap((v) => [...(gives(field, v.value) ? [] : [`${field} ${v.value}`]), ...day(`${field} stated`, v.day)])),
+        ...Object.entries(row.since ?? {}).flatMap(([field, since]) => day(`${field} since`, since)),
+        ...Object.entries(row.attested_until ?? {}).flatMap(([field, until]) => day(`${field} until`, until, c.memories.filter((m) => told.has(m.id)).flatMap((m) => m.covers?.[1] ?? []))),
+        ...(row.ended ?? []).flatMap((e) => day(`${e.fields.join(', ')} ended`, e.day)), ...day('next change', row.next_change), ...day('held', row.occurrence?.day),
+        ...Object.entries(row.held_in ?? {}).flatMap(([field, held]) => held.flatMap((h) => [...(gives(field, h.value) ? [] : [`in the window, ${field} ${h.value}`]),
+            ...(h.from === window?.[0] ? [] : day(`in the window, ${field} ${h.value} from`, h.from)), ...(h.to === window?.[1] ? [] : day(`in the window, ${field} ${h.value} to the day before`, nextDay(h.to)))])),
+    ];
+}
+/**
+ * What the model's tools show of a case that no memory they are told of says: of its units, a day asked and every day of the case (unsaid); of each unit's
+ * history and of the records nearest a question, each memory a reply names and tells nothing of, which a history names its unit's words by.
+ */
+async function outliving(c: HoldsCase, project: string, recordOf: ReadonlyMap<string, string>, docs: ReadonlyMap<string, { readonly id: string; readonly version: number; readonly published: boolean }>): Promise<string[]> {
+    const read = readOf(c, project);
+    const days = c.memories.flatMap((m) => daysOf(c, m, c.records.filter((r) => r.memory === m.id))).sort();
+    const window = [days[0]!, days.at(-1)!] as const;
+    const unnamed = (what: string, { told, named }: { readonly told: ReadonlySet<string>; readonly named: ReadonlySet<string> }) => [...named].filter((memory) => !told.has(memory)).map((memory) => `${what} names ${memory}`);
+    const units = [...new Set(c.records.map((r) => r.type))].flatMap((type) => [undefined, window].map(async (held) => {
+        const page = await followed(c, docs, recordOf, (options) => records(s.db, read, { type, ...(held === undefined ? {} : { where: { held_in: held } }) }, options));
+        return [...unnamed(`records of ${type}`, page), ...(page.reply as RecordsReply).rows.flatMap((row) => unsaid(c, type, row, page.told, held).map((what) => `records of ${type}: ${what}`))];
+    }));
+    const readable = [...recordOf].filter(([, record]) => docs.get(c.records.find((r) => r.id === record)!.memory)!.published);
+    const histories = readable.slice(0, 3).map(async ([id, record]) => unnamed(`the history of ${record}`, await followed(c, docs, recordOf, (options) => unitHistory(s.db, read, { record: [SPACE, id] }, options))));
+    const nearest = followed(c, docs, recordOf, (options) => recordSearch(s.db, read, { vector: NEAR, embeddingModel: EMBEDDING_SPACE_STAMP }, options)).then((found) => unnamed('record_search', found));
+    return (await Promise.all([...units, ...histories, nearest])).flat();
+}
+
 before(async () => {
     s = await createScratchDatabase();
     for (const user of [OWNER, READER]) await s.sql`INSERT INTO core.users (subject) VALUES (${user})`;
@@ -2020,6 +2084,8 @@ CASES.forEach((c, n) => {
             ({ ...(of === undefined ? {} : { of }), ...(fact === undefined ? {} : { fact }), told: toldBy([entry], docs)[0] })))), rows.map((row) => sorted(toldOfRow(c, marks, row, docs))), 'in each row');
         assert.deepEqual(clients.map((row) => JSON.stringify(rowOf(row, null))), rows.map((row) => JSON.stringify(rowOf(row, null))), 'a client\'s rows');
         assert.deepEqual(clients.flatMap((row) => row.moved), [], 'nothing of it read for a client');
+        // What a model's reply shows of the case, whichever tool shows it, is said by a memory the reply is told of: no answer outlives what it gives.
+        assert.deepEqual(await outliving(c, project, recordOf, docs), [], 'each thing shown said by a memory told');
     });
 });
 
@@ -3159,6 +3225,70 @@ test('@lesson the records tool tells the version read of each document that says
         assert.deepEqual(reply, await ask({}), `${name}: its reply the same, told or not`);
         assert.deepEqual([...new Set(versions)].sort(), ending.map((m) => `${docs.get(m)!.id}:${docs.get(m)!.version}`).sort(), name);
     }
+});
+
+// @lesson -- red with what a unit's row says beside the records it names followed by no statement that says it (storeReads.ts, frontOfUnit's `toldOf`, `heldBy`;
+// search/tools.ts, records): the day a value holds since or is attested until, the day the front next changes, a value of a window asked and the days it held
+// there, the unit's words -- an answer that gives one outlives its statement --; or with more of them told than give it, statements that a row shows nothing of.
+test('@lesson the records tool is told, beside the records a row names, one statement of each thing the row says that none of them does -- since when and until when a value holds, the next change, each value of a window by those that held it and the word that closed it, the unit\'s words --, and of no other', async () => {
+    const [H, item] = [PIER_C, { type: 'survey_item' }];
+    const fact = (id: string, stated: string, ticket: number, values: Readonly<Record<string, string>>, period?: Rec['period'], more: Partial<Memory> = {}, of: Partial<Rec> = {}) =>
+        [said(id, H, stated, ticket, 'Of the berth.', more), pierBerth(`${id}s`, id, values, { ...item, ...(period === undefined ? {} : { period }), ...of })] as const;
+    // Four values of the spring, each closing the one before, whose records take the row's three places of the newest.
+    const spring = [2, 3, 4, 5].map((month, i) => fact(`later${month}`, `2040-0${month}-01`, 20 + i, { status: `of month ${month}` }, [`2040-0${month}-01`, null], {}, { kind: 'changes' }));
+    const January = ['2040-01-10', '2040-01-20'] as const;
+    const open = (id: string, day: string, ticket: number, until: string | null = null) => fact(id, `2040-01-${day}`, ticket, { status: 'open' }, [`2040-01-${day}`, until]);
+    const cases: ReadonlyArray<readonly [name: string, facts: ReadonlyArray<readonly [Memory, ...Rec[]]>, beside: readonly string[], window?: readonly [string, string]]> = [
+        ['nothing but what its records say', [fact('m1', '2040-03-01', 1, { status: 'open' }), fact('m2', '2040-03-05', 2, { finding: 'a crack' })], []],
+        ['since when, by the first of five', ['01', '02', '03', '04', '05'].map((day, i) => open(`m${i + 1}`, day, i + 1)), ['m1']],
+        ['until when, by the document that covers it longest', ['07', '06', '05', '04'].map((month, i) => fact(`m${i + 1}`, `2039-0${i + 1}-15`, i + 1, { status: 'open' }, undefined,
+            { said: false, covers: ['2039-01-01', `2039-${month}-01`] })), ['m1']],
+        ['the next change, by the first of five plans', [fact('m0', '2040-01-01', 1, { status: 'open' }), ...[2, 3, 4, 5, 6].map((month, i) =>
+            fact(`m${i + 1}`, `2040-03-0${i + 1}`, i + 2, { status: `of month ${month}` }, [`2041-0${month}-01`, null], {}, { kind: 'changes' }))], ['m1']],
+        ['the unit\'s words, by the end alone that names it', [fact('m1', '2040-03-01', 1, {}, undefined, {}, { kind: 'ends', ended: [] })], ['m1']],
+        ['a window\'s value', [open('m1', '01', 1), ...spring], ['m1'], January],
+        ['a window\'s value, by one of the two that held it all through', [open('m1', '01', 1), open('m2', '05', 2), ...spring], ['m1'], January],
+        ['a window\'s value, by the two that held it one after the other', [open('m1', '01', 1, '2040-01-15'), open('m2', '15', 2, '2040-01-25'), ...spring], ['m1', 'm2'], January],
+        ['a window\'s value, twice', [open('m1', '01', 1, '2040-01-13'), open('m2', '17', 2, '2040-01-25'), ...spring], ['m1', 'm2'], January],
+        ['the day it stopped, by the value that took its place', [open('m1', '01', 1), fact('m2', '2040-01-15', 2, { status: 'shut' }, ['2040-01-15', null], {}, { kind: 'changes' }), ...spring], ['m1', 'm2'], January],
+        ['the day it stopped, by the word that ended it', [open('m1', '01', 1), fact('m2', '2040-01-15', 2, {}, ['2040-01-15', null], {}, { kind: 'ends', ended: ['status'] }), ...spring], ['m1', 'm2'], January],
+        ['the day it stopped, by a memory that replaced it and states nothing', [open('m1', '01', 1), [said('m2', H, '2040-01-15', 2, 'Never mind it.', { replaces: { memory: 'm1', because: 'changed' } })] as const, ...spring], ['m1', 'm2'], January],
+        ['a window\'s value known by a receipt alone, from its day', [fact('m1', '2040-01-12', 1, { status: 'open' }, undefined, { said: false, statedAttested: false }), ...spring], ['m1'], January],
+        ['no day of a window, a value that ended before it', [open('m0', '01', 1, '2040-01-05'), open('m1', '06', 2), ...spring], ['m1'], January],
+        ['since when, by the statement whose place a memory that found it wrong takes', [fact('m1', '2040-01-01', 1, { status: 'open' }, ['2040-01-01', null]),
+            fact('m2', '2040-02-01', 2, { status: 'shut' }, undefined, { replaces: { memory: 'm1', because: 'wrong' } }),
+            ...[3, 4, 5].map((n) => fact(`m${n}`, `2040-02-0${n}`, n, { status: `mistake ${n}` }, undefined, { writer: PIER_A })),
+            ...[3, 4, 5].map((n) => fact(`r${n}`, `2040-02-1${n}`, n + 10, { finding: 'a crack' }, undefined, { writer: PIER_A, replaces: { memory: `m${n}`, because: 'wrong' } }))], ['m1']],
+    ];
+    for (const [n, [name, facts, beside, window]] of cases.entries()) {
+        const c: HoldsCase = { name: `what a row says beside its records: ${name}`, reader: 'r', day: '2040-06-01', expect: {}, memories: facts.map(([memory]) => memory), records: facts.flatMap(([, ...records]) => records) };
+        const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 100 + n);
+        const { reply, told, named } = await followed(c, docs, recordOf, (options) => records(s.db, readOf(c, project), { type: 'survey_item', ...(window === undefined ? {} : { where: { held_in: window } }) }, options));
+        const row = (reply as RecordsReply).rows[0]!;
+        assert.deepEqual([(reply as RecordsReply).rows.length, unsaid(c, 'survey_item', row, told, window)], [1, []], `${name}: ${JSON.stringify(row)}`);
+        assert.deepEqual([[...told].filter((memory) => !named.has(memory)).sort(), [...named].filter((memory) => !told.has(memory))], [beside, []], `${name}: ${JSON.stringify(row)}`);
+    }
+});
+
+// @lesson -- red with a unit's words left to no statement on a page of its history that shows none of the record asked (storeReads.ts, readUnitHistory's `wordsIn`),
+// or with what closed a statement or stands beside it, on another page, told of none (`marksIn`): an answer that gives them outlives them.
+test('@lesson a page of a unit\'s history is told of the record asked, whose words it gives as the unit\'s, and of what closed each statement it shows, a statement of another page among them', async () => {
+    const H = PIER_C;
+    const count = 30;
+    const c: HoldsCase = { name: 'a history of two pages', reader: 'r', day: '2041-01-01', expect: {},
+        memories: Array.from({ length: count }, (_, n) => said(`m${n}`, H, nextDay('2040-03-01', n), n + 1, 'Of the berth.')),
+        records: Array.from({ length: count }, (_, n) => pierBerth(`s${n}`, `m${n}`, { status: `state ${n}` }, { type: 'survey_item', kind: 'changes' })) };
+    const { project, docs, recordOf } = await worldOf(c, 9 * CASES.length + 130);
+    const asked = [...recordOf].find(([, record]) => record === `s${count - 1}`)![0];
+    const page = (cursor?: unknown) => followed(c, docs, recordOf, (options) => unitHistory(s.db, readOf(c, project), { record: [SPACE, asked], ...(cursor === undefined ? {} : { cursor }) }, options));
+    const first = await page();
+    const { next_cursor, rows } = first.reply as HistoryReply;
+    assert.ok(next_cursor !== undefined && rows.length < count, 'the control: two pages');
+    const second = await page(next_cursor);
+    const shown = (second.reply as HistoryReply).rows.map((row) => c.records.find((r) => r.id === recordOf.get(row.id[1]))!.memory);
+    assert.deepEqual([(second.reply as HistoryReply).unit, shown.length + rows.length, shown.includes(`m${count - 1}`)], [{ berth: PIER }, count, false], 'the control: the unit\'s words on a page that shows no row of the record asked');
+    assert.deepEqual([...second.told].sort(), [...shown, `m${count - rows.length}`, `m${count - 1}`].sort(), 'its rows, the one of the page before that closed the first of them, and the record asked');
+    assert.deepEqual([...first.told].sort(), rows.map((row) => c.records.find((r) => r.id === recordOf.get(row.id[1]))!.memory).sort(), 'the first page: its rows alone');
 });
 
 // @lesson -- red with a row, a record or a graph's edge left out of the model's reply for what it says no longer holds (answer/tools.ts, a search's rows;

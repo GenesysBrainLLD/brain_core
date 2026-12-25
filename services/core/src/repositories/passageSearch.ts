@@ -367,18 +367,20 @@ function placeOf<E extends Record<string, SQL.Aliased | AnyPgColumn>>(db: Execut
         versionTicket: documents.versionTicket,
         day: documents.statedDay,
         dayStated: documents.dayStated,
+        textNs: passages.tier3Ns,
+        briefNs: documents.briefNs,
         ...extra,
     }).from(passages).innerJoin(documents, ofTheDocument).where(passageOf).limit(1).as('place');
 }
 
-/** A row's columns, of its place and of what the statement read beside it: its score, its day's place, the fold's and the displacement's. */
+/** A row's columns, of its place and of what the statement read beside it: its score, its day's place, its text's write and its brief's, the fold's and the displacement's. */
 function rowColumns(place: ReturnType<typeof placeOf<Record<never, never>>>, { kept, besides }: Pick<RowsSource, 'kept' | 'besides'>) {
     return {
         projectId: place.projectId, clusterId: place.clusterId, documentId: place.documentId, ownerKind: place.ownerKind, ownerId: place.ownerId,
         spacePublication: place.spacePublication, version: place.version, ordinal: place.ordinal, page: place.page, text: place.text, isTable: place.isTable,
         score: kept.score, brief: place.brief, documentPeriod: place.documentPeriod, documentPeriodLabel: place.documentPeriodLabel, versionAt: place.versionAt,
         speaker: place.speaker, source: place.source, host: place.host, dayOrder: dayOrderOver(place.receivedAt, place.versionTicket), day: place.day,
-        dayStated: place.dayStated, alsoSaid: kept.alsoSaid, besides,
+        dayStated: place.dayStated, textNs: place.textNs, briefNs: place.briefNs, alsoSaid: kept.alsoSaid, besides,
     };
 }
 
@@ -442,9 +444,7 @@ export async function searchPassages(db: Executor, search: PassageSearch) {
 export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
     const source = fusedOf(db, search, { moved: true, sourced: true });
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
-        textNs: passages.tier3Ns,
         entries: sql<string[] | null>`(${pageUnitEntries(db)})`.as('entries'),
-        briefNs: documents.briefNs,
         briefEntries: sql<string[] | null>`(${briefUnitEntries(db)})`.as('brief_entries'),
         briefSources: sql<string[] | null>`(${briefSourcesOf(db)})`.as('brief_sources'),
         sourceDoc: documents.sourceDoc,
@@ -518,7 +518,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
             });
         }
     }
-    const rows = readable.map(({ textNs: _t, entries: _e, briefNs: _b, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
+    const rows = readable.map(({ entries: _e, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
     // The rows' passages, then each displacing passage the model is shown beside its row, then each that states what holds now, each once.
     const passagesOf = new Map<string, FoundSource['passages'][number]>();
     for (const row of readable) {
@@ -576,7 +576,7 @@ function inClearStatement(db: Executor, source: RowsSource, search: StoreRead, c
     const projectId = search.scope.projectId;
     const levels = db.$with('levels', { switches: sql<unknown>`switches`.as('switches') }).as(sql`${levelsRead(db, projectId, clear, search.scope.clusterIds)}`);
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
-        textNs: passages.tier3Ns, briefNs: documents.briefNs, clear: clearColumn(DOCUMENT_READ_COLUMNS, search.reader, search.scope.clusterIds).as('clear'),
+        clear: clearColumn(DOCUMENT_READ_COLUMNS, search.reader, search.scope.clusterIds).as('clear'),
     });
     const found = db.$with('found').as(db.select({
         ...rowColumns(place, source),
