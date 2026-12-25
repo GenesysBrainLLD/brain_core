@@ -1328,6 +1328,13 @@ function movedCases(): HoldsCase[] {
             records: [berth('s1', 'm1', open), berth('s2', 'm2', closed, { ...changes, period: ['2040-04-01', null] }), berth('s3', 'm3', reopened, { ...changes, period: ['2040-04-01', null] })],
             expect: { units: { [ONE]: { front: { status: ['reopened'], finding: ['a crack'] } } }, moved: { s1: [['status', 'open', 'now', ['reopened', 'm3', '2040-03-08']]],
                 s2: [['status', 'closed', 'never held, now', ['reopened', 'm3', '2040-03-08']]] }, proved: { s2: { status: [] } } } },
+        // @lesson -- red with a value taken to have held since a plan, a proposal or a correction placed nowhere says it too (frontOfUnit, `nevers`): a mistake set
+        // right told as what was, and, where the words that set it right displace its row, told by no line to have never been.
+        ...([['a plan', { ...changes, period: ['2040-04-01', null] }, 'planned'], ['a proposal', { kind: 'proposes' }, 'proposed'],
+            ['a correction that finds nothing', { kind: 'corrects', wrong: { status: 'sunk' } }, 'unplaced']] as ReadonlyArray<readonly [string, Partial<Rec>, 'planned' | 'proposed' | 'unplaced']>)
+            .map(([what, more, list]): HoldsCase => ({ name: `moved: a value a correction found wrong, which ${what} says again: never held`, ...base, memories: days,
+                records: [berth('s1', 'm1', closed), berth('s2', 'm2', { status: 'open' }, { kind: 'corrects', wrong: { status: 'closed' } }), berth('s3', 'm3', { status: 'closed' }, more)],
+                expect: { units: { [ONE]: { front: { status: ['open'], finding: ['a crack'] }, [list]: ['s3'] } }, moved: { s1: [['status', 'closed', 'never held, now', ['open', 'm2', '2040-03-05']]] } } })),
         // @lesson -- red with a period's figure asked again as a state that a day changes (frontOfUnit, `again`'s flow): a figure said again otherwise before
         // it was set right, which was never the period's, told as one that held until then.
         { name: 'moved: a figure of a period, said twice otherwise, then set right: neither ever held', ...base, memories: days,

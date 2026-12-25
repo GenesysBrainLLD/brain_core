@@ -1944,7 +1944,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                     SELECT s.field, s.value FROM ROWS FROM (pg_catalog.unnest(i.field), pg_catalog.unnest(i.value), pg_catalog.jsonb_array_elements(k.again)) AS s(field, value, e)
                     WHERE s.value IS NOT NULL GROUP BY s.field, s.value
                     HAVING pg_catalog.bool_and(s.e ->> 2 = 'corrected' OR COALESCE(s.e ->> 4 <= s.e ->> 3
-                        AND COALESCE(i.day[(s.e ->> 6)::pg_catalog.int4]::pg_catalog.text, s.e ->> 7) < s.e ->> 3, false))) AS v GROUP BY v.field) AS x) END AS nevers
+                        AND COALESCE(i.day[(s.e ->> 6)::pg_catalog.int4]::pg_catalog.text, s.e ->> 7) < s.e ->> 3, false))
+                        FILTER (WHERE s.e ->> 2 NOT IN ('proposed', 'planned', 'unplaced'))) AS v GROUP BY v.field) AS x) END AS nevers
         FROM (SELECT pg_catalog.array_position(f.field, f.first_spoken) AS first,
                 pg_catalog.array_position(f.field, f.last_spoken) + pg_catalog.cardinality(pg_catalog.array_positions(f.field, f.last_spoken)) - 1 AS last OFFSET 0) AS g
             CROSS JOIN LATERAL (SELECT ${sql.join(FRONT_ITEMS.filter((name) => name !== 'space' && name !== 'record').map(run), sql`, `)} OFFSET 0) AS i
