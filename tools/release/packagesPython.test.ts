@@ -146,7 +146,7 @@ test('neither package is left before both are proven: where the one or the other
             mkdirSync(dirname(join(repo, suite)), { recursive: true });
             writeFileSync(join(repo, suite), "import { test } from 'node:test';\ntest('one', () => {});\n");
         }
-        for (const args of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=a', '-c', 'user.email=a@example.test', 'commit', '-q', '-m', 'one']]) output(repo, 'git', args);
+        for (const args of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=a', '-c', 'user.email=a@example.test', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'one']]) output(repo, 'git', args);
         const folder = join(folderOf(t), 'packages');
         await assert.rejects(writePackages(repo, folder, PYTHON), refused(words));
         assert.equal(existsSync(folder), false);

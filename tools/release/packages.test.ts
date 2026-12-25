@@ -129,7 +129,7 @@ test('the guide\'s TypeScript programs typecheck on the package, strict and with
     symlinkSync(join(REPO, 'node_modules', '@types', 'node'), join(folder, 'program', 'node_modules', '@types', 'node'));
     const INIT = { noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true, verbatimModuleSyntax: true, isolatedModules: true, noUncheckedSideEffectImports: true };
     const WAYS = [
-        { module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024'], ...INIT }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] },
+        { module: 'nodenext', lib: ['es2024'] }, { module: 'nodenext', lib: ['es2024'], ...INIT }, { module: 'nodenext', lib: ['es2024', 'dom', 'dom.iterable'], types: ['node'] }, { module: 'esnext', moduleResolution: 'bundler', lib: ['es2024'] },
     ] as const;
     for (const way of WAYS) assert.deepEqual(told(file, way), [], JSON.stringify(way));
     assert.ok(["`Inputs['search']`", "`Outputs['search']`"].every((type) => guide.includes(type)), 'the types the guide names');
