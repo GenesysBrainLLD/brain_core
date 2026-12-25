@@ -18,6 +18,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +27,7 @@ import { maintenanceUrl } from '../db/check.ts';
 import { within } from '../tests/testing/within.ts';
 import { COPIES_KEY_TYPE, recipientOf } from './age.ts';
 import { FolderRefused, SERIES_MOST_MS, SourceFailed, archiveHistories, archiveLog, asked, folderStampOf, orphansOf, serverSeries, stampOf, wholesOf } from './copies.ts';
-import { COPY_FAILURES, archiveOf, failureOf, sidecarOf, statusOf, turn, turnedAnew, wholeNow, whyOf, type CopiesStatus, type CopyFailure } from './main.ts';
+import { COPY_FAILURES, archiveOf, failureOf, servesUntilTold, sidecarOf, statusOf, turn, turnedAnew, wholeNow, whyOf, type CopiesStatus, type CopyFailure } from './main.ts';
 import { bucketPlace, type Held, type Place } from './place.ts';
 import { StoreQuiet, StoreRefused, type Credentials } from './s3.ts';
 import { placeOf, recipientFrom } from './settings.ts';
@@ -89,13 +90,19 @@ const freePort = (): Promise<number> => new Promise<number>((resolve) => {
     s.listen(0, '127.0.0.1', () => { const p = (s.address() as AddressInfo).port; s.close(() => resolve(p)); });
 });
 
+type Sidecar = ChildProcessByStdio<null, Readable, Readable>;
+/** What the sidecar says, each line handed to `take` once it is whole, however its pipe cuts it. */
+const hearing = (child: Sidecar, take: (line: Record<string, unknown>) => void): void => {
+    createInterface({ input: child.stdout }).on('line', (line) => { if (line !== '') take(JSON.parse(line) as Record<string, unknown>); });
+};
+
 /** The sidecar's lines until each of `events` is said; a failure where it ends first or past `ms`, so that its lesson still stops it. */
-function saidUntil(child: ChildProcessByStdio<null, Readable, Readable>, events: readonly string[], ms = 30_000): Promise<Array<Record<string, unknown>>> {
+function saidUntil(child: Sidecar, events: readonly string[], ms = 30_000): Promise<Array<Record<string, unknown>>> {
     const said: Array<Record<string, unknown>> = [];
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`the sidecar said ${JSON.stringify(said)} in ${ms} ms`)), ms);
-        child.stdout.on('data', (chunk: Buffer) => {
-            said.push(...lines(chunk.toString()));
+        hearing(child, (line) => {
+            said.push(line);
             if (events.every((event) => said.some((l) => l['event'] === event))) { clearTimeout(timer); resolve(said); }
         });
         child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`the sidecar ended: ${code}`)); });
@@ -600,7 +607,7 @@ test('@lesson the sidecar\'s own turn archives the timeline\'s history PGDATA ho
     });
     try {
         const said: Array<Record<string, unknown>> = [];
-        child.stdout.on('data', (chunk: Buffer) => { said.push(...lines(chunk.toString())); });
+        hearing(child, (line) => { said.push(line); });
         // The turn's end read off its status, its next ten minutes on; then a moment for a line in flight.
         for (let tries = 0; ; tries += 1) {
             assert.ok(tries < 300 && child.exitCode === null, 'the sidecar ended its first turn within a minute, still running');
@@ -619,19 +626,31 @@ test('@lesson the sidecar\'s own turn archives the timeline\'s history PGDATA ho
 });
 
 /**
- * The sidecar on the server's doubles, each of which writes its process down: psql answers the series alone, and waits at the measure's
- * sample; pg_basebackup hands `archive`, then waits for its stop, or ends well. `t` stops what a lesson that fails leaves on.
+ * The sidecar on the server's doubles, each of which writes down its process and what it is: psql answers the series alone, and waits at the
+ * measure's sample; pg_basebackup hands `archive`, then waits for its stop, or ends well. Past the lesson `t`, whatever its end, each sidecar
+ * and what it started are stopped, then `root`, where they are written down, is removed.
  */
 function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive: Buffer) {
-    const [bin, pids, starts] = ['bin', 'pids', 'starts'].map((name) => join(root, name)) as [string, string, string];
+    const [bin, doubles, starts] = ['bin', 'doubles', 'starts'].map((name) => join(root, name)) as [string, string, string];
     mkdirSync(bin);
+    const written = (what: string) => `echo "$$ ${what}" >> "${doubles}"`;
     const double = (role: string) => `exec "${process.execPath}" "${join(import.meta.dirname, 'testing', 'serverDouble.ts')}" ${role} "$@"`;
-    writeFileSync(join(bin, 'psql'), `#!/bin/sh\necho $$ >> "${pids}"\ncase "$*" in *pg_control_system*) ${double('psql')};; esac\nexec sleep 60\n`, { mode: 0o700 });
-    writeFileSync(join(bin, 'pg_basebackup'), `#!/bin/sh\necho $$ >> "${pids}"\n${double('pg_basebackup')}\n`, { mode: 0o700 });
+    writeFileSync(join(bin, 'psql'), `#!/bin/sh\ncase "$*" in *pg_control_system*) ${written('series')}; ${double('psql')};; esac\n${written('sample')}\nexec sleep 60\n`, { mode: 0o700 });
+    writeFileSync(join(bin, 'pg_basebackup'), `#!/bin/sh\n${written('backup')}\n${double('pg_basebackup')}\n`, { mode: 0o700 });
     writeFileSync(join(root, 'archive'), archive);
     const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
-    const goingOn = (): number[] => read(pids).split('\n').filter(Boolean).map(Number).filter((pid) => { try { return process.kill(pid, 0); } catch { return false; } });
-    t.after(() => { for (const pid of goingOn()) process.kill(pid, 'SIGKILL'); });
+    const signalled = (pid: number, signal: NodeJS.Signals | 0): boolean => { try { return process.kill(pid, signal); } catch { return false; } };
+    /** The doubles going on, what each is by its process. */
+    const goingOn = (): Map<number, string> => new Map(read(doubles).split('\n').filter(Boolean).map((line) => line.split(' ') as [string, string])
+        .map(([pid, what]) => [Number(pid), what] as const).filter(([pid]) => signalled(pid, 0)));
+    const sidecars: Array<{ readonly child: Sidecar; readonly ended: Promise<unknown> }> = [];
+    t.after(async () => {
+        // The sidecars first, which start the others.
+        for (const { child } of sidecars) child.kill('SIGKILL');
+        await Promise.all(sidecars.map(({ ended }) => ended));
+        for (const pid of goingOn().keys()) signalled(pid, 'SIGKILL');
+        rmSync(root, { recursive: true, force: true });
+    });
     const reached = async (what: string, is: () => boolean) => {
         for (const until = Date.now() + 20_000; !is(); await new Promise((resolve) => { setTimeout(resolve, 20); })) assert.ok(Date.now() < until, what);
     };
@@ -639,24 +658,27 @@ function onDoubles(t: TestContext, root: string, env: NodeJS.ProcessEnv, archive
         const child = spawn(process.execPath, [MAIN, 'run'], { env: { ...env, PATH: `${bin}:${env['PATH'] ?? ''}`, GENESYSBRAIN_COPIES_STATUS_PORT: String(await freePort()),
             [DOUBLE.series]: `${SERIES} ${LOG}`, [DOUBLE.backup]: join(root, 'archive'), [DOUBLE.backupStarts]: starts, [DOUBLE.backupExit]: backupExit },
         stdio: ['ignore', 'pipe', 'pipe'] });
-        t.after(() => { child.kill('SIGKILL'); });
+        const ended = new Promise<unknown>((resolve) => { child.on('close', (code, by) => { resolve({ code, by }); }); });
+        sidecars.push({ child, ended });
         const said: string[] = [];
-        child.stdout.on('data', (chunk: Buffer) => { said.push(...lines(chunk.toString()).map((l) => String(l['event']))); });
-        return { child, said };
+        hearing(child, (line) => { said.push(String(line['event'])); });
+        return { child, ended, said };
     };
     const copying = async (middle: string, is: () => boolean) => {
         const started = await sidecar('stopped');
-        await reached(`its pg_basebackup going on, a psql at the measure's sample, and ${middle}`, () => goingOn().length === 2 && is());
+        await reached(`its pg_basebackup going on, a psql at the measure's sample, and ${middle}`, () => {
+            const on = [...goingOn().values()];
+            return on.includes('backup') && on.includes('sample') && is();
+        });
         return started;
     };
-    const told = async ({ child, said }: { child: ChildProcessByStdio<null, Readable, Readable>; said: readonly string[] }, signal: NodeJS.Signals, when: string, most = 5_000) => {
-        const ended = new Promise((resolve) => { child.on('close', (code, by) => { resolve({ code, by }); }); });
+    const told = async ({ child, ended, said }: Awaited<ReturnType<typeof sidecar>>, signal: NodeJS.Signals, when: string, most = 5_000) => {
         child.kill(signal);
         assert.deepEqual(await within(ended, most, `going on ${most} ms after it was told to end`), { code: 0, by: null }, `${when}, ${signal}`);
         assert.ok(!said.includes('copies_whole_failed'), `${when}, ${signal}: told to end, it says no failure`);
-        await reached(`${when}, ${signal}: what it started ended with it`, () => goingOn().length === 0);
+        await reached(`${when}, ${signal}: what it started ended with it`, () => goingOn().size === 0);
     };
-    return { sidecar, copying, handed: () => read(starts) === 'started\nwaiting\n', told, anew: () => { for (const made of [pids, starts]) rmSync(made); } };
+    return { sidecar, copying, handed: () => read(starts) === 'started\nwaiting\n', told, anew: () => { for (const made of [doubles, starts]) rmSync(made); } };
 }
 
 // The kernel gives a container's first process no signal it does not ask for: one that ends here by the signal's own action would there go on.
@@ -677,7 +699,26 @@ test('@lesson the sidecar ends by itself once told to, by either signal, and wha
         rmSync(place, { recursive: true });
         anew();
     }
-    rmSync(root, { recursive: true, force: true });
+});
+
+// @lesson -- red with another bound of what a sidecar told to end gives up first (GIVEN_UP_MS), which the lesson below, on a store that never
+// answers, leaves room about: on the lesson's own clock, at its millisecond.
+test('@lesson told to end, a sidecar waits for what it gives up first ten seconds at the most, by either signal', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const ends = t.mock.method(process, 'exit', (() => undefined) as () => never);
+    const held = new Map((['SIGINT', 'SIGTERM'] as const).map((signal) => [signal, process.listeners(signal)]));
+    void servesUntilTold(() => new Promise(() => {}));
+    for (const [signal, before] of held) {
+        const [told, ...more] = process.listeners(signal).filter((listener) => !before.includes(listener));
+        assert.ok(told !== undefined && more.length === 0, `it asks for ${signal}`);
+        process.removeListener(signal, told);
+        ends.mock.resetCalls();
+        told(signal);
+        t.mock.timers.tick(9_999);
+        assert.equal(ends.mock.callCount(), 0, `${signal}: still waiting a millisecond before`);
+        t.mock.timers.tick(1);
+        assert.deepEqual(ends.mock.calls.map((call) => call.arguments), [[0]], signal);
+    }
 });
 
 test('@lesson the sidecar told to end in the middle of a whole copy to a bucket: its upload aborted, once the part it sends is answered; ended all the same where the store does not answer', { timeout: 120_000 }, async (t) => {
@@ -701,7 +742,6 @@ test('@lesson the sidecar told to end in the middle of a whole copy to a bucket:
             assert.deepEqual([parts(), double.objects.size], [store === 'silent' ? [0] : [], 0], `its store ${store}`);
         } finally {
             await double.close();
-            rmSync(root, { recursive: true, force: true });
         }
     };
     await Promise.all([cut('SIGTERM', 'quick', 5_000), cut('SIGINT', 'slow', 5_000), cut('SIGTERM', 'silent', 15_000)]);
