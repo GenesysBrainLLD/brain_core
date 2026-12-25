@@ -1475,7 +1475,7 @@
 {"path":"tools/indexer/testing/usageSandboxAugmentationImported.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":32,"is_test":true}
 {"path":"tools/indexer/testing/usageSandboxAugmentationWritten.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":71,"is_test":true}
 {"path":"tools/indexer/testing/usageSandboxCase.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":39,"is_test":true}
-{"path":"tools/indexer/testing/usageSandboxRefusals.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":73,"is_test":true}
+{"path":"tools/indexer/testing/usageSandboxRefusals.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":78,"is_test":true}
 {"path":"tools/indexer/usage.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":668,"is_test":false}
 {"path":"tools/indexer/usageMaskedDoor.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":96,"is_test":true}
 {"path":"tools/indexer/usageMaskedReachBetween.test.ts","service":"tooling","layer":"index","owner":"tooling/index","loc":68,"is_test":true}
