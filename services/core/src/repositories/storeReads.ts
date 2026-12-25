@@ -1695,19 +1695,22 @@ export const ROLES_LISTED = 30;
 
 /**
  * The roles the participant rows of the records the reader may read write, of a type and of a participant where named, each with how
- * many records write it, the writers of those records -- a namespace and its document's declared speaker -- and where one of them writes it,
- * most first then by role: at most ROLES_LISTED, and how many there are.
+ * many records write it, most first then by role: at most ROLES_LISTED, and how many there are. Asked, where one of those records writes it, and
+ * every writer of one -- a namespace and its document's declared speaker --, none and null where not.
  */
-export async function readRoles(db: Executor, read: StoreRead & ClassRead & { readonly typeName?: string; readonly participant?: string }) {
+export async function readRoles(db: Executor, read: StoreRead & ClassRead & SaidAsked & { readonly typeName?: string; readonly participant?: string }) {
     checkRead(read, [read.typeName, read.participant].filter((name) => name !== undefined));
     const classes = askedClass(db, read, [read.participant]);
+    const asked = read.saidIn === true;
     const rows = await db.with(...withClasses(classes)).select({
         role: recordParticipants.role,
         records: sql<number>`(pg_catalog.count(DISTINCT (${recordParticipants.clusterId}, ${recordParticipants.memoryId})))::pg_catalog.int4`,
         roles: sql<number>`(pg_catalog.count(*) OVER ())::pg_catalog.int4`,
-        writers: sql<Array<[string, string, string | null]>>`pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(${memories.ownerKind}, ${memories.ownerId}, ${documents.speaker}))`,
+        writers: asked ? sql<Array<[string, string, string | null]> | null>`pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(${memories.ownerKind}, ${memories.ownerId}, ${documents.speaker}))`
+            : sql<Array<[string, string, string | null]> | null>`NULL::pg_catalog.jsonb`,
         // One record's, the least by its document: a text list, whose least is found in one pass.
-        saidIn: sql<string[]>`pg_catalog.min(ARRAY[${memories.documentId}, ${memories.documentVersion}::pg_catalog.text, ${memories.tier3Ns}])`,
+        saidIn: asked ? sql<Array<string | null> | null>`pg_catalog.min(ARRAY[${memories.documentId}, ${memories.documentVersion}::pg_catalog.text, ${memories.tier3Ns}, ${memories.ownerKind}, ${memories.ownerId}, ${documents.speaker}])`
+            : sql<Array<string | null> | null>`NULL::pg_catalog.text[]`,
     }).from(recordParticipants).innerJoin(memories, and(eq(memories.projectId, recordParticipants.projectId),
         eq(memories.clusterId, recordParticipants.clusterId), eq(memories.memoryId, recordParticipants.memoryId)))
         .leftJoin(documents, and(eq(documents.projectId, memories.projectId), eq(documents.documentId, memories.documentId)))
@@ -1717,8 +1720,8 @@ export async function readRoles(db: Executor, read: StoreRead & ClassRead & { re
         .groupBy(recordParticipants.role)
         .orderBy(desc(sql`2`), asc(recordParticipants.role)).limit(ROLES_LISTED);
     return {
-        roles: rows.map(({ role, records, writers, saidIn: [documentId, version, write] }) => ({ role, records, writers: writers.map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
-            saidIn: [documentId!, Number(version), write!] as SaidIn })),
+        roles: rows.map(({ role, records, writers, saidIn }) => ({ role, records, writers: (writers ?? []).map(([ownerKind, ownerId, speaker]) => ({ ownerKind, ownerId, speaker })),
+            saidIn: saidIn === null ? null : [saidIn[0]!, Number(saidIn[1]), saidIn[2]!, saidIn[3]!, saidIn[4]!, saidIn[5]!] satisfies SaidIn as SaidIn })),
         total: rows[0]?.roles ?? 0,
     };
 }

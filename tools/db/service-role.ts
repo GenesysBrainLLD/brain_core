@@ -657,7 +657,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             countedPassages.rows.length === 1 && countedPassages.counts.matching === 1 ? undefined : 'the document\'s one passage is not read with its count',
             none(traversed.rows),
             countsOf(traversed.counts) === nothingFrom([1, 0, 0, 0]) ? undefined : `a traversal read with its counts counted a record: ${countsOf(traversed.counts)}`,
-            (await readRoles(db, { ...read, typeName: 'person', participant: PARTICIPANT })).total === 0 && (await readRoles(db, read)).total === 0
+            (await readRoles(db, { ...read, typeName: 'person', participant: PARTICIPANT })).total === 0 && (await readRoles(db, { ...read, saidIn: true })).total === 0
                 ? undefined : 'a role of a record of the catalog read, where no step wrote one',
             none((await readPassagePlaces(db, { ...read, tags: [LONG_FORM] })).rows),
             none((await readRecordPlaces(db, { ...read, tags: [PARTICIPANT] })).rows),

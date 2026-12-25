@@ -718,7 +718,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             ...(heldIn === undefined ? {} : { heldIn }),
             ...(resume === undefined ? {} : resume.part === undefined ? { after: resume.key[1] } : { at: resume.key[1] }) });
         const counts = page.counts;
-        const roles = filter.role === undefined ? null : await readRoles(db, { ...read, typeName: type, ...(filter.participant === undefined ? {} : { participant: filter.participant }) });
+        const roles = filter.role === undefined ? null : await readRoles(db, { ...read, ...saidFor(options), typeName: type, ...(filter.participant === undefined ? {} : { participant: filter.participant }) });
         const listed = (roles?.roles ?? []).map(({ role, records }) => ({ role, records }));
         // Each row's fragments: every record it names, by its writer where the row says who wrote it; and what it says that none of them does.
         const fragments: Fragment[][] = [];
@@ -1056,7 +1056,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         const own = [...(places.get(tag) ?? new Map<string, { passages: number; records: number }>())]
             .map(([document, counts]) => ({ document, ...counts }))
             .sort((a, b) => (a.document < b.document ? -1 : a.document > b.document ? 1 : 0));
-        const roles = await readRoles(db, { ...read, participant: tag });
+        const roles = await readRoles(db, { ...read, ...saidFor(options), participant: tag });
         const listed = roles.roles.map(({ role, records }) => ({ role, records }));
         const candidate = (c: { tag: string; shares: string }): Candidate => ({ tag: c.tag, shares: c.shares, ...totalsOf(places.get(c.tag)) });
         const found = own.length > 0;
