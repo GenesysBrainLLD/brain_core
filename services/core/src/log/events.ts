@@ -18,6 +18,7 @@ import { ABANDON_REASONS, JOB_STATES, PROBLEMS, SURFACE, type ProblemCode } from
 import { JOB_ID, KEY_ID } from '../../../../packages/surface/src/schemas/common.ts';
 import { CLIENT_NAMES } from '../../../../packages/surface/src/userAgent.ts';
 import { DEGRADED_REASONS, MASKER_REFUSALS, QUESTION_WANTS } from '../../../../packages/masker-wire/src/index.ts';
+import { ACCOUNTS_FAILURES } from '../accounts/client.ts';
 import { OUTCOMES, PROVIDER_CODES } from '../../../../packages/model-client/src/index.ts';
 import { PROMPT_DIGEST } from '../answer/prompts.ts';
 import { INVALID_REQUEST_REASONS } from '../http/problem.ts';
@@ -80,7 +81,7 @@ export const ERROR_NAMES = Object.freeze([
     'SpaceReadFactsFailure', 'SpaceWriteFactsFailure', 'StatementPolicyError', 'SuccessOutsideTheFence',
     'SourceWriteUnread', 'StageKeptMoving', 'TypesCorrected', 'CatalogMoved', 'StageRefused', 'StageEpochStale', 'StageStoreFailure', 'StoresHoldHer', 'StageWritersRefused', 'DerivedPastBounds', 'SectionsEnded',
     'TokenRejected', 'UndeclaredJobOutcome', 'UnusableModelOutput', 'VocabularySummaryFailure', 'WorkEnded', 'WorkerClosing', 'WrapAlreadyMinted', 'DocumentStopped', 'GenesysBrainError', 'TooDeep', 'ClockCorrected', 'NestedPastBound',
-    'CredentialWithdrawn', 'AnotherSchema',
+    'CredentialWithdrawn', 'AnotherSchema', 'AccountsUnavailable', 'StageProjectWaiting',
     'string', 'number', 'bigint', 'boolean', 'symbol', 'undefined', 'object', 'function',
 ] as const);
 export type ErrorName = typeof ERROR_NAMES[number];
@@ -163,7 +164,7 @@ export const PUT_OFF_WORK = Object.freeze(['end_user_deletion', 'space_deletion'
     'upkeep_space'] as const);
 
 /** The runners of the worker's queued work, each on the one schedule (services/core/src/worker/schedule.ts). */
-export const SCHEDULED_WORK = Object.freeze(['deletions', 'upkeep', 'erasures'] as const);
+export const SCHEDULED_WORK = Object.freeze(['deletions', 'upkeep', 'erasures', 'accounts'] as const);
 
 /** What put it off: a lock found held, a statement past its bound, a snapshot older than the work, another failure (postgresError.ts, putOffBy); the masker, down or refusing. */
 export const PUT_OFF_REASONS = Object.freeze(['lock_held', 'statement_bound', 'snapshot_held', 'statement', 'masker_unavailable', 'masker_refused'] as const);
@@ -202,6 +203,8 @@ const OUTCOME = record({
     closure: code(['complete', 'provider_not_ended']),
     maskerRefusal: code(MASKER_REFUSALS),
     maskerAnswer: code(['refused_by_the_contract']),
+    // Why a creation took the account service as not answering, its status beside where it gave one (accounts/client.ts).
+    accountsAnswer: code(ACCOUNTS_FAILURES),
     revoked: FLAG,
     described: FLAG,
     rows: COUNT,
@@ -329,6 +332,9 @@ export const CORE_EVENTS = Object.freeze({
     // A pass of a runner of the worker's queued work that failed before it could put any piece off -- its claim's statement, the database
     // gone --, taken again after its pause: which runner, the failure, the failed passes in a row and the pause.
     work_pass_failed: Object.freeze({ work: code(SCHEDULED_WORK), ...FAILURE_FIELDS, failedPasses: COUNT, pauseMs: DURATION }),
+    // A work of the account port the account service did not answer as its contract says (services/core/src/accounts/client.ts): which call,
+    // why, the status where one was answered, and the pause before it is tried again.
+    accounts_unanswered: Object.freeze({ call: code(['changes', 'counts']), reason: code(ACCOUNTS_FAILURES), status: COUNT, pauseMs: DURATION }),
     queue_recovery_failed: Object.freeze({ ...FAILURE_FIELDS, failedRecoveries: COUNT, pauseMs: DURATION }),
     queue_sweep_failed: Object.freeze({ ...FAILURE_FIELDS }),
     audit_sweep_failed: Object.freeze({ ...FAILURE_FIELDS }),

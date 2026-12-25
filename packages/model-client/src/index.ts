@@ -19,7 +19,7 @@ export {
 } from './json.ts';
 export { LONGEST_WAIT_MS, backoffMs, retryAfterMs, waitBeforeRetry } from './retry.ts';
 export {
-    ApiKey, CHAT_PURPOSES, DEFAULTS, KNOWN_MODELS, MODEL_SETTINGS, RELEASE_CACHE_POLICIES, RELEASE_SETTINGS, SETTING_REASONS, SettingRefused, knownModel,
+    ApiKey, CHAT_PURPOSES, DEFAULTS, KNOWN_MODELS, MODEL_SETTINGS, RELEASE_CACHE_POLICIES, RELEASE_SETTINGS, SETTING_REASONS, SettingRefused, baseUrlOf, knownModel,
     modelSettingNames, readModelSettings, readReleaseSettings, type ChatPurpose, type ChatSettings, type HeaderNames, type ModelSettings, type ModelSettingsOf,
     type ReleaseCachePolicy, type ReleaseSettings, type SettingReason, type Surface,
 } from './settings.ts';
