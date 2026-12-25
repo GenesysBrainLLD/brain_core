@@ -617,7 +617,9 @@ export function privateTool(deps: PrivateDeps, ledger: ResultLedger, call: unkno
         const tags = tagsOf(operands, deps.questionNamespace);
         writesWithin(tags, deps);
         if (deps.deferred !== undefined) for (const [namespace, at] of tags) if (!deps.deferred.tags.has(namespace)) deps.deferred.tags.set(namespace, `step ${deps.deferred.step}: ${at}`);
-        const material = deps.deferred === undefined ? await writesOf(deps.db, deps.read, tags) : { writes: [], sourceKeys: [] };
+        // An agent computes with what it was shown, what stands beside a row among it, whoever wrote it: its tags' writes by the rule alone. The
+        // request's filters narrow the lines its rows take.
+        const material = deps.deferred === undefined ? await writesOf(deps.db, { reader: deps.read.reader, scope: deps.read.scope }, tags) : { writes: [], sourceKeys: [] };
         const results = resultsIn(asked, operands);
         const { plan, kind, of } = planOf(asked, read);
         const counter = ledger.next();

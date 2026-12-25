@@ -21,9 +21,10 @@ import { clearMaterialOf, levelsRead, renderingColumn, servedCounts, servedInCle
 import { checkNames, clearColumn, clearRows, readRuleConditions, readsNothing, ruleNames, type ReadFactColumns } from './readRule.ts';
 import { InvalidCandidateQuery, PassageSearchFailure } from './statementFailures.ts';
 import {
-    DOCUMENT_READ_COLUMNS, allowedRows, briefSourcesOf, briefUnitEntries, clearHeldRows, dayOrderOver, dictionariesOf, displacementsOf, documentFacts, documentReadFacts, documentWritten,
+    DOCUMENT_READ_COLUMNS, allowedRows, briefSourcesOf, briefUnitEntries, clearHeldRows, dayOrderOver, decidedMoved, dictionariesOf, displacementsOf, documentFacts,
+    documentReadFacts, documentWritten,
     memoryReadFacts, namedWritesOf, besideShownAgain, inClearFor, pageUnitEntries, readableRows, recordShownAgain, type Beside, type Displacement,
-    type DisplacementLink, type Held, type NamedWriteRow, type NamedWrites, type StoreRead,
+    type DisplacementLink, type Held, type MovedIn, type NamedWriteRow, type NamedWrites, type StoreRead,
 } from './storeReads.ts';
 import { instantOf } from './instants.ts';
 
@@ -45,6 +46,11 @@ export type PassageSearch = StoreRead & {
     readonly nameKeys?: readonly string[];
     /** The day its rows' displacements are read at, its caller's today in UTC (storeReads.ts, HoldsAt). */
     readonly day: string;
+    /**
+     * A model reads its rows (answer/tools.ts): each says what of its records no longer holds (storeReads.ts, Moved), as a search for an answer's
+     * always do. Absent, a client alone does, whose rows say none of it, and nothing is read for it.
+     */
+    readonly forModel?: true;
 };
 
 /**
@@ -209,7 +215,7 @@ const sameWords = (ownerKind: SQLWrapper, ownerId: SQLWrapper, speaker: SQLWrapp
  * the rule, and the ANSWER_K places: one writer's equal texts one row, its latest stated, at the best score among them, the others beside it
  * (`also_said`); different writers' never one. The expressions every form of the statement reads first.
  */
-function fusedOf(db: Executor, search: PassageSearch): RowsSource {
+function fusedOf(db: Executor, search: PassageSearch, asked: { readonly moved?: boolean; readonly sourced?: boolean } = {}): RowsSource {
     const { vectorCtes, expansionCtes, held, dense, lexical, ofTheDocument } = channels(db, search);
     const projectId = search.scope.projectId;
     const fused = db.$with('fused', fusedColumns()).as(sql`SELECT document_id AS fused_document_id, ordinal AS fused_ordinal, pg_catalog.sum(1.0 / (${constant(RRF_K)} + r))::pg_catalog.float8 AS fused_score
@@ -248,7 +254,7 @@ function fusedOf(db: Executor, search: PassageSearch): RowsSource {
         k.kept_owner_id AS owner_id, k.kept_cluster_id AS cluster_id, k.kept_writer_key AS writer_key FROM ${kept} AS k)`;
     // A read that reads nothing finds no row to displace: none read, no class formed (readRule.ts, readsNothing).
     const besides = readsNothing(search.reader, search.scope) ? sql<Held | null>`NULL::pg_catalog.jsonb`
-        : sql<Held | null>`((${displacementsOf(db, search, rows)}) -> (${kept.documentId} || ' ' || ${kept.ordinal}))`;
+        : sql<Held | null>`((${displacementsOf(db, search, rows, asked)}) -> (${kept.documentId} || ' ' || ${kept.ordinal}))`;
     return {
         ctes: [...vectorCtes, ...expansionCtes, dense, lexical, fused, candidates, kept], kept, passageOf, ofTheDocument, held: and(...held),
         order: [desc(kept.score), asc(kept.documentId), asc(kept.ordinal)], besides,
@@ -313,7 +319,7 @@ export type ShownLink = DisplacementLink & {
 };
 
 /** A row a turn's reply showed, as its first statement reads it again (shownRowsColumn): a row found in clear's columns, before the kernel decides it. */
-export type ShownFound = Omit<FoundInClear, 'mine' | 'clear' | 'alsoSaid' | 'displaced' | 'beside'> & { readonly alsoSaid: readonly AlsoSaid[];
+export type ShownFound = Omit<FoundInClear, 'mine' | 'clear' | 'alsoSaid' | 'displaced' | 'beside' | 'moved'> & { readonly alsoSaid: readonly AlsoSaid[];
     readonly displaced: (Partial<ShownLink> & { readonly links: readonly ShownLink[]; readonly kept: number }) | null; readonly beside: readonly Beside[] };
 
 /** Whether the kernel allows a link of what displaced a turn's row: its document, and the record that closed the link before it where one did. */
@@ -331,13 +337,13 @@ export function allowedFound(rows: readonly ShownFound[], read: StoreRead) {
             : allowedRows(row.displaced.links, displacingFacts, read).filter(linkAllowed(read)).map(({ recordFacts: _, ...link }) => link);
         if (row.displaced !== null && links.length !== row.displaced.kept) return [];
         return [{ ...row, alsoSaid: allowedRows(row.alsoSaid, documentReadFacts, read), displaced: links.length === 0 ? null : { ...links.at(-1)!, links },
-            beside: allowedRows(row.beside, besideFacts, read) }];
+            beside: allowedRows(row.beside, besideFacts, read), moved: [] }];
     });
 }
 
 /** The search's one statement, unrun: the channels fused, the first ANSWER_K passages joined to their documents under the rule. */
 export function searchStatement(db: Executor, search: PassageSearch) {
-    return rowsStatement(db, fusedOf(db, search));
+    return rowsStatement(db, fusedOf(db, search, { moved: search.forModel === true }));
 }
 
 /**
@@ -387,19 +393,20 @@ const displacingFacts = (link: DisplacementLink) => documentReadFacts({ ...link,
 /** What stands beside a row, as the kernel reads it: its record's facts, else its document's. */
 const besideFacts = (beside: Beside) => documentReadFacts({ ...beside, documentId: beside.record ?? beside.by });
 
-/** What a row's statement read beside it, split: what displaces it, and what stands beside its statement in its unit. */
-const splitOf = <T extends { readonly besides: Held | null }>({ besides, ...row }: T) => ({ ...row, displaced: besides?.displaced ?? null, beside: besides?.beside ?? [] });
+/** What a row's statement read beside it, split: what displaces it, what stands beside its statement, and what of its records no longer holds. */
+const splitOf = <T extends { readonly besides: Held | null }>({ besides, ...row }: T) => ({ ...row, displaced: besides?.displaced ?? null, beside: besides?.beside ?? [],
+    moved: besides?.moved ?? [] });
 
 /**
  * The rows a search's statement returned, each decided again by the kernel, and with it what the statement read beside it under the rule:
- * the passages its fold kept beside it, its displacing document and what stands beside its statement, each of which the kernel must allow
- * too, each marked as its reader's own.
+ * the passages its fold kept beside it, its displacing document, what stands beside its statement and what holds now in the place of what of
+ * its records no longer does, each of which the kernel must allow too, each marked as its reader's own.
  */
 function decidedRows<T extends Parameters<typeof documentReadFacts>[0] & { readonly alsoSaid: readonly AlsoSaid[]; readonly besides: Held | null }>(
     rows: readonly T[], read: StoreRead) {
     return readableRows(rows.map(splitOf), documentReadFacts, read).map((row) => ({
         ...row, alsoSaid: readableRows(row.alsoSaid, documentReadFacts, read), displaced: decidedDisplacement(row.displaced, read),
-        beside: readableRows(row.beside, besideFacts, read),
+        beside: readableRows(row.beside, besideFacts, read), moved: decidedMoved(row.moved, read),
     }));
 }
 /** What displaces a row, each link of its chain decided again by the kernel: the last, with them all. */
@@ -423,16 +430,17 @@ async function rowsRead(db: Executor, source: () => RowsSource, read: StoreRead)
 
 /** The search's passages, best first, each with its document's brief: the statement's rows, each decided again by the kernel. */
 export async function searchPassages(db: Executor, search: PassageSearch) {
-    return rowsRead(db, () => fusedOf(db, search), search);
+    return rowsRead(db, () => fusedOf(db, search, { moved: search.forModel === true }), search);
 }
 
 /**
  * The search's one statement for a request to be answered, unrun: its rows as the masked form finds them, each with its source as an answer's
  * masking reads it (answer/source.ts), its page's unit's entries and write's namespace, its brief's entries, namespace and sources; on the
  * first row, the writes those name (a brief's, those its document's pages write), their dictionaries in the read's Spaces and their Spaces' wraps.
+ * A model reads its rows: each says what of its records no longer holds, the passages that state what does among its source.
  */
 export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
-    const source = fusedOf(db, search);
+    const source = fusedOf(db, search, { moved: true, sourced: true });
     const place = placeOf(db, source.passageOf, source.ofTheDocument, {
         textNs: passages.tier3Ns,
         entries: sql<string[] | null>`(${pageUnitEntries(db)})`.as('entries'),
@@ -458,6 +466,7 @@ export function searchAnsweringStatement(db: Executor, search: PassageSearch) {
     const named = sql`SELECT f.text_ns FROM ${found} f WHERE f.text_ns IS NOT NULL
         UNION SELECT f.brief_ns FROM ${found} f WHERE f.brief_ns IS NOT NULL
         UNION SELECT f.besides -> 'displaced' ->> 'nowNs' FROM ${found} f WHERE f.besides -> 'displaced' ->> 'nowNs' IS NOT NULL
+        UNION SELECT p ->> 'ns' FROM ${found} f CROSS JOIN LATERAL pg_catalog.jsonb_array_elements(f.besides -> 'movedIn') AS p WHERE p ->> 'ns' IS NOT NULL
         UNION SELECT s.ns FROM ${found} f CROSS JOIN LATERAL pg_catalog.unnest(f.brief_sources) AS s(ns) WHERE EXISTS (${ownPage})`;
     const { dictionaries, joined } = dictionariesOf(db, search, (ns) => sql`${ns} IN (${named})`);
     const writes = sql<NamedWriteRow[] | null>`(SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('ns', ${dictionaries.ns}, 'memoryId', ${joined.memoryId}, 'space', ${joined.space},
@@ -490,7 +499,7 @@ export type FoundSource = NamedWrites & {
 /**
  * The search's passages for a request to be answered, best first, each decided again by the kernel, and their source (searchAnsweringStatement);
  * and the memory each document they show is, by its id, where it is one (`mem_` and its id, documents_source_doc_chk): a row's, each copy its
- * fold kept, the one that displaces it, and those of what stands beside it.
+ * fold kept, the one that displaces it, those of what stands beside it and those of what holds now in the place of what of it no longer does.
  */
 export async function searchPassagesAnswering(db: Executor, search: PassageSearch)
     : Promise<{ readonly rows: Awaited<ReturnType<typeof searchPassages>>; readonly memories: ReadonlyMap<string, string>; readonly source: FoundSource }> {
@@ -510,7 +519,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
         }
     }
     const rows = readable.map(({ textNs: _t, entries: _e, briefNs: _b, briefEntries: _be, briefSources: _bs, writes: _w, sourceDoc: _d, ...row }) => row);
-    // The rows' passages, then each displacing passage the model is shown beside its row, each once.
+    // The rows' passages, then each displacing passage the model is shown beside its row, then each that states what holds now, each once.
     const passagesOf = new Map<string, FoundSource['passages'][number]>();
     for (const row of readable) {
         passagesOf.set(`${row.documentId} ${row.ordinal}`, { documentId: row.documentId, ordinal: row.ordinal, text: row.text, namespace: row.textNs, entries: row.entries ?? [],
@@ -521,6 +530,11 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
             passagesOf.set(`${d.by} ${d.nowOrdinal}`, { documentId: d.by, ordinal: d.nowOrdinal, text: d.now, namespace: d.nowNs, entries: d.nowEntries ?? [], clear: inClearFor(d, search) });
         }
     }
+    for (const p of readableRows(read.flatMap((row) => row.besides?.movedIn ?? []), (one: MovedIn) => documentReadFacts({ ...one, documentId: one.by }), search)) {
+        if (!passagesOf.has(`${p.by} ${p.ordinal}`)) {
+            passagesOf.set(`${p.by} ${p.ordinal}`, { documentId: p.by, ordinal: p.ordinal, text: p.text, namespace: p.ns, entries: p.entries ?? [], clear: inClearFor(p, search) });
+        }
+    }
     const memories = new Map<string, string>();
     const memoryOf = (documentId: string, sourceDoc: string | null) => { if (sourceDoc?.startsWith('mem_') === true) memories.set(documentId, sourceDoc.slice('mem_'.length)); };
     for (const row of readable) {
@@ -528,6 +542,7 @@ export async function searchPassagesAnswering(db: Executor, search: PassageSearc
         for (const copy of row.alsoSaid) memoryOf(copy.documentId, copy.sourceDoc);
         if (row.displaced !== null) memoryOf(row.displaced.by, row.displaced.sourceDoc);
         for (const b of row.beside) memoryOf(b.by, b.sourceDoc);
+        for (const { now } of row.moved) for (const n of now) memoryOf(n.by, n.sourceDoc);
     }
     return {
         rows,
@@ -625,13 +640,13 @@ async function inClearRead(db: Executor, source: () => RowsSource, search: Store
         throw error instanceof InvalidCandidateQuery ? error : new PassageSearchFailure(failureCode(error));
     }
     // The levels' row stands alone where no row was found: its columns of a row all none.
-    const found = (rows.filter((row) => row.documentId !== null) as unknown as Array<Omit<FoundInClear, 'displaced' | 'beside'> & { readonly besides: Held | null }>)
+    const found = (rows.filter((row) => row.documentId !== null) as unknown as Array<Omit<FoundInClear, 'displaced' | 'beside' | 'moved'> & { readonly besides: Held | null }>)
         .map(splitOf);
     // Each row the clear's or not as the statement marked it, its displacing passage and what stands beside it alike, which the kernel must read so too.
     const held = clearHeldRows(found, documentReadFacts, search).map((row) => ({
         ...row, alsoSaid: readableRows(row.alsoSaid, documentReadFacts, search),
         displaced: row.displaced === null ? null : clearDisplacement(row.displaced, search),
-        beside: clearHeldRows(row.beside, besideFacts, search),
+        beside: clearHeldRows(row.beside, besideFacts, search), moved: [],
     }));
     return { rows: held, material: clearMaterialOf(rows[0]!.rendering, clear) };
 }
