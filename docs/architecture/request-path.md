@@ -893,13 +893,13 @@ Each tool of the agent tells what its reply shows, once the reply is written and
 are told alike. One telling says of each fragment -- a passage, a record, a table's line, a role, another form of a name, an end, what
 closed a record or stands beside it -- where it is written (`Fragment` in `search/written.ts`): its document, the version read, the write
 its words were masked in, and their writer, by its namespace and the speaker its document declares (`SaidIn` in `storeReads.ts`), which a
-read looks up for a model's reply alone (`SaidAsked`). So what an answer goes with, and whether its thread was shown an agent's text
-(`agentWrote`), are told in one, and no reply tells the one without the other. The version a row was read at is told with it (`onVersions`),
-of the rows the reply shows alone. The next completion, whose prompt shows the reply, takes both into the answer's sources (`sentOf` in
-`answer/serve.ts`), whatever the completion's own source had room for: that one holds the newest rows' texts, within the masker's bounds. A
-reply no completion was shown adds nothing. What is cut from a reply is not told; a row given in parts is told with its first part, and a
-line of what no longer holds that is left to its field's name for want of room (`no_longer_holds_more`) with its row, since the name says
-that it moved.
+read looks up for a model's reply alone (`SaidAsked`). So of what a reply shows, what an answer goes with and whether its thread was shown
+an agent's text (`agentWrote`) are told in one: the words of an agent mark the thread, and so does what they did to a record it shows, as the
+one that closed it. The version a row was read at is told with it (`onVersions`), of the rows the reply shows alone. The next
+completion, whose prompt shows the reply, takes both into the answer's sources (`sentOf` in `answer/serve.ts`), whatever the completion's
+own source had room for: that one holds the newest rows' texts, within the masker's bounds. A reply no completion was shown adds nothing.
+What is cut from a reply is not told; a row given in parts is told with its first part, and a line of what no longer holds that is left to
+its field's name for want of room (`no_longer_holds_more`) with its row, since the name says that it moved.
 
 - **Each record a reply names is told.** Of what a reply gives with no record named, one that says it is: a role by a record that writes it,
   a form of a name by the passage that writes the two as one, for each pair that leads to it, a candidate by a passage of each of the two for
@@ -919,12 +919,14 @@ that it moved.
   is read off those standings alone, asked of the statements that may challenge one (`contested`): a plain claim does not.
 - **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
   neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
-  (`table_lines_no_record_holds`). A computation is made of its lines, and tells the document of every line its reply gives or counts
-  (`onMadeOf` in `answer/contract.ts`): each it took, one that repeats a unit, with the line taken in its place, and one of a later day;
-  those of an earlier result it computes on were told with that one's reply. A line that a later value of its unit superseded is counted
-  among those that repeat the unit, and so ties the computation to its document; a line its conditions leave out ties it to nothing, as a
-  unit that a filter leaves out ties a page of records to nothing. It tells the write of a line too where the reply shows the line, as one of
-  a unit stated twice, or where the line's value was taken: of one it only counted, its document's version alone.
+  (`table_lines_no_record_holds`). A computation is made of its lines, and tells the document of each it read for its result (`onMadeOf` in
+  `answer/contract.ts`): of each it took, with a value or none, of one that repeats a unit, with the line taken in its place, of one of a
+  later day, and of each value of a unit stated twice; those of an earlier result it computes on were told with that one's reply. A line
+  that a later value of its unit superseded is counted among those that repeat the unit, where the unit holds one value, and so ties the
+  computation to its document. One that the conditions leave out, one of another shape than its table's first line, which the reply numbers,
+  and one superseded in a unit stated twice tie it to nothing unless the reply shows them, as a unit that a filter leaves out ties a page of
+  records to nothing. The write of a line is told too where the reply shows the line, as one of a unit stated twice, or where the line's
+  value was taken into the result: of a line only counted, its document's version alone.
 - **What the agent's first context lists is not told**: a document of that list, or a version of the catalog, is a source where the answer
   rests on it or names it (`rested`, `restedVersions`).
 
@@ -933,10 +935,10 @@ it is not by that: a count of lines tells the document of each line it counts, h
 each statement that makes a part of it, and an end, or an occurrence over or challenged, each word that says so.
 
 The versions kept stand in two runs, first those the request's reads saw of the rows a completion was shown (`SeenVersions`), then the
-others its replies showed words of; `versionsSeen`, beside the answer's member, says how many the first are where there are others
-(`answerKept` in `services/core/src/http/turnRoute.ts`). The first alone say at which version a fact the turn remembers replaces a document
-(`shownOf`), and which rows a turn asked again and a history in clear read again (`versionsSeen` in `conversationTurns.ts`). A deletion
-walks by both.
+others its replies showed words of or counted a line of; `versionsSeen`, beside the answer's member, says how many the first are where there
+are others (`answerKept` in `services/core/src/http/turnRoute.ts`). The first alone say at which version a fact the turn remembers replaces
+a document (`shownOf`), and which rows a turn asked again and a history in clear read again (`versionsSeen` in `conversationTurns.ts`). A
+deletion walks by both.
 
 ## The search's words and ties
 

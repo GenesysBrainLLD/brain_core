@@ -67,10 +67,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
   Each line is an answer, by the id of its turn, `message_id`. `shown` names those documents, or a record that is no longer there: its
   document was deleted, or sent again since. Where one is to be deleted, give the query again after the deletion: an answer it lists no more
-  went with an earlier one of its conversation. For each that it still lists with a document that was deleted, delete the turn, as the
-  conversation's author or as an administrator of the project: `gb chat delete --project <project_id> --space <space_id> --conversation-id
-  <conversation_id> --message <message_id>`. The later answers of the conversation are retired with it. An answer that gives what it does
-  not rest on, as a role read off an identity's summary, is not listed: what it kept does not say where that came from.
+  went with an earlier one of its conversation. Of those it still lists, delete the turn of each that names a document that was deleted, or a
+  record that is gone unless its document was only sent again, as the conversation's author or as an administrator of the project: `gb chat
+  delete --project <project_id> --space <space_id> --conversation-id <conversation_id> --message <message_id>`. The later answers of the
+  conversation are retired with it. An answer that gives what it does not rest on, as a role read off an identity's summary, is not listed:
+  what it kept does not say where that came from.
 - Nothing to do for data or settings: the schema does not move, and no setting is new, required or renamed.
 
 ### Added
@@ -135,18 +136,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   deleted, or a person it names erased. It is retired now, with the later answers of its conversation, whether or not its text uses what it
   was shown. So is an answer read off a version of a document that was sent again since, once a person the document names is erased, or the
   masking profile withholds it. A count of tables' lines goes with the documents of the lines it counted, masked or in clear, and not with a
-  person one of them names, whose words it does not hold. How many records a list holds still ties an answer to none of them. What a turn may
-  replace or forget, and what a client reads, are as they were.
+  person named on a line it only counted, whose words it does not hold. How many records a list holds still ties an answer to none of them.
+  What a turn may replace or forget, and what a client reads, are as they were.
 - An answer no longer goes with what its model was not shown: a table's line, a passage or a page that a tool read and cut from its reply for
-  want of room, and the reply of a tool to an agent whose time ran out before it read it. The deletion of their documents took the answer,
-  with the later ones of its conversation.
+  want of room, and a tool's reply that no step of the agent followed, its time run out. The deletion of their documents took the answer, with
+  the later ones of its conversation.
 - A question in clear whose answer counts the lines of tables of hundreds of thousands of documents is answered. Its turn could run out of its
   time from about 300,000 on, `503`, and failed at 600,000, `500 internal`; asked masked, it was answered.
 - A fact that the chat's model remembers after it was shown an agent's words is kept to its asker wherever a reply showed them, as [the
-  guide](docs/guide/agents-together.md#what-an-agents-text-does-to-the-chats-memory) says. Where an agent had written what closed a record or
-  stands beside it, the end of a value or a value of a past period, beside a record of another's, the turn took none of it for an agent's
-  text and published the fact to the Space. It touches a member, or another app's key, who asks the chat in a Space where an agent writes: the
-  asker still publishes such a fact by naming it in a later turn. A fact published before stays published.
+  guide](docs/guide/agents-together.md#what-an-agents-text-does-to-the-chats-memory) says. What closed a record of another's or stands beside
+  it, the end of a value, a value of a past period, or the greatest or the least of a table's plain numbers could be an agent's without the
+  turn knowing it, and the fact was published to the Space. It touches a member, or another app's key, who asks the chat in a Space where an
+  agent writes: the asker still publishes such a fact by naming it in a later turn. A fact published before stays published.
 - A deletion, or a change of the masking profile, that takes about a thousand versions of documents or more finds the answers that rest on
   them by their index, whatever their number. It held every answer of the project against the whole list, and among tens of thousands of
   answers ran out of its time and took nothing.
