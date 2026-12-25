@@ -704,9 +704,9 @@ The search reads what stands in a unit through its front: `core.unit_front` form
 the search marks its rows' records, and reads what displaces them and what stands beside them, by a subquery each unit and one call each
 unit (`standingsOf`, `displacementsOf` in `storeReads.ts`), as the records tool forms a page's. For a model that reads the rows, the same
 call says which of their values no longer hold (`toldIn`). Of a unit of which someone said an end, a day to come or a mistake, one call more,
-of the fields those words speak of alone, all of them where one speaks of the whole, says where each statement stands in each field and what
-closed it there. A second round of the same reading forms the units of the facts that the words displacing a row state and none of the rows'
-records is of.
+of the fields, by name, from the first those words speak of to the last, all of them where one speaks of the whole, says where each statement
+stands in each field and what closed it there. A second round of the same reading forms the units of the facts that the words displacing a
+row state and none of the rows' records is of.
 
 ## Locks and their order
 

@@ -70,8 +70,8 @@ in lower case, its spaces at the ends aside.
 What holds is decided for each reader from the sources that reader may read, at the reader's day: the date of the request in UTC. A read
 that names a past period is shown, beside today's front, what held over that period.
 The records tool's filters -- by writer, by source -- narrow the statements that decide a unit's front, so that a filtered front is that
-of the statements the filters keep, and so is each mark of an identity's list of records; a search's filters narrow its hits alone, and so
-do those of a search of records (below).
+of the statements the filters keep, and so is, for a client, each mark of an identity's list of records; a search's filters narrow its hits
+alone, and so do those of a search of records (below).
 A statement, a replacement or an end the reader may not read closes nothing for that reader, and nothing of it reaches the reader, so
 that two readers of one unit may be shown two fronts, each true of what its reader may read.
 

@@ -57,8 +57,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   longer hold and what holds now in their place, or the day they ended, by the rule that already decides it for the records tool; and so do
   the agent's own searches and lists of records. What changes is what the model is told: what it writes of it is still its own. If you
   asked for a reasoned answer, or read the rows yourself, only to avoid this, try an answer again; a program that must have a field's
-  current value takes it from the records tool, as before. The rows, the tools' replies and every client are as they were ([What holds
-  now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
+  current value takes it from the records tool, as before. What a client reads is as it was, the rows and the tools' replies alike ([What
+  holds now](docs/guide/what-holds-now.md#what-a-reader-is-shown)).
 - An answer goes with what its agent read beside a record. Where it gave another writer's value, a challenge or what closed the record, off
   a list of records, or the day a value ended or is to end, off the records tool, it stayed in its turn and in its conversation's history
   once the statement that said so was deleted, or its writer erased. It is retired with that statement now, as an answer is with any source

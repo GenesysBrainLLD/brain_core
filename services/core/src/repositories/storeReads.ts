@@ -1932,7 +1932,7 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
                 FROM pg_catalog.jsonb_array_elements(f.front -> 'front') AS e) AS n) END`;
     // Of the fields a statement speaks so of (SPOKEN), all where it speaks of the whole state, where each statement of them stands in the field, and
     // what closed it there, since a statement stands in the unit while any one of its fields does: the kernel asked again, once, of the ends of the
-    // whole, which come first, and of those fields' items, which stand together, each item a statement of its own (`again`, its standings in the
+    // whole, which come first, and of the items from the first of those fields to the last, each item a statement of its own (`again`, its standings in the
     // items' order: the field where a Space stands, and the item's number where a record does, by which one names what closed it). With them
     // the statement each item is of (`items`), the statements in the order of the unit's own standings (`numbers`), and the values no
     // statement of which held on a day, each found wrong or closed by a word said before the day it was to hold from (`nevers`), looked
@@ -1975,7 +1975,8 @@ function frontOfUnit(db: Executor, read: StoreRead & Omit<HoldsAt, 'generation'>
     const endDay = sql`COALESCE(pg_catalog.lower(${ownPeriod}), s.day)`;
     const says = sql`(n.over OR '' = ANY(n.fields) OR s.extracted_fields ?| n.fields)`;
     const endedBy = sql`(SELECT pg_catalog.jsonb_agg(DISTINCT pg_catalog.jsonb_build_array(e.document, e.version))
-        FROM (SELECT ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e -> 'fields') FROM pg_catalog.jsonb_array_elements(NULLIF(f.front -> 'ended', 'null')) AS e) AS fields OFFSET 0) AS n
+        FROM (SELECT ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e -> 'fields') FROM pg_catalog.jsonb_array_elements(NULLIF(f.front -> 'ended', 'null')) AS e) AS fields,
+                COALESCE(f.front -> 'occurrence' ->> 'status' = 'ended', false) AS over, (f.front ->> 'next_change')::pg_catalog.date AS next OFFSET 0) AS n
             CROSS JOIN st AS s CROSS JOIN shape AS x LEFT JOIN replaced AS p ON p.of_document = s.document_id
             CROSS JOIN LATERAL (SELECT s.document_id AS document, s.version WHERE NOT COALESCE(p.because = 'wrong' AND p.mandated, false) AND ((s.asserts = 'ends'
                         AND CASE WHEN ${endDay} > ${day} THEN ${endDay} = n.next
@@ -2179,7 +2180,7 @@ export function standingsOf(db: Executor, read: StoreRead & HoldsAt, condition: 
  * type's and its key's form's, its statements' standings and what their fields are read against (frontOfUnit); with `of`, a condition on those
  * statements, the fields of each it keeps (`fields`).
  */
-function frontsOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of?: SQL) {
+function frontsOf(db: Executor, read: StoreRead & HoldsAt, condition: SQL, of?: SQL, round: SQL = sql`''`) {
     const units = unitsQuery(db, candidatesQuery(db, read, condition).as('listed')).as('u');
     return sql`SELECT pg_catalog.md5(u.type_id || ' ' || u.ukey) || ${round} AS n, pg_catalog.md5(u.type_id || ' ' || u.words_md5 || ' ' || u.roots) AS form,
             f.front -> 'standings' AS standings, f.against, f.again, f.items, f.numbers, f.nevers${of === undefined ? sql`` : sql`, f.fields`}

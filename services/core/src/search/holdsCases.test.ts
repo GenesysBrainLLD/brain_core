@@ -3112,6 +3112,8 @@ test('@lesson the records tool tells the version read of each document that says
         ['of one field, another\'s to come', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'Later.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'], period: ['2040-05-01', null] })]], ['m2', 'm3']],
         ['of one field, another\'s taken back', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('wrong', 'm3', {}, { ...item, kind: 'ends', ended: ['status'] })],
             [said('m4', H, '2040-03-07', 4, 'No: that was a mistake.', { replaces: { memory: 'm3', because: 'wrong' } })]], ['m2']],
+        ['of one field, whose first statement a memory replaced as wrong', [open, [said('m2', H, '2040-03-05', 2, 'Closed, I meant.', { replaces: { memory: 'm1', because: 'wrong' } }), pierBerth('right', 'm2', { status: 'closed' }, item)],
+            [said('m3', H, '2040-03-08', 3, 'No more.'), pierBerth('off', 'm3', {}, { ...item, kind: 'ends', ended: ['status'] })]], ['m3']],
         ['of one field, which another word ends again later', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And from May.'), pierBerth('later', 'm3', {}, { ...item, kind: 'ends', ended: ['status'], period: ['2040-05-01', null] })]], ['m2']],
         ['of one field, another\'s said again since', [open, off('2040-03-05', ['status']), [said('m3', H, '2040-03-06', 3, 'And no crack.'), pierBerth('mended', 'm3', {}, { ...item, kind: 'ends', ended: ['finding'] })],
             [said('m4', H, '2040-03-07', 4, 'Cracked again.'), pierBerth('again', 'm4', { finding: 'a crack' }, { ...item, kind: 'changes' })]], ['m2']],
