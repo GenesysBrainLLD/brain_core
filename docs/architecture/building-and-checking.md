@@ -25,7 +25,7 @@ outside the tree ([Before a release](releases.md#the-checks)).
 | uv on the `PATH`, at the version `.github/workflows/ci.yml` pins | [its release](https://github.com/astral-sh/uv/releases) of that version: another one is refused, by both numbers | `./tools/release-bills`, and its suite among `tools/python-suites`; `./tools/release-packages`, and the `python` part, which makes the Python SDK's package and installs it |
 | A `python3` on the `PATH` | any Python 3 | `services/masker/src/custody/gbwrap.test.ts` alone |
 | The whole history, with its tags | a clone that is not shallow; in a fork that has no tags, the command gate 17 prints fetches them | gate 8, which reads every commit message; gate 17 and `tools/compare/readers.test.ts`, which read the last release and 1.0.0; `tools/additive/check.test.ts` and `services/core/src/process/schema.test.ts`, which read older commits, their lessons skipped on the public snapshot, which holds none |
-| Memory | 3 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
+| Memory | 4 GB of heap for each test file's process, and three of the files that hold the tree at once at most | `HEAP_ARGUMENT` and `TREE_AT_ONCE` in `tools/tests/run.ts` |
 
 No lesson reaches the network or a model provider, and none needs a key. The anchor's environment goes outside the repository because
 the text gates read untracked files too, and `.gitignore` names no virtual environment. A machine without a server or a `psql` fails the
@@ -376,7 +376,7 @@ runs. The snapshot is one commit with no parent: a lesson that reads a commit of
 (`historyLeftOut`), and runs wherever the tree holds the private datasets.
 
 `tools/tests/run.ts` runs the files under `node --test`, in a process group of its own. Every test without a bound of its own gets
-`TEST_TIMEOUT_MS`, 300 s (`--test-timeout`). Each file's process gets 3 GB of heap on `node --test`'s command line (`HEAP_ARGUMENT`), a
+`TEST_TIMEOUT_MS`, 300 s (`--test-timeout`). Each file's process gets 4 GB of heap on `node --test`'s command line (`HEAP_ARGUMENT`), a
 suite's child takes its file's heap (`tools/indexer/testing/child.ts`), and `NODE_OPTIONS` keeps the guard's preload alone. Each rule
 below has its lesson in `tools/tests/run.test.ts`.
 

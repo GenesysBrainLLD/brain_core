@@ -67,7 +67,7 @@ test('a child a signal ends, and one that never starts, fail their suite the sam
 
 test('a child takes the heap its file\'s process was given, not the one Node would give it alone', () => {
     // @lesson -- red with a child given no heap of its file's (./child.ts): on a runner under 15 GB Node gives a child 2 GB, and the
-    // indexer's check of the whole tree outgrows it while its file holds 3 GB.
+    // indexer's check of the whole tree outgrows it while its file is given 4 GB.
     const ran = ranToItsEnd(['-e', 'process.stdout.write(String(require("node:v8").getHeapStatistics().heap_size_limit))'], { env: process.env });
     assert.deepEqual([ran.status, Number(ran.stdout)], [0, getHeapStatistics().heap_size_limit]);
 });
