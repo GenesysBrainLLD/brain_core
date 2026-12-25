@@ -82,9 +82,9 @@ test('one tree gives one archive, byte for byte, wherever it is cloned and whate
     assert.ok(made[0]?.equals(made[1] as Buffer));
 });
 
-/** A file read by the compiler with these options, strict and no library's types taken on trust. */
+/** A file read by the compiler with these options, strict, no library's types taken on trust and none named, which from TypeScript 6 on is what a program has. */
 function compiled(file: string, options: object): ts.Program {
-    const { options: read, errors } = ts.convertCompilerOptionsFromJson({ target: 'es2024', strict: true, skipLibCheck: false, noEmit: true, types: ['node'], ...options }, dirname(file));
+    const { options: read, errors } = ts.convertCompilerOptionsFromJson({ target: 'es2024', strict: true, skipLibCheck: false, noEmit: true, types: [], ...options }, dirname(file));
     assert.deepEqual(errors, []);
     return ts.createProgram([file], read);
 }
@@ -117,7 +117,7 @@ test('npm adds the package beside a program\'s own and brings no other; a progra
 const told = (file: string, options: object): readonly string[] =>
     ts.getPreEmitDiagnostics(compiled(file, options)).map((one) => `${one.file === undefined ? '' : one.file.fileName.slice(dirname(file).length + 1)} ${ts.flattenDiagnosticMessageText(one.messageText, ' ')}`);
 
-test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s; what an operation takes and answers has the types that the guide names, and an input of another is refused', (t) => {
+test('the guide\'s TypeScript programs typecheck on the package, strict and with every library\'s types read, under nodenext and under a bundler\'s resolution, for Node alone and beside the browser\'s, whether or not the program names Node\'s; what an operation takes and answers has the types that the guide names, and an input of another is refused', (t) => {
     const { folder } = program(t);
     const guide = readFileSync(join(REPO, 'docs', 'guide', 'sdks.md'), 'utf8');
     const [first, ...others] = [...guide.matchAll(/^```ts\n([^]*?)^```$/gmu)].map(([, block]) => block as string);

@@ -79,11 +79,13 @@ export function typescriptContents(repo: string): Contents {
     const imported = [...contents].flatMap(([path, held]) => ts.preProcessFile(held.toString()).importedFiles.map(({ fileName }) => [fileName, path] as const));
     heldToTheSdk(repo, TYPESCRIPT_ENTRY, reached, imported.filter(([name]) => !/^(\.{1,2}\/|node:)/u.test(name)));
     const { name, license, type, engines } = product(repo);
-    const entry = `./${TYPESCRIPT_ENTRY.replace(/\.ts$/u, '')}`;
+    const entry = TYPESCRIPT_ENTRY.replace(/\.ts$/u, '');
+    // Its types name some of Node's, which from TypeScript 6 on a program has only where something asks for them: the entry's do.
+    contents.set(`${entry}.d.ts`, Buffer.from(`/// <reference types="node" />\n${contents.get(`${entry}.d.ts`)}`));
     const manifest = {
         name, version: releaseOf(repo), description: 'The TypeScript SDK of GenesysBrain', license, type, engines,
-        exports: { '.': { types: `${entry}.d.ts`, default: `${entry}.js` }, './package.json': './package.json' },
-        // Its types name some of Node's. Optional and at any version: a program with no TypeScript needs none, and one's own never stops the installation.
+        exports: { '.': { types: `./${entry}.d.ts`, default: `./${entry}.js` }, './package.json': './package.json' },
+        // Optional and at any version: a program with no TypeScript needs none, and one's own never stops the installation.
         peerDependencies: { '@types/node': '*' }, peerDependenciesMeta: { '@types/node': { optional: true } },
     };
     return new Map([...contents, ['package.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`)], ['README.md', readme(repo, name, manifest.description)], ...licences(repo)]);
