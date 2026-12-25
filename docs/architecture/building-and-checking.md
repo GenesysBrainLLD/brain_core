@@ -6,9 +6,9 @@ folder holds and may import, gate 2's rules among it, is in [the repository](rep
 step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
 
 No code is compiled to be run here, and there is no test framework. Node runs the TypeScript directly by stripping its types, which
-`erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK alone is compiled, for the
-package that a release hands out, since Node strips no types below `node_modules`: `./tools/release-packages` makes it, and the Python SDK's,
-outside the tree ([Before a release](releases.md#the-checks)).
+`erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK and the CLI alone are compiled,
+for the packages that a release hands out, since Node strips no types below `node_modules`: `./tools/release-packages` makes them, and the
+Python SDK's, outside the tree ([Before a release](releases.md#the-checks)).
 
 ## What a local run needs
 
@@ -671,8 +671,8 @@ run on a corpus reads one that is never in the repository nor on a runner.
 ### Before a release: `./tools/release-clients`, `./tools/release-packages` and `./tools/release-bills`
 
 `./tools/release-clients` runs the last release's lessons with its clients on this tree's server and with this tree's clients on its
-server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the two SDKs' packages, installs each and
-tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
+server, and 1.0.0's too where that is another; `./tools/release-packages <a new folder>` makes the packages of the two SDKs and of the CLI, installs
+each and tries it; `./tools/release-bills <a new folder>` writes the bill of materials of each lock. When each is due, what it says and what its red
 asks is in [Before a release](releases.md#before-a-release). The first needs what a whole `./tools/ci` does, its cluster empty, and npm's
 registry where the older release's lock names other packages; it takes some five minutes for each of the two releases: that is why no push
 runs it. At every push the CI runs the lessons of what the three decide (`tools/release/clients/`, `tools/release/packages.test.ts` and

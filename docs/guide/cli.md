@@ -8,9 +8,23 @@ that calls `gb` reads [Calling the CLI from a program](cli-from-a-program.md).
 
 ## Installing it
 
-The CLI is a module of the repository run by the repository's Node 24: in a clone whose packages are installed (`npm ci`), the file
-`apps/cli/bin/gb` runs it, by the Node that `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH` (`tools/node`). It needs no
-build:
+The CLI is a package among the files of [each release on GitHub](https://github.com/GenesysBrainLLD/brain_core/releases) from 1.0.2 on, and
+one command installs it, on Node 24 or 26, with no clone. `RELEASE` is the release's number alone, `1.0.2` for one:
+
+```sh
+RELEASE=<the release>
+npm install --global "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-cli.tgz"
+gb --version
+```
+
+It is on no registry, so it is installed from the release's address, never by its name, `@genesysbrain/cli`. The archive holds all it runs
+on: npm downloads nothing else, and nothing of it runs as it is installed. The same command with another number goes to that release, and
+`npm uninstall --global @genesysbrain/cli` takes it away. With no internet, the file is carried to the machine, and npm is given its path
+in the place of the address. A file that was fetched is checked as [an SDK's is](sdks.md#installing-them).
+
+From a clone, the CLI is a module of the repository run by the repository's Node 24: where the clone's packages are installed (`npm ci`),
+the file `apps/cli/bin/gb` runs it, by the Node that `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH` (`tools/node`). It needs
+no build:
 
 ```sh
 export PATH="$GB/genesysbrain/apps/cli/bin:$PATH"

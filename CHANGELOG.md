@@ -40,6 +40,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   no clone of the repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python
   one's, on CPython 3.11 to 3.15, beside any `cryptography` from 45.0.1 on; from that address or from the file fetched there, never by the
   name alone. A program that uses an SDK from a clone goes on so, to the end of 1.x ([The two SDKs](docs/guide/sdks.md#installing-them)).
+- `gb` is among the files of each release from this one on, a package too, `@genesysbrain/cli`: one command, `npm install --global` of its
+  address, installs it on Node 24 or 26, with no clone, and the archive holds all it runs on. It is on GitHub alone, as the SDKs are. A `gb`
+  run from a clone goes on so ([The CLI](docs/guide/cli.md#installing-it)).
 - The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
   SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
 - Both MCP servers take the hosts that open with `initialize`, as most do today: the revisions `2025-11-25`, `2025-06-18`, `2025-03-26` and
