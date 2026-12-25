@@ -9,6 +9,9 @@
 
 # GenesysBrain
 
+GenesysBrain is source-available under the [brain_core License](LICENSE.md). Commercial use, and use by any organization, requires a paid
+license or a separate agreement.
+
 GenesysBrain keeps a memory for agents and people. A writer sends a text into a Space of a project: a service of its own, the masker,
 reads it first and hides each name and personal value it finds behind a tag, and the core builds from the masked text the passages a
 search finds, the answers a model writes from them, and the typed records the text states. Agents share that memory through typed writes
@@ -22,7 +25,7 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
 - **To use it**: [Start here](docs/guide/start-here.md) goes from an empty machine to a first answer, and [the guide](docs/guide/README.md)
   takes each part of the product in a page of its own.
 - **To install it**: on a Mac, for personal use and evaluation, [A local installation on a Mac](docs/guide/install-mac.md); on a Linux
-  host with an NVIDIA GPU, for organisations, [the deploy's guide](deploy/README.md). An installation calls a model provider, OpenAI's API
+  host with an NVIDIA GPU, for organizations, [the deploy's guide](deploy/README.md). An installation calls a model provider, OpenAI's API
   or a gateway compatible with it, on a key of yours. A Mac installation started with no model settings runs on doubles of the models
   instead, whose canned answers show the steps of a write and a search rather than your documents, and there a chat turn that asks for
   an answer is refused, `answer_unavailable`.
@@ -35,10 +38,10 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
   travels through the services, how the data is kept and how the code is built and checked. [AGENTS.md](AGENTS.md) is the short form,
   for a coding agent.
 
-## Licence
+## License
 
 GenesysBrain is licensed under the brain_core License, [LICENSE.md](LICENSE.md). The material of third parties it holds stays under
-its own licence, as [NOTICE](NOTICE) says.
+its own license, as [NOTICE](NOTICE) says.
 
 ## Contributing
 
