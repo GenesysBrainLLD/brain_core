@@ -2270,7 +2270,7 @@ const movedLine = (displacing: string, fact: string) => sql.raw(`pg_catalog.json
  * What a list of records says of each for a model, by "<Space> <record>": where each stands (Standing), and what of each no longer holds (Moved);
  * and the version read of each document that one of them names, which the reply does not say.
  */
-type Marks = { readonly standings: Record<string, Standing> | null; readonly moved: Record<string, Moved[]> | null; readonly versions: Record<string, number> | null };
+type Marks = { readonly standings: Record<string, Standing> | null; readonly moved: Record<string, Moved[]> | null; readonly versions: Record<string, number | null> | null };
 /**
  * The marks of the records a condition names, one jsonb (Marks), `of` the same of a unit's statement `s`: their units formed once, and of every
  * statement a unit's front stands, the records asked alone, each with where it stands and its fields read against its own unit.
@@ -2299,7 +2299,7 @@ export const decidedMoved = (moved: readonly Moved[], read: StoreRead): DecidedM
  */
 function markOf(standing: Standing | null, moved: readonly Moved[] | null, versions: Marks['versions'], read: StoreRead) {
     const documents = new Set([standing?.[3], ...(standing?.[7] ?? []).map((beside) => beside[5])]);
-    const named = [...documents].flatMap((id) => { const version = typeof id === 'string' ? versions?.[id] : undefined; return version === undefined ? [] : [[id!, version] as const]; });
+    const named = [...documents].flatMap((id) => { const version = typeof id === 'string' ? versions?.[id] ?? null : null; return version === null ? [] : [[id!, version] as const]; });
     return { standing, moved: decidedMoved(moved ?? [], read), named };
 }
 /** A record of a list with its mark, off the list's marks. */

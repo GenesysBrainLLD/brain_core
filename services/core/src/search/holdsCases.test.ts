@@ -3073,6 +3073,20 @@ test('@lesson each list of a model\'s tells the version read of every document i
     }
 });
 
+// @lesson -- red with a version told of a document its reader reads none of (storeReads.ts, markOf): a source of no version among a turn's, which its row refuses.
+test('@lesson a mark that names a record whose document its reader may not read tells no version of it', async () => {
+    const [name, memories, records] = PIER_CASES[0]!;
+    const c: HoldsCase = { name: `a document its reader may not read: ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories, records };
+    const { project, docs } = await worldOf(c, 9 * CASES.length + 48);
+    await s.sql`UPDATE core.documents SET space_publication = NULL WHERE project_id = ${project} AND document_id = ${docs.get('m2')!.id}`;
+    const versions: unknown[] = [];
+    for (const [, list] of listsOf(readOf(c, project), PIER, { now: () => Date.parse(`${c.day}T12:00:00Z`), forModel: true, onVersions: (more) => { versions.push(...more); } })) {
+        const first = recordsIn(await list()).find((record) => (record.id as readonly string[])[1] === md5(`${c.name}/s1`));
+        assert.deepEqual((first?.undecided as ReadonlyArray<{ readonly value: string }>).map((b) => b.value), ['closed'], 'the control: what stands beside it, shown');
+    }
+    assert.deepEqual([...new Set(versions.map((v) => JSON.stringify(v)))], [JSON.stringify([docs.get('m1')!.id, docs.get('m1')!.version])]);
+});
+
 // @lesson -- red with the end a unit's row tells followed by nothing (storeReads.ts, frontOfUnit's `ending`; search/tools.ts, records): the row says the day a field
 // or an occurrence ended, or the day the front next changes, an end's to come, and names no statement that says it, and an answer that gives the day outlives it.
 test('@lesson the records tool tells the version read of each document that says an end its rows tell -- of a field, of the whole, a period\'s own, a memory\'s that replaced one, of an occurrence, one to come whose day is the next change --, and none of an end that nothing tells, of another field, taken back, further off or of another\'s that ended nothing; its reply names none', async () => {
