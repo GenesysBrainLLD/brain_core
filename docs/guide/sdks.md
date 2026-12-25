@@ -21,8 +21,8 @@ first:
 RELEASE=<the release>
 ```
 
-It is the one the installation runs, or any other from 1.0.2 on, which an installation of 1.0.0 or 1.0.1 takes, since those have no
-packages. An earlier one than the installation's takes what the installation adds to an answer ([What a later release may
+It is the one the installation runs, or any other from 1.0.2 on; for an installation of 1.0.0 or 1.0.1, which have no packages, it is 1.0.2
+or a later one. An earlier one than the installation's takes what the installation adds to an answer ([What a later release may
 answer](#what-a-later-release-may-answer)), and a later one is refused only what came after the installation's: an operation, an input, or
 a value or a longer text or list in one. The document an installation serves names its release, `info.version` at `/v1/openapi.json`, which
 asks no credential, and `gb describe` prints it; 1.0.0's says `2026-10-25`.
@@ -70,13 +70,13 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   pip install --no-index --find-links sdk "sdk/genesysbrain-$RELEASE-py3-none-any.whl"
   ```
 - **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com),
-  signed in to GitHub (`gh auth login`), holds a file that was fetched to it:
+  signed in to GitHub (`gh auth login`), checks a file that was fetched against it:
 
   ```sh
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
   ```
-- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used as it was before 1.0.2,
-  to the end of 1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
+- **From a clone** of the repository, at a release's tag -- `git checkout v1.0.1` is release 1.0.1 --, each is used too, to the end of
+  1.x. A TypeScript program imports `packages/sdk/src/index.ts` of the clone, whose packages are installed (`npm ci`), on
   Node 24, which runs it as it is. A Python one puts the clone's `packages/anchor/python` on its path (`sys.path`), in an environment made
   from that folder's lock:
 

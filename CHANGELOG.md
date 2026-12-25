@@ -39,7 +39,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - Both SDKs are among the files of each release from this one on, each a package, `genesysbrain`, which one command adds to a program, with
   no clone of the repository: `npm install` of the TypeScript one's address, on Node 24 or 26, and `pip install` or `uv add` of the Python
   one's, on CPython 3.11 to 3.15, beside any `cryptography` from 45.0.1 on. They are on GitHub alone: a `genesysbrain` that npm or PyPI may
-  have is not ours. An SDK goes on being used from a clone as before, to the end of 1.x ([The two
+  have is not ours. A program that uses an SDK from a clone goes on so, to the end of 1.x ([The two
   SDKs](docs/guide/sdks.md#installing-them)).
 - The guide says where a program reads what each operation takes and answers, in either SDK: `OPERATIONS` and `SCHEMAS` ([The two
   SDKs](docs/guide/sdks.md#what-each-operation-takes-and-answers)).
