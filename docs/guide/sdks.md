@@ -43,8 +43,8 @@ program in TypeScript wants TypeScript 5.8 or later, with `module` set to `noden
 pip install "https://github.com/GenesysBrainLLD/brain_core/releases/download/v$RELEASE/genesysbrain-$RELEASE-py3-none-any.whl"
 ```
 
-In a project of uv's it is `uv add` before the same address. It holds the modules `genesysbrain` and `genesysbrain_client`, and depends on
-`cryptography` alone, from 45.0.1 on: a program that has one of those versions keeps it. From Python 3.13 on, Python refuses a private
+In a project of uv's it is `uv add` before the same address. A program imports `genesysbrain` and `genesysbrain_client`; the package depends
+on `cryptography` alone, from 45.0.1 on: a program that has one of those versions keeps it. From Python 3.13 on, Python refuses a private
 authority whose certificate says no key usage, and a server's certificate that does not name its authority's key.
 
 Each version of Node and of Python named here is kept to its own end of life. What is installed says its release itself:
@@ -69,8 +69,8 @@ python -c 'import genesysbrain; print(genesysbrain.RELEASE)'
   npm install --offline "./genesysbrain-$RELEASE-typescript-sdk.tgz"
   pip install --no-index --find-links sdk "genesysbrain==$RELEASE"
   ```
-- **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com)
-  holds a file that was fetched to it:
+- **To check a file**: GitHub signs what each release holds, which nobody changes once it is out, and [its CLI](https://cli.github.com),
+  signed in to GitHub (`gh auth login`), holds a file that was fetched to it:
 
   ```sh
   gh release verify-asset "v$RELEASE" "genesysbrain-$RELEASE-typescript-sdk.tgz" --repo GenesysBrainLLD/brain_core
