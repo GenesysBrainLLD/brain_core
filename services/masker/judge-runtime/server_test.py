@@ -48,7 +48,7 @@ ANSWER_IDS = {"A": 7, "B": 11}
 TEXT = "Name 1: Alice Walker\nPassage 1a: met «Alice Walker» there."
 # How long a test waits for the load, an answer or a request to queue: a bound, never a delay.
 BOUND_S = 60
-# How long a runtime told to end may take to: far more than it takes, and less than it took where nothing woke it.
+# How long a runtime told to end may take to: far more than it takes, and far less than the grace of its pod.
 ENDS_S = 10
 UNAVAILABLE = (503, {"error": "unavailable"})
 JUDGE_SHA256 = "ed6dc99c983898716b8508074cdff779dc758151ade1792d61e237f2cd42ed23"
@@ -480,7 +480,7 @@ class ManifestTest(unittest.TestCase):
             self.assertNotIn(named, source)
 
 
-class StartTest(Stubs, unittest.TestCase):
+class LoadingTest(Stubs, unittest.TestCase):
     def test_at_every_step_of_the_load_every_handler_refuses(self):
         for step in STEPS:
             with self.subTest(step=step):
@@ -851,7 +851,8 @@ class FrontEndTest(unittest.TestCase):
     failed."""
 
     def test_a_model_s_process_being_started_as_the_runtime_ends_is_ended_and_none_is_started_after(self):
-        # @lesson -- a pass ended with its client has another model's process start: a runtime told to end at that moment left it behind.
+        # @lesson -- a pass ended with its client has another model's process start: with the front's end not waiting for one being made, a
+        # runtime told to end at that moment leaves it behind.
         starts, downs, ends = [], [], []
         starting, let, ended = threading.Event(), threading.Event(), threading.Event()
 
@@ -882,8 +883,8 @@ class ModelProcessTest(Stubs, unittest.TestCase):
     of its loop holds its text or its answer; and the pipe's lines read off its descriptor, nothing of a line kept once the next is asked."""
 
     def test_once_a_request_is_answered_nothing_of_the_model_s_process_holds_its_text_or_its_answer(self):
-        # @lesson -- the loop kept the last request's line, its JSON and its answer bound until another came, which may be never: her text
-        # held in the model's process after her erasure ended.
+        # @lesson -- red with the last request's line, its JSON or its answer kept bound until another comes, which may be never: a person's
+        # text is held in the model's process once their erasure has ended.
         self.reply = '{"groups": [[1, 2]]} Quill Ardent'
         marks = ("Zelda Fenwick", "Quill Ardent")
         said, held = [], []
@@ -1118,8 +1119,8 @@ class StartTest(unittest.TestCase):
             time.sleep(0.02)
 
     def test_told_to_end_it_ends_at_once_whatever_it_is_at_whichever_of_its_threads_takes_the_signal(self):
-        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: told to end, the
-        # runtime could go on, and its pod take its whole grace.
+        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: with the runtime's
+        # end left to one, told to end it goes on, and its pod takes its whole grace.
         for state, signum, main in itertools.product(("idle", "in a pass", "loading"), (signal.SIGTERM, signal.SIGINT), (False, True)):
             with self.subTest(state=state, signal=signum.name, thread="the main" if main else "another"):
                 proc, tell = self.told_at(state)

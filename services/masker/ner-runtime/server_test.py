@@ -41,7 +41,7 @@ STEPS = ("set_num_threads", "version gliner2", "from_pretrained", "eval", "to", 
 TEXT = "Ada Lovelace wrote it."
 # How long a test waits for the load to reach its barrier, or to end, and for an answer: a bound, never a delay.
 BOUND_S = 60
-# How long a runtime told to end may take to: far more than it takes, and less than it took where nothing woke it.
+# How long a runtime told to end may take to: far more than it takes, and far less than the grace of its pod.
 ENDS_S = 10
 UNAVAILABLE = (503, {"error": "unavailable"})
 
@@ -284,7 +284,7 @@ class Stubs:
         }
 
 
-class StartTest(Stubs, unittest.TestCase):
+class LoadingTest(Stubs, unittest.TestCase):
     def test_at_every_step_of_the_load_every_handler_refuses(self):
         for step in STEPS:
             with self.subTest(step=step):
@@ -598,8 +598,8 @@ class EndTest(Stubs, unittest.TestCase):
         return proc.returncode, said.decode("utf-8")
 
     def test_told_to_end_it_ends_at_once_whatever_it_is_at_whichever_of_its_threads_takes_the_signal(self):
-        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: told to end, the
-        # runtime went on, and its pod took its whole grace at each upgrade.
+        # @lesson -- a handler of Python's runs on the main thread, which a signal another thread takes wakes from no wait: with the runtime's
+        # end left to one, told to end it goes on, and its pod takes its whole grace.
         for state, signum, main in itertools.product(("idle", "in a pass", "loading"), (signal.SIGTERM, signal.SIGINT), (False, True)):
             with self.subTest(state=state, signal=signum.name, thread="the main" if main else "another"):
                 proc, tell = self.start(state)
