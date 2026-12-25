@@ -2355,7 +2355,7 @@ export type MovedFrom = {
 /** A value that holds now in the place of one a record gives: the value as stored, the statement told of it (frontOfUnit, `now`) and its day, `bound` where only a receipt bounds it. */
 export type MovedNow = MovedFrom & { readonly value: string; readonly day: string | null; readonly bound: boolean; readonly record: string; readonly ordinal: number };
 /**
- * A field of a record that no longer stands in its unit (movedOf): the field, '' the state itself, and the value the record gives, `never` where
+ * A field of a record that no longer stands in its unit (toldIn): the field, '' the state itself, and the value the record gives, `never` where
  * it held on no day, found wrong or overtaken before its own; what holds now in its place, with the day `since` which it does, more than one,
  * of no such day, where no source proved one over another, `notCompared` where they are two writes' values; else the day that value ended, the
  * first it did not hold on, none where it held no whole day; and `rests`, the other statements that say so: that it ended, or never held. Of a
@@ -2382,8 +2382,8 @@ export type Held = { readonly displaced: Displacement | null; readonly beside: r
  * What one scalar reads beside each of `rows` (a passage's address, version, owner, Space and writer's key) at the day by the reader's rule,
  * by "<document> <ordinal>" (Held): what displaces it -- a passage of no record of a type by a readable replacement its writer, the mandate or
  * its Space's grant naming both wrote; else its records all behind (standingsOf); each link to what holds now --, what stands beside it. Of
- * `moved`, asked where a model reads the rows: what of a row's records, and of those of the words that displace it, no longer holds (movedOf),
- * but what those words say; and, `sourced`, the passages of no row that state what does.
+ * `moved`, asked where a model reads the rows: what of a row's records, and of those of the words that displace it, no longer holds (toldIn),
+ * but the value of a field that those words give as the one that holds; and, `sourced`, the passages of no row that state what does.
  */
 export function displacementsOf(db: Executor, read: StoreRead & HoldsAt, rows: SQL, asked: { readonly moved?: boolean; readonly sourced?: boolean } = {}) {
     const rule = { reader: read.reader, scope: read.scope, day: read.day, generation: read.generation };
