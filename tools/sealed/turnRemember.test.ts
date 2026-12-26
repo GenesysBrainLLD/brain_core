@@ -780,7 +780,7 @@ const tendingStages = (attempt: Parameters<typeof worldStageAnswer>[0]) => (atte
 
 // @lesson -- red with a tool's reply, a computation's or the first context's summary of the question's tags left out of what the prompts
 // were composed of, or a role's records' writers read without their documents' speaker (services/core/src/answer/serve.ts and tools.ts,
-// onFragments; services/core/src/repositories/storeReads.ts, readRoles): a fact after the agent was shown her agent's words published.
+// onShown; services/core/src/repositories/storeReads.ts, readRoles): a fact after the agent was shown her agent's words published.
 test('@lesson her agent\'s statement marks the thread wherever a step shows it -- its page read, its record listed, its nearest record, a computation on its table\'s lines --, and an app\'s role of her sister where the first context summarizes her; a fact after each kept to her', WAITS, async (t) => {
     const world = await sealedWorld(t, { ner: ner() });
     const session = await world.signIn();

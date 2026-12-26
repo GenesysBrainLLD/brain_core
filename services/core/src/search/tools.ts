@@ -204,7 +204,7 @@ export type ToolOptions = {
     readonly day?: string;
     readonly onRead?: (set: ReadSet) => void;
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
-    readonly onFragments?: (fragments: readonly Fragment[]) => void;
+    readonly onShown?: (fragments: readonly Fragment[]) => void;
     /** The agent's: each row's writing as the model reads it, one label, which names no app, client or instant. */
     readonly forModel?: true;
     /** What a filter of what holds may spend on a page's fronts: WALK_US_MOST unless the call gives a smaller bound, a walk of few units a page. */
@@ -219,7 +219,7 @@ function writingOf(facts: WrittenFacts, options: ToolOptions): RowWriting {
 }
 
 /** Whether a read reads where the words it gives come from: where its reply is told of, by its fragments or by its versions, a model's; a client's reads none of it. */
-const saidFor = (options: ToolOptions): SaidAsked => (options.onFragments === undefined && options.onVersions === undefined ? {} : { saidIn: true });
+const saidFor = (options: ToolOptions): SaidAsked => (options.onShown === undefined && options.onVersions === undefined ? {} : { saidIn: true });
 /** A passage or a line, or a passage's words read for a pair or a form, as a reply that shows it tells where it is written. */
 const passageSaidIn = (row: Parameters<typeof saidInOf>[0] & { readonly write: string | null }): SaidIn => saidInOf(row, row.write);
 
@@ -658,12 +658,12 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         const typed = await typeFields(db, read, type);
         if (typed === null) {
             const versions = await everyRow((after) => readTypes(db, { ...read, take: { after, rows: WHOLE } }));
-            options.onFragments?.(creatorsOf(versions));
+            options.onShown?.(creatorsOf(versions));
             return refuse(noType([...new Set(versions.map((row) => row.typeName))]));
         }
         const { fields } = typed;
         // A refusal that lists the type's fields shows what its creators wrote.
-        const refuseListing = (reason: string): never => { options.onFragments?.(typed.creators); return refuse(reason); };
+        const refuseListing = (reason: string): never => { options.onShown?.(typed.creators); return refuse(reason); };
         // A field written as a filter of its own is a filter this read does not know: said by its place, with where it goes.
         for (const [place, key] of Object.keys(where).entries()) {
             if (RECORD_KEYS.includes(key)) continue;
@@ -774,7 +774,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
         // A filter's walk that stopped before its page was full resumes after the last unit it examined, a row of the page or none.
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written),
             (n) => {
-                options.onFragments?.([...fragments.slice(0, n).flat(), ...rolesFragments(roles?.roles ?? [], written.length)]);
+                options.onShown?.([...fragments.slice(0, n).flat(), ...rolesFragments(roles?.roles ?? [], written.length)]);
                 options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.told?.ending ?? []));
             },
             page.next === null ? undefined : [typed.typeId, page.next, generation]);
@@ -833,7 +833,7 @@ async function tableLines(db: Executor, read: StoreRead, where: Record<string, u
         // Each line shown, its table's first line with it, which `tables` carries once; and each first line of a table that names no such column.
         (n) => {
             const shown = page.rows.slice(0, n);
-            options.onFragments?.([...shown.flatMap((row) => [passageSaidIn(row), saidInOf(row, row.headWrite)]), ...without.slice(0, firstLines.length).flatMap((h) => (h.saidIn === undefined ? [] : [h.saidIn]))]);
+            options.onShown?.([...shown.flatMap((row) => [passageSaidIn(row), saidInOf(row, row.headWrite)]), ...without.slice(0, firstLines.length).flatMap((h) => (h.saidIn === undefined ? [] : [h.saidIn]))]);
             options.onVersions?.(shown.map((row) => [row.documentId, row.version] as const));
         });
 }
@@ -874,7 +874,7 @@ export function readPage(db: Executor, read: StoreRead, call: ToolCall, options:
             passages: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }), ...writing,
         }), (n) => {
             const some = from.slice(0, n);
-            options.onFragments?.(some.map(passageSaidIn));
+            options.onShown?.(some.map(passageSaidIn));
             // A reply of no passage, past the page's last, still gives the document's writing, its day among it.
             options.onVersions?.([...some, passages[0]!, ...lines.filter((line) => some.some((p) => p.ordinal === line.ordinal))].map((p) => [p.documentId, p.version] as const));
         });
@@ -1016,7 +1016,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             const fitting = rows.map((row) => withRoom([row], (some) => weigh(built(some, true, row.id)) <= REPLY_CHARACTERS)[0] ?? row);
             return pageOf(fitting, page.next !== null, (row) => row.id, after, built, (n) => {
                 const shown = page.rows.slice(0, n);
-                options.onFragments?.(shown.flatMap((row) => recordFragments(row, recordWriter(row))));
+                options.onShown?.(shown.flatMap((row) => recordFragments(row, recordWriter(row))));
                 options.onVersions?.(markedVersions(shown));
             });
         }
@@ -1031,7 +1031,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
                 tag, list: 'passages', total, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }), passages: [...some], ...parted(part),
             }), (n) => {
                 const shown = page.rows.slice(0, n);
-                options.onFragments?.(shown.map(passageSaidIn));
+                options.onShown?.(shown.map(passageSaidIn));
                 options.onVersions?.(shown.map((row) => [row.documentId, row.version] as const));
             });
         }
@@ -1048,7 +1048,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
             return pageOf(rows, later.length > rows.length, (c) => [c.sign === 'weak' ? 1 : 0, c.tag], after, (some, left, next, part) => ({
                 tag, list: 'candidates', total: candidates.length, returned: some.length, complete: !left, ...(next === undefined ? {} : { next_cursor: next }),
                 candidates: [...some], ...parted(part),
-            }), (n) => options.onFragments?.(later.slice(0, n).flatMap((c) => c.saidIn)));
+            }), (n) => options.onShown?.(later.slice(0, n).flatMap((c) => c.saidIn)));
         }
         const written = await formsOf(db, read, tag, options);
         const { forms } = written;
@@ -1075,7 +1075,7 @@ export function entity(db: Executor, read: StoreRead & ClassRead, call: ToolCall
         } satisfies EntityReply);
         // Its roles, the most written first, as many as the reply holds beside the rest, which is bounded; how many there are, counted whole.
         const shownRoles = headThatFits(listed, (head) => weigh(summary(head)) <= REPLY_CHARACTERS);
-        options.onFragments?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...shownCandidates.flatMap((c) => c.saidIn)]);
+        options.onShown?.([...rolesFragments(roles.roles, shownRoles.length), ...formFragments(written, FORMS_SHOWN), ...shownCandidates.flatMap((c) => c.saidIn)]);
         return summary(shownRoles);
     });
 }
@@ -1169,7 +1169,7 @@ export function graph(db: Executor, read: StoreRead & ClassRead, call: ToolCall,
         });
         const shown = hops.flatMap((hop) => hop.shown.map((edge) => recordsOf.get(edge)!));
         // An identity cut is named with the record it is cut after, which lists it.
-        options.onFragments?.([...shown.flatMap((row) => recordFragments(row, recordWriter(row))), ...formFragments(written, FORMS_SHOWN),
+        options.onShown?.([...shown.flatMap((row) => recordFragments(row, recordWriter(row))), ...formFragments(written, FORMS_SHOWN),
             ...cuts.slice(0, CUT_SHOWN).flatMap((c) => (c.saidIn === undefined ? [] : [c.saidIn]))]);
         options.onVersions?.(markedVersions(shown));
         return envelope(hops, hidden);
@@ -1245,7 +1245,7 @@ export function unitHistory(db: Executor, read: StoreRead & ClassRead, call: Too
         return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resumed, (some, left, cursor, part): HistoryReply => ({
             unit: page.words, day: today, total: page.total, returned: some.length, complete: !left, ...(cursor === undefined ? {} : { next_cursor: cursor }),
             ...(changed ? { unit_changed: true as const, changed_note: CHANGED_NOTE } : {}), rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
-        }), (n) => options.onFragments?.([...(page.wordsIn === null ? [] : [page.wordsIn]), ...page.statements.slice(0, n).flatMap((s) => [s.saidIn, ...s.marksIn ?? []])]));
+        }), (n) => options.onShown?.([...(page.wordsIn === null ? [] : [page.wordsIn]), ...page.statements.slice(0, n).flatMap((s) => [s.saidIn, ...s.marksIn ?? []])]));
     });
 }
 
@@ -1275,7 +1275,7 @@ export function recordSearch(db: Executor, read: StoreRead & ClassRead, call: Re
         // record longer than what is left is counted among those not shown.
         const fitting = withRoom(found, (some) => weigh(reply(some)) <= REPLY_CHARACTERS);
         const shown = rows.filter((_, at) => fitting[at] !== null);
-        options.onFragments?.(shown.flatMap((row) => recordFragments(row, row)));
+        options.onShown?.(shown.flatMap((row) => recordFragments(row, row)));
         options.onVersions?.(markedVersions(shown));
         return reply(fitting.filter((record) => record !== null));
     });

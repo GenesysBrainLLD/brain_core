@@ -1,4 +1,4 @@
-// An answer goes with what its model was shown (services/core/src/search/tools.ts, ToolOptions.onFragments; services/core/src/answer/serve.ts, sentOf;
+// An answer goes with what its model was shown (services/core/src/search/tools.ts, ToolOptions.onShown; services/core/src/answer/serve.ts, sentOf;
 // services/core/src/repositories/derivedAnswers.ts), on the real path: one world whose pages each say a thing of their own, an agent that reads one
 // off a tool's reply and gives it in its answer, resting on a row of its first search alone; the page gone, by its deletion or by the erasure of a person
 // it names, the turn asked again and its history read. An answer shown a page's words goes with it, whichever tool showed them and whatever it says it
@@ -297,7 +297,7 @@ const CASES: readonly Case[] = [
 ];
 
 // @lesson -- red with what a tool's reply shows told to no answer's sources, or told by its document's version where only its write is followed, or by its
-// write where its document's version was replaced (services/core/src/search/tools.ts, ToolOptions.onFragments; services/core/src/answer/serve.ts, sentOf;
+// write where its document's version was replaced (services/core/src/search/tools.ts, ToolOptions.onShown; services/core/src/answer/serve.ts, sentOf;
 // services/core/src/http/turnRoute.ts, answerMessage): an answer that gives what a page said, kept in its thread and given again once the page is gone; or
 // with an answer that goes with a page none of its replies showed a word of, or only counted.
 test('@lesson an answer goes when what a tool showed its model goes, whichever tool showed it, whether or not the answer says it rests on it: its page deleted, a version replaced since too, or a person it names erased; and stays where no reply showed the page\'s words, or a count alone held them', WAITS, async (t) => {
@@ -334,7 +334,7 @@ test('@lesson an answer goes when what a tool showed its model goes, whichever t
 });
 
 // @lesson -- red with what an agent's first context shows of an identity the question names told to no answer's sources (services/core/src/answer/serve.ts,
-// summariesOf's `onFragments`): a role its summary lists, given by an answer that calls no tool, outliving the record that writes it.
+// summariesOf's `onShown`): a role its summary lists, given by an answer that calls no tool, outliving the record that writes it.
 test('@lesson an answer goes with what its agent\'s first context shows of an identity the question names, no tool called', WAITS, async (t) => {
     const w = await aWorld(t);
     const house = HOUSES[0];

@@ -130,7 +130,7 @@ export type ToolDeps = {
      */
     readonly onVersions?: (versions: ReadonlyArray<readonly [documentId: string, version: number]>) => void;
     /** Told of every fragment a reply shows, by where its words are written and by whom (search/tools.ts, ToolOptions), a search's rows among them. */
-    readonly onFragments?: ToolOptions['onFragments'];
+    readonly onShown?: ToolOptions['onShown'];
 };
 
 /** An agent's tools, one set a request: each call read whole by its tool, every row a reply shows kept (ShownRows). */
@@ -164,7 +164,7 @@ export function agentTools(deps: ToolDeps) {
         const fitting = withRoom(best.map(modelRowOf), (some) => JSON.stringify(reply(some)).length <= REPLY_CHARACTERS);
         const rows = best.filter((_, at) => fitting[at] !== null);
         deps.onVersions?.(foundVersions(rows));
-        deps.onFragments?.(foundFragments(rows));
+        deps.onShown?.(foundFragments(rows));
         showFound(rows, shown);
         return reply(fitting.filter((row) => row !== null));
     }
@@ -175,7 +175,7 @@ export function agentTools(deps: ToolDeps) {
         const vector = await vectorOf(words);
         if (!Array.isArray(vector)) return vector;
         return recordSearch(deps.db, classRead, { vector, embeddingModel: deps.vectors.embeddingModel }, {
-            forModel: true, day: deps.day, ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onFragments === undefined ? {} : { onFragments: deps.onFragments }) });
+            forModel: true, day: deps.day, ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onShown === undefined ? {} : { onShown: deps.onShown }) });
     }
 
     /**
@@ -188,7 +188,7 @@ export function agentTools(deps: ToolDeps) {
         const sets: { set: ReadSet | null; lines: Partial<Record<string, ReadSet>> } = { set: null, lines: {} };
         const options = {
             day: deps.day, onRead: (set: ReadSet) => { sets.set = set; },
-            ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onFragments === undefined ? {} : { onFragments: deps.onFragments }), forModel: true as const,
+            ...(deps.onVersions === undefined ? {} : { onVersions: deps.onVersions }), ...(deps.onShown === undefined ? {} : { onShown: deps.onShown }), forModel: true as const,
         };
         let reply: unknown;
         switch (name as AgentToolName) {

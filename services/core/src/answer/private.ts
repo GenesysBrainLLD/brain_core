@@ -333,7 +333,7 @@ async function linesOf(deps: PrivateDeps, asked: LinesAsked, place: Place, count
     const filter = await lineFilterOf(deps.db, deps.read, asked.where);
     onLines?.(place, { read: 'lines', conditions: { ...filter, ...asked.own } });
     const day = deps.day;
-    const { rows, counts } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day, ...(deps.onFragments === undefined ? {} : { saidIn: true as const }) });
+    const { rows, counts } = await readLinesAsRows(deps.db, { ...deps.read, ...filter, ...asked.own, day, ...(deps.onShown === undefined ? {} : { saidIn: true as const }) });
     const valued = asked.own.value !== undefined;
     if (valued && rows.length > LINES_AS_ROWS_MOST) {
         refuse(`the lines of "${place}" are ${counts.taken.toLocaleString('en-US')}, past the ${COMPUTE_MOST.toLocaleString('en-US')} a computation reads: `
@@ -429,8 +429,8 @@ function selected(asked: Extract<Asked, { op: 'filter' | 'top' | 'bottom' | 'arg
     }
 }
 
-/** A public result's rows, as many as a reply holds, their number said where some are left out; `onFragments` told of the rows shown. */
-function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesSaid>> | undefined, onFragments: PrivateDeps['onFragments']): PublicReply {
+/** A public result's rows, as many as a reply holds, their number said where some are left out; `onShown` told of the rows shown. */
+function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesSaid>> | undefined, onShown: PrivateDeps['onShown']): PublicReply {
     const all = rows.map((row): ListedRow => ({ id: row.id, label: row.label, value: row.value.text }));
     const reply = (shown: ListedRow[]): PublicReply => ({
         rows: shown, public: true,
@@ -438,7 +438,7 @@ function publicRows(rows: readonly Listed[], lines: Partial<Record<Place, LinesS
         ...(lines === undefined ? {} : { lines }),
     });
     const shown = headThatFits(all, (head) => weigh(reply([...head])) <= REPLY_CHARACTERS);
-    onFragments?.(saidOf(rows.slice(0, shown.length)));
+    onShown?.(saidOf(rows.slice(0, shown.length)));
     return reply(shown);
 }
 
@@ -513,8 +513,8 @@ function resultsIn(asked: Asked, operands: readonly Operand[]): SealedResult[] {
     return [...new Map(named.map((result) => [result.handle, result])).values()];
 }
 
-/** A public result: the operation on plain numbers alone, or a count no value decides, computed here; `onFragments` told of the rows it shows, or whose value it is. */
-function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, lines: Partial<Record<Place, LinesSaid>> | undefined, onFragments: PrivateDeps['onFragments']): PublicReply {
+/** A public result: the operation on plain numbers alone, or a count no value decides, computed here; `onShown` told of the rows it shows, or whose value it is. */
+function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, lines: Partial<Record<Place, LinesSaid>> | undefined, onShown: PrivateDeps['onShown']): PublicReply {
     const withLines = <R extends PublicReply>(reply: R): R => (lines === undefined ? reply : { ...reply, lines });
     if (asked.op === 'aggregate' && asked.fn === 'count') {
         const rows = asked.rows;
@@ -525,13 +525,13 @@ function publicResult(asked: Asked, read: Partial<Record<Place, ReadRows>>, line
         const xs = operandsIn(asked, read).map(plainOf);
         const { value, why } = arithmetic(asked.op === 'aggregate' ? asked.fn : asked.op, xs);
         // The greatest or the least of some lines' values is a cell of theirs: told as one shown, by each line that holds it.
-        if (asked.op === 'aggregate' && (asked.fn === 'max' || asked.fn === 'min')) onFragments?.(saidOf((read.rows?.rows ?? []).filter((row) => plainOf(row.value) === value)));
+        if (asked.op === 'aggregate' && (asked.fn === 'max' || asked.fn === 'min')) onShown?.(saidOf((read.rows?.rows ?? []).filter((row) => plainOf(row.value) === value)));
         return withLines({ value, public: true, ...(why === undefined ? {} : { undefined_because: why }) });
     }
     const of = (input: RowsAsked, place: Place) => (input.form === 'listed' ? input.rows : read[place]!.rows);
     const selection = asked as Extract<Asked, { op: 'filter' | 'top' | 'bottom' | 'argmax' | 'argmin' | 'sort' | 'match' }>;
     return publicRows(selected(selection, of(selection.op === 'match' ? selection.left : selection.rows, selection.op === 'match' ? 'left' : 'rows'),
-        selection.op === 'match' ? of(selection.right, 'right') : []), lines, onFragments);
+        selection.op === 'match' ? of(selection.right, 'right') : []), lines, onShown);
 }
 
 /**
@@ -616,10 +616,10 @@ export function privateTool(deps: PrivateDeps, ledger: ResultLedger, call: unkno
         for (const rows of Object.values(read)) for (const [documentId, version] of rows?.matched ?? []) if (!ledger.lines.has(documentId)) ledger.lines.set(documentId, version);
         // What the reply shows of its lines and what its result is made of, told once it is written; those of an earlier result it computes on were told with
         // that one's reply.
-        const linesShown = () => { for (const rows of Object.values(read)) { deps.onFragments?.(rows?.shown ?? []); if (rows?.madeOf !== undefined) deps.onMadeOf?.(rows.madeOf); } };
+        const linesShown = () => { for (const rows of Object.values(read)) { deps.onShown?.(rows?.shown ?? []); if (rows?.madeOf !== undefined) deps.onMadeOf?.(rows.madeOf); } };
         const operands = operandsIn(asked, read);
         if (isPublic(asked, operands, read)) {
-            const reply = publicResult(asked, read, lines, deps.onFragments);
+            const reply = publicResult(asked, read, lines, deps.onShown);
             linesShown();
             return reply;
         }

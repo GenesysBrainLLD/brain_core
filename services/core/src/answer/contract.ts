@@ -97,7 +97,7 @@ export type PrivateDeps = {
     /** The milliseconds the masker may take for the call: the request's time left, less the agent's own. */
     readonly budgetMs: () => number;
     /** Told, once the reply is written, of what it shows of tables' lines (search/written.ts, Fragment): of every line, first line or label it writes a cell of. */
-    readonly onFragments?: (fragments: readonly Fragment[]) => void;
+    readonly onShown?: (fragments: readonly Fragment[]) => void;
     /** And of the lines its result is made of, whether it shows them or not. */
     readonly onMadeOf?: (lines: MadeOf) => void;
     /**

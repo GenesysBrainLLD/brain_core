@@ -367,12 +367,12 @@ function stillReadCandidates(candidates: Omit<ReleasedCandidates, 'tags'>, read:
  * the request's ledger keys it by that; what each shows told as the tool tells it.
  */
 export async function summariesOf(db: Executor, read: StoreRead & ClassRead, tags: readonly string[], day: string, onVersions?: ToolOptions['onVersions'],
-    onFragments?: ToolOptions['onFragments']): Promise<FirstContext['entities']> {
+    onShown?: ToolOptions['onShown']): Promise<FirstContext['entities']> {
     const entities: Array<FirstContext['entities'][number]> = [];
     for (const tag of tags) {
         const told: { set: ReadSet | null } = { set: null };
         entities.push({
-            tag, summary: await TOOLS.entity(db, read, { tag }, { day, onRead: (set) => { told.set = set; }, ...(onVersions === undefined ? {} : { onVersions }), ...(onFragments === undefined ? {} : { onFragments }) }),
+            tag, summary: await TOOLS.entity(db, read, { tag }, { day, onRead: (set) => { told.set = set; }, ...(onVersions === undefined ? {} : { onVersions }), ...(onShown === undefined ? {} : { onShown }) }),
             set: told.set,
         });
     }
@@ -746,7 +746,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
     const questionNamespace = parseTags(asked.question.masked).find((tag) => tag.kind === 'tier3');
     const sealing = { currentEpoch: first.sealing.currentEpoch ?? 0, epochKeys: first.sealing.epochKeys as WireWrap[] };
     const tools = agentTools({
-        onVersions: composedSaw, onFragments: composedOf,
+        onVersions: composedSaw, onShown: composedOf,
         db: asked.db, read: asked.read, ledger, signal: asked.signal, ...(asked.traceId === undefined ? {} : { traceId: asked.traceId }),
         ...(asked.lines === undefined ? {} : { lines: asked.lines }),
         day: asked.day,
@@ -757,7 +757,7 @@ async function answering(deps: AnswerDeps, asked: AnswerAsked, told: Told): Prom
             deps: {
                 db: asked.db, read: asked.read, day: asked.day, workspace: asked.project.id, continuation: asked.question.continuation,
                 questionNamespace: questionNamespace?.kind === 'tier3' ? questionNamespace.namespace : null, sealing, masker,
-                signal: asked.signal, ...(asked.traceId === undefined ? {} : { traceId: asked.traceId }), budgetMs, onFragments: composedOf,
+                signal: asked.signal, ...(asked.traceId === undefined ? {} : { traceId: asked.traceId }), budgetMs, onShown: composedOf,
                 onMadeOf: (lines) => { composed.made.push(lines); },
             },
         },
