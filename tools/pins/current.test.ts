@@ -372,11 +372,14 @@ test('a line is told from six months before its end, not a day sooner', async ()
     assert.doesNotMatch(report([await at('2027-03-31')], '2027-03-31'), /Its line ends/);
 });
 
-test('a line is its numbers whole: of another whose number only begins the same, nothing is newer', async () => {
+test('a line is its numbers whole: a release of another whose number only begins the same is none of it', async () => {
     const releases = github('k3s-io/k3s');
-    const [first] = JSON.parse(page(releases)) as { tag_name: string }[];
-    const k3s = (await world({ pages: { [releases]: JSON.stringify([{ ...first!, tag_name: 'v1.370.0+k3s1' }, ...JSON.parse(page(releases)) as object[]]) } }).standings()).get('k3s')!;
-    assert.deepEqual([k3s.since.map((release) => release.version), k3s.unread], [['1.37.4+k3s1'], []]);
+    const rows = JSON.parse(page(releases)) as Row[];
+    const since = async (version: string): Promise<string[]> => {
+        const listed = JSON.stringify([{ ...rows.find((row) => row['tag_name'] === 'v1.37.4+k3s1')!, tag_name: `v${version}` }, ...rows]);
+        return (await world({ pages: { [releases]: listed } }).standings()).get('k3s')!.since.map((release) => release.version);
+    };
+    assert.deepEqual([await since('1.37.5+k3s1'), await since('1.370.0+k3s1')], [['1.37.5+k3s1', '1.37.4+k3s1'], ['1.37.4+k3s1']]);
 });
 
 test('versions by their numbers, a revision by whether it is another', () => {
