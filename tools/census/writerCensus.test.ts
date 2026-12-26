@@ -236,6 +236,7 @@ const WHY = {
     index: 'the index\'s own SQLite store, which holds no table of the schema (tools/indexer/db.ts)',
     bench: 'the identity bench\'s command, whose psql drops, when the run is told to stop, the scratch databases named with its bench\'s pid, and writes no row (tools/identity-bench/run.sh)',
     restore: 'the restore\'s data step, which loads every table of the schema, its names read from the catalog, from a cluster the copies recovered into a database the schema\'s step just made, empty, as its superuser and as the replication loads, in one transaction (tools/copies/load.ts)',
+    check: 'the check of a release on a server: its people\'s issuer, Keycloak, and the database that is Keycloak\'s alone, which hold no table of the schema (tools/release/server/)',
 } as const;
 
 /** What a file of no reading names that the census reads as a writer may: the schema core; a client of a database. */
@@ -276,6 +277,7 @@ const LEFT_OUT: ReadonlyArray<readonly [string, keyof typeof WHY, ...Named[]]> =
     ['tools/identity-bench/run.sh', 'bench', CLIENT],
     ['tools/copies/load.ts', 'restore'],
     ['tools/indexer/db.ts', 'index'],
+    ['tools/release/server/cluster/issuer.yaml', 'check', CLIENT],
 ];
 /** The entry that leaves a file out: its own, or its folder's -- an SQL file of the folder itself, as the oracle reads its cases (tools/db/oracle.test.ts). */
 const leftOutBy = (file: string) => LEFT_OUT.find(([entry]) => entry === file || (entry.endsWith('/') && file.startsWith(entry) && /^[^/]*\.sql$/.test(file.slice(entry.length))));
@@ -898,8 +900,8 @@ test('@lesson a suite and a fixture are left out by gate 2\'s rule, never by nam
     assert.deepEqual(plantedCensus({ 'tools/clients/testing/stray.sh': '#!/bin/sh\npsql -X -c "SELECT 1"\n' }).named, ['tools/clients/testing/stray.sh: a client of a database']);
 });
 
-test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command and the restore\'s data step: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
-    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['bench', 'emission', 'gate', 'index', 'restore']);
+test('what is left out by name is the gate\'s, the emission, the index\'s, the identity bench\'s command, the restore\'s data step and the issuer of a release\'s check: one named and gone, writing or naming no more, is red; a folder named leaves out its SQL files', () => {
+    assert.deepEqual([...new Set(LEFT_OUT.map(([, why]) => why))].sort(), ['bench', 'check', 'emission', 'gate', 'index', 'restore']);
     const [listed] = LEFT_OUT.find(([file]) => file === 'tools/db/service-role.ts')!;
     const gone = plantedCensus({}, [listed]);
     assert.deepEqual(leftOutFaults(gone.files, gone), [`${listed}: gone`]);
