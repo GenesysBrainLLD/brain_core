@@ -26,7 +26,8 @@ type Say = (line: string) => void;
 
 /** How a line of the check's in the host's file of names ends. */
 const MARK = '# server-check';
-/** How many times a name is asked, a second apart, before `up` stops: a DNS just started again answers at once, or after some seconds. */
+/** How many times, a second apart, `up` asks a name before it stops, since a DNS just started again answers at once or after some seconds, and
+ * `away` looks for a volume that is going before it says that it is left. */
 const TRIES = 60;
 
 /** The host's file of names with the check's lines those of `addresses` and every other line as it was. */

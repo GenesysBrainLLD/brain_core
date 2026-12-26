@@ -233,6 +233,7 @@ test('make is not made over what is there, nor in a folder that is not, nor besi
     // Beside them, what a `make` cut short had left: it stops nothing, and goes.
     for (const inIt of [...CLONES, '.server-a1B2c3/signing']) mkdirSync(join(folder, inIt), { recursive: true });
     assert.equal((await ran(undefined, 'make', folder)).status, 0);
+    assert.deepEqual(readdirSync(folder).sort(), [...CLONES, 'server'].sort());
     const settings = readFileSync(partsOf(folder).settings, 'utf8');
     const again = await ran(undefined, 'make', folder);
     assert.deepEqual([again.status, again.said[0]], [1, `stopped: ${partsOf(folder).server} is there already, and is not made again over itself`]);
@@ -536,6 +537,10 @@ test('away: the installation under check, what `up` brought, its names in the DN
     clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(OURS), volume('pv-kept', NAMESPACE)] });
     assert.deepEqual((await ran(host, 'away', folder)).said.filter((line) => line.startsWith('left: ')), [`left: PriorityClass/${INSTALLATION}-data`, 'left: PersistentVolume/pv-kept']);
     assert.equal(host.waits, 60, 'a volume the cluster keeps is waited for a minute, and told');
+    // A priority class alone is told at once: nothing of the cluster's takes one away.
+    const atOnce = hostOf(t);
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(OURS)] });
+    assert.deepEqual([(await ran(atOnce, 'away', folder)).said.filter((line) => line.startsWith('left: ')), atOnce.waits], [[`left: PriorityClass/${INSTALLATION}-data`], 0]);
     // One that goes some seconds after its claim, as k3s's own do, is not told as left.
     const slow = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, volume('pv-going', INSTALLATION)] });
     const patient = { ...hostOf(t), async pause() { this.waits += 1; if (this.waits === 3) slow.set({ objects: [...HOST_OF_ITS_OWN] }); } };
