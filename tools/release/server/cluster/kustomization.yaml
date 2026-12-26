@@ -1,0 +1,34 @@
+# What the check of a release on a server brings to its cluster (docs/architecture/releases.md, "The check of an upgrade on a server"): the
+# stand-in for the model provider, which serves the MCP host's client document too; the people's issuer; and their names in the cluster's DNS.
+# `./tools/server-check make` copies this folder beside the stand-in's files, in code/, and what it makes, in secrets/; `up` applies the copy.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - network.yaml
+  - names.yaml
+  - provider.yaml
+  - issuer.yaml
+configMapGenerator:
+  - name: provider-code
+    namespace: server-check
+    # A key holds no `/`: provider.yaml puts each file back at its path.
+    files:
+      - packages.gbtag.src.grammar.ts=code/packages/gbtag/src/grammar.ts
+      - packages.masker-wire.src.testing.steps.ts=code/packages/masker-wire/src/testing/steps.ts
+      - packages.model-client.src.settings.ts=code/packages/model-client/src/settings.ts
+      - packages.model-client.src.testing.models.ts=code/packages/model-client/src/testing/models.ts
+      - packages.model-client.src.testing.openaiDouble.ts=code/packages/model-client/src/testing/openaiDouble.ts
+      - packages.model-client.src.testing.server.ts=code/packages/model-client/src/testing/server.ts
+      - services.core.src.embedding.testing.vector.ts=code/services/core/src/embedding/testing/vector.ts
+      - services.core.src.ingest.document.testing.stageRows.ts=code/services/core/src/ingest/document/testing/stageRows.ts
+      - tools.product.testing.modelAnswers.ts=code/tools/product/testing/modelAnswers.ts
+      - tools.release.server.testing.provider.ts=code/tools/release/server/testing/provider.ts
+      - tools.script.ts=code/tools/script.ts
+secretGenerator:
+  - name: provider
+    namespace: server-check
+    files: [tls.pem=secrets/provider.pem, tls.key=secrets/provider.key, client.json=client.json]
+  - name: issuer
+    namespace: server-check
+    files: [tls.pem=secrets/issuer.pem, tls.key=secrets/issuer.key, database-password=secrets/database-password, admin-password=secrets/admin-password]

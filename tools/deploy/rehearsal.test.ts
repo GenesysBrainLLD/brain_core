@@ -21,7 +21,7 @@ import { COUNTER_SETTINGS, callOf, type Counts } from '../rehearsal/counter.ts';
 import { SETTINGS } from '../rehearsal/environment.ts';
 import { leftOf } from './left.ts';
 import { guideBlock } from './testing/guide.ts';
-import { REPO, manifests, merged, type Manifest } from './testing/manifests.ts';
+import { REPO, letsThrough, manifests, merged, type Manifest } from './testing/manifests.ts';
 
 const LABEL = 'genesysbrain/rehearsal';
 const read = (path: string): string => readFileSync(join(REPO, path), 'utf8');
@@ -122,16 +122,8 @@ test('each of the product\'s processes that calls a model is given each of its a
     }
 });
 
-/** Whether a selector takes a pod of these labels. */
-const takes = (selector: Manifest, labels: Manifest): boolean => Object.entries(selector.matchLabels ?? {}).every(([k, v]) => labels[k] === v)
-    && ((selector.matchExpressions ?? []) as Manifest[]).every(({ key, operator, values }) => { assert.equal(operator, 'In'); return values.includes(labels[key]); });
-/** Whether the policies of a namespace let a pod through at a port, out to a peer or in from it: a pod by its labels, or null for an address outside. */
-function lets(own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number, objects: readonly Manifest[] = ON): boolean {
-    const held = objects.filter((o) => o.kind === 'NetworkPolicy' && o.spec.policyTypes.some((type: string) => type.toLowerCase() === side) && takes(o.spec.podSelector, own));
-    const names = (rule: Manifest): Manifest[] | undefined => rule[side === 'ingress' ? 'from' : 'to'];
-    return held.length === 0 || held.some((p) => ((p.spec[side] ?? []) as Manifest[]).some((rule) => (rule.ports as Manifest[]).some((x) => x.port === port)
-        && (names(rule)?.some((x) => (x.ipBlock !== undefined ? x.ipBlock.cidr === '0.0.0.0/0' : peer !== null && x.namespaceSelector === undefined && takes(x.podSelector, peer))) ?? true)));
-}
+/** Whether the policies let a pod through at a port, the overlay's unless others are given. */
+const lets = (own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number, objects: readonly Manifest[] = ON): boolean => letsThrough(objects, own, side, peer, port);
 /** Whether one pod reaches another at a port: out of the one, into the other. */
 const reaches = (from: Manifest, to: Manifest, port: number): boolean => lets(from, 'egress', to, port) && lets(to, 'ingress', from, port);
 const podOf = (workload: Manifest): Manifest => workload.spec.template.metadata.labels;

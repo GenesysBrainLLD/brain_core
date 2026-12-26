@@ -1,0 +1,55 @@
+# The authority beside Node's own roots, in each process that calls a name of the check's: `NODE_EXTRA_CA_CERTS`, an entry of the container's
+# own `env`, which the rehearsal's overlay takes the place of while it stands (deploy/rehearsal/addresses.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: genesysbrain
+  labels: { genesysbrain/server-check: "true" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: core-api, namespace: genesysbrain }
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/server-check/authority.pem }
+          volumeMounts:
+            - { name: server-check-authority, mountPath: /etc/genesysbrain/server-check, readOnly: true }
+      volumes:
+        - name: server-check-authority
+          configMap: { name: server-check-authority }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: core-worker, namespace: genesysbrain }
+spec:
+  template:
+    spec:
+      containers:
+        - name: worker
+          env:
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/server-check/authority.pem }
+          volumeMounts:
+            - { name: server-check-authority, mountPath: /etc/genesysbrain/server-check, readOnly: true }
+      volumes:
+        - name: server-check-authority
+          configMap: { name: server-check-authority }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: masker, namespace: genesysbrain }
+spec:
+  template:
+    spec:
+      containers:
+        - name: masker
+          env:
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/genesysbrain/server-check/authority.pem }
+          volumeMounts:
+            - { name: server-check-authority, mountPath: /etc/genesysbrain/server-check, readOnly: true }
+      volumes:
+        - name: server-check-authority
+          configMap: { name: server-check-authority }

@@ -1,0 +1,76 @@
+# The stand-in for the model provider (tools/release/server/testing/provider.ts): one pod on Node's own image, with the files it is made of and
+# no other of the repository's, each where the repository has it. It reads its certificate, its key and the MCP host's client document in its
+# Secret's folder, and /tmp/wait, by which it is told to wait. It listens on 443 itself, as the issuer does and for the same reason
+# (issuer.yaml). Two Services lead to it: the models' name's; and one at the MCP host's address, 192.0.1.1, which nobody uses and the core
+# refuses by no rule. The node turns that address to the pod by itself, whichever the pod is, for as long as the Service names it in
+# `externalIPs`. Kubernetes calls the field deprecated, and k3s 1.37 has it on; a balancer's address, which would be the other way, k3s's own
+# balancer takes off any Service each time the pods behind it change.
+apiVersion: v1
+kind: Service
+metadata: { name: models, namespace: server-check }
+spec:
+  selector: { app.kubernetes.io/name: provider }
+  ports: [{ name: https, port: 443, targetPort: https }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mcp-host, namespace: server-check }
+spec:
+  externalIPs: ["192.0.1.1"]
+  selector: { app.kubernetes.io/name: provider }
+  ports: [{ name: https, port: 443, targetPort: https }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: provider, namespace: server-check }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: provider }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: provider }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+        sysctls: [{ name: net.ipv4.ip_unprivileged_port_start, value: "443" }]
+      containers:
+        - name: provider
+          image: docker.io/library/node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+          command: ["node", "/opt/genesysbrain/tools/release/server/testing/provider.ts", "/run/provider", "443"]
+          env: [{ name: TZ, value: UTC }]
+          ports: [{ name: https, containerPort: 443 }]
+          readinessProbe: { tcpSocket: { port: https } }
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: code, mountPath: /opt/genesysbrain, readOnly: true }
+            - { name: given, mountPath: /run/provider, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: code
+          configMap:
+            name: provider-code
+            items:
+              - { key: packages.gbtag.src.grammar.ts, path: packages/gbtag/src/grammar.ts }
+              - { key: packages.masker-wire.src.testing.steps.ts, path: packages/masker-wire/src/testing/steps.ts }
+              - { key: packages.model-client.src.settings.ts, path: packages/model-client/src/settings.ts }
+              - { key: packages.model-client.src.testing.models.ts, path: packages/model-client/src/testing/models.ts }
+              - { key: packages.model-client.src.testing.openaiDouble.ts, path: packages/model-client/src/testing/openaiDouble.ts }
+              - { key: packages.model-client.src.testing.server.ts, path: packages/model-client/src/testing/server.ts }
+              - { key: services.core.src.embedding.testing.vector.ts, path: services/core/src/embedding/testing/vector.ts }
+              - { key: services.core.src.ingest.document.testing.stageRows.ts, path: services/core/src/ingest/document/testing/stageRows.ts }
+              - { key: tools.product.testing.modelAnswers.ts, path: tools/product/testing/modelAnswers.ts }
+              - { key: tools.release.server.testing.provider.ts, path: tools/release/server/testing/provider.ts }
+              - { key: tools.script.ts, path: tools/script.ts }
+        - name: given
+          secret: { secretName: provider, defaultMode: 0440 }
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }

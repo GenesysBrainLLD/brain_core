@@ -56,6 +56,24 @@ export function merged(held: unknown, patch: unknown): unknown {
     return { ...held, ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, key in held ? merged(held[key], value) : structuredClone(value)])) };
 }
 
+/** Whether a policy's or a workload's selector takes a pod of these labels; an expression of another operator than `In` is refused. */
+const takes = (selector: Manifest, labels: Manifest): boolean => Object.entries(selector['matchLabels'] ?? {}).every(([key, value]) => labels[key] === value)
+    && ((selector['matchExpressions'] ?? []) as Manifest[]).every(({ key, operator, values }) => {
+        if (operator !== 'In') throw new Error(`an operator the lessons do not read: ${operator}`);
+        return values.includes(labels[key]);
+    });
+
+/**
+ * Whether the network policies among `objects`, a namespace's, let a pod of it through at a port, out to a peer or in from it: a pod of the
+ * same namespace by its labels, or null for an address outside, as a pod of another namespace is to a rule that names an address block.
+ */
+export function letsThrough(objects: readonly Manifest[], own: Manifest, side: 'egress' | 'ingress', peer: Manifest | null, port: number): boolean {
+    const held = objects.filter((o) => o['kind'] === 'NetworkPolicy' && o['spec'].policyTypes.some((type: string) => type.toLowerCase() === side) && takes(o['spec'].podSelector, own));
+    const names = (rule: Manifest): Manifest[] | undefined => rule[side === 'ingress' ? 'from' : 'to'];
+    return held.length === 0 || held.some((policy) => ((policy['spec'][side] ?? []) as Manifest[]).some((rule) => (rule['ports'] as Manifest[]).some((x) => x['port'] === port)
+        && (names(rule)?.some((x) => (x['ipBlock'] !== undefined ? x['ipBlock'].cidr === '0.0.0.0/0' : peer !== null && x['namespaceSelector'] === undefined && takes(x['podSelector'], peer))) ?? true)));
+}
+
 /** Whether a selector's labels, `<key> in (<value>,...)` or `<key>=<value>`, are an object's; a selector of another form is refused. */
 function labelled(selector: string, labels: Manifest): boolean {
     const among = /^(\S+) in \(([^)]*)\)$/.exec(selector);

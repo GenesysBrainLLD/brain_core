@@ -1,0 +1,8 @@
+#!/bin/sh
+# What the check of a release on a server needs beside the guide (tools/release/server/; docs/architecture/releases.md, "The check of an
+# upgrade on a server"). `./tools/server-check` alone says its commands. The trust of the check's names, which are of an authority of its
+# own, is given to this process at its start, as Node reads it.
+set -e
+DIR=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$2/server/authority/ca.pem" ]; then export NODE_EXTRA_CA_CERTS="$2/server/authority/ca.pem"; fi
+exec "$DIR/node" "$DIR/release/server/run.ts" "$@"
