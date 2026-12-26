@@ -148,6 +148,7 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['tools/another.sh', 'curl -sSfLO https://ftp.postgresql.org/pub/source/v17.1/postgresql.tar.bz2\n', /^PostgreSQL 17\.1, where /],
     ['tools/another.yml', 'image: postgres:16.3\n', /^PostgreSQL 16\.3, where /],
     ['tools/another.yml', `image: pgvector/pgvector:0.1.0-pg17@${DIGEST}\n`, /^pgvector 0\.1\.0, where /],
+    ['deploy/images/another/Dockerfile', 'ENV PG_VERSION=17.1\n', /^PostgreSQL 17\.1, where /],
     ['docs/guide/another.md', 'It wants pg_textsearch 1.0.0.\n', /^pg_textsearch 1\.0\.0, where /],
     ['tools/another.sh', 'curl -sSfLO https://www.pgbouncer.org/downloads/files/1.1.0/a.tar.gz\n', /^PgBouncer 1\.1\.0, where /],
     ['deploy/another.yaml', 'image: docker.io/library/haproxy:3.2.1\n', /^HAProxy 3\.2\.1, where tools\/pins\/things\.ts keeps it on 3\.4: the two move together$/],

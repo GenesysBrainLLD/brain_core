@@ -95,7 +95,7 @@ export const THINGS: readonly Thing[] = [
     },
     {
         key: 'keycloak', name: 'Keycloak', line: '26', written: 'keycloak', image: 'quay.io/keycloak/keycloak',
-        use: 'the identity provider the CI signs in with; an installation brings its own', releases: githubReleases('keycloak/keycloak', VERSION),
+        use: 'the identity provider that the CI and the check of a release sign in with; an installation brings its own', releases: githubReleases('keycloak/keycloak', VERSION),
     },
     {
         key: 'ubuntu', name: 'Ubuntu', line: '24.04', written: 'ubuntu', version: String.raw`\d+\.\d+\.\d+`,
