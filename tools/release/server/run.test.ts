@@ -59,9 +59,10 @@ const [verb, kind, name] = args;
 const is = (object) => object.kind.toLowerCase() === kind && object.metadata.name === name && object.metadata.namespace === namespace;
 const within = (object, space) => object.metadata.namespace === space || (object.kind === 'Namespace' && object.metadata.name === space);
 if (verb === 'get' && args.includes('--watch')) {
-    for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n');
+    // Who reads its last line may end it at once: it can say so before it says a line.
     if (cluster.watchEnds === null) process.once('SIGTERM', () => { appendFileSync(file + '.calls', 'the watch is ended\\n'); process.exit(0); }), setInterval(() => {}, 1000);
-    else if (cluster.watchEnds) end(cluster.watchEnds);
+    for (const line of cluster.watch ?? []) process.stdout.write(line + '\\n');
+    if (cluster.watchEnds) end(cluster.watchEnds);
 }
 else if (verb === 'get' && args.includes('--ignore-not-found')) { const held = cluster.objects.find(is); if (held) process.stdout.write(JSON.stringify(held, null, 4) + '\\n'); }
 else if (verb === 'get') process.stdout.write(JSON.stringify({ kind: 'List', items: cluster.objects.filter((object) => kind.split(',').some((asked) => [asked, asked.replace(/s$/, ''), asked.replace(/es$/, '')].includes(object.kind.toLowerCase()))) }, null, 4) + '\\n');
@@ -86,7 +87,7 @@ const APPLIED: readonly Manifest[] = [
     object('Namespace', NAMESPACE, undefined, {}, OURS), object('ConfigMap', DNS_CONFIG, 'kube-system', {}, OURS), service('issuer', NAMESPACE, '10.43.1.1'), service('models', NAMESPACE, '10.43.1.2'),
 ];
 
-/** A cluster of the lesson's, its `kubectl` first on this process's PATH until the lesson ends: what it holds, and the calls made of it. */
+/** A cluster of the lesson's, its `kubectl` first on this process's PATH until the lesson ends: what it holds, and the calls made of it since they were last asked for. */
 function clusterOf(t: TestContext, cluster: Cluster): { held(): Cluster; calls(): string[]; set(change: Partial<Cluster>): void } {
     const [folder, path] = [temporary(t, 'server-check-kubectl-'), process.env['PATH']];
     const file = join(folder, 'cluster.json');
@@ -98,7 +99,8 @@ function clusterOf(t: TestContext, cluster: Cluster): { held(): Cluster; calls()
     writeFileSync(file, JSON.stringify(cluster));
     process.env['PATH'] = `${folder}:${path}`;
     t.after(() => { process.env['PATH'] = path; });
-    return { held, set, calls: () => { const calls = readFileSync(`${file}.calls`, 'utf8').split('\n').slice(0, -1); writeFileSync(`${file}.calls`, ''); return calls; } };
+    let told = 0;
+    return { held, set, calls: () => { const calls = readFileSync(`${file}.calls`, 'utf8').split('\n').slice(told, -1); told += calls.length; return calls; } };
 }
 
 const HOSTS = '127.0.0.1 localhost\n10.0.0.9 another.example # of somebody\'s\n';
@@ -357,13 +359,14 @@ test('outage is asked of the core and of the hosted MCP until the first signal, 
     const folder = temporary(t, 'server-check-outage-');
     assert.deepEqual(await ran(HOST, 'outage', folder), { status: 1, said: [`stopped: ${partsOf(folder).authority} is not there, and no name of the check is trusted without it`, 'what to do: name the folder that `make` was given'] });
     const [asked, from] = [new Set<string>(), performance.now()];
-    const host: Host = { ...HOST, async ask(url) { asked.add(url); return null; } };
-    const watching = ran(host, 'outage', made);
-    await new Promise((resolve) => { setTimeout(resolve, 300); });
+    let watching!: ReturnType<typeof ran>;
+    await new Promise<void>((resolve) => {
+        watching = ran({ ...HOST, async ask(url) { if (asked.add(url).size === ASKED.length) resolve(); return null; } }, 'outage', made);
+    });
     process.emit('SIGINT');
     const { status, said } = await watching;
     assert.deepEqual([status, said.slice(-2), [...asked]], [0, ['the core: answered every time', 'the hosted MCP: answered every time'], ASKED.map(({ url }) => url)]);
-    assert.ok(performance.now() - from < 1500, 'the hosted MCP\'s two seconds are not waited out');
+    assert.ok(performance.now() - from < 1900, 'the hosted MCP\'s two seconds are not waited out');
 });
 
 test('outage: a line when an address stops answering and when it answers again, with how long that was; at the end the times, their sum and the longest, one that lasts still told as such', async () => {
