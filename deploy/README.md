@@ -165,7 +165,8 @@ typed after the raise, people go on signing in from the CLI, and:
   `provider_not_ended`.
 
 In a realm made by hand the same is done in Keycloak's console: the realm, **Clients**, the core's client, its **Client scopes**, **Add
-client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**.
+client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**. So is it for the rehearsal's client (section 8), which no command
+here makes.
 
 **No session at the issuer outlives a logout.** A logout everywhere ends the person's sessions at the issuer, through its end-sessions
 address, then the product's (`services/core/src/session/subjectSessions.ts`). A session the issuer keeps past that end goes on yielding

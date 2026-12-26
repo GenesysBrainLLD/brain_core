@@ -16,7 +16,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   goes on signing people in, so nothing else shows it. The command gives the core's client that scope, and says `kept` of every other part.
   Whoever raises an older Keycloak types it right after: only then has the realm that scope. To stay on 1.0.0 or 1.0.1, give it by hand, in
   Keycloak's console: the installation's realm, **Clients**, `genesysbrain-core`, **Client scopes**, **Add client scope**; tick
-  `kc-admin-api`, then **Add**, **Default**.
+  `kc-admin-api`, then **Add**, **Default**. A client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal) is given it there,
+  in any release: no command of ours makes that one.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of
@@ -137,8 +138,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - With a Keycloak of 26.8.2 or later, MCP hosts sign in to the hosted MCP and renew what they signed in with, and `gb auth login
   --close-compromise` ends the person's sessions at Keycloak too, once this release's `tools/idp/apply.ts` has been run on the realm (above,
   first of the Upgrade notes): it gives the core's client the scope `kc-admin-api`, which Keycloak's admin interface asks of its callers from
-  that version on, and the rehearsal's client too. On an older Keycloak, which has no such scope, nothing changes, and the program says to
-  run it again once that is raised.
+  that version on. On an older Keycloak, which has no such scope, nothing changes, and the program says to run it again once that is raised.
 - The model that writes an answer is told which values of what it reads no longer hold. Where a later statement moved one value of a fact
   and left another standing -- a loan returned, its borrower the same --, it read the older statement as one that held whole: a direct
   answer could count a returned book among those on loan, or give two prices for one article. Each row now tells it which of its values no
