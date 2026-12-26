@@ -489,10 +489,10 @@ folder's check has an id of its own, by which its things are told from another c
   installation's kustomization names, has the core's two processes and the masker trust that authority.
 - **The people's issuer** is a Keycloak on a database of its own.
 - **The model provider's stand-in** (`tools/release/server/testing/provider.ts`) is an https server that answers in the forms the product
-  asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model. Texts that differ only in
-  the digits of their tags have one vector: a question's masking draws the tag of an amount anew each time, and with a vector of its own for
-  each one search answers otherwise twice. And no two sections' records are alike: of those with one vector the search for the nearest
-  takes the ones its index meets first, which are others on a copy restored.
+  asks for, as the lessons' doubles do (`tools/product/testing/modelAnswers.ts`): the check calls no real model. A text has one vector each
+  time it is masked, though its masking draws the tag of an amount anew: with a vector of its own for each, one search answers otherwise
+  twice. And the sections that the check writes differ in their words, so that no two of their records are alike: of records with one vector
+  the search for the nearest takes those its index meets first, which are others on a copy restored.
 - **The MCP host** is its client document, which the stand-in serves too. The core refuses an address that is private or reserved
   (`cimd_address_refused`), as all of a cluster's are. So the host's name is given 192.0.1.1, somebody's as every address that the core
   takes is or may be, and the cluster's node turns it to the stand-in's pod, whichever it is, for as long as that stands (`externalIPs`,
