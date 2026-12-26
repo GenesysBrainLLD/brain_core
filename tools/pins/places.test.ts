@@ -186,6 +186,8 @@ test('a new file that pins another version is red the day it is written, whateve
         const says = `${pinned(PLACES, 'uv')}-${trial}.1`;
         assert.match(findings(new Map(HELD).set('tools/another.sh', `UV_VERSION=${says}\n`)).find((finding) => finding.path === 'tools/another.sh')?.what ?? '', new RegExp(`^uv ${says.replaceAll('.', '\\.')}, where `));
     }
+    // A point release of a line that is kept by its number alone is on it.
+    assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', 'On Debian 12.9, or Ubuntu 24.04.3.\n')), []);
     const uv = pinned(PLACES, 'uv')!;
     assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', `The \`uv\` on the \`PATH\`,\nwhich is ${uv} here.\n`)).map((finding) => finding.what),
         [`uv ${uv}, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS (tools/pins/things.ts)`]);

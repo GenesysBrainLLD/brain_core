@@ -98,7 +98,7 @@ export const THINGS: readonly Thing[] = [
         use: 'the identity provider that the CI and the check of a release sign in with; an installation brings its own', releases: githubReleases('keycloak/keycloak', VERSION),
     },
     {
-        key: 'ubuntu', name: 'Ubuntu', line: '24.04', written: 'ubuntu', version: String.raw`\d+\.\d+\.\d+`,
+        key: 'ubuntu', name: 'Ubuntu', line: '24.04', written: 'ubuntu',
         use: 'the system of the CI\'s machines and of a single host', end: ubuntuEnd,
     },
 ];
