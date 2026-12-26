@@ -743,7 +743,7 @@
 {"path":"services/core/src/schema/unusedStorage.test.ts","service":"core","layer":"schema","owner":"core/schema","loc":95,"is_test":true}
 {"path":"services/core/src/schema/upkeep.ts","service":"core","layer":"schema","owner":"core/schema","loc":49,"is_test":false}
 {"path":"services/core/src/search/history.test.ts","service":"core","layer":"service","owner":"core/service","loc":516,"is_test":true}
-{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3653,"is_test":true}
+{"path":"services/core/src/search/holdsCases.test.ts","service":"core","layer":"service","owner":"core/service","loc":3651,"is_test":true}
 {"path":"services/core/src/search/lexical.test.ts","service":"core","layer":"service","owner":"core/service","loc":73,"is_test":true}
 {"path":"services/core/src/search/lexical.ts","service":"core","layer":"service","owner":"core/service","loc":50,"is_test":false}
 {"path":"services/core/src/search/readerView.test.ts","service":"core","layer":"service","owner":"core/service","loc":184,"is_test":true}
