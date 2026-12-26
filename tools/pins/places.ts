@@ -4,8 +4,8 @@
 // sentence writes it. The places are read off the tree, so a new file is held the day it is written. What tells a pin from a sentence on what
 // was seen: a program's source pins only as a machine reads it (an image's tag, a package's `==`), its sentences telling what somebody
 // measured; a document and a configuration pin in a sentence too, and one there that pins nothing is named in EXCEPTIONS with its reason.
-// Not read: the lessons, whose versions are inputs; the changelog, which says what each release ran on; the index and the locks, which
-// programs write -- but for the runtimes' locks, which are what is installed.
+// Not read: the lessons, whose versions are inputs; the changelog, which says what each release ran on; npm's lock, whose packages say which
+// Node each takes; and the `.jsonl` files, the index among them, which programs write.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,22 +39,22 @@ export interface Finding extends At { readonly what: string }
 export type Tree = ReadonlyMap<string, string>;
 
 const TABLE = 'tools/pins/things.ts';
-const LOCK = /^services\/masker\/(?:ner|judge)-runtime\/(?:.*\/)?uv\.lock$/;
-const LEFT_OUT = /^(?:index\/|CHANGELOG\.md$)|(?:^|\/)(?:uv\.lock|package-lock\.json)$|\.jsonl$|\.test\.ts$|_test\.py$|(?:^|\/)(?:testing|testdata)\//;
+const LOCK = /\/uv\.lock$/;
+const LEFT_OUT = /^(?:CHANGELOG\.md|package-lock\.json)$|\.jsonl$|\.test\.ts$|_test\.py$|\/testing\//;
 const SOURCE = /\.(?:[cm]?[jt]s|py|sql)$/;
 /** The files of one of the masker's two runtimes: its projects, its manifest, and what the masker holds of it. */
 const RUNTIME = /^services\/masker\/(?:src\/)?(ner|judge)(?:-runtime)?\//;
 
 export function treeOf(repo: string): Tree {
-    return new Map(repoFiles(repo).filter((path) => LOCK.test(path) || !LEFT_OUT.test(path)).map((path) => [path, scrub(readFileSync(join(repo, path), 'utf8'))]));
+    return new Map(repoFiles(repo).filter((path) => !LEFT_OUT.test(path)).map((path) => [path, scrub(readFileSync(join(repo, path), 'utf8'))]));
 }
 
 // What may stand between a thing's name and its version: an address's path, a setting's sign, a file name's dash; in a sentence, a space, a
 // line's end and the mark the next one opens with. A project's extras stand before its pin: `gliner2[local]==…`.
-const ADDRESS = String.raw`(?:\.org)?(?:/(?:dist|releases|download|downloads|files|archive|refs|tags?|pub|source|ftp|python))*/`;
+const ADDRESS = String.raw`(?:\.org)?(?:/(?:dist|releases|download|downloads|files|archive|refs|tags?|pub|source))*/`;
 const SETTING = String.raw`(?:[-_]version)?["'\x60]?[ \t]*[:=]{1,2}[ \t]*["'\x60]?(?:[<>=~^]=?[ \t]*)?`;
 const JOINED = String.raw`[-_@]?`;
-const SENTENCE = String.raw`["'\x60*]*\s+(?:[#*>|]+\s+)?(?:(?:at|version|release|since)\s+)?(?:[<>]=?\s*)?["'\x60*(]*`;
+const SENTENCE = String.raw`["'\x60*]*\s+(?:[#*>|]+\s+)?(?:(?:at|version)\s+)?(?:[<>]=?\s*)?["'\x60*(]*`;
 const EXTRAS = String.raw`(?:\[[\w,-]+\])?`;
 const PRERELEASE = String.raw`(?:-?(?:alpha|beta|rc|pre|dev)[.\d]*)?`;
 
@@ -68,89 +68,77 @@ function mentions(thing: Thing, path: string, text: string): Place[] {
     const between = SOURCE.test(path) ? `${ADDRESS}|${SETTING}|${JOINED}` : `${ADDRESS}|${SETTING}|${SENTENCE}|${JOINED}`;
     const alone = thing.file !== undefined && new RegExp(`(?:^|/)${thing.file}$`).test(path);
     const before = alone ? String.raw`^\s*` : String.raw`(?<![A-Za-z0-9_])(?:${thing.written})(?:${between})`;
-    const short = thing.alias === undefined ? String.raw`\d+(?:\.\d+)?` : String.raw`\d+(?:\.\d+)?|[a-z]+(?=-slim)`;
     const places: Place[] = [];
-    for (const m of text.matchAll(new RegExp(String.raw`${before}v?(${whole}|${short})(?![\w%]|\.\d|\+k3s)`, 'gi'))) {
+    for (const m of text.matchAll(new RegExp(String.raw`${before}v?(${whole}|\d+(?:\.\d+)?|[a-z]+(?=-slim))(?![\w%]|\.\d)`, 'gi'))) {
         const says = m[1]!.replace('%2B', '+');
         const isWhole = new RegExp(`^(?:${whole})$`, 'i').test(m[1]!);
         // A program's source names whole versions alone: a bare number there is a value, `node = 0`, or a module, `node:v8`.
         if (!isWhole && (thing.line === null || SOURCE.test(path) || says.split('.').length < thing.line.split('.').length)) continue;
-        places.push({ thing: thing.key, path, line: lineAt(text, m.index + m[0].length - 1), says: says === thing.alias ? thing.line! : says, whole: isWhole });
+        places.push({ thing: thing.key, path, line: lineAt(text, m.index + m[0].length), says: says === thing.alias ? thing.line! : says, whole: isWhole });
     }
     return places;
 }
 
-const USES = /^\s*(?:-\s+)?uses:\s+["']?([\w-]+\/[\w-]+)(?:\/[\w./-]+)?@([^\s"'#]+).*$/gm;
+const USES = /^[ -]*uses: +["']?([\w-]+\/[\w-]+)(?:\/[\w./-]+)?@([^\s"'#]+).*$/gm;
 
-/** A workflow's actions, each by its repository, at the tag it names. */
-const actions = (path: string, text: string): Place[] => (!path.startsWith('.github/') ? [] : [...text.matchAll(USES)]
-    .map((m) => ({ thing: m[1]!, path, line: lineAt(text, m.index + m[0].length - 1), says: m[2]!, whole: true })));
+/** The workflows' actions, each by its repository, at the tag it is named by. */
+const actions = (path: string, text: string): Place[] => [...text.matchAll(USES)].map((m) => ({ thing: m[1]!, path, line: lineAt(text, m.index), says: m[2]!, whole: true }));
 
-/** The packages each runtime's projects pin. */
-function runtimePackages(tree: Tree): Map<string, Set<string>> {
-    const packages = new Map<string, Set<string>>();
-    for (const [path, text] of tree) {
-        const which = RUNTIME.exec(path)?.[1];
-        if (which === undefined || !path.endsWith('/pyproject.toml')) continue;
-        const named = packages.get(which) ?? new Set<string>();
-        for (const m of text.matchAll(new RegExp(String.raw`"([\w.-]+)${EXTRAS}==\d`, 'g'))) named.add(m[1]!);
-        packages.set(which, named);
-    }
-    return packages;
-}
-
-/** What a runtime of the masker is pinned to: its packages, in its projects, its locks, its manifest and the masker's own copy of that, and its
- * weights, at one revision. */
-function runtime(path: string, text: string, packages: ReadonlyMap<string, ReadonlySet<string>>): Place[] {
+/** What a file of one of the masker's runtimes pins: packages, as a project, a manifest and the masker's own copy of one write them, or as a
+ * lock does; and the weights, at one revision. */
+function runtime(path: string, text: string): Place[] {
     const which = RUNTIME.exec(path)?.[1];
     if (which === undefined) return [];
     const at = (thing: string, says: string, index: number): Place => ({ thing: `${which}:${thing}`, path, line: lineAt(text, index), says, whole: true });
-    const pins = LOCK.test(path) ? /^name = "([\w.-]+)"\nversion = "([^"+]+)/gm : new RegExp(String.raw`["']([\w.-]+)${EXTRAS}==(\d[\w.]*)["']`, 'g');
+    const pins = LOCK.test(path) ? /\nname = "([\w.-]+)"\nversion = "([^"+]+)/g : new RegExp(String.raw`["']([\w.-]+)${EXTRAS}==(\d[\w.]*)["']`, 'g');
     return [
-        ...[...text.matchAll(pins)].filter((m) => packages.get(which)?.has(m[1]!) === true).map((m) => at(m[1]!, m[2]!, m.index + m[0].length - 1)),
+        ...[...text.matchAll(pins)].map((m) => at(m[1]!, m[2]!, m.index + m[0].length)),
         ...[...text.matchAll(/\brevision["']?\s*:\s*["']([0-9a-f]{40})["']/g)].map((m) => at('weights', m[1]!, m.index)),
     ];
 }
 
-/** An image's name as THINGS writes it: Docker Hub's with neither its address nor `library/`. */
-const imageName = (name: string): string => name.replace(/^docker\.io\//, '').replace(/^library\//, '');
+/** What the runtimes are pinned to: of a lock, which holds what each package brings too, the packages that a file written by hand pins. */
+function runtimes(read: ReadonlyArray<readonly [path: string, text: string]>): Place[] {
+    const places = read.flatMap(([path, text]) => runtime(path, text));
+    const ours = new Set(places.filter((place) => !LOCK.test(place.path)).map((place) => place.thing));
+    return places.filter((place) => ours.has(place.thing));
+}
 
-/** The images by their digests: as a reference writes one, and as a kustomization does, its digest on a line of its own under its name. */
+/** An image's name as THINGS writes it: Docker Hub's with neither its address nor `library/`. */
+const imageName = (name: string): string => name.replace(/^(?:docker\.io\/)?(?:library\/)?/, '');
+
+/** The images by their digests: as a reference writes one, and as a kustomization's entry does, a field a line. */
 function images(path: string, text: string): ImagePlace[] {
     const found: ImagePlace[] = [];
     for (const m of text.matchAll(/@sha256:([0-9a-f]{64})/g)) {
-        const reference = /[\w./:-]*$/.exec(text.slice(text.lastIndexOf('\n', m.index) + 1, m.index))![0];
-        const [, name = '', tag = null] = /^(.*?)(?::([\w.-]+))?$/.exec(reference)!;
-        if (name !== '') found.push({ name: imageName(name), tag, digest: m[1]!, path, line: lineAt(text, m.index) });
+        const [, name, tag = null] = /([\w./:-]+?)(?::([\w.-]+))?$/.exec(text.slice(0, m.index).slice(-300)) ?? [];
+        if (name !== undefined) found.push({ name: imageName(name), tag, digest: m[1]!, path, line: lineAt(text, m.index) });
     }
-    for (const m of text.matchAll(/^ *digest: *["']?sha256:([0-9a-f]{64})/gm)) {
-        const entry = text.slice(text.lastIndexOf('- name:', m.index), m.index) + text.slice(m.index).split(/\n *- /, 1)[0]!;
-        const name = /\bnewName: *["']?([\w./:-]+)/.exec(entry)?.[1] ?? /- name: *["']?([\w./:-]+)/.exec(entry)?.[1] ?? '';
-        found.push({ name: imageName(name), tag: /\bnewTag: *["']?([\w.-]+)/.exec(entry)?.[1] ?? null, digest: m[1]!, path, line: lineAt(text, m.index) });
+    for (const { 0: entry, index } of text.matchAll(/^( *)- name: .*(?:\n\1  .*)*/gm)) {
+        const field = (name: string) => new RegExp(String.raw`^[ -]*${name}: *["']?(?:sha256:)?([\w./:-]+)`, 'm').exec(entry);
+        const digest = field('digest');
+        if (digest !== null) found.push({ name: imageName((field('newName') ?? field('name'))![1]!), tag: field('newTag')?.[1] ?? null, digest: digest[1]!, path, line: lineAt(text, index + digest.index) });
     }
     return found;
 }
 
 /** The files held to a sha256, as `sha256sum` writes the pair and as a list writes it, the file first. */
 function sums(path: string, text: string): SumPlace[] {
-    if (SOURCE.test(path)) return [];
     return [...text.matchAll(/(?<![0-9a-f:])[0-9a-f]{64}(?![0-9a-f])/g)].flatMap((m) => {
-        const before = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index);
-        const file = /^[ \t]+\*?([^\s"'|\\]+)/.exec(text.slice(m.index + 64, m.index + 464))?.[1] ?? /([^\s"'|=]+\.[a-z]+) $/.exec(before.slice(-400))?.[1];
+        const file = /^[ \t]+\*?([^\s"'|\\]+)/.exec(text.slice(m.index + 64))?.[1] ?? /([^\s"'|=]+\.[a-z]\w*) $/.exec(text.slice(0, m.index).slice(-300))?.[1];
         return file === undefined ? [] : [{ file: file.split('/').pop()!, sha256: m[0], path, line: lineAt(text, m.index) }];
     });
 }
 
 export function pinsOf(tree: Tree): Pins {
-    const packages = runtimePackages(tree);
-    const read = [...tree].filter(([path]) => !LOCK.test(path));
+    const read = [...tree];
     // An action's name may hold a thing's, `actions/setup-node`, and its tag is the action's own.
-    const said = read.map(([path, text]) => [path, path.startsWith('.github/') ? text.replace(USES, '') : text] as const);
+    const said = read.map(([path, text]) => [path, text.replace(USES, '')] as const);
     return {
         places: [
             ...THINGS.flatMap((thing) => said.flatMap(([path, text]) => mentions(thing, path, text))),
             ...read.flatMap(([path, text]) => actions(path, text)),
-            ...[...tree].flatMap(([path, text]) => runtime(path, text, packages)),
+            ...runtimes(read),
         ],
         images: read.flatMap(([path, text]) => images(path, text)),
         sums: read.flatMap(([path, text]) => sums(path, text)),
@@ -159,10 +147,9 @@ export function pinsOf(tree: Tree): Pins {
 
 /** What a thing is called: an action by its repository, what a runtime runs by its own name and the runtime's. */
 export function nameOf(key: string): string {
-    const [, which, name] = /^(ner|judge):(.+)$/.exec(key) ?? [];
-    if (which === undefined) return THINGS.find((thing) => thing.key === key)?.name ?? key;
-    const runtimeOf = which === 'ner' ? 'the NER' : 'the judge';
-    return name === 'weights' ? `${runtimeOf}'s weights` : `${runtimeOf}'s ${name!}`;
+    const [which, name] = key.split(':');
+    if (name === undefined) return THINGS.find((thing) => thing.key === key)?.name ?? key;
+    return `${which === 'ner' ? 'the NER' : 'the judge'}'s ${name}`;
 }
 
 /** The places by what they say, or by what they are of. */
@@ -180,13 +167,13 @@ export function pinned(places: readonly Place[], key: string): string | null {
 
 export const at = (place: At): string => `${place.path}:${place.line}`;
 
-/** The places that say another thing than most do, each with what the others say; where no saying has more places than another, all of them. */
+/** The places that say another thing than most do, each with what every other says; where no saying has more places than another, all of them. */
 function differing<P extends At>(places: readonly P[], says: (place: P) => string, called: (place: P) => string): Finding[] {
     const groups = grouped(places, says);
     const most = Math.max(0, ...groups.map(([, group]) => group.length));
     const agreed = groups.filter(([, group]) => group.length === most);
     return places.filter((place) => agreed.length > 1 || agreed[0]![0] !== says(place)).map((place) => {
-        const others = (agreed.length > 1 ? groups : agreed).filter(([said]) => said !== says(place))
+        const others = groups.filter(([said]) => said !== says(place))
             .map(([said, group]) => `${group.length === 1 ? `${at(group[0]!)} says` : `${group.length} other places, ${at(group[0]!)} the first, say`} ${said}`);
         return { path: place.path, line: place.line, what: `${called(place)} ${says(place)}, where ${others.join('; ')}` };
     });
@@ -198,7 +185,8 @@ function unread(thing: Thing, version: string | null, tree: Tree, read: Readonly
     if (looked === null) return [];
     const stands = new RegExp(String.raw`(?<![\w.])v?(${looked})(?!\w|\.\d)`, 'g');
     const named = new RegExp(String.raw`(?<![A-Za-z0-9])(?:${thing.written})(?![a-z])`, 'i');
-    return [...tree].filter(([path, text]) => !LOCK.test(path) && !SOURCE.test(path) && named.test(text)).flatMap(([path, text]) => {
+    // Most files name a thing nowhere: asked first of the whole file, that saves the reading of its lines.
+    return [...tree].filter(([path, text]) => !SOURCE.test(path) && named.test(text)).flatMap(([path, text]) => {
         const lines = text.split('\n');
         return lines.flatMap((line, i) => [...line.matchAll(stands)].filter((m) => (named.test(line) || named.test(lines[i - 1] ?? '')) && !read.has(`${thing.key} ${m[1]!.replace('%2B', '+')} ${path}:${i + 1}`))
             .map((m) => ({ path, line: i + 1, what: `${thing.name} ${m[1]!}, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS (${TABLE})` })));
@@ -212,8 +200,8 @@ function unknown(tree: Tree, pins: Pins): Finding[] {
     const add = `which ${TABLE} does not name: add it there`;
     return [
         ...pins.images.filter((image) => !images.has(image.name)).map((image) => ({ path: image.path, line: image.line, what: `the image ${image.name}, ${add}` })),
-        ...[...tree].filter(([path]) => !LOCK.test(path)).flatMap(([path, text]) => [
-            ...[...text.matchAll(/(?<![\w-])((?:[A-Z][A-Z0-9]*_)*)VERSION=["']?v?\d+\.\d/g)].map((m) => ({ m, of: m[1]!, what: `a version set as ${m[1]!}VERSION, of a thing ${add}` })),
+        ...[...tree].flatMap(([path, text]) => [
+            ...[...text.matchAll(/((?:[A-Z][A-Z0-9]*_)*)VERSION=["']?v?\d+\.\d/g)].map((m) => ({ m, of: m[1]!, what: `a version set as ${m[1]!}VERSION, of a thing ${add}` })),
             ...[...text.matchAll(/github\.com\/([\w-]+\/[\w.-]+)\/(?:releases\/download|archive\/refs\/tags)\//g)].filter((m) => m[1] !== 'GenesysBrainLLD/brain_core')
                 .map((m) => ({ m, of: m[1]!, what: `a release of github.com/${m[1]!}, ${add}` })),
         ].filter(({ of }) => !written.test(of)).map(({ m, what }) => ({ path, line: lineAt(text, m.index), what }))),
@@ -229,10 +217,10 @@ export function exceptionOf(tree: Tree, place: At, exceptions: readonly Exceptio
 /** What is wrong with the tree's pins: nothing where each thing is at one version everywhere, on the line THINGS keeps it on. */
 export function findings(tree: Tree, exceptions: readonly Exception[] = EXCEPTIONS): Finding[] {
     const pins = pinsOf(tree);
-    const used = new Set<Exception>();
+    const used = new Set<Exception | undefined>();
     const excused = (place: At): boolean => {
         const exception = exceptionOf(tree, place, exceptions);
-        if (exception !== undefined) used.add(exception);
+        used.add(exception);
         return exception !== undefined;
     };
     const places = pins.places.filter((place) => !excused(place));
@@ -252,7 +240,7 @@ export function findings(tree: Tree, exceptions: readonly Exception[] = EXCEPTIO
             ];
         }),
         // One digest a tag; and where a place names an image by its digest alone, one for every tag of it.
-        ...grouped(pins.images, (image) => (bare.has(image.name) || image.tag === null ? image.name : `${image.name}:${image.tag}`))
+        ...grouped(pins.images, (image) => (bare.has(image.name) ? image.name : `${image.name}:${image.tag}`))
             .flatMap(([name, of]) => differing(of, (image) => `sha256:${image.digest}`, () => `the image ${name} by its digest`)),
         ...grouped(pins.sums, (sum) => sum.file).flatMap(([file, of]) => differing(of, (sum) => sum.sha256, () => `the file ${file} by its sha256`)),
         ...unknown(tree, pins),

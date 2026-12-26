@@ -10,10 +10,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { repoFiles } from '../files.ts';
 import { exceptionOf, findings, nameOf, pinned, pinsOf, treeOf, type At, type Tree } from './places.ts';
 import { EXCEPTIONS, THINGS, type Thing } from './things.ts';
 
-const TREE = treeOf(join(import.meta.dirname, '../..'));
+const REPO = join(import.meta.dirname, '../..');
+const TREE = treeOf(REPO);
 const PINS = pinsOf(TREE);
 const PLACES = PINS.places.filter((place) => exceptionOf(TREE, place) === undefined);
 /** The files that hold a pin or a sentence excused, and the table: what the cases change, read in a hundredth of the time. */
@@ -42,12 +44,27 @@ function raised(things: readonly Thing[]): Tree {
     return tree;
 }
 
+test('every file is read but the lessons, the changelog, the index and npm\'s lock', () => {
+    const left = (path: string): boolean => path.startsWith('index/') || ['CHANGELOG.md', 'package-lock.json'].includes(path) || ['.jsonl', '.test.ts', '_test.py'].some((end) => path.endsWith(end)) || path.split('/').slice(1, -1).includes('testing');
+    const all = repoFiles(REPO);
+    assert.deepEqual([...TREE.keys()], all.filter((path) => !left(path)));
+    for (const kind of ['index/', 'CHANGELOG.md', 'package-lock.json', '.jsonl', '.test.ts', '_test.py', '/testing/']) assert.ok(all.some((path) => path.includes(kind) && left(path)), `the control: ${kind}`);
+});
+
 test('the tree writes each thing at one version, one digest and one sha256, on the line the table says', () => {
     assert.deepEqual(findings(TREE), []);
     assert.deepEqual(findings(HELD), [], 'and so do the files that hold them, alone');
     for (const thing of THINGS) assert.ok(PLACES.some((place) => place.thing === thing.key), `the control: ${thing.name} is written somewhere`);
     for (const { image } of THINGS) assert.ok(image === undefined || PINS.images.some((place) => place.name === image), `the control: the image ${image} is pinned somewhere`);
     for (const key of ['actions/checkout', 'actions/cache', 'ner:torch', 'ner:weights', 'judge:mlx', 'judge:weights']) assert.ok(PLACES.some((place) => place.thing === key), `the control: ${key}`);
+    // A runtime's packages in its project, in its lock, in its manifest and in the masker's copy of it: what each installs, runs and says.
+    for (const which of ['ner', 'judge']) for (const file of [`services/masker/${which}-runtime/pyproject.toml`, `services/masker/${which}-runtime/uv.lock`, `services/masker/${which}-runtime/model.json`]) {
+        assert.ok(PLACES.some((place) => place.path === file && place.thing.startsWith(`${which}:`)), `the control: ${file}`);
+    }
+    // What a package of theirs brings with it stands in the lock alone, and is no pin.
+    const byHand = new Set(PLACES.filter((place) => !place.path.endsWith('/uv.lock')).map((place) => place.thing));
+    assert.deepEqual(PLACES.filter((place) => !byHand.has(place.thing)), []);
+    assert.deepEqual(findings(new Map([['docs/another.md', 'It pins nothing: its uv is null.\n']]), []), [], 'a tree that pins nothing');
 });
 
 test('any one place changed by hand is red on its own line, which says what stands there and what the others say', () => {
@@ -71,11 +88,29 @@ test('any one place changed by hand is red on its own line, which says what stan
 
 test('a digest moved in one place is red there, and so is a file\'s sha256, or a digest under another tag of the same version', () => {
     const invented = 'ab'.repeat(32);
+    // Each file held to its sha256, in either order the two are written in.
+    assert.ok(PINS.sums.length >= 13, `the control: ${PINS.sums.length} files`);
+    for (const { file, sha256, path, line } of PINS.sums) for (const pair of [`${invented}  ${file}`, `${invented} *a/${file}`, ...(file.includes('.') ? [`https://thing.example/a/${file} ${invented}`] : [])]) {
+        assert.deepEqual(findings(new Map(HELD).set('tools/another.txt', `one line\n${pair}\n`)).map((finding) => `${finding.path}:${finding.line}: ${finding.what}`).sort(),
+            [`${path}:${line}: the file ${file} by its sha256 ${sha256}, where tools/another.txt:2 says ${invented}`, `tools/another.txt:2: the file ${file} by its sha256 ${invented}, where ${path}:${line} says ${sha256}`].sort(), pair);
+    }
     const moved = PINS.images.filter((image) => PINS.images.some((other) => other !== image && other.name === image.name && other.tag === image.tag));
     assert.ok(new Set(moved.map((image) => image.name)).size >= 5, 'the control: the images pinned in two places or more');
     for (const image of moved) {
         const found = findings(changed(image, (line) => line.replace(image.digest, invented)));
         assert.ok(found.some((finding) => finding.path === image.path && finding.line === image.line && finding.what.startsWith(`the image ${image.name}:${image.tag} by its digest sha256:${invented}, where `)), JSON.stringify(found));
+    }
+    // As a kustomization writes one, among its other entries: by a name of its own and another tag or none, the digest on its own line.
+    const node = PINS.images.find((image) => image.name === 'node')!;
+    const [one, two] = ['one', 'two'].map((name) => `  - name: ${name}\n    newName: docker.io/library/redis\n    newTag: "8"\n`);
+    const others = PINS.images.filter((image) => image.name === 'node' && image.tag === node.tag).length;
+    for (const [entry, line] of [
+        [`  - name: genesysbrain/another\n    newName: docker.io/library/node\n    newTag: "${node.tag}"\n    digest: sha256:${invented}\n`, 8],
+        [`  - name: genesysbrain/another\n    digest: 'sha256:${invented}'\n    newTag: ${node.tag}\n    newName: node\n`, 6],
+        [`  - name: docker.io/library/node\n    newTag: '${node.tag}'\n    digest: "sha256:${invented}"\n`, 7],
+    ] as const) {
+        assert.deepEqual(findings(new Map(HELD).set('deploy/another.yaml', `images:\n${one}${entry}${two}`)).filter((finding) => finding.what.startsWith('the image ')).map((finding) => [finding.path, finding.line, finding.what]),
+            [['deploy/another.yaml', line, `the image node:${node.tag} by its digest sha256:${invented}, where ${others} other places, ${node.path}:${node.line} the first, say sha256:${node.digest}`]], entry);
     }
     const front = PINS.images.find((image) => image.name === 'haproxy' && image.tag === null)!;
     assert.deepEqual(findings(new Map(HELD).set('deploy/another.yaml', `image: haproxy:3.4.1@sha256:${invented}\n`)).filter((finding) => finding.path === 'deploy/another.yaml').map((finding) => finding.what),
@@ -91,7 +126,7 @@ test('a digest moved in one place is red there, and so is a file\'s sha256, or a
 const DIGEST = `sha256:${'cd'.repeat(32)}`;
 /** A new file, by its path and its text, and what is said of the version it names. */
 const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, line?: number]> = [
-    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    steps:\n      - uses: actions/setup-node@v5\n        with:\n          node-version: \'24.1.0\'\n', /^Node\.js 24\.1\.0, where \d+ other places, .+ the first, say 24\.\d+\.\d+$/, 6],
+    ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    steps:\n\n      - uses: actions/setup-node@v5\n        with:\n          node-version: \'24.1.0\'\n', /^Node\.js 24\.1\.0, where \d+ other places, .+ the first, say 24\.\d+\.\d+$/, 7],
     ['deploy/images/another/Dockerfile', `FROM docker.io/library/node:24.1.0-bookworm-slim@${DIGEST}\n`, /^Node\.js 24\.1\.0, where /],
     ['deploy/images/another/Dockerfile', '# Node\n# 24.1.0, the runtime.\n', /^Node\.js 24\.1\.0, where /, 2],
     ['deploy/images/another/Dockerfile', 'FROM node:22-bookworm-slim\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24$/],
@@ -99,6 +134,14 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['tools/another.sh', 'curl -sSfLO https://nodejs.org/dist/v24.1.0/SHASUMS256.txt\n', /^Node\.js 24\.1\.0, where /],
     ['tools/another/run.ts', 'export const IMAGE = \'node:24.1.0\';\n', /^Node\.js 24\.1\.0, where /],
     ['.nvmrc', 'v24.1.0\n', /^Node\.js 24\.1\.0, where /],
+    ['apps/another/.node-version', '24.1.0\n', /^Node\.js 24\.1\.0, where /],
+    ['deploy/images/another/Dockerfile', 'FROM node:trixie-slim\n', /^Node\.js trixie, where tools\/pins\/things\.ts keeps it on 24$/],
+    ['docs/guide/another.md', 'It was tried at Node.js version 24.1.0 alone.\n', /^Node\.js 24\.1\.0, where /],
+    ['docs/guide/another.md', 'With psql 17.1 on the `PATH`.\n', /^PostgreSQL 17\.1, where /],
+    ['tools/another.sh', 'apt-get install postgresql-client-17=17.1-1.pgdg12+1\n', /^PostgreSQL 17\.1, where /],
+    ['tools/another.sh', 'apt-get install postgresql-server-dev-17=17.1-1.pgdg12+1\n', /^PostgreSQL 17\.1, where /],
+    ['tools/another.sh', 'curl -sSfLO https://github.com/timescale/pg_textsearch/archive/refs/tags/v1.0.0.tar.gz\n', /^pg_textsearch 1\.0\.0, where /],
+    ['tools/another.sh', 'curl -sSfLO https://www.python.org/ftp/python/3.11.1/Python.tgz\n', /^Python 3\.11\.1, where /],
     ['apps/another/package.json', '{ "engines": { "node": ">=22" } }\n', /^Node\.js 22, where tools\/pins\/things\.ts keeps it on 24$/],
     ['docs/guide/another.md', 'With Node.js 24.1.0 on the `PATH`.\n', /^Node\.js 24\.1\.0, where /],
     ['docs/guide/another.md', 'The `node` on the `PATH`,\nwhich is 24.1.0 here.\n', /^Node\.js 24\.1\.0, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS/, 2],
@@ -118,10 +161,14 @@ const NEW: ReadonlyArray<readonly [path: string, text: string, what: RegExp, lin
     ['deploy/another.yaml', `image: nvcr.io/nvidia/k8s-device-plugin:v0.1.0@${DIGEST}\n`, /^NVIDIA's device plugin 0\.1\.0, where /],
     ['tools/release/another.yaml', `image: quay.io/keycloak/keycloak:26.1.0@${DIGEST}\n`, /^Keycloak 26\.1\.0, where /],
     ['.github/workflows/nightly.yml', 'jobs:\n  a:\n    runs-on: ubuntu-22.04\n', /^Ubuntu 22\.04, where tools\/pins\/things\.ts keeps it on 24\.04$/, 3],
-    ['.github/workflows/nightly.yml', '      - uses: actions/cache/restore@v3\n', /^actions\/cache v3, where /],
+    ['.github/workflows/nightly.yml', '\n      - uses: actions/cache/restore@v3\n', /^actions\/cache v3, where /, 2],
+    ['.github/workflows/nightly.yml', '      - name: a step\n        uses: "actions/checkout@v3" # by hand\n', /^actions\/checkout v3, where /, 2],
     ['services/masker/ner-runtime/another/pyproject.toml', 'dependencies = [\n    "gliner2[local]==1.0.0",\n]\n', /^the NER's gliner2 1\.0\.0, where /, 2],
     ['services/masker/src/judge/another.ts', `const MODEL = { revision: '${'e'.repeat(40)}' };\n`, /^the judge's weights e{40}, where /],
     ['deploy/another.yaml', `image: docker.io/library/redis:8.0.1@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
+    ['deploy/another.yaml', `image: docker.io/library/redis@${DIGEST}\n`, /^the image redis, which tools\/pins\/things\.ts does not name: add it there$/],
+    ['tools/another.sh', 'curl -sSfLO https://github.com/invented/thing/archive/refs/tags/v1.tar.gz\n', /^a release of github\.com\/invented\/thing, which /],
+    ['tools/another.sh', 'curl -sSfLO https://github.com/invented/uvx/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/uvx, which /],
     ['tools/another.sh', 'REDIS_VERSION=8.0.1\n', /^a version set as REDIS_VERSION, of a thing which tools\/pins\/things\.ts does not name: add it there$/],
     ['tools/another.sh', 'VERSION=8.0.1\n', /^a version set as VERSION, of a thing which /],
     ['tools/another.sh', 'curl -sSfLO https://github.com/invented/thing/releases/download/v1/a.tgz\n', /^a release of github\.com\/invented\/thing, which /],
@@ -132,12 +179,42 @@ test('a new file that pins another version is red the day it is written, whateve
         const found = findings(new Map(HELD).set(path, text)).filter((finding) => finding.path === path);
         assert.ok(found.some((finding) => finding.line === line && what.test(finding.what)), `${path}: ${JSON.stringify(text)}: ${JSON.stringify(found)}`);
     }
+    // A trial of the version pinned is another version; and one that nothing but its own name follows is read by it, on whatever line.
+    for (const trial of ['alpha', 'beta', 'rc', 'pre', 'dev']) {
+        const says = `${pinned(PLACES, 'uv')}-${trial}.1`;
+        assert.match(findings(new Map(HELD).set('tools/another.sh', `UV_VERSION=${says}\n`)).find((finding) => finding.path === 'tools/another.sh')?.what ?? '', new RegExp(`^uv ${says.replaceAll('.', '\\.')}, where `));
+    }
+    const uv = pinned(PLACES, 'uv')!;
+    assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', `The \`uv\` on the \`PATH\`,\nwhich is ${uv} here.\n`)).map((finding) => finding.what),
+        [`uv ${uv}, in words this reads no pin in: write the name right before the version, or name the sentence in EXCEPTIONS (tools/pins/things.ts)`]);
+    // Two new files that differ from the tree and from each other: each is told what every other place says.
+    const [one] = findings(new Map(HELD).set('a.sh', 'NODE_VERSION=24.1.0\n').set('b.sh', 'NODE_VERSION=24.2.0\n'));
+    assert.match(one!.what, /^Node\.js 24\.1\.0, where \d+ other places, [^;]+ the first, say 24\.\d+\.\d+; b\.sh:1 says 24\.2\.0$/);
+});
+
+test('a line left for another is red once, though every place says the same: the table is what says which line it is', () => {
+    // At a version that another thing is at too: what is told is the place of the one whose line it is not.
+    const [tree, other] = [new Map(HELD), pinned(PLACES, 'node')!];
+    for (const place of PLACES.filter((of) => of.whole && of.thing === 'keycloak')) {
+        const lines = tree.get(place.path)!.split('\n');
+        tree.set(place.path, lines.with(place.line - 1, lines[place.line - 1]!.replace(written(place.says), other)).join('\n'));
+    }
+    assert.equal(pinned(pinsOf(tree).places, 'keycloak'), other, 'the control: every place of Keycloak');
+    const { path, line } = PLACES.find((place) => place.thing === 'keycloak' && place.whole)!;
+    assert.deepEqual(findings(tree).filter((finding) => finding.what.startsWith('Keycloak ')), [{ path, line, what: `Keycloak ${other}, where tools/pins/things.ts keeps it on 26: the two move together` }]);
 });
 
 test('what was measured on a version is no pin: a sentence of a program\'s source, and those EXCEPTIONS names, each of them needed', () => {
     const measured = '// Measured: Node 24.1.0 leaves an error there, PostgreSQL 16.3 none.\n';
     assert.deepEqual(findings(new Map(HELD).set('services/core/src/another.ts', `${measured}const node = 0;\nimport 'node:v8';\n`)), []);
     assert.equal(findings(new Map(HELD).set('docs/guide/another.md', measured)).length, 2, 'the control: the same sentence in a guide pins both');
+    // Numbers beside a name that are no version of it; a name within another word; a digest and a sha256 of nothing named, and a longer one.
+    const numbers = `A node at 10.24.1.7, and a node at 24.1.7.3 or\nof 24.1.7x.\n\nOf 24.1.7 the nodes say nothing, nor does an anode.\n\nPython reads it in 3411.2.1 parts.\n\nBy its digest, @${DIGEST}.\n\n${'cd'.repeat(32)}\n\n${
+        PINS.sums.map(({ file }) => `a/${file} ${'cd'.repeat(64)}\n`).join('')}`;
+    assert.deepEqual(findings(new Map(HELD).set('docs/guide/another.md', numbers)), []);
+    // The packages of a Python project that is none of the masker's runtimes are its lock's to hold.
+    const project = (version: string) => `dependencies = [\n    "invented==${version}",\n]\n`;
+    assert.deepEqual(findings(new Map(HELD).set('packages/one/pyproject.toml', project('1.0.0')).set('packages/two/pyproject.toml', project('2.0.0'))), []);
     const all = raised(THINGS);
     assert.deepEqual(findings(all), [], 'the control: every thing raised, and the sentences left as they were');
     for (const taken of EXCEPTIONS) {
@@ -152,7 +229,8 @@ test('an exception that no sentence needs any more is red, where it is written',
     for (const gone of EXCEPTIONS) {
         const [found, ...more] = findings(new Map(HELD).set(gone.path, HELD.get(gone.path)!.replaceAll(gone.words, ''))).filter((finding) => finding.path === 'tools/pins/things.ts');
         assert.deepEqual([found?.what, more.length], [`the exception for ${gone.path}, "${gone.words}", which nothing needs any more: take it out`, 0]);
-        assert.ok(HELD.get('tools/pins/things.ts')!.split('\n')[found!.line - 1]!.includes(gone.words), `${gone.words}: its own line`);
+        const row = HELD.get('tools/pins/things.ts')!.split('\n')[found!.line - 1]!;
+        assert.ok(row.includes(gone.words) && row.includes(gone.path), `${gone.words}, of ${gone.path}: its own line`);
     }
 });
 
