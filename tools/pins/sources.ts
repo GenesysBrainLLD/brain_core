@@ -96,17 +96,33 @@ async function json(ask: Ask, url: string): Promise<unknown> {
 type Row = Readonly<Record<string, unknown>>;
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null;
 const rows = (value: unknown, url: string): Row[] => (Array.isArray(value) && value.length > 0 && value.every(isRow) ? value : unread(url, 'no list of releases'));
-const DAY = /^\d{4}-\d{2}-\d{2}/;
 /** A member that must be text, of the shape `like`. */
 const member = (row: Row, name: string, url: string, like = /./): string => {
     const value = row[name];
     return typeof value === 'string' && like.test(value) ? value : unread(url, `no ${name}`);
 };
 
-/** The flaws that a release's notes name by their identifiers, in few words. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+/** The day that `said` is, or that of the instant it is: read whole, and one that the calendar has, as 31 November is none. */
+const dayIn = (said: string, url: string, what: string, form = DAY): string => {
+    const day = said.slice(0, 10);
+    const at = form.test(said) ? Date.parse(said) : Number.NaN;
+    return !Number.isNaN(at) && new Date(at).toISOString().startsWith(day) ? day : unread(url, what);
+};
+/** A member that must be a day, `2026-12-31`, and one that must be an instant, `2026-12-31T23:59:59Z`, whose day is told. */
+const dayOf = (row: Row, name: string, url: string): string => dayIn(member(row, name, url), url, `no ${name}`);
+const dayOfInstant = (row: Row, name: string, url: string): string => dayIn(member(row, name, url), url, `no ${name}`, INSTANT);
+
+/** Names in few words: three of them, each once, and how many more. */
+function few(names: Iterable<string>): string {
+    const all = [...new Set(names)];
+    return `${all.slice(0, 3).join(', ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}`;
+}
+/** The flaws that a release's notes name by their identifiers. */
 function flaws(notes: string): string | null {
-    const named = [...new Set(notes.match(/CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}/g))];
-    return named.length === 0 ? null : `its notes name ${named.slice(0, 3).join(', ')}${named.length > 3 ? ` and ${named.length - 3} more` : ''}`;
+    const named = notes.match(/CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}/g);
+    return named === null ? null : `its notes name ${few(named)}`;
 }
 
 const NODE_INDEX = 'https://nodejs.org/dist/index.json';
@@ -114,14 +130,14 @@ export const nodeReleases: Releases = async (ask) => rows(await json(ask, NODE_I
     const version = /^v(\d+\.\d+\.\d+)$/.exec(member(row, 'version', NODE_INDEX))?.[1];
     if (version === undefined) return [];
     if (typeof row.security !== 'boolean') return unread(NODE_INDEX, 'no security');
-    return [{ version, day: member(row, 'date', NODE_INDEX, DAY), security: row.security ? 'Node.js calls it a security release' : null, notes: `https://nodejs.org/en/blog/release/v${version}` }];
+    return [{ version, day: dayOf(row, 'date', NODE_INDEX), security: row.security ? 'Node.js calls it a security release' : null, notes: `https://nodejs.org/en/blog/release/v${version}` }];
 });
 
 const NODE_SCHEDULE = 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json';
 export const nodeEnd: Ends = async (ask, line) => {
     const lines = await json(ask, NODE_SCHEDULE);
     const row = isRow(lines) ? lines[`v${line}`] : undefined;
-    const day = isRow(row) ? member(row, 'end', NODE_SCHEDULE, DAY) : unread(NODE_SCHEDULE, `no line v${line}`);
+    const day = isRow(row) ? dayOf(row, 'end', NODE_SCHEDULE) : unread(NODE_SCHEDULE, `no line v${line}`);
     return { day, said: day, page: NODE_SCHEDULE };
 };
 
@@ -139,13 +155,13 @@ export const postgresReleases: Releases = async (ask, { line }) => {
     if (fixed.size === 0) unread(url, 'no flaw and what corrects it');
     const upTo = (version: string): boolean => Number(version.split('.')[1]) <= Number(newest.split('.')[1]);
     return [...new Set([newest, ...fixed.keys()])].filter(upTo).map((version) => ({
-        version, day: version === newest ? member(row, 'relDate', POSTGRES_VERSIONS, DAY) : null,
-        security: fixed.has(version) ? flaws(fixed.get(version)!.join(' '))!.replace('its notes name', 'PostgreSQL says it corrects') : null,
+        version, day: version === newest ? dayOf(row, 'relDate', POSTGRES_VERSIONS) : null,
+        security: fixed.has(version) ? `PostgreSQL says it corrects ${few(fixed.get(version)!)}` : null,
         notes: `https://www.postgresql.org/docs/release/${version}/`,
     }));
 };
 export const postgresEnd: Ends = async (ask, line) => {
-    const day = member(await postgresLine(ask, line), 'eolDate', POSTGRES_VERSIONS, DAY);
+    const day = dayOf(await postgresLine(ask, line), 'eolDate', POSTGRES_VERSIONS);
     return { day, said: day, page: 'https://www.postgresql.org/support/versioning/' };
 };
 
@@ -153,8 +169,8 @@ const PGVECTOR = 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHA
 /** Its changelog, where each release has a day: a version still to come says `unreleased` in its place. */
 export const pgvectorReleases: Releases = async (ask) => {
     const found = (await text(ask, PGVECTOR)).split(/^## /m).flatMap((section) => {
-        const [, version, day] = /^(\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)/.exec(section) ?? [];
-        return version === undefined ? [] : [{ version, day: day!, security: flaws(section), notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md' }];
+        const [, version, day] = /^(\d+\.\d+\.\d+) \((.*)\)/.exec(section) ?? [];
+        return version === undefined || day === 'unreleased' ? [] : [{ version, day: dayIn(day!, PGVECTOR, `no day of ${version}`), security: flaws(section), notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md' }];
     });
     return found.length === 0 ? unread(PGVECTOR, 'no release with its day') : found;
 };
@@ -175,7 +191,7 @@ export const githubReleases = (repository: string, tag: RegExp): Releases => asy
             if (typeof row.draft !== 'boolean' || typeof row.prerelease !== 'boolean') unread(url, 'no word of what is a trial');
             const version = tag.exec(member(row, 'tag_name', url))?.slice(1).join('.');
             if (row.draft === true || row.prerelease === true || version === undefined) continue;
-            found.push({ version, day: member(row, 'published_at', url, DAY).slice(0, 10), security: flaws(typeof row.body === 'string' ? row.body : ''), notes: member(row, 'html_url', url, /^https:\/\/github\.com\/[\w.\/%+-]+$/) });
+            found.push({ version, day: dayOfInstant(row, 'published_at', url), security: flaws(typeof row.body === 'string' ? row.body : ''), notes: member(row, 'html_url', url, /^https:\/\/github\.com\/[\w.\/%+-]+$/) });
         }
         if (list.length < 30 || found.some((release) => release.version === ours)) break;
     }
@@ -191,11 +207,12 @@ const HAPROXY = 'https://www.haproxy.org/';
 const haproxyLine = async (ask: Ask, line: string): Promise<string[]> => cells(await text(ask, HAPROXY)).find((row) => row[0] === line) ?? unread(HAPROXY, `no line ${line}`);
 export const haproxyReleases: Releases = async (ask, { line }) => {
     const [, , , version = '', day = ''] = await haproxyLine(ask, line!);
-    if (!/^\d+\.\d+\.\d+$/.test(version) || !DAY.test(day)) unread(HAPROXY, `no release of the line ${line}`);
-    return [{ version, day, security: null, notes: `https://www.haproxy.org/download/${line}/src/CHANGELOG` }];
+    const what = `no release of the line ${line}`;
+    if (!/^\d+\.\d+\.\d+$/.test(version)) unread(HAPROXY, what);
+    return [{ version, day: dayIn(day, HAPROXY, what), security: null, notes: `https://www.haproxy.org/download/${line}/src/CHANGELOG` }];
 };
 export const haproxyEnd: Ends = async (ask, line) => {
-    const [said, year, quarter] = /^(\d{4})-Q([1-4])(?: \(\w+\))?/.exec((await haproxyLine(ask, line))[2] ?? '') ?? unread(HAPROXY, `no end of the line ${line}`);
+    const [said, year, quarter] = /^(\d{4})-Q([1-4])(?: \([^()]+\))?$/.exec((await haproxyLine(ask, line))[2] ?? '') ?? unread(HAPROXY, `no end of the line ${line}`);
     return { day: `${year}-${String(Number(quarter) * 3 - 2).padStart(2, '0')}-01`, said, page: HAPROXY };
 };
 
@@ -203,20 +220,24 @@ const DEBIAN_LINES = 'https://debian.pages.debian.net/distro-info-data/debian.cs
 /** The day its long-term support ends, the last corrections that Debian itself makes; its own team's end some years before. */
 export const debianEnd: Ends = async (ask, line) => {
     const [head = [], ...lines] = (await text(ask, DEBIAN_LINES)).split('\n').map((row) => row.split(','));
-    const day = lines.find((columns) => columns[head.indexOf('version')] === line)?.[head.indexOf('eol-lts')] ?? '';
-    if (!DAY.test(day)) return unread(DEBIAN_LINES, `no end of ${line}`);
+    const day = dayIn(lines.find((columns) => columns[head.indexOf('version')] === line)?.[head.indexOf('eol-lts')] ?? '', DEBIAN_LINES, `no end of ${line}`);
     return { day, said: `${day}, by its long-term support`, page: 'https://www.debian.org/releases/' };
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** A month's number by its name's first three letters, as a day writes it. */
-const monthOf = (short: string): string => String(MONTHS.findIndex((name) => name.startsWith(short)) + 1).padStart(2, '0');
+/** A month's number by its name's first three letters, as a day writes it: 00, which no day of the calendar has, by any others. */
+const monthOf = (short = ''): string => String(MONTHS.findIndex((name) => name.slice(0, 3) === short) + 1).padStart(2, '0');
+/** The month of a day in words, for an end that is told by its month. */
+const monthOfDay = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 const DEBIAN_UPDATES = 'https://www.debian.org/lts/security/';
 /** The archive's instants that a security update asks for: the end of the day of each one Debian told of on our instant's day or after it. */
 export const debianUpdates: Releases = async (ask, { ours }) => {
-    const told = [...(await text(ask, DEBIAN_UPDATES)).matchAll(/<code>\[(\d{2}) (\w{3}) (\d{4})\]<\/code>[\s\S]*?>D[LS]A-\d+-\d+ ([\w.+-]+)<\/a>/g)]
-        .map(([, day, month, year, of]) => ({ day: `${year}-${monthOf(month!)}-${day}`, of: of! }));
+    const told = (await text(ask, DEBIAN_UPDATES)).split('<code>[').slice(1).map((update) => {
+        const [, day, month, year] = /^(\d{2}) (\w{3}) (\d{4})\]/.exec(update) ?? [];
+        const of = />D[LS]A-\d+-\d+ ([\w.+-]+)<\/a>/.exec(update)?.[1] ?? 'a package whose name is not read';
+        return { day: dayIn(`${year}-${monthOf(month)}-${day}`, DEBIAN_UPDATES, 'no day of an update'), of };
+    });
     if (told.length === 0) return unread(DEBIAN_UPDATES, 'no security update');
     const [day] = /^\d{8}/.exec(ours)!;
     const since = told.filter((update) => update.day.replaceAll('-', '') >= day);
@@ -241,22 +262,23 @@ export const pythonReleases: Releases = async (ask, { line }) => {
         const version = /^Python (\d+\.\d+\.\d+)$/.exec(member(row, 'name', PYTHON))?.[1];
         if (version === undefined || row.pre_release !== false) return [];
         return [{
-            version, day: member(row, 'release_date', PYTHON, DAY).slice(0, 10), notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
+            version, day: dayOfInstant(row, 'release_date', PYTHON), notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
             security: status === 'security' ? `Python ${line} takes security corrections alone` : null,
         }];
     });
 };
 export const pythonEnd: Ends = async (ask, line) => {
-    const said = member(await pythonLine(ask, line), 'end_of_life', PYTHON_LINES, /^\d{4}-\d{2}(?:-\d{2})?$/);
-    const [year, month, day] = said.split('-');
-    return { day: `${year}-${month}-${day ?? '01'}`, said: day === undefined ? `${MONTHS[Number(month) - 1]} ${year}` : said, page: 'https://devguide.python.org/versions/' };
+    const said = member(await pythonLine(ask, line), 'end_of_life', PYTHON_LINES);
+    const byMonth = /^\d{4}-\d{2}$/.test(said);
+    const day = dayIn(byMonth ? `${said}-01` : said, PYTHON_LINES, 'no end_of_life');
+    return { day, said: byMonth ? monthOfDay(day) : said, page: 'https://devguide.python.org/versions/' };
 };
 
 const KUBERNETES = 'https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml';
 /** The end of the Kubernetes line that k3s's line of the same number carries. */
 export const kubernetesEnd: Ends = async (ask, line) => {
     const entry = (await text(ask, KUBERNETES)).split(/^- /m).find((of) => new RegExp(String.raw`^ *release: ["']?${line.replace('.', String.raw`\.`)}["']?$`, 'm').test(of));
-    const day = /^ *endOfLifeDate: ["']?(\d{4}-\d{2}-\d{2})/m.exec(entry ?? '')?.[1] ?? unread(KUBERNETES, `no end of ${line}`);
+    const day = dayIn(/^ *endOfLifeDate: ["']?(.+?)["']? *$/m.exec(entry ?? '')?.[1] ?? '', KUBERNETES, `no end of ${line}`);
     return { day, said: `${day}, Kubernetes ${line}'s own`, page: 'https://kubernetes.io/releases/' };
 };
 
@@ -264,8 +286,9 @@ const UBUNTU = 'https://ubuntu.com/about/release-cycle';
 /** The end of a release's standard security maintenance, which its page gives by its month: the first column after its name and its first day. */
 export const ubuntuEnd: Ends = async (ask, line) => {
     const row = cells(await text(ask, UBUNTU)).find(([name = '']) => name.startsWith(`${line} LTS`));
-    const [, month, year] = /^(\w{3}) (\d{4})$/.exec(row?.[1] ?? '') ?? unread(UBUNTU, `no end of ${line} LTS`);
-    return { day: `${year}-${monthOf(month!)}-01`, said: `${MONTHS[Number(monthOf(month!)) - 1]} ${year}`, page: UBUNTU };
+    const [, month, year] = /^(\w{3}) (\d{4})$/.exec(row?.[1] ?? '') ?? [];
+    const day = dayIn(`${year}-${monthOf(month)}-01`, UBUNTU, `no end of ${line} LTS`);
+    return { day, said: monthOfDay(day), page: UBUNTU };
 };
 
 /** A package's releases on PyPI: one whose every file was withdrawn is none, and neither is a trial. */
@@ -276,7 +299,7 @@ export const pypiReleases = (name: string): Releases => async (ask) => {
     return Object.entries(releases).flatMap(([version, files]) => {
         if (!/^\d+(?:\.\d+)*$/.test(version) || !Array.isArray(files)) return [];
         const first = files.find((file: unknown): file is Row => isRow(file) && file.yanked === false);
-        return first === undefined ? [] : [{ version, day: member(first, 'upload_time_iso_8601', url, DAY).slice(0, 10), security: null, notes: `https://pypi.org/project/${name}/${version}/` }];
+        return first === undefined ? [] : [{ version, day: dayOfInstant(first, 'upload_time_iso_8601', url), security: null, notes: `https://pypi.org/project/${name}/${version}/` }];
     });
 };
 
@@ -285,7 +308,7 @@ export const huggingFaceRevision = (model: string): Releases => async (ask) => {
     const url = `https://huggingface.co/api/models/${model}`;
     const answer = await json(ask, url);
     const row = isRow(answer) ? answer : unread(url, 'no model');
-    return [{ version: member(row, 'sha', url, /^[0-9a-f]{40}$/), day: member(row, 'lastModified', url, DAY).slice(0, 10), security: null, notes: `https://huggingface.co/${model}/commits/main` }];
+    return [{ version: member(row, 'sha', url, /^[0-9a-f]{40}$/), day: dayOfInstant(row, 'lastModified', url), security: null, notes: `https://huggingface.co/${model}/commits/main` }];
 };
 
 /** What a registry of images goes by: Docker Hub's address, the forms a manifest is asked for in, and the header that says its digest. Data and

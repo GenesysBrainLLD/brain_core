@@ -105,7 +105,7 @@ const lineOf = (key: string): string | null => THINGS.find((thing) => thing.key 
 const told = (releases: readonly Release[]) => releases.map((release) => [release.version, release.day, release.security]);
 
 /** A world's answer on one source, and that of every other thing beside the same tree's on the day's own pages. */
-async function answerOf(source: Source, change: Change): Promise<Standing> {
+async function answerOf(source: Pick<Source, 'key'>, change: Change): Promise<Standing> {
     const [of, before] = await Promise.all([world(change).standings(), world({ pinned: change.pinned }).standings()]);
     for (const [key, standing] of of) if (key !== source.key) assert.deepEqual(standing, before.get(key), `${key}, beside ${source.key}`);
     return of.get(source.key)!;
@@ -226,17 +226,62 @@ test('one member of a page that is not as its project writes it is not read eith
         ['postgres', POSTGRES, ofLine({ latestMinor: '13rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ latestMinor: 'rc1' }), 'no latestMinor'], ['postgres', POSTGRES, ofLine({ relDate: null }), 'no relDate'],
         ['postgres', 'https://www.postgresql.org/support/security/17/', () => '<table><tr><td>17.12</td></tr></table>', 'no flaw and what corrects it'],
         ['haproxy', 'https://www.haproxy.org/', (text) => text.replace('>3.4.11<', '>3.4-dev3<'), 'no release of the line 3.4'], ['haproxy', 'https://www.haproxy.org/', (text) => text.replaceAll('2026-12-23', 'soon'), 'no release of the line 3.4'],
-        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace(/\d{4}-\d{2}-\d{2}/g, 'soon'), 'no release with its day'],
+        ['pgvector', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', (text) => text.replace(/\d{4}-\d{2}-\d{2}/g, 'soon'), 'no day of 1.0.0'],
         ['debian-archive', 'https://www.debian.org/lts/security/', (text) => text.replaceAll('<code>', ''), 'no security update'],
         ['python', python, first({ release_date: 20261225 }), 'no release_date'], ['python', 'https://peps.python.org/api/release-cycle.json', (text) => text.replaceAll('"status"', '"state"'), 'no status'],
         ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', () => '{"releases":null}', 'no releases'], ['judge:tokenizers', 'https://pypi.org/pypi/tokenizers/json', (text) => text.replaceAll('upload_time_iso_8601', 'uploaded'), 'no upload_time_iso_8601'],
-        ['ner:weights', model, () => JSON.stringify({ sha: `a${'a'.repeat(40)}`, lastModified: '2026-12-25' }), 'no sha'], ['ner:weights', model, () => JSON.stringify({ sha: 'a'.repeat(40), lastModified: 'today' }), 'no lastModified'],
+        ['ner:weights', model, () => JSON.stringify({ sha: `a${'a'.repeat(40)}`, lastModified: '2026-12-25T01:00:00.000Z' }), 'no sha'], ['ner:weights', model, () => JSON.stringify({ sha: 'a'.repeat(40), lastModified: 'today' }), 'no lastModified'],
     ];
     for (const [key, address, change, said] of cases) {
         const text = change(page(address));
         assert.notEqual(text, page(address), `the control: ${key}, ${said}`);
         const of = (await world({ pages: { [address]: text } }).standings()).get(key)!;
         assert.deepEqual([of.since, of.unread], [[], [`${address} answered in a form this does not read: ${said}`]], key);
+    }
+});
+
+/** Where each project writes a day: whether it is a line's end or a release's, the words that hold it on the day's own page, and that day. */
+const DAYS: readonly (readonly [key: string, what: 'end' | 'release', address: string, words: string, day: string])[] = [
+    ['node', 'release', 'https://nodejs.org/dist/index.json', '"version":"v24.24.0","date":"2026-12-07"', '2026-12-07'],
+    ['node', 'end', 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json', '"end":"2028-04-30"', '2028-04-30'],
+    ['postgres', 'release', POSTGRES, '"major":"17","relDate":"2026-11-12"', '2026-11-12'],
+    ['postgres', 'end', POSTGRES, '"eolDate":"2029-11-08"', '2029-11-08'],
+    ['pgvector', 'release', 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md', '## 1.0.0 (2026-12-08)', '2026-12-08'],
+    ['haproxy', 'release', 'https://www.haproxy.org/', '/download/3.4/src/CHANGELOG">2026-12-23<', '2026-12-23'],
+    ['haproxy', 'end', 'https://www.haproxy.org/', '>2031-Q2 (LTS)<', '2031-Q2 (LTS)'],
+    ['debian', 'end', 'https://debian.pages.debian.net/distro-info-data/debian.csv', ',2026-07-11,2028-06-30,', '2028-06-30'],
+    ['debian-archive', 'release', 'https://www.debian.org/lts/security/', '<code>[23 Dec 2026]</code>', '23 Dec 2026'],
+    ['python', 'release', 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false', '"release_date":"2026-10-25T21:02:29Z"', '2026-10-25T21:02:29Z'],
+    ['python', 'end', 'https://peps.python.org/api/release-cycle.json', '"end_of_life":"2027-10"', '2027-10'],
+    ['k3s', 'end', 'https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml', 'endOfLifeDate: "2027-10-28"', '2027-10-28'],
+    ['ubuntu', 'end', 'https://ubuntu.com/about/release-cycle', 'May 2029', 'May 2029'],
+    ['uv', 'release', github('astral-sh/uv'), '"published_at":"2026-12-17T22:59:47Z"', '2026-12-17T22:59:47Z'],
+    ['judge:tokenizers', 'release', 'https://pypi.org/pypi/tokenizers/json', '"upload_time_iso_8601":"2026-12-24T14:45:15.211386Z"', '2026-12-24T14:45:15.211386Z'],
+    ['ner:weights', 'release', 'https://huggingface.co/api/models/fastino/gliner2-privacy-filter-PII-multi', '"lastModified":"2026-12-08T21:48:52.000Z"', '2026-12-08T21:48:52.000Z'],
+];
+/** The same day as no project writes it: more than the day or less, and one that the calendar has not, or no clock. */
+function otherwise(day: string): string[] {
+    const more = [`${day} at the least`, `${day} (UTC)`, `from ${day}`, 'soon'];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return [...more, `${day}T00:00:00Z`, day.slice(0, 7), day.replace(/-\d{2}-/, '-13-'), day.replace(/-\d{2}-/, '-00-'), day.replace(/-\d{2}-\d{2}$/, '-02-30'), day.replace(/\d{2}$/, '00')];
+    if (/\dT\d/.test(day)) return [...more, day.slice(0, 10), day.replace('Z', ''), day.replace('Z', '+02:00'), day.replace(/-\d{2}-/, '-13-'), day.replace(/-\d{2}-\d{2}T/, '-02-30T'), day.replace(/T\d{2}/, 'T25'), day.replace(/:\d{2}/, ':61')];
+    if (/^\d{4}-\d{2}$/.test(day)) return [...more, `${day}-32`, `${day}-24T00:00:00Z`, day.replace(/\d{2}$/, '13'), day.replace(/\d{2}$/, '00'), day.replace(/\d{2}$/, '02-30')];
+    if (/Q/.test(day)) return [...more, day.replace('Q2', 'Q5'), day.replace('Q2', 'Q22'), day.replace('Q2', 'Q')];
+    return [...more, day.replace(/[A-Z]\w+/, 'Foo'), day.replace(/[A-Z]\w+/, 'December'), day.replace(/[A-Z]\w+/, '12'), ...(/^\d/.test(day) ? [day.replace(/^\d+/, '32'), day.replace(/^\d+ \w+/, '31 Nov'), day.replace(/^\d+/, '3')] : [])];
+}
+
+test('a day is read whole, and is one that the calendar has: of another form, or none of any month, it leaves its own thing not read, by its address, and every other told as before', async () => {
+    const read = new Set(DAYS.map(([, , address]) => address));
+    const one = (address: string): string => (/^https:\/\/(?:api\.github\.com|pypi\.org|huggingface\.co)\//.exec(address)?.[0] ?? address);
+    assert.deepEqual(ADDRESSES.filter((address) => ![...read].some((of) => one(of) === one(address))), ['https://www.postgresql.org/support/security/17/'], 'the control: every page, and one for those read alike; the table of flaws says no day');
+    const before = await world().standings();
+    for (const [key, what, address, words, day] of DAYS) {
+        for (const other of otherwise(day)) {
+            const text = page(address).replaceAll(words, words.replace(day, other));
+            assert.notEqual(text, page(address), `the control: ${key}'s ${what}, ${other}`);
+            const { since, end, unread } = await answerOf({ key }, { pages: { [address]: text } });
+            assert.deepEqual([since, end], what === 'end' ? [before.get(key)!.since, null] : [[], before.get(key)!.end], `${key}'s ${what}, ${other}`);
+            assert.ok(unread.length === 1 && unread[0]!.startsWith(`${address} answered in a form this does not read: `), `${key}'s ${what}, ${other}: ${JSON.stringify(unread)}`);
+        }
     }
 });
 
@@ -269,12 +314,22 @@ test('what a project says of flaws: those its notes name, three of them and how 
     }
     const plain = inJson((rows) => rows.map((row) => (row.major === '17' ? { ...row, latestMinor: '13', relDate: '2027-02-11' } : row)))(page(POSTGRES));
     assert.deepEqual(told((await world({ pages: { [POSTGRES]: plain } }).standings()).get('postgres')!.since), [['17.13', '2027-02-11', null]]);
+    // PostgreSQL's table names each flaw itself, and a name is told as it stands there, however long its number is; once, where two rows hold it.
+    const table = 'https://www.postgresql.org/support/security/17/';
+    for (const name of ['CVE-2026-193', 'CVE-2026-1938512']) {
+        const flawed = await world({ pinned: { postgres: '17.10' }, pages: { [table]: page(table).replaceAll('CVE-2026-19385', name).replaceAll('CVE-2026-120153', 'CVE-2026-120154') } }).standings();
+        assert.deepEqual(told(flawed.get('postgres')!.since), [['17.12', '2026-11-12', 'PostgreSQL says it corrects CVE-2026-120154'], ['17.11', null, `PostgreSQL says it corrects ${name}`]]);
+    }
+    // An update of Debian's whose package is not read asks for its day all the same, and takes no name from the next one.
+    const updates = 'https://www.debian.org/lts/security/';
+    const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings();
+    assert.deepEqual(told(unnamed.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', '4 security updates since ours: a package whose name is not read, ruby-rack, sssd, bubblewrap']]);
     const cycle = 'https://peps.python.org/api/release-cycle.json';
     const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
     assert.deepEqual(told(python.get('python')!.since), [['3.11.18', '2026-10-25', null]]);
     const tokenizers = 'https://pypi.org/pypi/tokenizers/json';
     for (const files of ['null', '[null]', '[]']) {
-        const of = (await world({ pages: { [tokenizers]: `{"releases":{"1.0.2":${files},"1.0.1":[{"upload_time_iso_8601":"2026-12-24","yanked":false}]}}` } }).standings()).get('judge:tokenizers')!;
+        const of = (await world({ pages: { [tokenizers]: `{"releases":{"1.0.2":${files},"1.0.1":[{"upload_time_iso_8601":"2026-12-24T01:00:00Z","yanked":false}]}}` } }).standings()).get('judge:tokenizers')!;
         assert.deepEqual([told(of.since), of.unread], [[['1.0.1', '2026-12-24', null]], []], `a release with no file to install is none: ${files}`);
     }
 });
@@ -318,8 +373,8 @@ test('the end of a line that is not read is said, and its releases are told all 
             assert.deepEqual([other.end, other.unread.every((why) => why.startsWith(`${address} answered in a form this does not read: `)), other.unread.length > 0], [null, true, true], `${key}, ${put}`);
         }
     }
-    // An end told in other blanks, or without its remark, is the same one.
-    for (const [written, said] of [['2031-Q2\n   (LTS)', '2031-Q2 (LTS)'], ['2031-Q2', '2031-Q2']] as const) {
+    // An end told in other blanks, with another remark or with none, is the same one.
+    for (const [written, said] of [['2031-Q2\n   (LTS)', '2031-Q2 (LTS)'], ['2031-Q2 (critical fixes alone)', '2031-Q2 (critical fixes alone)'], ['2031-Q2', '2031-Q2']] as const) {
         const haproxy = 'https://www.haproxy.org/';
         assert.equal((await world({ pages: { [haproxy]: page(haproxy).replace('2031-Q2 (LTS)', written) } }).standings()).get('haproxy')!.end?.said, said);
     }
