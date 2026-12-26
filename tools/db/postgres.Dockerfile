@@ -23,6 +23,8 @@ COPY --chmod=0755 tools/script.ts /opt/genesysbrain/tools/script.ts
 COPY --chmod=0755 tools/copies /opt/genesysbrain/tools/copies
 COPY --chmod=0755 tools/watch /opt/genesysbrain/tools/watch
 COPY --chmod=0755 packages/masker-wire/src/settingFiles.ts /opt/genesysbrain/packages/masker-wire/src/settingFiles.ts
-RUN printf '{ "type": "module" }\n' > /opt/genesysbrain/package.json && node --version && ! ldd /usr/local/bin/node | grep -q 'not found'
+# The tag declared before a step that is run: buildah, looking for a layer it has already, reads a `RUN` with the tag's value, and an `ENV`
+# as it stands here. With nothing run between the two, a release none of whose files here changed would be given the last one's version.
 ARG GENESYSBRAIN_VERSION=
+RUN printf '{ "type": "module" }\n' > /opt/genesysbrain/package.json && node --version && ! ldd /usr/local/bin/node | grep -q 'not found'
 ENV GENESYSBRAIN_VERSION=${GENESYSBRAIN_VERSION}
