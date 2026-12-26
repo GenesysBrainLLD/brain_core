@@ -10,7 +10,7 @@ import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { X509Certificate, createPrivateKey } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, cpSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer as plainServer } from 'node:http';
 import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -369,9 +369,12 @@ test('up asks each name again until it answers as it must, a minute at the most,
     // The MCP host's name leads to somebody's address until the stand-in's pod is ready: no name is in the host's file before.
     const early = hostOf(t);
     assert.deepEqual([(await up(early, { fails: `--namespace ${NAMESPACE} rollout status deployment/provider` })).status, readFileSync(early.names, 'utf8')], [1, HOSTS]);
-    const held = hostOf(t);
-    chmodSync(held.names, 0o444);
-    if (process.getuid?.() !== 0) assert.match((await up(held)).said.at(-1)!, /^what to do: run this as root/);
+    // The folder shut, no file is made beside this one, nor put in its place: it stays as it was.
+    const shut = hostOf(t);
+    chmodSync(dirname(shut.names), 0o500);
+    const { said: why } = await up(shut);
+    chmodSync(dirname(shut.names), 0o700);
+    if (process.getuid?.() !== 0) assert.deepEqual([why.at(-2)!.startsWith(`stopped: ${shut.names} cannot be written: EACCES`), why.at(-1), readFileSync(shut.names, 'utf8')], [true, 'what to do: run this as root, on the host of the cluster, with room on its disk', HOSTS]);
     await assert.rejects(up({ ...hostOf(t), names: join(made, 'none') }), { code: 'ENOENT' }, 'what no command foresees is not said as a stop of its own');
     const path = process.env['PATH'];
     process.env['PATH'] = made;
@@ -413,6 +416,30 @@ test('up and away write back every byte of what is somebody\'s in the host\'s fi
 
 test('client: the rehearsal\'s client in the guide\'s realm, by the administrator and with the secret that `make` made; before the realm is there it stops, and says so', async (t) => {
     const folder = temporary(t, 'server-check-client-');
+// @lesson -- red with the file written where it stands: emptied first, it lost the lines of somebody's that a full disk, or a stop, kept from
+// being written again. Who had it open sees what it was changed into only where it is changed in its place.
+test('the host\'s file of names is changed whole or not at all, by a file that takes its place: who has it open reads what it held, its mode stays, a link to it stays one, and nothing is left beside it, nor what a stop had left', async (t) => {
+    const host = hostOf(t);
+    const [folder, file] = [dirname(host.names), join(dirname(host.names), 'the-file')];
+    renameSync(host.names, file);
+    symlinkSync(file, host.names);
+    chmodSync(file, 0o664);
+    const stray = `${file}.server-check-${own}`;
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN], applied: applied() });
+    let before = readFileSync(file, 'utf8');
+    for (const [command, changes] of [['up', true], ['up', false], ['away', true], ['away', false]] as const) {
+        writeFileSync(stray, 'TEST a stop left this');
+        const opened = openSync(file, 'r');
+        const { status, said } = await ran(host, command, made);
+        const [held, now] = [readFileSync(opened, 'utf8'), readFileSync(file, 'utf8')];
+        closeSync(opened);
+        assert.deepEqual([status, held, now !== before], [0, before, changes], `${command}: ${said.join('\n')}`);
+        assert.deepEqual([lstatSync(host.names).isSymbolicLink(), statSync(file).mode & 0o777, readdirSync(folder).sort()], [true, 0o664, ['hosts', 'the-file']], command);
+        before = now;
+    }
+    assert.equal(before, HOSTS);
+});
+
     const early = await ran(undefined, 'client', folder);
     assert.deepEqual([early.status, early.said.length], [1, 2]);
     cpSync(made, folder, { recursive: true });
@@ -611,8 +638,9 @@ test('away: the installation under check, its names in the host\'s file and in t
     ]);
     assert.ok(said.at(-1)!.startsWith(`next: keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, `), said.at(-1));
     assert.equal(host.waits, 0, 'nothing is waited for where no volume is left');
-    chmodSync(host.names, 0o444);
-    assert.deepEqual([await ran(host, 'away', folder), cluster.calls().filter((call) => call.includes('delete'))], [{ status: 0, said: said.slice(-1) }, []], 'again: nothing is there to take, nothing is said to have been, and no file is written');
+    // Another file takes the place of one that is written.
+    const { ino } = statSync(host.names);
+    assert.deepEqual([await ran(host, 'away', folder), cluster.calls().filter((call) => call.includes('delete')), statSync(host.names).ino], [{ status: 0, said: said.slice(-1) }, [], ino], 'again: nothing is there to take, nothing is said to have been, and no file is written');
 });
 
 test('away stopped after any call that changes something, and typed again, ends as one that was not: nothing of the check\'s left, and no name of it in the cluster\'s DNS', async (t) => {

@@ -4,7 +4,7 @@
 // Both know what is their own check's by its id: the value of the label on the cluster, the end of a line in the one file they write on the
 // host, its names (/etc/hosts). What is another check's, or somebody's, stops `up` before it applies anything; `away` leaves it, saying so.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { Stopped, heldBy, kubectl, objectOf } from './cluster.ts';
 import { CLASSES, CLIENT_ADDRESS, DNS_CONFIG, HOST_ADDRESS, ID, INSTALLATION, LABEL, NAMES, NAMESPACE, partsOf } from './names.ts';
 import { whyNot } from './outside.ts';
@@ -59,16 +59,24 @@ function givenByOthers(text: string, id: string): Map<string | null, string[]> {
 
 /** The host's file of names, a character for each byte, by which it is written too: what is somebody's in it need not be UTF-8. */
 const readNames = (file: string): string => readFileSync(file, 'latin1');
-/** That file written where that changes it: whether it did. */
+/**
+ * That file written where that changes it: whether it did. What it is to hold is written beside it, in a copy that has its mode, and takes its
+ * place in one step: whatever stops this, and whenever, the file holds all it held or all it is to hold. A copy that a stop had left goes.
+ */
 function writeNames(file: string, id: string, addresses: Readonly<Record<string, string>>): boolean {
     const before = readNames(file);
     const after = named(before, id, addresses);
-    if (after === before) return false;
+    const whole = realpathSync(file);
+    const copy = `${whole}.server-check-${id}`;
     try {
-        writeFileSync(file, after, 'latin1');
+        rmSync(copy, { force: true });
+        if (after === before) return false;
+        copyFileSync(whole, copy);
+        writeFileSync(copy, after, 'latin1');
+        renameSync(copy, whole);
         return true;
     } catch (error) {
-        throw new Stopped(`${file} cannot be written: ${(error as Error).message}`, 'run this as root, on the host of the cluster');
+        throw new Stopped(`${file} cannot be written: ${(error as Error).message}`, 'run this as root, on the host of the cluster, with room on its disk');
     }
 }
 
