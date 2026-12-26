@@ -106,6 +106,7 @@ test('the issuer comes to its database by the name, the user and the password th
     const [folderOfIts, args] = [issuer.volumeMounts[0].mountPath as string, issuer.args as string[]];
     for (const word of [`--db-url=jdbc:postgresql://${one('Service/issuer-database').metadata.name}:5432/${made.POSTGRES_DB}`, `--db-username=${made.POSTGRES_USER}`, `--https-certificate-file=${folderOfIts}/tls.pem`, `--https-certificate-key-file=${folderOfIts}/tls.key`]) assert.ok(args.includes(word), word);
     assert.deepEqual([given.KC_DB_PASSWORD, given.KC_BOOTSTRAP_ADMIN_USERNAME, given.KC_BOOTSTRAP_ADMIN_PASSWORD], [made.POSTGRES_PASSWORD, ADMINISTRATOR, { name: 'issuer', key: 'admin-password' }]);
+    assert.deepEqual(podOf(one('Deployment/issuer')).volumes, [{ name: issuer.volumeMounts[0].name, secret: { secretName: 'issuer' } }]);
     assert.deepEqual([files['tls.pem'], files['tls.key'], join(partsOf(folder).cluster, files['admin-password']!)], ['secrets/issuer.pem', 'secrets/issuer.key', partsOf(folder).administrator]);
     const { serviceName, volumeClaimTemplates: [claim] } = one('StatefulSet/issuer-database').spec;
     assert.equal(dirname(made.PGDATA), database.volumeMounts[0].mountPath, 'a folder of the volume, which its user can make its own as it cannot the volume');
