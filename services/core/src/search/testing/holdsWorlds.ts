@@ -421,7 +421,9 @@ export async function outliving(c: HoldsCase, project: string, recordOf: Readonl
         const page = await followed(c, docs, recordOf, (options) => records(s.db, read, { type, ...(held === undefined ? {} : { where: { held_in: held } }) }, options));
         return (page.reply as RecordsReply).rows.flatMap((row) => [...unsaid(c, type, row, page.told, held), ...unsaidOf(c, { ...row, held_in: undefined }, page.told)].map((what) => `records of ${type}: ${what}`));
     }));
-    const readable = [...recordOf].filter(([, record]) => docs.get(c.records.find((r) => r.id === record)!.memory)!.published).map(([id]) => id);
+    // The rows of a unit's history are the same whichever of its records names it: asked by one record of each unit, of three units at the most.
+    const byUnit = new Map(c.records.filter((r) => docs.get(r.memory)!.published).map((r) => [JSON.stringify([r.type, unitKeyOf(r, fieldsOf(r)) ?? r.id]), r.id]));
+    const readable = [...recordOf].filter(([, record]) => [...byUnit.values()].includes(record)).map(([id]) => id);
     const histories = readable.slice(0, 3).map(async (id) => {
         const { reply } = await followed(c, docs, recordOf, (options) => unitHistory(s.db, read, { record: [SPACE, id] }, options));
         const { statements } = await readUnitHistory(s.db, { ...read, saidIn: true, day: c.day, record: [SPACE, id], rows: RECORDS_PAGE });
