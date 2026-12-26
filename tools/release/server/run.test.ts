@@ -23,7 +23,7 @@ import { APP_CLIENT, applyRealm } from '../../idp/keycloak.ts';
 import { testInstance } from '../../idp/testing/instance.ts';
 import { settingsOf } from '../../rehearsal/environment.ts';
 import { installationSettingsOf } from '../installation/settings.ts';
-import { modulesOf } from './make.ts';
+import { CLONES, modulesOf } from './make.ts';
 import { ADMINISTRATOR, DNS_CONFIG, HOST_ADDRESS, INSTALLATION, LABEL, NAMES, NAMESPACE, REALM, REHEARSAL_CLIENT, clientDocument, CLIENT_ADDRESS, partsOf } from './names.ts';
 import { ASKED, askedOnce, outage, whyNot } from './outside.ts';
 import { HOST, run } from './run.ts';
@@ -201,7 +201,7 @@ test('make: an authority whose key is kept nowhere, and a certificate of its own
     assert.equal(new Set(['database-password', 'admin-password'].map((name) => server(`cluster/secrets/${name}`)).concat(server('rehearsal-client-secret'))).size, 3);
 });
 
-test('make is not made over what is there, nor in a folder that is not; where openssl fails nothing is left', async (t) => {
+test('make is not made over what is there, nor in a folder that is not, nor beside anything but the clones that the page has there; where openssl fails nothing is left', async (t) => {
     const folder = temporary(t, 'server-check-refused-');
     const missing = await ran(undefined, 'make', join(folder, 'none'));
     assert.deepEqual([missing.status, missing.said[1]], [1, `what to do: make it, for the check alone: install -d -m 0700 ${join(folder, 'none')}`]);
@@ -218,9 +218,25 @@ test('make is not made over what is there, nor in a folder that is not; where op
     } finally {
         process.env['PATH'] = path;
     }
-    mkdirSync(join(folder, 'server'));
+    // The page's end removes the folder whole: what somebody has in it, a `server` of theirs among it, stops the command.
+    for (const theirs of ['letter.txt', 'server']) {
+        mkdirSync(join(folder, theirs));
+        assert.deepEqual(await ran(undefined, 'make', folder), { status: 1, said: [
+            `stopped: ${folder} holds ${theirs} beside the releases' clones, and the end of the check removes the folder whole`, 'what to do: name a folder that is the check\'s alone, or take that out of this one; then run this again',
+        ] });
+        assert.deepEqual(readdirSync(join(folder, theirs)), []);
+        rmSync(join(folder, theirs), { recursive: true });
+    }
+    const page = readFileSync(join(REPO, 'docs/architecture/releases.md'), 'utf8');
+    const before = page.slice(page.indexOf('**Made ready**'), page.indexOf('./tools/server-check make "$CHECK"'));
+    assert.deepEqual([...new Set([...before.matchAll(/\$CHECK\/([\w-]+)|git clone \S+ ([\w-]+)|cp -R [\w-]+ ([\w-]+)/g)].map(([, ...names]) => names.find((name) => name !== undefined)))].sort(), [...CLONES].sort(), 'what the page has there before it');
+    for (const clone of CLONES) mkdirSync(join(folder, clone));
+    assert.equal((await ran(undefined, 'make', folder)).status, 0);
+    const settings = readFileSync(partsOf(folder).settings, 'utf8');
     const again = await ran(undefined, 'make', folder);
-    assert.deepEqual([again.status, again.said[1]!.includes(`./tools/server-check up ${folder}`), readdirSync(join(folder, 'server'))], [1, true, []]);
+    assert.deepEqual([again.status, again.said[0]], [1, `stopped: ${partsOf(folder).server} is there already, and is not made again over itself`]);
+    assert.match(again.said[1]!, new RegExp(`^what to do: go on with it: \\./tools/server-check up ${folder}; or, to begin again, \\./tools/server-check away ${folder}, `));
+    assert.equal(readFileSync(partsOf(folder).settings, 'utf8'), settings);
 });
 
 test('what make gives the installation\'s folder is what the guide\'s example of one names and no command of the guide makes', () => {
@@ -278,7 +294,7 @@ test('up: applied, the DNS started again, each workload waited for, the names wr
 test('up stops before it applies anything where an installation, a namespace or names in the cluster\'s DNS are somebody\'s, and says which', async (t) => {
     for (const [held, why] of [
         [object('Namespace', INSTALLATION), /an installation stands on this cluster/], [object('Namespace', NAMESPACE), /a namespace server-check stands on this cluster/],
-        [object('ConfigMap', DNS_CONFIG, 'kube-system'), /the cluster's DNS has names of somebody's/],
+        [object('ConfigMap', DNS_CONFIG, 'kube-system'), /the cluster's DNS has names of somebody's/], [object('Namespace', NAMESPACE, undefined, {}, { [LABEL]: 'false' }), /a namespace server-check stands on this cluster/],
     ] as const) {
         const [cluster, host] = [clusterOf(t, { objects: [...HOST_OF_ITS_OWN, held], applied: [...APPLIED] }), hostOf(t)];
         const { status, said } = await ran(host, 'up', made);
@@ -420,6 +436,7 @@ test('an address is asked on a connection of its own each time: an answer of 200
 });
 
 test('ends: each container of a pod, those that start before the others among them, with the seconds from when the pod was asked to end, its exit code and why; what ended before is not told, what ran and was not seen to end is; and a pod that is not there stops it', async (t) => {
+    const NEXT = 'next: hold these to what the guide says of how a pod ends (deploy/README.md, section 7); where they say otherwise, the guide is corrected';
     const at = (second: number): string => new Date(Date.UTC(2026, 11, 26, 10, 0, second)).toISOString().replace('.000Z', 'Z');
     const ended = (second: number, exitCode: number, reason?: string) => ({ terminated: { finishedAt: at(second), exitCode, ...(reason === undefined ? {} : { reason }) } });
     const [RUNNING, asked] = [{ running: { startedAt: at(0) } }, { deletionTimestamp: at(130), deletionGracePeriodSeconds: 120 }];
@@ -436,7 +453,6 @@ test('ends: each container of a pod, those that start before the others among th
     ];
     const last = { ...start, masker: ended(13, 0, 'Completed'), ner: ended(15, 143, 'Error'), judge: ended(130, 137) };
     const cluster = clusterOf(t, { objects: [], watch: [...watch, event('DELETED', asked, last)], watchEnds: null });
-    const NEXT = 'next: hold these to what the guide says of how a pod ends (deploy/README.md, section 7); where they say otherwise, the guide is corrected';
     assert.deepEqual(await ran(undefined, 'ends', 'masker-0'), {
         status: 0, said: [
             `masker-0 is watched, asked nothing yet: end it in another shell, by the upgrade or by kubectl -n ${INSTALLATION} delete pod masker-0`, '10:00:10 masker-0 asked to end, with 120 s of grace',
@@ -474,9 +490,14 @@ test('ends: each container of a pod, those that start before the others among th
 
 test('away: the installation under check, what `up` brought, its names in the DNS and in the host\'s file, and nothing else; what is somebody\'s stays, and is said, with what is left of the check\'s own', async (t) => {
     const folder = temporary(t, 'server-check-away-');
+    const nowhere = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...APPLIED] });
+    const unmade = await ran(hostOf(t), 'away', folder);
+    assert.deepEqual([unmade.status, unmade.said[0], nowhere.calls()], [1, `stopped: ${partsOf(folder).settings} is not there: ${folder} is no folder that \`make\` was given`, []], 'whose end would say to remove what is somebody\'s');
+    cpSync(made, folder, { recursive: true });
     mkdirSync(partsOf(folder).installation);
     writeFileSync(join(partsOf(folder).installation, 'kustomization.yaml'), '');
-    const theirs = [object('PriorityClass', `of-${INSTALLATION}-of-somebody`), object('Namespace', 'of-somebody'), object('Service', 'a', 'of-somebody'), object('PersistentVolume', 'pv-of-somebody', undefined, { spec: { claimRef: { namespace: 'of-somebody' } } }), object('PriorityClass', 'system-node-critical')];
+    const volume = (name: string, namespace: string): Manifest => object('PersistentVolume', name, undefined, { spec: { claimRef: { namespace } } });
+    const theirs = [object('PriorityClass', `of-${INSTALLATION}-of-somebody`), object('Namespace', 'of-somebody'), object('Service', 'a', 'of-somebody'), volume('pv-of-somebody', 'of-somebody'), object('PriorityClass', 'system-node-critical')];
     const installation = (labels: Manifest) => [object('Namespace', INSTALLATION, undefined, {}, labels), object('StatefulSet', 'database', INSTALLATION), object('PriorityClass', `${INSTALLATION}-data`)];
     const host = hostOf(t);
     const brought = (): void => writeFileSync(host.names, named(HOSTS, { [NAMES.core]: '198.51.100.7' }));
@@ -494,21 +515,28 @@ test('away: the installation under check, what `up` brought, its names in the DN
     assert.deepEqual(said.slice(0, -1), [
         `taken away: the namespace ${INSTALLATION}, its volumes with it`, `taken away: the namespace ${NAMESPACE}, its volumes with it`, 'taken away: the check\'s names in the cluster\'s DNS', `taken away: the check's lines of ${host.names}`,
     ]);
-    assert.ok(said.at(-1)!.startsWith(`next: rm -rf ${folder}, which holds the installation's secrets`), said.at(-1));
+    assert.ok(said.at(-1)!.startsWith(`next: keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, `), said.at(-1));
+    assert.equal(host.waits, 0, 'nothing is waited for where no volume is left');
     chmodSync(host.names, 0o444);
     assert.deepEqual([await ran(host, 'away', folder), cluster.calls().filter((call) => call.includes('delete'))], [{ status: 0, said: said.slice(-1) }, []], 'again: nothing is there to take, nothing is said to have been, and no file is written');
     chmodSync(host.names, 0o644);
 
     brought();
-    const held = [...HOST_OF_ITS_OWN, ...theirs, ...installation({}), object('Namespace', NAMESPACE), object('ConfigMap', DNS_CONFIG, 'kube-system')];
+    const held = [...HOST_OF_ITS_OWN, ...theirs, ...installation({}), volume('pv-of-theirs', INSTALLATION), object('Namespace', NAMESPACE), object('ConfigMap', DNS_CONFIG, 'kube-system')];
     const another = clusterOf(t, { objects: held });
     const { said: told } = await ran(host, 'away', folder);
     assert.deepEqual([another.held().objects, another.calls().filter((call) => !call.includes('get '))], [held, []]);
-    assert.deepEqual(told.filter((line) => line.startsWith('left: ')).map((line) => line.split(',')[0]), [`left: the namespace ${INSTALLATION}`, `left: the namespace ${NAMESPACE}`, `left: ${DNS_CONFIG}`, `left: PriorityClass/${INSTALLATION}-data`]);
-    assert.match(told.at(-1)!, /^next: look at what is left; then rm -rf /);
+    assert.deepEqual(told.filter((line) => line.startsWith('left: ')).map((line) => line.split(',')[0]), [`left: the namespace ${INSTALLATION}`, `left: the namespace ${NAMESPACE}`, `left: ${DNS_CONFIG}`], 'an installation of somebody\'s with all that is its own');
+    assert.match(told.at(-1)!, /^next: look at what is left; keep elsewhere what you want of /);
+    assert.equal(host.waits, 0, 'nor is a volume of theirs');
 
     // The folder's kustomization is not there: the namespace goes all the same, and what it named beside it is told.
     rmSync(partsOf(folder).installation, { recursive: true });
-    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(OURS), object('PersistentVolume', 'pv-kept', undefined, { spec: { claimRef: { namespace: NAMESPACE } } })] });
+    clusterOf(t, { objects: [...HOST_OF_ITS_OWN, ...installation(OURS), volume('pv-kept', NAMESPACE)] });
     assert.deepEqual((await ran(host, 'away', folder)).said.filter((line) => line.startsWith('left: ')), [`left: PriorityClass/${INSTALLATION}-data`, 'left: PersistentVolume/pv-kept']);
+    assert.equal(host.waits, 60, 'a volume the cluster keeps is waited for a minute, and told');
+    // One that goes some seconds after its claim, as k3s's own do, is not told as left.
+    const slow = clusterOf(t, { objects: [...HOST_OF_ITS_OWN, volume('pv-going', INSTALLATION)] });
+    const patient = { ...hostOf(t), async pause() { this.waits += 1; if (this.waits === 3) slow.set({ objects: [...HOST_OF_ITS_OWN] }); } };
+    assert.deepEqual([(await ran(patient, 'away', folder)).said.length, patient.waits], [1, 3]);
 });

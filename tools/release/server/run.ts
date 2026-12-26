@@ -15,13 +15,15 @@ import { ASKED, askedOnce, ends, outage } from './outside.ts';
 import { away, up, type Host } from './up.ts';
 
 const USAGE = `usage: ./tools/server-check <command>
-  make <folder>     the check's own files, in <folder>/server: its authority and certificates, its manifests, its settings; <folder> is the
-                    check's alone, on the host of the cluster
-  up <folder>       applies them: the stand-in for the models, the issuer, and every name, on the cluster and in the host's /etc/hosts
+  make <folder>     the check's own files, in <folder>/server: its authority and certificates, its manifests, its settings; <folder>, on the
+                    host of the cluster, is the check's alone, and holds nothing yet but the releases' clones
+  up <folder>       applies them: the stand-in for the models and the issuer on the cluster, their names in its DNS and in the host's
+                    /etc/hosts, the installation's two in that file
   client <folder>   the rehearsal's client, in the realm that the guide's own command made
   outage <folder>   how long the installation does not answer, asked from the host until Ctrl-C: beside an upgrade, in a shell of its own
   ends <pod>        when each container of a pod of the installation's ends once the pod is asked to: beside an upgrade too
-  away <folder>     takes the installation under check and all that \`up\` brought off the cluster and the host, and nothing else
+  away <folder>     takes the installation under check and all that \`up\` brought off the cluster and the host, and nothing else; the folder
+                    itself is removed by the command it ends with
 The order, and what is done between them: docs/architecture/releases.md, "The check of an upgrade on a server"`;
 
 /** The host this runs on, asked as any program of it would. */

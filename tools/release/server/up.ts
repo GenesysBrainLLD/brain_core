@@ -107,12 +107,17 @@ export async function up(folder: string, host: Host, say: Say): Promise<void> {
 }
 
 export async function away(folder: string, host: Host, say: Say): Promise<void> {
-    const { installation } = partsOf(folder);
+    const { installation, settings } = partsOf(folder);
+    if (!existsSync(settings)) {
+        throw new Stopped(`${settings} is not there: ${folder} is no folder that \`make\` was given`,
+            'name that one; where its files are gone, make them again in an empty folder, by ./tools/server-check make, and name it: the cluster knows what is the check\'s by its label');
+    }
     const again = `see what holds it: kubectl get all --all-namespaces; then ./tools/server-check away ${folder} again`;
-    const left: string[] = [];
+    const [left, ours]: [string[], string[]] = [[], []];
     for (const namespace of [INSTALLATION, NAMESPACE]) {
         const of = whose('namespace', namespace);
         if (of === 'somebody') left.push(`the namespace ${namespace}, which is not the check's: it has no label ${LABEL}`);
+        else ours.push(namespace);
         if (of !== 'the check') continue;
         // The installation's own folder names what of it no namespace holds.
         if (namespace === INSTALLATION && existsSync(join(installation, 'kustomization.yaml'))) kubectl(['delete', '--kustomize', installation, '--ignore-not-found', '--timeout=600s'], again);
@@ -127,10 +132,16 @@ export async function away(folder: string, host: Host, say: Say): Promise<void> 
         say('taken away: the check\'s names in the cluster\'s DNS');
     }
     if (writeNames(host.names, {})) say(`taken away: the check's lines of ${host.names}`);
-    const others = kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], again);
-    for (const { kind, metadata, spec } of (JSON.parse(others) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items) {
-        if (kind === 'PriorityClass' ? metadata.name.startsWith(`${INSTALLATION}-`) : [INSTALLATION, NAMESPACE].includes(String(spec?.claimRef?.namespace))) left.push(`${kind}/${metadata.name}`);
+    /** What of the check's stands in no namespace: the installation's priorities, and the volumes that a claim held. */
+    const beside = (): string[] => (JSON.parse(kubectl(['get', 'priorityclasses,persistentvolumes', '--output=json'], again)) as { items: Array<{ kind: string; metadata: { name: string }; spec?: { claimRef?: { namespace?: string } } }> }).items
+        .filter(({ kind, metadata, spec }) => (kind === 'PriorityClass' ? ours.includes(INSTALLATION) && metadata.name.startsWith(`${INSTALLATION}-`) : ours.includes(String(spec?.claimRef?.namespace))))
+        .map(({ kind, metadata }) => `${kind}/${metadata.name}`);
+    let held = beside();
+    // A volume goes some seconds after its claim, once the cluster has emptied it.
+    for (let tried = 0; tried < TRIES && held.some((what) => what.startsWith('PersistentVolume/')); tried += 1) {
+        await host.pause(1000);
+        held = beside();
     }
-    for (const what of left) say(`left: ${what}`);
-    say(`next: ${left.length === 0 ? '' : 'look at what is left; then '}rm -rf ${folder}, which holds the installation's secrets, the clones and what the program kept; the cluster, the image builder and the images' layers stay for another check`);
+    for (const what of [...left, ...held]) say(`left: ${what}`);
+    say(`next: ${left.length + held.length === 0 ? '' : 'look at what is left; '}keep elsewhere what you want of ${folder}, such as the rehearsal's report; then rm -rf ${folder}: the installation's secrets, the clones and all that the check kept go with it. The cluster, the image builder and the images' layers stay for another check`);
 }

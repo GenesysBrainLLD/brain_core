@@ -48,11 +48,16 @@ export function modulesOf(kustomization: string): readonly string[] {
     return configMapGenerator.flatMap(({ files }) => files.map((file) => file.slice(file.indexOf('=code/') + '=code/'.length)));
 }
 
+/** The clones that the page has in the folder before `make`: its end removes the folder whole, so nothing that is not the check's may be in it. */
+export const CLONES: readonly string[] = ['next', 'last', 'genesysbrain'];
+
 /** The check's own files in `<folder>/server`, which must not be there yet. */
 export function make(folder: string, say: (line: string) => void): void {
-    const { server } = partsOf(folder);
+    const { server, settings } = partsOf(folder);
     if (!existsSync(folder) || !statSync(folder).isDirectory()) throw new Stopped(`${folder} is not a folder`, `make it, for the check alone: install -d -m 0700 ${folder}`);
-    if (existsSync(server)) throw new Stopped(`${server} is there already, and is not made again over itself`, `go on with it: ./tools/server-check up ${folder}; or, to begin again, ./tools/server-check away ${folder}, then rm -rf ${server}`);
+    if (existsSync(settings)) throw new Stopped(`${server} is there already, and is not made again over itself`, `go on with it: ./tools/server-check up ${folder}; or, to begin again, ./tools/server-check away ${folder}, whose last line says how`);
+    const others = readdirSync(folder).filter((name) => !CLONES.includes(name));
+    if (others.length > 0) throw new Stopped(`${folder} holds ${others.join(', ')} beside the releases' clones, and the end of the check removes the folder whole`, 'name a folder that is the check\'s alone, or take that out of this one; then run this again');
     const made = mkdtempSync(join(folder, '.server-'));
     try {
         const write = (path: string, text: string): void => { mkdirSync(join(made, dirname(path)), { recursive: true, mode: 0o700 }); writeFileSync(join(made, path), text, { mode: 0o600 }); };
