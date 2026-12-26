@@ -8,16 +8,17 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Upgrade notes
 
-- **Where people sign in at a Keycloak of 26.8.2 or later**, out since 5 November 2026, type the guide's command for the realm again, from
-  this release's source ([Keycloak, as code](deploy/README.md#1-what-the-installation-needs)). From that version on, Keycloak's admin
-  interface answers 401 to a client without the client scope `kc-admin-api`, and the realms made by 1.0.0 and 1.0.1 do not give it to the
-  core's. So no MCP host signs in to the hosted MCP or renews what it signed in with: it is answered 503, and the core's log says why,
-  `state_unavailable`. And `gb auth login --close-compromise` ends the product's sessions and leaves Keycloak's, `provider_not_ended`. `gb`
-  goes on signing people in, so nothing else shows it. The command gives the core's client that scope, and says `kept` of every other part;
-  nothing is started again. Whoever raises an older Keycloak types it right after: only then has the realm that scope. To stay on 1.0.0 or
-  1.0.1, give it by hand, in Keycloak's console: the installation's realm, **Clients**, `genesysbrain-core`, **Client scopes**, **Add client
-  scope**; tick `kc-admin-api`, then **Add**, **Default**. A client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal) is
-  given it there, in any release: no command of ours makes that one.
+- **Where people sign in at a Keycloak of 26.8.2 or later**, out since 5 November 2026, the core's client there needs one client scope more,
+  `kc-admin-api`: from that version on Keycloak's admin interface answers 401 to a client without it, and the realms made by 1.0.0 and 1.0.1
+  do not give it. So no MCP host signs in to the hosted MCP or renews what it signed in with: it is answered 503, and the core's log says
+  why, `state_unavailable`. And `gb auth login --close-compromise` ends the product's sessions and leaves Keycloak's, `provider_not_ended`.
+  `gb` goes on signing people in, so nothing else shows it. Where the guide's command made the realm ([Keycloak, as
+  code](deploy/README.md#1-what-the-installation-needs)), type it again from this release's source: it gives that scope, and says `kept` of
+  every other part. Whoever raises an older Keycloak types it right after: only then has the realm that scope. By hand it is given in
+  Keycloak's console: the realm, **Clients**, the core's client, **Client scopes**, **Add client scope**; tick `kc-admin-api`, then **Add**,
+  **Default**. That is the way in a realm made by hand, where the command would make clients of its own; to stay on 1.0.0 or 1.0.1, whose
+  client is `genesysbrain-core`; and for a client that you made for [the rehearsal](deploy/README.md#8-the-rehearsal), in any release, since
+  no command of ours makes that one. Nothing is started again.
 - **`gb --admin documents delete`, `gb chat delete`, `gb chat forget`, `gb --admin members add` and `gb --admin members remove` ask for the
   Space where the folder's manifest names several**: write `--space <spaceId>` in a line that names none: the Space the document or the
   conversation is in, or the one a member is added to or removed from. Such a line acted in the manifest's first Space, with no word of

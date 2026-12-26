@@ -155,18 +155,20 @@ from every client. What it does not name stays as it is found, a mapper added by
 
 **Once a Keycloak older than 26.8.2 is raised, the realm is applied again.** From that version on the admin interface takes a client's token
 only where the client has the realm's client scope `kc-admin-api`, and answers any other 401. Keycloak makes the scope itself, in each realm
-it finds as it is raised and in each new one, and gives it to its own clients alone; the command above gives it to the core's. Typed again,
-it says `created client scope genesysbrain-core/kc-admin-api`, and every other part `kept`. The core is not started again, since it asks for
-a new token at each question. Typed before the raise, it says that the realm has no such scope, and when to apply it again. Where it was not
-typed after the raise, people go on signing in from the CLI, and:
+it finds as it is raised and in each new one, and gives it to its own clients alone; the command above gives it to the core's. Typed again
+once the newer one answers, it says `created client scope genesysbrain-core/kc-admin-api`, and `kept` of every other part. Typed before the
+raise, or while the older one still answers, it gives nothing, and says so in brackets on that part's line: it is typed again after. The
+core is not started again, since it asks for a new token at each question. Until its client has the scope, people go on signing in from the
+CLI, and:
 - no MCP host signs in or renews its credential: the core's token endpoint answers 503 `unavailable`, its `http_answered` line naming
   `state_unavailable`;
 - a logout everywhere, `gb auth login --close-compromise`, ends the product's sessions and none of the issuer's: its answer's `closure` is
   `provider_not_ended`.
 
-In a realm made by hand the same is done in Keycloak's console: the realm, **Clients**, the core's client, its **Client scopes**, **Add
-client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**. So is it for the rehearsal's client (section 8), which no command
-here makes.
+In a realm made by hand that command is not the way: it would make clients of its own there, or change those that have their names, and take
+offline access from every other. The scope is given in Keycloak's console: the realm, **Clients**, the core's client, its **Client scopes**,
+**Add client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**. So is it to the rehearsal's client (section 8), in any
+realm: no command here makes that one.
 
 **No session at the issuer outlives a logout.** A logout everywhere ends the person's sessions at the issuer, through its end-sessions
 address, then the product's (`services/core/src/session/subjectSessions.ts`). A session the issuer keeps past that end goes on yielding
@@ -190,18 +192,18 @@ change, keep each person's `sub`. A subject that holds a NUL or a lone surrogate
 gives one.
 
 **What the core asks of its issuer, and when.** The core calls the issuer over https alone; it follows no redirect, waits 3 s at most and
-reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state
-alike. It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects
-its token. An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client
-credentials, at `GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of
-`{subject}`, of which it reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or
-unknown renews nothing: the core's token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env`
-names, answers so; another issuer needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or
-renewal, the person never taken as active: a sign-in is answered 401, its line naming `subject_state_unavailable`, and a renewal 503, its
-line naming `state_unavailable`. So while the issuer cannot be reached no one signs in, and no MCP host renews its credential of 15 minutes,
-which runs out. The key set serves `GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every
-token as `key_set_unavailable`, and the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they
-serve to their end.
+reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state alike.
+It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects its token.
+An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client credentials, at
+`GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of `{subject}`, of which it
+reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or unknown renews nothing: the core's
+token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env` names, answers so; another issuer
+needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or renewal, the person never taken as active:
+a sign-in from the CLI is answered 401, its line naming `subject_state_unavailable`, and an MCP host's, or its renewal, 503, its line naming
+`state_unavailable`. So while the issuer cannot be reached no one signs in, and no MCP host renews its credential of 15 minutes, which runs
+out. The key set serves `GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token as
+`key_set_unavailable`, and the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve to
+their end.
 
 **A sign-in the core refuses** is answered 401 `unauthorized`, and the answer says nothing more. Its reason is on the core's
 `http_answered` line for the operation `createSession`, as `outcome.reason`, and each points at the issuer or its settings:
@@ -695,10 +697,12 @@ release asks says when it is due. What a release may change is [Releases, compat
 a port: one connection in 23 that a pod opens to the outside, a call to the model provider among them, and one DNS question in 23. The core
 may go on running.
 
-**The people's realm, in Keycloak**: from a clone of the source at the new release, type section 1's command again ("Keycloak, as code"). It
-is due where Keycloak is 26.8.2 or later and 1.0.0 or 1.0.1 was the last to apply the realm, and done once the command says every part
-`kept`. Until then no MCP host signs in, and a logout everywhere leaves the issuer's sessions as they are (section 1). The core may go on
-running.
+**The people's realm, in Keycloak**: the core's client is given the client scope `kc-admin-api`. It is due where Keycloak is 26.8.2 or later
+and that client has it not: 1.0.0 or 1.0.1 was the last to apply the realm, or Keycloak was raised since, or the realm was made by hand.
+Until then no MCP host signs in, and a logout everywhere leaves the issuer's sessions as they are (section 1). Where section 1's command
+made the realm ("Keycloak, as code"), type it again, from a clone of the source at the new release: it is done once it says `created client
+scope genesysbrain-core/kc-admin-api`, or `kept` of that part with nothing in brackets. In a realm made by hand, not that command but the
+console, as section 1 says. The core may go on running.
 
 **Before**, keep what going back needs:
 
