@@ -359,6 +359,9 @@ test('up asks each name again until it answers as it must, a minute at the most,
     const failing = await up(hostOf(t), { fails: `--namespace ${NAMESPACE} rollout status deployment/issuer` });
     assert.deepEqual([failing.status, failing.said.at(-2)], [1, `stopped: kubectl --namespace ${NAMESPACE} rollout status deployment/issuer --timeout=600s: error: TEST the reason`]);
     assert.match(failing.said.at(-1)!, /logs deployment\/issuer; then \.\/tools\/server-check up /);
+    // The MCP host's name leads to somebody's address until the stand-in's pod is ready: no name is in the host's file before.
+    const early = hostOf(t);
+    assert.deepEqual([(await up(early, { fails: `--namespace ${NAMESPACE} rollout status deployment/provider` })).status, readFileSync(early.names, 'utf8')], [1, HOSTS]);
     const held = hostOf(t);
     chmodSync(held.names, 0o444);
     if (process.getuid?.() !== 0) assert.match((await up(held)).said.at(-1)!, /^what to do: run this as root/);

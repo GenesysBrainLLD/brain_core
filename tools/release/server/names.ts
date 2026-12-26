@@ -11,7 +11,10 @@ const DOMAIN = 'server-check.test';
 /** The core's name and the hosted MCP's; the people's issuer's; the model provider's stand-in's; and its MCP host's, whose client document the stand-in serves. */
 export const NAMES = Object.freeze({ core: `core.${DOMAIN}`, mcp: `mcp.${DOMAIN}`, issuer: `id.${DOMAIN}`, models: `models.${DOMAIN}`, host: `host.${DOMAIN}` });
 
-/** The address of the MCP host: one the core takes, public by every rule it holds an address to (services/core/src/oauth/addresses.ts), and nobody's. */
+/**
+ * The address of the MCP host: one the core takes, public by every rule it holds an address to (services/core/src/oauth/addresses.ts), and so
+ * somebody's, or one day's: the host's node turns it to the stand-in while that stands, and nothing asks by its name before or after.
+ */
 export const HOST_ADDRESS = '192.0.1.1';
 
 /** The namespace of what the check brings; the label of each of its objects that no such namespace holds, that namespace among them; and the ConfigMap k3s's CoreDNS reads. */

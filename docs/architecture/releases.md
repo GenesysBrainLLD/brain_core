@@ -494,8 +494,9 @@ folder's check has an id of its own, by which its things are told from another c
   each one search answers otherwise twice. And no two sections' records are alike: of those with one vector the search for the nearest
   takes the ones its index meets first, which are others on a copy restored.
 - **The MCP host** is its client document, which the stand-in serves too. The core refuses an address that is private or reserved
-  (`cimd_address_refused`), as all of a cluster's are. So the host's name is given 192.0.1.1, which nobody uses and no rule reserves, and
-  the cluster turns that address to the stand-in's pod, whichever it is (`externalIPs`, `tools/release/server/cluster/provider.yaml`).
+  (`cimd_address_refused`), as all of a cluster's are. So the host's name is given 192.0.1.1, somebody's as every address that the core
+  takes is or may be, and the cluster's node turns it to the stand-in's pod, whichever it is, for as long as that stands (`externalIPs`,
+  `tools/release/server/cluster/provider.yaml`): nothing of the check asks by that name before the pod is ready or after it is gone.
 
 **Made ready**, in this order, as root on the host and in one shell:
 

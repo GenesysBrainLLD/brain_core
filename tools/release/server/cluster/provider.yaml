@@ -1,10 +1,12 @@
 # The stand-in for the model provider (tools/release/server/testing/provider.ts): one pod on Node's own image, with the files it is made of and
 # no other of the repository's, each where the repository has it. It reads its certificate, its key and the MCP host's client document in its
 # Secret's folder, and /tmp/wait, by which it is told to wait. It listens on 443 itself, as the issuer does and for the same reason
-# (issuer.yaml). Two Services lead to it: the models' name's; and one at the MCP host's address, 192.0.1.1, which nobody uses and the core
-# refuses by no rule. The node turns that address to the pod by itself, whichever the pod is, for as long as the Service names it in
-# `externalIPs`. Kubernetes calls the field deprecated, and k3s 1.37 has it on; a balancer's address, which would be the other way, k3s's own
-# balancer takes off any Service each time the pods behind it change.
+# (issuer.yaml). Two Services lead to it: the models' name's; and one at the MCP host's address, 192.0.1.1. The core takes no address that
+# is private or reserved, and any other is somebody's, or may be one day, as this one is. The node turns it to the pod by itself, whichever
+# the pod is, for as long as the Service names it in `externalIPs` and has a pod: without one, a request of the host's own would leave for
+# whoever has the address. So nothing of the check asks by that name before the pod is ready or after it is gone: `up` writes it in the
+# host's file once the pod is, and `away` takes it out before the Service goes. Kubernetes calls the field deprecated, and k3s 1.37 has it
+# on; a balancer's address, which would be the other way, k3s's own balancer takes off any Service each time the pods behind it change.
 apiVersion: v1
 kind: Service
 metadata: { name: models, namespace: server-check }
