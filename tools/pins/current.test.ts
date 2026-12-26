@@ -473,7 +473,7 @@ test('an image built again under its tag is behind, told as that; a tag gone, a 
     const node = async (now: string | null | number) => (await world({ images: { [tag]: now } }).standings()).get('node')!;
     const again = await node(`sha256:${'ab'.repeat(32)}`);
     assert.deepEqual([again.since, again.rebuilt.map((one) => [one.image, one.today]), isBehind(again)], [[], [[tag, 'ab'.repeat(32)]], true]);
-    assert.match(report([again], DAY), /^ {2}Node\.js 24\.24\.0: its image was built again\n[\s\S]*^ {6}built again: its image node:24\.24\.0-bookworm-slim is sha256:(?:ab){32} today, and ours is sha256:[0-9a-f]{64}: the same release on newer packages$/m);
+    assert.match(report([again], DAY), /^ {2}Node\.js 24\.24\.0: its image was built again\n[\s\S]*^ {6}built again: its image node:24\.24\.0-bookworm-slim is sha256:(?:ab){32} today, and ours is sha256:[0-9a-f]{64}$/m, 'and not on what: a digest does not say it');
     for (const [now, why] of [[null, /^the registry of node holds 24\.24\.0-bookworm-slim no more$/], [403, /^https:\/\/registry-1\.docker\.io\/v2\/library\/node\/manifests\/24\.24\.0-bookworm-slim answered 403$/],
         ['', /^the registry of node:24\.24\.0-bookworm-slim answered in a form this does not read: no digest$/]] as const) {
         const of = await node(now);
