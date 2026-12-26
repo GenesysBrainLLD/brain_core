@@ -106,17 +106,17 @@ a client sees it: `openssl s_client -connect <name>:443 -servername <name> -veri
 
 **The people's OIDC issuer**, every address https, its certificate one Node trusts. What the core asks of it, by its settings
 (`.env.example`, the identity provider's): its key set; token introspection (RFC 7662); a confidential client of the core's own, its
-service account able to read a person's state and end her sessions (Keycloak's `manage-users` of `realm-management`, which does both
-alone), its authorization code flow asking PKCE with S256 and sent back to the core's callback, `<the core's origin>/oauth/callback`, and
-nowhere else, for the hosted MCP's sign-in; and a public client the people sign in at, authorization code with PKCE, its tokens naming the
-core's client in their audience. With Keycloak, `tools/idp/apply.ts` makes all of it as code (below). **An issuer in the cluster** is the
-installation's, as nothing of this base names one: its manifests in its own folder, in a namespace of its own, on a host name of its own
-with its own TLS; the front given that name, its connections passed through whole, by the installation's copy of `kubernetes/front.cfg`
-with one rule and one backend more, as the edge's, put in place of the base's (`configMapGenerator` with `behavior: replace`) and compared
-with the base's at each upgrade; the core reaching it by the same name, which the cluster's DNS answers with the front's Service; and
-network policies of the installation's letting the core's two processes reach the front, and the front the issuer. Where its certificate is
-of an authority of the installation's own, the core's two processes are given that authority by a `NODE_EXTRA_CA_CERTS` in their `env`, as
-section 11 gives it to the watch.
+service account able to read a person's state and end her sessions (with Keycloak, the role `manage-users` of `realm-management`, which
+does both, and the client scope `kc-admin-api` where the realm has it, below), its authorization code flow asking PKCE with S256 and sent
+back to the core's callback, `<the core's origin>/oauth/callback`, and nowhere else, for the hosted MCP's sign-in; and a public client the
+people sign in at, authorization code with PKCE, its tokens naming the core's client in their audience. With Keycloak, `tools/idp/apply.ts`
+makes all of it as code (below). **An issuer in the cluster** is the installation's, as nothing of this base names one: its manifests in
+its own folder, in a namespace of its own, on a host name of its own with its own TLS; the front given that name, its connections passed
+through whole, by the installation's copy of `kubernetes/front.cfg` with one rule and one backend more, as the edge's, put in place of the
+base's (`configMapGenerator` with `behavior: replace`) and compared with the base's at each upgrade; the core reaching it by the same name,
+which the cluster's DNS answers with the front's Service; and network policies of the installation's letting the core's two processes reach
+the front, and the front the issuer. Where its certificate is of an authority of the installation's own, the core's two processes are given
+that authority by a `NODE_EXTRA_CA_CERTS` in their `env`, as section 11 gives it to the watch.
 
 **Keycloak, as code.** `tools/idp/apply.ts` makes the realm, its two clients and the core's role in a Keycloak of the installation's,
 through Keycloak's admin interface, signed in as an administrator of its `master` realm. It runs from a clone of the source on Node 24
@@ -142,16 +142,33 @@ secret aside, which go into `core.env`. The realm it makes (`tools/idp/keycloak.
 - `genesysbrain-core`, the core's confidential client: the audience the core holds tokens to, the client its introspection asks with, and
   the client of its own sign-in for the hosted MCP, the authorization code alone, PKCE S256 required of it, sent back to the core's callback
   and nowhere else, every other grant off and no web origin; its service account holds one role, `manage-users` of `realm-management`, and
-  its tokens may carry no other, its full scope off;
+  its tokens may carry no other, its full scope off; `kc-admin-api` is among its default client scopes, where the realm has it (below);
 - `genesysbrain-app`, the public client the people sign in at, the authorization code with PKCE S256, sent back to the CLI's address
   (below), its tokens naming `genesysbrain-core` in their audience: Keycloak answers an introspection `active` only to a client the
   token's audience names.
 
 Keycloak's `manage-users` also disables a person, resets her password and deletes her: whoever holds the core's client's secret can do all
 of that to the realm's people. Applied over a realm someone changed, the script puts back what it names: of the core's client, its flow,
-its grants, its callback, its web origins, its secret and its one role, any other role or group taken from its account and any other
-role from what its tokens may carry. No other client gains or loses anything but offline access, which goes from every client. What it
-does not name stays as it is found, a mapper added by hand among it.
+its grants, its callback, its web origins, its secret, its scope for the admin interface and its one role, any other role or group taken
+from its account and any other role from what its tokens may carry. No other client gains or loses anything but offline access, which goes
+from every client. What it does not name stays as it is found, a mapper added by hand among it.
+
+**Once a Keycloak older than 26.8.2 is raised, the realm is applied again.** From that version on the admin interface takes a client's token
+only where the client has the realm's client scope `kc-admin-api`, and answers any other 401. Keycloak makes the scope itself, in each realm
+it finds as it is raised and in each new one, and gives it to its own clients alone; the command above gives it to the core's. Typed again
+once the newer one answers, it says `created client scope genesysbrain-core/kc-admin-api`, and `kept` of every other part. Typed before the
+raise, or while the older one still answers, it gives nothing, and says so in brackets on that part's line: it is typed again after. The
+core is not started again, since it asks for a new token at each question. Until its client has the scope, people go on signing in from the
+CLI, and:
+- no MCP host signs in or renews its credential: the core's token endpoint answers 503 `unavailable`, its `http_answered` line naming
+  `state_unavailable`;
+- a logout everywhere, `gb auth login --close-compromise`, ends the product's sessions and none of the issuer's: its answer's `closure` is
+  `provider_not_ended`.
+
+In a realm made by hand that command is not the way: it would make clients of its own there, or change those that have their names, and take
+offline access from every other. The scope is given in Keycloak's console: the realm, **Clients**, the core's client, its **Client scopes**,
+**Add client scope**; there `kc-admin-api` is ticked, then **Add**, **Default**. So is it to the rehearsal's client (section 8), in any
+realm: no command here makes that one.
 
 **No session at the issuer outlives a logout.** A logout everywhere ends the person's sessions at the issuer, through its end-sessions
 address, then the product's (`services/core/src/session/subjectSessions.ts`). A session the issuer keeps past that end goes on yielding
@@ -175,18 +192,18 @@ change, keep each person's `sub`. A subject that holds a NUL or a lone surrogate
 gives one.
 
 **What the core asks of its issuer, and when.** The core calls the issuer over https alone; it follows no redirect, waits 3 s at most and
-reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state
-alike. It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects
-its token. An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client
-credentials, at `GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of
-`{subject}`, of which it reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or
-unknown renews nothing: the core's token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env`
-names, answers so; another issuer needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or
-renewal, the person never taken as active: a sign-in is answered 401, its line naming `subject_state_unavailable`, and a renewal 503
-`state_unavailable`. So while the issuer cannot be reached no one signs in, and no MCP host renews its credential of 15 minutes, which
-runs out. The key set serves `GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token
-as `key_set_unavailable`, and the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve
-to their end.
+reads 64 KiB of an answer at most, for the key set, the introspection, the token grant, the end of a person's sessions and her state alike.
+It asks about a person at each sign-in and at each renewal of an MCP host's credential, never on a request. A sign-in introspects its token.
+An MCP host's credential, minted from a code or a refresh, makes two requests: a token for the core's own client by client credentials, at
+`GENESYSBRAIN_OIDC_TOKEN_URI`; then a GET of `GENESYSBRAIN_OIDC_USER_STATE_URI_TEMPLATE`, the subject in place of `{subject}`, of which it
+reads one member of a 200 answer, `enabled`, a boolean, and a 404 as no such person. A person disabled or unknown renews nothing: the core's
+token endpoint answers 400 `invalid_grant`. Keycloak's user endpoint, the one `deploy/example/core.env` names, answers so; another issuer
+needs an address that does. No answer, or an answer outside the protocol, refuses that sign-in or renewal, the person never taken as active:
+a sign-in from the CLI is answered 401, its line naming `subject_state_unavailable`, and an MCP host's, or its renewal, 503, its line naming
+`state_unavailable`, or `provider_unavailable` where the issuer is away as the person comes back from it. So while the issuer cannot be
+reached no one signs in, and no MCP host renews its credential of 15 minutes, which runs out. The key set serves
+`GENESYSBRAIN_OIDC_KEY_SET_FRESH_SECONDS` after its fetch; past that, a fetch that fails refuses every token as `key_set_unavailable`, and
+the older set is never used. The sessions already minted, and the keys, ask the issuer nothing: they serve to their end.
 
 **A sign-in the core refuses** is answered 401 `unauthorized`, and the answer says nothing more. Its reason is on the core's
 `http_answered` line for the operation `createSession`, as `outcome.reason`, and each points at the issuer or its settings:
@@ -591,8 +608,8 @@ The core's line, `core_start_refused`, names the setting and the reason. The mas
 outside this repository, the root's private key offline (docs/architecture/formats/anchor.md), the certificates the core serves the same as the
 masker holds. A trial with no ceremony runs on TEST material, which `services/masker/src/custody/testing/provision.ts` makes, its
 certificates valid 90 days under a TEST root whose private key it throws away: clients take its anchor by their profile's `--anchor`.
-With the source, its packages installed (`npm ci`) and Node 24 -- 24.24.0, which the images pin, from nodejs.org, its archive held to that
-release's `SHASUMS256.txt` --, the recovery key in a folder of its own:
+With the source, its packages installed (`npm ci`) and Node 24.24.0, which the images pin, from nodejs.org, its archive held to that
+release's `SHASUMS256.txt`, the recovery key in a folder of its own:
 
 ```sh
 cd "$SOURCE"
@@ -679,6 +696,13 @@ release asks says when it is due. What a release may change is [Releases, compat
 `iptables -t raw -S PREROUTING` lists a rule on `30000:32767`, and done once it lists none. Those rules also drop what answers a pod on such
 a port: one connection in 23 that a pod opens to the outside, a call to the model provider among them, and one DNS question in 23. The core
 may go on running.
+
+**The people's realm, in Keycloak**: the core's client is given the client scope `kc-admin-api`. It is due where Keycloak is 26.8.2 or later
+and that client has it not: 1.0.0 or 1.0.1 was the last to apply the realm, or Keycloak was raised since, or the realm was made by hand.
+Until then no MCP host signs in, and a logout everywhere leaves the issuer's sessions as they are (section 1). Where section 1's command
+made the realm ("Keycloak, as code"), type it again, from a clone of the source at the new release: it is done once it says `created`,
+`updated` or `kept` of the part `client scope genesysbrain-core/kc-admin-api`, with nothing in brackets. In a realm made by hand, not that
+command but the console, as section 1 says. The core may go on running.
 
 **Before**, keep what going back needs:
 
@@ -1229,7 +1253,8 @@ of any deletion, which the section's end says. This section is the whole of it, 
   through Keycloak's admin interface, and signs them in through Keycloak's own login form (`tools/rehearsal/issuer.ts`). The realm is
   section 1's, as `tools/idp/apply.ts` makes it with the core's origin in `GENESYSBRAIN_IDP_CORE_ORIGIN`; and in it, beside the core's
   client and the app's, a confidential client of the rehearsal's, which makes the run's people and removes them: no flow of its own, a
-  service account, and for that account `manage-users` of `realm-management` alone, as the core's client has.
+  service account, for that account `manage-users` of `realm-management` alone, and `kc-admin-api` among its default client scopes where the
+  realm has it, as the core's client has both (section 1).
 - **Its MCP host's client document**, which the core fetches at every authorization, on no redirect and as `application/json`: served by the
   operator at an https address that is on the public internet, its certificate one the core trusts, `client_id` that address as it is
   written: `{"client_id":"<its address>","client_name":"GenesysBrain rehearsal","redirect_uris":["http://127.0.0.1/callback"]}`.
@@ -1404,14 +1429,15 @@ component.
 - **A folder**, where the place is one: made on the host -- each host the database's pod and the restore's Job may run on -- for the
   database's user alone, `install -d -o 999 -g 999 -m 0700 <the host's folder>`: the copies' containers run as 999, and a folder of the
   host's keeps in a pod the owner and the mode it has on the host. The ConfigMap `copies` names it, `GENESYSBRAIN_COPIES_HOST_FOLDER`,
-  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the
-  host names the place as the pods do (`example/copies.env`). Nothing makes the folder: the database's pod waits until it is there. On
-  a NAS, the host mounts the share at its start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server
-  that stops rather than failing halfway), and the host's folder is one made inside the share, owned by 999 there -- by the NAS's own
-  tools where the share maps the host's root to another user --, never the mount point: where the share is not mounted the folder is
-  not there, and the database waits rather than writing its copies on the host's own disk. The folder is so part of the database's
-  start: a share away at a host's start, or at a pod's, holds the database -- and the product with it -- until it is back, where a
-  bucket that does not answer stops the copies alone.
+  beside the place, `GENESYSBRAIN_COPIES_PLACE`, the path the pods see it at: the host's own, most simply, so that a command on the host
+  names the place as the pods do (`example/copies.env`). It is a path whose parent folders let user 999 through in the containers, as their
+  image's `/root` does not: where the host keeps the copies under `/root`, the place is another path, such as `/copies`, and the host's
+  folder is mounted there. Nothing makes the folder: the database's pod waits until it is there. On a NAS, the host mounts the share at its
+  start, a line of its `/etc/fstab` (over NFS `hard`, as by default: a write waits for a server that stops rather than failing halfway), and
+  the host's folder is one made inside the share, owned by 999 there -- by the NAS's own tools where the share maps the host's root to
+  another user --, never the mount point: where the share is not mounted the folder is not there, and the database waits rather than writing
+  its copies on the host's own disk. The folder is so part of the database's start: a share away at a host's start, or at a pod's, holds the
+  database -- and the product with it -- until it is back, where a bucket that does not answer stops the copies alone.
 - **A key**, made on the machine in a folder of its own, `install -d -m 0700 <installation>/secrets/copies`: `openssl genpkey -algorithm
   X25519 -out <installation>/secrets/copies/copies-key` (OpenSSL 3), its recipient `openssl pkey -in
   <installation>/secrets/copies/copies-key -pubout -out <installation>/secrets/copies/recipient`. The pods hold the recipient alone: a copy

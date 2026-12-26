@@ -1,28 +1,36 @@
 // The program on the clients' world of the suites (tools/clients/testing/world.ts): the real core on its tables, the masker's real server on
-// the doubles of its two models, the edge, and beside the world's ingest worker the core's other runners, the deletions', the erasures' and
-// the upkeep's, each passed as the program waits: its clock is the harness's, which nothing but a wait of the program's moves.
+// the doubles of its two runtimes, the edge, and beside the world's ingest worker the core's other runners, the deletions', the erasures' and
+// the upkeep's, each passed as the program waits: its clock is the harness's, which nothing but a wait of the program's moves. The models
+// are the stand-in that the check's server runs (tools/release/server/testing/provider.ts), over https, each call by the product's own
+// client on settings read as its processes read them; and the MCP host's client document is the one that stand-in serves.
 
-import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { request } from 'node:https';
+import { join } from 'node:path';
 import type { TestContext } from 'node:test';
 import { connectDatabase } from '../../../../packages/db/src/index.ts';
-import { chatWritten, directWritten } from '../../../../packages/masker-wire/src/testing/steps.ts';
-import { CACHE_ON_NO_FAST, TEST_LINEUP, promptOf, providerDouble, type Attempt, type Outcome } from '../../../../packages/model-client/src/testing/transport.ts';
+import { keyPem, testIdentity } from '../../../../packages/masker-wire/src/testing/certificates.ts';
+import { CHAT_PURPOSES, MODEL_SETTINGS, ModelClient, RELEASE_SETTINGS, lineupOf, readModelSettings, readReleaseSettings, requestsOf } from '../../../../packages/model-client/src/index.ts';
+import { EVERY_MODEL } from '../../../../packages/model-client/src/testing/models.ts';
+import { promptOf } from '../../../../packages/model-client/src/testing/transport.ts';
 import { ORIGIN } from '../../../../services/core/src/http/testing/harness.ts';
-import { hostAt } from '../../../../services/core/src/oauth/testing/authorizationWorld.ts';
+import { HOST } from '../../../../services/core/src/oauth/testing/metadataServer.ts';
 import { TEST_CHANGE_OWNERS } from '../../../../services/core/src/repositories/testing/changeOwners.ts';
 import { maintenanceUrl } from '../../../../services/core/src/repositories/testing/scratchDatabase.ts';
+import { EMBEDDING_DIMENSIONS } from '../../../../services/core/src/schema/columns.ts';
 import { createDeletionRunner } from '../../../../services/core/src/worker/deletionRunner.ts';
 import { ERASURE_PAUSE_MS, createErasureRunner } from '../../../../services/core/src/worker/erasureRunner.ts';
 import { createUpkeepRunner } from '../../../../services/core/src/worker/upkeepRunner.ts';
-import { releaseDouble } from '../../../../services/masker/src/model/testing/releaseDouble.ts';
-import { APP_REDIRECT_URI } from '../../../idp/keycloak.ts';
+import { chatOn } from '../../../../services/masker/src/model/chat.ts';
+import { releaseOn } from '../../../../services/masker/src/model/release.ts';
 import { REPO, clientsWorld, type ClientsWorld } from '../../../clients/testing/world.ts';
 import { EDGE_ORIGIN, sendTo } from '../../../edge/testing/world.ts';
 import type { Installed, Requested } from '../../../rehearsal/doors.ts';
 import type { Issuer, Person } from '../../../rehearsal/issuer.ts';
-import { NEVER_FIRED, worldStageAnswer } from '../../../sealed/testing/worker.ts';
+import { NEVER_FIRED } from '../../../sealed/testing/worker.ts';
+import { clientDocument } from '../../server/names.ts';
+import { CLIENT_PATH, startProvider } from '../../server/testing/provider.ts';
 import { Clients, type Place } from '../clients.ts';
 import { Kept, type State } from '../kept.ts';
 import { NAMES, VALUES_READ } from '../material.ts';
@@ -37,23 +45,36 @@ export type InstallationWorld = {
     readonly rest: () => void;
 };
 
-/** The row of a prompt that shares most words with its question: its number and its text. */
-function bestRow(prompt: string): { readonly n: number; readonly text: string } | null {
-    const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}_]{4,}/gu) ?? []);
-    const asked = words(/^The question: (.+)$/m.exec(prompt)?.[1] ?? '');
-    const rows = [...prompt.matchAll(/^\[(\d+)\] document \S+, page \d+, passage \d+: ([\s\S]*?)(?=\n\[\d+\] document \S+, page |\n\n|$(?![\s\S]))/gm)].map(([, n, text]) => ({ n: Number(n), text: text!, shared: [...words(text!)].filter((word) => asked.has(word)).length }));
-    return rows.sort((a, b) => b.shared - a.shared || a.n - b.n)[0] ?? null;
-}
+/** A fetch whose requests trust `ca` alone: what NODE_EXTRA_CA_CERTS gives the processes of a server. */
+const trusting = (ca: string): typeof fetch => (url, { method, headers, body, signal } = {}) => new Promise((resolve, reject) => {
+    const sent = request(String(url), { method, headers: Object.fromEntries(new Headers(headers)), signal: signal ?? undefined, ca }, (answer) => {
+        const chunks: Buffer[] = [];
+        answer.on('data', (chunk: Buffer) => chunks.push(chunk));
+        answer.on('error', reject);
+        answer.on('end', () => resolve(new Response(Buffer.concat(chunks), { status: answer.statusCode, headers: { 'content-type': String(answer.headers['content-type']) } })));
+    });
+    sent.on('error', reject);
+    sent.end(body as string | undefined);
+});
 
-/** What the chat's model answers: from the row nearest the question; a turn's fact kept where it asks to keep one, those its thread keeps proposed forgotten where it asks to forget. */
-const answering = ({ purpose, prompt, request }: Attempt): Outcome | undefined => {
-    if (purpose !== 'answer') return undefined;
-    const row = bestRow(prompt);
-    const kept = /^The question: .*?Remember that ([^\n]+?\.)/m.exec(prompt)?.[1];
-    const forget = /^The question: .*?Forget that /m.test(prompt) ? [...prompt.matchAll(/^Kept, its id (\S+):/gm)].map(([, id]) => id!) : [];
-    const [text, rows] = [row === null ? 'It is not in the memory.' : `From the memory: ${row.text}`, row === null ? [] : [row.n]] as const;
-    return { text: JSON.stringify(JSON.stringify(request.responseFormat).includes('chat_answer') ? chatWritten(text, rows, kept === undefined ? [] : [{ fact: kept, said: [kept] }], forget, row === null ? 'unknown' : 'memory') : directWritten(text, rows, row === null ? 'unknown' : 'memory')) };
-};
+/** The stand-in as the world's provider: the models of the core and of the masker, and the release's, on it as a server's settings name it, and its MCP host's document. */
+async function onTheStandIn(t: TestContext) {
+    const authority = testIdentity({ commonName: 'TEST provider authority' });
+    const leaf = testIdentity({ commonName: 'localhost', issuer: authority, dnsName: 'localhost' });
+    const clientId = `https://${HOST}${CLIENT_PATH}`;
+    const standIn = await startProvider({ certificate: leaf.certificate, key: keyPem(leaf), client: clientDocument(clientId), port: 0, host: '127.0.0.1', wait: () => 0, say: () => {} });
+    t.after(() => standIn.close());
+    const [origin, key, over] = [`https://localhost:${standIn.port}`, 'TEST-provider-key', trusting(authority.certificate)];
+    const settings = readModelSettings({ ...EVERY_MODEL, [MODEL_SETTINGS.baseUrl]: `${origin}/v1`, [MODEL_SETTINGS.apiKey]: key }, { purposes: CHAT_PURPOSES, dimensions: EMBEDDING_DIMENSIONS });
+    const release = readReleaseSettings({ [RELEASE_SETTINGS.destination]: 'server-check', [RELEASE_SETTINGS.baseUrl]: `${origin}/v1`, [RELEASE_SETTINGS.model]: 'server-check-release',
+        [RELEASE_SETTINGS.cache]: 'none_declared', [RELEASE_SETTINGS.retentionDays]: '0' }, key, 'the release\'s key')!;
+    const transport = new ModelClient({ settings, fetch: over });
+    return {
+        transport, lineup: lineupOf(settings), requests: requestsOf(settings), embeddingModelName: settings.embedding.model, clientId,
+        release: releaseOn(new ModelClient({ settings: { ...settings, ...release }, fetch: over }), release),
+        document: JSON.parse(await (await over(`${origin}${CLIENT_PATH}`)).text()) as unknown,
+    };
+}
 
 /** The issuer of the world: its double's people, each her own subject, signed in with no form. */
 const issuerOf = (world: ClientsWorld): Issuer => {
@@ -101,21 +122,21 @@ export class HeldCall {
 
 /** The world, its workers and the program's askers on the clients of `clone`; a call of the stages' model held, where a lesson gives one. */
 export async function installationWorld(t: TestContext, clone: string, held?: HeldCall): Promise<InstallationWorld> {
+    const { transport, lineup, requests, embeddingModelName, clientId, release, document } = await onTheStandIn(t);
     const world = await clientsWorld(t, {
-        edge: true, release: releaseDouble(({ prompt }) => { const row = bestRow(prompt); return { answer: directWritten(row === null ? 'It is not in the memory.' : `From the memory: ${row.text}`, row === null ? [] : [row.n], row === null ? 'unknown' : 'memory'), json: true }; }),
+        edge: true, chat: chatOn(transport, lineup, requests), embeddings: transport, release,
         double: { names: [...NAMES.people.map((surface) => ({ surface, category: 'person' as const })), ...NAMES.organizations.map((surface) => ({ surface, category: 'organization' as const })),
             ...NAMES.places.map((surface) => ({ surface, category: 'city' as const })), ...(['phone', 'street', 'dob'] as const).map((category) => ({ surface: VALUES_READ[category], category }))] },
     });
-    world.model.script = answering;
     const { h } = world;
+    world.edge!.hosts.paths.set(CLIENT_PATH, { document });
     const url = new URL(maintenanceUrl());
     url.pathname = `/${h.scratch.name}`;
     const database = connectDatabase(url.toString(), { max: 6 });
     t.after(() => database.close());
-    const model = providerDouble(worldStageAnswer);
-    const worker = await world.worker(t, held === undefined ? {} : { models: {
-        transport: { ...model, async chat(request, options) { await held.before(promptOf(request)); return model.chat(request, options); } }, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST,
-    } });
+    const worker = await world.worker(t, {
+        models: { transport: { async chat(asked, options) { await held?.before(promptOf(asked)); return transport.chat(asked, options); } }, lineup, requests }, embeddings: { transport, embeddingModelName },
+    });
     const now = () => h.clock.now();
     const masker = world.channel;
     const runners = [
@@ -128,7 +149,6 @@ export async function installationWorld(t: TestContext, clone: string, held?: He
     const kept = Kept.made(folder);
     const place: Place = { core: ORIGIN, environment: 'dev', anchor: world.anchor.spec, anchorFile: world.anchorFile, issuer: world.provider.url, appClient: 'genesysbrain-cli', over: { connect: world.connect, now, retries: 0 } };
     const clients = await Clients.of(clone, place, kept.home, { PATH: process.env.PATH ?? '', NODE_OPTIONS: process.env.NODE_OPTIONS ?? '', GB_NOW: '' });
-    const host = hostAt(world.edge!.hosts, '/client.json', [APP_REDIRECT_URI]);
     const carried: Carried = {
         https: httpsOf(world), issuer: issuerOf(world),
         // The two tables an operator's reader reads (deploy/example/rehearsal/audits.sh), as it prints them.
@@ -161,11 +181,11 @@ export async function installationWorld(t: TestContext, clone: string, held?: He
             },
         },
     };
-    const asking = (): Askers => new Askers(clients, kept, carried, { core: ORIGIN, edge: EDGE_ORIGIN, mcpClient: host.clientId });
+    const asking = (): Askers => new Askers(clients, kept, carried, { core: ORIGIN, edge: EDGE_ORIGIN, mcpClient: clientId });
     const askers = asking();
     const said: string[] = [];
     return {
-        world, askers, kept, mcpClient: host.clientId, said, say: (line) => { said.push(line); }, rest: () => { resting = true; },
+        world, askers, kept, mcpClient: clientId, said, say: (line) => { said.push(line); }, rest: () => { resting = true; },
         again: () => { const next = asking(); next.stateSession = askers.stateSession; return next; },
     };
 }

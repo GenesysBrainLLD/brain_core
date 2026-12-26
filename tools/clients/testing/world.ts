@@ -29,7 +29,7 @@ import { DAY_S, manualScheduler, storeOf, testMaterial, type Material, type Mate
 import { judgeDouble } from '../../../services/masker/src/judge/testing/judgeDouble.ts';
 import { nerDouble, type NerDoubleOptions } from '../../../services/masker/src/ner/testing/nerDouble.ts';
 import type { NerPort } from '../../../services/masker/src/ner/port.ts';
-import type { ReleasePort } from '../../../services/masker/src/model/port.ts';
+import type { ChatPort, ReleasePort } from '../../../services/masker/src/model/port.ts';
 import { createEdgeCore } from '../../../services/masker/src/edge/core.ts';
 import { SYSTEM_TIMER } from '../../../services/masker/src/server/scheduler.ts';
 import { startMaskerServer, type StartedMasker } from '../../../services/masker/src/server/server.ts';
@@ -154,7 +154,8 @@ export type ClientsWorldOptions = {
     readonly ner?: NerPort;
     /** The masker's edge beside its channel, and the MCP hosts' documents. */
     readonly edge?: boolean;
-    /** The step's judge, the search's vectors and the masker's draws: the doubles' and the platform's unless given. */
+    /** The completion's chat model, the step's judge, the search's vectors and the masker's draws: the doubles' and the platform's unless given. */
+    readonly chat?: ChatPort;
     readonly judge?: JudgePort;
     readonly embeddings?: EmbeddingTransport;
     readonly random?: Random;
@@ -355,7 +356,7 @@ export async function clientsWorld(t: TestContext, options: ClientsWorldOptions 
     const edgeLeaf = edgeAuthority === null ? null : testIdentity({ commonName: EDGE_HOST, issuer: edgeAuthority, dnsName: EDGE_HOST });
     const masker = await startMaskerServer({
         store: storeOf(material.text), anchor: anchor.spec, clock: h.clock.now, scheduler: manualScheduler(), port: 0,
-        ner: options.ner ?? nerDouble(options.double ?? {}), judge: options.judge ?? judgeDouble(), chat: chatOn(chat, TEST_LINEUP, CACHE_ON_NO_FAST),
+        ner: options.ner ?? nerDouble(options.double ?? {}), judge: options.judge ?? judgeDouble(), chat: options.chat ?? chatOn(chat, TEST_LINEUP, CACHE_ON_NO_FAST),
         ...(options.random === undefined ? {} : { random: options.random }), ...(options.harnessDurations === true ? { since: h.clock.now } : {}),
         ...(options.release === undefined ? {} : { release: options.release }),
         tls: { ...authority.issue(SERVICE_IDENTITY.masker), ca: authority.ca }, sink: { write: (text: string) => { maskerLines.push(text); } },

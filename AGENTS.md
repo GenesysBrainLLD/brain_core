@@ -74,6 +74,7 @@ again.
 | The tree typechecks, and stays strippable by Node | `./tools/check-types` |
 | The schema installs on an empty cluster, and the catalog holds what the schema declares, read by an oracle that does not use the emitter | `./tools/check-schema` |
 | The committed DDL and grants are the schema's emission, byte for byte | `./tools/check-ddl` |
+| One thing has one version, digest and sha256 wherever the tree writes it ([what is pinned](docs/architecture/building-and-checking.md#what-is-pinned-and-looked-at)); what is behind, `./tools/current` tells and a person raises | `tools/pins/places.test.ts` |
 | Every table the schema adds declares its type and its evidence (`services/core/db/additive-tables.json`) | `./tools/check-additive` |
 | The API's surface is declared once (`packages/surface/src/`), and every document emitted from it keeps its contract | `./tools/check-surface` |
 | No change breaks who has the last release, and each one a program may meet is told in `CHANGELOG.md` ([what a release may change](docs/architecture/releases.md)) | `./tools/check-compare`, for what the public documents say; the rest, nothing mechanical: say it in the pull request |

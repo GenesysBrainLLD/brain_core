@@ -8,20 +8,9 @@
 import { BRIEF_CALLER } from '../brief.ts';
 import { RECORDS_CALLER } from '../records.ts';
 import { SCHEMA_CALLER } from '../schemaStep.ts';
+import { STAGE_BRIEF, STAGE_RECORD, STAGE_SCHEMA } from './stageRows.ts';
 
-/** The brief a stage 2 is answered: a card of the document, no party, no period. */
-export const STAGE_BRIEF = Object.freeze({
-    title: 'A meeting', kind: 'notes', summary: 'The notes of a meeting.', parties: [], defined_terms: [], sections: [], period: null, attribution: [],
-});
-
-/** The schema step a stage 3 is answered: the base vocabulary's event, and no type created. */
-export const STAGE_SCHEMA = Object.freeze({ use: ['event'], create: [] });
-
-/** The record a stage 3 is answered of its section: one event, on the version's first passage. */
-export const STAGE_RECORD = Object.freeze({
-    type: 'event', fields: { name: 'the meeting', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [],
-    statement: 'A meeting took place.', evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution: [],
-});
+export { STAGE_BRIEF, STAGE_RECORD, STAGE_SCHEMA } from './stageRows.ts';
 
 /** The answer of a call of a version's later stages, by its caller; undefined for any other caller, which the suite answers itself. */
 export function stageAnswer(caller: string): { readonly text: string } | undefined {

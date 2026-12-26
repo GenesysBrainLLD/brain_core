@@ -1,9 +1,10 @@
 # Building and checking
 
-This page covers how the code is built and checked: what a local run needs, `./tools/ci` and its gates, the generated files and how
-each is made again, the lessons and their runner, the shards and the tests' times, the CI's jobs, and the checks run by hand. What each
-folder holds and may import, gate 2's rules among it, is in [the repository](repository.md); the schema, how a change of it becomes a
-step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the formats](formats.md).
+This page covers how the code is built and checked: what a local run needs, `./tools/ci` and its gates, the generated files and how each is
+made again, what is pinned and who looks at it, the lessons and their runner, the shards and the tests' times, the CI's jobs and what a run
+fetches, and the checks run by hand. What each folder holds and may import, gate 2's rules among it, is in [the repository](repository.md);
+the schema, how a change of it becomes a step and what gate 13 compares are in [the data](data.md); the formats the vectors pin are in [the
+formats](formats.md).
 
 No code is compiled to be run here, and there is no test framework. Node runs the TypeScript directly by stripping its types, which
 `erasableSyntaxOnly` in `tsconfig.json` keeps possible, and `node --test` runs the lessons. The TypeScript SDK alone is compiled, for the
@@ -34,12 +35,13 @@ suites that need them, where the others pass.
 ### Node
 
 `tools/node` runs the runtime `GENESYSBRAIN_NODE_BIN` names, else the `node` on the `PATH`, else VS Code's bundled Electron as Node
-(`ELECTRON_RUN_AS_NODE=1`), and checks no version. The CI runs one exact version: every `setup-node` step of the workflow names
-`24.24.0`, and `tools/tests/summary.test.ts` (`setupNodeFindings`) refuses a major alone, a range, a version file, or a version that is
-not the same in every job. A runtime that moves under the suites with no commit can turn a suite of keys red, so the version rises on
-purpose, in a commit of its own, with the whole CI run on it. A local run is on the CI's runtime only where the Node `tools/node` runs,
-the one `GENESYSBRAIN_NODE_BIN` names or else the `node` on the `PATH`, is 24.24.0: the release's archive from nodejs.org, checked
-against its `SHASUMS256.txt`. VS Code's Electron is another runtime, with another library of cryptography.
+(`ELECTRON_RUN_AS_NODE=1`), and checks no version. The CI runs one exact version, Node 24.24.0: `tools/tests/summary.test.ts`
+(`setupNodeFindings`) refuses a `setup-node` step that names a major alone, a range or a version file, and `tools/pins/places.test.ts` one
+that names another version than the images, the scripts and the guides do ([what is pinned](#what-is-pinned-and-looked-at)). A runtime that
+moves under the suites with no commit can turn a suite of keys red, so the version rises on purpose, in a commit of its own, with the whole
+CI run on it. A local run is on the CI's runtime only where the Node `tools/node` runs, the one `GENESYSBRAIN_NODE_BIN` names or else the
+`node` on the `PATH`, is Node 24.24.0: the release's archive from nodejs.org, checked against its `SHASUMS256.txt`. VS Code's Electron is
+another runtime, with another library of cryptography.
 
 Three things follow the runtime:
 
@@ -82,11 +84,11 @@ takes effect at the server's start alone:
 pg_ctl -D <data directory> -o "-c max_locks_per_transaction=256" -w start
 ```
 
-What is pinned, and where:
+What the database is pinned to, and where:
 
 | What | Version | Written in |
 | --- | --- | --- |
-| Postgres and pgvector | 17.12 and 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
+| Postgres and pgvector | Postgres 17.12 and pgvector 0.8.7, carried by the image `pgvector/pgvector:0.8.7-pg17`, pinned by its digest | `tools/db/postgres.Dockerfile`, `.github/workflows/ci.yml` |
 | pg_textsearch | 1.5.1, its archive held to its sha256 | `tools/db/textsearch.sh` |
 | Debian's packages in the database's image | Debian 12's archive at one instant, on snapshot.debian.org: those the base holds older are raised to it, and the build's tools come from it | `tools/db/debian.sources` |
 | The server's headers and `libpq-dev` the build takes | the image's versions, each `.deb` from PostgreSQL's historical archive, held to its sha256 before apt reads it | `tools/db/textsearch.sh` (`PINNED`) |
@@ -101,6 +103,66 @@ its temporary replica's. Beside the options a statement sets, Postgres since 17.
 column's version, `pg_attver`, other for the replica than for the installed column. The oracle leaves that entry out and compares every
 other (`normalized` in `tools/db/oracle.ts`). A server that writes another value of its own into a catalogue row turns gate 13 and
 `tools/ddl/oracleParity.test.ts` red on the same SQL: before the image moves to another server, run both on it.
+
+## What is pinned, and looked at
+
+One thing has one version wherever it is written: in the workflows, the images, the manifests, the scripts, the runtimes' projects with
+their locks, and the lines that the guides have typed. `tools/pins/things.ts` names each thing, what it is for and the line it stays on, and
+`tools/pins/places.ts` reads its places off the whole tree, so that a new file is held the day it is written. At every push, with no
+network, `tools/pins/places.test.ts` is red where one place says another version than the others, an image's tag another digest, or a file's
+name another sha256: it says the file, the line, what stands there and what the others say, and of a version what to do with a sentence that
+pins nothing.
+
+A place is a version that stands beside its thing's name. A program's source pins only as a machine reads it, an image's tag or a package's
+`==`, so its sentences may say what was measured on an older version. A document or a configuration pins in a sentence too: one that pins
+nothing there, such as a step for whoever comes from an older release, is named in `EXCEPTIONS` (`tools/pins/things.ts`) with its reason,
+and an exception that nothing needs any more is red.
+
+**`./tools/current`** asks each thing's own project, today, for the newest release of its line, and prints what is behind: ours, the newest
+and its day, whether its project calls it a release of security, its notes, and every place to change. An image that its registry has built
+again under the tag we pin is behind too. Until when each line is corrected stands beside it, and a line that ends within six months is
+told. What the masker's two models run on, and their weights, stand apart, since they are [not raised for being
+behind](releases.md#what-the-product-runs-on). The other packages of the locks are not asked for: GitHub's alerts look at them. It takes
+some seconds, wants no key and changes nothing. `GITHUB_TOKEN`, where it is set, goes to GitHub's own addresses alone, and only once GitHub
+refuses a reading for its limit. It ends with what to do next, and its exit status says how the answer is to be taken:
+
+| Exit | What it says |
+| --- | --- |
+| 0 | Nothing is behind |
+| 1 | Something is behind, or a line ends within six months |
+| 2 | Two places of the tree do not agree, so nothing was asked: they are put right first |
+| 3 | A source was not read, or answered in a form that is not read (`tools/pins/sources.ts`): it is named, with its address, and what it would have said is not known. A stable release that its project lists by a name of another form is such an answer, where it is of the day of the newest one read or later: it is told by that name, beside what was read |
+
+**Every week, one issue** says the same to whoever watches the repository. `.github/workflows/pins.yml` runs `tools/pins/issue.ts` on Monday
+at 05:23 UTC, on `main` of this repository alone, with the job's own token, which reads the contents and writes issues. The issue is made
+when something is behind, written again when that changes, and closed when nothing is. GitHub tells nobody of a text written again, so a
+comment says what is new: a thing that was not behind, a later release that corrects flaws of one that was, a line that ends. A week with
+nothing new writes nothing. The issue is known by its mark and its author, never by its title, and somebody's own is never touched. Closed
+by hand, it stays closed until something new is behind. A source that was not read makes no issue, and opens none again: it is said in the
+issue where one is open, and otherwise in the run's log alone, and the run is red both times.
+
+- GitHub starts the schedule from `main` alone, so a change of the workflow is first run once it is merged. By hand: Actions, `pins`, "Run
+  workflow", or `gh workflow run pins.yml`, on `main`: after a raise, and after a red run.
+- In a public repository GitHub turns a schedule off once nothing has happened there for 60 days: Actions, `pins`, "Enable workflow" turns it
+  on again.
+- Of a red run GitHub tells one person alone: whoever made the schedule, or last changed its `cron` line, or turned it on again.
+
+**To raise one**: read its notes; change every place that `./tools/current` names, its digest and its sha256 taken from its own project;
+commit it by itself, a `fix` where the product runs on it ([the types](../../CONTRIBUTING.md#commits-and-pull-requests)); and run
+`./tools/ci` whole. What else moves:
+
+| Raised | What moves with it |
+| --- | --- |
+| Node | [What follows the runtime](#node): the Unicode that `gbtag/1` reads, the masker's CLDR tables, the count of the NER model's tokens |
+| Postgres and pgvector | One image brings both. The `.deb`s of `tools/db/textsearch.sh` (`PINNED`) are of the versions it carries, and gate 13 and `tools/ddl/oracleParity.test.ts` are run on its server first ([Postgres](#postgres)). The tag is one that names its Debian, `-pg17-bookworm`: without it a new release may come on another Debian than the packages' archive is of |
+| pg_textsearch | Its version and its sha256 stand in `tools/db/textsearch.sh`, and the build that the CI keeps is made again ([below](#what-a-run-fetches)). The comment of `services/core/db/ddl.sql` that names it stays as it is: a comment alone changes [the schema's mark](data.md#how-the-schema-is-installed), which asks for a step |
+| Debian's archive | Its instant stands twice in `tools/db/debian.sources`. It comes after the build of every base that takes its packages, and is never one still to come, by which a build of tomorrow would find another archive: of what Debian corrected today, `./tools/current` says from when it can be taken. An update may reach the archive after the end of the day that Debian told of it on: the version that its notice names is looked for in the archive's own index at that instant (`dists/bookworm-security/main/binary-amd64/Packages.xz`), and where it is not there yet the instant is the end of a later day |
+| Python | The Unicode under which the NER model's tokens are counted ([Node](#node)). The CI's own is the runner's, by its line alone |
+| uv | The workflow's step and the Mac's guide hold a sha256 each, and the two runtimes' images its image's digest; `./tools/release-bills` refuses another version than the workflow's |
+| HAProxy | A digest alone, in `deploy/kubernetes/kustomization.yaml`: `./tools/current` reads its version off the image |
+| k3s | The sha256 of its three files, in section 2 of [the deploy's guide](../../deploy/README.md). The check on a server relies on a Service's `externalIPs`, which Kubernetes calls deprecated: whether the new release still has it on is looked at (`tools/release/server/cluster/provider.yaml`) |
+| Keycloak | Its upgrading guide is read first, a patch's too: one may change what its admin interface asks of the clients that use it, the core's and the rehearsal's. The live oracle runs on it (`idp-live`), and [by hand](#the-live-identity-providers-job) on the same release; where it answers otherwise than the one before, the lessons' double does too (`tools/idp/testing/instance.ts`). The issuer of the check on a server is the same image |
+| An action of the workflows | Its first major written for Node 24, in `NODE_24_FROM` (`tools/tests/summary.test.ts`), where the action is new |
 
 ## `./tools/ci` and its parts
 
@@ -539,9 +601,10 @@ shard's account for 30 days, so a run can be added later.
 
 ## The CI's jobs
 
-A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does. A newer push to a ref cancels the run before it:
-the concurrency group is `ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a
-letter's case share one group, and a push to either cancels the other's run.
+A push to any branch starts a run of `.github/workflows/ci.yml`, and nothing else does; the repository's other workflow is [the weekly look
+at what is pinned](#what-is-pinned-and-looked-at). A newer push to a ref cancels the run before it: the concurrency group is
+`ci-${{ github.ref }}`. GitHub reads a group's name in any case, so two refs whose names differ only in a letter's case share one group, and
+a push to either cancels the other's run.
 
 | Job | Bound | What it runs |
 | --- | --- | --- |
@@ -555,10 +618,34 @@ letter's case share one group, and a push to either cancels the other's run.
 Every job runs on `ubuntu-24.04`, one family, so a move of the runner is made on purpose. Each checks out the whole history and installs
 Node 24.24.0. Each installs the lock with `npm ci` but two: `idp-live` installs it only where its oracle must run, and `summary` runs
 `tools/tests/summary.ts` with none installed. The jobs that run a part of `./tools/ci` have a Postgres service of their own, the pinned
-image on port 54329, into which `sh tools/db/textsearch.sh container <id>` builds pg_textsearch and preloads it. The shards keep the
-runner's own `psql`, 16. `GENESYSBRAIN_TEST_CONCURRENCY` is 1 for the whole workflow. uv is pinned to one version, its archive checked
-against its sha256, and every action to a major written for Node 24 (`NODE_24_FROM` in `tools/tests/summary.test.ts`). The same lesson
-file holds the triggers, the group, the jobs' keys, the summary's needs, its download pattern and the uploads.
+image on port 54329, into which `sh tools/db/textsearch.sh container <id> <folder>` puts pg_textsearch, the build kept in that folder or a
+new one, and preloads it. The shards keep the runner's own `psql`, 16. `GENESYSBRAIN_TEST_CONCURRENCY` is 1 for the whole workflow. uv is
+pinned to one version, its archive checked against its sha256, and every action to a major written for Node 24 (`NODE_24_FROM` in
+`tools/tests/summary.test.ts`). The same lesson file holds the triggers, the group, the jobs' keys, the summary's needs, its download
+pattern, the uploads, and what the weekly workflow may do.
+
+### What a run fetches
+
+Every job: Node, by its action. Those that install the lock: npm's packages, each held to its integrity. Those with a Postgres: its image,
+by its digest, and, unless a build of pg_textsearch is kept, what it is built of: its archive, the server's headers and libpq's, each held
+to its sha256, and a compiler, from Debian's own mirrors. Those that run Python: uv's archive, held to its sha256, a Python, and the locks'
+wheels, held to theirs. The gates' job: `psql` 17, from PostgreSQL's own repository. And where the change asks for their jobs, the models'
+weights, each file held to `model.json`, and Keycloak's image, by its digest.
+
+What `curl` fetches (uv's archive; pg_textsearch's, with the two packages of headers; in the pooler's image, PgBouncer's) is tried again
+after a connection refused, cut or reset, and after a server that says it is busy, each wait twice the one before, for some two minutes. A
+server that takes the connection and goes silent, in the handshake, before its first byte or after some, is given up after thirty seconds
+and tried again, within the same two minutes or so; a line that is slow, and still brings something, is not cut. An answer that will not
+change is taken once: a 404, or another file under the same name, is told by its digest, and stops the build at once.
+
+**One build of pg_textsearch is kept** by the runner's cache, under the name that `sh tools/db/textsearch.sh key <id>` prints: the
+architecture, the image's id, the script's own sha256. The compiler and the other tools are not in it: they are what Debian's mirrors gave
+on the day it was built, and a newer one is no reason to build again. A job that finds it installs it in its service's container, held first
+to the sha256 written when it was built; one that is not that file is said, and built again. Where the cache holds none, every job builds
+its own, waiting for no other, and `gates-only` alone keeps what it built: so a change of the script or of the image costs a run that
+builds, and nothing else is to be done. A branch finds `main`'s build and its own, not another branch's, and GitHub lets one go that no run
+has read for a week. The shards' plan counts a job that builds. No run that finds it shows that what it is made of is still at its address,
+nor that it compiles today: so [before a release](releases.md#the-checks) it is built once with nothing kept.
 
 ### The summary
 
@@ -614,12 +701,12 @@ The session's suites run in every shard against the provider double (`services/c
 live instance. It decides first, with no dependency installed, whether the oracle must run (`tools/idp/scope.ts`): on a change to a
 module `tools/idp/apply.ts` or `tools/idp/oracle.ts` reaches through any module between, to anything under `tools/idp/`, to the
 workflow, to `tools/node`, to what npm reads at the root, or to a `package.json` between a module and the root. Then it starts Keycloak
-26.8.1, its image pinned by digest, on a store of its own and a TEST authority it makes and deletes, applies the realm and its time
+26.8.4, its image pinned by digest, on a store of its own and a TEST authority it makes and deletes, applies the realm and its time
 realm twice, and runs the oracle. `summary` takes the decision again from the job's account (`tools/idp/account.ts`): red unless the
 whole table ran, its time scenarios among them, every result agreeing, on a change that requires it.
 
-The same oracle runs on a TEST instance of one's own: Keycloak 26.8.1, the version of the image the CI pins (`IDP_IMAGE` in
-`.github/workflows/ci.yml`), from `keycloak-26.8.1.tar.gz` of its GitHub release, on a Java 21 runtime.
+The same oracle runs on a TEST instance of one's own: Keycloak 26.8.4, the version of the image the CI pins (`IDP_IMAGE` in
+`.github/workflows/ci.yml`), from `keycloak-26.8.4.tar.gz` of its GitHub release, on a Java 21 runtime.
 
 Its store is a Postgres cluster of its own, never the one the gates run on, which the checks would refuse after. It serves https alone,
 as the port refuses any other scheme: a TEST authority and a certificate for `127.0.0.1` are made locally and never committed
@@ -682,13 +769,13 @@ runs it. At every push the CI runs the lessons of what the three decide (`tools/
 ### The product on its doubles: `./tools/up`
 
 `./tools/up <folder> [--settings <file>]` (`tools/product/up.ts`) turns the product on in the foreground, for development: the API, the
-worker, the masker with its edge, and the NER's and the judge's runtimes where their interpreters and weights are given (`GB_NER_PYTHON`
-and `GB_NER_WEIGHTS`, `GB_JUDGE_PYTHON` and `GB_JUDGE_WEIGHTS`), on TEST material it makes in the folder and on a database of its own on
-the server `DATABASE_URL` names. Where neither the environment nor the settings' file (`.env` unless named) names an identity provider
-or a model, it runs the suites' doubles of them: their answers are canned, and a chat turn that asks for an answer is refused,
-`answer_unavailable`. Told to stop, it ends all it started. That server then holds a database and the core's two roles, so the checks
-need a cluster of their own. [A local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the
-settings, the sign-in.
+worker, the masker with its edge, and the NER's and the judge's runtimes where their interpreters and weights are given (`GB_NER_PYTHON` and
+`GB_NER_WEIGHTS`, `GB_JUDGE_PYTHON` and `GB_JUDGE_WEIGHTS`), on TEST material it makes in the folder and on a database of its own on the
+server `DATABASE_URL` names. Where neither the environment nor the settings' file (`.env` unless named) names an identity provider or a
+model, it runs the suites' doubles of them: the models' answers a question with the row shown that shares most with it, after words that
+say no model wrote it. Told to stop, it ends all it started. That server then holds a database and the core's two roles, so the checks need
+a cluster of their own. [A local installation on a Mac](../guide/install-mac.md) walks through every step: the runtimes, the settings, the
+sign-in.
 
 The masker's certificates in that folder hold for 90 days from its first run; each start says until when, and none succeeds past it.
 A start warns of that end from two weeks before, and once a day while it is on. `./tools/renew-certificates <folder>`
@@ -721,13 +808,20 @@ folder, the questions' file it asked, held to the sha256 the run kept, and the c
 on. The options are `ProofOptions` (`tools/final-proof/run.ts`). What each count is, is the code's: `standing` and `outcomeOf` in
 `tools/final-proof/count.ts`, `causeOf` in `run.ts`, the inventory in `occurrences.ts`, the readings in `readings.ts`.
 
-### An upgrade on a server: `./tools/installation`
+### An upgrade on a server: `./tools/server-check` and `./tools/installation`
 
 Before a release that changes what a server runs, someone installs the last one on a server, fills it, takes it to the new one, back, and
-forward again by the server's guide. `./tools/installation` (`tools/release/installation/run.ts`) writes in the installation what a
-customer's comes to hold and reads all of it again at each turn, by either release's clients; `./tools/installation tables` writes the
-query an operator reads the database by. When a release owes it, what it needs and its turns are in [the check of an upgrade on a
-server](releases.md#the-check-of-an-upgrade-on-a-server).
+forward again by the server's guide. `./tools/server-check` (`tools/release/server/run.ts`) makes what that asks and the guide does not give
+-- names with their authority, an issuer, a stand-in for the model provider, an MCP host --, says how long the installation does not answer
+and when a pod's containers end, and takes it all away. `./tools/installation` (`tools/release/installation/run.ts`) writes in the
+installation what a customer's comes to hold and reads all of it again at each turn, by either release's clients;
+`./tools/installation tables` writes the query an operator reads the database by. When a release owes the check, its commands from an empty
+folder on, and its turns, are in [the check of an upgrade on a server](releases.md#the-check-of-an-upgrade-on-a-server).
+
+At every push the CI runs what of it needs no cluster: `./tools/installation`'s commands on a real core and masker, with that same stand-in
+as their provider over https (`tools/release/installation/program.test.ts`); the check's manifests, read as the deploy's are
+(`tools/release/server/manifests.test.ts`); and `./tools/server-check`'s commands, on a `kubectl` of the lessons' own
+(`tools/release/server/run.test.ts`).
 
 ### The identity bench
 

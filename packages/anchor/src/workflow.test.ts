@@ -14,7 +14,8 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 const WORKFLOW = readFileSync(join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8');
 const COMMAND = readFileSync(join(REPO, 'tools', 'python-suites'), 'utf8');
 const CI = readFileSync(join(REPO, 'tools', 'ci'), 'utf8');
-const SHA256 = 'f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f';
+/** uv's archive held to a sha256 before it is opened; which version it is, tools/pins/places.test.ts holds to every other place's. */
+const CHECKED = /\n {10}echo "[0-9a-f]{64} {2}\$RUNNER_TEMP\/uv\.tar\.gz" \| sha256sum -c -\n/;
 
 /** A job's steps, each its text from its dash: the job is the key two spaces in, until the next one. */
 function stepsOf(text: string, job: string): string[] {
@@ -29,14 +30,14 @@ function stepsOf(text: string, job: string): string[] {
 function anchorStepsFindings(text: string, command: string = COMMAND, ci: string = CI): string[] {
     const steps = stepsOf(text, 'gates-only');
     const at = (needle: string) => steps.findIndex((s) => s.includes(needle));
-    const uv = at('name: uv 0.13.5');
-    const python = at('uses: actions/setup-python@v6');
+    const uv = at('name: uv ');
+    const python = at('uses: actions/setup-python@v');
     const sync = at('uv sync --frozen');
     const gates = at('run: ./tools/ci');
     const findings: string[] = [];
     if (Math.min(uv, python, sync, gates) < 0) return ['a step is missing: uv, Python, the sync or the gates'];
     if (!(uv < python && python < sync && sync < gates)) findings.push('the steps are out of order');
-    if (!steps[uv].includes('run: &uv-0-13-5 |') || !steps[uv].includes(`echo "${SHA256}  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -`)) findings.push('uv is not the pinned archive');
+    if (!steps[uv].includes('run: &uv-archive |') || !CHECKED.test(steps[uv])) findings.push('uv\'s archive is held to no sha256');
     if (!steps[python].includes("python-version: '3.11'")) findings.push('Python is not 3.11');
     if (!steps[sync].includes('working-directory: packages/anchor/python') || !steps[sync].includes('UV_PYTHON_DOWNLOADS: never')) findings.push('the sync is not of the lock');
     if (!steps[gates].includes('GENESYSBRAIN_CI_SHARD: gates') || !steps[gates].includes('GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python')) {
@@ -44,8 +45,8 @@ function anchorStepsFindings(text: string, command: string = COMMAND, ci: string
     }
     for (const i of [uv, python, sync, gates]) if (!steps[i].includes('\n        if: ${{ !cancelled() }}')) findings.push(`step ${i} may be skipped by a red step`);
     if (/continue-on-error/.test(steps.join('\n'))) findings.push('a failure is swallowed');
-    const real = stepsOf(text, 'real-model').find((s) => s.includes('name: uv 0.13.5'));
-    if (real === undefined || !real.includes('run: *uv-0-13-5')) findings.push('the real model\'s job does not run the same uv block');
+    const real = stepsOf(text, 'real-model').find((s) => s.includes('name: uv '));
+    if (real === undefined || !real.includes('run: *uv-archive')) findings.push('the real model\'s job does not run the same uv block');
     const { suites, run } = suitesOf(command);
     if (!suites.includes('packages/anchor/python/vectors_test.py')) findings.push('the gates\' command runs no vector suite');
     if (run !== `"$GENESYSBRAIN_PYTHON" -I ${PYTHON_GUARD} "$suite"`) findings.push('the suite does not run with -I through the tests\' guard');
@@ -55,10 +56,10 @@ function anchorStepsFindings(text: string, command: string = COMMAND, ci: string
 
 test('the gates\' job syncs the anchor\'s Python verifier from its lock and the gates\' part runs every vector with it, whatever the gates did', () => {
     assert.deepEqual(anchorStepsFindings(WORKFLOW), []);
-    // The negative controls: the suite gone from the command, the pin changed, the gates on no environment, the environment after them,
+    // The negative controls: the suite gone from the command, the sha256 not checked, the gates on no environment, the environment after them,
     // the suite run without -I or without the tests' guard, the command out of the gates' part.
     assert.deepEqual(anchorStepsFindings(WORKFLOW, COMMAND.replace('packages/anchor/python/vectors_test.py ', '')), ['the gates\' command runs no vector suite']);
-    assert.deepEqual(anchorStepsFindings(WORKFLOW.replace(`echo "${SHA256}`, 'echo "0000')), ['uv is not the pinned archive']);
+    assert.deepEqual(anchorStepsFindings(WORKFLOW.replace(CHECKED, '\n')), ['uv\'s archive is held to no sha256']);
     assert.deepEqual(anchorStepsFindings(WORKFLOW.replace('          GENESYSBRAIN_PYTHON: ${{ runner.temp }}/anchor-venv/bin/python\n', '')),
         ['the gates do not run on the anchor\'s environment']);
     const gatesStep = WORKFLOW.slice(WORKFLOW.indexOf('      - name: every gate'), WORKFLOW.indexOf('\n\n  tests:') + 1);

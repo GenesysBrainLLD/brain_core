@@ -18,7 +18,7 @@ import { SCAN_ROOTS } from '../indexer/config.ts';
 import { testFiles } from './files.ts';
 import { FILE_BOUND_S, PROCESS_MARK, TREE_FILES } from './run.ts';
 import { DURATIONS, PYTHON_FILES, SHARD_VARIABLE, parseShard, partition, planned, readDurations, type Planned } from './shards.ts';
-import { PROVISIONAL, RUNNER_SOURCE, TIMING_VARIABLE, addRun, codeOf, codesAt, drawTable, listedJobs, drawnSeconds, estimateOf, jobKey, jobLine, jobOf, neighboursOf, readRuns, refuseHeld, runLines, speeds,
+import { OWN_SETUP_S, PROVISIONAL, RUNNER_SOURCE, TIMING_VARIABLE, addRun, codeOf, codesAt, drawTable, listedJobs, drawnSeconds, estimateOf, jobKey, jobLine, jobOf, neighboursOf, readRuns, refuseHeld, runLines, speeds,
     stoppedAt, tableText, timeUntimed, timedByTime, treeCodes, untimed, withEstimates, type Job, type ListedJob } from './table.ts';
 import { workflowJobs } from './testing/workflow.ts';
 
@@ -295,6 +295,17 @@ test('a job that finished no file, its account\'s ended empty, is the evidence o
     assert.equal(read, false, 'no speed read off it');
     assert.throws(() => drawTable([...ran, stopped], tree, empty), /stopped at the bound of a file at the code the tree holds: x\.test\.ts \(run 9's shard 8\/31\)/);
     assert.ok(drawTable([...ran, stopped], new Map([[y, 'bbbbbbbb']]), empty).seconds.get(y)! > 0, 'the control: the other file drawn by its runs');
+});
+
+// @lesson -- red with the setup drawn from the last run, or from the median one, in place of the slowest job (table.ts, drawTable): a run whose
+// jobs installed the build of pg_textsearch that the runner's cache keeps would draw a plan that a run without that cache does not keep.
+test('the plan counts a job that builds pg_textsearch: runs whose jobs installed a kept build, however many, leave the setup and the teardown the slowest seen', () => {
+    const empty = { measured: '', setup: 0, teardown: 0, seconds: new Map<string, number>(), sources: new Map(), sourceOf: new Map<string, string>(), codes: new Map<string, string>() };
+    const ran = (run: string, setup: number, teardown: number): Job => ({ ...job(run, { 'x.test.ts': [10, 'aaaaaaaa'] }), setup, teardown });
+    const spent = (jobs: readonly Job[]) => { const { setup, teardown } = drawTable(jobs, new Map([['x.test.ts', 'aaaaaaaa']]), empty); return [setup, teardown]; };
+    assert.deepEqual(spent([ran('1', 170, 3)]), [170 + OWN_SETUP_S, 3]);
+    assert.deepEqual(spent([ran('1', 170, 3), ran('2', 130, 2), ran('3', 129, 2), ran('4', 128, 2)]), [170 + OWN_SETUP_S, 3]);
+    assert.deepEqual(spent([ran('2', 130, 2), ran('3', 129, 2)]), [130 + OWN_SETUP_S, 2], 'the control: with no job that built among them');
 });
 
 // @lesson -- red with a run added twice (table.ts, add): its measures counted twice among a file's last three.

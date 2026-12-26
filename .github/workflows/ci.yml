@@ -80,7 +80,7 @@ jobs:
       # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and
       # Node 24.24.0 refuses a key pair that 24.21.0 takes. It rises on purpose, in a commit of its own with the whole CI,
       # and the local runs take the same Node through GENESYSBRAIN_NODE_BIN. tools/tests/summary.test.ts refuses a
-      # setup-node whose version is not x.y.z, or not the one every other names.
+      # setup-node whose version is not x.y.z, and tools/pins/places.test.ts one that is not the images' and the guides'.
       - &setup-node
         uses: actions/setup-node@v5
         with:
@@ -103,9 +103,36 @@ jobs:
 
       # BM25 in the database: pg_textsearch, built from its pinned archive inside the service's container, whose image has no way to
       # take a server's argument, then preloaded with ALTER SYSTEM and the container restarted (tools/db/textsearch.sh).
+      # The runner's cache keeps one build, under a name that holds the script, the image and the architecture, and a job installs it in
+      # place of its own; the compiler, which Debian's mirrors give as it is on the day, is not in that name. Where the cache holds none --
+      # the script or the image changed, or GitHub let it go -- every job builds, waiting for no other, and this one keeps its build; the
+      # shards' plan counts a job that builds (tools/tests/shards.test.ts).
+      - &textsearch-key
+        name: the name pg_textsearch's build is kept under
+        id: textsearch
+        run: |
+          key=$(sh tools/db/textsearch.sh key "${{ job.services.postgres.id }}")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - &textsearch-kept
+        name: pg_textsearch's build, where one is kept
+        id: textsearch-kept
+        uses: actions/cache/restore@v5
+        env:
+          # The action downloads what is kept in segments, and this is the time each may take, not the whole: one that hangs is given up
+          # after a minute, where the action would wait ten, and the job builds.
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        with:
+          path: /home/runner/.cache/genesysbrain/pg_textsearch
+          key: ${{ steps.textsearch.outputs.key }}
       - &textsearch
         name: pg_textsearch, in the service's Postgres
-        run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}"
+        run: sh tools/db/textsearch.sh container "${{ job.services.postgres.id }}" /home/runner/.cache/genesysbrain/pg_textsearch
+      - name: pg_textsearch's build, saved
+        if: steps.textsearch-kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: /home/runner/.cache/genesysbrain/pg_textsearch
+          key: ${{ steps.textsearch.outputs.key }}
 
       # The runner's psql is 16 and the server 17. The runner's own repositories offer no 17: its 16 came from PGDG,
       # the PostgreSQL project's repository, at the image's build, and PGDG's source is gone from it. This adds that
@@ -127,8 +154,11 @@ jobs:
       - &uv-step
         name: uv 0.13.5
         if: ${{ !cancelled() }}
-        run: &uv-0-13-5 |
-          curl -sSfL -o "$RUNNER_TEMP/uv.tar.gz" https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-unknown-linux-gnu.tar.gz
+        run: &uv-archive |
+          # A connection cut or refused, or one on which the server says nothing for thirty seconds, is tried again for some two minutes;
+          # what is not the archive, a 404's page among it, is told by its digest.
+          curl -sSL --connect-timeout 30 --speed-limit 1 --speed-time 30 --retry 7 --retry-all-errors --retry-max-time 120 \
+            -w 'uv: HTTP %{http_code}\n' -o "$RUNNER_TEMP/uv.tar.gz" https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-unknown-linux-gnu.tar.gz
           echo "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f  $RUNNER_TEMP/uv.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/uv.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/uv-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
@@ -176,6 +206,8 @@ jobs:
       - *setup-node
       - *npm-install
       - *runner
+      - *textsearch-key
+      - *textsearch-kept
       - *textsearch
       # The suites that run gate 13's SQL keep the runner's psql: the client of the server's major is
       # installed where gate 13 runs, at 11 to 24 s a job.
@@ -236,7 +268,7 @@ jobs:
       # gates' job runs, written once there.
       - name: uv 0.13.5
         if: steps.scope.outputs.required == 'true'
-        run: *uv-0-13-5
+        run: *uv-archive
       # The runner's own Python 3.11, from its tool cache: the runtime's lock asks for 3.11.
       - uses: actions/setup-python@v6
         if: steps.scope.outputs.required == 'true'
@@ -339,7 +371,7 @@ jobs:
     # Until its own runs are measured: two images' pull, Keycloak's build at its start, the oracle's ~15 s.
     timeout-minutes: 15
     env:
-      IDP_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+      IDP_IMAGE: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
       IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
       GENESYSBRAIN_IDP_URL: https://127.0.0.1:18443
       GENESYSBRAIN_IDP_REALM: genesysbrain-test
@@ -455,6 +487,8 @@ jobs:
       - *setup-node
       - *npm-install
       - *runner
+      - *textsearch-key
+      - *textsearch-kept
       - *textsearch
       - *uv-step
       - *python-3-11

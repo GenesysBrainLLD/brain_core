@@ -1,8 +1,9 @@
 // What the identity provider does with a user's state, as the port sees it: one table, run on the provider double by the suites
 // (services/core/src/session/providerScenarios.test.ts) and on a live instance by tools/idp/oracle.ts. Its outcomes are the live
-// provider's, measured on 26.8.1, so the double is held to refuse what it refuses and admit what it admits: where the two disagree,
-// a run is red. Each scenario starts from a user just created, enabled, with no session, on the port the deployment builds
-// (packages/auth-server/src/index.ts): `admit` is the exchange's question, `end_sessions` a logout everywhere's half at the provider.
+// provider's, measured on 26.8.1 and on 26.8.4, so the double is held to refuse what it refuses and admit what it admits: where the two
+// disagree, a run is red. Each scenario starts from a user just created, enabled, with no session, on the port the deployment builds
+// (packages/auth-server/src/index.ts): `admit` is the exchange's question, `state` the authorization server's at every mint of an MCP host's
+// credential, `end_sessions` a logout everywhere's half at the provider.
 // TIME_SCENARIOS hold both ends of a session on a realm of seconds, without which a double that renews a session past its hour stays
 // green: the double's injected clock is set to a `wait`'s instant, the live run waits for it; the other scenarios read the realm's own
 // hour, no step of theirs waiting. A client commits to its key in its authentication request's `nonce`, which the exchange holds the
@@ -10,7 +11,7 @@
 // No product is named here: a scenario is the protocol's, and either run answers it.
 
 import type {
-    AdmissionRefusalReason, SessionsEnded, TerminationFailureReason, TokenRejectionReason,
+    AdmissionRefusalReason, SessionsEnded, TerminationFailureReason, TokenRejectionReason, UserState, UserStateFailureReason,
 } from '../../packages/auth-server/src/index.ts';
 import { commitmentRefusal, nonceCommitment, type CommitmentRefusal } from '../../packages/seal/src/commitment.ts';
 import type { ProviderLifetimes } from './lifetimes.ts';
@@ -20,6 +21,9 @@ export type TokenName = 'first' | 'second';
 
 /** What `admit` answered: the subject admitted, or the refusal's reason, the port's or the provider's. */
 export type AdmitOutcome = 'admitted' | TokenRejectionReason | AdmissionRefusalReason;
+
+/** What `stateOf` answered of the user, asked by subject: what the provider holds of them, or the failure's reason. */
+export type StateOutcome = UserState | UserStateFailureReason;
 
 /** What `endSessions` answered: the sessions ended, no such subject, or the failure's reason. */
 export type EndSessionsOutcome = SessionsEnded | TerminationFailureReason;
@@ -52,8 +56,8 @@ export function mintOutcomeOfAdmitted(nonce: string | undefined): MintOutcome {
 
 /**
  * How a step builds the port: as the deployment configures it; with a secret the provider refuses; at an address nothing
- * answers; or as a client the provider grants a token but does not allow to end a user's sessions -- a deployment that
- * forgot the role.
+ * answers; or as a client the provider grants a token but does not allow to ask after a user nor to end their sessions -- a
+ * deployment that forgot the role.
  */
 export type PortVariant = 'configured' | 'refused_credentials' | 'unreachable' | 'without_permission';
 
@@ -77,6 +81,7 @@ export type ProviderStep =
     | { readonly kind: 'enable' }
     | { readonly kind: 'delete' }
     | { readonly kind: 'admit'; readonly token: TokenName; readonly port: PortVariant; readonly expect: AdmitOutcome }
+    | { readonly kind: 'state'; readonly port: PortVariant; readonly expect: StateOutcome }
     | { readonly kind: 'end_sessions'; readonly port: PortVariant; readonly expect: EndSessionsOutcome }
     /**
      * The clock moves to just before or just after an end of the session `token` belongs to: its idle end, counted from
@@ -86,8 +91,8 @@ export type ProviderStep =
 
 export type ProviderScenario = { readonly name: string; readonly steps: readonly ProviderStep[] };
 
-/** The oracle's first result, the realms read back before any scenario: no offline access, the lifetimes, the refresh. */
-export const REALM_READ_BACK = 'the realms read back: no offline access, the lifetimes the table runs on, no refresh token rotated';
+/** The oracle's first result, the realms read back before any scenario: no offline access, the lifetimes, the refresh, and why a client is refused. */
+export const REALM_READ_BACK = 'the realms read back: no offline access, the lifetimes the table runs on, no refresh token rotated, a client refused for the role it lacks';
 
 /** What a time scenario's name is prefixed with in the oracle's results, run on the time realm. */
 export const IN_TIME = 'in time: ';
@@ -122,6 +127,7 @@ const refresh = (token: TokenName, as: TokenName, expect: 'refreshed' | 'refused
     ({ kind: 'refresh', token, as, expect });
 const admit = (token: TokenName, expect: AdmitOutcome, port: PortVariant = 'configured'): ProviderStep =>
     ({ kind: 'admit', token, port, expect });
+const state = (expect: StateOutcome, port: PortVariant = 'configured'): ProviderStep => ({ kind: 'state', port, expect });
 const endSessions = (expect: EndSessionsOutcome, port: PortVariant = 'configured'): ProviderStep =>
     ({ kind: 'end_sessions', port, expect });
 const wait = (token: TokenName, end: 'idle' | 'max', side: 'before' | 'after'): ProviderStep => ({ kind: 'wait', token, end, side });
@@ -157,6 +163,10 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
         steps: [{ kind: 'disable' }, signIn('first', 'this_service', false, 'refused'), { kind: 'enable' }, signIn('first'), admit('first', 'admitted')],
     },
     { name: 'a deleted user is not admitted', steps: [signIn('first'), { kind: 'delete' }, admit('first', 'not_admitted')] },
+    {
+        name: 'a user\'s state, asked by subject, with no token of theirs: active, disabled while they are, active again, and no such user once deleted',
+        steps: [state('active'), { kind: 'disable' }, state('disabled'), { kind: 'enable' }, state('active'), { kind: 'delete' }, state('unknown')],
+    },
     {
         name: 'a logout everywhere ends the token issued before it',
         steps: [signIn('first'), endSessions('ended'), admit('first', 'not_admitted')],
@@ -223,6 +233,10 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
         steps: [signIn('first'), admit('first', 'state_unavailable', 'unreachable')],
     },
     {
+        name: "the provider refuses this service's credentials, or cannot be reached: a user's state, asked by subject, is unavailable",
+        steps: [state('credentials_unavailable', 'refused_credentials'), state('credentials_unavailable', 'unreachable')],
+    },
+    {
         name: "the provider refuses this service's credentials: a logout everywhere fails",
         steps: [signIn('first'), endSessions('credentials_unavailable', 'refused_credentials')],
     },
@@ -233,6 +247,10 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
     {
         name: "this service's client may not end a user's sessions: a logout everywhere fails, and ends nothing",
         steps: [signIn('first'), endSessions('termination_unavailable', 'without_permission'), admit('first', 'admitted')],
+    },
+    {
+        name: "this service's client may not ask after a user: their state is unavailable",
+        steps: [state('state_unavailable', 'without_permission')],
     },
     {
         name: 'a token whose nonce carries the client\'s commitment is admitted, and binds that key',
@@ -276,7 +294,7 @@ export const PROVIDER_SCENARIOS: readonly ProviderScenario[] = [
 /**
  * The scenarios of time, run on a realm whose lifetimes are seconds, its idle lifetime shorter than its maximum
  * (lifetimes.ts, TIME_REALM_LIFETIMES): each end of a session seen alone, the instant before it renewed or admitted and
- * the instant after it refused. The outcomes are the live provider's, measured on 26.8.1 before the table took them.
+ * the instant after it refused. The outcomes are the live provider's, measured on 26.8.1 and on 26.8.4.
  */
 export const TIME_SCENARIOS: readonly ProviderScenario[] = [
     {

@@ -27,8 +27,8 @@ The site is [www.genesysbrain.com](https://www.genesysbrain.com).
 - **To install it**: on a Mac, for personal use and evaluation, [A local installation on a Mac](docs/guide/install-mac.md); on a Linux
   host with an NVIDIA GPU, for organizations, [the deploy's guide](deploy/README.md). An installation calls a model provider, OpenAI's API
   or a gateway compatible with it, on a key of yours. A Mac installation started with no model settings runs on doubles of the models
-  instead, whose canned answers show the steps of a write and a search rather than your documents, and there a chat turn that asks for
-  an answer is refused, `answer_unavailable`.
+  instead, which show the steps of a write, a search and a turn of the chat: an answer there is the passage nearest to the question in
+  words, and begins by saying that a double answers, not a model.
 - **To call it from a program of yours**, in TypeScript or in Python: each SDK is a package among the files of each release from
   1.0.2 on, and one command adds it to the program ([The two SDKs](docs/guide/sdks.md)). For another language, there is [the
   CLI](docs/guide/cli-from-a-program.md).

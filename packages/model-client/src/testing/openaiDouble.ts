@@ -3,9 +3,9 @@
 // an object of `message`, `type`, `param` and `code`, the message as OpenAI writes it, a key's first and last characters among
 // them, which no failure of the client may repeat.
 
-import { doubleServer, type Answer, type DoubleServer, type Script } from './server.ts';
+import { doubleServer, type Answered, type DoubleServer, type Script } from './server.ts';
 
-export { type Answer, type DoubleServer, type Received, type Script } from './server.ts';
+export { type Answer, type Answered, type DoubleServer, type Received, type Script } from './server.ts';
 
 /** The usage OpenAI reports for a chat answer: the input read from the cache and written to it, and reasoning, among the details. */
 export function chatUsage(input: number, output: number, cached = 0, reasoning = 0, written = 0): Record<string, unknown> {
@@ -19,7 +19,7 @@ export function chatUsage(input: number, output: number, cached = 0, reasoning =
 /** A chat completion of one choice: its text, or a refusal, why it stopped, and the tier that served it. */
 export function chatAnswer(content: string | null, options: {
     readonly refusal?: string; readonly finish?: string; readonly model?: string; readonly usage?: Record<string, unknown>; readonly tier?: string;
-} = {}): Answer {
+} = {}): Answered {
     return {
         status: 200,
         headers: { 'x-request-id': 'req_double', 'openai-processing-ms': '12' },
@@ -34,7 +34,7 @@ export function chatAnswer(content: string | null, options: {
 }
 
 /** An embeddings list, each vector at its index; `order` puts the entries in another order than the texts'. */
-export function embeddingsAnswer(vectors: readonly (readonly number[])[], options: { readonly model?: string; readonly order?: readonly number[] } = {}): Answer {
+export function embeddingsAnswer(vectors: readonly (readonly number[])[], options: { readonly model?: string; readonly order?: readonly number[] } = {}): Answered {
     const order = options.order ?? vectors.map((_, i) => i);
     return {
         status: 200,
@@ -47,7 +47,7 @@ export function embeddingsAnswer(vectors: readonly (readonly number[])[], option
 }
 
 /** An error in OpenAI's shape. */
-export function openaiError(status: number, type: string, code: string | null, message: string, param: string | null = null, headers: Record<string, string> = {}): Answer {
+export function openaiError(status: number, type: string, code: string | null, message: string, param: string | null = null, headers: Record<string, string> = {}): Answered {
     return { status, headers, body: { error: { message, type, param, code } } };
 }
 

@@ -1,0 +1,20 @@
+# The check's names in the cluster's DNS, which no other DNS holds: k3s's CoreDNS reads this ConfigMap by its name, of nothing else's, a key
+# `.override` within its own block and a key `.server` as a block beside it. The issuer's and the models' names are their Services'; the MCP
+# host's is an address: the core asks a name's addresses and refuses one that is private or reserved (services/core/src/oauth/addresses.ts),
+# as every Service's own is.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coredns-custom
+  namespace: kube-system
+  labels: { genesysbrain/server-check: "<id>" }
+data:
+  server-check.override: |
+    rewrite name exact id.server-check.test issuer.server-check.svc.cluster.local
+    rewrite name exact models.server-check.test models.server-check.svc.cluster.local
+  server-check.server: |
+    host.server-check.test:53 {
+        hosts {
+            192.0.1.1 host.server-check.test
+        }
+    }
