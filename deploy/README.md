@@ -591,8 +591,8 @@ The core's line, `core_start_refused`, names the setting and the reason. The mas
 outside this repository, the root's private key offline (docs/architecture/formats/anchor.md), the certificates the core serves the same as the
 masker holds. A trial with no ceremony runs on TEST material, which `services/masker/src/custody/testing/provision.ts` makes, its
 certificates valid 90 days under a TEST root whose private key it throws away: clients take its anchor by their profile's `--anchor`.
-With the source, its packages installed (`npm ci`) and Node 24 -- 24.24.0, which the images pin, from nodejs.org, its archive held to that
-release's `SHASUMS256.txt` --, the recovery key in a folder of its own:
+With the source, its packages installed (`npm ci`) and Node 24.24.0, which the images pin, from nodejs.org, its archive held to that
+release's `SHASUMS256.txt`, the recovery key in a folder of its own:
 
 ```sh
 cd "$SOURCE"

@@ -80,7 +80,7 @@ jobs:
       # Node at one exact version, as the runner is pinned to one family: '24' takes the newest 24 the runner holds, and
       # Node 24.24.0 refuses a key pair that 24.21.0 takes. It rises on purpose, in a commit of its own with the whole CI,
       # and the local runs take the same Node through GENESYSBRAIN_NODE_BIN. tools/tests/summary.test.ts refuses a
-      # setup-node whose version is not x.y.z, or not the one every other names.
+      # setup-node whose version is not x.y.z, and tools/pins/places.test.ts one that is not the images' and the guides'.
       - &setup-node
         uses: actions/setup-node@v5
         with:

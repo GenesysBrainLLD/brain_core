@@ -1,0 +1,320 @@
+// What each thing's own project says of it today: its releases, until when it corrects a line, and what its registry holds under a tag.
+//
+// Each source is asked at the project's own public address, by a plain reading, and no third party that gathers them. A release that its
+// project calls a trial, or that its registry withdrew, is none. A source that does not answer, or answers in a form this does not read, is
+// NotRead, with its address: never an answer that reads as "nothing newer".
+
+import { setTimeout as sleep } from 'node:timers/promises';
+
+export interface Answer { readonly status: number; readonly text: string; readonly header: (name: string) => string | null }
+export interface How { readonly method?: 'GET' | 'HEAD'; readonly headers?: Readonly<Record<string, string>> }
+export type Ask = (url: string, how?: How) => Promise<Answer>;
+
+/** A source that did not answer, or not in the form this reads: its address and what came. */
+export class NotRead extends Error {}
+
+/** One release of a thing, as its project lists it. */
+export interface Release {
+    readonly version: string;
+    readonly day: string | null;
+    /** What its project says of the flaws it corrects, in few words; null where it says nothing of any. */
+    readonly security: string | null;
+    readonly notes: string;
+}
+
+/** Until when a project corrects a line. */
+export interface End { readonly day: string; readonly said: string; readonly page: string }
+
+export interface Wanted { readonly line: string | null; readonly ours: string }
+export type Releases = (ask: Ask, wanted: Wanted) => Promise<Release[]>;
+export type Ends = (ask: Ask, line: string) => Promise<End>;
+
+const TRIES = 3;
+/** GitHub's own addresses, the only ones the job's token goes to: without it GitHub counts an address's readings, sixty an hour. */
+const COUNTED = /^https:\/\/api\.github\.com\//;
+
+/**
+ * A public address read as anyone reads it, under a name that says nothing of who asks. Where no answer comes, or the server says it is the
+ * one that failed, asked again twice; where GitHub refuses for its limit, asked again with `token`, the job's own, if there is one.
+ */
+export function asker({ token, fetching = fetch, pause = sleep }: { readonly token?: string; readonly fetching?: typeof fetch; readonly pause?: (ms: number) => Promise<unknown> } = {}): Ask {
+    let limited = false;
+    return async (url, { method = 'GET', headers = {} } = {}) => {
+        for (let tried = 1; ; tried += 1) {
+            const signed = limited && token !== undefined && COUNTED.test(url);
+            let answer: Answer | null = null;
+            let why = '';
+            try {
+                const response = await fetching(url, {
+                    method, headers: { 'User-Agent': 'version-check', ...headers, ...(signed ? { Authorization: `Bearer ${token}` } : {}) }, signal: AbortSignal.timeout(30_000),
+                });
+                answer = { status: response.status, text: await response.text(), header: (name) => response.headers.get(name) };
+            } catch (error) {
+                const cause = error instanceof Error ? (error.cause ?? error) : error;
+                why = cause instanceof Error ? ((cause as NodeJS.ErrnoException).code ?? cause.message) : String(cause);
+            }
+            if (answer !== null && (answer.status === 403 || answer.status === 429) && !signed && token !== undefined && COUNTED.test(url)) {
+                limited = true;
+                tried -= 1;
+                continue;
+            }
+            if (answer !== null && answer.status !== 429 && answer.status < 500) return answer;
+            if (tried === TRIES) {
+                if (answer !== null) return answer;
+                throw new NotRead(`${url} did not answer (${why})`);
+            }
+            await pause(tried * 5_000);
+        }
+    };
+}
+
+async function text(ask: Ask, url: string, headers: Readonly<Record<string, string>> = {}): Promise<string> {
+    const answer = await ask(url, { headers });
+    if (answer.status !== 200) throw new NotRead(`${url} answered ${answer.status}`);
+    return answer.text;
+}
+
+const unread = (url: string, what: string): never => { throw new NotRead(`${url} answered in a form this does not read: ${what}`); };
+
+/** What a source holds, read member by member: `members` says of each value whether it is one. */
+async function json(ask: Ask, url: string, headers: Readonly<Record<string, string>> = {}): Promise<unknown> {
+    const body = await text(ask, url, headers);
+    try {
+        return JSON.parse(body) as unknown;
+    } catch {
+        return unread(url, 'no JSON');
+    }
+}
+
+type Row = Readonly<Record<string, unknown>>;
+const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null && !Array.isArray(value);
+const rows = (value: unknown, url: string): Row[] => (Array.isArray(value) && value.length > 0 && value.every(isRow) ? value : unread(url, 'no list of releases'));
+const DAY = /^\d{4}-\d{2}-\d{2}/;
+/** A member that must be text, of the shape `like`. */
+const member = (row: Row, name: string, url: string, like = /./): string => {
+    const value = row[name];
+    return typeof value === 'string' && like.test(value) ? value : unread(url, `no ${name}`);
+};
+
+/** The flaws that a release's notes name by their identifiers, in few words. */
+function flaws(notes: string): string | null {
+    const named = [...new Set(notes.match(/CVE-\d{4}-\d{4,}|GHSA(?:-[0-9a-z]{4}){3}/g))];
+    return named.length === 0 ? null : `its notes name ${named.slice(0, 3).join(', ')}${named.length > 3 ? ` and ${named.length - 3} more` : ''}`;
+}
+
+const NODE_INDEX = 'https://nodejs.org/dist/index.json';
+export const nodeReleases: Releases = async (ask) => rows(await json(ask, NODE_INDEX), NODE_INDEX).flatMap((row) => {
+    const version = /^v(\d+\.\d+\.\d+)$/.exec(member(row, 'version', NODE_INDEX))?.[1];
+    if (version === undefined) return [];
+    if (typeof row.security !== 'boolean') return unread(NODE_INDEX, 'no security');
+    return [{ version, day: member(row, 'date', NODE_INDEX, DAY), security: row.security ? 'Node.js calls it a security release' : null, notes: `https://nodejs.org/en/blog/release/v${version}` }];
+});
+
+const NODE_SCHEDULE = 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json';
+export const nodeEnd: Ends = async (ask, line) => {
+    const lines = await json(ask, NODE_SCHEDULE);
+    const row = isRow(lines) ? lines[`v${line}`] : undefined;
+    const day = isRow(row) ? member(row, 'end', NODE_SCHEDULE, DAY) : unread(NODE_SCHEDULE, `no line v${line}`);
+    return { day, said: day, page: NODE_SCHEDULE };
+};
+
+const POSTGRES_VERSIONS = 'https://www.postgresql.org/versions.json';
+const postgresLine = async (ask: Ask, line: string): Promise<Row> => rows(await json(ask, POSTGRES_VERSIONS), POSTGRES_VERSIONS).find((row) => row.major === line) ?? unread(POSTGRES_VERSIONS, `no line ${line}`);
+/** The line's newest alone, and before it each release that its table of flaws says corrects some. */
+export const postgresReleases: Releases = async (ask, { line }) => {
+    const row = await postgresLine(ask, line!);
+    const newest = `${line}.${member(row, 'latestMinor', POSTGRES_VERSIONS, /^\d+$/)}`;
+    const url = `https://www.postgresql.org/support/security/${line}/`;
+    const fixed = new Map<string, string[]>();
+    for (const [, body] of (await text(ask, url)).matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+        const named = /CVE-\d{4}-\d+/.exec(body!)?.[0];
+        for (const [version] of body!.matchAll(new RegExp(String.raw`(?<![\d.])${line}\.\d+(?=\s*[,<])`, 'g'))) if (named !== undefined) fixed.set(version, [...(fixed.get(version) ?? []), named]);
+    }
+    if (fixed.size === 0) unread(url, 'no flaw and what corrects it');
+    const upTo = (version: string): boolean => Number(version.split('.')[1]) <= Number(newest.split('.')[1]);
+    return [...new Set([newest, ...[...fixed.keys()].filter(upTo)])].map((version) => ({
+        version, day: version === newest ? member(row, 'relDate', POSTGRES_VERSIONS, DAY) : null,
+        security: fixed.has(version) ? flaws(fixed.get(version)!.join(' '))!.replace('its notes name', 'PostgreSQL says it corrects') : null,
+        notes: `https://www.postgresql.org/docs/release/${version}/`,
+    }));
+};
+export const postgresEnd: Ends = async (ask, line) => {
+    const day = member(await postgresLine(ask, line), 'eolDate', POSTGRES_VERSIONS, DAY);
+    return { day, said: day, page: 'https://www.postgresql.org/support/versioning/' };
+};
+
+const PGVECTOR = 'https://raw.githubusercontent.com/pgvector/pgvector/master/CHANGELOG.md';
+/** Its changelog, where each release has a day: a version still to come says `unreleased` in its place. */
+export const pgvectorReleases: Releases = async (ask) => {
+    const sections = (await text(ask, PGVECTOR)).split(/^## /m).slice(1);
+    const found = sections.flatMap((section) => {
+        const [, version, day] = /^(\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)/.exec(section) ?? [];
+        return version === undefined ? [] : [{ version, day: day!, security: flaws(section), notes: 'https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md' }];
+    });
+    return found.length === 0 ? unread(PGVECTOR, 'no release with its day') : found;
+};
+
+/**
+ * A project's releases on GitHub, the newest first, read page after page until ours, so that every later one is seen: a line that others
+ * have overtaken stands pages down. `tag` reads a tag's version, its groups joined by dots; a draft, a trial, and a tag it does not read are none.
+ */
+export const githubReleases = (repository: string, tag: RegExp): Releases => async (ask, { ours }) => {
+    const found: Release[] = [];
+    for (let page = 1; page <= 10; page += 1) {
+        const url = `https://api.github.com/repos/${repository}/releases?per_page=30&page=${page}`;
+        const listed = await json(ask, url, { Accept: 'application/vnd.github+json' });
+        if (page > 1 && Array.isArray(listed) && listed.length === 0) break;
+        const list = rows(listed, url);
+        for (const row of list) {
+            if (typeof row.draft !== 'boolean' || typeof row.prerelease !== 'boolean') unread(url, 'no word of what is a trial');
+            const version = tag.exec(member(row, 'tag_name', url))?.slice(1).join('.');
+            if (row.draft === true || row.prerelease === true || version === undefined) continue;
+            found.push({ version, day: member(row, 'published_at', url, DAY).slice(0, 10), security: flaws(typeof row.body === 'string' ? row.body : ''), notes: member(row, 'html_url', url, /^https:\/\/github\.com\/[\w.\/%+-]+$/) });
+        }
+        if (list.length < 30 || found.some((release) => release.version === ours)) break;
+    }
+    return found;
+};
+
+/** A table's cells by row, as a page's HTML writes them, their marks taken out. */
+const cells = (page: string): string[][] => [...page.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
+    .map(([, row]) => [...row!.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(([, cell]) => cell!.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()));
+
+const HAPROXY = 'https://www.haproxy.org/';
+/** Its home page's table: the line, its first day, until when it is corrected, its newest release and that one's day. */
+const haproxyLine = async (ask: Ask, line: string): Promise<string[]> => cells(await text(ask, HAPROXY)).find((row) => row[0] === line && row.length >= 5) ?? unread(HAPROXY, `no line ${line}`);
+export const haproxyReleases: Releases = async (ask, { line }) => {
+    const [, , , version = '', day = ''] = await haproxyLine(ask, line!);
+    if (!/^\d+\.\d+\.\d+$/.test(version) || !DAY.test(day)) unread(HAPROXY, `no release of the line ${line}`);
+    return [{ version, day, security: null, notes: `https://www.haproxy.org/download/${line}/src/CHANGELOG` }];
+};
+export const haproxyEnd: Ends = async (ask, line) => {
+    const [said, year, quarter] = /^(\d{4})-Q([1-4])(?: \(\w+\))?/.exec((await haproxyLine(ask, line))[2]!) ?? unread(HAPROXY, `no end of the line ${line}`);
+    return { day: `${year}-${String(Number(quarter) * 3 - 2).padStart(2, '0')}-01`, said, page: HAPROXY };
+};
+
+const DEBIAN_LINES = 'https://debian.pages.debian.net/distro-info-data/debian.csv';
+/** The day its long-term support ends, the last corrections that Debian itself makes; its own team's end some years before. */
+export const debianEnd: Ends = async (ask, line) => {
+    const [head = [], ...lines] = (await text(ask, DEBIAN_LINES)).trim().split('\n').map((row) => row.split(','));
+    const row = lines.find((columns) => columns[head.indexOf('version')] === line);
+    const day = row?.[head.indexOf('eol-lts')];
+    if (day === undefined || !DAY.test(day)) return unread(DEBIAN_LINES, `no end of ${line}`);
+    return { day, said: `${day}, by its long-term support`, page: 'https://www.debian.org/releases/' };
+};
+
+const DEBIAN_UPDATES = 'https://www.debian.org/lts/security/';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** The archive's instants that a security update asks for: the end of the day of each one Debian told of on our instant's day or after it. */
+export const debianUpdates: Releases = async (ask, { ours }) => {
+    const told = [...(await text(ask, DEBIAN_UPDATES)).matchAll(/<code>\[(\d{2}) (\w{3}) (\d{4})\]<\/code>[\s\S]*?>D[LS]A-\d+-\d+ ([\w.+-]+)<\/a>/g)]
+        .map(([, day, month, year, of]) => ({ day: `${year}-${String(MONTHS.indexOf(month!) + 1).padStart(2, '0')}-${day}`, of: of! }));
+    if (told.length === 0) return unread(DEBIAN_UPDATES, 'no security update');
+    const [day] = /^\d{8}/.exec(ours)!;
+    const since = told.filter((update) => update.day.replaceAll('-', '') >= day);
+    if (since.length === 0) return [{ version: ours, day: null, security: null, notes: DEBIAN_UPDATES }];
+    const newest = since.map((update) => update.day).sort().at(-1)!;
+    return [{
+        version: `${newest.replaceAll('-', '')}T235959Z`, day: newest, notes: DEBIAN_UPDATES,
+        security: `${since.length} security update${since.length === 1 ? '' : 's'} since ours: ${since.map((update) => update.of).join(', ')}`,
+    }];
+};
+
+const PYTHON = 'https://www.python.org/api/v2/downloads/release/?is_published=true&pre_release=false';
+const PYTHON_LINES = 'https://peps.python.org/api/release-cycle.json';
+const pythonLine = async (ask: Ask, line: string): Promise<Row> => {
+    const lines = await json(ask, PYTHON_LINES);
+    const row = isRow(lines) ? lines[line] : undefined;
+    return isRow(row) ? row : unread(PYTHON_LINES, `no line ${line}`);
+};
+export const pythonReleases: Releases = async (ask, { line }) => {
+    const status = member(await pythonLine(ask, line!), 'status', PYTHON_LINES);
+    return rows(await json(ask, PYTHON), PYTHON).flatMap((row) => {
+        const version = /^Python (\d+\.\d+\.\d+)$/.exec(member(row, 'name', PYTHON))?.[1];
+        if (version === undefined || row.pre_release !== false) return [];
+        return [{
+            version, day: member(row, 'release_date', PYTHON, DAY).slice(0, 10), notes: `https://www.python.org/downloads/release/python-${version.replaceAll('.', '')}/`,
+            security: status === 'security' && version.startsWith(`${line}.`) ? `Python ${line} takes security corrections alone` : null,
+        }];
+    });
+};
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const pythonEnd: Ends = async (ask, line) => {
+    const said = member(await pythonLine(ask, line), 'end_of_life', PYTHON_LINES, /^\d{4}-\d{2}(?:-\d{2})?$/);
+    const [year, month, day] = said.split('-');
+    return { day: `${year}-${month}-${day ?? '01'}`, said: day === undefined ? `${MONTH_NAMES[Number(month) - 1]} ${year}` : said, page: 'https://devguide.python.org/versions/' };
+};
+
+const KUBERNETES = 'https://raw.githubusercontent.com/kubernetes/website/main/data/releases/schedule.yaml';
+/** The end of the Kubernetes line that k3s's line of the same number carries. */
+export const kubernetesEnd: Ends = async (ask, line) => {
+    const entry = (await text(ask, KUBERNETES)).split(/^- /m).find((of) => new RegExp(String.raw`^ *release: ["']?${line.replace('.', String.raw`\.`)}["']?$`, 'm').test(of));
+    const day = /^ *endOfLifeDate: ["']?(\d{4}-\d{2}-\d{2})/m.exec(entry ?? '')?.[1] ?? unread(KUBERNETES, `no end of ${line}`);
+    return { day, said: `${day}, Kubernetes ${line}'s own`, page: 'https://kubernetes.io/releases/' };
+};
+
+const UBUNTU = 'https://ubuntu.com/about/release-cycle';
+/** The end of a release's standard security maintenance, which its page gives by its month: the first column after its name and its first day. */
+export const ubuntuEnd: Ends = async (ask, line) => {
+    const row = cells(await text(ask, UBUNTU)).find(([name = '', until = '']) => name.startsWith(`${line} LTS`) && /^[A-Z][a-z]{2} \d{4}$/.test(until));
+    const [, month, year] = /^(\w{3}) (\d{4})$/.exec(row?.[1] ?? '') ?? unread(UBUNTU, `no end of ${line} LTS`);
+    return { day: `${year}-${String(MONTHS.indexOf(month!) + 1).padStart(2, '0')}-01`, said: `${MONTH_NAMES[MONTHS.indexOf(month!)]} ${year}`, page: UBUNTU };
+};
+
+/** A package's releases on PyPI: one whose every file was withdrawn is none, and neither is a trial. */
+export const pypiReleases = (name: string): Releases => async (ask) => {
+    const url = `https://pypi.org/pypi/${name}/json`;
+    const answer = await json(ask, url);
+    const releases = isRow(answer) && isRow(answer.releases) ? answer.releases : unread(url, 'no releases');
+    return Object.entries(releases).flatMap(([version, files]) => {
+        if (!/^\d+(?:\.\d+)*$/.test(version) || !Array.isArray(files)) return [];
+        const [first] = files.filter((file): file is Row => isRow(file) && file.yanked === false);
+        return first === undefined ? [] : [{ version, day: member(first, 'upload_time_iso_8601', url, DAY).slice(0, 10), security: null, notes: `https://pypi.org/project/${name}/${version}/` }];
+    });
+};
+
+/** A model's weights on Hugging Face: the revision its repository is at. */
+export const huggingFaceRevision = (model: string): Releases => async (ask) => {
+    const url = `https://huggingface.co/api/models/${model}`;
+    const answer = await json(ask, url);
+    const row = isRow(answer) ? answer : unread(url, 'no model');
+    return [{ version: member(row, 'sha', url, /^[0-9a-f]{40}$/), day: member(row, 'lastModified', url, DAY).slice(0, 10), security: null, notes: `https://huggingface.co/${model}/commits/main` }];
+};
+
+const MANIFESTS = ['application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json',
+    'application/vnd.oci.image.manifest.v1+json', 'application/vnd.docker.distribution.manifest.v2+json'].join(', ');
+
+/** An image's manifest, as its registry holds it under a tag or a digest, null where it holds none. A registry that wants a token gives one to
+ * anybody, at the address its refusal names. */
+async function manifest(ask: Ask, image: string, reference: string, method: 'GET' | 'HEAD'): Promise<Answer | null> {
+    const [first, ...path] = image.split('/');
+    const [host, name] = path.length > 0 && first!.includes('.') ? [first!, path.join('/')] : ['registry-1.docker.io', path.length === 0 ? `library/${image}` : image];
+    const url = `https://${host}/v2/${name}/manifests/${reference}`;
+    let answer = await ask(url, { method, headers: { Accept: MANIFESTS } });
+    const wants = answer.header('www-authenticate');
+    if (answer.status === 401 && wants !== null) {
+        const said = new Map([...wants.matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1]!, m[2]!]));
+        const at = `${said.get('realm')}?${new URLSearchParams({ service: said.get('service') ?? '', scope: said.get('scope') ?? `repository:${name}:pull` })}`;
+        const given = await json(ask, at);
+        const token = isRow(given) ? (given.token ?? given.access_token) : undefined;
+        if (typeof token !== 'string') return unread(at, 'no token');
+        answer = await ask(url, { method, headers: { Accept: MANIFESTS, Authorization: `Bearer ${token}` } });
+    }
+    if (answer.status === 404) return null;
+    return answer.status === 200 ? answer : (() => { throw new NotRead(`${url} answered ${answer.status}`); })();
+}
+
+/** The digest a registry holds under a tag today; null where it holds no such tag. */
+export async function digestOf(ask: Ask, image: string, tag: string): Promise<string | null> {
+    const answer = await manifest(ask, image, tag, 'HEAD');
+    if (answer === null) return null;
+    const digest = /^sha256:([0-9a-f]{64})$/.exec(answer.header('docker-content-digest') ?? '')?.[1];
+    return digest ?? unread(`the registry of ${image}:${tag}`, 'no digest');
+}
+
+/** The version an image pinned by its digest alone carries, as whoever built it wrote on it. */
+export async function versionOf(ask: Ask, image: string, digest: string): Promise<string> {
+    const answer = await manifest(ask, image, `sha256:${digest}`, 'GET');
+    if (answer === null) throw new NotRead(`the registry of ${image} holds sha256:${digest} no more`);
+    return /"org\.opencontainers\.image\.version": *"(\d+(?:\.\d+)+)/.exec(answer.text)?.[1] ?? unread(`the registry of ${image}`, 'no version on the image');
+}

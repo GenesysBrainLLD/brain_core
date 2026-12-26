@@ -4,7 +4,7 @@
 // no account, another's or none at all; an account another commit, run or attempt made; a shard red, stopped at the bound or on a test
 // reported before its file started, or not adding up; a job the summary needs not green, a shard's among them failed after its account.
 // And the verdict as the script gives it, on a sandbox: green, red for a directory named like a test file and for a run that gave it no
-// job's result; the summary job, which needs every other job and runs whatever they did; the one exact Node every job sets up; a run a
+// job's result; the summary job, which needs every other job and runs whatever they did; the exact Node every workflow's jobs set up; a run a
 // push and none for a pull request, a concurrency group a ref; and the three jobs read beside the shards: the real model's and the live
 // identity provider's, each red for each way its account can say it did less than the change required, and the Python SDK's, red unless
 // it ran the Python part's suites whole, none skipped, on the run's commit.
@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,7 +22,7 @@ import { PYTHON_GUARD } from './pythonGuard.ts';
 import type { Made } from './made.ts';
 import type { Counts, Report } from './run.ts';
 import { PYTHON_FILES } from './shards.ts';
-import { workflowJobs } from './testing/workflow.ts';
+import { workflowEvents, workflowJobs, WORKFLOWS } from './testing/workflow.ts';
 import { JOB_ACCOUNTS, PYTHON_ACCOUNT, jobsOf, measured, pythonVerdict, readReports, reportName, summarize, verdict } from './summary.ts';
 
 /** A green account of the live identity provider's job, made by `made`, with `results` the oracle's, all agreeing unless said. */
@@ -396,14 +396,14 @@ test('the tests job runs thirty-six shards, what the margin asks, each shard nam
     // The matrix is the one copy the run reads -- each shard as strategy.job-total, the summary off the accounts --, so a matrix of
     // another size would run green, and only a reader of the summary's account would see it: this holds it to the count the margin
     // asks (tools/tests/shards.test.ts reads the margin).
-    const tests = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('tests') ?? [];
+    const tests = workflowJobs(WORKFLOWS.get('ci.yml')!).get('tests') ?? [];
     const matrix = tests.map((l) => /^ {8}shard: \[(.*)\]$/.exec(l)?.[1]).filter((m) => m !== undefined);
     assert.deepEqual(matrix, ['1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36'], 'thirty-six shards, each named once, in order');
     assert.ok(tests.includes('          GENESYSBRAIN_CI_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}'), 'a shard knows its total from the matrix alone');
 });
 
 test('the workflow\'s summary needs every other job, runs whatever they did, each of its steps too, and is given their results and its attempt\'s accounts', () => {
-    const jobs = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8'));
+    const jobs = workflowJobs(WORKFLOWS.get('ci.yml')!);
     assert.deepEqual([...jobs.keys()], ['gates-only', 'tests', 'real-model', 'idp-live', 'python-sdk', 'summary']);
     const summary = jobs.get('summary') ?? [];
     const needs = summary.map((l) => /^ {4}needs: \[(.*)\]$/.exec(l)?.[1]).find((n) => n !== undefined);
@@ -445,7 +445,7 @@ function accountDownloads(text: string): string[] {
 // down -- 174.8 s past "Download artifact has finished successfully" in run 46447280658's first attempt --, once for each step that runs it,
 // and four such ends pass the summary's ten minutes; one download takes them all, its pattern every upload named by its attempt.
 test('the summary takes every account of its attempt in one download, and the uploads named by their attempt are the accounts alone', () => {
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
+    const text = WORKFLOWS.get('ci.yml')!;
     assert.deepEqual(accountDownloads(text), []);
     // The controls: a second download step, and an upload named by its attempt that is no account, each named.
     const one = '      - uses: actions/download-artifact@v7\n        if: ${{ always() }}\n        with:\n          pattern: \'*-attempt-${{ github.run_attempt }}\'\n';
@@ -456,7 +456,7 @@ test('the summary takes every account of its attempt in one download, and the up
 });
 
 test('the real model\'s job decides first, skips what costs only on that decision, swallows no failure, and writes its account whatever happened', () => {
-    const job = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('real-model') ?? [];
+    const job = workflowJobs(WORKFLOWS.get('ci.yml')!).get('real-model') ?? [];
     assert.ok(job.length > 0, 'the job is there');
     assert.ok(!job.some((l) => /continue-on-error/.test(l)), 'no step whose failure is swallowed');
     assert.ok(!job.some((l) => /^ {4}if:/.test(l)), 'the job itself is never skipped: a skipped job counts as passed');
@@ -475,7 +475,7 @@ test('the real model\'s job decides first, skips what costs only on that decisio
 });
 
 test('the real model\'s job tests the runtimes\' start and its own wait, a step each on its runtime\'s interpreter, after that runtime\'s lock and before the weights', () => {
-    const job = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('real-model') ?? [];
+    const job = workflowJobs(WORKFLOWS.get('ci.yml')!).get('real-model') ?? [];
     const steps = job.join('\n').split('\n      - ').slice(1);
     const at = (needle: string) => {
         const index = steps.findIndex((s) => s.includes(needle));
@@ -527,32 +527,28 @@ function setupNodeVersions(text: string): (string | null)[] {
     return versions;
 }
 
-/** What is wrong with a workflow's setup-node steps: nothing when each names one exact version, x.y.z, and all the same. */
+/** What is wrong with a workflow's setup-node steps: nothing when there is one and each names one exact version, x.y.z. That they all name the
+ * same, and the images' and the guides' too, is tools/pins/places.test.ts's to hold. */
 function setupNodeFindings(text: string): string[] {
     const versions = setupNodeVersions(text);
     if (versions.length === 0) return ['no setup-node step'];
-    const findings = versions.filter((v) => v === null || !/^(['"]?)\d+\.\d+\.\d+\1$/.test(v))
-        .map((v) => `a setup-node names ${v ?? 'no version'}, not one exact version x.y.z`);
-    const exact = [...new Set(versions.map((v) => v?.replace(/^['"]|['"]$/g, '')))];
-    if (findings.length === 0 && exact.length > 1) findings.push(`the setup-node steps name ${exact.join(' and ')}: one version`);
-    return findings;
+    return versions.filter((v) => v === null || !/^(['"]?)\d+\.\d+\.\d+\1$/.test(v)).map((v) => `a setup-node names ${v ?? 'no version'}, not one exact version x.y.z`);
 }
 
-test('every setup-node of the workflow names one exact version, x.y.z, the same in every job: the runtime moves only by a commit', () => {
+test('every setup-node of every workflow names one exact version, x.y.z: the runtime moves only by a commit', () => {
     // @lesson -- red with a setup-node of a range (setupNodeVersions): `node-version: '24'` takes the newest 24 the runner holds, a
     // runtime no commit names, which may refuse what the local Node takes and turn lessons red in CI alone.
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
+    assert.deepEqual([...WORKFLOWS].map(([file, text]) => [file, setupNodeVersions(text).length, setupNodeFindings(text)]), [['ci.yml', 2, []], ['pins.yml', 1, []]],
+        'the CI\'s step that every job but the summary takes by its alias, and the summary\'s own; the weekly workflow\'s');
+    const text = WORKFLOWS.get('ci.yml')!;
     const versions = setupNodeVersions(text);
-    assert.equal(versions.length, 2, 'the step every job but the summary takes by its alias, and the summary\'s own');
-    assert.deepEqual(setupNodeFindings(text), []);
-    // The negative controls, in the same run, each on one step: a major alone, a range, a version file in place of the
-    // version, and another exact version beside the first.
+    // The negative controls, in the same run, each on one step: a major alone, a range, a version file in place of the version; and no step.
     const pinned = `node-version: ${versions[0] as string}`;
     const once = (put: string) => text.replace(pinned, put);
     assert.deepEqual(setupNodeFindings(once("node-version: '24'")), ["a setup-node names '24', not one exact version x.y.z"]);
     assert.deepEqual(setupNodeFindings(once('node-version: 24.x')), ['a setup-node names 24.x, not one exact version x.y.z']);
     assert.deepEqual(setupNodeFindings(once('node-version-file: .nvmrc')), ['a setup-node names no version, not one exact version x.y.z']);
-    assert.deepEqual(setupNodeFindings(once("node-version: '24.22.0'")), [`the setup-node steps name 24.22.0 and ${(versions[1] as string).replace(/'/g, '')}: one version`]);
+    assert.deepEqual(setupNodeFindings(text.replaceAll('uses: actions/setup-node@', 'uses: actions/setup-python@')), ['no setup-node step']);
 });
 
 /**
@@ -583,7 +579,7 @@ function actionFindings(text: string): string[] {
     return findings;
 }
 
-test('every action the workflow uses is of a major written for Node 24, which the runner runs it on as written', () => {
+test('every action the workflows use is of a major written for Node 24, which the runner runs it on as written', () => {
     // @lesson -- red with an action of a major written for Node 20 (actionFindings): the runner forces it onto Node 24 with a warning,
     // a runtime its release was never made for, until the runner refuses it.
     const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
@@ -691,33 +687,9 @@ function groupOf(group: string, github: RunContext): string {
     return group.replace(/\$\{\{(.*?)\}\}/g, (_, expression: string) => expressionText(evaluateExpression(expression, github)));
 }
 
-/** The events the workflow's `on:` block names at its margin, each with its lines, a comment at any column skipped; another form of `on`,
- * or a line of the block this does not read, is refused, never judged on a guess. */
-function triggersOf(text: string): Map<string, string[]> {
-    const lines = text.split('\n');
-    const at = lines.indexOf('on:');
-    if (at < 0) throw new Error('the workflow has no on: block at the margin');
-    const events = new Map<string, string[]>();
-    let current: string[] | undefined;
-    for (const line of lines.slice(at + 1)) {
-        if (/^\s*(#.*)?$/.test(line)) continue;
-        if (/^\S/.test(line)) break;
-        const event = /^ {2}([\w-]+):\s*(.*)$/.exec(line);
-        if (event !== null) {
-            current = event[2] === '' ? [] : [event[2]!];
-            events.set(event[1]!, current);
-        } else if (current === undefined || !/^ {4}/.test(line)) {
-            throw new Error(`a line of the on: block this does not read: ${line}`);
-        } else {
-            current.push(line.trim());
-        }
-    }
-    return events;
-}
-
 /** What is wrong with the workflow's triggers: nothing when a push to any branch starts a run and no other event starts one. */
 function triggerFindings(text: string): string[] {
-    const events = triggersOf(text);
+    const events = workflowEvents(text);
     const findings = [...events.keys()].filter((event) => event !== 'push').map((event) => `the event ${event} starts a run beside the push's`);
     const push = events.get('push');
     if (push === undefined) findings.push('no push starts a run');
@@ -738,7 +710,7 @@ function concurrencyFindings(text: string): string[] {
 test('a run a push, none for a pull request: the workflow starts on a push to any branch and on no other event', () => {
     // @lesson -- red with a pull_request trigger beside the push's (triggerFindings): a branch's pull request starts a second run on the
     // commit its push's run reads, the same code twice, every job paid again for the verdict its checks read from the first.
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
+    const text = WORKFLOWS.get('ci.yml')!;
     assert.deepEqual(triggerFindings(text), []);
     // The negative controls, in the same run: a pull request's run beside the push's, a push filtered to some branches, another event;
     // and a form of on this does not read, refused by name rather than judged.
@@ -761,7 +733,7 @@ test('a run a push, none for a pull request: the workflow starts on a push to an
 test('a concurrency group a ref: a newer push cancels its ref\'s older run, and no two refs\' runs share a group but two whose names differ only in a letter\'s case', () => {
     // @lesson -- red with a group by the event alone (concurrencyFindings): every branch's push joins one group, and one branch's push
     // cancels another's run.
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
+    const text = WORKFLOWS.get('ci.yml')!;
     const { group } = concurrencyBlock(text);
     assert.deepEqual(concurrencyFindings(text), []);
     assert.equal(groupOf(group, { event_name: 'push', ref: 'refs/heads/main' }), 'ci-refs/heads/main');
@@ -842,7 +814,7 @@ test('the live identity provider\'s account: red when the job skipped an oracle 
 });
 
 test('the live identity provider\'s job decides first, before any dependency, pulls and installs nothing on a change that does not need it, swallows no failure, writes its account whatever happened, and stops its provider', () => {
-    const job = workflowJobs(readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8')).get('idp-live') ?? [];
+    const job = workflowJobs(WORKFLOWS.get('ci.yml')!).get('idp-live') ?? [];
     assert.ok(job.length > 0, 'the job is there');
     assert.ok(!job.some((l) => /continue-on-error/.test(l)), 'no step whose failure is swallowed');
     assert.ok(!job.some((l) => /^ {4}if:/.test(l)), 'the job itself is never skipped: a skipped job counts as passed');
@@ -899,7 +871,7 @@ test('the Python SDK\'s account: red when the job left none, is another run\'s o
 });
 
 test('the Python SDK\'s job makes the anchor\'s environment with the gates\' own steps, runs the python part through ./tools/ci with the interpreter named, swallows no failure, and writes its account whatever happened', () => {
-    const text = readFileSync(join(import.meta.dirname, '../../.github/workflows/ci.yml'), 'utf8');
+    const text = WORKFLOWS.get('ci.yml')!;
     const jobs = workflowJobs(text);
     const job = jobs.get('python-sdk') ?? [];
     assert.ok(job.length > 0, 'the job is there');
@@ -908,7 +880,7 @@ test('the Python SDK\'s job makes the anchor\'s environment with the gates\' own
     assert.ok(job.includes('      postgres: *postgres'), 'the core\'s database, the shards\' service');
     const steps = job.join('\n').split('\n      - ').slice(1).map((step) => step.trimEnd());
     // The environment the gates' job makes, by its very steps: one copy, so the two cannot drift.
-    for (const [anchor, said] of [['uv-step', 'uv 0.13.5'], ['python-3-11', 'actions/setup-python@v6'], ['anchor-environment', 'uv sync --frozen']] as const) {
+    for (const [anchor, said] of [['uv-step', 'name: uv '], ['python-3-11', 'actions/setup-python@v6'], ['anchor-environment', 'uv sync --frozen']] as const) {
         assert.ok(steps.includes(`*${anchor}`), `the python job reuses the gates' ${anchor}`);
         const gates = (jobs.get('gates-only') ?? []).join('\n');
         assert.ok(gates.includes(`      - &${anchor}\n`) && gates.includes(said), `the gates' job defines ${anchor}`);

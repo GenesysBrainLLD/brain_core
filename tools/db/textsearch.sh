@@ -6,9 +6,9 @@
 #                                   it with ALTER SYSTEM, restart the container and wait until it answers
 #   textsearch.sh prefix <pg_config> into a Postgres built from source on this machine; preloading is the cluster's
 set -eu
-VERSION=1.5.1
+PG_TEXTSEARCH_VERSION=1.5.1
 SHA256=2e7fb76ed96176afc6d16cc5d095ced2cb233ff27fbeaa8c7bfffc82e02f7498
-URL="https://github.com/timescale/pg_textsearch/archive/refs/tags/v$VERSION.tar.gz"
+URL="https://github.com/timescale/pg_textsearch/archive/refs/tags/v$PG_TEXTSEARCH_VERSION.tar.gz"
 
 # The server's headers and libpq-dev at the versions the image carries, from PostgreSQL's historical archive, which keeps every
 # version: the live archive keeps a package's newest few alone, and a release drops the image's from it. Each .deb is held to its
@@ -88,7 +88,7 @@ case "${1:-}" in
     work=$(mktemp -d) && fetch "$work"
     make -s -C "$work/src" PG_CONFIG="$config" > /dev/null 2>&1 && make -s -C "$work/src" install PG_CONFIG="$config" > /dev/null
     rm -rf "$work"
-    echo "pg_textsearch $VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
+    echo "pg_textsearch $PG_TEXTSEARCH_VERSION installed into $("$config" --pkglibdir): preload it, shared_preload_libraries = 'pg_textsearch'"
     ;;
   *) echo 'usage: tools/db/textsearch.sh build | container <id> | prefix <pg_config>' >&2; exit 64 ;;
 esac
