@@ -2,7 +2,7 @@
 // values, and case by case what a row says beside the records it names. No row of any tool shows what no memory it is told of says. Needs a
 // server.
 
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readCountedRecords, readUnitHistory, searchRecords, type SaidIn } from '../repositories/storeReads.ts';
 import { RECORDS_PAGE, records, unitHistory, type HistoryReply, type RecordsReply, type ToolOptions } from './tools.ts';
@@ -14,12 +14,9 @@ import type { Database } from '../../../../packages/db/src/index.ts';
 import { sentAllBy } from '../repositories/testing/vectorPlans.ts';
 import { foundFragments } from '../answer/tools.ts';
 import {
-    amountOf, closeWorlds, fact, followed, memoriesOf, NEAR, nextDay, openWorlds, outliving, PIER, PIER_A, PIER_B, PIER_C, pierBerth, readOf, s, said,
-    SPACE, unsaid, worldOf, type HoldsCase, type Kind, type Memory, type Rec, type Told,
-} from './testing/holdsWorlds.ts';
-
-before(openWorlds);
-after(closeWorlds);
+    amountOf, fact, followed, memoriesOf, NEAR, nextDay, outliving, PIER, PIER_A, PIER_B, PIER_C, pierBerth, readOf, s, said, SPACE, unsaid, worldOf,
+    type HoldsCase, type Kind, type Memory, type Rec, type Told,
+} from './holdsWorlds.test.ts';
 
 /** A record of one survey, an occurrence, that a memory reports, or says ended. */
 const survey = (memory: string, kind?: Kind): Rec => ({ id: `${memory}s`, memory, type: 'event', key: { name: 'survey', date: '2040-09-01', location: 'west room', participants: PIER }, values: {}, ...(kind === undefined ? {} : { kind }) });

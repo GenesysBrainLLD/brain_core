@@ -1,23 +1,24 @@
-// The worlds of the cases of what holds (holdsCases.json): what a case is, its rows written as the stages leave them, each case a project of its own,
-// and what a model's reply over one shows held to the memories it is told of (tools.ts, ToolOptions.onFragments). Two suites read it, each on a
-// database of its own: holdsCases.test.ts and toldWorlds.test.ts.
+// The worlds of the cases of what holds (testing/holdsCases.json): what a case is, its rows written as the stages leave them, each case a project of its
+// own, and what a model's reply over one shows held to the memories it is told of (tools.ts, ToolOptions.onFragments). Two suites take them from here,
+// with the test below, each on a database of its own, for how long the cases take: holdsCases.test.ts and toldWorlds.test.ts. Needs a server.
 
+import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { spacePublicationOf, type MemoryReader } from '../../../../../packages/kernel-authorization/src/index.ts';
-import { BASE_VOCABULARY } from '../../catalog/typeContract.ts';
-import { readUnitHistory, searchRecords, type SaidIn, type StoreRead } from '../../repositories/storeReads.ts';
-import { createScratchDatabase, type ScratchDatabase } from '../../repositories/testing/scratchDatabase.ts';
-import { IDENTITY_TAG_ANYWHERE, EMBEDDING_DIMENSIONS } from '../../schema/columns.ts';
-import { recordTypes } from '../../schema/index.ts';
-import { RECORDS_PAGE, recordSearch, records, unitHistory, type HistoryReply, type RecordSearchReply, type RecordsReply, type ToolOptions, type UnitRow } from '../tools.ts';
-import { modelRowOf, recordFragments } from '../rows.ts';
-import { placesIn } from '../written.ts';
-import { lexicalText } from '../lexical.ts';
-import { searchPassages } from '../../repositories/passageSearch.ts';
-import { EMBEDDING_SPACE_STAMP } from '../../embedding/space.ts';
-import { byCodePoint } from '../../ingest/document/derived.ts';
-import { foundFragments } from '../../answer/tools.ts';
+import { spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
+import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
+import { readUnitHistory, searchRecords, type SaidIn, type StoreRead } from '../repositories/storeReads.ts';
+import { createScratchDatabase, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
+import { IDENTITY_TAG_ANYWHERE, EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
+import { recordTypes } from '../schema/index.ts';
+import { RECORDS_PAGE, recordSearch, records, unitHistory, type HistoryReply, type RecordSearchReply, type RecordsReply, type ToolOptions, type UnitRow } from './tools.ts';
+import { modelRowOf, recordFragments } from './rows.ts';
+import { placesIn } from './written.ts';
+import { lexicalText } from './lexical.ts';
+import { searchPassages } from '../repositories/passageSearch.ts';
+import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
+import { byCodePoint } from '../ingest/document/derived.ts';
+import { foundFragments } from '../answer/tools.ts';
 
 export type Kind = 'states' | 'changes' | 'ends' | 'corrects' | 'proposes';
 export type Memory = {
@@ -112,12 +113,6 @@ export const NEAR = [1, ...new Array<number>(EMBEDDING_DIMENSIONS - 1).fill(0)];
 export const SPACE = 'space-holds';
 export const OWNER = 'owner';
 export const READER = 'reader';
-/** A database of a suite's own, which its worlds are written in, their owner and their reader with it. */
-export async function openWorlds(): Promise<void> {
-    s = await createScratchDatabase();
-    for (const user of [OWNER, READER]) await s.sql`INSERT INTO core.users (subject) VALUES (${user})`;
-}
-export async function closeWorlds(): Promise<void> { await s?.drop(); }
 export const amountOf = (text: string) => text.replace(/\[(AMOUNT|ADDRESS|DOB)_([a-z0-9]+)_(\d+)\]/g, (_m, t: string, ns: string, n: string) => `[${t}_${md5(ns).slice(0, 16)}_${n}]`);
 export const nextDay = (day: string, n = 1) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 /** A preference of a person, which no base type holds: the cases' own, declared. */
@@ -449,3 +444,25 @@ export const [PIER_A, PIER_B, PIER_C] = ['ns-tallow/agent', 'ns-quill/agent', 'n
 /** A memory of a berth and its record, a state's, of a period where given: the third writer's, or as `more` and `of` say. */
 export const fact = (id: string, stated: string, ticket: number, values: Readonly<Record<string, string>>, period?: Rec['period'], more: Partial<Memory> = {}, of: Partial<Rec> = {}) =>
     [said(id, PIER_C, stated, ticket, `Of the berth, by ${id}.`, more), pierBerth(`${id}s`, id, values, { type: 'survey_item', ...(period === undefined ? {} : { period }), ...of })] as const;
+
+before(async () => {
+    s = await createScratchDatabase();
+    for (const user of [OWNER, READER]) await s.sql`INSERT INTO core.users (subject) VALUES (${user})`;
+});
+after(async () => { await s?.drop(); });
+
+test('a case is a project of its own: each of its memories a document, each record on its memory\'s and in its write, and what a tool shows of it is told of its own memories alone', async () => {
+    const worlds = await Promise.all(['one', 'another'].map(async (name, n) => {
+        const c: HoldsCase = { name: `a case of its own, ${name}`, reader: 'r', day: '2040-04-01', expect: {}, memories: [1, 2].map((k) => said(`m${k}`, PIER_C, `2040-03-0${k}`, k, 'Of the berth.')),
+            records: [1, 2].map((k) => pierBerth(`${name}${k}`, `m${k}`, { status: `state ${k}` }, { kind: 'changes' })) };
+        return { c, ...await worldOf(c, 1_000_000 + n) };
+    }));
+    for (const { c, project, docs, recordOf } of worlds) {
+        const rows = await s.sql<Array<{ document: string; record: string }>>`SELECT d.document_id AS document, m.memory_id AS record FROM core.documents AS d
+            JOIN core.memories AS m ON m.project_id = d.project_id AND m.document_id = d.document_id AND m.tier3_ns = pg_catalog.right(m.memory_id, 16) WHERE d.project_id = ${project} ORDER BY d.version_ticket`;
+        assert.deepEqual(rows.map((row) => [row.document, recordOf.get(row.record)]), c.records.map((r) => [docs.get(r.memory)!.id, r.id]));
+        const { reply, told } = await followed(c, docs, recordOf, (options) => records(s.db, readOf(c, project), { type: 'survey_note' }, options));
+        assert.deepEqual([(reply as RecordsReply).rows.length, [...told].sort()], [1, ['m1', 'm2']]);
+        assert.deepEqual(await outliving(c, project, recordOf, docs), []);
+    }
+});

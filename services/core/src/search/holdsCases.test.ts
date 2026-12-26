@@ -4,7 +4,7 @@
 // amount the tag of its write. A writer who speaks as an agent writes as an app, with its key; any writer closing is a grant that names
 // them. Needs a server.
 
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { delegatedNamespace, spacePublicationOf, type MemoryReader } from '../../../../packages/kernel-authorization/src/index.ts';
@@ -27,10 +27,10 @@ import { searchWorld } from '../repositories/testing/searchWorld.ts';
 import { agentTools, besideDocuments, foundRecords, foundVersions, shownPassages } from '../answer/tools.ts';
 import { stillRead } from '../http/clearRendering.ts';
 import {
-    amountOf, closeWorlds, CONTRACTS, fact, fieldsOf, followed, md5, memoriesOf, NAMED, NEAR, openWorlds, outliving, OWNER, PIER, PIER_A, PIER_B,
-    PIER_C, pierBerth, READER, readOf, rootedIn, s, said, sortedKeys, SPACE, SPACE_SCOPE, tagOf, TAGS, unitKeyOf, worldOf, writerOf, type HoldsCase,
-    type Kind, type Memory, type Rec, type Told,
-} from './testing/holdsWorlds.ts';
+    amountOf, CONTRACTS, fact, fieldsOf, followed, md5, memoriesOf, NAMED, NEAR, outliving, OWNER, PIER, PIER_A, PIER_B, PIER_C, pierBerth, READER,
+    readOf, rootedIn, s, said, sortedKeys, SPACE, SPACE_SCOPE, tagOf, TAGS, unitKeyOf, worldOf, writerOf, type HoldsCase, type Kind, type Memory,
+    type Rec, type Told,
+} from './holdsWorlds.test.ts';
 
 const CASES: readonly HoldsCase[] = [...JSON.parse(readFileSync(new URL('./testing/holdsCases.json', import.meta.url), 'utf8')) as HoldsCase[], ...handoffCases(),
     ...lessonCases()];
@@ -1620,9 +1620,6 @@ function toldOfRow(c: HoldsCase, marks: Readonly<Record<string, readonly Told[]>
         ...(displacing ? { of: 'displaced' as const } : {}), fact: { type: r.type, key: unitKeyOf(r, fieldsOf(r))?.[2] ?? null }, told })));
     return [...of(on(row.documentId, row.ordinal), false), ...of(words, true)];
 }
-
-before(openWorlds);
-after(closeWorlds);
 
 CASES.forEach((c, n) => {
     test(`${WITHDRAWN.has(c.name) ? 'withdrawn: ' : ''}${c.name}`, async () => {
