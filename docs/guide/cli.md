@@ -89,10 +89,11 @@ theirs, every API key they hold in every project, with an audit line in each pro
 an MCP host's authorization begun before then mints nothing, even where the person completes it at the provider afterwards: the exchange
 answers `401 unauthorized` and the token endpoint `400 invalid_grant`, and the person starts again from the client. The answer's `closure`
 is `complete`, or `provider_not_ended` where the provider did not end its sessions: a token the provider issued earlier may then still
-mint a session until it expires, and the person runs the command again. The new session takes a key that none of the person's sessions
-was minted under, holds, or holds as its previous key: any other is refused, `400 exchange_key_not_new`, before the provider is asked to
-end anything, and nothing is revoked. A key the person held earlier that no session row still names is not refused, and the CLI makes a
-new key at each sign-in. A barred person gets no session.
+mint a session until it expires, and the person runs the command again. Where it says so each time, the provider refuses the core, and
+whoever runs the installation looks at [what the core asks of it](../../deploy/README.md#1-what-the-installation-needs). The new session
+takes a key that none of the person's sessions was minted under, holds, or holds as its previous key: any other is refused, `400
+exchange_key_not_new`, before the provider is asked to end anything, and nothing is revoked. A key the person held earlier that no session
+row still names is not refused, and the CLI makes a new key at each sign-in. A barred person gets no session.
 
 The administration's writes -- a project, its Spaces, members, administrators, apps, keys, the policy and the profile, types, grants,
 identities, erasures, the deletions -- take the administrator's session; its reads, a list or a get, run on either session, but `spaces
