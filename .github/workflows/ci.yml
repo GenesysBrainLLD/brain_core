@@ -103,9 +103,10 @@ jobs:
 
       # BM25 in the database: pg_textsearch, built from its pinned archive inside the service's container, whose image has no way to
       # take a server's argument, then preloaded with ALTER SYSTEM and the container restarted (tools/db/textsearch.sh).
-      # The runner's cache keeps one build, under a name of all it is made of, and a job installs it in place of its own. Where the cache
-      # holds none -- the script or the image changed, or GitHub let it go -- every job builds, waiting for no other, and this one keeps its
-      # build; the shards' plan counts a job that builds (tools/tests/shards.test.ts).
+      # The runner's cache keeps one build, under a name that holds the script, the image and the architecture, and a job installs it in
+      # place of its own; the compiler, which Debian's mirrors give as it is on the day, is not in that name. Where the cache holds none --
+      # the script or the image changed, or GitHub let it go -- every job builds, waiting for no other, and this one keeps its build; the
+      # shards' plan counts a job that builds (tools/tests/shards.test.ts).
       - &textsearch-key
         name: the name pg_textsearch's build is kept under
         id: textsearch
@@ -117,7 +118,8 @@ jobs:
         id: textsearch-kept
         uses: actions/cache/restore@v5
         env:
-          # A download that hangs is given up after a minute, where the action would wait ten, and the job builds.
+          # The action downloads what is kept in segments, and this is the time each may take, not the whole: one that hangs is given up
+          # after a minute, where the action would wait ten, and the job builds.
           SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
         with:
           path: /home/runner/.cache/genesysbrain/pg_textsearch

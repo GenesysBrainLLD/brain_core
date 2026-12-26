@@ -7,8 +7,8 @@
 #                                            preload it with ALTER SYSTEM, restart the container and wait until it answers. With <folder>,
 #                                            the build it keeps is installed in place of a new one, if its SHA-256 is the one written when
 #                                            it was built; else the new one is kept there
-#   textsearch.sh key <id>                   the name to keep that container's build under, of all it is made of: the architecture, the
-#                                            image, this script
+#   textsearch.sh key <id>                   the name to keep that container's build under: its architecture, its image and this script. The
+#                                            compiler and the other tools, which Debian's mirrors give as they are that day, are not in it
 #   textsearch.sh prefix <pg_config>         into a Postgres built from source on this machine; preloading is the cluster's
 set -eu
 PG_TEXTSEARCH_VERSION=1.5.1

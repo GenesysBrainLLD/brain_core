@@ -636,12 +636,13 @@ server that takes the connection and goes silent, in the handshake, before its f
 and tried again, within the same two minutes or so; a line that is slow, and still brings something, is not cut. An answer that will not
 change is taken once: a 404, or another file under the same name, is told by its digest, and stops the build at once.
 
-**One build of pg_textsearch is kept** by the runner's cache, under a name of all it is made of, which `sh tools/db/textsearch.sh key <id>`
-prints: the architecture, the image's id, the script's own sha256. A job that finds it installs it in its service's container, held first to
-the sha256 written when it was built; one that is not that file is said, and built again. Where the cache holds none, every job builds its
-own, waiting for no other, and `gates-only` alone keeps what it built: so a change of the script or of the image costs a run that builds,
-and nothing else is to be done. A branch finds `main`'s build and its own, not another branch's, and GitHub lets one go that no run has read
-for a week. The shards' plan counts a job that builds.
+**One build of pg_textsearch is kept** by the runner's cache, under the name that `sh tools/db/textsearch.sh key <id>` prints: the
+architecture, the image's id, the script's own sha256. The compiler and the other tools are not in it: they are what Debian's mirrors gave
+on the day it was built, and a newer one is no reason to build again. A job that finds it installs it in its service's container, held first
+to the sha256 written when it was built; one that is not that file is said, and built again. Where the cache holds none, every job builds
+its own, waiting for no other, and `gates-only` alone keeps what it built: so a change of the script or of the image costs a run that
+builds, and nothing else is to be done. A branch finds `main`'s build and its own, not another branch's, and GitHub lets one go that no run
+has read for a week. The shards' plan counts a job that builds.
 
 ### The summary
 

@@ -1,6 +1,6 @@
 // tools/db/textsearch.sh's build held to its stops: each check it makes before apt installs the build's tools stops the build there, and a
 // compilation that fails stops it with the compiler's words; however it stops, what it had fetched goes. And the build that is kept: under a
-// name of all it is made of, taken in place of a new one while it is the one whose sha256 was written with it.
+// name of the script, the image and the architecture, taken in place of a new one while it is the one whose sha256 was written with it.
 //
 // @lesson -- apt's plan of its downloads is searched for the two pinned packages once apt has made it: a plan apt cannot make
 // holds no URI, and a search of its output alone would read it as a plan that fetches neither. The build runs here on stubs of
@@ -279,8 +279,8 @@ test('the name a build is kept under changes with the script, the image and the 
 const stepsOf = (lines: readonly string[]): string[] => lines.slice(lines.indexOf('    steps:') + 1).filter((line) => !/^\s*#/.test(line)).join('\n').split(/^ {6}- /m).slice(1).map((step) => step.trimEnd());
 
 /** What is wrong with how the workflow keeps the build: nothing where every job with a server asks the cache under the script's own name for it,
- * and no other, for a minute at the most, then runs the script on that folder; and one job alone saves the folder, after its build and where the
- * cache had none. */
+ * and no other, waiting a minute at the most for each piece of it, then runs the script on that folder; and one job alone saves the folder, after
+ * its build and where the cache had none. */
 function keptFindings(text: string): string[] {
     const jobs = [...workflowJobs(text)].filter(([, lines]) => lines.includes('    services:')).map(([name, lines]) => [name, stepsOf(lines)] as const);
     const anchors = new Map<string, string>(jobs.flatMap(([, steps]) => steps.flatMap((step) => { const m = /^&([\w-]+)\n/.exec(step); return m === null ? [] : [[`*${m[1]!}`, step] as const]; })));
@@ -294,7 +294,7 @@ function keptFindings(text: string): string[] {
         const folder = /container "\$\{\{ job\.services\.postgres\.id \}\}" (\S+)$/m.exec(container)?.[1];
         const held = `\n        with:\n          path: ${folder}\n          key: \${{ steps.textsearch.outputs.key }}`;
         if (!key.includes('\n        id: textsearch\n') || !key.endsWith('\n          echo "key=$key" >> "$GITHUB_OUTPUT"')) findings.push(`${name} says the script's name for the build to no other step`);
-        if (!restore.includes('\n        id: textsearch-kept\n') || !restore.includes("\n          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n")) findings.push(`${name} asks the cache with no name for its answer, or waits for it past a minute`);
+        if (!restore.includes('\n        id: textsearch-kept\n') || !restore.includes("\n          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n")) findings.push(`${name} asks the cache with no name for its answer, or waits past a minute for a piece of it`);
         if (!restore.endsWith(held)) findings.push(`${name} asks the cache for something else than the folder it builds in, under the script's name for it`);
         if (save < 0) continue;
         saves.push(name);
@@ -318,8 +318,8 @@ test('every job of the workflow with a server asks for the build kept and builds
         ['          path: /home/runner/.cache/genesysbrain/pg_textsearch\n', '          path: /home/runner/.cache/pg_textsearch\n', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} ${other}`)],
         ['        id: textsearch\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} says the script's name for the build to no other step`)],
         ['          echo "key=$key" >> "$GITHUB_OUTPUT"\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} says the script's name for the build to no other step`)],
-        ['        id: textsearch-kept\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits for it past a minute`)],
-        ["          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n", "          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '10'\n", ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits for it past a minute`)],
+        ['        id: textsearch-kept\n', '', ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits past a minute for a piece of it`)],
+        ["          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'\n", "          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '10'\n", ['gates-only', 'tests', 'python-sdk'].map((job) => `${job} asks the cache with no name for its answer, or waits past a minute for a piece of it`)],
         [save, '', ['0 jobs save the build']],
         ['      - *textsearch\n', `      - *textsearch\n${save}`, ['2 jobs save the build']],
         ["        if: steps.textsearch-kept.outputs.cache-hit != 'true'\n", '', ['gates-only saves something else than what it built where the cache had none']],
