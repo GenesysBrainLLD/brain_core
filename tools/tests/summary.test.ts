@@ -842,7 +842,7 @@ test('the live identity provider\'s job decides first, before any dependency, pu
     const stop = steps.findIndex((s) => s.includes(' rm -f idp idp-store'));
     assert.ok(stop > account && steps[stop]!.includes('\n        if: ${{ always() }}') && steps[stop]!.includes('rm -rf "$RUNNER_TEMP/idp-tls"'), 'the provider stopped and the TEST material deleted, always');
     // The provider and its store, each pinned by digest.
-    assert.match(job.join('\n'), /IDP_IMAGE: quay\.io\/keycloak\/keycloak:26\.8\.1@sha256:[0-9a-f]{64}\n/);
+    assert.match(job.join('\n'), /IDP_IMAGE: quay\.io\/keycloak\/keycloak:26\.8\.4@sha256:[0-9a-f]{64}\n/);
     assert.match(job.join('\n'), /IDP_STORE_IMAGE: pgvector\/pgvector:0\.8\.7-pg17@sha256:[0-9a-f]{64}\n/);
 });
 

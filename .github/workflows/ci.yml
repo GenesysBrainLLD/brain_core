@@ -371,7 +371,7 @@ jobs:
     # Until its own runs are measured: two images' pull, Keycloak's build at its start, the oracle's ~15 s.
     timeout-minutes: 15
     env:
-      IDP_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+      IDP_IMAGE: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
       IDP_STORE_IMAGE: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
       GENESYSBRAIN_IDP_URL: https://127.0.0.1:18443
       GENESYSBRAIN_IDP_REALM: genesysbrain-test

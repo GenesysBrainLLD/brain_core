@@ -699,12 +699,12 @@ The session's suites run in every shard against the provider double (`services/c
 live instance. It decides first, with no dependency installed, whether the oracle must run (`tools/idp/scope.ts`): on a change to a
 module `tools/idp/apply.ts` or `tools/idp/oracle.ts` reaches through any module between, to anything under `tools/idp/`, to the
 workflow, to `tools/node`, to what npm reads at the root, or to a `package.json` between a module and the root. Then it starts Keycloak
-26.8.1, its image pinned by digest, on a store of its own and a TEST authority it makes and deletes, applies the realm and its time
+26.8.4, its image pinned by digest, on a store of its own and a TEST authority it makes and deletes, applies the realm and its time
 realm twice, and runs the oracle. `summary` takes the decision again from the job's account (`tools/idp/account.ts`): red unless the
 whole table ran, its time scenarios among them, every result agreeing, on a change that requires it.
 
-The same oracle runs on a TEST instance of one's own: Keycloak 26.8.1, the version of the image the CI pins (`IDP_IMAGE` in
-`.github/workflows/ci.yml`), from `keycloak-26.8.1.tar.gz` of its GitHub release, on a Java 21 runtime.
+The same oracle runs on a TEST instance of one's own: Keycloak 26.8.4, the version of the image the CI pins (`IDP_IMAGE` in
+`.github/workflows/ci.yml`), from `keycloak-26.8.4.tar.gz` of its GitHub release, on a Java 21 runtime.
 
 Its store is a Postgres cluster of its own, never the one the gates run on, which the checks would refuse after. It serves https alone,
 as the port refuses any other scheme: a TEST authority and a certificate for `127.0.0.1` are made locally and never committed
