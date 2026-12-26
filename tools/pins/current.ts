@@ -23,7 +23,7 @@ export interface Standing {
     readonly places: readonly At[];
     /** The releases of its line that came after ours, the newest first. */
     readonly since: readonly Release[];
-    /** The newest one's image, by its digest; null where its registry holds none yet, undefined where the thing has none. */
+    /** The newest one's image, by its digest; null where its registry holds none yet, undefined where the thing has none, or its registry was not read. */
     readonly image: string | null | undefined;
     /** The images pinned whose tag holds another digest today. */
     readonly rebuilt: readonly { readonly image: string; readonly ours: string; readonly today: string }[];
@@ -129,8 +129,9 @@ async function standing(subject: Subject, ask: Ask, today: string): Promise<Stan
     if (image !== undefined && since.length > 0) {
         const { version } = since[0]!;
         const tag = subject.tag?.(version) ?? image.tag?.replace(ours!, version) ?? version;
-        const digest = await read(() => digestOf(ask, image.name, tag));
-        newestImage = digest === null ? null : `${image.name}:${tag}@sha256:${digest}`;
+        // Only a registry that answers can say that it holds none: of one that was not read, nothing is known.
+        const held = await read(async () => ({ digest: await digestOf(ask, image.name, tag) }));
+        if (held !== null) newestImage = held.digest === null ? null : `${image.name}:${tag}@sha256:${held.digest}`;
     }
     const ends = end === undefined ? null : await read(() => end(ask, line!));
     return {

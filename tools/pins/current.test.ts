@@ -343,6 +343,12 @@ test('an image built again under its tag is behind, told as that; a tag gone, a 
     const index = SOURCES.find((source) => source.key === 'node')!;
     const newer = (await world({ pages: { [index.address]: index.with!(page(index.address), '24.25.0', false) }, images: { 'node:24.25.0-bookworm-slim': `sha256:${'cd'.repeat(32)}` } }).standings()).get('node')!;
     assert.equal(newer.image, `node:24.25.0-bookworm-slim@sha256:${'cd'.repeat(32)}`, 'the tag pinned, with the newer version in it');
+    // A registry that was not read is not one that holds none: the newest one's image is not spoken of, and why stands with what was not read.
+    for (const status of [403, 503]) {
+        const silent = (await world({ images: { 'quay.io/keycloak/keycloak:26.8.4': status } }).standings()).get('keycloak')!;
+        assert.deepEqual([silent.since[0]!.version, silent.image, silent.unread], ['26.8.4', undefined, [`https://quay.io/v2/keycloak/keycloak/manifests/26.8.4 answered ${status}`]]);
+        assert.doesNotMatch(report([silent], DAY), /its image: |holds none yet/);
+    }
     const refused = (await world({ images: { 'quay.io/keycloak/keycloak:26.8.1': 401 } }).standings()).get('keycloak')!;
     assert.deepEqual(refused.unread, ['https://quay.io/v2/keycloak/keycloak/manifests/26.8.1 answered in a form this does not read: a refusal with no realm'], 'one that wants a token and does not say where it is had');
     // The front is pinned by its digest alone, and its version is what whoever built the image wrote on it.
