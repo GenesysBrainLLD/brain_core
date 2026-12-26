@@ -122,7 +122,7 @@ async function standing(subject: Subject, ask: Ask, today: string): Promise<Stan
     const [image] = images;
     // An image pinned by its digest alone says its version itself.
     const ours = subject.ours ?? (image !== undefined && image.tag === null ? await read(() => versionOf(ask, image.name, image.digest)) : null);
-    const list = releases === undefined || ours === null ? null : await read(() => releases(ask, { line, ours }));
+    const list = releases === undefined || ours === null ? null : await read(() => releases(ask, { line, ours, today }));
     const { since, why } = list === null ? { since: [], why: null } : after(list, line, ours!);
     if (why !== null) unread.push(why);
     const rebuilt = [];

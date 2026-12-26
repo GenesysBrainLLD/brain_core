@@ -36,7 +36,8 @@ export type Listed = Release | Unnamed;
 /** Until when a project corrects a line. */
 export interface End { readonly day: string; readonly said: string; readonly page: string }
 
-export interface Wanted { readonly line: string | null; readonly ours: string }
+/** What is asked of a project: the line that the tree is on, the version it has, and the day it is asked on, `2026-12-31`. */
+export interface Wanted { readonly line: string | null; readonly ours: string; readonly today: string }
 export type Releases = (ask: Ask, wanted: Wanted) => Promise<Listed[]>;
 export type Ends = (ask: Ask, line: string) => Promise<End>;
 
@@ -263,15 +264,18 @@ const monthOfDay = (day: string): string => `${MONTHS[Number(day.slice(5, 7)) - 
 const DEBIAN_UPDATES = 'https://www.debian.org/lts/security/';
 /** The archive's instant that a security update asks for: the end of the day Debian told of it on. */
 const instantOf = (day: string): string => `${day.replaceAll('-', '')}T235959Z`;
-/** The newest instant that a security update asks for, where it is later than ours, with the updates that ours is before. */
-export const debianUpdates: Releases = async (ask, { ours }) => {
+/**
+ * The newest instant that a security update asks for, where it is later than ours, with the updates that ours is before. One told today waits
+ * for tomorrow: the archive at an instant still to come is another one at each build until then.
+ */
+export const debianUpdates: Releases = async (ask, { ours, today }) => {
     const told = (await text(ask, DEBIAN_UPDATES)).split('<code>[').slice(1).map((update) => {
         const [, day, month, year] = /^(\d{2}) (\w{3}) (\d{4})\]/.exec(update) ?? [];
         const of = />D[LS]A-\d+-\d+ ([\w.+-]+)<\/a>/.exec(update)?.[1] ?? 'a package whose name is not read';
         return { day: dayIn(`${year}-${monthOf(month)}-${day}`, DEBIAN_UPDATES, 'no day of an update'), of };
     });
     if (told.length === 0) return unread(DEBIAN_UPDATES, 'no security update');
-    const since = told.filter((update) => instantOf(update.day) > ours);
+    const since = told.filter((update) => instantOf(update.day) > ours && update.day < today);
     if (since.length === 0) return [{ version: ours, day: null, security: null, notes: DEBIAN_UPDATES }];
     const newest = since.map((update) => update.day).sort().at(-1)!;
     return [{

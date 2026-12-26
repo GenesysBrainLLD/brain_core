@@ -411,13 +411,18 @@ test('what a project says of flaws: those its notes name, three of them and how 
     }
     // An update of Debian's whose package is not read asks for its day all the same, and takes no name from the next one.
     const updates = 'https://www.debian.org/lts/security/';
-    const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings();
+    const unnamed = await world({ pages: { [updates]: page(updates).replaceAll('>DLA-5010-1 c-ares<', '>DLA-5010-1<').replaceAll('24 Dec 2026', '25 Dec 2026').replace('25 Dec 2026', '26 Dec 2026') } }).standings('2026-12-27');
     assert.deepEqual(told(unnamed.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', '4 security updates since ours: a package whose name is not read, ruby-rack, sssd, bubblewrap']]);
     // An archive pinned at the end of a day holds what that day brought, and one pinned within it may not.
     const next = { [updates]: page(updates).replace('24 Dec 2026', '26 Dec 2026') };
     for (const [ours, said] of [['20261224T235959Z', '1 security update since ours: c-ares'], ['20261224T120000Z', '2 security updates since ours: c-ares, ruby-rack']] as const) {
-        const raised = await world({ pinned: { 'debian-archive': ours }, pages: next }).standings();
+        const raised = await world({ pinned: { 'debian-archive': ours }, pages: next }).standings('2026-12-27');
         assert.deepEqual(told(raised.get('debian-archive')!.since), [['20261226T235959Z', '2026-12-26', said]], ours);
+    }
+    // No instant still to come is named: what Debian told of on a day is told from the next one on, and what it told of before is told all the same.
+    for (const [ours, since] of [['20261224T235959Z', []], ['20261224T120000Z', [['20261224T235959Z', '2026-12-24', '1 security update since ours: ruby-rack']]]] as const) {
+        const { since: told26, unread } = (await world({ pinned: { 'debian-archive': ours }, pages: next }).standings('2026-12-26')).get('debian-archive')!;
+        assert.deepEqual([told(told26), unread], [since, []], ours);
     }
     const cycle = 'https://peps.python.org/api/release-cycle.json';
     const python = await world({ pinned: { python: '3.11.17' }, pages: { [cycle]: page(cycle).replaceAll('"security"', '"bugfix"') } }).standings();
@@ -436,7 +441,7 @@ test('a month is read by its name, whichever it is', async () => {
         const number = String(month).padStart(2, '0');
         const of = await world({ pages: {
             [updates]: `<code>[05 ${name.slice(0, 3)} 2027]</code> <a href="#">DSA-1-1 thing</a>`, [cycle]: page(cycle).replace(/("3\.11":[\s\S]*?"end_of_life":\s*")[^"]+/, `$12028-${number}`),
-        } }).standings();
+        } }).standings('2028-01-01');
         assert.deepEqual(told(of.get('debian-archive')!.since), [[`2027${number}05T235959Z`, `2027-${number}-05`, '1 security update since ours: thing']]);
         assert.deepEqual([of.get('python')!.end!.day, of.get('python')!.end!.said], [`2028-${number}-01`, `${name} 2028`]);
     }
